@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Efecto de sonido",
     dynamicTitle: "Sonido: {{prompt}}",
     description:
-      "Genera un efecto de sonido corto a partir de una descripción: pasos, lluvia, un portazo, un clic de interfaz, una explosión, ambiente. No sirve para música ni voz (usa generate_music o texto a voz). Pasa durationSeconds (1-30, por defecto 5) y, si quieres, model y loop. Devuelve audioUrl, durationSeconds y creditCost.",
+      "Genera un efecto de sonido nuevo a partir de una descripción o recorta y une audios subidos con trim_audio y concat_audio.",
     form: {
       title: "Efecto de sonido",
       description: "Describe el sonido y elige la duración",

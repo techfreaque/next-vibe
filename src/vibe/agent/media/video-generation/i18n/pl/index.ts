@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Generuj wideo",
     dynamicTitle: "Wideo: {{prompt}}",
     description:
-      "Użyj dokładnego id zwróconego przez models (modelType=video). Pomiń model, aby użyć zapisanego modelu domyślnego. Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Wygeneruj nowy film z opisu lub materiału referencyjnego albo przytnij i połącz przesłane klipy za pomocą trim_video i concat_video.",
     form: {
       title: "Generowanie wideo",
       description: "Wpisz opis, aby wygenerować wideo",

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Efekt dźwiękowy",
     dynamicTitle: "Dźwięk: {{prompt}}",
     description:
-      "Tworzy krótki efekt dźwiękowy z opisu tekstowego: kroki, deszcz, trzaśnięcie drzwiami, kliknięcie w interfejsie, wybuch, tło. Nie do muzyki ani mowy (do tego służą generate_music i zamiana tekstu na mowę). Podaj durationSeconds (1-30, domyślnie 5) i opcjonalnie model oraz loop. Zwraca audioUrl, durationSeconds i creditCost.",
+      "Wygeneruj nowy efekt dźwiękowy z opisu albo przytnij i połącz przesłane pliki audio za pomocą trim_audio i concat_audio.",
     form: {
       title: "Efekt dźwiękowy",
       description: "Opisz dźwięk i wybierz długość",

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Zvukový efekt",
     dynamicTitle: "Zvuk: {{prompt}}",
     description:
-      "Vytvorí krátky zvukový efekt z textového opisu: kroky, dážď, buchnutie dverí, kliknutie v rozhraní, výbuch, atmosféru. Nie na hudbu ani reč (na to slúži generate_music alebo prevod textu na reč). Zadaj durationSeconds (1-30, predvolene 5) a voliteľne model a loop. Vráti audioUrl, durationSeconds a creditCost.",
+      "Vytvor nový zvukový efekt z opisu alebo zostrihaj a spoj nahraté zvukové súbory pomocou trim_audio a concat_audio.",
     form: {
       title: "Zvukový efekt",
       description: "Opíš zvuk a zvoľ dĺžku",

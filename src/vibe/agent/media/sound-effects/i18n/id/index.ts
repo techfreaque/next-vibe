@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Efek Suara",
     dynamicTitle: "Suara: {{prompt}}",
     description:
-      "Membuat efek suara pendek dari deskripsi teks: langkah kaki, hujan, pintu dibanting, klik UI, ledakan, suasana. Bukan untuk musik atau ucapan (pakai generate_music atau teks ke suara). Kirim durationSeconds (1-30, bawaan 5) dan opsional model serta loop. Mengembalikan audioUrl, durationSeconds, dan creditCost.",
+      "Buat efek suara baru dari deskripsi atau gunakan trim_audio dan concat_audio untuk memotong dan menggabungkan audio yang sudah diunggah.",
     form: {
       title: "Efek suara",
       description: "Jelaskan suaranya dan pilih durasi",

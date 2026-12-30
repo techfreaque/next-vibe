@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     titleShort: "साउंड इफ़ेक्ट",
     dynamicTitle: "साउंड: {{prompt}}",
     description:
-      "टेक्स्ट विवरण से छोटा साउंड इफ़ेक्ट बनाता है: क़दमों की आहट, बारिश, दरवाज़े का धड़ाम से बंद होना, UI क्लिक, धमाका, बैकग्राउंड साउंड। म्यूज़िक या स्पीच के लिए नहीं (उसके लिए generate_music या टेक्स्ट टू स्पीच इस्तेमाल करें)। durationSeconds (1-30, डिफ़ॉल्ट 5) दें, और चाहें तो model और loop भी। audioUrl, durationSeconds और creditCost लौटाता है।",
+      "विवरण से नया साउंड इफ़ेक्ट बनाएँ, या अपलोड किया गया ऑडियो काटने और जोड़ने के लिए trim_audio और concat_audio इस्तेमाल करें।",
     form: {
       title: "साउंड इफ़ेक्ट",
       description: "साउंड बताइए और लंबाई चुनें",

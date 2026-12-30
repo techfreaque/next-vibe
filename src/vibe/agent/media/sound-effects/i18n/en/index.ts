@@ -10,7 +10,7 @@ export const translations = {
     titleShort: "Sound Effect",
     dynamicTitle: "Sound: {{prompt}}",
     description:
-      "Generate a short sound effect from a text description: footsteps, rain, a door slam, a UI click, an explosion, ambience. Not for music or speech (use generate_music or text-to-speech). Pass durationSeconds (1-30, default 5) and optionally model and loop. Returns audioUrl, durationSeconds and creditCost.",
+      "Generate a new sound effect from a description or use trim_audio and concat_audio to cut and join uploaded audio.",
     form: {
       title: "Sound effect",
       description: "Describe the sound and pick a length",

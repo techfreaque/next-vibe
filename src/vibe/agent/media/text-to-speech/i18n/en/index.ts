@@ -14,7 +14,7 @@ export const translations = {
     titleShort: "Text to Speech",
     dynamicTitle: "Speech: {{text}}",
     description:
-      "Convert text to speech. Omit voiceId to use the configured voice. Find available voice IDs and per-character prices in the models tool (modelType=audio). Returns audioUrl.",
+      "Create a new spoken recording from text or use trim_audio and concat_audio to cut and join uploaded recordings.",
     form: {
       title: "Text to Speech Conversion",
       description: "Enter text to convert to speech",

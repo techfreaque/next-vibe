@@ -90,15 +90,10 @@ describe("unfulfilled-request system prompt fragment", () => {
     );
 
     expect(systemPrompt).toContain("decisive, protective, and strategic");
-    expect(systemPrompt).toContain(
-      "even if you have not tried a lookup or no tool has returned an error",
-    );
-    expect(systemPrompt).toContain(
-      "Claim that a site blocked access only if a tool result shows it",
-    );
-    expect(systemPrompt).toContain(
-      "When the user directly requests original generation, use the normal generation workflow",
-    );
+    expect(systemPrompt).toContain("Use the original files for edits and compilations.");
+    expect(systemPrompt).toContain("If a source is missing, ask for the file or a direct file link.");
+    expect(systemPrompt).toContain("Get approval before spending credits on a substitute.");
+    expect(systemPrompt.split(UNFULFILLED_REQUEST_INSTRUCTION)).toHaveLength(2);
   });
 
   it("pairs with the hosted self-host browser link only on hosted cloud", async () => {

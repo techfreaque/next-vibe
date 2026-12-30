@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "टेक्स्ट से स्पीच",
     dynamicTitle: "स्पीच: {{text}}",
     description:
-      "लिखे हुए टेक्स्ट को आवाज़ में सुनें। voiceId खाली छोड़ने पर सेटिंग में चुनी हुई आवाज़ इस्तेमाल होगी। उपलब्ध आवाज़ें और हर अक्षर की कीमत models टूल (modelType=audio) में देखें। ऑडियो का लिंक audioUrl में मिलता है।",
+      "टेक्स्ट से नई आवाज़ की रिकॉर्डिंग बनाएँ, या अपलोड की गई रिकॉर्डिंग काटने और जोड़ने के लिए trim_audio और concat_audio इस्तेमाल करें।",
     form: {
       title: "टेक्स्ट से स्पीच कन्वर्ज़न",
       description: "स्पीच में बदलने के लिए टेक्स्ट लिखें",

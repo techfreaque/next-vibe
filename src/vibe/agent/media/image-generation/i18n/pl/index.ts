@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Generuj obraz",
     dynamicTitle: "Obraz: {{prompt}}",
     description:
-      "Wygeneruj obraz na podstawie opisu. Użyj parametru modelType=image w narzędziu models, aby sprawdzić dostępne modele i ich możliwości. Podaj inputMediaUrl tylko wtedy, gdy wybrany model przyjmuje obraz. Jeśli domyślny model przyjmuje wyłącznie tekst, przed wywołaniem uzyskaj zgodę użytkownika na model obsługujący obrazy. Skopiuj ścieżkę dokładnie z otrzymanego pola imageUrl, videoUrl, audioUrl lub fileUrl. Nie odtwarzaj identyfikatora pliku.",
+      "Wygeneruj nowy obraz z opisu, edytuj jeden dostarczony obraz przy użyciu zgodnego modelu albo wykadruj przesłany obraz za pomocą crop_image.",
     form: {
       title: "Generowanie obrazu",
       description: "Wpisz opis, aby wygenerować obraz",

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "इमेज बनाएँ",
     dynamicTitle: "इमेज: {{prompt}}",
     description:
-      "टेक्स्ट में दिए गए विवरण से इमेज बनाएँ। उपलब्ध मॉडल और उनकी क्षमताएँ देखने के लिए models टूल को modelType=image के साथ चलाएँ। inputMediaUrl तभी दें जब चुना गया मॉडल इमेज इनपुट स्वीकार करता हो। अगर डिफ़ॉल्ट मॉडल सिर्फ़ टेक्स्ट लेता है, तो रेफ़रेंस भेजने से पहले इमेज लेने वाले मॉडल के लिए यूज़र की सहमति लें। आउटपुट का आकार aspectRatio से तय करें। नतीजे में imageUrl के साथ असली width, height और outputAspectRatio मिलते हैं। दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से फ़ाइल पाथ ठीक वैसे ही कॉपी करें। फ़ाइल ID कभी खुद न बनाएँ।",
+      "विवरण से नई इमेज बनाएँ, उपयुक्त मॉडल से दी गई एक इमेज एडिट करें, या अपलोड की गई इमेज क्रॉप करने के लिए crop_image इस्तेमाल करें।",
     form: {
       title: "इमेज जनरेशन",
       description: "इमेज बनाने के लिए प्रॉम्प्ट लिखें",

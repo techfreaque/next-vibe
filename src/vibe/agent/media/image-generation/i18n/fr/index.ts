@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Générer une image",
     dynamicTitle: "Image : {{prompt}}",
     description:
-      "Générez une image à partir d'une description. Consultez l'outil models avec modelType=image pour connaître les modèles disponibles et leurs capacités. Utilisez inputMediaUrl uniquement avec un modèle qui accepte une image en entrée. Si le modèle par défaut accepte uniquement du texte, demandez à l'utilisateur d'approuver un modèle compatible avant d'envoyer une image de référence. Utilisez aspectRatio pour définir le format. Le résultat fournit imageUrl et les valeurs réelles de width, height et outputAspectRatio. Copiez le chemin exact depuis un champ imageUrl, videoUrl, audioUrl ou fileUrl affiché. Ne reconstituez jamais l'identifiant d'un fichier.",
+      "Générez une nouvelle image à partir d’une description, retouchez une image fournie avec un modèle compatible ou recadrez une image importée avec crop_image.",
     form: {
       title: "Génération d'image",
       description: "Saisissez un prompt pour générer une image",

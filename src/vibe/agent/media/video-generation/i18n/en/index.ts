@@ -27,7 +27,7 @@ export const translations = {
     titleShort: "Generate Video",
     dynamicTitle: "Video: {{prompt}}",
     description:
-      "Use the exact id returned by models (modelType=video). Omit model to use your saved default. Generate a video from a text prompt. Use the models tool (modelType=video) to see all video models with their capabilities: supportedDurations (valid clip lengths in seconds), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = image-to-video support). Pass frameReferences to steer the video: role 'first' pins the opening frame and role 'last' pins the closing frame — both MUST be image URLs (only on models with last_frame support); role 'reference' (or no role) feeds a guiding image, audio, or video asset. Pass negativePrompt on models that support it. Returns videoUrl. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Generate new video from a prompt or reference, or use trim_video and concat_video to cut and join uploaded clips.",
     form: {
       title: "Video Generation",
       description: "Enter a prompt to generate a video",

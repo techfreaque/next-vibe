@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Video generieren",
     dynamicTitle: "Video: {{prompt}}",
     description:
-      "Verwende die genaue id aus models (modelType=video). Ohne model gilt deine gespeicherte Voreinstellung. Generiere ein Video aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Erstelle aus einer Beschreibung oder Vorlage ein neues Video oder schneide und verbinde hochgeladene Clips mit trim_video und concat_video.",
     form: {
       title: "Videogenerierung",
       description: "Gib eine Beschreibung ein, um ein Video zu generieren",

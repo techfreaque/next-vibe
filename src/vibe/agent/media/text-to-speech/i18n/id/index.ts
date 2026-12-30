@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Ubah teks jadi suara",
     dynamicTitle: "Bacakan: {{text}}",
     description:
-      "Ubah teks menjadi suara. Lewati voiceId untuk memakai suara yang sudah diatur. Lihat ID suara dan tarif per karakter di alat models (modelType=audio). Hasilnya dikembalikan sebagai audioUrl.",
+      "Buat rekaman suara baru dari teks atau gunakan trim_audio dan concat_audio untuk memotong dan menggabungkan rekaman yang sudah diunggah.",
     form: {
       title: "Konversi teks ke suara",
       description: "Masukkan teks yang ingin dibacakan",

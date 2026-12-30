@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Buat musik",
     dynamicTitle: "Musik: {{prompt}}",
     description:
-      "Buat musik dari prompt teks. Gunakan alat models dengan modelType=audio untuk melihat model musik yang tersedia. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai model bawaan pengguna. Tambahkan inputMediaUrl jika ingin menerapkan gaya pada audio. Mengembalikan audioUrl dan durationSeconds. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Buat musik baru dari deskripsi atau gunakan trim_audio dan concat_audio untuk memotong dan menggabungkan rekaman yang sudah diunggah.",
     form: {
       title: "Pembuatan musik",
       description: "Masukkan prompt untuk membuat musik",

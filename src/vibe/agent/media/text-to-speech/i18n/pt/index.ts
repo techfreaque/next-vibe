@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Converter texto em voz",
     dynamicTitle: "Voz: {{text}}",
     description:
-      "Converta texto em voz. Omita voiceId para usar a voz configurada. Consulte os IDs das vozes e os preços por caractere na ferramenta models (modelType=audio). Retorna audioUrl.",
+      "Crie uma nova gravação de voz a partir de um texto ou corte e junte as gravações enviadas com trim_audio e concat_audio.",
     form: {
       title: "Conversão de texto em voz",
       description: "Digite o texto para converter em voz",

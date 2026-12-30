@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Text zu Sprache",
     dynamicTitle: "Sprache: {{text}}",
     description:
-      "Wandle Text in Sprache um. Ohne voiceId wird die eingestellte Stimme verwendet. Der Modellkatalog (modelType=audio) zeigt die verfügbaren Stimmen und ihren Preis pro Zeichen. Der Audiolink steht in audioUrl.",
+      "Erstelle aus Text eine neue Sprachaufnahme oder schneide und verbinde hochgeladene Aufnahmen mit trim_audio und concat_audio.",
     form: {
       title: "Text-zu-Sprache-Konvertierung",
       description:
