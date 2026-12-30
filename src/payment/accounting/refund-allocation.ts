@@ -8,6 +8,8 @@ export function allocateVerifiedRefund(
   used: RefundAmounts,
   grossMinor: number,
   explicitTaxMinor: number | null,
+  /** The price included the VAT, so every part of it does too. */
+  taxIncluded = false,
 ): RefundAmounts | undefined {
   const grossRemaining = original.grossMinor - used.grossMinor;
   const taxRemaining = original.taxMinor - used.taxMinor;
@@ -16,7 +18,9 @@ export function allocateVerifiedRefund(
     explicitTaxMinor ??
     (taxRemaining === 0 || grossMinor === grossRemaining
       ? taxRemaining
-      : undefined);
+      : taxIncluded
+        ? Math.round((grossMinor * taxRemaining) / grossRemaining)
+        : undefined);
   if (
     grossMinor <= 0 ||
     grossMinor > grossRemaining ||

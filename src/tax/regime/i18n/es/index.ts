@@ -93,4 +93,38 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Las facturas nacionales van sin IVA. Aplica la inversión del sujeto pasivo con tu NIF-IVA SK cuando prestes servicios a empresas de la UE.",
   },
+  restate: {
+    label: "Contabilizar el IVA de ventas pasadas",
+    hint: "Las ventas facturadas sin IVA en este periodo llevan el impuesto dentro del precio. Las facturas emitidas no cambian.",
+    dryRun: "Mostrar solo el efecto",
+    dryRunHint: "Lo calcula todo y no cambia nada.",
+    title: "Ventas pasadas",
+    previewTitle: "Vista previa: {{documents}} ventas pasadas",
+    appliedTitle: "IVA contabilizado de {{documents}} ventas pasadas",
+    openTitle: "{{documents}} ventas pasadas siguen sin IVA",
+    openHint:
+      "Guarda otra vez con «Contabilizar el IVA de ventas pasadas» activado.",
+    unchanged: "No se ha cambiado nada.",
+    own: "Se excluyen {{count}} compras del propietario.",
+    documents: "Ventas",
+    gross: "Pagado",
+    vat: "IVA incluido",
+    total: "Total",
+    basis: {
+      home: "País propio",
+      euConsumerBelowThreshold:
+        "Consumidores de la UE por debajo de 10.000 EUR",
+      euConsumerOss: "Consumidores de la UE con el IVA de su país (OSS)",
+      euBusiness: "Empresas de la UE (inversión del sujeto pasivo)",
+      outsideEu: "Fuera de la UE",
+      countryUnknown: "País desconocido, IVA propio",
+    },
+    blocked: {
+      noRules: "No hay reglas de IVA para el país de la empresa.",
+      exchangeRate: "Falta el tipo de cambio de una de las ventas.",
+      accounts:
+        "Una venta no tiene asiento de ingresos o al plan contable le faltan las cuentas de ingresos con IVA.",
+      periodClosed: "Un periodo contable de estas ventas está cerrado.",
+    },
+  },
 };

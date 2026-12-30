@@ -293,6 +293,10 @@ export const translations: typeof enTranslations = {
       "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
     b32Required:
       "El IVA deducido de las facturas simplificadas ha llegado a 3.000 EUR. Detállalo por proveedor en B.3.2 antes de presentar la declaración.",
+    exemptDocuments:
+      "{{count}} documentos de venta se emitieron sin IVA con el régimen anterior. Contabiliza el IVA de ventas pasadas en el régimen de IVA de la empresa; si no, falta aquí.",
+    missingRates:
+      "Falta el tipo de cambio de {{count}} meses con ventas en otra moneda. No aparecen abajo. Carga antes los tipos del BCE.",
   },
   actions: {
     downloadValidatedXml: "Descargar XML validado",

@@ -176,7 +176,9 @@ export class TaxReportRepository {
         InvoiceStatus.PAID,
         InvoiceStatus.UNCOLLECTIBLE,
       ];
-      const documentDate = sql<Date>`coalesce(${journalEntries.date}, ${paymentInvoices.createdAt})`;
+      // Provider sales are not joined here: their invoice date is the payment day,
+      // while createdAt can be a later import.
+      const documentDate = sql<Date>`coalesce(${journalEntries.date}, ${paymentInvoices.invoiceDate})`;
       const invoiceBase = sql`(${paymentInvoiceLines.lineTotal} - ${paymentInvoiceLines.taxAmount})`;
       const savedRate = paymentInvoiceLines.taxRate;
 

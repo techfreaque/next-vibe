@@ -68,6 +68,8 @@ export const VAT_RETURN_WARNINGS = [
   "warnings.unmappedRates",
   "warnings.unclassifiedReverseCharge",
   "warnings.b32Required",
+  "warnings.exemptDocuments",
+  "warnings.missingRates",
 ] as const;
 
 const { GET } = createEndpoint({

@@ -285,6 +285,10 @@ export const translations: typeof enTranslations = {
       "{{count}} súm má sadzbu DPH, pre ktorú v tomto priznaní nie je riadok. V číslach nižšie chýbajú.",
     b32Required:
       "Odpočítaná daň zo zjednodušených faktúr dosiahla 3 000 EUR. Pred podaním ich uveďte v časti B.3.2 podľa dodávateľov.",
+    exemptDocuments:
+      "Predajné doklady vystavené bez DPH v predošlom režime: {{count}}. Zaúčtujte DPH z minulých predajov v režime DPH firmy, inak tu bude chýbať.",
+    missingRates:
+      "Mesiace predajov v cudzej mene bez kurzu: {{count}}. Nižšie nie sú zahrnuté. Najprv načítajte kurzy ECB.",
   },
   actions: {
     downloadValidatedXml: "Stiahnuť overený XML súbor",

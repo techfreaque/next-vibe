@@ -80,4 +80,36 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "घरेलू इनवॉइस पर कोई VAT नहीं होता। EU कारोबारों को सेवाओं पर आपकी SK VAT ID के साथ रिवर्स चार्ज लगता है।",
   },
+  restate: {
+    label: "पिछली बिक्री का VAT दर्ज करें",
+    hint: "इस अवधि में बिना VAT के बिल की गई बिक्री की कीमत में ही VAT शामिल है। जारी इनवॉइस वैसे ही रहते हैं।",
+    dryRun: "सिर्फ़ असर दिखाएँ",
+    dryRunHint: "पूरा हिसाब लगाता है और कुछ नहीं बदलता।",
+    title: "पिछली बिक्री",
+    previewTitle: "पूर्वावलोकन: {{documents}} पिछली बिक्री",
+    appliedTitle: "{{documents}} पिछली बिक्री का VAT दर्ज हुआ",
+    openTitle: "{{documents}} पिछली बिक्री में अभी VAT नहीं है",
+    openHint: "“पिछली बिक्री का VAT दर्ज करें” चालू करके फिर से सेव करें।",
+    unchanged: "कुछ नहीं बदला गया।",
+    own: "मालिक की {{count}} ख़रीद शामिल नहीं हैं।",
+    documents: "बिक्री",
+    gross: "भुगतान",
+    vat: "कीमत में VAT",
+    total: "कुल",
+    basis: {
+      home: "अपना देश",
+      euConsumerBelowThreshold: "EUR 10,000 से कम पर EU के उपभोक्ता",
+      euConsumerOss: "अपने देश के VAT वाले EU उपभोक्ता (OSS)",
+      euBusiness: "EU की कंपनियाँ (रिवर्स चार्ज)",
+      outsideEu: "EU के बाहर",
+      countryUnknown: "देश पता नहीं, अपने देश का VAT",
+    },
+    blocked: {
+      noRules: "कंपनी के देश के लिए VAT नियम नहीं हैं।",
+      exchangeRate: "किसी एक बिक्री की विनिमय दर नहीं है।",
+      accounts:
+        "किसी बिक्री की आय दर्ज नहीं है, या खातों की सूची में VAT वाले आय खाते नहीं हैं।",
+      periodClosed: "इन बिक्री की एक लेखा अवधि बंद है।",
+    },
+  },
 };

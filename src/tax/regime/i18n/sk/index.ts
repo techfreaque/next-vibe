@@ -83,4 +83,37 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Tuzemské faktúry sú bez DPH. Služby pre podnikateľov z EÚ fakturujete s prenesením daňovej povinnosti cez svoje IČ DPH.",
   },
+  restate: {
+    label: "Zaúčtovať DPH z minulých predajov",
+    hint: "Predaje vyfakturované v tomto období bez DPH majú daň v cene. Vystavené faktúry sa nezmenia.",
+    dryRun: "Ukázať len dopad",
+    dryRunHint: "Všetko vypočíta a nič nezmení.",
+    title: "Minulé predaje",
+    previewTitle: "Náhľad, minulé predaje: {{documents}}",
+    appliedTitle: "DPH zaúčtovaná, minulé predaje: {{documents}}",
+    openTitle: "Minulé predaje stále bez DPH: {{documents}}",
+    openHint:
+      "Uložte znova so zapnutou voľbou „Zaúčtovať DPH z minulých predajov“.",
+    unchanged: "Nič sa nezmenilo.",
+    own: "Vynechané nákupy majiteľa: {{count}}.",
+    documents: "Predaje",
+    gross: "Zaplatené",
+    vat: "DPH v cene",
+    total: "Spolu",
+    basis: {
+      home: "Domáca krajina",
+      euConsumerBelowThreshold: "Spotrebitelia z EÚ pod 10 000 EUR",
+      euConsumerOss: "Spotrebitelia z EÚ s DPH ich krajiny (OSS)",
+      euBusiness: "Firmy z EÚ (prenesenie daňovej povinnosti)",
+      outsideEu: "Mimo EÚ",
+      countryUnknown: "Neznáma krajina, zdanené doma",
+    },
+    blocked: {
+      noRules: "Pre krajinu firmy nie sú pravidlá DPH.",
+      exchangeRate: "Pre niektorý predaj chýba výmenný kurz.",
+      accounts:
+        "Predaj nemá zaúčtovaný výnos alebo v účtovnej osnove chýbajú výnosové účty platiteľa DPH.",
+      periodClosed: "Účtovné obdobie týchto predajov je uzavreté.",
+    },
+  },
 };

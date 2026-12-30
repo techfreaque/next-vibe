@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -20,6 +20,7 @@ import {
 } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { restateSales } from "@/payment/accounting/restate-sales";
 
 import { companyTaxRegimes } from "./db";
 import type {
@@ -82,7 +83,11 @@ export class CompanyTaxRegimeRepository {
       return await db.transaction(async (tx) => {
         await lockLedgerCompany(tx, data.companyId);
         const [member] = await tx
-          .select({ role: companyMembers.role, country: companies.country })
+          .select({
+            role: companyMembers.role,
+            country: companies.country,
+            currency: companies.currency,
+          })
           .from(companyMembers)
           .innerJoin(companies, eq(companies.id, companyMembers.companyId))
           .where(
@@ -120,15 +125,71 @@ export class CompanyTaxRegimeRepository {
           });
         }
         const day = data.effectiveFrom.toISOString().slice(0, 10);
-        await tx
-          .insert(companyTaxRegimes)
-          .values({
-            companyId: data.companyId,
-            regime: data.election,
-            effectiveFrom: day,
-            recordedBy: userId,
-          })
-          .onConflictDoNothing();
+        const [later] = await tx
+          .select({ from: companyTaxRegimes.effectiveFrom })
+          .from(companyTaxRegimes)
+          .where(
+            and(
+              eq(companyTaxRegimes.companyId, data.companyId),
+              gt(companyTaxRegimes.effectiveFrom, day),
+            ),
+          )
+          .orderBy(asc(companyTaxRegimes.effectiveFrom))
+          .limit(1);
+        const applied =
+          data.restatePastSales &&
+          !data.dryRun &&
+          data.election === CompanyTaxRegime.STANDARD;
+        // Sales issued without VAT in a period that is now taxed owe the VAT
+        // inside their price. Say so, and book it when asked to.
+        const restated =
+          data.election === CompanyTaxRegime.STANDARD
+            ? await restateSales(tx, {
+                companyId: data.companyId,
+                country: member.country,
+                currency: member.currency,
+                from: day,
+                until: later?.from ?? null,
+                dryRun: !applied,
+                userId,
+                logger,
+              })
+            : null;
+        const pastSales =
+          restated && (restated.documents > 0 || restated.blocked)
+            ? { ...restated, applied: applied && !restated.blocked }
+            : null;
+        if (data.dryRun || (applied && restated?.blocked)) {
+          return success({
+            preview: true,
+            pastSales,
+            resultRegime: data.election,
+            resultFrom: day,
+            notice: null,
+          });
+        }
+        const election = {
+          companyId: data.companyId,
+          regime: data.election,
+          effectiveFrom: day,
+          recordedBy: userId,
+        };
+        // An election that already has documents is only replaced together
+        // with their VAT.
+        const insert = tx.insert(companyTaxRegimes).values(election);
+        await (applied
+          ? insert.onConflictDoUpdate({
+              target: [
+                companyTaxRegimes.companyId,
+                companyTaxRegimes.effectiveFrom,
+              ],
+              set: {
+                regime: election.regime,
+                recordedBy: userId,
+                recordedAt: new Date(),
+              },
+            })
+          : insert.onConflictDoNothing());
         const regime = await getCompanyTaxRegime(
           tx,
           data.companyId,
@@ -141,6 +202,8 @@ export class CompanyTaxRegimeRepository {
           });
         }
         return success({
+          preview: false,
+          pastSales,
           resultRegime: regime.code,
           resultFrom: day,
           notice: regime.notice,

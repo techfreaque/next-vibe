@@ -93,4 +93,37 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Factures nationales sans TVA. Les services aux entreprises de l’UE passent en autoliquidation avec votre numéro de TVA SK.",
   },
+  restate: {
+    label: "Comptabiliser la TVA des ventes passées",
+    hint: "Les ventes facturées sans TVA sur cette période contiennent la taxe dans leur prix. Les factures émises ne changent pas.",
+    dryRun: "Afficher seulement l'effet",
+    dryRunHint: "Calcule tout et ne modifie rien.",
+    title: "Ventes passées",
+    previewTitle: "Aperçu : {{documents}} ventes passées",
+    appliedTitle: "TVA comptabilisée pour {{documents}} ventes passées",
+    openTitle: "{{documents}} ventes passées restent sans TVA",
+    openHint:
+      "Enregistrez à nouveau en activant « Comptabiliser la TVA des ventes passées ».",
+    unchanged: "Rien n'a été modifié.",
+    own: "{{count}} achats du propriétaire sont exclus.",
+    documents: "Ventes",
+    gross: "Payé",
+    vat: "TVA incluse",
+    total: "Total",
+    basis: {
+      home: "Pays du vendeur",
+      euConsumerBelowThreshold: "Consommateurs de l'UE sous 10 000 EUR",
+      euConsumerOss: "Consommateurs de l'UE avec la TVA de leur pays (OSS)",
+      euBusiness: "Entreprises de l'UE (autoliquidation)",
+      outsideEu: "Hors UE",
+      countryUnknown: "Pays inconnu, TVA du vendeur",
+    },
+    blocked: {
+      noRules: "Aucune règle de TVA pour le pays de l'entreprise.",
+      exchangeRate: "Il manque un taux de change pour l'une des ventes.",
+      accounts:
+        "Une vente n'a pas d'écriture de produit, ou le plan comptable n'a pas les comptes de produits avec TVA.",
+      periodClosed: "Une période comptable de ces ventes est clôturée.",
+    },
+  },
 };

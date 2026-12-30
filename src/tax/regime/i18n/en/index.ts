@@ -84,4 +84,36 @@ export const translations = {
     slovakSection7a:
       "Domestic invoices carry no VAT. Services to EU businesses use reverse charge with your SK VAT ID.",
   },
+  restate: {
+    label: "Book the VAT of past sales",
+    hint: "Sales already invoiced without VAT in this period owe the VAT inside their price. Issued invoices stay as they are.",
+    dryRun: "Show the effect only",
+    dryRunHint: "Calculates everything and changes nothing.",
+    title: "Past sales",
+    previewTitle: "Preview: {{documents}} past sales",
+    appliedTitle: "VAT booked for {{documents}} past sales",
+    openTitle: "{{documents}} past sales still have no VAT",
+    openHint: "Save again with “Book the VAT of past sales” switched on.",
+    unchanged: "Nothing has been changed.",
+    own: "{{count}} purchases by the owner are left out.",
+    documents: "Sales",
+    gross: "Paid",
+    vat: "VAT inside",
+    total: "Total",
+    basis: {
+      home: "Home country",
+      euConsumerBelowThreshold: "EU consumers below EUR 10,000",
+      euConsumerOss: "EU consumers with their country's VAT (OSS)",
+      euBusiness: "EU businesses (reverse charge)",
+      outsideEu: "Outside the EU",
+      countryUnknown: "Country unknown, taxed at home",
+    },
+    blocked: {
+      noRules: "There are no VAT rules for the company country.",
+      exchangeRate: "An exchange rate is missing for one of the sales.",
+      accounts:
+        "A sale has no revenue booking, or the chart lacks the revenue accounts of a VAT payer.",
+      periodClosed: "An accounting period of these sales is closed.",
+    },
+  },
 };

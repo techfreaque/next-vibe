@@ -91,4 +91,36 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "As faturas nacionais saem sem IVA. Para serviços prestados a empresas da UE, aplica-se a autoliquidação com seu número eslovaco de IVA.",
   },
+  restate: {
+    label: "Lançar o IVA de vendas passadas",
+    hint: "As vendas faturadas sem IVA neste período já têm o imposto no preço. As faturas emitidas não mudam.",
+    dryRun: "Mostrar só o efeito",
+    dryRunHint: "Calcula tudo e não altera nada.",
+    title: "Vendas passadas",
+    previewTitle: "Prévia: {{documents}} vendas passadas",
+    appliedTitle: "IVA lançado de {{documents}} vendas passadas",
+    openTitle: "{{documents}} vendas passadas ainda sem IVA",
+    openHint: "Salve de novo com “Lançar o IVA de vendas passadas” ativado.",
+    unchanged: "Nada foi alterado.",
+    own: "{{count}} compras do proprietário ficam de fora.",
+    documents: "Vendas",
+    gross: "Pago",
+    vat: "IVA incluído",
+    total: "Total",
+    basis: {
+      home: "País do vendedor",
+      euConsumerBelowThreshold: "Consumidores da UE abaixo de 10.000 EUR",
+      euConsumerOss: "Consumidores da UE com o IVA do país deles (OSS)",
+      euBusiness: "Empresas da UE (autoliquidação)",
+      outsideEu: "Fora da UE",
+      countryUnknown: "País desconhecido, IVA do vendedor",
+    },
+    blocked: {
+      noRules: "Não há regras de IVA para o país da empresa.",
+      exchangeRate: "Falta a taxa de câmbio de uma das vendas.",
+      accounts:
+        "Uma venda não tem lançamento de receita, ou faltam no plano de contas as contas de receita com IVA.",
+      periodClosed: "Um período contábil dessas vendas está fechado.",
+    },
+  },
 };

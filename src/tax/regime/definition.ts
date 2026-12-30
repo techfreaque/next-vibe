@@ -15,6 +15,8 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { taxAllowedRoles } from "@/tax/allowed-roles";
+import { SALE_VAT_BASES } from "@/tax/compliance/sale-vat";
+import { RESTATEMENT_BLOCKERS } from "@/tax/compliance/sale-vat-record";
 
 import {
   CompanyTaxRegime,
@@ -107,6 +109,48 @@ const { POST } = createEndpoint({
         label: "from",
         schema: accountingDateSchema,
       }),
+      restatePastSales: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "restate.label",
+        description: "restate.hint",
+        schema: z.boolean().default(false),
+      }),
+      dryRun: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "restate.dryRun",
+        description: "restate.dryRunHint",
+        schema: z.boolean().default(false),
+      }),
+      preview: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "restate.dryRun",
+        schema: z.boolean(),
+      }),
+      /** Sales issued under the other scheme in the period that now changes. */
+      pastSales: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "restate.title",
+        schema: z
+          .object({
+            applied: z.boolean(),
+            documents: z.number().int(),
+            ownPurchases: z.number().int(),
+            blocked: z.enum(RESTATEMENT_BLOCKERS).nullable(),
+            groups: z.array(
+              z.object({
+                quarter: z.string(),
+                basis: z.enum(SALE_VAT_BASES),
+                rate: z.number(),
+                documents: z.number().int(),
+                grossCents: z.number().int(),
+                vatCents: z.number().int(),
+              }),
+            ),
+          })
+          .nullable(),
+      }),
       resultRegime: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         enumOptions: CompanyTaxRegimeOptions,
@@ -133,10 +177,14 @@ const { POST } = createEndpoint({
         companyId: "00000000-0000-4000-8000-000000000001",
         election: CompanyTaxRegime.DE_SMALL_BUSINESS,
         effectiveFrom: new Date("2026-11-01T00:00:00Z"),
+        restatePastSales: false,
+        dryRun: false,
       },
     },
     responses: {
       default: {
+        preview: false,
+        pastSales: null,
         resultRegime: CompanyTaxRegime.DE_SMALL_BUSINESS,
         resultFrom: "2026-11-01",
         notice: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",

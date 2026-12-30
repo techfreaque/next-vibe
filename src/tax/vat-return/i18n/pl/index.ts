@@ -289,6 +289,10 @@ export const translations: typeof enTranslations = {
       "{{count}} kwot ma stawkę VAT, dla której w tej deklaracji nie ma pozycji. Brakuje ich w liczbach poniżej.",
     b32Required:
       "VAT odliczony z faktur uproszczonych osiągnął 3000 EUR. Przed złożeniem wykaż je w B.3.2 osobno dla każdego dostawcy.",
+    exemptDocuments:
+      "Dokumenty sprzedaży wystawione bez VAT według wcześniejszych zasad: {{count}}. Zaksięguj VAT od wcześniejszej sprzedaży w ustawieniach VAT firmy, inaczej tu go zabraknie.",
+    missingRates:
+      "Miesiące sprzedaży w walucie obcej bez kursu: {{count}}. Nie ma ich poniżej. Najpierw pobierz kursy EBC.",
   },
   actions: {
     downloadValidatedXml: "Pobierz sprawdzony XML",

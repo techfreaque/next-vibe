@@ -155,6 +155,10 @@ beforeAll(async () => {
     ALTER TABLE pos_refunds ADD COLUMN refund_number text;
     ALTER TABLE vendor_credit_notes ADD COLUMN IF NOT EXISTS credit_note_number text;
     UPDATE pos_orders SET order_number = 'Sale 61' WHERE id = '${id(61)}';
+    ALTER TABLE payment_invoices ADD COLUMN IF NOT EXISTS invoice_date date;
+    UPDATE payment_invoices SET invoice_date = created_at::date;
+    -- Imported months after the sale: the invoice date decides the period.
+    UPDATE payment_invoices SET created_at = '2026-12-30' WHERE id = '${id(19)}';
   `);
 });
 
@@ -603,6 +607,7 @@ test("gives back output VAT of an early payment discount in the payment period",
     INSERT INTO account_nodes VALUES ('${id(133)}', '${companyId}', '${AccountSubtype.VAT_PAYABLE}');
     INSERT INTO payment_invoices VALUES
       ('${id(131)}', '${companyId}', 'INV-131', '2026-08-10', null, 'EUR', '${InvoiceStatus.PAID}');
+    UPDATE payment_invoices SET invoice_date = created_at::date WHERE id = '${id(131)}';
     INSERT INTO payment_invoice_lines VALUES
       ('${id(131)}', 0.19, 19, 119), ('${id(131)}', 0.07, 3.5, 53.5);
     INSERT INTO journal_entries VALUES

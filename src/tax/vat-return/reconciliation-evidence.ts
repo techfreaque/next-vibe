@@ -340,10 +340,14 @@ export async function loadVatEvidence(
               eq(journalEntries.sourceId, paymentInvoices.id),
               eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
             ),
-            // Whop sales: booked against the processor clearing account
-            // from the accounting evidence, the invoice points at it.
+            // Provider sales and lost disputes: booked against the processor
+            // clearing account from the accounting evidence, the invoice
+            // points at it.
             and(
-              eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+              inArray(journalEntries.sourceType, [
+                JournalSourceType.AR_PAYMENT,
+                JournalSourceType.SUPPLIER_EVIDENCE,
+              ]),
               sql`${journalEntries.sourceId}::text = ${paymentInvoices.metadata}->>'accountingEvidenceId'`,
             ),
           ),

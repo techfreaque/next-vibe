@@ -295,6 +295,10 @@ export const translations: typeof enTranslations = {
       "{{count}} montants ont un taux de TVA sans ligne dans cette déclaration. Ils manquent dans les chiffres ci-dessous.",
     b32Required:
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
+    exemptDocuments:
+      "{{count}} documents de vente ont été émis sans TVA sous l'ancien régime. Comptabilisez la TVA des ventes passées dans le régime de TVA de l'entreprise, sinon elle manque ici.",
+    missingRates:
+      "Il manque le taux de change de {{count}} mois de ventes en devise. Elles n'apparaissent pas ci-dessous. Chargez d'abord les taux de la BCE.",
   },
   actions: {
     downloadValidatedXml: "Télécharger le XML validé",

@@ -178,8 +178,8 @@ export class TaxComplianceRepository {
 
       const threshold = profile.vatRegistration.threshold;
       if (threshold !== null && regime.code !== CompanyTaxRegime.STANDARD) {
-        const yearStart = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
-        const nextYear = new Date(Date.UTC(today.getUTCFullYear() + 1, 0, 1));
+        const yearStart = `${today.getUTCFullYear()}-01-01`;
+        const nextYear = `${today.getUTCFullYear() + 1}-01-01`;
         const [turnoverRow] = await db
           .select({
             turnover:
@@ -197,8 +197,8 @@ export class TaxComplianceRepository {
                 InvoiceStatus.PAID,
                 InvoiceStatus.UNCOLLECTIBLE,
               ]),
-              gte(paymentInvoices.createdAt, yearStart),
-              lt(paymentInvoices.createdAt, nextYear),
+              gte(paymentInvoices.invoiceDate, yearStart),
+              lt(paymentInvoices.invoiceDate, nextYear),
             ),
           );
         const turnover = turnoverRow?.turnover ?? 0;

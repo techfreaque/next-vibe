@@ -291,6 +291,10 @@ export const translations: typeof enTranslations = {
       "{{count}} jumlah memakai tarif PPN yang tidak punya baris di laporan ini. Jumlah itu tidak termasuk dalam angka di bawah.",
     b32Required:
       "PPN masukan yang dikreditkan dari faktur sederhana sudah mencapai 3.000 EUR. Rinci per pemasok di B.3.2 sebelum mengirim laporan.",
+    exemptDocuments:
+      "{{count}} dokumen penjualan terbit tanpa PPN dengan aturan lama. Catat PPN penjualan lama di rezim PPN perusahaan, jika tidak PPN itu tidak masuk di sini.",
+    missingRates:
+      "{{count}} bulan penjualan dalam mata uang asing tidak punya kurs dan tidak termasuk di bawah. Muat kurs ECB dulu.",
   },
   actions: {
     downloadValidatedXml: "Unduh XML tervalidasi",

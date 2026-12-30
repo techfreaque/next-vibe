@@ -56,7 +56,16 @@ import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { catalogProducts } from "@/products/db";
-import { evaluateInvoiceIssue } from "@/tax/compliance/invoice-issue";
+import {
+  evaluateInvoiceIssue,
+  loadCustomerParty,
+} from "@/tax/compliance/invoice-issue";
+import { getCountryProfile } from "@/tax/compliance/profiles";
+import { decideSaleVat, vatInsideGross } from "@/tax/compliance/sale-vat";
+import {
+  readSaleVat,
+  type SaleVatRecord,
+} from "@/tax/compliance/sale-vat-record";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
@@ -98,10 +107,17 @@ import { allocateVerifiedRefund } from "./refund-allocation";
 import {
   companyDocumentDay,
   documentDayDate,
+  documentTaxRate,
   findSaleDocument,
   issueProviderDocument,
   ProviderDocumentIssuer,
 } from "./sale-document";
+import {
+  loadBillingCountriesOfSales,
+  loadEuConsumerTurnover,
+  loadStandardRevenueAccount,
+  saleVatRecord,
+} from "./sale-vat";
 import { ensureWhopOfferAccountingMappings } from "./whop-offer-mappings";
 
 type Offer = typeof paymentAccountingOffers.$inferSelect;
@@ -391,6 +407,47 @@ async function resolveAccounts(
   return { receivable, clearing, consideration, vat, expense };
 }
 
+/** Read before the transaction starts: provider evidence has its own reader. */
+async function loadBillingCountry(
+  source: { evidenceId: string } | { evidence: AccountingEvidence },
+): Promise<string | null> {
+  const [sale] =
+    "evidence" in source
+      ? [source.evidence]
+      : await db
+          .select({
+            provider: paymentAccountingEvidence.provider,
+            sourceKind: paymentAccountingEvidence.sourceKind,
+            externalId: paymentAccountingEvidence.externalId,
+            paymentIntentId: paymentAccountingEvidence.paymentIntentId,
+          })
+          .from(paymentAccountingEvidence)
+          .where(eq(paymentAccountingEvidence.id, source.evidenceId));
+  if (sale?.sourceKind !== "sale") {
+    return null;
+  }
+  const countries = await loadBillingCountriesOfSales([sale]);
+  return countries.get(sale.paymentIntentId ?? sale.externalId) ?? null;
+}
+
+/** The VAT record of a booked sale, null when none was taken out of its price. */
+async function loadSaleVat(
+  tx: LedgerTransaction,
+  companyId: string,
+  sale: typeof paymentAccountingPostings.$inferSelect,
+): Promise<SaleVatRecord | null> {
+  const documentId =
+    sale.invoiceId ?? (await findSaleDocument(tx, companyId, sale));
+  if (!documentId) {
+    return null;
+  }
+  const [issued] = await tx
+    .select({ metadata: paymentInvoices.metadata })
+    .from(paymentInvoices)
+    .where(eq(paymentInvoices.id, documentId));
+  return issued ? readSaleVat(issued.metadata) : null;
+}
+
 export class SalesAccountingRepository {
   static async saveOffer(
     userId: string,
@@ -462,9 +519,9 @@ export class SalesAccountingRepository {
         (cashRevenue &&
           (company.country !== "DE" ||
             company.currency !== "EUR" ||
-            product.tax !== 0 ||
-            (await getCompanyTaxRegime(tx, input.companyId, new Date()))
-              .code !== CompanyTaxRegime.DE_SMALL_BUSINESS))
+            (product.tax !== 0 &&
+              (await getCompanyTaxRegime(tx, input.companyId, new Date()))
+                .exempt)))
       ) {
         await tx
           .delete(paymentAccountingOffers)
@@ -849,6 +906,7 @@ export class SalesAccountingRepository {
       return { status: "forbidden" };
     }
     try {
+      const billingCountry = await loadBillingCountry(source);
       return await db.transaction(async (tx) => {
         if ("verify" in source && source.verify) {
           await tx.execute(
@@ -1030,9 +1088,14 @@ export class SalesAccountingRepository {
           if (!feeOffer?.expenseAccountId) {
             return { status: chargeback ? "missingMapping" : "feeNeedsBill" };
           }
+          const lossVat =
+            chargeback && original
+              ? await loadSaleVat(tx, companyId, original)
+              : null;
           if (
             chargeback &&
-            (feeOffer.recognition === "deferred" || original?.taxMinor !== 0)
+            (feeOffer.recognition === "deferred" ||
+              (original?.taxMinor !== 0 && !lossVat))
           ) {
             return { status: "unverifiedRefundAllocation" };
           }
@@ -1052,9 +1115,20 @@ export class SalesAccountingRepository {
           ) {
             return { status: "unverifiedRefundAllocation" };
           }
+          const lossTax = lossVat ? vatInsideGross(feeMinor, lossVat.rate) : 0;
           const lossAccount = cashRevenueLoss
-            ? feeAccounts.consideration
+            ? lossVat
+              ? await loadStandardRevenueAccount(
+                  tx,
+                  companyId,
+                  getCountryProfile(company.country).country,
+                  lossVat.rate > 0,
+                )
+              : feeAccounts.consideration
             : feeAccounts.expense;
+          if (!lossAccount || (lossTax > 0 && !feeAccounts.vat)) {
+            return { status: "invalidAccounts" };
+          }
           if (!(await findOpenPeriod(tx, companyId, evidence.sourceDate))) {
             return { status: "periodClosed" };
           }
@@ -1075,9 +1149,20 @@ export class SalesAccountingRepository {
                 accountNodeId: lossAccount.id,
                 subtype: lossAccount.subtype,
                 type: LineType.DEBIT,
-                amount: feeMinor / 100,
+                amount: (feeMinor - lossTax) / 100,
                 currency: evidence.currency,
               },
+              ...(lossTax > 0 && feeAccounts.vat
+                ? [
+                    {
+                      accountNodeId: feeAccounts.vat.id,
+                      subtype: feeAccounts.vat.subtype,
+                      type: LineType.DEBIT,
+                      amount: lossTax / 100,
+                      currency: evidence.currency,
+                    },
+                  ]
+                : []),
               {
                 accountNodeId: feeAccounts.clearing.id,
                 subtype: feeAccounts.clearing.subtype,
@@ -1111,8 +1196,8 @@ export class SalesAccountingRepository {
               status: "ready",
               currency: evidence.currency,
               grossMinor: feeMinor,
-              netMinor: feeMinor,
-              taxMinor: 0,
+              netMinor: feeMinor - lossTax,
+              taxMinor: lossTax,
               feeMinor: evidence.feeMinor,
             };
           }
@@ -1146,8 +1231,8 @@ export class SalesAccountingRepository {
                   customerUserId: transaction.userId,
                   currency: evidence.currency,
                   grossMinor: feeMinor,
-                  netMinor: feeMinor,
-                  taxMinor: 0,
+                  netMinor: feeMinor - lossTax,
+                  taxMinor: lossTax,
                   sourceDate: evidence.sourceDate,
                   journalEntryId,
                   product,
@@ -1159,6 +1244,24 @@ export class SalesAccountingRepository {
                     )
                   ).code,
                   exemptionNotice: null,
+                  saleVat: lossVat
+                    ? saleVatRecord({
+                        decision: lossVat,
+                        grossMinor: feeMinor,
+                        taxMinor: lossTax,
+                        eurRate:
+                          (
+                            await lookupExchangeRate(
+                              tx,
+                              evidence.currency,
+                              "EUR",
+                              evidence.sourceDate,
+                              companyId,
+                            )
+                          )?.rate ?? rate.rate,
+                        direction: -1,
+                      })
+                    : null,
                   originalInvoiceId:
                     original.invoiceId ??
                     (await findSaleDocument(tx, companyId, original)),
@@ -1181,8 +1284,8 @@ export class SalesAccountingRepository {
             externalId: evidence.externalId,
             currency: evidence.currency,
             grossMinor: feeMinor,
-            netMinor: feeMinor,
-            taxMinor: 0,
+            netMinor: feeMinor - lossTax,
+            taxMinor: lossTax,
             feeMinor: evidence.feeMinor,
             sourceDate: evidence.sourceDate,
             evidenceDigest: createHash("sha256")
@@ -1234,12 +1337,21 @@ export class SalesAccountingRepository {
         if (!product?.sku) {
           return { status: "missingMapping" };
         }
-        // Whop handles buyer tax. The mapping attests to zero merchant VAT
-        // on the separate merchant consideration.
+        const regime = await getCompanyTaxRegime(
+          tx,
+          companyId,
+          evidence.sourceDate,
+        );
+        // The sale already had its VAT taken out of the price, so refunds do too.
+        const originalVat = original
+          ? await loadSaleVat(tx, companyId, original)
+          : null;
+        // Whop adds no tax to our price: a small business owes none on it, a
+        // VAT payer owes the VAT inside it (decided below).
         if (
           whop &&
           (!offer.allowUnstatedZeroTax ||
-            product.defaultTaxRate !== 0 ||
+            (product.defaultTaxRate !== 0 && regime.exempt) ||
             (evidence.taxMinor !== null && evidence.taxMinor !== 0))
         ) {
           return { status: "unverifiedTax" };
@@ -1254,7 +1366,8 @@ export class SalesAccountingRepository {
         let deferredRefund: RecognizedPackRefund | undefined;
         let tax =
           evidence.taxMinor ??
-          (offer.allowUnstatedZeroTax && product.defaultTaxRate === 0
+          (offer.allowUnstatedZeroTax &&
+          (product.defaultTaxRate === 0 || !regime.exempt)
             ? 0
             : undefined);
         if (evidence.sourceKind === "refund") {
@@ -1395,7 +1508,7 @@ export class SalesAccountingRepository {
                   eq(journalEntries.status, JournalEntryStatus.POSTED),
                 ),
               );
-            if (!sourceJournal || original.taxMinor !== 0) {
+            if (!sourceJournal || (original.taxMinor !== 0 && !originalVat)) {
               return { status: "unverifiedRefundAllocation" };
             }
           }
@@ -1463,7 +1576,9 @@ export class SalesAccountingRepository {
             original,
             used,
             evidence.grossMinor,
-            evidence.taxMinor,
+            // The provider knows nothing of VAT inside the price.
+            originalVat && !evidence.taxMinor ? null : evidence.taxMinor,
+            originalVat !== null,
           );
           if (!allocation) {
             return {
@@ -1482,11 +1597,6 @@ export class SalesAccountingRepository {
         ) {
           return { status: "unverifiedTax" };
         }
-        const regime = await getCompanyTaxRegime(
-          tx,
-          companyId,
-          evidence.sourceDate,
-        );
         if (evidence.sourceKind === "sale" && regime.exempt && tax > 0) {
           return { status: "taxRegimeConflict" };
         }
@@ -1533,13 +1643,79 @@ export class SalesAccountingRepository {
           ? (await loadCompanyOwnerEquityAccounts(tx, companyId)).contribution
           : undefined;
         const internalTestPurchase = Boolean(ownerContributionAccount);
-        const considerationAccount =
-          ownerContributionAccount ?? accounts.consideration;
+        const smallBusinessMapping =
+          accounts.consideration.code === germanSmallBusinessRevenueCode;
         const cashRevenue =
           !internalTestPurchase &&
           offer.recognition === "immediate" &&
-          accounts.consideration.code === germanSmallBusinessRevenueCode;
-        if (cashRevenue) {
+          smallBusinessMapping;
+        let saleVat: SaleVatRecord | null = null;
+        const saleVatNeeded =
+          !internalTestPurchase &&
+          (evidence.sourceKind === "sale"
+            ? !regime.exempt &&
+              tax === 0 &&
+              ((product.defaultTaxRate ?? 0) > 0 || smallBusinessMapping)
+            : originalVat !== null);
+        if (saleVatNeeded) {
+          if (!accounts.vat) {
+            return { status: "invalidAccounts" };
+          }
+          const eurRate = await lookupExchangeRate(
+            tx,
+            evidence.currency,
+            "EUR",
+            evidence.sourceDate,
+            companyId,
+          );
+          if (!eurRate) {
+            return { status: "unsupportedCurrency" };
+          }
+          const day = companyDocumentDay(evidence.sourceDate, company.country);
+          const customer = await loadCustomerParty(
+            tx,
+            transaction.userId ?? undefined,
+          );
+          const decision =
+            originalVat ??
+            decideSaleVat({
+              profile: getCountryProfile(company.country),
+              homeRate: product.defaultTaxRate || undefined,
+              customerCountry: billingCountry ?? customer?.country,
+              customerVatId: customer?.vatNumber,
+              day,
+              grossEurCents: Math.round(evidence.grossMinor * eurRate.rate),
+              turnover: await loadEuConsumerTurnover(tx, companyId, day),
+            });
+          if (!decision) {
+            return { status: "unverifiedTax" };
+          }
+          if (!originalVat) {
+            tax = vatInsideGross(evidence.grossMinor, decision.rate);
+          }
+          saleVat = saleVatRecord({
+            decision,
+            grossMinor: evidence.grossMinor,
+            taxMinor: tax,
+            eurRate: eurRate.rate,
+            direction: evidence.sourceKind === "sale" ? 1 : -1,
+          });
+        }
+        const standardRevenue =
+          cashRevenue && saleVat
+            ? await loadStandardRevenueAccount(
+                tx,
+                companyId,
+                getCountryProfile(company.country).country,
+                saleVat.rate > 0,
+              )
+            : undefined;
+        if (cashRevenue && saleVat && !standardRevenue) {
+          return { status: "invalidAccounts" };
+        }
+        const considerationAccount =
+          ownerContributionAccount ?? standardRevenue ?? accounts.consideration;
+        if (cashRevenue && !saleVat) {
           const cashRegime =
             original && evidence.sourceKind === "refund"
               ? await getCompanyTaxRegime(tx, companyId, original.sourceDate)
@@ -1729,6 +1905,11 @@ export class SalesAccountingRepository {
             : `${sale ? "INV" : "CN"}-${sequence}`;
           // Invoice and supply date are the payment day (country profile
           // decides notes and checks).
+          const lineTaxRate = documentTaxRate({
+            saleVat,
+            netMinor: net,
+            taxMinor: tax,
+          });
           const legal = sale
             ? await evaluateInvoiceIssue(tx, {
                 companyId,
@@ -1736,9 +1917,11 @@ export class SalesAccountingRepository {
                 metadata: {
                   customerId: transaction.userId ?? undefined,
                   supplyDate: documentDay,
+                  vatTreatment: saleVat?.treatment,
                 },
                 issueDate: documentDayDate(documentDay),
-                lineRates: [net > 0 ? tax / net : 0],
+                lineRates: [lineTaxRate],
+                customerCountry: saleVat?.taxCountry,
                 locale,
               })
             : null;
@@ -1750,6 +1933,7 @@ export class SalesAccountingRepository {
             ...(internalTestPurchase ? { internalTestPurchase: true } : {}),
             ...(providerIssued ? { providerIssued } : {}),
             ...(legal?.snapshot ? { legal: legal.snapshot } : {}),
+            ...(saleVat ? { saleVat } : {}),
             ...(sale && regime.exempt && regime.notice
               ? {
                   taxExemptionNotice: regime.notice,
@@ -1821,7 +2005,7 @@ export class SalesAccountingRepository {
             description: product.name,
             quantity: 1,
             unitPrice: (net * direction) / 100,
-            taxRate: net > 0 ? tax / net : 0,
+            taxRate: lineTaxRate,
             taxAmount: (tax * direction) / 100,
             lineTotal: (gross * direction) / 100,
           });
@@ -1921,6 +2105,7 @@ export class SalesAccountingRepository {
             regime: regime.code,
             exemptionNotice:
               regime.exempt && regime.notice ? regime.notice : null,
+            saleVat,
             originalInvoiceId: original
               ? await findSaleDocument(tx, companyId, original)
               : null,

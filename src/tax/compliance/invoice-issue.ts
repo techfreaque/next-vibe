@@ -160,6 +160,8 @@ export async function evaluateInvoiceIssue(
     locale: CountryLanguage;
     /** payment_invoices.partner_id: the customer from the contact master. */
     partnerId?: string | null;
+    /** Country the payment proves, for customers without an address. */
+    customerCountry?: string | null;
   },
 ): Promise<InvoiceIssueCompliance> {
   const { t } = scopedTranslation.scopedT(input.locale);
@@ -169,7 +171,11 @@ export async function evaluateInvoiceIssue(
   }
   const profile = getCountryProfile(issuer.country);
   const choice = readDraftVatChoice(input.metadata);
-  const customer = await loadInvoiceCustomer(reader, input);
+  const party = await loadInvoiceCustomer(reader, input);
+  const customer = party && {
+    ...party,
+    country: party.country ?? input.customerCountry ?? null,
+  };
   const treatment = choice.vatTreatment ?? VatTreatment.DOMESTIC;
   const supplyDate = choice.supplyDate
     ? new Date(`${choice.supplyDate}T00:00:00.000Z`)

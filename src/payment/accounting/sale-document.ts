@@ -19,6 +19,7 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { evaluateInvoiceIssue } from "@/tax/compliance/invoice-issue";
 import { getCountryProfile } from "@/tax/compliance/profiles";
+import type { SaleVatRecord } from "@/tax/compliance/sale-vat-record";
 import { calendarDay } from "@/tax/ec-sales/model";
 import type { CompanyTaxRegimeValue } from "@/tax/regime/enum";
 
@@ -72,6 +73,18 @@ export async function findSaleDocument(
   return row?.id ?? null;
 }
 
+/** The legal rate when VAT was taken out of the price, else tax per net. */
+export function documentTaxRate(input: {
+  saleVat: SaleVatRecord | null;
+  netMinor: number;
+  taxMinor: number;
+}): number {
+  return (
+    input.saleVat?.rate ??
+    (input.netMinor > 0 ? input.taxMinor / input.netMinor : 0)
+  );
+}
+
 export interface ProviderDocumentInput {
   companyId: string;
   country: string | null;
@@ -90,6 +103,8 @@ export interface ProviderDocumentInput {
   product: { id: string; name: string };
   regime: typeof CompanyTaxRegimeValue;
   exemptionNotice: string | null;
+  /** VAT taken out of the price; null when none was. */
+  saleVat: SaleVatRecord | null;
   /** Refunds: the sale invoice they credit */
   originalInvoiceId: string | null;
   /** True when the buyer is the sole-proprietor company owner (non-revenue self-purchase). */
@@ -162,15 +177,18 @@ export async function issueProviderDocument(
   const customerName =
     customer?.privateName?.trim() || customer?.publicName?.trim();
   const day = companyDocumentDay(input.sourceDate, input.country);
+  const taxRate = documentTaxRate(input);
   const legal = await evaluateInvoiceIssue(tx, {
     companyId: input.companyId,
     regime: input.regime,
     metadata: {
       customerId: input.customerUserId ?? undefined,
       supplyDate: day,
+      vatTreatment: input.saleVat?.treatment,
     },
     issueDate: documentDayDate(day),
-    lineRates: [input.netMinor > 0 ? input.taxMinor / input.netMinor : 0],
+    lineRates: [taxRate],
+    customerCountry: input.saleVat?.taxCountry,
     locale: input.locale,
   });
   const sequence = await nextCompanyInvoiceSequence(tx, input.companyId);
@@ -197,6 +215,7 @@ export async function issueProviderDocument(
         issuedBy: input.issuedBy,
         ...(input.internalTestPurchase ? { internalTestPurchase: true } : {}),
         ...(legal.snapshot ? { legal: legal.snapshot } : {}),
+        ...(input.saleVat ? { saleVat: input.saleVat } : {}),
         ...(sale && input.exemptionNotice
           ? { taxExemptionNotice: input.exemptionNotice }
           : {}),
@@ -218,7 +237,7 @@ export async function issueProviderDocument(
     description: input.product.name,
     quantity: 1,
     unitPrice: (input.netMinor * direction) / 100,
-    taxRate: input.netMinor > 0 ? input.taxMinor / input.netMinor : 0,
+    taxRate,
     taxAmount: (input.taxMinor * direction) / 100,
     lineTotal: (input.grossMinor * direction) / 100,
   });

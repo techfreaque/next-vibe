@@ -94,4 +94,36 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Faktur dalam negeri tidak mengenakan PPN. Untuk jasa bagi perusahaan di UE, kewajiban PPN beralih ke penerima jasa (reverse charge) dengan nomor PPN Slovakia (SK) Anda.",
   },
+  restate: {
+    label: "Catat PPN penjualan lama",
+    hint: "Penjualan yang ditagih tanpa PPN di periode ini sudah memuat pajak dalam harganya. Faktur yang sudah terbit tidak berubah.",
+    dryRun: "Tampilkan dampaknya saja",
+    dryRunHint: "Menghitung semuanya tanpa mengubah apa pun.",
+    title: "Penjualan lama",
+    previewTitle: "Pratinjau: {{documents}} penjualan lama",
+    appliedTitle: "PPN tercatat untuk {{documents}} penjualan lama",
+    openTitle: "{{documents}} penjualan lama masih tanpa PPN",
+    openHint: "Simpan lagi dengan “Catat PPN penjualan lama” diaktifkan.",
+    unchanged: "Tidak ada yang diubah.",
+    own: "{{count}} pembelian oleh pemilik tidak dihitung.",
+    documents: "Penjualan",
+    gross: "Dibayar",
+    vat: "PPN di dalam harga",
+    total: "Total",
+    basis: {
+      home: "Negara sendiri",
+      euConsumerBelowThreshold: "Konsumen UE di bawah EUR 10.000",
+      euConsumerOss: "Konsumen UE dengan PPN negaranya (OSS)",
+      euBusiness: "Perusahaan UE (reverse charge)",
+      outsideEu: "Di luar UE",
+      countryUnknown: "Negara tidak diketahui, PPN negara sendiri",
+    },
+    blocked: {
+      noRules: "Belum ada aturan PPN untuk negara perusahaan ini.",
+      exchangeRate: "Kurs untuk salah satu penjualan tidak ada.",
+      accounts:
+        "Ada penjualan tanpa catatan pendapatan, atau bagan akun tidak punya akun pendapatan ber-PPN.",
+      periodClosed: "Periode akuntansi penjualan ini sudah ditutup.",
+    },
+  },
 };

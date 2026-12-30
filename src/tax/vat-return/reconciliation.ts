@@ -17,6 +17,10 @@ import {
   vatRatesOn,
 } from "@/tax/compliance/profiles";
 import {
+  readSaleVat,
+  type SaleVatRecord,
+} from "@/tax/compliance/sale-vat-record";
+import {
   calculateSettledTaxLine,
   getLineSettlementPolicy,
 } from "@/tax/line-settlement";
@@ -160,6 +164,57 @@ function reviewLines(params: {
   return { expected, recorded, gross };
 }
 
+/**
+ * A platform sale has a fixed price with the VAT inside, so its tax follows
+ * from the gross and not from a rounded net. A partial refund takes back its
+ * share of the original tax, which can differ from that by one cent.
+ */
+function includedVatLegs(
+  invoice: Invoice,
+  record: SaleVatRecord,
+  credit: boolean,
+  companyProfile: CountryProfile,
+  taxDate: string,
+  evidence: VatEvidence,
+  add: AddFinding,
+): TaxLeg[] {
+  const lines = evidence.invoiceLines.get(invoice.id) ?? [];
+  if (!lines.length) {
+    add("missingLines");
+    return [];
+  }
+  const rateProfile =
+    record.treatment === VatTreatment.EU_OSS
+      ? getCountryProfile(record.taxCountry)
+      : companyProfile;
+  if (record.rate !== 0 && !datedRate(rateProfile, taxDate, record.rate)) {
+    add("unresolvedRate", { rate: record.rate });
+  }
+  const gross = lines.reduce((sum, line) => sum + units(line.lineTotal), 0);
+  const recorded = lines.reduce((sum, line) => sum + units(line.taxAmount), 0);
+  if (cents(gross / 10_000) !== units(Number(invoice.amount))) {
+    add("sourceTotals");
+  }
+  const calculated = cents((gross * record.rate) / (1 + record.rate) / 10_000);
+  const matches = Math.abs(calculated - recorded) <= (credit ? 100 : 0);
+  if (!matches) {
+    add("sourceAmount", {
+      kind: "source",
+      rate: record.rate,
+      expected: calculated / 10_000,
+      actual: recorded / 10_000,
+      currency: invoice.currency,
+    });
+  }
+  return [
+    {
+      kind: "output",
+      currency: invoice.currency,
+      units: matches ? recorded : calculated,
+    },
+  ];
+}
+
 function invoiceLegs(
   invoice: Invoice,
   credit: boolean,
@@ -168,6 +223,20 @@ function invoiceLegs(
   evidence: VatEvidence,
   add: AddFinding,
 ): TaxLeg[] {
+  const saleVat = readSaleVat(invoice.metadata);
+  // A restated sale keeps the document as issued: its VAT is in the entry of
+  // the scheme change, not in its own posting.
+  if (saleVat && !saleVat.restated) {
+    return includedVatLegs(
+      invoice,
+      saleVat,
+      credit,
+      companyProfile,
+      taxDate,
+      evidence,
+      add,
+    );
+  }
   const history = invoiceHistory.safeParse(invoice.metadata).data;
   const original =
     credit && history?.originalInvoiceId

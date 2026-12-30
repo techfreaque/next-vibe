@@ -34,6 +34,7 @@ import { AccountSubtype, LineType } from "@/chart-of-accounts/enum";
 import { companies } from "@/companies/db";
 import { CompanyType } from "@/companies/enum";
 import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
+import { contactPartners } from "@/contacts/db";
 import { paymentBillLines, paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, ManualPaymentMethod } from "@/payment/enum";
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
@@ -198,8 +199,15 @@ describe("Company VAT election and first accounting documents", () => {
         unitPrice: 120,
         taxRate: 0,
       };
+      const partnerId = crypto.randomUUID();
+      await db.insert(contactPartners).values({
+        id: partnerId,
+        companyId,
+        name: "Fixture customer",
+        isCustomer: true,
+      });
       const denied = await http.post(api + "/payment/invoice/create", {
-        data: { companyId, lineItems: [{ ...line, taxRate: 0.19 }] },
+        data: { companyId, partnerId, lineItems: [{ ...line, taxRate: 0.19 }] },
       });
       expect(denied.status).toBe(400);
       expect(
@@ -207,7 +215,13 @@ describe("Company VAT election and first accounting documents", () => {
           .success,
       ).toBe(false);
       const sale = await http.post(api + "/payment/invoice/create", {
-        data: { companyId, dueDate: today, currency: "EUR", lineItems: [line] },
+        data: {
+          companyId,
+          partnerId,
+          dueDate: today,
+          currency: "EUR",
+          lineItems: [line],
+        },
       });
       const invoiceId = ok(z.object({ invoice: idResult })).parse(
         await readSuccess(sale),

@@ -291,6 +291,10 @@ export const translations: typeof enTranslations = {
       "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
     b32Required:
       "L’IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Indicala per fornitore in B.3.2 prima dell’invio.",
+    exemptDocuments:
+      "{{count}} documenti di vendita sono stati emessi senza IVA con il regime precedente. Registra l'IVA delle vendite passate nel regime IVA dell'azienda, altrimenti qui manca.",
+    missingRates:
+      "Manca il cambio per {{count}} mesi di vendite in valuta estera. Non compaiono qui sotto. Carica prima i cambi BCE.",
   },
   actions: {
     downloadValidatedXml: "Scarica XML convalidato",

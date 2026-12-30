@@ -45,3 +45,18 @@ test("requires explicit tax allocation for a taxable partial refund", () => {
     taxMinor: 100,
   });
 });
+
+test("splits a partial refund of a price that included its VAT", () => {
+  const original = { grossMinor: 2000, taxMinor: 319 };
+  const first = allocateVerifiedRefund(original, unused, 500, null, true);
+  expect(first).toEqual({ grossMinor: 500, taxMinor: 80 });
+  expect(
+    allocateVerifiedRefund(
+      original,
+      first ?? unused,
+      1500,
+      null,
+      true,
+    ),
+  ).toEqual({ grossMinor: 1500, taxMinor: 239 });
+});

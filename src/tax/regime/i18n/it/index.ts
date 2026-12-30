@@ -89,4 +89,37 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Le fatture nazionali sono senza IVA. Applica l’inversione contabile con la tua partita IVA SK per i servizi alle imprese dell’UE.",
   },
+  restate: {
+    label: "Registra l'IVA delle vendite passate",
+    hint: "Le vendite fatturate senza IVA in questo periodo contengono l'imposta nel prezzo. Le fatture emesse restano come sono.",
+    dryRun: "Mostra solo l'effetto",
+    dryRunHint: "Calcola tutto e non modifica nulla.",
+    title: "Vendite passate",
+    previewTitle: "Anteprima: {{documents}} vendite passate",
+    appliedTitle: "IVA registrata per {{documents}} vendite passate",
+    openTitle: "{{documents}} vendite passate sono ancora senza IVA",
+    openHint:
+      "Salva di nuovo attivando «Registra l'IVA delle vendite passate».",
+    unchanged: "Non è stato modificato nulla.",
+    own: "Esclusi {{count}} acquisti del titolare.",
+    documents: "Vendite",
+    gross: "Pagato",
+    vat: "IVA inclusa",
+    total: "Totale",
+    basis: {
+      home: "Paese del venditore",
+      euConsumerBelowThreshold: "Consumatori UE sotto 10.000 EUR",
+      euConsumerOss: "Consumatori UE con l'IVA del loro paese (OSS)",
+      euBusiness: "Imprese UE (inversione contabile)",
+      outsideEu: "Fuori UE",
+      countryUnknown: "Paese sconosciuto, IVA del venditore",
+    },
+    blocked: {
+      noRules: "Non ci sono regole IVA per il paese dell'azienda.",
+      exchangeRate: "Manca il cambio per una delle vendite.",
+      accounts:
+        "Una vendita non ha una registrazione di ricavo, o nel piano dei conti mancano i conti di ricavo con IVA.",
+      periodClosed: "Un periodo contabile di queste vendite è chiuso.",
+    },
+  },
 };

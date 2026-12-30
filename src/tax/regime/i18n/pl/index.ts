@@ -89,4 +89,37 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Faktury krajowe bez VAT. Usługi dla firm z UE rozliczasz w odwrotnym obciążeniu numerem SK VAT.",
   },
+  restate: {
+    label: "Zaksięguj VAT od wcześniejszej sprzedaży",
+    hint: "Sprzedaż zafakturowana w tym okresie bez VAT zawiera podatek w cenie. Wystawione faktury się nie zmienią.",
+    dryRun: "Pokaż tylko skutek",
+    dryRunHint: "Liczy wszystko i niczego nie zmienia.",
+    title: "Wcześniejsza sprzedaż",
+    previewTitle: "Podgląd, wcześniejsza sprzedaż: {{documents}}",
+    appliedTitle: "Zaksięgowano VAT, wcześniejsza sprzedaż: {{documents}}",
+    openTitle: "Wcześniejsza sprzedaż nadal bez VAT: {{documents}}",
+    openHint:
+      "Zapisz ponownie z włączoną opcją „Zaksięguj VAT od wcześniejszej sprzedaży”.",
+    unchanged: "Nic nie zostało zmienione.",
+    own: "Pominięte zakupy właściciela: {{count}}.",
+    documents: "Sprzedaż",
+    gross: "Zapłacono",
+    vat: "VAT w cenie",
+    total: "Razem",
+    basis: {
+      home: "Kraj",
+      euConsumerBelowThreshold: "Konsumenci z UE poniżej 10 000 EUR",
+      euConsumerOss: "Konsumenci z UE z VAT ich kraju (OSS)",
+      euBusiness: "Firmy z UE (odwrotne obciążenie)",
+      outsideEu: "Poza UE",
+      countryUnknown: "Nieznany kraj, podatek krajowy",
+    },
+    blocked: {
+      noRules: "Brak zasad VAT dla kraju firmy.",
+      exchangeRate: "Brakuje kursu waluty dla jednej ze sprzedaży.",
+      accounts:
+        "Sprzedaż nie ma księgowania przychodu albo w planie kont brakuje kont przychodów podatnika VAT.",
+      periodClosed: "Okres księgowy tej sprzedaży jest zamknięty.",
+    },
+  },
 };

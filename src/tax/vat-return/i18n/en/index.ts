@@ -281,6 +281,10 @@ export const translations = {
       "{{count}} amounts use a VAT rate this return has no line for. They are missing from the figures below.",
     b32Required:
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
+    exemptDocuments:
+      "{{count}} sales documents were issued without VAT under an earlier scheme. Open “Company VAT regime” and book the VAT of past sales, otherwise it is missing here.",
+    missingRates:
+      "{{count}} months of foreign-currency sales have no exchange rate and are missing below. Load the ECB rates first.",
   },
   actions: {
     downloadValidatedXml: "Download validated XML",

@@ -52,6 +52,7 @@ import {
   readLegalSnapshot,
 } from "../compliance/legal-snapshot";
 import { getCountryProfile } from "../compliance/profiles";
+import { readSaleVat } from "../compliance/sale-vat-record";
 import { CompanyTaxRegime } from "../regime/enum";
 import { getCompanyTaxRegime } from "../regime/policy";
 import {
@@ -72,6 +73,10 @@ import type {
   VatReturnRequestOutput,
   VatReturnResponseOutput,
 } from "./definition";
+import {
+  loadForeignCurrencySales,
+  mergeSalesRows,
+} from "./foreign-currency-sales";
 import { buildGenericVatReturn, summarizeVatRows } from "./generic-vat";
 import { scopedTranslation } from "./i18n";
 import { parseVatPeriod } from "./period";
@@ -446,7 +451,7 @@ export class VatReturnRepository {
       if (!report.success) {
         return report;
       }
-      const rows: VatReportRow[] = [
+      let rows: VatReportRow[] = [
         ...report.data.rows.map((row) => ({
           direction: DIRECTIONS[row.direction],
           rate: row.rate,
@@ -455,6 +460,34 @@ export class VatReturnRepository {
         })),
         ...(isGerman ? [] : bankCharges.rows),
       ];
+      const foreign = await loadForeignCurrencySales({
+        company: { id: company.id, currency },
+        profile,
+        start,
+        end,
+        report: async (saleCurrency, dateFrom, dateTo) => {
+          const month = await TaxReportRepository.getReport(
+            {
+              companyId: company.id,
+              currency: saleCurrency,
+              dateFrom,
+              dateTo,
+              includeDocuments: false,
+            },
+            userId,
+            logger,
+            locale,
+          );
+          return month.success ? month.data.rows : null;
+        },
+      });
+      if (!foreign) {
+        return fail({
+          message: t("errors.server.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      rows.push(...foreign.rows);
 
       const sourceDocuments = (
         unmapped: readonly VatReportRow[] = [],
@@ -476,12 +509,15 @@ export class VatReturnRepository {
         });
 
       // ---- Issued documents (for zero-rated classification & SK KV) ----
-      const documentDate = sql<Date>`coalesce(${journalEntries.date}, ${paymentInvoices.createdAt})`;
+      // Provider sales are not joined here: their invoice date is the payment day,
+      // while createdAt can be a later import.
+      const documentDate = sql<Date>`coalesce(${journalEntries.date}, ${paymentInvoices.invoiceDate})`;
       const invoiceRows = await db
         .select({
           id: paymentInvoices.id,
           number: paymentInvoices.invoiceNumber,
           providerInvoiceId: paymentInvoices.providerInvoiceId,
+          currency: paymentInvoices.currency,
           metadata: paymentInvoices.metadata,
           date: documentDate.mapWith((value: string | Date) =>
             new Date(value).toISOString().slice(0, 10),
@@ -512,7 +548,10 @@ export class VatReturnRepository {
         .where(
           and(
             eq(paymentInvoices.companyId, company.id),
-            sql`${paymentInvoices.currency} = ${currency}`,
+            inArray(sql`${paymentInvoices.currency}`, [
+              currency,
+              ...foreign.currencies,
+            ]),
             inArray(paymentInvoices.status, [
               InvoiceStatus.OPEN,
               InvoiceStatus.PAID,
@@ -526,6 +565,7 @@ export class VatReturnRepository {
           paymentInvoices.id,
           paymentInvoices.invoiceNumber,
           paymentInvoices.providerInvoiceId,
+          paymentInvoices.currency,
           paymentInvoices.metadata,
           documentDate,
           paymentInvoiceLines.taxRate,
@@ -562,6 +602,7 @@ export class VatReturnRepository {
         euServicesReverseCharge: 0,
         taxableAbroad: 0,
       };
+      let exemptDocuments = 0;
       for (const row of invoiceRows) {
         // The Slovak return lists corrections in its own section.
         if (
@@ -570,25 +611,89 @@ export class VatReturnRepository {
         ) {
           continue;
         }
-        if (row.rate === 0) {
-          // A credit note lowers the line of the sale it corrects.
-          const legal = readLegalSnapshot(
-            originalById.get(originalInvoiceId(row.metadata) ?? "")?.metadata ??
-              row.metadata,
-          );
-          const treatment = legal?.treatment ?? VatTreatment.DOMESTIC;
-          const base = roundToTwoDecimals(row.base);
+        const convert = foreign.toCompanyCurrency.get(
+          `${row.currency}:${row.date.slice(0, 7)}`,
+        );
+        const factor = row.currency === currency ? 1 : convert;
+        if (factor === undefined) {
+          continue;
+        }
+        const own = readSaleVat(row.metadata);
+        // A credit note lowers the line of the sale it corrects.
+        const original = originalById.get(
+          originalInvoiceId(row.metadata) ?? "",
+        )?.metadata;
+        const legal = readLegalSnapshot(original ?? row.metadata);
+        const treatment =
+          own?.treatment ?? legal?.treatment ?? VatTreatment.DOMESTIC;
+        const base = roundToTwoDecimals(
+          (own ? own.netMinor / 100 : row.base) * factor,
+        );
+        if (own?.restated && own.taxMinor !== 0) {
+          // Issued without VAT under the earlier scheme; the VAT inside the
+          // price is owed now.
+          if (treatment !== VatTreatment.EU_OSS) {
+            rows.push({
+              direction: base < 0 ? "creditNotes" : "sales",
+              rate: own.rate,
+              taxableAmount: base,
+              taxAmount: roundToTwoDecimals((own.taxMinor / 100) * factor),
+            });
+          }
+        } else if (
+          !own &&
+          !regime.exempt &&
+          legal &&
+          legal.regime !== CompanyTaxRegime.STANDARD
+        ) {
+          exemptDocuments += 1;
+        }
+        if (treatment === VatTreatment.EU_OSS) {
+          // Declared in the OSS return, not here.
+          zeroRated.taxableAbroad += base;
+          if (row.rate > 0) {
+            rows.push({
+              direction: row.providerInvoiceId.startsWith("CN-")
+                ? "creditNotes"
+                : "sales",
+              rate: row.rate,
+              taxableAmount: -base,
+              taxAmount: -roundToTwoDecimals(row.tax * factor),
+            });
+          }
+        } else if (row.rate === 0) {
           if (treatment === VatTreatment.EU_GOODS_EXEMPT) {
             zeroRated.euGoods += base;
           } else if (treatment === VatTreatment.EXPORT_EXEMPT) {
             zeroRated.exports += base;
           } else if (treatment === VatTreatment.EU_SERVICES_REVERSE_CHARGE) {
             zeroRated.euServicesReverseCharge += base;
+          } else if (treatment === VatTreatment.SERVICES_OUTSIDE_EU) {
+            zeroRated.taxableAbroad += base;
           } else if (treatment === VatTreatment.EXEMPT) {
             zeroRated.otherExempt += base;
           }
         }
       }
+      rows = mergeSalesRows(rows);
+      const saleWarnings: VatReturnResponseOutput["warnings"] = [
+        ...(exemptDocuments > 0
+          ? [
+              {
+                code: "warnings.exemptDocuments" as const,
+                count: exemptDocuments,
+              },
+            ]
+          : []),
+        ...(foreign.missingRates > 0
+          ? [
+              {
+                code: "warnings.missingRates" as const,
+                count: foreign.missingRates,
+              },
+            ]
+          : []),
+      ];
 
       // ---- German UStVA adapter ----
       if (profile.vatReturn === "DE_USTVA") {
@@ -603,7 +708,7 @@ export class VatReturnRepository {
           period.kv,
           data.period,
         );
-        const warnings: VatReturnResponseOutput["warnings"] = [];
+        const warnings: VatReturnResponseOutput["warnings"] = [...saleWarnings];
         if (ustva.missingSteuernummer) {
           warnings.push({ code: "warnings.noTaxId" });
         }
@@ -668,7 +773,7 @@ export class VatReturnRepository {
           period.kv,
           data.period,
         );
-        const warnings: VatReturnResponseOutput["warnings"] = [];
+        const warnings: VatReturnResponseOutput["warnings"] = [...saleWarnings];
         if (uva.missingVatId) {
           warnings.push({ code: "warnings.noVatId" });
         }
@@ -729,7 +834,7 @@ export class VatReturnRepository {
           documents: sourceDocuments(),
           lines: generic.lines,
           sections: [],
-          warnings: [],
+          warnings: saleWarnings,
           ...NO_VAT_XML_EXPORT,
           exportCsv: generic.csv,
           exportCsvFileName: generic.csvFileName,

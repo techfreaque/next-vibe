@@ -296,6 +296,10 @@ export const translations: typeof enTranslations = {
       "{{count}} Beträge haben einen Steuersatz, der nicht zum Formular passt. Sie fehlen im Betrag oben. Klär sie vor der Abgabe mit deiner Steuerberatung.",
     b32Required:
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melde sie vor der Abgabe je Lieferant in B.3.2.",
+    exemptDocuments:
+      "{{count}} Verkaufsbelege wurden nach der früheren Regelung ohne Umsatzsteuer ausgestellt. Buche unter „Umsatzsteuerregelung des Unternehmens“ die Umsatzsteuer früherer Verkäufe, sonst fehlt sie hier.",
+    missingRates:
+      "Für {{count}} Monate mit Verkäufen in Fremdwährung fehlt der Umrechnungskurs. Sie sind unten nicht enthalten. Lade zuerst die EZB-Kurse.",
   },
   actions: {
     downloadValidatedXml: "Geprüfte XML-Datei herunterladen",

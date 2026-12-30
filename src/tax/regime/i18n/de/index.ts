@@ -91,4 +91,38 @@ export const translations: typeof enTranslations = {
     slovakSection7a:
       "Inlandsrechnungen enthalten keine Umsatzsteuer. Für Leistungen an EU-Unternehmen gilt Reverse Charge mit deiner SK-USt-IdNr.",
   },
+  restate: {
+    label: "Umsatzsteuer früherer Verkäufe buchen",
+    hint: "Verkäufe, die in diesem Zeitraum ohne Umsatzsteuer abgerechnet wurden, enthalten die Steuer im Preis. Ausgestellte Rechnungen bleiben unverändert.",
+    dryRun: "Nur die Auswirkung zeigen",
+    dryRunHint: "Rechnet alles aus und ändert nichts.",
+    title: "Frühere Verkäufe",
+    previewTitle: "Vorschau: {{documents}} frühere Verkäufe",
+    appliedTitle: "Umsatzsteuer für {{documents}} frühere Verkäufe gebucht",
+    openTitle: "{{documents}} frühere Verkäufe sind noch ohne Umsatzsteuer",
+    openHint:
+      "Speichere noch einmal und schalte dabei „Umsatzsteuer früherer Verkäufe buchen“ ein.",
+    unchanged: "Es wurde nichts geändert.",
+    own: "{{count}} Käufe des Inhabers sind nicht enthalten.",
+    documents: "Verkäufe",
+    gross: "Bezahlt",
+    vat: "Enthaltene USt",
+    total: "Summe",
+    basis: {
+      home: "Inland",
+      euConsumerBelowThreshold: "EU-Verbraucher unter 10.000 EUR",
+      euConsumerOss: "EU-Verbraucher mit der Steuer ihres Landes (OSS)",
+      euBusiness: "EU-Unternehmen (Reverse Charge)",
+      outsideEu: "Außerhalb der EU",
+      countryUnknown: "Land unbekannt, im Inland versteuert",
+    },
+    blocked: {
+      noRules:
+        "Für das Land des Unternehmens sind keine Umsatzsteuerregeln hinterlegt.",
+      exchangeRate: "Für einen Verkauf fehlt der Wechselkurs.",
+      accounts:
+        "Ein Verkauf hat keine Erlösbuchung oder im Kontenplan fehlen die Erlöskonten der Regelbesteuerung.",
+      periodClosed: "Ein Buchungszeitraum dieser Verkäufe ist geschlossen.",
+    },
+  },
 };

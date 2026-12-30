@@ -123,7 +123,7 @@ async function loadSalesInvoices(
     .as("ec_receipts");
 
   const creditId = sql`${paymentInvoices.metadata}->>'originalInvoiceId'`;
-  const bookedDay = sql`to_char(coalesce(${posting.date}, ${paymentInvoices.createdAt}), 'YYYY-MM-DD')`;
+  const bookedDay = sql`to_char(coalesce(${posting.date}, ${paymentInvoices.invoiceDate}), 'YYYY-MM-DD')`;
   const supply = sql`${paymentInvoices.metadata}->'legal'->>'supplyDate'`;
   const updatedDay = sql`to_char(${paymentInvoices.updatedAt}, 'YYYY-MM-DD')`;
   const paidDay = sql`to_char(${paymentInvoices.paidAt}, 'YYYY-MM-DD')`;

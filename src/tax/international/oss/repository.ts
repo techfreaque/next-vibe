@@ -26,6 +26,7 @@ import {
   type LegalSnapshot,
   readLegalSnapshot,
 } from "../../compliance/legal-snapshot";
+import { readSaleVat } from "../../compliance/sale-vat-record";
 import { OssExclusion, OssScheme } from "../enum";
 import {
   aggregateOss,
@@ -209,22 +210,34 @@ export class OssReturnRepository {
           ? original.legal
           : readLegalSnapshot(row.metadata);
         const ownSupply = legal?.supplyDate ?? row.invoiceDate;
+        const saleVat = readSaleVat(row.metadata);
+        const treatment = saleVat?.treatment ?? legal?.treatment;
         return {
           id: row.id,
           currency: row.currency,
-          customerCountry: legal?.customer?.country ?? null,
+          customerCountry:
+            saleVat?.taxCountry ?? legal?.customer?.country ?? null,
           customerVatId: legal?.customer?.vatNumber ?? null,
           vatCharged:
-            legal?.treatment === VatTreatment.EU_OSS ||
-            legal?.treatment === VatTreatment.DOMESTIC,
+            treatment === VatTreatment.EU_OSS ||
+            treatment === VatTreatment.DOMESTIC,
           // Below the threshold a consumer abroad pays the seller's VAT.
-          homeVat: legal?.treatment === VatTreatment.DOMESTIC,
+          homeVat: treatment === VatTreatment.DOMESTIC,
           supplyDate: correction.success ? row.invoiceDate : ownSupply,
           correctsSupplyDate: original
             ? (original.legal?.supplyDate ?? original.invoiceDate)
             : null,
           importedGoods: importMetadata.safeParse(row.metadata).success,
-          lines: linesByDoc.get(row.id) ?? [],
+          // The document of a sale taxed later shows no VAT itself.
+          lines: saleVat?.restated
+            ? [
+                {
+                  taxRate: saleVat.rate,
+                  taxAmount: saleVat.taxMinor / 100,
+                  lineTotal: (saleVat.netMinor + saleVat.taxMinor) / 100,
+                },
+              ]
+            : (linesByDoc.get(row.id) ?? []),
         };
       });
 

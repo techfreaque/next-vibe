@@ -292,6 +292,10 @@ export const translations: typeof enTranslations = {
       "{{count}} valores usam uma taxa de IVA sem linha nesta declaração. Eles faltam nos números abaixo.",
     b32Required:
       "O IVA deduzido de faturas simplificadas chegou a 3.000 EUR. Liste as faturas por fornecedor na seção B.3.2 antes do envio.",
+    exemptDocuments:
+      "{{count}} documentos de venda foram emitidos sem IVA no regime anterior. Lance o IVA de vendas passadas no regime de IVA da empresa; sem isso, ele falta aqui.",
+    missingRates:
+      "Falta a taxa de câmbio de {{count}} meses de vendas em moeda estrangeira. Elas não aparecem abaixo. Carregue antes as taxas do BCE.",
   },
   actions: {
     downloadValidatedXml: "Baixar XML validado",
