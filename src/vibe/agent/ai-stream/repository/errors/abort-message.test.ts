@@ -226,5 +226,16 @@ describe("lateCutOffCostLookup", () => {
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
       "[AI Stream] Upstream cost missing for cut-off step - generation stats not ready within the lookup window, billing estimate",
     ]);
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+      occurrenceEvidence: {
+        apiProvider: ApiProvider.OPENROUTER,
+        providerRequestId: "gen-1-never",
+        lookupReason: "stats-not-ready",
+        lookupAttempts: 4,
+        lookupElapsedMs: 70_000,
+        lookupResponseStatuses: "404,404,404,404",
+        lateLookup: true,
+      },
+    });
   });
 });

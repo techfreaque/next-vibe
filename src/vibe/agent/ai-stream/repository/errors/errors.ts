@@ -25,6 +25,7 @@ import {
   databaseFailureName,
 } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { OccurrenceEvidence } from "next-vibe/logger/error-monitor/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { REQUEST_ID_HEADER_NAME } from "next-vibe/logger/with-log-context";
@@ -555,6 +556,24 @@ const CUT_OFF_ESTIMATE_MESSAGES: Record<CutOffCostUnavailableReason, string> = {
     "[AI Stream] Upstream cost missing for cut-off step - generation stats lookup failed, billing estimate",
 };
 
+function cutOffLookupOccurrence(
+  apiProvider: ApiProvider,
+  result: Extract<CutOffCostResult, { kind: "unavailable" }>,
+  lateLookup: boolean,
+): OccurrenceEvidence {
+  return {
+    apiProvider,
+    providerRequestId: result.generationId,
+    lookupReason: result.reason,
+    lookupAttempts: result.attempts,
+    lookupElapsedMs: result.elapsedMs,
+    lookupResponseStatuses: result.responseStatuses
+      .map((status) => status ?? "no-response")
+      .join(","),
+    lateLookup,
+  };
+}
+
 /** Cost metadata for a cut-off step so the ledger records invoice vs estimate. */
 export function resolveCutOffUpstreamCost(params: {
   modelConfig: ChatModelOption;
@@ -643,6 +662,7 @@ export async function lateCutOffCostLookup(params: {
     ...params.evidence,
     estimatedCredits: params.estimatedCredits,
     estimatedUsd: params.estimatedUsd,
+    occurrenceEvidence: cutOffLookupOccurrence(params.apiProvider, late, true),
     costLookup: {
       reason: late.reason,
       generationId: late.generationId,
@@ -981,6 +1001,11 @@ export class AbortErrorHandler {
               modelCreditCost,
               estimatedUsd: stepEstimate.estimatedUsd,
               upstreamCostEvidence: "stream-interrupted-before-cost",
+              occurrenceEvidence: cutOffLookupOccurrence(
+                modelConfig.apiProvider,
+                costResult,
+                false,
+              ),
               costLookup: {
                 reason: costResult.reason,
                 generationId: costResult.generationId,
