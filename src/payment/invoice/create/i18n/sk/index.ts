@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "Dohodnuté so zákazníkom: {{name}}",
       termsCustomer: "Dohodnuté so zákazníkom: {{days}} dní",
       termsStandard: "{{days}} dní",
+      draftNext:
+        "Celková suma je {{amount}}. Faktúru si teraz môžeš skontrolovať, vystaviť alebo odoslať.",
       draftSaved: "Koncept faktúry bol uložený",
       draftSavedNumber: "Koncept faktúry č. {{number}} bol uložený",
       draftHint: "Uložte koncept a skontrolujte ho pred vystavením.",

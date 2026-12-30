@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "ग्राहक के साथ तय: {{name}}",
       termsCustomer: "ग्राहक के साथ तय: {{days}} दिन",
       termsStandard: "{{days}} दिन",
+      draftNext:
+        "कुल रकम {{amount}} है। अब आप बिल देख सकते हैं, जारी कर सकते हैं या भेज सकते हैं।",
       draftSaved: "ड्राफ़्ट इनवॉइस सेव हुआ",
       draftSavedNumber: "ड्राफ़्ट इनवॉइस #{{number}} सेव हुआ",
       draftHint: "जारी करने से पहले देखने के लिए ड्राफ़्ट सेव करें।",

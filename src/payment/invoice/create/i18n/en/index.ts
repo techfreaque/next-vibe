@@ -85,6 +85,8 @@ export const translations = {
       termsCustomerNamed: "As agreed with the customer: {{name}}",
       termsCustomer: "As agreed with the customer: {{days}} days",
       termsStandard: "{{days}} days",
+      draftNext:
+        "The total is {{amount}}. You can now review, issue or send the invoice.",
       draftSaved: "Draft invoice saved",
       draftSavedNumber: "Draft invoice #{{number}} saved",
       draftHint: "Save a draft to review before issuing.",

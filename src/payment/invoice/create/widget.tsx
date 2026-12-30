@@ -19,7 +19,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -102,8 +101,6 @@ export function InvoiceCreateWidget({
     });
   };
 
-  useOpenSaved(data?.invoice.id, handleView);
-
   if (data?.invoice) {
     return (
       <WidgetShell layout="page">
@@ -116,11 +113,13 @@ export function InvoiceCreateWidget({
                 })
               : t("post.widget.draftSaved")
           }
-          message={formatMoney(
-            data.invoice.amount,
-            data.invoice.currency,
-            locale,
-          )}
+          message={t("post.widget.draftNext", {
+            amount: formatMoney(
+              data.invoice.amount,
+              data.invoice.currency,
+              locale,
+            ),
+          })}
         >
           <Div className="flex flex-wrap gap-2">
             <Button

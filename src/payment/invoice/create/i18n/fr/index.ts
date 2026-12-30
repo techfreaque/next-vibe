@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "Convenu avec le client : {{name}}",
       termsCustomer: "Convenu avec le client : {{days}} jours",
       termsStandard: "{{days}} jours",
+      draftNext:
+        "Le total est de {{amount}}. Tu peux maintenant vérifier, émettre ou envoyer la facture.",
       draftSaved: "Brouillon de facture enregistré",
       draftSavedNumber: "Brouillon de facture nº {{number}} enregistré",
       draftHint:

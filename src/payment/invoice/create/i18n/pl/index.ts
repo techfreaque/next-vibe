@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "Ustalone z klientem: {{name}}",
       termsCustomer: "Ustalone z klientem: {{days}} dni",
       termsStandard: "{{days}} dni",
+      draftNext:
+        "Razem {{amount}}. Możesz teraz sprawdzić, wystawić lub wysłać fakturę.",
       draftSaved: "Zapisano wersję roboczą faktury",
       draftSavedNumber: "Zapisano wersję roboczą faktury nr {{number}}",
       draftHint: "Zapisz szkic i sprawdź go przed wystawieniem.",

@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "Combinado com o cliente: {{name}}",
       termsCustomer: "Combinado com o cliente: {{days}} dias",
       termsStandard: "{{days}} dias",
+      draftNext:
+        "O total é de {{amount}}. Agora você pode conferir, emitir ou enviar a fatura.",
       draftSaved: "Rascunho da fatura salvo",
       draftSavedNumber: "Rascunho da fatura nº {{number}} salvo",
       draftHint: "Salve o rascunho para revisar antes de emitir a fatura.",

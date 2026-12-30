@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "Mit dem Kunden vereinbart: {{name}}",
       termsCustomer: "Mit dem Kunden vereinbart: {{days}} Tage",
       termsStandard: "{{days}} Tage",
+      draftNext:
+        "Der Gesamtbetrag ist {{amount}}. Du kannst die Rechnung jetzt prüfen, ausstellen oder senden.",
       draftSaved: "Rechnungsentwurf gespeichert",
       draftSavedNumber: "Rechnungsentwurf Nr. {{number}} gespeichert",
       draftHint:
@@ -139,7 +141,7 @@ export const translations: typeof enTranslations = {
       "Wähle den Kunden aus deinen Kontakten. Name, E-Mail-Adresse und Zahlungsziel werden übernommen.",
   },
   paymentTermsId: {
-    label: "Zahlungsbedingungen",
+    label: "Zahlbar in",
     description:
       "Raten und Skonto. Leer lassen, dann gelten die Zahlungsbedingungen des Kunden.",
   },
@@ -149,7 +151,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Kunden-ID eingeben",
   },
   dueDate: {
-    label: "Fälligkeitsdatum",
+    label: "Zahlen bis",
     description:
       "Leer lassen: Dann gelten die Zahlungsbedingungen des Kunden, sonst 30 Tage.",
     placeholder: "Datum auswählen",

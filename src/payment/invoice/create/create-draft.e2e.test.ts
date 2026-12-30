@@ -282,11 +282,17 @@ describe("E2E: invoice draft save and retry", () => {
             new URL(response.url()).pathname === createPath &&
             response.request().method() === "POST",
         );
-        // Saving opens the invoice by itself.
-        const opened = await captureCall(invoiceDetail.GET, () =>
-          retry.click(),
-        );
+        await retry.click();
         expect((await saved).ok()).toBe(true);
+        await page.getByText(t("post.widget.draftNext", {
+          amount: formatMoney(90, "EUR", locale),
+        }), { exact: true }).waitFor();
+        const opened = await captureCall(invoiceDetail.GET, () =>
+          page.getByRole("button", {
+            name: t("post.widget.viewButton"),
+            exact: true,
+          }).click(),
+        );
         expect(submissions).toBe(2);
         const invoices = await db
           .select()

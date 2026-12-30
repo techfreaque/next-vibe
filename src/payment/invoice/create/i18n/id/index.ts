@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
       termsCustomerNamed: "Sesuai kesepakatan pelanggan: {{name}}",
       termsCustomer: "Sesuai kesepakatan pelanggan: {{days}} hari",
       termsStandard: "{{days}} hari",
+      draftNext:
+        "Jumlahnya {{amount}}. Sekarang kamu bisa memeriksa, menerbitkan, atau mengirim faktur.",
       draftSaved: "Draf faktur tersimpan",
       draftSavedNumber: "Draf faktur #{{number}} tersimpan",
       draftHint: "Simpan draf untuk ditinjau sebelum faktur diterbitkan.",
