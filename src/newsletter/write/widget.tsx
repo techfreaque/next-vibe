@@ -95,14 +95,19 @@ export function NewsletterCompose({
   const navigate = useRelatedEntityNavigation();
   const platformNewsletter = form?.watch("platformNewsletter");
   const companyId = platformNewsletter ? undefined : form?.watch("companyId");
-  const [draftSaved, getEditionId, clearDraft] = useNewsletterDraft(companyId);
-  const [step, setStep] = useState<"write" | "preview" | "recipients">("write");
-  const [audienceChoice, setAudienceChoice] = useState<
-    Languages | "all" | "individual"
-  >("all");
-  const [pickedEmails, setPickedEmails] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const {
+    draftSaved,
+    saveFailed,
+    ready,
+    step,
+    setStep,
+    audienceChoice,
+    setAudienceChoice,
+    pickedEmails,
+    setPickedEmails,
+    getEditionId,
+    clearDraft,
+  } = useNewsletterDraft(companyId);
   const [showSend, setShowSend] = useState(false);
   const [receipt, setReceipt] = useState<{
     id: string;
@@ -114,29 +119,33 @@ export function NewsletterCompose({
   const writeSection = useRef<DivRefObject>(null);
   const previewSection = useRef<DivRefObject>(null);
   const recipientsSection = useRef<DivRefObject>(null);
+  const sendSection = useRef<DivRefObject>(null);
   const focusStep = useRef(false);
   useEffect(() => {
     if (!focusStep.current) {
       return;
     }
     focusStep.current = false;
-    const target =
-      step === "recipients"
-        ? recipientsSection
-        : step === "preview"
-          ? previewSection
-          : writeSection;
+    const target = {
+      write: writeSection,
+      preview: previewSection,
+      recipients: recipientsSection,
+      send: sendSection,
+    }[step];
     target.current?.focus?.({ preventScroll: true });
     target.current?.scrollIntoView?.({ block: "nearest" });
   }, [step]);
 
   function openStep(next: typeof step): void {
-    focusStep.current = true;
+    focusStep.current = step !== next;
     setStep(next);
   }
 
   async function previewDraft(): Promise<void> {
-    if (await form.trigger(["subject", "body"], { shouldFocus: true })) {
+    if (
+      ready &&
+      (await form.trigger(["subject", "body"], { shouldFocus: true }))
+    ) {
       openStep("preview");
     }
   }
@@ -154,8 +163,8 @@ export function NewsletterCompose({
         queryOptions: {
           enabled:
             interactive &&
-            (step === "recipients" ||
-              (Boolean(companyId) && step === "preview")),
+            ready &&
+            (step === "recipients" || step === "send" || Boolean(companyId)),
         },
       },
     },
@@ -184,6 +193,8 @@ export function NewsletterCompose({
   const { t: mailT } = mailTranslation.scopedT(locale);
   const page = recipientRead?.form.watch("paginationInfo.page") ?? 1;
   const search = recipientRead?.form.watch("search") ?? "";
+  const editing = step === "write" || step === "preview";
+  const canSend = !localTest && !companyId;
 
   function toggleRecipient(email: string, checked: boolean): void {
     setPickedEmails((previous) => {
@@ -237,10 +248,7 @@ export function NewsletterCompose({
           });
           clearDraft();
           form.reset({ subject: "", body: "", platformNewsletter });
-          setStep("write");
           setShowSend(false);
-          setAudienceChoice("all");
-          setPickedEmails(new Set());
         },
       });
     } finally {
@@ -284,10 +292,25 @@ export function NewsletterCompose({
             </AlertDescription>
           </Alert>
         )}
-        <Div ref={writeSection} tabIndex={-1} ariaLabel={t("title")}>
-          <SectionGroup title={t("title")}>
-            {step === "write" ? (
-              <Div className="flex flex-col gap-3">
+        <Div
+          className={
+            editing
+              ? "grid min-w-0 items-start gap-3 @3xl:grid-cols-2"
+              : "min-w-0"
+          }
+        >
+          <Div
+            ref={writeSection}
+            className="min-w-0 scroll-mt-32"
+            tabIndex={-1}
+            ariaLabel={t("title")}
+          >
+            <SectionGroup title={t("title")}>
+              <Div
+                className={
+                  editing && ready ? "flex min-w-0 flex-col gap-3" : "hidden"
+                }
+              >
                 <FormAlertWidget field={{}} />
                 <Div
                   onKeyDown={(event) => {
@@ -307,374 +330,429 @@ export function NewsletterCompose({
                   field={definition.POST.fields.children.body}
                 />
                 <Div className="flex flex-wrap items-center gap-3">
-                  <Button type="button" onClick={previewDraft}>
-                    {t("previewAction")}
-                  </Button>
+                  {step === "write" && (
+                    <Button type="button" onClick={previewDraft}>
+                      {t("previewAction")}
+                    </Button>
+                  )}
                   <P
                     className="text-sm text-muted-foreground"
                     aria-live="polite"
                   >
-                    {draftSaved && t("draftSaved")}
+                    {saveFailed
+                      ? t("saveFailed")
+                      : draftSaved && t("draftSaved")}
                   </P>
                 </Div>
               </Div>
-            ) : (
-              <Div className="flex flex-wrap items-center justify-between gap-2">
-                <P className="min-w-0 [overflow-wrap:anywhere]">{subject}</P>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    openStep("write");
-                    setShowSend(false);
-                  }}
-                >
-                  {t("editDraft")}
-                </Button>
-              </Div>
-            )}
-          </SectionGroup>
-        </Div>
-        <Div
-          ref={previewSection}
-          tabIndex={-1}
-          ariaLabel={t("previewTitle")}
-          className="scroll-mt-24"
-        >
-          <SectionGroup title={t("previewTitle")}>
-            {step === "write" ? (
-              <P className="text-sm text-muted-foreground">
-                {t("previewAhead")}
-              </P>
-            ) : step === "recipients" ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => openStep("preview")}
-              >
-                {t("previewAction")}
-              </Button>
-            ) : (
-              <Div className="flex flex-col gap-3">
-                <Div className="min-w-0 rounded-md border bg-background">
-                  <Div className="flex min-w-0 flex-col gap-1 border-b p-4">
-                    <H2 className="text-lg [overflow-wrap:anywhere]">
-                      {subject.trim()}
-                    </H2>
-                    <P className="text-sm text-muted-foreground">
-                      {companyId
-                        ? sender &&
-                          t("from", {
-                            sender: sender.email
-                              ? `${sender.name} <${sender.email}>`
-                              : sender.name,
-                          })
-                        : t("from", { sender: configT("appName") })}
-                      {sender && !sender.email && (
-                        <Span className="block">{t("senderMissing")}</Span>
-                      )}
-                    </P>
-                  </Div>
-                  <P className="whitespace-pre-wrap p-4 [overflow-wrap:anywhere]">
-                    {body.trim()}
-                  </P>
-                  <Div className="flex flex-col border-t px-4 py-2 text-sm text-muted-foreground">
-                    <P>
-                      {mailT("components.email.footer.unsubscribeText")}{" "}
-                      <Span className="underline">
-                        {mailT("components.email.footer.unsubscribeLink")}
-                      </Span>
-                    </P>
-                    {!companyId && (
-                      <P>
-                        {mailT("components.email.footer.legalOperator", {
-                          companyName: configT("group.name"),
-                          owner: configT("group.responsiblePerson.name"),
-                          address: configT("group.address.addressIn1Line"),
-                        })}
-                      </P>
-                    )}
-                  </Div>
-                </Div>
-                <Div className="flex flex-wrap items-center gap-3">
-                  <Button type="button" onClick={() => openStep("recipients")}>
-                    {t("chooseRecipients")}
-                  </Button>
-                  <P className="text-sm text-muted-foreground">
-                    {t("nothingSent")}
-                  </P>
-                </Div>
-                {(!companyId || (localTest && sender?.email)) && (
-                  <SectionGroup
-                    title={t("testOptions")}
-                    collapsible
-                    defaultOpen={false}
-                  >
-                    <Div className="flex flex-col items-start gap-2">
-                      <P className="text-sm text-muted-foreground">
-                        {t(localTest ? "localOnly" : "description")}
-                      </P>
-                      <FormAlertWidget field={{}} />
-                      {result?.recipient && (
-                        <Alert>
-                          <AlertTitle>
-                            {t(result.captured ? "capturedTitle" : "complete")}
-                          </AlertTitle>
-                          <AlertDescription>
-                            {t(result.captured ? "captured" : "sent", {
-                              email: result.recipient,
-                              subject: result.sentSubject,
-                            })}
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={testing}
-                        onClick={submitTest}
-                      >
-                        {t(testing ? "sending" : "send")}
-                      </Button>
-                    </Div>
-                  </SectionGroup>
-                )}
-              </Div>
-            )}
-          </SectionGroup>
-        </Div>
-        {step !== "preview" && (
-          <Div
-            ref={recipientsSection}
-            className="scroll-mt-24"
-            tabIndex={-1}
-            ariaLabel={t("chooseRecipients")}
-          >
-            <SectionGroup title={t("chooseRecipients")}>
-              {step === "write" ? (
-                <P className="text-sm text-muted-foreground">
-                  {t("recipientsAhead")}
-                </P>
-              ) : (
-                <Div className="flex flex-col items-start gap-3">
-                  <P className="text-sm text-muted-foreground">
-                    {t(companyId ? "companyAudience" : "sharedAudience")}
-                  </P>
-                  <Label htmlFor={audienceId} className="sr-only">
-                    {t("chooseRecipients")}
-                  </Label>
-                  <Select<Languages | "all" | "individual">
-                    value={audienceChoice}
-                    onValueChange={(value) => {
-                      setAudienceChoice(value);
+              {!editing && (
+                <Div className="flex flex-wrap items-center justify-between gap-2">
+                  <P className="min-w-0 [overflow-wrap:anywhere]">{subject}</P>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      openStep("write");
                       setShowSend(false);
                     }}
                   >
-                    <SelectTrigger id={audienceId} className="w-full max-w-sm">
-                      <SelectValue>
-                        {selectedLanguage
-                          ? formatLanguageDisplayName(selectedLanguage, locale)
-                          : t(
-                              individual
-                                ? "individual"
-                                : companyId
-                                  ? "companyReaders"
-                                  : "everyone",
-                            )}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">
-                        {t(companyId ? "companyReaders" : "everyone")}
-                      </SelectItem>
-                      <SelectItem value="individual">
-                        {t("individual")}
-                      </SelectItem>
-                      {audience?.byLanguage
-                        .toSorted((a, b) =>
-                          formatLanguageDisplayName(
-                            a.language,
-                            locale,
-                          ).localeCompare(
-                            formatLanguageDisplayName(b.language, locale),
-                            toIntlLocale(locale),
-                          ),
-                        )
-                        .map(({ language: option }) => (
-                          <SelectItem key={option} value={option}>
-                            {formatLanguageDisplayName(option, locale)}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                  {recipientRead?.response?.success === false ? (
-                    <>
-                      <P role="alert">{recipientRead.response.message}</P>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void recipientRead.refetch()}
-                      >
-                        {t("tryAgain")}
-                      </Button>
-                    </>
-                  ) : (
-                    <P className="text-base font-semibold" aria-live="polite">
-                      {count === undefined
-                        ? t("counting")
-                        : count === 0
-                          ? t("countZero")
-                          : count === 1
-                            ? t("countOne")
-                            : t("countMany", { count: countLabel })}
+                    {t("editDraft")}
+                  </Button>
+                </Div>
+              )}
+            </SectionGroup>
+          </Div>
+          <Div
+            ref={previewSection}
+            tabIndex={-1}
+            ariaLabel={t("previewTitle")}
+            className={editing ? "min-w-0 scroll-mt-32" : "hidden"}
+          >
+            <SectionGroup title={t("previewTitle")}>
+              {step === "write" ? (
+                <P className="text-sm text-muted-foreground">
+                  {t("previewAhead")}
+                </P>
+              ) : (
+                <Div className="flex flex-col gap-3">
+                  <Div className="min-w-0 rounded-md border bg-background">
+                    <Div className="flex min-w-0 flex-col gap-1 border-b p-4">
+                      <H2 className="text-lg [overflow-wrap:anywhere]">
+                        {subject.trim()}
+                      </H2>
+                      <P className="text-sm text-muted-foreground">
+                        {companyId
+                          ? sender &&
+                            t("from", {
+                              sender: sender.email
+                                ? `${sender.name} <${sender.email}>`
+                                : sender.name,
+                            })
+                          : t("from", { sender: configT("appName") })}
+                        {sender && !sender.email && (
+                          <Span className="block">{t("senderMissing")}</Span>
+                        )}
+                      </P>
+                    </Div>
+                    <P className="whitespace-pre-wrap p-4 [overflow-wrap:anywhere]">
+                      {body.trim()}
                     </P>
-                  )}
-                  <P className="text-sm text-muted-foreground">
-                    {t("nothingSent")}
-                  </P>
-                  {individual && recipientRead && (
-                    <Div className="flex w-full flex-col gap-2">
-                      <Div
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            event.preventDefault();
-                          }
-                        }}
-                      >
-                        <NewsletterRecipientSearch
-                          search={search}
-                          locale={locale}
-                          onSearch={(value) => {
-                            recipientRead.form.setValue("search", value);
-                            recipientRead.form.setValue(
-                              "paginationInfo.page",
-                              1,
-                            );
-                          }}
-                        />
-                      </Div>
-                      {audience && (
-                        <NewsletterRecipientRows
-                          data={audience}
-                          locale={locale}
-                          selection={{
-                            emails: pickedEmails,
-                            toggle: toggleRecipient,
-                          }}
-                        />
-                      )}
-                      {audience?.recipients.length === 0 && (
-                        <P className="text-sm text-muted-foreground">
-                          {t("noAddresses")}
+                    <Div className="flex flex-col border-t px-4 py-2 text-sm text-muted-foreground">
+                      <P>
+                        {mailT("components.email.footer.unsubscribeText")}{" "}
+                        <Span className="underline">
+                          {mailT("components.email.footer.unsubscribeLink")}
+                        </Span>
+                      </P>
+                      {!companyId && (
+                        <P>
+                          {mailT("components.email.footer.legalOperator", {
+                            companyName: configT("group.name"),
+                            owner: configT("group.responsiblePerson.name"),
+                            address: configT("group.address.addressIn1Line"),
+                          })}
                         </P>
                       )}
-                      {audience && audience.paginationInfo.pageCount > 1 && (
-                        <Div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={page <= 1}
-                            onClick={() =>
-                              recipientRead.form.setValue(
-                                "paginationInfo.page",
-                                page - 1,
-                              )
-                            }
-                          >
-                            {t("previous")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={page >= audience.paginationInfo.pageCount}
-                            onClick={() =>
-                              recipientRead.form.setValue(
-                                "paginationInfo.page",
-                                page + 1,
-                              )
-                            }
-                          >
-                            {t("nextPage")}
-                          </Button>
-                        </Div>
-                      )}
                     </Div>
-                  )}
-                  {!individual && (Boolean(count) || Boolean(companyId)) && (
+                  </Div>
+                  <Div className="flex flex-wrap items-center gap-3">
                     <Button
                       type="button"
-                      onClick={() =>
-                        navigate(
-                          () =>
-                            import("../recipients/definition").then(
-                              ({ default: recipients }) => recipients.GET,
-                            ),
-                          {
-                            data: {
-                              companyId,
-                              platformNewsletter,
-                              language: selectedLanguage,
-                            },
-                            renderInModal: true,
-                          },
-                        )
-                      }
+                      onClick={async () => {
+                        if (
+                          await form.trigger(["subject", "body"], {
+                            shouldFocus: true,
+                          })
+                        ) {
+                          openStep("recipients");
+                        }
+                      }}
                     >
-                      {t("recipients")}
+                      {t("chooseRecipients")}
                     </Button>
+                    <P className="text-sm text-muted-foreground">
+                      {t("nothingSent")}
+                    </P>
+                  </Div>
+                  {(!companyId || (localTest && sender?.email)) && (
+                    <SectionGroup
+                      title={t(localTest ? "localTestOptions" : "testOptions")}
+                      collapsible
+                      defaultOpen={false}
+                    >
+                      <Div className="flex flex-col items-start gap-2">
+                        <P className="text-sm text-muted-foreground">
+                          {t(localTest ? "localOnly" : "description")}
+                        </P>
+                        <FormAlertWidget field={{}} />
+                        {result?.recipient && (
+                          <Alert>
+                            <AlertTitle>
+                              {t(
+                                result.captured ? "capturedTitle" : "complete",
+                              )}
+                            </AlertTitle>
+                            <AlertDescription>
+                              {t(result.captured ? "captured" : "sent", {
+                                email: result.recipient,
+                                subject: result.sentSubject,
+                              })}
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={testing}
+                          onClick={submitTest}
+                        >
+                          {t(
+                            testing
+                              ? "sending"
+                              : localTest
+                                ? "localTestAction"
+                                : "send",
+                          )}
+                        </Button>
+                      </Div>
+                    </SectionGroup>
                   )}
                 </Div>
               )}
             </SectionGroup>
           </Div>
-        )}
+        </Div>
         {step === "recipients" && (
-          <SectionGroup title={t("sendTitle")}>
-            <Div className="flex flex-col items-start gap-2">
-              <P className="text-sm text-muted-foreground">
-                {t(
-                  localTest
-                    ? "sendUnavailable"
-                    : companyId
-                      ? "companySendUnavailable"
-                      : "sendNext",
-                )}
-              </P>
-              {release?.response?.success === false && (
-                <P role="alert">{release.response.message}</P>
-              )}
-              {!localTest && !companyId && (
-                <AlertDialog open={showSend} onOpenChange={setShowSend}>
-                  <AlertDialogTrigger asChild>
+          <Div
+            ref={recipientsSection}
+            className="scroll-mt-32"
+            tabIndex={-1}
+            ariaLabel={t("chooseRecipients")}
+          >
+            <SectionGroup title={t("chooseRecipients")}>
+              <Div className="flex flex-col items-start gap-3">
+                <P className="text-sm text-muted-foreground">
+                  {t(companyId ? "companyAudience" : "sharedAudience")}
+                </P>
+                <Label htmlFor={audienceId} className="sr-only">
+                  {t("chooseRecipients")}
+                </Label>
+                <Select<Languages | "all" | "individual">
+                  value={audienceChoice}
+                  onValueChange={(value) => {
+                    setAudienceChoice(value);
+                    setShowSend(false);
+                  }}
+                >
+                  <SelectTrigger id={audienceId} className="w-full max-w-sm">
+                    <SelectValue>
+                      {selectedLanguage
+                        ? formatLanguageDisplayName(selectedLanguage, locale)
+                        : t(
+                            individual
+                              ? "individual"
+                              : companyId
+                                ? "companyReaders"
+                                : "everyone",
+                          )}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t(companyId ? "companyReaders" : "everyone")}
+                    </SelectItem>
+                    <SelectItem value="individual">
+                      {t("individual")}
+                    </SelectItem>
+                    {audience?.byLanguage
+                      .toSorted((a, b) =>
+                        formatLanguageDisplayName(
+                          a.language,
+                          locale,
+                        ).localeCompare(
+                          formatLanguageDisplayName(b.language, locale),
+                          toIntlLocale(locale),
+                        ),
+                      )
+                      .map(({ language: option }) => (
+                        <SelectItem key={option} value={option}>
+                          {formatLanguageDisplayName(option, locale)}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                {recipientRead?.response?.success === false ? (
+                  <>
+                    <P role="alert">{recipientRead.response.message}</P>
                     <Button
                       type="button"
                       variant="outline"
-                      disabled={!count || release?.isSubmitting}
+                      onClick={() => void recipientRead.refetch()}
                     >
-                      {t("reviewSend")}
+                      {t("tryAgain")}
                     </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        {t(count === 1 ? "confirmOne" : "confirm", {
-                          subject,
-                          count: countLabel,
-                        })}
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => void sendEdition()}>
-                        {t("confirmButton")}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-            </Div>
-          </SectionGroup>
+                  </>
+                ) : (
+                  <P className="text-base font-semibold" aria-live="polite">
+                    {count === undefined
+                      ? t("counting")
+                      : count === 0
+                        ? t("countZero")
+                        : count === 1
+                          ? t("countOne")
+                          : t("countMany", { count: countLabel })}
+                  </P>
+                )}
+                <P className="text-sm text-muted-foreground">
+                  {t("nothingSent")}
+                </P>
+                {individual && recipientRead && (
+                  <Div className="flex w-full flex-col gap-2">
+                    <Div
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                        }
+                      }}
+                    >
+                      <NewsletterRecipientSearch
+                        search={search}
+                        locale={locale}
+                        onSearch={(value) => {
+                          recipientRead.form.setValue("search", value);
+                          recipientRead.form.setValue("paginationInfo.page", 1);
+                        }}
+                      />
+                    </Div>
+                    {audience && (
+                      <NewsletterRecipientRows
+                        data={audience}
+                        locale={locale}
+                        selection={{
+                          emails: pickedEmails,
+                          toggle: toggleRecipient,
+                        }}
+                      />
+                    )}
+                    {audience?.recipients.length === 0 && (
+                      <P className="text-sm text-muted-foreground">
+                        {t("noAddresses")}
+                      </P>
+                    )}
+                    {audience && audience.paginationInfo.pageCount > 1 && (
+                      <Div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={page <= 1}
+                          onClick={() =>
+                            recipientRead.form.setValue(
+                              "paginationInfo.page",
+                              page - 1,
+                            )
+                          }
+                        >
+                          {t("previous")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={page >= audience.paginationInfo.pageCount}
+                          onClick={() =>
+                            recipientRead.form.setValue(
+                              "paginationInfo.page",
+                              page + 1,
+                            )
+                          }
+                        >
+                          {t("nextPage")}
+                        </Button>
+                      </Div>
+                    )}
+                  </Div>
+                )}
+                {!individual && (Boolean(count) || Boolean(companyId)) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      navigate(
+                        () =>
+                          import("../recipients/definition").then(
+                            ({ default: recipients }) => recipients.GET,
+                          ),
+                        {
+                          data: {
+                            companyId,
+                            platformNewsletter,
+                            language: selectedLanguage,
+                          },
+                          renderInModal: true,
+                        },
+                      )
+                    }
+                  >
+                    {t("recipients")}
+                  </Button>
+                )}
+                <Div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    disabled={!count || !audience}
+                    onClick={() => openStep("send")}
+                  >
+                    {t("reviewSend")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => openStep("preview")}
+                  >
+                    {t("previewAction")}
+                  </Button>
+                </Div>
+              </Div>
+            </SectionGroup>
+          </Div>
+        )}
+        {step === "send" && (
+          <Div
+            ref={sendSection}
+            tabIndex={-1}
+            className="min-w-0 scroll-mt-32"
+            ariaLabel={t("reviewTitle")}
+          >
+            <SectionGroup title={t("reviewTitle")}>
+              <Div className="flex flex-col items-start gap-2">
+                <P className="max-w-full font-medium [overflow-wrap:anywhere]">
+                  {subject.trim()}
+                </P>
+                <P className="text-sm" aria-live="polite">
+                  {count === undefined
+                    ? t("counting")
+                    : count === 0
+                      ? t("countZero")
+                      : count === 1
+                        ? t("countOne")
+                        : t("countMany", { count: countLabel })}
+                </P>
+                <P className="text-sm text-muted-foreground">
+                  {t(
+                    localTest
+                      ? "sendUnavailable"
+                      : companyId
+                        ? "companySendUnavailable"
+                        : "sendNext",
+                  )}
+                </P>
+                {release?.response?.success === false && (
+                  <P role="alert">{release.response.message}</P>
+                )}
+                <Div className="flex flex-wrap items-center gap-2">
+                  {canSend && (
+                    <AlertDialog open={showSend} onOpenChange={setShowSend}>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          disabled={
+                            !count || !audience || release?.isSubmitting
+                          }
+                        >
+                          {t("sendTitle")}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            {t("confirmTitle")}
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {t(count === 1 ? "confirmOne" : "confirm", {
+                              subject,
+                              count: countLabel,
+                            })}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => void sendEdition()}>
+                            {t("confirmButton")}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => openStep("recipients")}
+                  >
+                    {t("backToRecipients")}
+                  </Button>
+                </Div>
+              </Div>
+            </SectionGroup>
+          </Div>
         )}
       </Div>
     </WidgetShell>

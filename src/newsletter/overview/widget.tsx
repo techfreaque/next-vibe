@@ -78,7 +78,7 @@ export function NewsletterOverviewWidget(): JSX.Element {
 
   return (
     <WidgetShell>
-      <Div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+      <Div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
         <WidgetHeader
           size="page"
           title={t("title")}
@@ -158,7 +158,7 @@ export function NewsletterOverviewWidget(): JSX.Element {
           navigationOverride={navigation}
         />
         {view?.companyId === (companyId ?? null) && (
-          <Div ref={latest} tabIndex={-1} className="scroll-mt-24">
+          <Div ref={latest} tabIndex={-1} className="scroll-mt-32">
             <SenseDashboardWidget inline controls={false} />
           </Div>
         )}
