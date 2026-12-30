@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Pilih apakah uang ini sudah kamu janjikan saat mendirikan usaha atau kamu setorkan sebagai tambahan.",
     foundingMoney: "Uang yang dijanjikan saat mendirikan usaha ({{account}})",
     additionalMoney: "Uang pribadi yang kamu tambahkan ({{account}})",
+    ownerFunds: "Uang pribadi yang kamu setorkan ({{account}})",
     chooseFunding: "Pilih jenis setoran",
     chooseAccount: "Pilih rekening bank",
     amount: "Jumlah uang di bank",

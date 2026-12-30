@@ -32,7 +32,10 @@ import { type JSX, useState } from "react";
 
 import accountList from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
-import { pickOwnerContributionAccount } from "@/chart-of-accounts/shared/owner-equity";
+import {
+  ownerFundingKind,
+  pickOwnerContributionAccount,
+} from "@/chart-of-accounts/shared/owner-equity";
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 import companyDefinition from "@/companies/[companyId]/get/definition";
 
@@ -208,6 +211,7 @@ export function OpeningBankBalance({
           >
             <SelectTrigger
               id="opening-bank-funding"
+              className="h-auto min-h-9 gap-2 whitespace-normal text-left [&>span]:line-clamp-none [&>svg]:shrink-0"
               aria-invalid={fundingError}
               aria-describedby={
                 fundingError
@@ -218,14 +222,15 @@ export function OpeningBankBalance({
               <SelectValue placeholder={t("bank.chooseFunding")} />
             </SelectTrigger>
             <SelectContent>
-              {fundingAccounts.map(({ id, name, subtype }) => (
-                <SelectItem key={id} value={id}>
-                  {t(
-                    subtype === AccountSubtype.SHARE_CAPITAL
-                      ? "bank.foundingMoney"
-                      : "bank.additionalMoney",
-                    { account: name },
-                  )}
+              {fundingAccounts.map((account) => (
+                <SelectItem
+                  key={account.id}
+                  value={account.id}
+                  className="whitespace-normal"
+                >
+                  {t(`bank.${ownerFundingKind(account)}`, {
+                    account: account.name,
+                  })}
                 </SelectItem>
               ))}
             </SelectContent>

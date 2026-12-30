@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Vyber, či ide o peniaze prisľúbené pri založení firmy, alebo o vlastné peniaze vložené navyše.",
     foundingMoney: "Peniaze prisľúbené pri založení firmy ({{account}})",
     additionalMoney: "Vlastné peniaze vložené navyše ({{account}})",
+    ownerFunds: "Vložené vlastné peniaze ({{account}})",
     chooseFunding: "Vyber druh vkladu",
     chooseAccount: "Vyber bankový účet",
     amount: "Suma v banke",

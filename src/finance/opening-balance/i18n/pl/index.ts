@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     foundingMoney:
       "Pieniądze zadeklarowane przy zakładaniu firmy ({{account}})",
     additionalMoney: "Dodatkowe pieniądze z własnej kieszeni ({{account}})",
+    ownerFunds: "Pieniądze wpłacone z własnej kieszeni ({{account}})",
     chooseFunding: "Wybierz rodzaj wpłaty",
     chooseAccount: "Wybierz konto bankowe",
     amount: "Pieniądze na koncie",

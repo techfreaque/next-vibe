@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "चुनें कि आपने कंपनी बनाते समय यह रकम देने का वादा किया था या बाद में अपना पैसा अलग से लगाया।",
     foundingMoney: "कंपनी बनाते समय देने का वादा किया हुआ पैसा ({{account}})",
     additionalMoney: "अलग से लगाया गया अपना पैसा ({{account}})",
+    ownerFunds: "लगाया गया अपना पैसा ({{account}})",
     chooseFunding: "रकम जमा करने का तरीका चुनें",
     chooseAccount: "बैंक खाता चुनें",
     amount: "बैंक में रकम",

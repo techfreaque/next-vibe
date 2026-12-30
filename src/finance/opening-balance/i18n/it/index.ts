@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Scegli se avevi promesso di versare questa somma alla nascita dell’impresa o se l’hai aggiunta come denaro tuo.",
     foundingMoney: "Somma promessa alla nascita dell’impresa ({{account}})",
     additionalMoney: "Denaro tuo versato in più ({{account}})",
+    ownerFunds: "Denaro tuo versato ({{account}})",
     chooseFunding: "Scegli il tipo di versamento",
     chooseAccount: "Scegli il conto bancario",
     amount: "Importo in banca",

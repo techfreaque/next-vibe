@@ -16,6 +16,31 @@ const CONTRIBUTION_NAME_PATTERN =
 
 const GENERIC_PRIVATE_PATTERN = /privat|owner|inhaber|proprietor/iu;
 
+const FOUNDING_CAPITAL_NAME =
+  /^(?:share capital|stammkapital|základné imanie|kapitał zakładowy)$/iu;
+
+const CAPITAL_RESERVE_NAME =
+  /^(?:(?:sonstige )?kapitalrücklagen|ostatné kapitálové fondy|pozostałe kapitały)$/iu;
+
+/** The broad share-capital subtype can include both subscribed capital and reserves. */
+export function ownerFundingKind(account: {
+  name: string;
+  officialName?: string | null;
+  subtype: string;
+}): "foundingMoney" | "additionalMoney" | "ownerFunds" {
+  const name = (account.officialName ?? account.name).trim();
+  if (
+    account.subtype === AccountSubtype.SHARE_CAPITAL &&
+    FOUNDING_CAPITAL_NAME.test(name)
+  ) {
+    return "foundingMoney";
+  }
+  if (CAPITAL_RESERVE_NAME.test(name) || CONTRIBUTION_NAME_PATTERN.test(name)) {
+    return "additionalMoney";
+  }
+  return "ownerFunds";
+}
+
 function plainEquityAccounts<T extends OwnerEquityAccountCandidate>(
   accounts: readonly T[],
 ): T[] {

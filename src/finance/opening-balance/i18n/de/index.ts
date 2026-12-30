@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Wähle, ob du das Geld bei der Gründung zugesagt oder zusätzlich eingezahlt hast.",
     foundingMoney: "Bei der Gründung zugesagtes Geld ({{account}})",
     additionalMoney: "Zusätzlich eingezahltes eigenes Geld ({{account}})",
+    ownerFunds: "Eigenes Geld eingezahlt ({{account}})",
     chooseFunding: "Wähle die Art der Einzahlung",
     chooseAccount: "Wähle dein Bankkonto",
     amount: "Betrag auf der Bank",
