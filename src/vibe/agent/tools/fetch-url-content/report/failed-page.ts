@@ -23,6 +23,7 @@ import { addressOrigin, countDeadAddress } from "../address-origin";
 import type { FetchUrlContentGetResponseOutput } from "../definition";
 import {
   DIRECT_FILE_MAX_BYTES,
+  type DirectLaneEvidence,
   isRobotsPolicyReset,
   isTlsCertificateFailure,
 } from "../direct-fetch";
@@ -38,7 +39,7 @@ import {
   scraperFailureKind,
   scraperFailuresExplainedBySiteOutage,
 } from "../scraper/site-answer";
-import type { FetchUrlOutcome } from "../scraper/types";
+import type { FetchUrlOutcome, ScrapeAttempt } from "../scraper/types";
 import { fetchSelfHostGuidance } from "../self-host-guidance";
 import type { FetchRun } from "./fetch-run";
 
@@ -70,6 +71,51 @@ function targetRefusalMessage(
         ? t("get.errors.target.httpStatus", { status: String(statusCode) })
         : undefined;
   }
+}
+
+function scraperAttemptExplainedByRefusal(
+  attempt: ScrapeAttempt,
+  statusCode: number,
+  direct: DirectLaneEvidence | undefined,
+): boolean {
+  if (
+    attempt.upstreamStatus !== undefined &&
+    attempt.upstreamStatus >= 400 &&
+    attempt.upstreamStatus < 500
+  ) {
+    return false;
+  }
+  if (firstLaneCarriedSiteAnswer(attempt, statusCode)) {
+    return true;
+  }
+  if (
+    direct?.outcome !== "http-status" ||
+    direct.status !== statusCode ||
+    attempt.failureStage !== "proxy-status" ||
+    attempt.upstreamStatus !== 500
+  ) {
+    return false;
+  }
+  const supplierError = attempt.providerStepEvidence?.supplierError;
+  if (supplierError?.reportsInvalidCommand || supplierError?.mentionsProxy) {
+    return false;
+  }
+  // CODE-0002 alone does not establish a site refusal. Count only the
+  // attempt that actually carried the status confirmed by the direct lane.
+  if (
+    attempt.proxyErrorCode === "CODE-0002" &&
+    attempt.targetStatusCode === statusCode &&
+    (attempt.targetUrlEvidence === undefined ||
+      attempt.targetUrlEvidence.reportedRelation === "same-url" ||
+      attempt.targetUrlEvidence.reportedRelation === "unreported")
+  ) {
+    return true;
+  }
+  return (
+    (statusCode === 403 || statusCode === 429) &&
+    direct.challengeMarker === "cloudflare-challenge" &&
+    supplierError?.reportsUnsolvedChallenge === true
+  );
 }
 
 export async function reportFailedPage({
@@ -287,6 +333,7 @@ export async function reportFailedPage({
     isCallerError: result.isCallerError ?? false,
     proxyElapsedMs: result.proxyElapsedMs,
     proxyBodyStatus: result.proxyBodyStatus,
+    proxyErrorCode: result.proxyErrorCode,
     proxyBodyRead: result.proxyBodyRead,
     proxyBodyDeclaredBytes: result.proxyBodyDeclaredBytes,
     proxyBodyEncoding: result.proxyBodyEncoding,
@@ -313,14 +360,40 @@ export async function reportFailedPage({
       scraperFailureKind(result, result.isTimeout === true),
   };
 
+  const loggedCause = (
+    stage: string | undefined,
+    kind: string,
+    targetRefusalPresented = Boolean(targetMessage) && !targetNoContent,
+  ): {
+    failureStage: string | undefined;
+    failureKind: string;
+    occurrenceEvidence: typeof requestEvidence.occurrenceEvidence & {
+      failureKind: string;
+    };
+  } => ({
+    failureStage: stage,
+    failureKind: kind,
+    occurrenceEvidence: {
+      ...requestEvidence.occurrenceEvidence,
+      failureStage: stage,
+      failureKind: kind,
+      targetRefusalPresented,
+    },
+  });
+
+  const scraperFailures = phases.filter(
+    (attempt) => !attempt.ok && !attempt.cancelledByHedge,
+  );
+  const supplierFailures = scraperFailures.filter(
+    (attempt) =>
+      attempt.failureStage === undefined ||
+      attempt.failureStage.startsWith("proxy-"),
+  );
   const scrappeyHeadersDeadline =
     requestEvidence.provider === "scrappey" &&
-    phases.some(
+    scraperFailures.some(
       (attempt) =>
-        !attempt.ok &&
-        !attempt.cancelledByHedge &&
-        attempt.failureStage === "proxy-headers" &&
-        attempt.deadlineFired,
+        attempt.failureStage === "proxy-headers" && attempt.deadlineFired,
     );
 
   if (isRetrievedRobotsDisallow(result.directLane)) {
@@ -328,13 +401,30 @@ export async function reportFailedPage({
     // returned errors. Keep their evidence and present the site's policy.
     const robotsEvidence = {
       ...evidence,
+      ...loggedCause("target-status", "robots-disallowed", true),
       refusalDetail: {
         ...evidence.refusalDetail,
         targetRefusalPresented: true,
       },
     };
-    if (phases.some((attempt) => !attempt.ok && !attempt.cancelledByHedge)) {
-      logger.error("Fetch URL error", robotsEvidence);
+    const supplierFailure = supplierFailures.at(-1);
+    if (supplierFailure) {
+      const failure = result.failureStage?.startsWith("proxy-")
+        ? result
+        : supplierFailure;
+      const isTimeout =
+        failure.deadlineFired || failure.transportErrorName === "TimeoutError";
+      logger.error("Fetch URL error", {
+        ...robotsEvidence,
+        ...(failure === supplierFailure && supplierFailure),
+        ...loggedCause(
+          failure.failureStage,
+          scraperFailureKind(failure, isTimeout),
+          true,
+        ),
+        isTimeout,
+        scraperMode: supplierFailure.mode,
+      });
     }
     logger.info(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, robotsEvidence);
     // The supplier error above includes the timed-out lane even when
@@ -359,8 +449,7 @@ export async function reportFailedPage({
   if (isRobotsPolicyReset(result.directLane)) {
     logger.error("Fetch URL error", {
       ...evidence,
-      failureStage: "direct-fetch",
-      failureKind: "robots-connection-reset",
+      ...loggedCause("direct-fetch", "robots-connection-reset"),
     });
     recordLaneTiming(
       lastCompletedLane,
@@ -405,10 +494,10 @@ export async function reportFailedPage({
     // Preserve the failed lanes and tell the caller where the fetch stopped.
     logger.error("Fetch URL error", {
       ...evidence,
-      failureStage: verifiedChallenge
-        ? "target-verification"
-        : "target-network",
-      failureKind: verifiedChallenge ? "browser-verification" : "body-deadline",
+      ...loggedCause(
+        verifiedChallenge ? "target-verification" : "target-network",
+        verifiedChallenge ? "browser-verification" : "body-deadline",
+      ),
     });
     recordLaneTiming(
       lastCompletedLane,
@@ -430,7 +519,6 @@ export async function reportFailedPage({
   }
 
   if (targetMessage) {
-    let scrappeyDeadlineRecorded = false;
     const siteRefusal = {
       statusCode: presentedStatusCode,
       networkFailure,
@@ -439,67 +527,60 @@ export async function reportFailedPage({
     if (targetStatusCode === 403 || targetStatusCode === 429) {
       fetchService.memory.rememberHostRefusal(url, targetStatusCode);
     }
-    if (
+    const unexplainedFailures = supplierFailures.filter(
+      (attempt) =>
+        targetStatusCode === undefined ||
+        !scraperAttemptExplainedByRefusal(attempt, targetStatusCode, direct),
+    );
+    const supplierFailure = unexplainedFailures.at(-1);
+    const independentResultFailure =
       !targetNoContent &&
-      !blockedAfterRefusal &&
+      !directProvedUnknownHost &&
+      unexplainedFailures.length === supplierFailures.length &&
       result.failureStage !== "target-status" &&
-      result.failureStage !== "target-network" &&
-      !directProvedTls &&
-      // The direct lane's resolver answered NXDOMAIN for the host: the
-      // name does not exist, the caller gets "host not found" and no lane
-      // failed (prod 2026-12-17 W1munL: a retired domain, 6 error rows).
-      !directProvedUnknownHost
-    ) {
-      logger.error("Fetch URL error", { ...evidence, siteRefusal });
-      // The full failure already includes the Scrappey headers deadline
-      // when a direct HTTP status supplies the message shown to the caller.
-      scrappeyDeadlineRecorded = scrappeyHeadersDeadline;
-      if (challengeWallBeatScrapers(result.directLane, phases)) {
-        await fetchService.memory.rememberChallengeWall(url);
-      }
-    } else if (
-      !blockedAfterRefusal &&
-      !directProvedTls &&
-      phases.length > 1 &&
-      firstAttempt?.failureStage?.startsWith("proxy-") &&
-      !firstAttempt.cancelledByHedge &&
-      // The first lane already reported the status the other lane then
-      // verified (prod cdwnc1: browser HTTP 500 CODE-0021 "Target HTTP
-      // 204", request verified 204). The supplier wrapped the site's own
-      // answer in an error envelope; no fault changed what the caller
-      // got. The outcome log below keeps both phases.
-      (targetStatusCode === undefined ||
-        (firstAttempt.targetStatusCode !== targetStatusCode &&
-          !firstLaneCarriedSiteAnswer(firstAttempt, targetStatusCode)))
-    ) {
-      const timedOut =
-        firstAttempt.deadlineFired ||
-        firstAttempt.transportErrorName === "TimeoutError";
+      result.failureStage !== "target-network";
+    const failure =
+      !blockedAfterRefusal && !directProvedTls
+        ? independentResultFailure
+          ? result
+          : supplierFailure
+        : undefined;
+    if (failure) {
+      const isTimeout =
+        failure.deadlineFired ||
+        failure.transportErrorName === "TimeoutError" ||
+        (failure === result && result.isTimeout === true);
       logger.error("Fetch URL error", {
-        ...firstAttempt,
-        ...requestEvidence,
+        ...evidence,
+        ...(failure === supplierFailure && supplierFailure),
         siteRefusal,
-        scraperMode: firstAttempt.mode,
-        isTimeout: timedOut,
-        failureKind: scraperFailureKind(firstAttempt, timedOut),
+        scraperMode:
+          failure === supplierFailure
+            ? supplierFailure?.mode
+            : evidence.scraperMode,
+        isTimeout,
+        ...loggedCause(
+          failure === result ? failureStage : failure.failureStage,
+          failure === result && result.htmlConversionDetail
+            ? evidence.failureKind
+            : scraperFailureKind(failure, isTimeout),
+        ),
       });
-      // A verified site status can come from the fallback before the
-      // browser lane's deadline. Keep the primary supplier error, and
-      // tell turn timing that this fetch already recorded that wait.
-      scrappeyDeadlineRecorded =
-        requestEvidence.provider === "scrappey" &&
-        firstAttempt.failureStage === "proxy-headers" &&
-        timedOut;
+    }
+    if (challengeWallBeatScrapers(direct, phases)) {
+      await fetchService.memory.rememberChallengeWall(url);
     }
     if (targetNoContent) {
       logger.info(OperationalOutcome.FETCH_NO_CONTENT, requestEvidence);
     } else {
       logger.info("[Fetch URL] Site returned a refusal", {
         ...evidence,
-        failureStage: networkFailure ? "target-network" : "target-status",
-        failureKind: blockedAfterRefusal
-          ? "blocked-after-refusal"
-          : (networkFailure ?? `http-${targetStatusCode ?? "unknown"}`),
+        ...loggedCause(
+          networkFailure ? "target-network" : "target-status",
+          blockedAfterRefusal
+            ? "blocked-after-refusal"
+            : (networkFailure ?? `http-${targetStatusCode ?? "unknown"}`),
+        ),
         targetStatusCode,
         ...(blockedAfterRefusal && { blockedAfterRefusal }),
       });
@@ -521,7 +602,7 @@ export async function reportFailedPage({
         answeringLane?.mode ??
           (result.directLane?.outcome === "http-status" ? "direct" : undefined),
         presentedStatusCode,
-        scrappeyDeadlineRecorded,
+        failure !== undefined && scrappeyHeadersDeadline,
       );
     }
     if (
@@ -571,7 +652,7 @@ export async function reportFailedPage({
     // Oversized, challenge and timed-out robots reads keep the error.
     logger.info("[Fetch URL] Site returned a refusal", {
       ...evidence,
-      failureKind: "robots-server-error",
+      ...loggedCause("target-network", "robots-server-error", true),
     });
     return success(
       {
@@ -612,8 +693,7 @@ export async function reportFailedPage({
     // error.
     logger.info("[Fetch URL] Site returned a refusal", {
       ...evidence,
-      failureStage: "target-network",
-      failureKind: "robots-no-response",
+      ...loggedCause("target-network", "robots-no-response", true),
     });
     return success(
       {
@@ -641,7 +721,10 @@ export async function reportFailedPage({
   } else if (isWarn) {
     logger.warn(logMessage, evidence);
   } else {
-    logger.error(logMessage, evidence);
+    logger.error(logMessage, {
+      ...evidence,
+      ...loggedCause(evidence.failureStage, evidence.failureKind),
+    });
   }
 
   if (result.isCallerError) {
