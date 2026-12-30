@@ -40,6 +40,13 @@ export const NANO_GPT_RECEIPT_WINDOW_MS = 24 * 60 * 60_000;
 export const NANO_GPT_RECEIPT_LATE_BACKOFF_MS = 6 * 60 * 60_000;
 export const NANO_GPT_RECEIPT_TRANSPORT_ERROR = "receipt-transport-error";
 export const NANO_GPT_RECEIPT_FORBIDDEN = "HTTP 403";
+/**
+ * Some NanoGPT streams carry their upstream's completion id in X-Request-ID
+ * instead of NanoGPT's own `req_...`. The receipt endpoint knows no such id
+ * (prod 2026-12-27..30: 43 of 43 lookups 404).
+ */
+export const NANO_GPT_UPSTREAM_REQUEST_ID = "upstream-request-id";
+const UPSTREAM_COMPLETION_ID_PATTERN = /^chatcmpl-/;
 // Leave room for a 15-minute claim lease to expire and the 10-minute
 // settlement cron to pick up the receipt before the supplier stops serving it.
 export const NANO_GPT_FINAL_LOOKUP_AGE_MS =
@@ -350,6 +357,9 @@ export async function lookupNanoGptReceipt(
       kind: "failed",
       reason: apiKey ? "invalid-request-id" : "no-api-key",
     };
+  }
+  if (id.startsWith("chatcmpl-")) {
+    return { kind: "failed", reason: NANO_GPT_UPSTREAM_REQUEST_ID };
   }
   // oxlint-disable-next-line restricted/restricted-syntax -- external NanoGPT billing API
   const fetchImpl = options?.fetchImpl ?? fetch;

@@ -34,6 +34,7 @@ import { agentEnv, resolveWalletProviderApiKey } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import {
   lookupNanoGptReceipt,
+  NANO_GPT_UPSTREAM_REQUEST_ID,
   readNanoGptRequestId,
 } from "../../provider-costs/nano-gpt-receipts";
 
@@ -229,6 +230,8 @@ export type CutOffCostUnavailableReason =
   | "provider-has-no-cost-lookup"
   /** The step was cut before its first chunk carried a generation id. */
   | "no-generation-id"
+  /** NanoGPT handed out its upstream's id, which its receipts do not know. */
+  | "upstream-request-id"
   /** Live lookups are production-only (fixtures must stay ordinal-stable). */
   | "lookup-disabled-outside-production"
   | "no-api-key"
@@ -359,7 +362,11 @@ export async function reconcileCutOffStepCost(params: {
     }
   }
   return unavailable(
-    onlyNotFound ? "stats-not-ready" : "lookup-failed",
+    lastFailure === NANO_GPT_UPSTREAM_REQUEST_ID
+      ? "upstream-request-id"
+      : onlyNotFound
+        ? "stats-not-ready"
+        : "lookup-failed",
     attempts,
     lastFailure,
   );

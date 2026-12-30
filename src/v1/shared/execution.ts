@@ -55,6 +55,7 @@ import {
 import {
   lateCutOffCostLookup,
   resolveCutOffUpstreamCost,
+  warnCutOffEstimate,
 } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
@@ -1263,22 +1264,31 @@ export async function billCutOffCall(params: {
     apiProvider: model.apiProvider,
     generationId: params.providerRequestId,
   });
+  const estimateEvidence = {
+    apiProvider: model.apiProvider,
+    estimatedCredits: stepEstimate.credits,
+    estimatedUsd: stepEstimate.estimatedUsd,
+    evidence: { model: model.id, logTag: params.logTag },
+    logger,
+  };
   if (
     receipt.kind === "reconciled" ||
     (receipt.reason !== "stats-not-ready" && receipt.reason !== "lookup-failed")
   ) {
+    if (
+      receipt.kind === "unavailable" &&
+      receipt.reason === "upstream-request-id"
+    ) {
+      warnCutOffEstimate(estimateEvidence, receipt, false);
+    }
     return settle(receipt);
   }
   const lateSettlement = async (): Promise<void> => {
     try {
       await settle(
         await lateCutOffCostLookup({
-          apiProvider: model.apiProvider,
+          ...estimateEvidence,
           generationId: params.providerRequestId,
-          estimatedCredits: stepEstimate.credits,
-          estimatedUsd: stepEstimate.estimatedUsd,
-          evidence: { model: model.id, logTag: params.logTag },
-          logger,
           lookup,
         }),
       );

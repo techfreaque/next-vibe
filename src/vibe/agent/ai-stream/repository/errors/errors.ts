@@ -546,6 +546,8 @@ const CUT_OFF_ESTIMATE_MESSAGES: Record<CutOffCostUnavailableReason, string> = {
     "[AI Stream] Upstream cost missing for cut-off step - provider has no per-request cost lookup, billing estimate",
   "no-generation-id":
     "[AI Stream] Upstream cost missing for cut-off step - no generation id streamed before the cut, billing estimate",
+  "upstream-request-id":
+    "[AI Stream] Upstream cost missing for cut-off step - NanoGPT sent its upstream's request id, which has no receipt, billing estimate",
   "lookup-disabled-outside-production":
     "[AI Stream] Upstream cost missing for cut-off step - generation lookup disabled outside production, billing estimate",
   "no-api-key":
@@ -617,6 +619,41 @@ export function resolveCutOffUpstreamCost(params: {
   };
 }
 
+interface CutOffEstimateEvidence {
+  apiProvider: ApiProvider;
+  estimatedCredits: number;
+  estimatedUsd: number;
+  evidence: Record<string, string | number | boolean | null>;
+  logger: EndpointLogger;
+}
+
+/** A cut-off step billed by estimate because its real cost cannot be read. */
+export function warnCutOffEstimate(
+  params: CutOffEstimateEvidence,
+  result: Extract<CutOffCostResult, { kind: "unavailable" }>,
+  lateLookup: boolean,
+): void {
+  params.logger.warn(CUT_OFF_ESTIMATE_MESSAGES[result.reason], {
+    ...params.evidence,
+    estimatedCredits: params.estimatedCredits,
+    estimatedUsd: params.estimatedUsd,
+    occurrenceEvidence: cutOffLookupOccurrence(
+      params.apiProvider,
+      result,
+      lateLookup,
+    ),
+    costLookup: {
+      reason: result.reason,
+      generationId: result.generationId,
+      attempts: result.attempts,
+      elapsedMs: result.elapsedMs,
+      lastFailure: result.lastFailure,
+      lookupResponseStatuses: result.responseStatuses.join(","),
+      lateLookup,
+    },
+  });
+}
+
 /**
  * OpenRouter writes a cancelled generation's stats only once the upstream
  * endpoint has stopped, which can take longer than the stop path's ~5 s
@@ -626,15 +663,12 @@ export function resolveCutOffUpstreamCost(params: {
  * estimate right away had been charged 8x their real cost (prod 2026-12).
  * Only a request that never reports is billed by estimate, with a warning.
  */
-export async function lateCutOffCostLookup(params: {
-  apiProvider: ApiProvider;
-  generationId: string | null;
-  estimatedCredits: number;
-  estimatedUsd: number;
-  evidence: Record<string, string | number | boolean | null>;
-  logger: EndpointLogger;
-  lookup?: typeof reconcileCutOffStepCost;
-}): Promise<CutOffCostResult> {
+export async function lateCutOffCostLookup(
+  params: CutOffEstimateEvidence & {
+    generationId: string | null;
+    lookup?: typeof reconcileCutOffStepCost;
+  },
+): Promise<CutOffCostResult> {
   const lookup = params.lookup ?? reconcileCutOffStepCost;
   const late = await lookup({
     apiProvider: params.apiProvider,
@@ -658,21 +692,7 @@ export async function lateCutOffCostLookup(params: {
     });
     return late;
   }
-  params.logger.warn(CUT_OFF_ESTIMATE_MESSAGES[late.reason], {
-    ...params.evidence,
-    estimatedCredits: params.estimatedCredits,
-    estimatedUsd: params.estimatedUsd,
-    occurrenceEvidence: cutOffLookupOccurrence(params.apiProvider, late, true),
-    costLookup: {
-      reason: late.reason,
-      generationId: late.generationId,
-      attempts: late.attempts,
-      elapsedMs: late.elapsedMs,
-      lastFailure: late.lastFailure,
-      lookupResponseStatuses: late.responseStatuses.join(","),
-      lateLookup: true,
-    },
-  });
+  warnCutOffEstimate(params, late, true);
   return late;
 }
 

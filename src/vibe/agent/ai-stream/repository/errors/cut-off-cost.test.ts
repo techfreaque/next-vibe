@@ -250,6 +250,21 @@ describe("NanoGPT receipt of a cut request", () => {
     ).toMatchObject({ kind: "unavailable", reason: "lookup-failed", attempts: 1 });
   });
 
+  it("does not ask for a receipt by the upstream's completion id", async () => {
+    const fetchImpl = fetchSequence([(): Response => receipt()]);
+    expect(
+      await reconcileCutOffStepCost({
+        apiProvider: ApiProvider.NANO_GPT,
+        generationId: "chatcmpl-00000000-0000-4000-8000-000000000000",
+        fetchImpl,
+        sleep: noSleep,
+        production: true,
+        apiKey: "fixture",
+      }),
+    ).toMatchObject({ kind: "unavailable", reason: "upstream-request-id" });
+    expect(fetchImpl.calls).toEqual([]);
+  });
+
   it("never takes another request's receipt", async () => {
     expect(await read([(): Response => receipt("req_other")])).toMatchObject({
       kind: "unavailable",

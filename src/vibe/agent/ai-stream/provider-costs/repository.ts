@@ -85,6 +85,7 @@ import {
   NANO_GPT_RECEIPT_LATE_BACKOFF_MS,
   NANO_GPT_RECEIPT_TRANSPORT_ERROR,
   NANO_GPT_RECEIPT_WINDOW_MS,
+  NANO_GPT_UPSTREAM_REQUEST_ID,
   type NanoGptLookupReceipt,
   nanoGptReceiptExpired,
   nextNanoGptLookup,
@@ -115,6 +116,7 @@ export function awaitsNanoGptDayTotal(failure: string | null): boolean {
   return (
     failure !== null &&
     (failure.startsWith("HTTP 404") ||
+      failure === NANO_GPT_UPSTREAM_REQUEST_ID ||
       failure === "NanoGPT receipt window expired" ||
       failure.startsWith(DAY_TOTAL_UNAVAILABLE))
   );
@@ -269,6 +271,7 @@ export function applyLookupResult(
     case "no-generation-id":
       return { lookupState: "no-id", settledAt: now };
     case "provider-has-no-cost-lookup":
+    case "upstream-request-id":
     case "no-api-key":
       return {
         lookupState: "failed",
