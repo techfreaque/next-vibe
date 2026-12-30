@@ -813,6 +813,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "Zaległe",
+      overdueAmount: "Kwota po terminie",
+      options: "Data i waluta",
+      empty: "Nie ma zaległych faktur.",
+      allOpen: "Wszystkie niezapłacone",
+      past: "Co było do zapłaty tego dnia?",
+      pastHint:
+        "Bez daty zobaczysz, ile jest do zapłaty dzisiaj. Wybierz wcześniejszy dzień, by sprawdzić, co było do zapłaty wtedy.",
+      update: "Odśwież listę",
       asOf: "Data odniesienia",
       noData: "Brak niezapłaconych faktur w tej walucie.",
       totalRow: "Razem",

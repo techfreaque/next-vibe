@@ -792,6 +792,15 @@ export const translations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "Overdue",
+      overdueAmount: "Amount overdue",
+      options: "Date and currency",
+      empty: "No invoices are overdue.",
+      allOpen: "All unpaid",
+      past: "See what was unpaid on this date",
+      pastHint:
+        "Use today to see what’s still unpaid. Choose an earlier date to see what was unpaid then.",
+      update: "Update list",
       asOf: "Aging date",
       noData: "No outstanding invoices in this currency.",
       totalRow: "Total",

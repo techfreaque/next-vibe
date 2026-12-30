@@ -850,6 +850,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "Vencidas",
+      overdueAmount: "Importe vencido",
+      options: "Fecha y moneda",
+      empty: "No hay facturas vencidas.",
+      allOpen: "Todas las pendientes",
+      past: "¿Qué quedaba por pagar ese día?",
+      pastHint:
+        "Sin fecha, verás los importes pendientes de hoy. Elige un día anterior para ver lo que quedaba por pagar entonces.",
+      update: "Actualizar lista",
       asOf: "Fecha de referencia",
       noData: "No hay facturas pendientes en esta moneda.",
       totalRow: "Total",

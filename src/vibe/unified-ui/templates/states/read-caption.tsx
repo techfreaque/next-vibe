@@ -5,6 +5,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useContext } from "react";
 
 import { documentDateFormatter } from "../../_shared/format-money";
+import { currencyDisplayNames } from "../../widgets/form-fields/currency-select-field/currencies";
 import { scopedTranslation } from "./i18n";
 import { ToolReadCaptionContext } from "./read-caption-context";
 import type { ScopePeriod } from "./read-scope";
@@ -89,7 +90,9 @@ export function ToolReadCaption({
     children,
     periodLabel,
     prior ? t("scope.comparison", { period: period(prior) }) : undefined,
-    scope.currency,
+    scope.currency && /^[a-z]{3}$/iu.test(scope.currency)
+      ? currencyDisplayNames(locale).of(scope.currency)
+      : scope.currency,
     scope.timezone,
     freshness,
   ].filter((part) => Boolean(part));

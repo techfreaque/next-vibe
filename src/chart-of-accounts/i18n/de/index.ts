@@ -648,7 +648,7 @@ export const translations: typeof enTranslations = {
       postingReview: "Buchungsprüfung",
       vatReturn: "Umsatzsteuer",
       taxReport: "Steuersatz-Übersicht",
-      receivablesAging: "Offene Forderungen nach Fälligkeit",
+      receivablesAging: "Offene Rechnungen pro Kunde",
       journalExport: "Journal-CSV-Export",
     },
     widget: {
@@ -836,6 +836,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "Überfällig",
+      overdueAmount: "Überfälliger Betrag",
+      options: "Datum und Währung",
+      empty: "Keine Rechnung ist überfällig.",
+      allOpen: "Alle offenen",
+      past: "Was war an diesem Tag noch offen?",
+      pastHint:
+        "Ohne Datum siehst du die heute offenen Beträge. Wähle einen früheren Tag, um zu sehen, was damals offen war.",
+      update: "Liste aktualisieren",
       asOf: "Stichtag",
       noData: "Keine offenen Rechnungen in dieser Währung.",
       totalRow: "Gesamt",
@@ -845,21 +854,22 @@ export const translations: typeof enTranslations = {
     },
     title: "Offene Rechnungen",
     titleShort: "Offene Rechnungen",
-    description: "Offene Beträge nach Fälligkeit und Währung.",
+    description:
+      "Sieh, wer noch zahlen muss und bei wem der Termin schon vorbei ist.",
     companyId: {
       label: "Unternehmen",
       description: "Wähle das Unternehmen für die Auswertung.",
       placeholder: "Unternehmen wählen",
     },
     asOf: {
-      label: "Salden zum Stichtag",
+      label: "Welche Beträge waren damals offen?",
       description:
         "Lass das Feld leer, um die heute offenen Posten zu sehen. Wenn du einen Stichtag wählst, siehst du die damals offenen Posten und ihren Zahlungsverzug zu diesem Datum.",
     },
     asOfDate: {
       label: "Stichtag",
       description:
-        "Der Stichtag bestimmt die Altersklasse der heute noch offenen Beträge.",
+        "Wähle, bis zu welchem Tag du die heute offenen Rechnungen betrachten willst.",
       placeholder: "JJJJ-MM-TT",
     },
     response: {
@@ -879,8 +889,8 @@ export const translations: typeof enTranslations = {
       total: "Gesamt",
     },
     success: {
-      title: "Alterungsbericht bereit",
-      description: "Übersicht der offenen Forderungen erstellt",
+      title: "Offene Rechnungen angezeigt",
+      description: "Die Liste zeigt, welche Zahlungen noch offen sind.",
     },
     errors: {
       unauthorized: {

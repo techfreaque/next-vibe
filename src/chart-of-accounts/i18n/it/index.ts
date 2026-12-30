@@ -840,6 +840,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "Scadute",
+      overdueAmount: "Importo scaduto",
+      options: "Data e valuta",
+      empty: "Nessuna fattura è scaduta.",
+      allOpen: "Tutte le non pagate",
+      past: "Cosa restava da pagare in quella data?",
+      pastHint:
+        "Senza una data vedi gli importi ancora da pagare. Scegli un giorno passato per vedere cosa restava da pagare allora.",
+      update: "Aggiorna elenco",
       asOf: "Data di riferimento",
       noData: "Nessuna fattura da incassare in questa valuta.",
       totalRow: "Totale",

@@ -846,6 +846,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "En retard",
+      overdueAmount: "Montant en retard",
+      options: "Date et devise",
+      empty: "Aucune facture n’est en retard.",
+      allOpen: "Toutes les impayées",
+      past: "Quelles factures restaient impayées à cette date ?",
+      pastHint:
+        "Sans date, la liste montre les montants encore dus aujourd’hui. Choisissez une date passée pour voir ce qui restait à payer ce jour-là.",
+      update: "Actualiser la liste",
       asOf: "Date de référence",
       noData: "Aucune facture à encaisser dans cette devise.",
       totalRow: "Total",

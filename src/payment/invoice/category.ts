@@ -214,6 +214,21 @@ export const category: CategoryDefinition = {
             id: "Faktur",
           }),
         },
+        {
+          alias: "coa-receivables-aging",
+          label: menuLabel({
+            en: "Open invoices by customer",
+            de: "Offene Rechnungen pro Kunde",
+            pl: "Otwarte faktury według klienta",
+            fr: "Factures impayées par client",
+            it: "Fatture da incassare per cliente",
+            es: "Facturas pendientes por cliente",
+            sk: "Otvorené faktúry podľa zákazníka",
+            hi: "ग्राहक के हिसाब से बकाया बिल",
+            pt: "Faturas em aberto por cliente",
+            id: "Faktur belum lunas per pelanggan",
+          }),
+        },
         "recurring-invoices",
         {
           alias: "invoice-reminder-policy",

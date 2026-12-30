@@ -59,6 +59,11 @@ const agingItems = responseArrayField(scopedTranslation, {
         label: "receivablesAging.response.customerId" as const,
         schema: z.string().nullable(),
       }),
+      customerKey: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
       amount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "receivablesAging.response.amount" as const,

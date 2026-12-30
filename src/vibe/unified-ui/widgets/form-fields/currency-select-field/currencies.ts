@@ -28,14 +28,18 @@ function acceptedCurrencies(
   return undefined;
 }
 
+export function currencyDisplayNames(
+  locale: CountryLanguage,
+): Intl.DisplayNames {
+  return new Intl.DisplayNames(toIntlLocale(locale), { type: "currency" });
+}
+
 export function currencyChoices(
   schema: z.ZodType | undefined,
   saved: string | undefined,
   locale: CountryLanguage,
 ): { value: string; label: string }[] {
-  const names = new Intl.DisplayNames(toIntlLocale(locale), {
-    type: "currency",
-  });
+  const names = currencyDisplayNames(locale);
   const codes = new Set(acceptedCurrencies(schema) ?? COMMON_CURRENCIES);
   if (saved && /^[A-Z]{3}$/.test(saved)) {
     codes.add(saved);

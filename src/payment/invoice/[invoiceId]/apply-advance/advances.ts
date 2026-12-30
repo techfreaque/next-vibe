@@ -9,7 +9,6 @@ import "server-only";
 
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
-import { z } from "zod";
 
 import {
   accountNodes,
@@ -24,31 +23,12 @@ import {
 } from "@/chart-of-accounts/enum";
 import { paymentInvoices } from "@/payment/db";
 
-const customerMetadataSchema = z.object({
-  partnerId: z.string().min(1).optional(),
-  customerId: z.string().min(1).optional(),
-});
+import {
+  invoiceCustomerKey,
+  invoiceCustomerKeySql,
+} from "../../shared/customer-key";
 
-/** Stable customer identity of an invoice, or null when it names none. */
-export function invoiceCustomerKey(
-  invoice: Pick<typeof paymentInvoices.$inferSelect, "partnerId" | "metadata">,
-): string | null {
-  const parsed = customerMetadataSchema.safeParse(invoice.metadata);
-  const metadata = parsed.success ? parsed.data : undefined;
-  const partnerId = invoice.partnerId ?? metadata?.partnerId;
-  if (partnerId) {
-    return `partner:${partnerId}`;
-  }
-  return metadata?.customerId ? `customer:${metadata.customerId}` : null;
-}
-
-/** SQL twin of invoiceCustomerKey for paymentInvoices rows. */
-function invoiceCustomerKeySql(): SQL<string | null> {
-  return sql<string | null>`coalesce(
-    'partner:' || coalesce(${paymentInvoices.partnerId}::text, nullif(${paymentInvoices.metadata}->>'partnerId', '')),
-    'customer:' || nullif(${paymentInvoices.metadata}->>'customerId', '')
-  )`;
-}
+export { invoiceCustomerKey } from "../../shared/customer-key";
 
 /** Credits minus debits of a line column. */
 function signed(column: SQL | typeof journalEntryLines.amount): SQL<string> {

@@ -869,6 +869,15 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
     widget: {
+      overdue: "Po splatnosti",
+      overdueAmount: "Suma po splatnosti",
+      options: "Dátum a mena",
+      empty: "Žiadna faktúra nie je po splatnosti.",
+      allOpen: "Všetky neuhradené",
+      past: "Čo v ten deň ešte nebolo uhradené?",
+      pastHint:
+        "Bez dátumu uvidíš sumy, ktoré ešte treba uhradiť dnes. Vyber skorší deň a uvidíš, čo zostávalo uhradiť vtedy.",
+      update: "Aktualizovať zoznam",
       asOf: "Stav k dátumu",
       noData: "V tejto mene nie sú žiadne neuhradené faktúry.",
       totalRow: "Spolu",

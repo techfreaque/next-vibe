@@ -26,6 +26,7 @@ import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots
 import { type JSX, type ReactNode, useMemo } from "react";
 import { useController } from "react-hook-form";
 
+import { scopedTranslation as accountingTranslation } from "@/chart-of-accounts/i18n";
 import {
   useDocumentListCopy,
   useDocumentListHistory,
@@ -98,9 +99,11 @@ function useRememberInvoiceList(): (page: number) => void {
 function InvoiceCreateButton({
   companyId,
   onNavigate,
+  variant = "default",
 }: {
   companyId?: string;
   onNavigate?: () => void;
+  variant?: "default" | "outline";
 }): JSX.Element {
   const { push } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -125,6 +128,7 @@ function InvoiceCreateButton({
     <Button
       type="button"
       size="sm"
+      variant={variant}
       onClick={() => void createDocument()}
       className="gap-1.5 whitespace-normal"
     >
@@ -217,6 +221,8 @@ export function InvoiceCollectionControls({
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
   const { t: reminderT } = reminderTranslation.scopedT(locale);
+  const accounting = accountingTranslation.scopedT(locale);
+  const overdueOnly = form.watch("status") === OVERDUE_INVOICE_FILTER;
   const invoices = useMemo(
     () => new Map<string, Row>(data?.invoices.map((row) => [row.id, row])),
     [data?.invoices],
@@ -285,11 +291,33 @@ export function InvoiceCollectionControls({
         ];
       }}
       buttons={
-        data?.canCreateInvoice ? (
-          <InvoiceCreateButton
-            companyId={data.selectedCompanyId ?? undefined}
-          />
-        ) : undefined
+        <>
+          {overdueOnly && data?.selectedCompanyId && (
+            <Button
+              type="button"
+              size="sm"
+              className="whitespace-normal"
+              onClick={() =>
+                void import("@/chart-of-accounts/reports/receivables-aging/definition").then(
+                  ({ default: report }) =>
+                    push(report.GET, {
+                      data: { companyId: data.selectedCompanyId ?? undefined },
+                    }),
+                )
+              }
+            >
+              {accounting.t("receivablesAging.title")}
+            </Button>
+          )}
+          {data?.canCreateInvoice && (
+            <InvoiceCreateButton
+              companyId={data.selectedCompanyId ?? undefined}
+              variant={
+                overdueOnly && data.selectedCompanyId ? "outline" : "default"
+              }
+            />
+          )}
+        </>
       }
       scope={data?.selectedCompanyName ? [data.selectedCompanyName] : undefined}
       filterFields={{

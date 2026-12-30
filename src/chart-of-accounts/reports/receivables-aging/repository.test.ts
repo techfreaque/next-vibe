@@ -24,6 +24,7 @@ void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const company = crypto.randomUUID();
 const other = crypto.randomUUID();
 const customer = crypto.randomUUID();
+const partner = crypto.randomUUID();
 const openInvoice = crypto.randomUUID();
 const account = crypto.randomUUID();
 const receipt = crypto.randomUUID();
@@ -62,6 +63,7 @@ beforeAll(async () => {
       ('${company}', 500, 'EUR', '${InvoiceStatus.DRAFT}', null, null),
       ('${company}', 500, 'EUR', '${InvoiceStatus.VOID}', null, null),
       ('${company}', 500, 'EUR', '${InvoiceStatus.PAID}', null, null);
+    UPDATE payment_invoices SET partner_id = '${partner}' WHERE company_id = '${company}' AND amount IN (0.10, 0.20);
     INSERT INTO account_nodes VALUES ('${account}', '${company}', '${AccountSubtype.ACCOUNTS_RECEIVABLE}');
     INSERT INTO journal_entries VALUES ('${receipt}', '${openInvoice}', '${JournalSourceType.AR_PAYMENT}', '${company}', '${JournalEntryStatus.POSTED}', null, null);
     INSERT INTO journal_entry_lines VALUES ('${account}', '${receipt}', 22.22, 'EUR', '${LineType.CREDIT}');
@@ -85,6 +87,10 @@ test("reports unpaid amounts in company currency after linked credits and partia
   expect(result.data.reportCurrency).toBe("EUR");
   expect(result.data.totalsTotal).toBe(68.97);
   expect(result.data.totalsCurrent).toBe(0.3);
+  expect(result.data.bucketsCurrentItems.map((row) => row.customerKey)).toEqual([
+    `partner:${partner}`,
+    `partner:${partner}`,
+  ]);
   expect(result.data.bucketsCurrentItems.map((row) => row.dueDate)).toContain(
     null,
   );

@@ -788,6 +788,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "तारीख बीत चुकी है",
+      overdueAmount: "समय पर न चुकाई गई रकम",
+      options: "तारीख और मुद्रा",
+      empty: "किसी बिल की भुगतान-तारीख नहीं बीती है।",
+      allOpen: "सभी बाकी बिल",
+      past: "उस दिन कौन से बिल बाकी थे?",
+      pastHint:
+        "तारीख खाली छोड़ने पर आज की बाकी रकम दिखेगी। किसी पुराने दिन की बाकी रकम देखने के लिए वह तारीख चुनें।",
+      update: "सूची अपडेट करें",
       asOf: "एजिंग की तारीख",
       noData: "इस करेंसी में कोई बकाया इनवॉइस नहीं।",
       totalRow: "कुल",

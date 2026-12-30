@@ -19,6 +19,7 @@ import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
+import { invoiceCustomerKeySql } from "@/payment/invoice/shared/customer-key";
 import {
   openInstalments,
   readStoredSchedule,
@@ -103,6 +104,7 @@ export class ReceivablesAgingRepository {
             string | null
           >`coalesce(${paymentInvoices.invoiceNumber}, 'INV-' || ${paymentInvoices.invoiceSequenceNumber})`,
           customerId,
+          customerKey: invoiceCustomerKeySql(),
           customerName: sql<
             string | null
           >`coalesce(nullif(${users.publicName},''),case when jsonb_typeof(${paymentInvoices.metadata}->'customerName')='string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'),'') end)`,

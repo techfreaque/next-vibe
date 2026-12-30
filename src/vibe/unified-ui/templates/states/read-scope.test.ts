@@ -125,3 +125,23 @@ test("renders plain-language draft scope copy without framework jargon", () => {
   expect(de).not.toContain("Entwurf");
   expect(de).not.toContain("Noch keine abgeschlossene Abfrage");
 });
+
+test("names the report currency in the reader’s language", () => {
+  const de = renderToStaticMarkup(
+    createElement(
+      ToolReadCaptionContext.Provider,
+      {
+        value: {
+          scope: { company: "Example Books", currency: "EUR" },
+          scopeKind: "company",
+          kind: "report",
+          locale: "de-DE",
+          basis: "read",
+        },
+      },
+      createElement(ToolReadCaption),
+    ),
+  );
+  expect(de).toContain("Euro");
+  expect(de).not.toContain("EUR");
+});

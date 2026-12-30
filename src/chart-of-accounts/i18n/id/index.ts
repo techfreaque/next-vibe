@@ -835,6 +835,15 @@ export const translations: typeof enTranslations = {
   receivablesAging: {
     currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
+      overdue: "Lewat jatuh tempo",
+      overdueAmount: "Jumlah lewat jatuh tempo",
+      options: "Tanggal dan mata uang",
+      empty: "Tidak ada faktur lewat jatuh tempo.",
+      allOpen: "Semua yang belum lunas",
+      past: "Apa yang belum lunas pada tanggal ini?",
+      pastHint:
+        "Tanpa tanggal, kamu melihat jumlah yang masih terutang hari ini. Pilih tanggal sebelumnya untuk melihat jumlah yang terutang saat itu.",
+      update: "Perbarui daftar",
       asOf: "Tanggal acuan umur piutang",
       noData: "Tidak ada faktur dengan saldo terutang dalam mata uang ini.",
       totalRow: "Total",
