@@ -1,0 +1,349 @@
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { z } from "zod";
+
+import { getEnvAvailability } from "../../../agent/availability/env-availability";
+import { scopedTranslation as imageGenTranslation } from "../../../agent/media/image-generation/i18n";
+import {
+  filterImageGenModels,
+  getBestImageGenModel,
+  getImageGenModelById,
+  getImageGenRoutes,
+  IMAGE_ASPECT_RATIO_CHOICES,
+  imageGenModelDefinitions,
+  ImageGenModelId,
+  imageGenModelsAcceptingReference,
+} from "../../../agent/media/image-generation/models";
+import { getImagePromptLimit } from "../../../agent/media/image-generation/prompt-limits";
+import { imageReferenceRefusal } from "../../../agent/media/image-generation/reference-refusal";
+import { scopedTranslation as videoGenTranslation } from "../../../agent/media/video-generation/i18n";
+import {
+  getVideoGenModelById,
+  getVideoGenRoutes,
+  isRetiredVideoModel,
+  videoFrameNeeds,
+  videoGenModelDefinitions,
+  VideoGenModelId,
+  videoGenModelRequiresImage,
+} from "../../../agent/media/video-generation/models";
+import { formatPromptChars } from "../../../agent/models/limits/prompt-limits";
+import { isModelOptionImageBased } from "../../../agent/models/models";
+import { ModelSelectionType } from "../../../agent/skills/enum";
+import { defaultLocale } from "../../../core/i18n/core/config";
+import type { ServerDefaultContext } from "../../../core/route/server-default";
+import type { WidgetData } from "../../../core/utils/json";
+
+export function explicitImageModelId(
+  requestedModel: WidgetData,
+  context?: ToolExecutionContext,
+): ImageGenModelId | undefined {
+  const selection = context?.resolvedMediaSelections?.imageGenModelSelection;
+  const manualModel =
+    selection?.selectionType === ModelSelectionType.MANUAL
+      ? selection.manualModelId
+      : undefined;
+  return z.enum(ImageGenModelId).safeParse(requestedModel ?? manualModel).data;
+}
+
+/** Classify rejected model values without retaining model-authored text. */
+export function describeImageModelArgument(value: WidgetData): string {
+  if (value === undefined) {
+    return "omitted";
+  }
+  if (typeof value !== "string") {
+    return "non-string";
+  }
+  const id = explicitImageModelId(value);
+  if (id) {
+    return `${textOnlyImageModel(id) ? "text-only-id" : "catalog-id"}:${id}`;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (explicitImageModelId(normalized)) {
+    return "catalog-id-case-or-space";
+  }
+  const definitions = Object.values(imageGenModelDefinitions);
+  if (definitions.some((model) => model.name.toLowerCase() === normalized)) {
+    return "display-name";
+  }
+  if (
+    definitions.some((model) =>
+      model.providers.some(
+        (route) => route.providerModel.toLowerCase() === normalized,
+      ),
+    )
+  ) {
+    return "provider-id";
+  }
+  return "unknown-id";
+}
+
+/**
+ * Image models that refuse a reference, named up front: on prod 2026-12-20 to
+ * 12-26 five chat models picked chroma, z-image-base or lustify-v8 for an edit
+ * and learned the limit from the refusal (7WBoqfJX, pX4qwO0C, doF60WGK).
+ */
+export function textOnlyImageModelIds(
+  unavailableModelIds: ReadonlySet<string>,
+): string[] {
+  return Object.values(ImageGenModelId).filter(
+    (id) =>
+      !unavailableModelIds.has(id) && textOnlyImageModel(id) !== undefined,
+  );
+}
+
+/** Video models that cannot start from text alone (prod e-pqvneV, 42 calls). */
+export function imageOnlyVideoModelIds(
+  unavailableModelIds: ReadonlySet<string>,
+): string[] {
+  return Object.values(VideoGenModelId).filter(
+    (id) =>
+      !unavailableModelIds.has(id) &&
+      !isRetiredVideoModel(id) &&
+      videoGenModelRequiresImage(id),
+  );
+}
+
+/** A known image model whose routes only take a text prompt. */
+export function textOnlyImageModel(
+  requestedModel: WidgetData,
+  context?: ToolExecutionContext,
+): ImageGenModelId | undefined {
+  const model = explicitImageModelId(requestedModel, context);
+  if (!model) {
+    return undefined;
+  }
+  const routes = getImageGenRoutes(model);
+  // A viable alternate or a model handled by the headless runner keeps its
+  // existing route-specific validation.
+  if (
+    routes.length === 0 ||
+    routes.some(
+      (route) =>
+        !isModelOptionImageBased(route) || route.inputs.includes("image"),
+    )
+  ) {
+    return undefined;
+  }
+  return model;
+}
+
+/** Check the same configured or explicit image model in both tool forms. */
+export async function imageModelIssues(
+  input: WidgetData,
+  context?: Pick<
+    ServerDefaultContext,
+    "locale" | "toolExecutionContext" | "user"
+  >,
+): Promise<
+  Array<{ field: "model" | "prompt" | "aspectRatio"; message: string }>
+> {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date
+  ) {
+    return [];
+  }
+  const explicit = explicitImageModelId(
+    input["model"],
+    context?.toolExecutionContext,
+  );
+  const locale = context?.locale ?? defaultLocale;
+  const { t } = imageGenTranslation.scopedT(locale);
+  if (typeof input["model"] === "string" && !explicit) {
+    return [
+      {
+        field: "model",
+        message: t("post.errors.unknownModelId"),
+      },
+    ];
+  }
+  const selection =
+    context?.toolExecutionContext.resolvedMediaSelections
+      ?.imageGenModelSelection;
+  const id =
+    explicit ??
+    (context && selection?.selectionType === ModelSelectionType.FILTERS
+      ? getBestImageGenModel(
+          selection,
+          context.user,
+          await getEnvAvailability(),
+        )?.id
+      : undefined);
+  const model = id ? getImageGenModelById(id) : undefined;
+  if (!model) {
+    return [];
+  }
+  const reference =
+    typeof input["inputMediaUrl"] === "string" &&
+    Boolean(input["inputMediaUrl"]);
+  const issues: Array<{
+    field: "model" | "prompt" | "aspectRatio";
+    message: string;
+  }> = [];
+  const ratio = input["aspectRatio"];
+  if (
+    reference &&
+    isModelOptionImageBased(model) &&
+    model.editKeepsReferenceAspectRatio === true &&
+    typeof ratio === "string" &&
+    !IMAGE_ASPECT_RATIO_CHOICES.some((choice) => choice === ratio)
+  ) {
+    issues.push({
+      field: "aspectRatio",
+      message: t("post.aspectRatio.description"),
+    });
+  }
+  if (reference && textOnlyImageModel(model.id)) {
+    issues.push({
+      field: "model",
+      message: imageReferenceRefusal(
+        model.id,
+        context
+          ? filterImageGenModels(null, context.user, await getEnvAvailability())
+          : imageGenModelsAcceptingReference(),
+        locale,
+        t,
+      ),
+    });
+  }
+  const prompt = input["prompt"];
+  const limit = getImagePromptLimit(model.id, reference);
+  if (typeof prompt === "string" && prompt.length > limit) {
+    issues.push({
+      field: "prompt",
+      message: t("post.errors.promptTooLong", {
+        model: model.name,
+        limit: formatPromptChars(limit, locale),
+        length: formatPromptChars(prompt.length, locale),
+      }),
+    });
+  }
+  return issues;
+}
+
+export function explicitVideoModelId(
+  model: WidgetData,
+  context: ToolExecutionContext | undefined,
+): VideoGenModelId | undefined {
+  const selection = context?.resolvedMediaSelections?.videoGenModelSelection;
+  const manual =
+    selection?.selectionType === ModelSelectionType.MANUAL
+      ? selection.manualModelId
+      : undefined;
+  return z.enum(VideoGenModelId).safeParse(model ?? manual).data;
+}
+
+export const VIDEO_MODEL_CHOICE_HINT =
+  'Omit model unless the user requested a specific video model. For a requested model, call models with modelType "video" and copy its exact id.';
+
+export function videoModelIssues(
+  input: WidgetData,
+  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
+): Array<{
+  field: "frameReferences" | "model" | "resolution" | "resolutions";
+  message: string;
+}> {
+  const issues: Array<{
+    field: "frameReferences" | "resolution" | "resolutions";
+    message: string;
+  }> = [];
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date
+  ) {
+    return issues;
+  }
+  const requestedModel = input["model"];
+  const modelId = explicitVideoModelId(
+    requestedModel,
+    context?.toolExecutionContext,
+  );
+  if (requestedModel !== undefined && (requestedModel === null || !modelId)) {
+    return [{ field: "model", message: VIDEO_MODEL_CHOICE_HINT }];
+  }
+  const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
+  if (modelId && isRetiredVideoModel(modelId)) {
+    return [
+      {
+        field: "model",
+        message: t("post.errors.modelDiscontinued", {
+          model: videoGenModelDefinitions[modelId].name,
+        }),
+      },
+    ];
+  }
+  if (Object.hasOwn(input, "resolutions")) {
+    issues.push({
+      field: "resolutions",
+      message:
+        "Remove resolutions. Video settings supply the default. If the user requests one specific output size, send it as a single string in resolution.",
+    });
+  }
+  const model = modelId ? getVideoGenModelById(modelId) : undefined;
+  if (!modelId || !model) {
+    return issues;
+  }
+  const frames = input["frameReferences"];
+  if (videoGenModelRequiresImage(modelId)) {
+    const parsedFrames = z
+      .array(
+        z.object({
+          url: z.string(),
+          role: z.enum(["first", "last", "reference"]).optional(),
+        }),
+      )
+      .safeParse(frames);
+    // A final frame or an audio/video reference cannot seed an image-only
+    // route. Let the input schema report malformed frame objects separately.
+    if (
+      frames === undefined ||
+      (parsedFrames.success &&
+        !videoFrameNeeds(
+          parsedFrames.data.filter((frame) => frame.role !== "last"),
+        ).image)
+    ) {
+      issues.push({
+        field: "frameReferences",
+        message:
+          `${t("post.errors.imageRequiredForModel", { model: model.name })} ` +
+          'Use the exact URL of a supplied image in frameReferences, with role "first". If no starting image is available, ask for one or ask for approval to use a text-to-video model before generating.',
+      });
+    }
+  }
+  const resolution = input["resolution"];
+  if (typeof resolution === "string" && resolution.length > 0) {
+    const routes = getVideoGenRoutes(modelId);
+    // Let the repository check the chosen route when capabilities vary.
+    // Reject only a resolution explicitly unsupported across the model.
+    if (
+      routes.length > 0 &&
+      routes.every(
+        ({ supportedResolutions }) =>
+          supportedResolutions?.length &&
+          !supportedResolutions.includes(resolution),
+      )
+    ) {
+      const supported = [
+        ...new Set(
+          routes.flatMap(
+            ({ supportedResolutions }) => supportedResolutions ?? [],
+          ),
+        ),
+      ];
+      issues.push({
+        field: "resolution",
+        message:
+          `${t("post.errors.unsupportedResolution", {
+            model: model.name,
+            resolution,
+            supported: supported.join(", "),
+          })} ` +
+          "Keep the requested model and frame references. If the user required this resolution, explain the model limit and ask before changing it. Otherwise omit resolution to use the model default.",
+      });
+    }
+  }
+  return issues;
+}

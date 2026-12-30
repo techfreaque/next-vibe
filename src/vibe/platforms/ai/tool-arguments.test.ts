@@ -62,12 +62,14 @@ import {
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
-  imageOnlyVideoModelIds,
   loadTools,
   modelTargetFieldEvidence,
   modelTargetIssues,
-  textOnlyImageModelIds,
 } from "./tools-loader";
+import {
+  imageOnlyVideoModelIds,
+  textOnlyImageModelIds,
+} from "./tools-loader/media-model-arguments";
 
 const dispatch = z.object({
   toolName: z.string(),
