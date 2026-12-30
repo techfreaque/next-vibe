@@ -23,7 +23,7 @@
  * The `ioredis` package must be installed: `bun add ioredis`
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import type { Redis, RedisOptions } from "ioredis";
 import { z } from "zod";
@@ -464,24 +464,37 @@ export class RedisPubSubAdapter implements PubSubAdapter {
    */
   private watch(client: Redis, role: "publisher" | "subscriber"): void {
     const logger = createEndpointLogger(false, defaultLocale);
+    const connectionName = client.options.connectionName;
     let failing = false;
-    client.on("error", (error: Error) => {
+    let wasReady = false;
+    const reportFailure = (reason: string): void => {
       if (failing) {
         return;
       }
       failing = true;
       // eslint-disable-next-line no-console
       console.error(
-        `[PubSub] Redis ${role} connection error, reconnecting: ${error.message}`,
+        `[PubSub] Redis ${role} connection error, reconnecting: ${reason}`,
+        { connectionName },
       );
+    };
+    client.on("error", (error: Error) => reportFailure(error.message));
+    client.on("close", () => {
+      if (wasReady) {
+        // Redis can close a subscriber without emitting a socket error.
+        reportFailure("established connection closed");
+      }
+      wasReady = false;
     });
     client.on("ready", () => {
+      wasReady = true;
       if (failing) {
         failing = false;
         logger.info(
           role === "publisher"
             ? OperationalOutcome.REDIS_PUBLISHER_READY
             : OperationalOutcome.REDIS_SUBSCRIBER_READY,
+          { connectionName },
         );
       }
     });
@@ -506,9 +519,11 @@ export class RedisPubSubAdapter implements PubSubAdapter {
       const publisher = new RedisClient(this.redisUrl, {
         ...BASE_OPTIONS,
         ...PUBLISHER_OPTIONS,
+        connectionName: `vibe-realtime-publisher-${randomUUID()}`,
       });
       const subscriber = new RedisClient(this.redisUrl, {
         ...BASE_OPTIONS,
+        connectionName: `vibe-realtime-subscriber-${randomUUID()}`,
         // SUBSCRIBE waits for the link instead of being dropped.
         maxRetriesPerRequest: null,
       });

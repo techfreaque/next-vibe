@@ -9,7 +9,8 @@
 
 import { connect, createServer, type Server, type Socket } from "node:net";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
+import { z } from "zod";
 
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
 import { RedisPubSubAdapter, redisRetryDelay } from "./redis-adapter";
@@ -152,6 +153,58 @@ describe("RedisPubSubAdapter reconnect (real Redis)", () => {
 
   afterAll(async () => {
     await proxy?.down();
+  });
+
+  it("reports a server-closed subscriber once and resumes delivery", async () => {
+    if (!ok) {
+      return;
+    }
+    const { default: Redis } = await import("ioredis");
+    const redis = new Redis(REDIS_URL.href);
+    const adapter = new RedisPubSubAdapter(REDIS_URL.href);
+    const received: number[] = [];
+    const errorLog = spyOn(console, "error").mockImplementation(() => undefined);
+    const channel = `t:subscriber-close:${crypto.randomUUID()}`;
+    const unsubscribe = adapter.subscribe(channel, (_, data) => {
+      if (typeof data.responseData?.["n"] === "number") {
+        received.push(data.responseData["n"]);
+      }
+    });
+
+    try {
+      expect(
+        await waitFor(() => {
+          adapter.publish(channel, "e", envelope(1));
+          return received.includes(1);
+        }, 5_000),
+      ).toBe(true);
+      const clients = z.string().parse(await redis.client("LIST", "TYPE", "PUBSUB"));
+      const subscriber = clients.match(
+        /(?:^|\n)id=(\d+) [^\n]* name=(vibe-realtime-subscriber-[\da-f-]+) /,
+      );
+      expect(subscriber).not.toBeNull();
+      const [, id, connectionName] = subscriber ?? [];
+      expect(await redis.client("KILL", "ID", id ?? "")).toBe(1);
+
+      expect(
+        await waitFor(() => {
+          adapter.publish(channel, "e", envelope(2));
+          return received.includes(2);
+        }, 5_000),
+      ).toBe(true);
+      expect(
+        errorLog.mock.calls.filter(([message]) =>
+          message ===
+            "[PubSub] Redis subscriber connection error, reconnecting: established connection closed",
+        ),
+      ).toEqual([
+        ["[PubSub] Redis subscriber connection error, reconnecting: established connection closed", { connectionName }],
+      ]);
+    } finally {
+      unsubscribe();
+      errorLog.mockRestore();
+      await redis.quit();
+    }
   });
 
   it("delivers again after an outage, including channels subscribed while down", async () => {
