@@ -8,6 +8,18 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import {
+  countFigure,
+  dateColumn,
+  numberColumn,
+  statusColumn,
+  textColumn,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
+import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isRule } from "../../_shared/pinned-rules";
@@ -16,7 +28,9 @@ import {
   DOCUMENTS_PREFIX,
   MEMORIES_PREFIX,
 } from "../../_shared/roots";
+import { CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS } from "../../constants";
 import { CortexProtectionMode } from "../../enum";
+import { scopedTranslation as cortexTranslation } from "../../i18n";
 import { lastChanges } from "../../revert/revisions";
 import {
   fileExcerpts,
@@ -28,8 +42,10 @@ import {
 import type { CortexListT } from "../i18n";
 import type {
   CortexOverviewFile,
+  CortexOverviewRequestOutput,
   CortexOverviewResponseOutput,
 } from "./definition";
+import { cortexOverviewDashboard } from "./layout";
 
 /** Files a topic shows before "all of them". */
 const TOPIC_FILES = 4;
@@ -41,7 +57,133 @@ function topicOf(path: string): string {
   return rest.length > 0 ? `${MEMORIES_PREFIX}/${topic}` : MEMORIES_PREFIX;
 }
 
+type Records = Extract<SenseResult, { kind: "records" }>;
+
+function records(columns: Records["columns"], rows: Records["rows"]): Records {
+  return {
+    kind: "records",
+    columns,
+    rows: rows.slice(0, 1000),
+    filteredTotal: rows.length,
+    nextCursor: null,
+  };
+}
+
+function overviewFigures(
+  report: CortexOverviewResponseOutput,
+  requested: string[],
+  locale: CountryLanguage,
+  t: CortexListT,
+): CortexOverviewResponseOutput {
+  const { t: translate } = cortexTranslation.scopedT(locale);
+  return {
+    ...report,
+    documentCount: wantsFigure(requested, "documentCount")
+      ? countFigure(report.documents, {
+          link: { tool: CORTEX_LIST_ALIAS, data: { path: DOCUMENTS_PREFIX } },
+        })
+      : undefined,
+    topicCounts: wantsFigure(requested, "topicCounts")
+      ? records(
+          [
+            textColumn("path", t("overview.topics")),
+            numberColumn("total", t("get.response.total.text")),
+          ],
+          report.topics.map(({ path, total, files }) => ({
+            key: path,
+            cells: { path, total },
+            link: { tool: CORTEX_LIST_ALIAS, data: { path } },
+            actions: files.map((file) => ({
+              tool: CORTEX_READ_ALIAS,
+              data: { path: file.path },
+              label: (
+                file.title ??
+                file.path.split("/").at(-1) ??
+                file.path
+              ).slice(0, 120),
+            })),
+          })),
+        )
+      : undefined,
+    recentDocuments: wantsFigure(requested, "recentDocuments")
+      ? records(
+          [
+            textColumn("path", t("get.response.entries.name.content")),
+            textColumn("excerpt", t("get.response.entries.excerpt.content")),
+            dateColumn(
+              "updatedAt",
+              t("get.response.entries.updatedAt.content"),
+            ),
+          ],
+          report.recent.map((file) => ({
+            key: file.path,
+            cells: {
+              path: file.title ?? file.path,
+              excerpt: file.excerpt,
+              updatedAt: new Date(file.updatedAt).toISOString(),
+            },
+            link: { tool: CORTEX_READ_ALIAS, data: { path: file.path } },
+          })),
+        )
+      : undefined,
+    guardedPaths: wantsFigure(requested, "guardedPaths")
+      ? records(
+          [
+            textColumn("path", t("get.response.entries.path.content")),
+            statusColumn("protection", t("overview.guarded")),
+          ],
+          report.guarded.map(({ path, isFolder, protectionMode }) => ({
+            key: path,
+            cells: { path, protection: translate(protectionMode) },
+            tone:
+              protectionMode === CortexProtectionMode.BLOCK
+                ? "critical"
+                : "warning",
+            link: {
+              tool: isFolder ? CORTEX_LIST_ALIAS : CORTEX_READ_ALIAS,
+              data: { path },
+            },
+          })),
+        )
+      : undefined,
+  };
+}
+
 export class CortexOverviewRepository {
+  static async open(
+    data: CortexOverviewRequestOutput,
+    actor: SenseActor & { user: JwtPrivatePayloadType },
+    logger: EndpointLogger,
+    t: CortexListT,
+  ): Promise<ResponseType<CortexOverviewResponseOutput>> {
+    const report = await this.overview({
+      userId: actor.user.id,
+      locale: actor.locale,
+      logger,
+      t,
+    });
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      return success(
+        overviewFigures(report.data, data.figures, actor.locale, t),
+      );
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: cortexOverviewDashboard,
+      title: t("overview.title"),
+      actor,
+      companyId: null,
+      canShare: false,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async overview({
     userId,
     locale,

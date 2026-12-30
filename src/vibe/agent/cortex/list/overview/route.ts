@@ -8,7 +8,12 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ user, locale, logger, t }) =>
-      CortexOverviewRepository.overview({ userId: user.id, locale, logger, t }),
+    handler: ({ data, user, locale, platform, logger, t }) =>
+      CortexOverviewRepository.open(
+        data,
+        { user, locale, platform },
+        logger,
+        t,
+      ),
   },
 });

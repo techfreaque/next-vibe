@@ -8,15 +8,19 @@ import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import {
-  objectField,
-  responseField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { CORTEX_COLLECTION } from "../../constants";
@@ -35,10 +39,15 @@ export const overviewFileSchema = z.object({
   pinned: z.boolean(),
 });
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "overview.title",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "cortex", "list", "overview"],
+  ui: { kind: "dashboard", scope: "self" },
   options: { accountCollection: CORTEX_COLLECTION },
   // An assistant has the same in its prompt and in cortex-tree.
   allowedRoles: [
@@ -54,13 +63,29 @@ const { GET } = createEndpoint({
   category: "cortex",
   tags: ["get.tags.cortex" as const],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    title: "overview.title" as const,
-    description: "overview.description" as const,
-    layoutType: LayoutType.STACKED,
-    usage: { response: true },
+  fields: customWidgetObject({
+    render: SenseDashboardWidgetLazy,
+    noFormElement: true,
+    usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "overview.title",
+        figures: "overview.title",
+      }),
+      topicCounts: senseFigureField(scopedTranslation, "records", {
+        label: "overview.topics",
+      }),
+      documentCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "overview.documents",
+      }),
+      recentDocuments: senseFigureField(scopedTranslation, "records", {
+        label: "overview.recent",
+      }),
+      guardedPaths: senseFigureField(scopedTranslation, "records", {
+        label: "overview.guarded",
+      }),
       topics: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "overview.topics" as const,
@@ -151,6 +176,7 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         topics: [
@@ -178,6 +204,7 @@ const { GET } = createEndpoint({
 });
 
 export type CortexOverviewResponseOutput = typeof GET.types.ResponseOutput;
+export type CortexOverviewRequestOutput = typeof GET.types.RequestOutput;
 export type CortexOverviewFile = z.output<typeof overviewFileSchema>;
 
 const definitions = { GET };
