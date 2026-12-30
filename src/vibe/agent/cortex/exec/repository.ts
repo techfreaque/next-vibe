@@ -474,8 +474,7 @@ export class CortexExecRepository {
         logger.debug(t("log.failedLocal"), parseError(error));
       });
       proc.on("close", (code) => {
-        const reported = readResult(SHELL_ID, outputBuffer).end;
-        this.endSession(sessionId, reported ? reported.exitCode : code);
+        this.endSession(sessionId, code);
       });
 
       const now = new Date();
@@ -722,10 +721,9 @@ export class CortexExecRepository {
 
     await untilEnd(timeoutMs);
     let result = readResult(id, printed);
-    let exitCode = result.end?.exitCode ?? session.ended?.exitCode ?? 1;
-    if (!result.end && !session.ended) {
+    const timedOut = !result.end && !session.ended;
+    if (timedOut) {
       const { output } = result;
-      exitCode = this.TIMED_OUT;
       // Ctrl+C drops the whole line, so the shell is asked for its end again.
       this.type(session, `\u0003 ${endLine(id)}\n`);
       await untilEnd(this.INTERRUPT_GRACE_MS);
@@ -739,17 +737,24 @@ export class CortexExecRepository {
       updateSessionCwd(session.sessionId, result.end.cwd);
     }
 
-    const shown =
-      session.ended && !result.end
-        ? readResult(SHELL_ID, result.output).output
-        : result.output;
+    // The local PTY wrapper's shell frame may have arrived in earlier drains.
+    const shellResult =
+      session.ended && !result.end ? readResult(SHELL_ID, result.output) : null;
     const { value, truncated } = this.capOutput(
-      shown.replace(this.ANSI_RE, "").replaceAll("\r", "").trim(),
+      (shellResult?.output ?? result.output)
+        .replace(this.ANSI_RE, "")
+        .replaceAll("\r", "")
+        .trim(),
       this.MAX_OUTPUT_BYTES,
     );
     return {
       output: value,
-      exitCode,
+      exitCode: timedOut
+        ? this.TIMED_OUT
+        : (result.end?.exitCode ??
+          (session.kind === "local" ? shellResult?.end?.exitCode : undefined) ??
+          session.ended?.exitCode ??
+          1),
       cwd: session.cwd,
       truncated: truncated || result.startMissing,
     };

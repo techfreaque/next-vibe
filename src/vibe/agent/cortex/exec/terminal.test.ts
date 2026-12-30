@@ -7,7 +7,7 @@
 import "server-only";
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -26,7 +26,7 @@ import { ExecBackend, SshAuthType } from "@/ssh/enum";
 
 import { ensureLocalConnection } from "../mounts/ssh";
 import execEndpoint, { type CortexExecResponseOutput } from "./definition";
-import { drainSessionPool } from "./pool";
+import { drainSessionPool, sessionPool } from "./pool";
 
 const label = `terminal-test-${crypto.randomUUID().slice(0, 8)}`;
 const shells: ChildProcess[] = [];
@@ -200,6 +200,68 @@ describe.each(["local-machine", label])("a terminal on %s", (slug) => {
     expect(next).toMatchObject({ exitCode: 0, output: "again" });
     expect(next.terminalId).not.toBe(closed.terminalId);
   });
+});
+
+it("reports the shell status when both halves of its frame drain before close", async () => {
+  drainSessionPool();
+  const { PATH } = process.env;
+  const bin = mkdtempSync(join(tmpdir(), "terminal-test-"));
+  try {
+    // The test releases each write and the final close after observing its drain.
+    writeFileSync(
+      join(bin, "script"),
+      String.raw`#!/bin/bash
+IFS= read -r
+IFS= read -r input
+[[ $input =~ BEGIN_([0-9a-f]+) ]] || exit 1
+id=${"$"}{BASH_REMATCH[1]}
+printf '\n__VIBE_BEGIN_%s\nready\n__VIBE_END_%s:0:/tmp:__\n' "$id" "$id"
+IFS= read -r input
+[[ $input =~ BEGIN_([0-9a-f]+) ]] || exit 1
+printf '\n__VIBE_BEGIN_%s\nbye\n__VIBE_END_SHE' "${"$"}{BASH_REMATCH[1]}"
+IFS= read -r
+printf 'LL:7:/tmp:__\n'
+IFS= read -r
+exit 0
+`,
+      { mode: 0o700 },
+    );
+    process.env["PATH"] = `${bin}:${PATH}`;
+    const first = await run("local-machine", "echo ready");
+    const session = first.terminalId && sessionPool.get(first.terminalId);
+    if (!session || session.kind !== "local") {
+      return expect.unreachable("Expected a local terminal");
+    }
+
+    const drain = session.drainOutput;
+    let printed = "";
+    let writes = 0;
+    session.drainOutput = () => {
+      const output = drain();
+      printed += output;
+      if (writes === 0 && printed.endsWith("__VIBE_END_SHE")) {
+        writes++;
+        session.proc.stdin?.write("\n");
+      }
+      if (writes === 1 && printed.endsWith("__VIBE_END_SHELL:7:/tmp:__\n")) {
+        writes++;
+        session.proc.stdin?.write("\n");
+      }
+      return output;
+    };
+    const closed = await run("local-machine", "echo bye; exit 7");
+    expect(writes).toBe(2);
+    expect(closed).toMatchObject({ output: "bye", exitCode: 7 });
+
+    process.env["PATH"] = PATH;
+    const next = await run("local-machine", "echo again");
+    expect(next).toMatchObject({ output: "again", exitCode: 0 });
+    expect(next.terminalId).not.toBe(first.terminalId);
+  } finally {
+    process.env["PATH"] = PATH;
+    drainSessionPool();
+    rmSync(bin, { recursive: true });
+  }
 });
 
 it("works on a slim image, where the shell has no pseudo terminal", async () => {

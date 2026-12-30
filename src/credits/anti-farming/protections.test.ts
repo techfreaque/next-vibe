@@ -118,16 +118,34 @@ async function guest(ip: string, ua: string) {
   } as const;
 }
 
-async function report() {
-  const report = await AntiFarmingReportRepository.getReport(
-    { days: 1 },
+async function expectShadowHits(
+  signal: "crawler" | "cluster" | "model",
+  expected: number,
+): Promise<void> {
+  const recorded = await db
+    .select({ createdAt: antiFarmingEvents.createdAt })
+    .from(antiFarmingEvents)
+    .where(
+      and(
+        eq(antiFarmingEvents.emailDomain, eventTag),
+        eq(antiFarmingEvents.kind, `shadow_${signal}`),
+      ),
+    );
+  expect(recorded).toHaveLength(expected);
+  const timestamps = recorded.map(({ createdAt }) => createdAt.getTime());
+  // PostgreSQL keeps microseconds. The exclusive end must follow the
+  // entire millisecond containing the last committed fixture event.
+  const report = await AntiFarmingReportRepository.read({
+    from: new Date(Math.min(...timestamps)),
+    to: new Date(Math.max(...timestamps) + 1),
+    days: 1,
     logger,
-    defaultLocale,
-  );
+    locale: defaultLocale,
+  });
   if (!report.success) {
     return expect.unreachable(report.message);
   }
-  return report.data.totals.shadowHits ?? { crawler: 0, model: 0, cluster: 0 };
+  expect(report.data.totals.shadowHits?.[signal]).toBe(expected);
 }
 
 async function rows(leadId: string) {
@@ -168,7 +186,6 @@ it("matches the incident browser strings and known crawler families without matc
 });
 
 it("keeps creating guest identities in every crawler signal mode", async () => {
-  const before = await report();
   for (const mode of ["off", "shadow", "enforce"] as const) {
     protectionEnv.FREE_CRAWLER_MODE = mode;
     // Self-declared crawlers (facebookexternalhit, *bot/) read pages without
@@ -192,11 +209,10 @@ it("keeps creating guest identities in every crawler signal mode", async () => {
     expect(matching.map((row) => row.id)).toEqual([cookie]);
     expect(Boolean(cookie)).toBe(true);
   }
-  expect((await report()).crawler - before.crawler).toBe(2);
+  await expectShadowHits("crawler", 2);
 });
 
 it("shares a single allowance by IPv6 /48 or fingerprint across wallets and charges only covered free credits", async () => {
-  const before = await report();
   const prefix = ownNetwork();
   const ua = crypto.randomUUID();
   const a = await guest(prefix + ":a::1", ua);
@@ -223,7 +239,7 @@ it("shares a single allowance by IPv6 /48 or fingerprint across wallets and char
     funding: CreditFundingType.FREE_ALLOWANCE,
     meta: { clusterCredits: 1 },
   });
-  expect((await report()).cluster - before.cluster).toBe(1);
+  await expectShadowHits("cluster", 1);
   protectionEnv.FREE_CLUSTER_MODE = "enforce";
   expect((await spend(b, 1)).success).toBe(false);
   expect(await rows(b.leadId)).toHaveLength(1);
@@ -242,7 +258,6 @@ it("shares a single allowance by IPv6 /48 or fingerprint across wallets and char
 });
 
 it("clamps expensive models to purchased packs in preflight and in the ledger, and exempts purchasers from cluster limits", async () => {
-  const before = await report();
   const g = await guest(`${ownNetwork()}::1`, crypto.randomUUID());
   const [owner] = await db
     .insert(users)
@@ -278,7 +293,7 @@ it("clamps expensive models to purchased packs in preflight and in the ledger, a
   expect((await debit(listed(1))).success).toBe(true);
   protectionEnv.FREE_MODEL_MODE = "shadow";
   expect((await debit(listed(1))).success).toBe(true);
-  expect((await report()).model - before.model).toBe(1);
+  await expectShadowHits("model", 1);
   for (const type of ["permanent", "bonus"] as const) {
     const added = await CreditRepository.addUserCredits(
       user.id,
