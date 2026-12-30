@@ -119,6 +119,24 @@ describe("normalizeExecuteToolArgs", () => {
     ).toBe(conflicting);
   });
 
+  it("keeps the explicit image catalog ID when sent as modelId", () => {
+    const toolName = "generate_image";
+    const model = ImageGenModelId.FLUX_2_PRO;
+    const prompt = "A blue ceramic cup";
+    const input = { prompt, modelId: model };
+    const expected = { prompt, model };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(renameToolFieldAliases(toolName, ["prompt", "model"], input)).toEqual(
+      expected,
+    );
+    const conflicting = { ...input, model: ImageGenModelId.FLUX_2_MAX };
+    expect(renameToolFieldAliases(toolName, ["prompt", "model"], conflicting))
+      .toBe(conflicting);
+  });
+
   it("wraps run_code code sent as the plain-text input (prod 2026-12-19 msbEktNrJTEsqBY4)", () => {
     const script = "import math\nprint(math.sqrt(2))\n";
     expect(

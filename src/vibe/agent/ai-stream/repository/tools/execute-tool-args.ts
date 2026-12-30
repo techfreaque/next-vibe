@@ -1600,7 +1600,7 @@ const TOOL_FIELD_ALIASES: Readonly<
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
   // Background for the sub-agent next to its prompt.
   [AI_RUN_ALIAS]: { context: "instructions" },
-  [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
+  [IMAGE_GEN_ALIAS]: { ...ASPECT_RATIO_ALIASES, modelId: "model" },
   // glm-5.3 prefixed the corner like the size fields next to it (prod
   // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
   [IMAGE_CROP_ALIAS]: { ...ASPECT_RATIO_ALIASES, cropX: "x", cropY: "y" },
