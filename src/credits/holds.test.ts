@@ -786,6 +786,15 @@ describe("per-request credit holds", () => {
             holds: expect.objectContaining({
               settling: 0.01,
               other: other.granted,
+              listedSpendable: round6(total - 1),
+              holderCount: 1,
+              holders: [
+                expect.objectContaining({
+                  holdId: other.holdId,
+                  amount: other.granted,
+                  modelId: model,
+                }),
+              ],
             }),
           }),
         }),

@@ -383,14 +383,14 @@ export interface CreditHoldGrant {
 }
 
 /** One live hold of a pool, for refusal diagnostics (no payer data). */
-export interface CreditHoldHolder {
+export type CreditHoldHolder = {
   holdId: string;
   amount: number;
   modelId: string | null;
   ageMs: number;
   lastRefreshAgeMs: number;
   expiresInMs: number;
-}
+};
 
 /** A lead pool's credits: all of them, and the free ones among them. */
 interface LeadBalance {
@@ -3878,6 +3878,37 @@ export class CreditRepository {
       .for("update");
   }
 
+  private static async sampleLiveHolds(
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    poolKey: string,
+    now: Date,
+  ): Promise<CreditHoldHolder[]> {
+    const holds = await tx
+      .select({
+        holdId: creditHolds.id,
+        amount: creditHolds.amount,
+        modelId: creditHolds.modelId,
+        createdAt: creditHolds.createdAt,
+        expiresAt: creditHolds.expiresAt,
+      })
+      .from(creditHolds)
+      .where(
+        and(eq(creditHolds.poolKey, poolKey), gte(creditHolds.expiresAt, now)),
+      )
+      .orderBy(desc(creditHolds.amount), creditHolds.id)
+      .limit(REFUSAL_HOLDER_LIMIT);
+    return holds.map((hold) => ({
+      holdId: hold.holdId,
+      amount: hold.amount,
+      modelId: hold.modelId ?? null,
+      ageMs: now.getTime() - hold.createdAt.getTime(),
+      // Creation and every refresh set the same TTL on the hold.
+      lastRefreshAgeMs:
+        now.getTime() + CREDIT_HOLD_TTL_MS - hold.expiresAt.getTime(),
+      expiresInMs: hold.expiresAt.getTime() - now.getTime(),
+    }));
+  }
+
   /**
    * Reserve credits for ONE model request, before the provider call.
    *
@@ -4086,23 +4117,7 @@ export class CreditRepository {
         if (desired <= 0 || granted + 1e-9 < required) {
           const holders =
             reserved > 0
-              ? await tx
-                  .select({
-                    holdId: creditHolds.id,
-                    amount: creditHolds.amount,
-                    modelId: creditHolds.modelId,
-                    createdAt: creditHolds.createdAt,
-                    expiresAt: creditHolds.expiresAt,
-                  })
-                  .from(creditHolds)
-                  .where(
-                    and(
-                      eq(creditHolds.poolKey, poolKey),
-                      gte(creditHolds.expiresAt, now),
-                    ),
-                  )
-                  .orderBy(desc(creditHolds.amount))
-                  .limit(REFUSAL_HOLDER_LIMIT)
+              ? await CreditRepository.sampleLiveHolds(tx, poolKey, now)
               : [];
           return {
             kind: "reservation" as const,
@@ -4115,16 +4130,7 @@ export class CreditRepository {
             activeHolderCount: held?.holderCount ?? 0,
             freshHolderCount: held?.freshCount ?? 0,
             freshHeldCredits: roundHoldCredits(Number(held?.freshTotal ?? 0)),
-            holders: holders.map((hold) => ({
-              holdId: hold.holdId,
-              amount: hold.amount,
-              modelId: hold.modelId ?? null,
-              ageMs: now.getTime() - hold.createdAt.getTime(),
-              // Creation and every refresh set the same TTL on the hold.
-              lastRefreshAgeMs:
-                now.getTime() + CREDIT_HOLD_TTL_MS - hold.expiresAt.getTime(),
-              expiresInMs: hold.expiresAt.getTime() - now.getTime(),
-            })),
+            holders,
           };
         }
         if (identifier.userId && !params.continuingNativeRun) {
@@ -4542,7 +4548,15 @@ export class CreditRepository {
       let availableForFullCharge = 0;
       const logInsufficientCredits = (
         available: number,
-        holds?: { settling: number; other: number; free: number; paid: number },
+        holds?: {
+          settling: number;
+          other: number;
+          free: number;
+          paid: number;
+          listedSpendable: number;
+          holderCount: number;
+          holders: CreditHoldHolder[];
+        },
       ): void => {
         logger.warn("Insufficient credits for tool/endpoint", {
           requested: amount,
@@ -4734,15 +4748,17 @@ export class CreditRepository {
         // After our own holds are consumed, every remaining hold belongs to
         // other work. An oversized model debit still settles partially, but
         // cannot drain credits already reserved by that work.
+        const holdSnapshotAt = new Date();
         const [held] = await tx
           .select({
             total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
+            holderCount: sql<number>`count(*)::int`,
           })
           .from(creditHolds)
           .where(
             and(
               eq(creditHolds.poolKey, poolKey),
-              gte(creditHolds.expiresAt, new Date()),
+              gte(creditHolds.expiresAt, holdSnapshotAt),
             ),
           );
         const reserved = Number(held?.total ?? 0);
@@ -4792,7 +4808,8 @@ export class CreditRepository {
             modelId,
             logger,
           });
-          const unheld = listedSpendable(wallet, apiProvider) - reserved;
+          const listed = listedSpendable(wallet, apiProvider);
+          const unheld = listed - reserved;
           // A full-price charge is refused only when the wallet cannot pay it.
           // A partial one pays at least what its own hold reserved; an
           // overshoot past that hold still stops at the plain balance.
@@ -4810,6 +4827,13 @@ export class CreditRepository {
                 other: reserved,
                 free: wallet.free,
                 paid: wallet.paid,
+                listedSpendable: listed,
+                holderCount: held?.holderCount ?? 0,
+                holders: await CreditRepository.sampleLiveHolds(
+                  tx,
+                  poolKey,
+                  holdSnapshotAt,
+                ),
               });
             }
             return fail({
