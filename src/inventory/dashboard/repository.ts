@@ -89,12 +89,7 @@ export class InventoryDashboardRepository {
                 ? {
                     tool: "inventory_warehouse_create_POST",
                     label: t("get.actions.createWarehouse"),
-                    data,
-                    created: {
-                      tool: "inventory_warehouse_warehouseId_get_GET",
-                      param: "warehouseId",
-                      idPath: ["result", "id"],
-                    },
+                    data: { ...data, isDefault: true },
                   }
                 : undefined,
             }

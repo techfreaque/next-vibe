@@ -3,6 +3,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -14,10 +15,14 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { scopedTranslation as productTranslation } from "@/products/catalog/create/i18n";
+import { ProductType } from "@/products/enum";
+
 import {
   InventoryFormPage,
   InventoryWriteResult,
 } from "../../_shared/inventory-form-page";
+import { scopedTranslation as dashboardTranslation } from "../../dashboard/i18n";
 import type definition from "./definition";
 
 export function InventoryWarehouseCreateWidget({
@@ -28,6 +33,26 @@ export function InventoryWarehouseCreateWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>()?.result;
+  const locale = useWidgetLocale();
+  const { t: dashboardT } = dashboardTranslation.scopedT(locale);
+  const { t: productT } = productTranslation.scopedT(locale);
+  const openProduct = (): void => {
+    if (result) {
+      void import("@/products/catalog/create/definition").then(
+        ({ default: create }) =>
+          navigation.push(create.POST, {
+            data: {
+              details: {
+                companyId: result.companyId,
+                openingWarehouseId: result.id,
+                type: ProductType.PHYSICAL,
+                unit: productT("opening.piece"),
+              },
+            },
+          }),
+      );
+    }
+  };
   const openWarehouse = (): void => {
     if (!result) {
       return;
@@ -59,15 +84,32 @@ export function InventoryWarehouseCreateWidget({
         result ? (
           <InventoryWriteResult
             title={t("warehouseCreate.post.success.title")}
-            message={`${result.name} (${result.code})`}
-            primary={{
-              label: t("warehouseCreate.post.widget.openWarehouse"),
-              onClick: openWarehouse,
-            }}
-            secondary={{
-              label: t("warehouseCreate.post.widget.createAnother"),
-              onClick: createAnother,
-            }}
+            message={result.name}
+            primary={
+              result.isActive
+                ? {
+                    label: dashboardT("get.actions.createProduct"),
+                    onClick: openProduct,
+                  }
+                : {
+                    label: t("warehouseCreate.post.widget.openWarehouse"),
+                    onClick: openWarehouse,
+                  }
+            }
+            secondary={[
+              ...(result.isActive
+                ? [
+                    {
+                      label: t("warehouseCreate.post.widget.openWarehouse"),
+                      onClick: openWarehouse,
+                    },
+                  ]
+                : []),
+              {
+                label: t("warehouseCreate.post.widget.createAnother"),
+                onClick: createAnother,
+              },
+            ]}
           />
         ) : undefined
       }

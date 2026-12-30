@@ -99,7 +99,9 @@ export function InventoryWriteResult({
   title: string;
   message?: ReactNode;
   primary: { label: string; onClick: () => void };
-  secondary?: { label: string; onClick: () => void };
+  secondary?:
+    | { label: string; onClick: () => void }
+    | { label: string; onClick: () => void }[];
 }): JSX.Element {
   const interactive = useWidgetIsInteractive();
   return (
@@ -120,16 +122,22 @@ export function InventoryWriteResult({
           <Button type="button" className="min-h-10" onClick={primary.onClick}>
             {primary.label}
           </Button>
-          {secondary && (
+          {(Array.isArray(secondary)
+            ? secondary
+            : secondary
+              ? [secondary]
+              : []
+          ).map(({ label, onClick }) => (
             <Button
+              key={label}
               type="button"
               variant="outline"
               className="min-h-10"
-              onClick={secondary.onClick}
+              onClick={onClick}
             >
-              {secondary.label}
+              {label}
             </Button>
-          )}
+          ))}
         </Div>
       )}
     </Div>
