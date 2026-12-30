@@ -98,10 +98,7 @@ export interface PaidRenewalInvoice {
   periodStart?: Date;
 }
 
-/**
- * Historical accounting rebuild (renewal/rebuild.ts): the payment is
- * recorded for the ledger only; credits were granted when it was paid.
- */
+/** Options for recording a payment from historical webhook evidence. */
 export interface RenewalRecordOptions {
   /**
    * Record a FIRST invoice whose checkout never got a transaction row, under
