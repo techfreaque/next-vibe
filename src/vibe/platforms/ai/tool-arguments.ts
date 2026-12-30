@@ -28,7 +28,7 @@ export const EXECUTE_TOOL_ENVELOPE_HINT =
 export const INVALID_CALLBACK_MODE_HINT = "Choose a supported callback mode";
 
 export function annotatedToolField(key: string): string | undefined {
-  const field = key.replace(/_(?:note|comment)$/, "");
+  const field = key.replace(/(?:_(?:note|comment)|Note|Comment)$/, "");
   return field === key ? undefined : field;
 }
 
@@ -546,12 +546,12 @@ export function unknownToolFields(
         annotatedField &&
         properties &&
         Object.hasOwn(properties, annotatedField) &&
-        Object.hasOwn(value, annotatedField) &&
-        typeof entry === "string" &&
-        entry.trim()
+        Object.hasOwn(value, annotatedField)
       ) {
         hints.push(
-          `Use the declared field ${annotatedField} for its value. Put any additional instruction in a supported text field and omit ${key}`,
+          typeof entry === "string" && entry.trim()
+            ? `Use the declared field ${annotatedField} for its value. Put any additional instruction in a supported text field and omit ${key}`
+            : `Omit ${key}. Keep the value in the declared field ${annotatedField}`,
         );
       } else if (
         path === "arguments" &&
@@ -854,14 +854,14 @@ export function unknownToolFields(
             : `Omit ${key} from ${path}`,
         );
       } else if (
-        key === "url" &&
+        (key === "url" || key === "site") &&
         properties &&
         ["query", "includeNews", "freshness"].every((searchField) =>
           Object.hasOwn(properties, searchField),
         )
       ) {
         hints.push(
-          "Omit url. To search within a site, put site:example.com and the search terms in query. To read a known page, pass its exact URL to the page-reading tool if available",
+          `Omit ${key}. To search within a site, put site:example.com and the search terms in query. To read a known page, pass its exact URL to the page-reading tool if available`,
         );
       } else if (
         key === "sourceVideoUrl" &&

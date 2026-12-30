@@ -686,7 +686,7 @@ describe("model tool arguments", () => {
     expect(guestArguments.safeParse(renameCall).success).toBe(true);
   });
 
-  it("explains how to correct a Web Search call with an extra URL", async () => {
+  it("explains how to correct a Web Search call with an extra URL or site", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -698,11 +698,22 @@ describe("model tool arguments", () => {
       url: "https://example.test/timetable",
     };
 
-    expect(await modelTargetIssues(WEB_SEARCH_ALIAS, input, user)).toEqual([
-      expect.stringContaining(
-        "Omit url. To search within a site, put site:example.com and the search terms in query. To read a known page",
-      ),
-    ]);
+    for (const [field, value] of Object.entries({
+      url: input.url,
+      site: "example.test",
+    })) {
+      expect(
+        await modelTargetIssues(
+          WEB_SEARCH_ALIAS,
+          { query: input.query, [field]: value },
+          user,
+        ),
+      ).toEqual([
+        expect.stringContaining(
+          `Omit ${field}. To search within a site, put site:example.com and the search terms in query. To read a known page`,
+        ),
+      ]);
+    }
     expect(
       await modelTargetIssues(
         WEB_SEARCH_ALIAS,
@@ -713,6 +724,35 @@ describe("model tool arguments", () => {
     expect(
       await modelTargetIssues(FETCH_URL_ALIAS, { url: input.url }, user),
     ).toEqual([]);
+  });
+
+  it("explains how to correct an extra boolean annotation on a rename", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const input = {
+      title: "Weekend plans",
+      description: "A train schedule",
+      userRequested: true,
+    };
+
+    expect(
+      await modelTargetIssues(
+        THREAD_RENAME_ALIAS,
+        { ...input, userRequestedNote: false },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "Omit userRequestedNote. Keep the value in the declared field userRequested",
+      ),
+    ]);
+    expect(await modelTargetIssues(THREAD_RENAME_ALIAS, input, user)).toEqual(
+      [],
+    );
   });
 
   it("names required target inputs before dispatching a discovered tool", async () => {
