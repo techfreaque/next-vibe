@@ -44,6 +44,11 @@ export type DialogContentProps = {
   children?: React.ReactNode;
   /** Extra classes for the backdrop overlay (e.g. z-index when stacking above popovers) */
   overlayClassName?: string;
+  /**
+   * For a dialog that opens by itself and asks for a consent or money: the
+   * focus starts on the dialog, so a key meant for the page confirms nothing.
+   */
+  startOnDialog?: boolean;
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
   onEscapeKeyDown?: (event: Event) => void;
@@ -137,12 +142,13 @@ export function DialogContent({
   overlayClassName,
   style,
   children,
+  startOnDialog,
   ...props
 }: DialogContentProps): React.JSX.Element {
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
 
-  const focus = useFocusReturn(props);
+  const focus = useFocusReturn(props, startOnDialog);
 
   return (
     <DialogPortal>
@@ -150,6 +156,7 @@ export function DialogContent({
       <DialogPrimitive.Content
         className={cn(
           "fixed left-[50%] top-[50%] z-[500] grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+          startOnDialog && "outline-none",
           className,
         )}
         style={style}

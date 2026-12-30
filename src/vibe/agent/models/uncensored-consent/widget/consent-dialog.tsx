@@ -58,6 +58,7 @@ export function UncensoredConsentDialog({
       }}
     >
       <DialogContent
+        startOnDialog
         overlayClassName="z-[600]"
         className="z-[600] max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-md gap-0 overflow-y-auto rounded-2xl p-0 sm:rounded-2xl"
       >

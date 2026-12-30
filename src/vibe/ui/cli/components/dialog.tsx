@@ -406,6 +406,7 @@ function DialogCloseButton({
 
 export function DialogContent({
   children,
+  startOnDialog,
 }: DialogContentProps): React.JSX.Element | null {
   const { focus } = useFocusManager();
   const dialogCtx = React.useContext(DialogContext);
@@ -415,9 +416,11 @@ export function DialogContent({
 
   const handleFirstItem = React.useCallback(
     (id: string): void => {
-      focus(id);
+      if (!startOnDialog) {
+        focus(id);
+      }
     },
-    [focus],
+    [focus, startOnDialog],
   );
 
   const handleClose = React.useCallback((): void => {

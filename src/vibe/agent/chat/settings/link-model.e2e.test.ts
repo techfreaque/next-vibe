@@ -18,6 +18,7 @@ import {
   getTourSelector,
   TOUR_DATA_ATTRS,
 } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
+import { scopedTranslation as consentT } from "../../models/uncensored-consent/i18n";
 import { ModelSelectionType } from "../../skills/enum";
 import { chatFavorites } from "../../skills/favorites/db";
 import {
@@ -220,6 +221,89 @@ describe("chat link with a question and a model", () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  for (const [device, viewport] of [
+    ["desktop", { width: 1280, height: 900 }],
+    ["phone", { width: 390, height: 844 }],
+  ] as const) {
+    e2e.it(
+      `takes no key meant for the message as the 18+ consent on a ${device}`,
+      async ({ page, context, baseUrl }) => {
+        await page.setViewportSize(viewport);
+        await suppressOnboarding(context);
+        const sends = await recordSends(context);
+        const consents: string[] = [];
+        page.on("request", (request) => {
+          if (
+            request.method() === "POST" &&
+            new URL(request.url()).pathname.endsWith(
+              "/models/uncensored-consent",
+            )
+          ) {
+            consents.push(request.url());
+          }
+        });
+        const dialog = page.getByRole("dialog", {
+          name: consentT.scopedT(defaultLocale).t("dialog.title"),
+        });
+        const agree = page.getByTestId("uncensored-consent-agree");
+        const pickAnother = page.getByTestId("uncensored-consent-pick-another");
+        const field = page.locator(QUESTION_FIELD).first();
+        const isFocused = (target: ReturnType<Page["locator"]>): Promise<void> =>
+          target.and(page.locator(":focus")).waitFor({ timeout: 10_000 });
+        const nothingConfirmed = async (): Promise<void> => {
+          // Long enough for a consent to leave the page.
+          await page.waitForTimeout(700);
+          expect(consents).toEqual([]);
+          expect(await dialog.isVisible()).toBe(true);
+        };
+
+        // Opened by the link.
+        await page.goto(`${baseUrl}${LINK}`);
+        await dialog.waitFor({ timeout: 60_000 });
+        await isFocused(dialog);
+        await shot(page, `consent-focus-${device}`);
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Space");
+        await nothingConfirmed();
+        for (const next of [agree, pickAnother]) {
+          await page.keyboard.press("Tab");
+          await isFocused(next);
+        }
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "detached" });
+        expect(consents).toEqual([]);
+        expect(await field.inputValue()).toBe(QUESTION);
+
+        // Opened by a send whose Enter is still held down.
+        await field.focus();
+        for (let repeat = 0; repeat < 6; repeat += 1) {
+          await page.keyboard.down("Enter");
+          await page.waitForTimeout(60);
+        }
+        await dialog.waitFor({ timeout: 30_000 });
+        await page.keyboard.down("Enter");
+        await page.keyboard.up("Enter");
+        await nothingConfirmed();
+        expect(sends).toEqual([]);
+
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "detached" });
+        await isFocused(field);
+        expect(await field.inputValue()).toBe(QUESTION);
+
+        // Reached with Tab, the button works from the keyboard.
+        await page.keyboard.press("Enter");
+        await dialog.waitFor();
+        await isFocused(dialog);
+        await page.keyboard.press("Tab");
+        await isFocused(agree);
+        expect(await sentBy(page, () => page.keyboard.press("Enter"))).toMatchObject({ model: LINKED, content: QUESTION });
+        expect(consents).toHaveLength(1);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  }
 
   for (const visitor of ["guest", "new account"] as const) {
     e2e.it(

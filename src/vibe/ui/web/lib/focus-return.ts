@@ -12,10 +12,11 @@ interface FocusEvents {
  * store or a menu has none, and the keyboard would start at the top of the
  * page again.
  */
-export function useFocusReturn({
-  onOpenAutoFocus,
-  onCloseAutoFocus,
-}: FocusEvents): Required<FocusEvents> {
+export function useFocusReturn(
+  { onOpenAutoFocus, onCloseAutoFocus }: FocusEvents,
+  /** Start on the dialog itself instead of its first control. */
+  startOnDialog = false,
+): Required<FocusEvents> {
   const opener = useRef<HTMLElement | null>(null);
   return {
     onOpenAutoFocus: (event): void => {
@@ -28,6 +29,10 @@ export function useFocusReturn({
       opener.current =
         from instanceof HTMLElement && from !== body ? from : null;
       onOpenAutoFocus?.(event);
+      if (startOnDialog && event.target instanceof HTMLElement) {
+        event.preventDefault();
+        event.target.focus({ preventScroll: true });
+      }
     },
     onCloseAutoFocus: (event): void => {
       onCloseAutoFocus?.(event);
