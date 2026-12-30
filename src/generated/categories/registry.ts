@@ -4753,6 +4753,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Faktur",
             },
           },
+          {
+            alias: "coa-receivables-aging",
+            labels: {
+              "en-US": "Open invoices by customer",
+              "en-GLOBAL": "Open invoices by customer",
+              "de-DE": "Offene Rechnungen pro Kunde",
+              "pl-PL": "Otwarte faktury według klienta",
+              "fr-FR": "Factures impayées par client",
+              "it-IT": "Fatture da incassare per cliente",
+              "es-ES": "Facturas pendientes por cliente",
+              "sk-SK": "Otvorené faktúry podľa zákazníka",
+              "hi-IN": "ग्राहक के हिसाब से बकाया बिल",
+              "pt-BR": "Faturas em aberto por cliente",
+              "id-ID": "Faktur belum lunas per pelanggan",
+            },
+          },
           "recurring-invoices",
           {
             alias: "invoice-reminder-policy",

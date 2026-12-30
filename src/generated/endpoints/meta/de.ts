@@ -7022,7 +7022,8 @@ const chunk0: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "Offene Rechnungen",
     titleShort: "Offene Rechnungen",
-    description: "Offene Beträge nach Fälligkeit und Währung.",
+    description:
+      "Sieh, wer noch zahlen muss und bei wem der Termin schon vorbei ist.",
     icon: "clock",
     category: "accounting",
     subCategory: "Ledger",
@@ -36904,6 +36905,15 @@ const chunk3: EndpointMeta[] = [
         actions: [
           {
             method: "POST",
+            path: ["payment", "invoice", "[invoiceId]", "send-reminder"],
+            bind: { urlPathParams: { invoiceId: { row: "id" } } },
+            placement: "button",
+            showOnPhone: true,
+            openForm: true,
+            when: { field: "canRemind", in: [true] },
+          },
+          {
+            method: "POST",
             path: ["payment", "invoice", "reminders", "run"],
             bind: {
               data: {
@@ -36911,7 +36921,7 @@ const chunk3: EndpointMeta[] = [
                 invoiceId: { row: "id" },
               },
             },
-            placement: "button",
+            placement: "menu",
             openForm: true,
             when: { field: "canRemind", in: [true] },
           },

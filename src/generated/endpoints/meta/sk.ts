@@ -36881,6 +36881,15 @@ const chunk3: EndpointMeta[] = [
         actions: [
           {
             method: "POST",
+            path: ["payment", "invoice", "[invoiceId]", "send-reminder"],
+            bind: { urlPathParams: { invoiceId: { row: "id" } } },
+            placement: "button",
+            showOnPhone: true,
+            openForm: true,
+            when: { field: "canRemind", in: [true] },
+          },
+          {
+            method: "POST",
             path: ["payment", "invoice", "reminders", "run"],
             bind: {
               data: {
@@ -36888,7 +36897,7 @@ const chunk3: EndpointMeta[] = [
                 invoiceId: { row: "id" },
               },
             },
-            placement: "button",
+            placement: "menu",
             openForm: true,
             when: { field: "canRemind", in: [true] },
           },
