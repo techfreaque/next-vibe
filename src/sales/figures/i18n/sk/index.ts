@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Provízie podľa obchodníkov",
       commissionSummary: "Spolu",
       productProfit: {
+        label: "Čo ti zostane po nákupe",
         unknown:
-          "Hrubý zisk sa nedá vypočítať. Pri žiadnom produkte nie sú za toto obdobie evidované náklady na všetky predaje a vratky.",
-        label: "Hrubý zisk podľa zaúčtovaných nákladov na tovar",
+          "Zatiaľ sa nedá porovnať žiadny produkt. Doplň chýbajúce nákupné ceny nižšie.",
         description:
-          "Predaj pred daňou po dobropisoch mínus evidované náklady na tovar. Zisk sa zobrazí len pri zodpovedajúcom pokladničnom skladovom pohybe v mene firmy ku každému predaju a vráteniu produktu. Faktúry nie sú priamo prepojené so skladovými nákladmi. Režijné náklady sa nezapočítavajú.",
-        sales: "Čistý predaj",
-        cost: "Evidované náklady na tovar",
-        missing: "Predaje alebo vratky bez priradených nákladov",
+          "Poradie v každej mene ukazuje, koľko zostane po odpočítaní nákladov na nákup. Najprv použijeme evidované náklady. Chýbajúce odhadneme podľa ceny za jednotku. Produkty bez výsledku sú naspodku. Nájom a mzdy neodpočítavame.",
+        sales: "Predaj bez dane",
+        cost: "Evidované náklady na nákup",
+        missing: "Chýba nákupná cena",
+        amount: "Zostávajúca suma",
+        basis: "Základ výpočtu",
+        estimated: "Odhad",
+        recorded: "Evidované náklady",
+        foreignCurrency: "Predaj v inej mene",
+        addPrice: "Doplniť nákupnú cenu",
+        editPrice: "Zmeniť nákupnú cenu",
       },
       productRevenue: {
         label: "Tržby z predaja pred daňou po odpočítaní dobropisov",

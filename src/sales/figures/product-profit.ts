@@ -18,6 +18,7 @@ import {
   coveredDays,
   moneyColumns,
   numberColumn,
+  statusColumn,
   textColumn,
 } from "next-vibe/dataflow/dashboard/figures";
 
@@ -31,6 +32,7 @@ import { productSalesLines } from "./product-revenue";
 interface ProductProfitScope {
   companyId: string;
   currency: string;
+  canEditPurchasePrice: boolean;
   range: { from: Date; to: Date };
   t: SalesFiguresT;
 }
@@ -38,6 +40,7 @@ interface ProductProfitScope {
 export async function readProductProfit({
   companyId,
   currency,
+  canEditPurchasePrice,
   range,
   t,
 }: ProductProfitScope): Promise<SalesFiguresResponseOutput["productProfit"]> {
@@ -126,25 +129,40 @@ export async function readProductProfit({
       ),
     )
     .as("matched_stock");
-  const covered = sql`coalesce(${recordedCosts.allCosted} and ${recordedCosts.units} = ${sales.units}, false)`;
+  const recorded = sql`coalesce(${recordedCosts.allCosted} and ${recordedCosts.units} = abs(${sales.units}), false)`;
+  const sameCurrency = eq(catalogProducts.currency, sales.currency);
+  const canEstimate = and(
+    sameCurrency,
+    isNotNull(catalogProducts.purchasePrice),
+  );
+  const costAmount = sql`case
+    when ${recorded} then ${recordedCosts.amount}
+    when ${canEstimate} then round(${sales.units} * ${catalogProducts.purchasePrice}, 4)
+    end`;
   const totals = db
     .select({
       id: catalogProducts.id,
       name: catalogProducts.name,
       currency: sales.currency,
+      productCurrency: catalogProducts.currency,
+      purchasePrice: catalogProducts.purchasePrice,
       sales: sql<string>`sum(${sales.revenue})`.as("product_net_sales"),
       knownCost: sql<
         string | null
-      >`sum(${recordedCosts.amount}) filter (where ${covered})`.as(
+      >`sum(${recordedCosts.amount}) filter (where ${recorded})`.as(
         "known_cost",
       ),
-      grossProfit: sql<string | null>`case when bool_and(${covered}) then
-        sum(${sales.revenue}) - sum(${recordedCosts.amount}) end`.as(
-        "gross_profit",
-      ),
-      missing: sql`count(*) filter (where not ${covered})`
+      grossProfit: sql<
+        string | null
+      >`case when bool_and((${costAmount}) is not null) then
+        sum(${sales.revenue}) - sum(${costAmount}) end`.as("gross_profit"),
+      missing: sql`count(*) filter (where (${costAmount}) is null)`
         .mapWith(Number)
         .as("missing_cost"),
+      estimated:
+        sql<boolean>`bool_or(not ${recorded} and (${costAmount}) is not null)`.as(
+          "estimated",
+        ),
     })
     .from(sales)
     .innerJoin(
@@ -164,6 +182,9 @@ export async function readProductProfit({
       id: totals.id,
       name: totals.name,
       currency: totals.currency,
+      productCurrency: totals.productCurrency,
+      purchasePrice: totals.purchasePrice,
+      estimated: totals.estimated,
       sales: totals.sales,
       knownCost: totals.knownCost,
       grossProfit: totals.grossProfit,
@@ -184,7 +205,6 @@ export async function readProductProfit({
     )
     .limit(1000);
 
-  rows.sort((a, b) => a.currency.localeCompare(b.currency) || a.rank - b.rank);
   const [revenue] = moneyColumns("sales", t("get.figures.productProfit.sales"));
   const [cost] = moneyColumns("knownCost", t("get.figures.productProfit.cost"));
   return {
@@ -198,10 +218,10 @@ export async function readProductProfit({
     columns: [
       textColumn("product", t("get.figures.productRevenue.product")),
       numberColumn("rank", t("get.figures.productRevenue.rank")),
+      ...moneyColumns("grossProfit", t("get.figures.productProfit.amount")),
+      statusColumn("basis", t("get.figures.productProfit.basis")),
       revenue,
       cost,
-      ...moneyColumns("grossProfit", t("get.figures.productProfit.label")),
-      numberColumn("missing", t("get.figures.productProfit.missing")),
     ],
     filteredTotal: rows[0]?.total ?? 0,
     nextCursor: null,
@@ -214,6 +234,9 @@ export async function readProductProfit({
         knownCost,
         grossProfit,
         missing,
+        productCurrency,
+        purchasePrice,
+        estimated,
         rank,
       }) => ({
         key: `${code}:${id}`,
@@ -225,7 +248,38 @@ export async function readProductProfit({
           grossProfit,
           missing,
           rank: grossProfit === null ? null : rank,
+          basis: t(
+            grossProfit !== null
+              ? estimated
+                ? "get.figures.productProfit.estimated"
+                : "get.figures.productProfit.recorded"
+              : code !== productCurrency
+                ? "get.figures.productProfit.foreignCurrency"
+                : "get.figures.productProfit.missing",
+          ),
         },
+        ...(canEditPurchasePrice &&
+        code === productCurrency &&
+        (missing > 0 || estimated)
+          ? {
+              actions: [
+                {
+                  tool: "catalog-product-update",
+                  label: t(
+                    purchasePrice === null
+                      ? "get.figures.productProfit.addPrice"
+                      : "get.figures.productProfit.editPrice",
+                  ),
+                  data: {
+                    purchasePriceProduct: name,
+                    purchasePriceCurrency: productCurrency,
+                    ...(purchasePrice === null ? {} : { purchasePrice }),
+                  },
+                  urlPathParams: { productId: id },
+                },
+              ],
+            }
+          : {}),
         link: { tool: "catalog-product-get", urlPathParams: { productId: id } },
       }),
     ),

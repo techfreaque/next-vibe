@@ -170,7 +170,14 @@ export class SalesFiguresRepository {
           ? readCommission(scope, userId, logger)
           : success({}),
         wants("productRevenue") ? readProductRevenue(scope) : undefined,
-        wants("productProfit") ? readProductProfit(scope) : undefined,
+        wants("productProfit")
+          ? readProductProfit({
+              ...scope,
+              canEditPurchasePrice:
+                role === CompanyMemberRole.OWNER ||
+                role === CompanyMemberRole.ADMIN,
+            })
+          : undefined,
       ]);
       if (!commission.success) {
         return commission;

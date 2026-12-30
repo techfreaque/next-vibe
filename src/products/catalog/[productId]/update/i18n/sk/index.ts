@@ -17,6 +17,19 @@ export const translations: typeof enTranslations = {
     title: "Upraviť produkt",
     titleShort: "Upraviť produkt",
     description: "Upraviť údaje existujúceho produktu v katalógu.",
+    purchasePrice: {
+      title: "Nákupná cena",
+      label: "Nákupná cena za jednotku",
+      description:
+        "Zadaj, koľko platíš za jednotku bez dane. Podľa tejto ceny odhadneme chýbajúce náklady v poradí.",
+      invalid: "Zadaj platnú nákupnú cenu od nuly vyššie.",
+      currencyChanged:
+        "Mena produktu sa zmenila. Znovu otvor prehľad a zadaj cenu ešte raz.",
+      save: "Uložiť nákupnú cenu",
+      saved: "Nákupná cena uložená",
+      next: "Skontroluj nové poradie. Ak ešte niektorým produktom chýba nákupná cena, doplň ju.",
+      back: "Zobraziť poradie",
+    },
     productId: {
       label: "ID produktu",
       description: "ID produktu, ktorý chcete upraviť",

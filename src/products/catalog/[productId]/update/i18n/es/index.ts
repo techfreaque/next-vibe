@@ -17,6 +17,19 @@ export const translations: typeof enTranslations = {
     title: "Editar producto",
     titleShort: "Editar producto",
     description: "Actualizar campos en un producto de catálogo existente.",
+    purchasePrice: {
+      title: "Precio de compra",
+      label: "Precio de compra por unidad",
+      description:
+        "Indica lo que pagas por unidad sin impuestos. La clasificación lo usa para estimar los costes de compra que faltan.",
+      invalid: "Introduce un precio de compra válido, igual o mayor que cero.",
+      currencyChanged:
+        "Ha cambiado la moneda del producto. Vuelve al informe e introduce el precio de nuevo.",
+      save: "Guardar precio de compra",
+      saved: "Precio de compra guardado",
+      next: "Consulta la nueva clasificación. Añade los precios de los demás productos que aún no los tienen.",
+      back: "Ver clasificación",
+    },
     productId: {
       label: "Producto ID",
       description: "El ID del producto para actualizar",

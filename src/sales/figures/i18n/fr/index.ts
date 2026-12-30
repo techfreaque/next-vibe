@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Commission par commercial",
       commissionSummary: "Total",
       productProfit: {
+        label: "Ce qui reste après l’achat",
         unknown:
-          "Impossible de calculer la marge brute. Aucun produit n’a de coût de stock enregistré pour toutes ses ventes et tous ses remboursements sur cette période.",
-        label: "Marge brute selon le coût de stock enregistré",
+          "Aucun produit ne peut encore être classé. Saisis les prix d’achat manquants ci-dessous.",
         description:
-          "Ventes hors taxes après avoirs, diminuées des coûts de stock enregistrés. La marge apparaît si toutes les ventes et tous les remboursements du produit ont un mouvement de stock de caisse correspondant dans la devise de l’entreprise. Les factures ne sont pas directement liées aux coûts de stock. Les frais généraux sont exclus.",
-        sales: "Ventes nettes",
-        cost: "Coûts de stock enregistrés",
-        missing: "Ventes ou remboursements sans coût associé",
+          "Le classement montre ce qu’il reste après l’achat, par devise. On prend d’abord les coûts enregistrés. Pour le reste, on utilise ton prix d’achat unitaire. Les produits sans résultat sont en bas. Le loyer et les salaires ne sont pas déduits.",
+        sales: "Ventes hors taxes",
+        cost: "Coûts d’achat enregistrés",
+        missing: "Prix d’achat manquant",
+        amount: "Montant restant",
+        basis: "Base du calcul",
+        estimated: "Estimé",
+        recorded: "Coûts enregistrés",
+        foreignCurrency: "Vente dans une autre devise",
+        addPrice: "Saisir le prix d’achat",
+        editPrice: "Modifier le prix d’achat",
       },
       productRevenue: {
         label: "Recettes des ventes hors taxes, déduction faite des avoirs",

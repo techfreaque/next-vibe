@@ -98,6 +98,7 @@ export const catalogProducts = pgTable(
     type: text("type", { enum: ProductTypeDB }).notNull(),
     unit: text("unit"), // e.g. "hour", "piece", "license"
     basePrice: numericNumber("base_price").notNull().default(0),
+    purchasePrice: numericNumber("purchase_price"),
     currency: text("currency").notNull().default("EUR"),
     defaultTaxRate: numericNumber("default_tax_rate").default(0),
     isActive: boolean("is_active").notNull().default(true),

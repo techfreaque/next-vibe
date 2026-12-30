@@ -63,7 +63,12 @@ export function productSalesLines(
       documentId: sql<string>`${journalEntries.id}`.as("sales_document"),
       orderId: sql<string | null>`null::uuid`.as("sales_origin"),
       costSource: sql<string | null>`null::text`.as("stock_source"),
-      quantity: sql`null::numeric`.as("sale_units"),
+      quantity: sql`case
+        when ${paymentInvoices.metadata} ->> 'correctedLineId' is not null then 0
+        else ${paymentInvoiceLines.quantity} *
+          case when ${paymentInvoices.amount} < 0 then -1 else 1 end *
+          case when ${journalEntries.reversalOfId} is null then 1 else -1 end
+        end`.as("sale_units"),
     })
     .from(journalEntries)
     .innerJoin(
@@ -124,7 +129,7 @@ export function productSalesLines(
       documentId: sql<string>`${posRefunds.id}`,
       orderId: sql<string | null>`${posRefunds.orderId}`,
       costSource: sql<string | null>`'POS_REFUND'::text`,
-      quantity: sql`${posRefundLines.quantity}`,
+      quantity: sql`-${posRefundLines.quantity}`,
     })
     .from(journalEntries)
     .innerJoin(

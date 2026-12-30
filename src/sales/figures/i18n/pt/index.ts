@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Comissão por vendedor",
       commissionSummary: "Total",
       productProfit: {
+        label: "O que sobra depois da compra",
         unknown:
-          "Não é possível calcular o lucro bruto. Nenhum produto tem custos de stock registados para todas as vendas e devoluções deste período.",
-        label: "Lucro bruto com custos de stock registados",
+          "Ainda não dá para comparar os produtos. Preencha abaixo os preços de compra em falta.",
         description:
-          "Vendas antes de impostos e após notas de crédito, menos os custos de stock registados. O lucro aparece quando todas as vendas e devoluções do produto têm um movimento de caixa associado na moeda da empresa. As faturas não estão diretamente ligadas aos custos de stock. Exclui despesas gerais.",
-        sales: "Vendas líquidas",
-        cost: "Custos de stock registados",
-        missing: "Vendas ou devoluções sem custo associado",
+          "Veja o que sobra depois dos custos de compra, por moeda. Usamos primeiro os custos registados e estimamos os restantes com o preço de compra por unidade. Os produtos sem resultado ficam no fim. A renda e os salários ficam de fora.",
+        sales: "Vendas antes de impostos",
+        cost: "Custos de compra registados",
+        missing: "Falta o preço de compra",
+        amount: "Valor que sobra",
+        basis: "Base do cálculo",
+        estimated: "Estimativa",
+        recorded: "Custos registados",
+        foreignCurrency: "Venda noutra moeda",
+        addPrice: "Preencher preço de compra",
+        editPrice: "Alterar preço de compra",
       },
       productRevenue: {
         label:

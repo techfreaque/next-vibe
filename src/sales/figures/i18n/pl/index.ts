@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Prowizja według handlowców",
       commissionSummary: "Razem",
       productProfit: {
+        label: "Ile zostaje po zakupie",
         unknown:
-          "Nie można obliczyć zysku brutto. Dla żadnego produktu nie zapisano kosztów wszystkich sprzedaży i zwrotów z tego okresu.",
-        label: "Zysk brutto według zapisanych kosztów towarów",
+          "Nie da się jeszcze porównać produktów. Wpisz poniżej brakujące ceny zakupu.",
         description:
-          "Sprzedaż przed podatkiem, po korektach i po odjęciu zapisanych kosztów towarów. Zysk jest widoczny, gdy każda sprzedaż i zwrot produktu mają powiązany ruch kasowy w walucie firmy. Faktury nie mają bezpośredniego powiązania z kosztem towaru. Koszty ogólne są pomijane.",
-        sales: "Sprzedaż netto",
-        cost: "Zapisany koszt towarów",
-        missing: "Sprzedaż lub zwroty bez kosztu",
+          "Zobacz, na czym najwięcej zarabiasz po odjęciu kosztów zakupu. Każda waluta ma własny ranking. Najpierw uwzględniamy zapisane koszty, a brakujące szacujemy z ceny zakupu za jednostkę. Produkty bez wyniku są na końcu. Nie odejmujemy czynszu ani wynagrodzeń.",
+        sales: "Sprzedaż bez podatku",
+        cost: "Zapisane koszty zakupu",
+        missing: "Brak ceny zakupu",
+        amount: "Pozostała kwota",
+        basis: "Podstawa obliczeń",
+        estimated: "Szacunek",
+        recorded: "Zapisane koszty",
+        foreignCurrency: "Sprzedaż w innej walucie",
+        addPrice: "Wpisz cenę zakupu",
+        editPrice: "Zmień cenę zakupu",
       },
       productRevenue: {
         label: "Przychód ze sprzedaży przed podatkiem, po korektach",

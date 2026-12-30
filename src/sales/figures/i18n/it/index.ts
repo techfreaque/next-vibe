@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Provvigioni per venditore",
       commissionSummary: "Totale",
       productProfit: {
+        label: "Quanto resta dopo l’acquisto",
         unknown:
-          "Il margine lordo non si può calcolare. Nessun prodotto ha costi registrati per tutte le vendite e i rimborsi del periodo.",
-        label: "Margine lordo con costi di magazzino registrati",
+          "Non puoi ancora confrontare i prodotti. Inserisci qui sotto i prezzi di acquisto mancanti.",
         description:
-          "Vendite al netto di imposte e note di credito, meno i costi di magazzino registrati. Il margine compare solo se tutte le vendite e i rimborsi del prodotto hanno un movimento di magazzino di cassa nella valuta aziendale. Le fatture non collegano direttamente tali costi. I costi generali sono esclusi.",
-        sales: "Vendite nette",
-        cost: "Costi di magazzino registrati",
-        missing: "Vendite o rimborsi senza costo associato",
+          "Vedi quanto resta dopo l’acquisto, con una classifica per valuta. Usiamo prima i costi registrati. Dove mancano, stimiamo il costo dal prezzo di acquisto per unità. I prodotti senza risultato sono in fondo. Affitto e stipendi sono esclusi.",
+        sales: "Vendite al netto delle imposte",
+        cost: "Costi d’acquisto registrati",
+        missing: "Prezzo di acquisto mancante",
+        amount: "Importo rimanente",
+        basis: "Base del calcolo",
+        estimated: "Stimato",
+        recorded: "Costi registrati",
+        foreignCurrency: "Vendita in un’altra valuta",
+        addPrice: "Inserisci il prezzo di acquisto",
+        editPrice: "Modifica il prezzo di acquisto",
       },
       productRevenue: {
         label:

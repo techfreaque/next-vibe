@@ -17,6 +17,20 @@ export const translations: typeof enTranslations = {
     title: "Modifica prodotto",
     titleShort: "Modifica prodotto",
     description: "Modifica i dati di un prodotto già presente in catalogo.",
+    purchasePrice: {
+      title: "Prezzo di acquisto",
+      label: "Prezzo di acquisto per unità",
+      description:
+        "Inserisci quanto paghi per unità prima delle imposte. La classifica lo usa per stimare i costi di acquisto mancanti.",
+      invalid:
+        "Inserisci un prezzo di acquisto valido, pari o superiore a zero.",
+      currencyChanged:
+        "La valuta del prodotto è cambiata. Riapri il rapporto e inserisci di nuovo il prezzo.",
+      save: "Salva il prezzo di acquisto",
+      saved: "Prezzo di acquisto salvato",
+      next: "Controlla la nuova classifica. Se serve, completa i prezzi di acquisto degli altri prodotti.",
+      back: "Vedi la classifica",
+    },
     productId: {
       label: "Prodotto ID",
       description: "La ID del prodotto per aggiornare",

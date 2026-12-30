@@ -49,12 +49,12 @@ beforeAll(async () => {
     alter table pos_orders add column journal_entry_id uuid;
     alter table pos_refunds add column journal_entry_id uuid;
     create table journal_entries(id uuid primary key, company_id uuid, source_id uuid, source_type text, status text, date timestamp, reversal_of_id uuid);
-    create table payment_invoice_lines(invoice_id uuid, product_id uuid, line_total numeric, tax_amount numeric);
+    create table payment_invoice_lines(invoice_id uuid, product_id uuid, line_total numeric, tax_amount numeric, quantity numeric default 1);
     create table pos_order_items(id uuid primary key, order_id uuid, product_id uuid, line_total numeric, tax_amount numeric, quantity numeric default 1);
     create table pos_refund_lines(refund_id uuid, order_item_id uuid, line_total numeric, tax_amount numeric, quantity numeric default 1);
     create table warehouses(id uuid primary key, company_id uuid);
     create table stock_movements(source_id uuid, source_type text, type text, warehouse_id uuid, product_id uuid, quantity numeric, unit_cost numeric);
-    create table catalog_products(id uuid primary key, company_id uuid, name text, currency text);
+    create table catalog_products(id uuid primary key, company_id uuid, name text, currency text, purchase_price numeric);
     insert into payment_invoices(company_id,partner_id,invoice_number,invoice_date,amount,currency,status,metadata) values
       ('${company}','${partner}','INV-1',current_date,150,'EUR','${InvoiceStatus.PAID}','{}'),
       ('${company}','${partner}','INV-2',(date_trunc('year',now()) - interval '1 day')::date,40,'EUR','${InvoiceStatus.PAID}','{}'),
@@ -248,7 +248,7 @@ test("product revenue ranks by currency and follows posted sales and credits", a
     to: new Date("2024-07-01T00:00:00Z"),
   };
   const { productRevenue, productProfit } = await read(["productRevenue", "productProfit"], { range });
-  expect(productProfit?.note).toContain("Gross profit is unavailable.");
+  expect(productProfit?.note).toContain("No product can be ranked yet.");
   expect(productRevenue?.range).toEqual({
     from: range.from.toISOString(),
     to: range.to.toISOString(),
@@ -317,9 +317,21 @@ test("gross profit requires every product document to have a matched cost in the
     { range: { from: new Date("2024-08-01"), to: new Date("2024-09-01") } },
   );
   expect(productProfit?.rows.map(({ cells }) => cells)).toMatchObject([
-    { product: "Marker", currency: "EUR", sales: "50", grossProfit: null, knownCost: null, rank: null, missing: 1 },
     { product: "Marker", currency: "PLN", sales: "80", grossProfit: "55.0000", knownCost: "25.0000", rank: 1, missing: 0 },
+    { product: "Marker", currency: "EUR", sales: "50", grossProfit: null, knownCost: null, rank: null, missing: 1 },
     { product: "Partly costed", currency: "PLN", sales: "60", grossProfit: null, knownCost: "12.0000", rank: null, missing: 1 },
   ]);
   expect(productRevenue?.rows.map(({ cells }) => cells.amount)).toEqual(["50", "80", "60"]);
+
+  await pg.query("update catalog_products set purchase_price = 4 where id = $1", [missing]);
+  const estimated = await read(
+    ["productProfit"],
+    { range: { from: new Date("2024-08-01"), to: new Date("2024-09-01") } },
+  );
+  expect(estimated.productProfit?.rows.map(({ cells }) => cells)).toMatchObject([
+    { product: "Marker", grossProfit: "55.0000", rank: 1, basis: "Recorded costs" },
+    { product: "Partly costed", grossProfit: "44.0000", rank: 2, basis: "Estimated", missing: 0 },
+    { product: "Marker", currency: "EUR", grossProfit: null, rank: null, basis: "Sale in a different currency" },
+  ]);
+  expect(estimated.productProfit?.rows.every(({ actions }) => !actions)).toBe(true);
 });

@@ -224,6 +224,12 @@ export function CatalogUpdateWidget({
               currency={form.watch("fields.currency") ?? product.currency}
               field={withValue(fields.basePrice, undefined, null)}
             />
+            <NumberFieldWidget
+              fieldName="fields.purchasePrice"
+              presentation="money"
+              currency={form.watch("fields.currency") ?? product.currency}
+              field={withValue(fields.purchasePrice, undefined, null)}
+            />
             <TextFieldWidget
               fieldName="fields.unit"
               field={withValue(fields.unit, undefined, null)}

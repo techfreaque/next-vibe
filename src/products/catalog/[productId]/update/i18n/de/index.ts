@@ -17,6 +17,19 @@ export const translations: typeof enTranslations = {
     title: "Produkt bearbeiten",
     titleShort: "Produkt bearbeiten",
     description: "Felder eines bestehenden Katalogprodukts aktualisieren.",
+    purchasePrice: {
+      title: "Einkaufspreis",
+      label: "Einkaufspreis pro Einheit",
+      description:
+        "Trag ein, was du pro Einheit ohne Mehrwertsteuer zahlst. Damit schätzen wir fehlende Einkaufskosten in der Rangliste.",
+      invalid: "Gib einen gültigen Einkaufspreis ab null ein.",
+      currencyChanged:
+        "Die Währung des Produkts hat sich geändert. Öffne die Auswertung erneut und trag den Preis noch einmal ein.",
+      save: "Einkaufspreis speichern",
+      saved: "Einkaufspreis gespeichert",
+      next: "Schau dir die neue Rangfolge an. Ergänze bei Bedarf die Einkaufspreise der übrigen Produkte.",
+      back: "Rangliste ansehen",
+    },
     productId: {
       label: "Produkt-ID",
       description: "ID des zu aktualisierenden Produkts",
@@ -63,7 +76,7 @@ export const translations: typeof enTranslations = {
       placeholder: "0,19",
     },
     categoryId: {
-      label: "Kategorie",
+      label: "Produktgruppe",
       description: "Gruppiert deine Produkte in Listen",
     },
     imageUrl: {

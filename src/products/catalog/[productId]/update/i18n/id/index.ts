@@ -17,6 +17,19 @@ export const translations: typeof enTranslations = {
     title: "Ubah produk",
     titleShort: "Ubah produk",
     description: "Perbarui kolom pada produk katalog yang sudah ada.",
+    purchasePrice: {
+      title: "Harga beli",
+      label: "Harga beli per unit",
+      description:
+        "Isi jumlah yang kamu bayar per unit sebelum pajak. Harga ini dipakai untuk memperkirakan biaya yang belum tercatat.",
+      invalid: "Masukkan harga beli yang valid, nol atau lebih.",
+      currencyChanged:
+        "Mata uang produk berubah. Buka kembali laporan dan masukkan lagi harganya.",
+      save: "Simpan harga beli",
+      saved: "Harga beli tersimpan",
+      next: "Lihat peringkat terbaru. Lengkapi harga beli produk lain yang masih kosong bila perlu.",
+      back: "Lihat peringkat",
+    },
     productId: {
       label: "ID produk",
       description: "ID produk yang akan diperbarui",

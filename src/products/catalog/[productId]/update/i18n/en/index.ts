@@ -15,6 +15,19 @@ export const translations = {
     title: "Edit product",
     titleShort: "Edit product",
     description: "Update fields on an existing catalog product.",
+    purchasePrice: {
+      title: "Purchase price",
+      label: "Purchase price per unit",
+      description:
+        "Enter what you pay per unit before tax. The ranking uses this to estimate any missing purchase costs.",
+      invalid: "Enter a valid purchase price of zero or more.",
+      currencyChanged:
+        "The product’s currency changed. Reopen the report and enter the price again.",
+      save: "Save purchase price",
+      saved: "Purchase price saved",
+      next: "Check the updated ranking. Add a price for any other products still marked as missing one.",
+      back: "View ranking",
+    },
     productId: {
       label: "Product ID",
       description: "The ID of the product to update",

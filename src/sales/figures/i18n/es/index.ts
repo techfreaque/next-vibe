@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Comisión por comercial",
       commissionSummary: "Total",
       productProfit: {
+        label: "Lo que queda tras la compra",
         unknown:
-          "No se puede calcular el beneficio bruto. Ningún producto tiene costes registrados para todas sus ventas y devoluciones del periodo.",
-        label: "Beneficio bruto con los costes de existencias registrados",
+          "Aún no se puede clasificar ningún producto. Añade abajo los precios de compra que faltan.",
         description:
-          "Ventas antes de impuestos y después de abonos, menos los costes de existencias registrados. El beneficio se muestra si cada venta y devolución del producto tiene un movimiento de caja asociado en la moneda de la empresa. Las facturas no enlazan directamente con esos costes. Se excluyen los gastos generales.",
-        sales: "Ventas netas",
-        cost: "Costes de existencias registrados",
-        missing: "Ventas o devoluciones sin coste asociado",
+          "Compara lo que queda después de la compra, por moneda. Usamos primero los costes registrados y estimamos los que faltan con el precio de compra por unidad. Los productos sin resultado quedan al final. No se descuentan el alquiler ni los sueldos.",
+        sales: "Ventas sin impuestos",
+        cost: "Costes de compra registrados",
+        missing: "Falta el precio de compra",
+        amount: "Importe restante",
+        basis: "Base del cálculo",
+        estimated: "Estimado",
+        recorded: "Costes registrados",
+        foreignCurrency: "Venta en otra moneda",
+        addPrice: "Añadir precio de compra",
+        editPrice: "Cambiar precio de compra",
       },
       productRevenue: {
         label: "Ingresos por ventas antes de impuestos y después de abonos",

@@ -453,6 +453,13 @@ export function CatalogCreateWidget({
             }
           />
         )}
+        {!stockEntry && (
+          <EntityPickerFieldWidget
+            fieldName="details.categoryId"
+            field={fields.categoryId}
+            listData={companyId ? { filters: { companyId } } : undefined}
+          />
+        )}
         <SectionGroup
           title={t("opening.more")}
           key={String(hasVariants)}
@@ -472,11 +479,13 @@ export function CatalogCreateWidget({
                 />
               </>
             )}
-            <EntityPickerFieldWidget
-              fieldName="details.categoryId"
-              field={fields.categoryId}
-              listData={companyId ? { filters: { companyId } } : undefined}
-            />
+            {stockEntry && (
+              <EntityPickerFieldWidget
+                fieldName="details.categoryId"
+                field={fields.categoryId}
+                listData={companyId ? { filters: { companyId } } : undefined}
+              />
+            )}
             <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
               <TextFieldWidget
                 fieldName="details.unit"

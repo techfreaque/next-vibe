@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       description: "Dieses Produkt einem Unternehmen zuordnen",
     },
     categoryId: {
-      label: "Kategorie",
+      label: "Produktgruppe",
       description: "Gruppiert deine Produkte in Listen",
     },
     imageUrl: {

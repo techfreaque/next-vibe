@@ -17,6 +17,19 @@ export const translations: typeof enTranslations = {
     title: "Edytuj produkt",
     titleShort: "Edytuj produkt",
     description: "Zaktualizuj pola istniejącego produktu w katalogu.",
+    purchasePrice: {
+      title: "Cena zakupu",
+      label: "Cena zakupu za jednostkę",
+      description:
+        "Podaj cenę za jednostkę bez podatku. Posłuży do oszacowania brakujących kosztów w rankingu.",
+      invalid: "Podaj poprawną cenę zakupu, równą co najmniej zero.",
+      currencyChanged:
+        "Waluta produktu się zmieniła. Otwórz ponownie zestawienie i wpisz cenę jeszcze raz.",
+      save: "Zapisz cenę zakupu",
+      saved: "Cena zakupu zapisana",
+      next: "Sprawdź nowe wyniki. Uzupełnij ceny zakupu pozostałych produktów, jeśli ich nadal brakuje.",
+      back: "Zobacz ranking",
+    },
     productId: {
       label: "ID produktu",
       description: "ID produktu do zaktualizowania",

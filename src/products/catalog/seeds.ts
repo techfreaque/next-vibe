@@ -102,6 +102,8 @@ export async function dev(logger: EndpointLogger): Promise<void> {
           id: catalogProducts.id,
           name: catalogProducts.name,
           categoryId: catalogProducts.categoryId,
+          purchasePrice: catalogProducts.purchasePrice,
+          currency: catalogProducts.currency,
         })
         .from(catalogProducts)
         .where(
@@ -114,8 +116,13 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         .limit(1);
 
       if (existing) {
+        const needsPurchasePrice =
+          existing.purchasePrice === null &&
+          existing.currency === "EUR" &&
+          productDef.cost !== undefined;
         // Older demo data used generic names and categories: move them once.
         if (
+          needsPurchasePrice ||
           existing.name !== productDef.name ||
           existing.categoryId !== categoryId
         ) {
@@ -125,6 +132,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
               name: productDef.name,
               description: productDef.description,
               categoryId,
+              purchasePrice: needsPurchasePrice ? productDef.cost : undefined,
               updatedAt: new Date(),
             })
             .where(eq(catalogProducts.id, existing.id));
@@ -146,6 +154,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
               : ProductType.SERVICE,
         sku: productDef.sku,
         basePrice: productDef.price,
+        purchasePrice: productDef.cost,
         currency: "EUR",
         unit: productDef.unit,
         defaultTaxRate: productDef.taxRate,

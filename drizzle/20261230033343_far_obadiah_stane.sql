@@ -1,0 +1,1 @@
+ALTER TABLE "catalog_products" ADD COLUMN "purchase_price" numeric(16, 6);

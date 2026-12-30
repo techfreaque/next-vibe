@@ -36,7 +36,7 @@ beforeAll(async () => {
     CREATE TABLE catalog_products (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid REFERENCES companies(id),
       owner_user_id uuid REFERENCES users(id), category_id uuid REFERENCES product_categories(id),
-      name text, type text, description text, sku text, unit text, base_price numeric,
+      name text, type text, description text, sku text, variant_group_id uuid, unit text, base_price numeric, purchase_price numeric,
       currency text, default_tax_rate numeric, is_active boolean, image_url text,
       is_subscription boolean, billing_interval text, created_at timestamp, updated_at timestamp
     );
@@ -71,7 +71,7 @@ test("catalog seed uses only the demo company and its owner on every run", async
   const warn = mock((_message: string, ..._metadata: LoggerMetadata[]) => {});
   const logger = { ...createEndpointLogger(false, defaultLocale), warn };
 
-  await dev(logger, defaultLocale);
+  await dev(logger);
   expect(warn).toHaveBeenCalledWith(
     "Products catalog seed requires the demo company",
     { companyName: DEMO_COMPANY_NAME },
@@ -83,13 +83,15 @@ test("catalog seed uses only the demo company and its owner on every run", async
     demoOwner,
   ]);
   warn.mockClear();
-  await dev(logger, defaultLocale);
-  await dev(logger, defaultLocale);
+  await dev(logger);
+  await dev(logger);
 
   const products = await db
     .select({
       ownerId: catalogProducts.ownerUserId,
       categoryId: productCategories.id,
+      sku: catalogProducts.sku,
+      purchasePrice: catalogProducts.purchasePrice,
     })
     .from(catalogProducts)
     .innerJoin(
@@ -101,6 +103,9 @@ test("catalog seed uses only the demo company and its owner on every run", async
     )
     .where(eq(catalogProducts.companyId, demoCompany));
   expect(products).toHaveLength(DEMO_PRODUCTS.length);
+  for (const product of DEMO_PRODUCTS) {
+    expect(products.find(({ sku }) => sku === product.sku)?.purchasePrice).toBe(product.cost ?? null);
+  }
   expect(new Set(products.map((product) => product.ownerId))).toEqual(
     new Set([demoOwner]),
   );

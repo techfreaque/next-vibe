@@ -19,14 +19,21 @@ export const translations = {
       commissionAttribution: "Commission by salesperson",
       commissionSummary: "Total",
       productProfit: {
+        label: "What’s left after purchase costs",
         unknown:
-          "Gross profit is unavailable. No product has a recorded stock cost for every sale and refund in this period.",
-        label: "Gross profit from recorded stock costs",
+          "No product can be ranked yet. Add the missing purchase prices below.",
         description:
-          "Sales before tax and after credits, less recorded stock costs. Profit is shown only when every sale and refund for a product has a matching till stock movement in company currency. Invoices have no direct link to their stock costs. Overhead is excluded.",
-        sales: "Net sales",
-        cost: "Recorded stock costs",
-        missing: "Sales or refunds without matched costs",
+          "Ranked by how much is left after purchase costs, with a separate ranking per currency. We use recorded costs first and estimate missing costs from the product’s purchase price. Products without enough information are listed below the ranking. Rent and wages are excluded.",
+        sales: "Sales before tax",
+        cost: "Recorded purchase costs",
+        missing: "Purchase price missing",
+        amount: "Amount left",
+        basis: "Cost basis",
+        estimated: "Estimated",
+        recorded: "Recorded costs",
+        foreignCurrency: "Sale in a different currency",
+        addPrice: "Add purchase price",
+        editPrice: "Change purchase price",
       },
       productRevenue: {
         label: "Money from sales before tax and after credits",

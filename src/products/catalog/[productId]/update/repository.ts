@@ -3,7 +3,7 @@
  * Updates fields on an existing catalog product
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -44,6 +44,7 @@ export class CatalogUpdateRepository {
         .select({
           companyId: catalogProducts.companyId,
           ownerUserId: catalogProducts.ownerUserId,
+          currency: catalogProducts.currency,
         })
         .from(catalogProducts)
         .where(eq(catalogProducts.id, productId))
@@ -80,34 +81,44 @@ export class CatalogUpdateRepository {
         });
       }
 
-      const updateValues: Record<
-        string,
-        string | number | boolean | null | undefined
-      > = {};
+      const updateValues: Partial<typeof catalogProducts.$inferInsert> = {};
 
       if (fields.name !== undefined) {
-        updateValues["name"] = fields.name;
+        updateValues.name = fields.name;
       }
       if (fields.productDescription !== undefined) {
-        updateValues["description"] = fields.productDescription;
+        updateValues.description = fields.productDescription;
       }
       if (fields.sku !== undefined) {
-        updateValues["sku"] = fields.sku;
+        updateValues.sku = fields.sku;
       }
       if (fields.type !== undefined) {
-        updateValues["type"] = fields.type;
+        updateValues.type = fields.type;
       }
       if (fields.unit !== undefined) {
-        updateValues["unit"] = fields.unit;
+        updateValues.unit = fields.unit;
       }
       if (fields.basePrice !== undefined) {
-        updateValues["basePrice"] = fields.basePrice;
+        updateValues.basePrice = fields.basePrice;
+      }
+      if (fields.purchasePrice !== undefined) {
+        if (
+          fields.purchasePriceCurrency &&
+          fields.purchasePriceCurrency !==
+            (fields.currency ?? existing.currency)
+        ) {
+          return fail({
+            message: t("patch.purchasePrice.currencyChanged"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        updateValues.purchasePrice = fields.purchasePrice;
       }
       if (fields.currency !== undefined) {
-        updateValues["currency"] = fields.currency;
+        updateValues.currency = fields.currency;
       }
       if (fields.defaultTaxRate !== undefined) {
-        updateValues["defaultTaxRate"] = fields.defaultTaxRate;
+        updateValues.defaultTaxRate = fields.defaultTaxRate;
       }
       if (fields.categoryId !== undefined) {
         if (
@@ -122,22 +133,35 @@ export class CatalogUpdateRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        updateValues["categoryId"] = fields.categoryId;
+        updateValues.categoryId = fields.categoryId;
       }
       if (fields.imageUrl !== undefined) {
-        updateValues["imageUrl"] = fields.imageUrl;
+        updateValues.imageUrl = fields.imageUrl;
       }
       if (fields.isActive !== undefined) {
-        updateValues["isActive"] = fields.isActive;
+        updateValues.isActive = fields.isActive;
       }
 
       const [product] = await db
         .update(catalogProducts)
         .set({
           ...updateValues,
+          purchasePrice:
+            updateValues.purchasePrice ??
+            (fields.currency === undefined
+              ? undefined
+              : sql`case when ${catalogProducts.currency} = ${fields.currency}
+                  then ${catalogProducts.purchasePrice} end`),
           updatedAt: new Date(),
         })
-        .where(eq(catalogProducts.id, productId))
+        .where(
+          and(
+            eq(catalogProducts.id, productId),
+            updateValues.purchasePrice === undefined
+              ? undefined
+              : eq(catalogProducts.currency, existing.currency),
+          ),
+        )
         .returning({ id: catalogProducts.id, name: catalogProducts.name });
 
       if (!product) {

@@ -34,6 +34,7 @@ const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
   path: ["products", "catalog", "[productId]", "update"],
+  aliases: ["catalog-product-update"] as const,
   title: "patch.title",
   titleShort: "patch.titleShort" as const,
   description: "patch.description",
@@ -46,16 +47,18 @@ const { PATCH } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async ({ logger, pathParams: { productId } }) => {
-        const [{ apiClient }, detail, list] = await Promise.all([
+        const [{ apiClient }, detail, list, sales] = await Promise.all([
           import("next-vibe/unified-ui/hooks/store"),
           import("../get/definition"),
           import("../../list/definition"),
+          import("../../sales/definition"),
         ]);
         await Promise.all([
           apiClient.refetchEndpoint(detail.default.GET, logger, {
             urlPathParams: { productId },
           }),
           apiClient.refetchEndpoint(list.default.GET, logger),
+          apiClient.refetchEndpointVariants(sales.default.GET, logger),
         ]);
       },
     },
@@ -136,6 +139,21 @@ const { PATCH } = createEndpoint({
             description: "patch.basePrice.description",
             placeholder: "patch.basePrice.placeholder",
             schema: z.number().min(0).optional(),
+          }),
+          purchasePrice: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.NUMBER,
+            label: "patch.purchasePrice.label",
+            description: "patch.purchasePrice.description",
+            schema: z.number().min(0).max(9999999999.99).optional(),
+          }),
+          purchasePriceCurrency: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.CURRENCY_SELECT,
+            label: "patch.currency.label",
+            description: "patch.currency.description",
+            hidden: true,
+            schema: z.string().length(3).optional(),
           }),
           currency: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,

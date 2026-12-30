@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Verkäufe und Gewinn",
     period: "Zeitraum",
     description:
-      "Vergleiche, wie viel jedes Produkt verkauft hat und was nach den erfassten Einkaufskosten übrig bleibt.",
+      "Sieh, mit welchem Produkt du nach dem Einkauf am meisten verdienst.",
     noCompany:
       "Wähl ein Unternehmen, um zu sehen, wie viel du mit jedem Produkt eingenommen hast.",
   },
@@ -25,14 +25,14 @@ export const translations: typeof enTranslations = {
     title: "Produkte",
     titleShort: "Produkte",
     description:
-      "Zeig alle Produkte in deinem Katalog an. Filtere nach Unternehmen, Kategorie, Typ oder Status.",
+      "Zeig alle Produkte in deinem Katalog an. Filtere nach Unternehmen, Produktgruppe, Typ oder Status.",
     companyId: {
       label: "Unternehmen",
       description: "Produkte dieses Unternehmens filtern",
     },
     categoryId: {
-      label: "Kategorie",
-      description: "Produkte in dieser Kategorie filtern",
+      label: "Produktgruppe",
+      description: "Produkte in dieser Produktgruppe filtern",
     },
     type: {
       label: "Produkttyp",
@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       isActive: "Aktiv",
       isSubscription: "Abonnement",
       billingInterval: "Abrechnungsrhythmus",
-      categoryId: "Kategorie",
+      categoryId: "Produktgruppe",
       createdAt: "Erstellt",
       total: "Gesamt",
     },
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
       recurring: "Wiederkehrend",
       billingMonthly: "Monatlich",
       billingYearly: "Jährlich",
-      navCategories: "Kategorien",
+      navCategories: "Produktgruppen",
       navTaxRates: "Steuersätze",
       back: "Zurück",
       count: "{{count}} Produkte",

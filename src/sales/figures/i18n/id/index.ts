@@ -21,14 +21,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Komisi per sales",
       commissionSummary: "Total",
       productProfit: {
+        label: "Sisa setelah biaya beli",
         unknown:
-          "Laba kotor tidak dapat dihitung. Tidak ada produk dengan biaya stok tercatat untuk semua penjualan dan pengembalian dana pada periode ini.",
-        label: "Laba kotor berdasarkan biaya stok tercatat",
+          "Belum ada produk yang bisa diperingkat. Isi harga beli yang masih kosong di bawah.",
         description:
-          "Penjualan sebelum pajak setelah kredit dikurangi biaya stok tercatat. Laba ditampilkan jika setiap penjualan dan pengembalian dana produk memiliki mutasi stok kasir yang cocok dalam mata uang perusahaan. Faktur tidak terhubung langsung ke biaya stok. Biaya umum tidak dihitung.",
-        sales: "Penjualan bersih",
-        cost: "Biaya stok tercatat",
-        missing: "Penjualan atau pengembalian dana tanpa biaya yang cocok",
+          "Lihat produk dengan sisa terbesar setelah biaya beli, untuk tiap mata uang. Biaya tercatat dipakai lebih dulu. Jika belum ada, perkiraan memakai harga beli per unit. Produk yang belum bisa dihitung ada di bawah. Sewa dan gaji belum dikurangi.",
+        sales: "Penjualan sebelum pajak",
+        cost: "Biaya beli tercatat",
+        missing: "Harga beli belum diisi",
+        amount: "Sisa hasil penjualan",
+        basis: "Dasar hitungan",
+        estimated: "Perkiraan",
+        recorded: "Biaya tercatat",
+        foreignCurrency: "Penjualan dalam mata uang lain",
+        addPrice: "Isi harga beli",
+        editPrice: "Ubah harga beli",
       },
       productRevenue: {
         label: "Pendapatan penjualan sebelum pajak setelah dikurangi kredit",

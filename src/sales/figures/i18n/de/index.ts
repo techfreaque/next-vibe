@@ -22,14 +22,21 @@ export const translations: typeof enTranslations = {
       commissionAttribution: "Provision je Verkäufer",
       commissionSummary: "Summe",
       productProfit: {
+        label: "Was nach dem Einkauf übrig bleibt",
         unknown:
-          "Für alle Produkte fehlen Einkaufskosten zu mindestens einem Verkauf oder einer Erstattung. Deshalb kannst du noch nicht vergleichen, was pro Produkt übrig bleibt.",
-        label: "Gewinn nach Einkaufskosten",
+          "Noch lässt sich kein Produkt einordnen. Trag unten die fehlenden Einkaufspreise ein.",
         description:
-          "Wir ziehen die erfassten Einkaufskosten vom Verkaufsbetrag ohne Mehrwertsteuer ab. Gutschriften und Rückgaben sind berücksichtigt. Du siehst hier nur einen Gewinn, wenn alle Kassenverkäufe und Rückgaben des Produkts mit passenden Lagerbewegungen verbunden sind. Bei Artikeln auf Rechnungen fehlt diese Verbindung. Andere Ausgaben wie Miete und Löhne sind hier nicht eingerechnet.",
+          "Oben steht je Währung, womit du am meisten verdient hast. Wo erfasste Kosten fehlen, rechnen wir mit deinem Einkaufspreis pro Einheit. Produkte ohne Ergebnis stehen darunter. Miete und Löhne sind nicht abgezogen.",
         sales: "Verkäufe ohne Mehrwertsteuer",
         cost: "Erfasste Einkaufskosten",
-        missing: "Verkäufe oder Erstattungen ohne Einkaufskosten",
+        missing: "Einkaufspreis fehlt",
+        amount: "Was übrig bleibt",
+        basis: "Grundlage",
+        estimated: "Geschätzt",
+        recorded: "Erfasste Kosten",
+        foreignCurrency: "Verkauf in anderer Währung",
+        addPrice: "Einkaufspreis eintragen",
+        editPrice: "Einkaufspreis ändern",
       },
       productRevenue: {
         label: "Geld aus Verkäufen",
