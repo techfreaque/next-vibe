@@ -13,7 +13,10 @@ import {
 } from "next-vibe/core/definition/enums";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { TimeOffRequestStatus } from "../../../enum";
@@ -124,6 +127,11 @@ const { POST } = createEndpoint({
         schema: z.number().min(0).max(999999.99).optional(),
       }),
       request: timeOffRequestResponse,
+      addedAllowance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.allocated",
+        schema: z.number().optional(),
+      }),
     },
   }),
 

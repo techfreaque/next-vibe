@@ -172,7 +172,10 @@ export class TimeOffRequestCreateRepository {
           requestId: summary.id,
           employeeId: employee.id,
         });
-        return success({ request: summary });
+        return success({
+          request: summary,
+          addedAllowance: fits.data > 0 ? fits.data : undefined,
+        });
       });
     } catch (error) {
       logger.error("Failed to create time off request", parseError(error));

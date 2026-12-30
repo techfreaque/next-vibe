@@ -645,6 +645,7 @@ export const translations: typeof enTranslations = {
     submitted: "Zur Genehmigung eingereicht",
     submittedMessage:
       "Die Abwesenheit steht fest, sobald der Antrag genehmigt ist.",
+    allowanceAdded: "Du hast dafür {{amount}} für {{year}} zugeteilt.",
     grantAndRecord: "{{amount}} zuteilen und freie Tage eintragen",
     grantDays: "Urlaubstage zuteilen",
     noAllowance: "Für diese Art sind {{year}} keine freien Tage verfügbar.",

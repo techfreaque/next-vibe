@@ -468,6 +468,8 @@ describe("time off workflow", () => {
       });
       expect(leave.success && leave.data.request.amount).toBe(2);
 
+      expect(leave.success && leave.data.addedAllowance).toBe(2);
+
       const allocations = await sendTestRequest({
         endpoint: allocationList.GET,
         toolExecutionContext: undefined,

@@ -619,6 +619,8 @@ export const translations = {
     submitted: "Sent for approval",
     submittedMessage:
       "These dates will be confirmed once the request is approved.",
+    allowanceAdded:
+      "You added {{amount}} to the {{year}} allowance for this absence.",
     grantAndRecord: "Add {{amount}} and record time off",
     grantDays: "Add leave days",
     noAllowance: "No days are available for this type in {{year}}.",

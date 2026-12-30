@@ -618,6 +618,7 @@ export const translations: typeof enTranslations = {
     recordedMessage: "छुट्टी की तारीखें मंज़ूर हैं। अब आपको कुछ और करने की ज़रूरत नहीं है।",
     submitted: "मंज़ूरी के लिए भेजा गया",
     submittedMessage: "अनुरोध मंज़ूर होने पर छुट्टी की तारीखें पक्की होंगी।",
+    allowanceAdded: "इस छुट्टी के लिए आपने {{year}} के खाते में {{amount}} जोड़े।",
     grantAndRecord: "{{amount}} जोड़ें और छुट्टी दर्ज करें",
     grantDays: "छुट्टी के दिन दें",
     noAllowance: "{{year}} में इस तरह की छुट्टी के लिए कोई दिन उपलब्ध नहीं है।",

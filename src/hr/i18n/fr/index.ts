@@ -648,6 +648,8 @@ export const translations: typeof enTranslations = {
     submitted: "Envoyée pour validation",
     submittedMessage:
       "Ces dates seront confirmées lorsque la demande sera validée.",
+    allowanceAdded:
+      "Tu as ajouté {{amount}} au solde de {{year}} pour cette absence.",
     grantAndRecord: "Ajouter {{amount}} et enregistrer l’absence",
     grantDays: "Attribuer des jours de congé",
     noAllowance: "Aucun jour de ce type n’est disponible pour {{year}}.",

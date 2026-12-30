@@ -41,7 +41,9 @@ export function TimeOffRequestCreateWidget({
 }: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
-  const saved = useWidgetValue<typeof definition.POST>()?.request;
+  const response = useWidgetValue<typeof definition.POST>();
+  const saved = response?.request;
+  const addedAllowance = response?.addedAllowance;
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
@@ -236,13 +238,23 @@ export function TimeOffRequestCreateWidget({
             ? "workflow.recorded"
             : "workflow.submitted",
       )}
-      doneMessage={t(
-        isDraft
-          ? "requestCreate.success.description"
-          : approved
-            ? "workflow.recordedMessage"
-            : "workflow.submittedMessage",
-      )}
+      doneMessage={[
+        t(
+          isDraft
+            ? "requestCreate.success.description"
+            : approved
+              ? "workflow.recordedMessage"
+              : "workflow.submittedMessage",
+        ),
+        saved && addedAllowance
+          ? t("workflow.allowanceAdded", {
+              amount: amount(addedAllowance, saved.unit),
+              year: saved.startDate.slice(0, 4),
+            })
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       doneAction={
         saved
           ? isDraft
