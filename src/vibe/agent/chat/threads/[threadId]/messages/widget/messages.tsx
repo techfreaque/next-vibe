@@ -15,7 +15,6 @@ import {
   ServerRenderBudget,
 } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
-import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getElementById, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -73,8 +72,6 @@ import {
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";
 import messagesDefinition from "../definition";
-import { expectedFiles } from "../hooks/editor-files";
-import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
 import { useAwaitAnswer } from "../hooks/use-await-answer";
 import { useBranchManagement } from "../hooks/use-branch-management";
@@ -82,6 +79,7 @@ import { useCollapseState } from "../hooks/use-collapse-state";
 import { useIncognitoReplayRecovery } from "../hooks/use-incognito-replay-recovery";
 import { useMessageEditorStore } from "../hooks/use-message-editor-store";
 import { useMessageOperations } from "../hooks/use-operations";
+import { useStartRetry } from "../hooks/use-start-retry";
 import { scopedTranslation } from "../i18n";
 import pathDefinitions from "../path/definition";
 import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
@@ -716,47 +714,12 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const answeringMessageId = useMessageEditorStore((s) => s.answeringMessageId);
   const answerContent = useMessageEditorStore((s) => s.answerContent);
   const editorAttachments = useMessageEditorStore((s) => s.editorAttachments);
-  const isLoadingRetryAttachments = useMessageEditorStore(
-    (s) => s.isLoadingRetryAttachments,
-  );
   const startEdit = useMessageEditorStore((s) => s.startEdit);
   const startAnswer = useMessageEditorStore((s) => s.startAnswer);
   const cancelEditorAction = useMessageEditorStore((s) => s.cancelAction);
   const setAnswerContent = useMessageEditorStore((s) => s.setAnswerContent);
-  const setLoadingRetryAttachments = useMessageEditorStore(
-    (s) => s.setLoadingRetryAttachments,
-  );
-  const setEditorAttachments = useMessageEditorStore(
-    (s) => s.setEditorAttachments,
-  );
-  const setRetrying = useMessageEditorStore((s) => s.setRetrying);
 
-  // Async startRetry - loads attachments then sets retrying state
-  const startRetry = useCallback(
-    async (message: ChatMessage) => {
-      cancelEditorAction();
-      setLoadingRetryAttachments(true);
-      const attachments = await loadMessageAttachments(message, logger);
-      if (attachments.length < expectedFiles(message)) {
-        toast({
-          description: scopedTranslation
-            .scopedT(locale)
-            .t("widget.messageEditor.filesMissingRetry"),
-          variant: "destructive",
-        });
-      }
-      setEditorAttachments(attachments);
-      setRetrying(message.id);
-    },
-    [
-      cancelEditorAction,
-      setLoadingRetryAttachments,
-      setEditorAttachments,
-      setRetrying,
-      logger,
-      locale,
-    ],
-  );
+  const startRetry = useStartRetry(logger, locale);
   // Memoized callback: scroll to message when reference is clicked (flat view)
   const handleFlatMessageClick = useCallback((messageId: string): void => {
     const element = querySelector(
@@ -1305,7 +1268,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           answerContent={answerContent}
                           onSetAnswerContent={setAnswerContent}
                           editorAttachments={editorAttachments}
-                          isLoadingRetryAttachments={isLoadingRetryAttachments}
                           selectedSkill={selectedSkill}
                           selectedModel={selectedModel ?? null}
                           sendMessage={answerConfirmation}
@@ -1344,9 +1306,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                             answerContent={answerContent}
                             onSetAnswerContent={setAnswerContent}
                             editorAttachments={editorAttachments}
-                            isLoadingRetryAttachments={
-                              isLoadingRetryAttachments
-                            }
                             selectedSkill={selectedSkill}
                             selectedModel={selectedModel ?? null}
                             sendMessage={answerConfirmation}

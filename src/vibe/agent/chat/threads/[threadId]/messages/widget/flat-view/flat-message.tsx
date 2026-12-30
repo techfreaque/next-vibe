@@ -38,10 +38,10 @@ import {
   canSeeCreditRefusal,
   isCreditRefusalMessage,
 } from "../../credit-refusal";
-import { loadMessageAttachments } from "../../hooks/load-message-attachments";
 import { removeMessage } from "../../hooks/update-messages";
 import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
+import { useStartRetry } from "../../hooks/use-start-retry";
 import { scopedTranslation } from "../../i18n";
 import { AiBadge } from "../ai-badge";
 import {
@@ -183,40 +183,15 @@ export const FlatMessage = memo(function FlatMessage({
   );
   const answerContent = useMessageEditorStore((s) => s.answerContent);
   const editorAttachments = useMessageEditorStore((s) => s.editorAttachments);
-  const isLoadingRetryAttachments = useMessageEditorStore(
-    (s) => s.isLoadingRetryAttachments,
-  );
   const startEdit = useMessageEditorStore((s) => s.startEdit);
   const startAnswer = useMessageEditorStore((s) => s.startAnswer);
   const startReply = useMessageEditorStore((s) => s.startReply);
   const cancelAction = useMessageEditorStore((s) => s.cancelAction);
   const setAnswerContent = useMessageEditorStore((s) => s.setAnswerContent);
-  const setLoadingRetryAttachments = useMessageEditorStore(
-    (s) => s.setLoadingRetryAttachments,
-  );
-  const setEditorAttachments = useMessageEditorStore(
-    (s) => s.setEditorAttachments,
-  );
-  const setRetrying = useMessageEditorStore((s) => s.setRetrying);
   const clearAnswering = useMessageEditorStore((s) => s.clearAnswering);
   const clearReplying = useMessageEditorStore((s) => s.clearReplying);
 
-  const startRetry = useCallback(
-    async (msg: ChatMessage) => {
-      cancelAction();
-      setLoadingRetryAttachments(true);
-      const attachments = await loadMessageAttachments(msg, logger);
-      setEditorAttachments(attachments);
-      setRetrying(msg.id);
-    },
-    [
-      cancelAction,
-      setLoadingRetryAttachments,
-      setEditorAttachments,
-      setRetrying,
-      logger,
-    ],
-  );
+  const startRetry = useStartRetry(logger, locale);
 
   const handleBranchEdit = useCallback(
     async (
@@ -670,7 +645,7 @@ export const FlatMessage = memo(function FlatMessage({
             user={user}
           />
         </Div>
-      ) : retryingMessageId === message.id && !isLoadingRetryAttachments ? (
+      ) : retryingMessageId === message.id ? (
         <Div className="my-2">
           <ModelSkillSelectorModal
             titleKey="widget.flatView.retryModal.title"

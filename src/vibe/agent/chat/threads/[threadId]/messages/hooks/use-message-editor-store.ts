@@ -17,15 +17,23 @@ interface MessageEditorState {
   deletingMessageId: string | null;
   answerContent: string;
   editorAttachments: File[];
-  isLoadingRetryAttachments: boolean;
+  /** The message whose files a retry is still loading. */
+  loadingRetryMessageId: string | null;
 
   // Actions
   startEdit: (messageId: string) => void;
-  setRetrying: (messageId: string) => void;
+  /**
+   * Load the message's files, then open its retry. A second click while they
+   * load is ignored: each one downloaded every file again (prod
+   * aIX9JSWGodaYumNg). Null when this call opened nothing.
+   */
+  startRetry: (
+    messageId: string,
+    load: () => Promise<File[]>,
+  ) => Promise<File[] | null>;
   startAnswer: (messageId: string) => void;
   startReply: (messageId: string) => void;
   startDelete: (messageId: string) => void;
-  setLoadingRetryAttachments: (loading: boolean) => void;
   setEditorAttachments: (
     attachments: File[] | ((prev: File[]) => File[]),
   ) => void;
@@ -51,22 +59,32 @@ const INITIAL_STATE = {
   deletingMessageId: null,
   answerContent: "",
   editorAttachments: [] as File[],
-  isLoadingRetryAttachments: false,
+  loadingRetryMessageId: null,
 };
 
-export const useMessageEditorStore = create<MessageEditorState>((set) => ({
+export const useMessageEditorStore = create<MessageEditorState>((set, get) => ({
   ...INITIAL_STATE,
 
   startEdit: (messageId): void =>
     set({ ...INITIAL_STATE, editingMessageId: messageId }),
 
-  setRetrying: (messageId): void =>
-    set((state) => ({
+  startRetry: async (messageId, load): Promise<File[] | null> => {
+    if (get().loadingRetryMessageId === messageId) {
+      return null;
+    }
+    set({ ...INITIAL_STATE, loadingRetryMessageId: messageId });
+    const files = await load();
+    if (get().loadingRetryMessageId !== messageId) {
+      // Cancelled, or another editor was opened meanwhile.
+      return null;
+    }
+    set({
+      loadingRetryMessageId: null,
       retryingMessageId: messageId,
-      isLoadingRetryAttachments: false,
-      // Keep editorAttachments that were loaded during the async phase
-      editorAttachments: state.editorAttachments,
-    })),
+      editorAttachments: files,
+    });
+    return files;
+  },
 
   startAnswer: (messageId): void =>
     set({ ...INITIAL_STATE, answeringMessageId: messageId }),
@@ -76,9 +94,6 @@ export const useMessageEditorStore = create<MessageEditorState>((set) => ({
 
   startDelete: (messageId): void =>
     set({ ...INITIAL_STATE, deletingMessageId: messageId }),
-
-  setLoadingRetryAttachments: (loading): void =>
-    set({ isLoadingRetryAttachments: loading }),
 
   setEditorAttachments: (attachments): void =>
     set((state) => ({

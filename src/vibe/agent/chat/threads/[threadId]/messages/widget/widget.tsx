@@ -281,7 +281,6 @@ function ReadOnlyMessages(): React.JSX.Element {
                 answerContent=""
                 onSetAnswerContent={null}
                 editorAttachments={emptyAttachments}
-                isLoadingRetryAttachments={false}
                 selectedSkill={null}
                 selectedModel={null}
                 sendMessage={null}

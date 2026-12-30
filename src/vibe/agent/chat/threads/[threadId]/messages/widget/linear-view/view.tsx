@@ -80,7 +80,6 @@ export interface LinearMessageViewProps {
   answerContent: string;
   onSetAnswerContent: ((content: string) => void) | null;
   editorAttachments: File[];
-  isLoadingRetryAttachments: boolean;
   selectedSkill: string | null;
   selectedModel: string | null;
   /** Send message for tool confirmations (null in read-only mode) */
@@ -173,7 +172,6 @@ export const LinearMessageView = React.memo(function LinearMessageView({
   answerContent,
   onSetAnswerContent,
   editorAttachments,
-  isLoadingRetryAttachments,
   sendMessage,
   onLoadNewerHistory,
   isLoadingNewerHistory,
@@ -253,8 +251,7 @@ export const LinearMessageView = React.memo(function LinearMessageView({
 
       {messages.map((message, index) => {
         const isEditing = editingMessageId === message.id;
-        const isRetrying =
-          retryingMessageId === message.id && !isLoadingRetryAttachments;
+        const isRetrying = retryingMessageId === message.id;
         const isAnswering = answeringMessageId === message.id;
 
         const nextMessage =

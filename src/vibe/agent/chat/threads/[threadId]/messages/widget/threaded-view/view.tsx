@@ -29,9 +29,9 @@ import {
   getVoteStatus,
 } from "../../[messageId]/vote/utils";
 import type messagesDefinition from "../../definition";
-import { loadMessageAttachments } from "../../hooks/load-message-attachments";
 import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
+import { useStartRetry } from "../../hooks/use-start-retry";
 import { scopedTranslation } from "../../i18n";
 import { useMessageGroupName } from "../embedded-context";
 import { MessageEditor } from "../message-editor";
@@ -163,33 +163,10 @@ function ThreadedMessage({
   const editorAttachments = useMessageEditorStore((s) => s.editorAttachments);
   const cancelAction = useMessageEditorStore((s) => s.cancelAction);
   const setAnswerContent = useMessageEditorStore((s) => s.setAnswerContent);
-  const setLoadingRetryAttachments = useMessageEditorStore(
-    (s) => s.setLoadingRetryAttachments,
-  );
-  const setEditorAttachments = useMessageEditorStore(
-    (s) => s.setEditorAttachments,
-  );
-  const setRetrying = useMessageEditorStore((s) => s.setRetrying);
   const clearAnswering = useMessageEditorStore((s) => s.clearAnswering);
   const clearReplying = useMessageEditorStore((s) => s.clearReplying);
 
-  // Async startRetry - loads attachments then sets retrying state
-  const startRetry = useCallback(
-    async (msg: ChatMessage) => {
-      cancelAction();
-      setLoadingRetryAttachments(true);
-      const attachments = await loadMessageAttachments(msg, logger);
-      setEditorAttachments(attachments);
-      setRetrying(msg.id);
-    },
-    [
-      cancelAction,
-      setLoadingRetryAttachments,
-      setEditorAttachments,
-      setRetrying,
-      logger,
-    ],
-  );
+  const startRetry = useStartRetry(logger, locale);
 
   const handleBranchEdit = useCallback(
     async (
