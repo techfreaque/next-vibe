@@ -113,11 +113,14 @@ export function CompanyGetWidget(_props: {
     const id = data.id;
     const country = getCompanySetupCountry(data.country);
     if (data.isActive) {
-      workspace?.register({
-        id,
-        name: data.name,
-        currency: data.currency,
-      });
+      workspace?.register(
+        {
+          id,
+          name: data.name,
+          currency: data.currency,
+        },
+        true,
+      );
     }
     void (async (): Promise<void> => {
       const { default: onboard } = await import("../onboard/definition");

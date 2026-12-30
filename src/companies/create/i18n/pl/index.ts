@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Przykład Sp. z o.o.",
     },
     type: {
-      label: "Typ firmy",
+      label: "Komu sprzedajesz?",
       description: "Model biznesowy (B2B, B2C lub osoba fizyczna)",
       placeholder: "Wybierz typ",
     },
@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       placeholder: "PL1234567890",
     },
     sections: {
+      additional: "Dodatkowe dane firmy",
       identity: "Dane prawne i podatkowe",
       address: "Adres firmy",
       contact: "Dane kontaktowe",
@@ -154,6 +155,7 @@ export const translations: typeof enTranslations = {
       name: "Nazwa firmy",
     },
     widget: {
+      next: "Dane firmy {{name}} są zapisane. Przygotuj księgowość, aby wpisać stan konta bankowego i wystawiać faktury.",
       setupAccounting: "Skonfiguruj księgowość",
       viewCompany: "Zobacz firmę",
       back: "Wróć do listy",

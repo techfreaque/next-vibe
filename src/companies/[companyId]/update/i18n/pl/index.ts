@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Przykład Sp. z o.o.",
     },
     type: {
-      label: "Typ firmy",
+      label: "Komu sprzedajesz?",
       description: "Model biznesowy",
       placeholder: "Wybierz typ",
     },
@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       placeholder: "PL1234567890",
     },
     sections: {
+      additional: "Dodatkowe dane firmy",
       identity: "Dane prawne i podatkowe",
       address: "Adres firmy",
       contact: "Dane kontaktowe",
@@ -159,6 +160,7 @@ export const translations: typeof enTranslations = {
       name: "Nazwa firmy",
     },
     widget: {
+      next: "Zmiany w danych firmy {{name}} zostały zapisane. Możesz je sprawdzić lub wystawić fakturę.",
       back: "Wróć",
       successLabel: "Firma zaktualizowana",
       viewCompany: "Zobacz firmę",

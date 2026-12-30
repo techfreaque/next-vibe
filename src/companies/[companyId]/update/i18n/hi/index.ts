@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
       placeholder: "उदाहरण कंपनी प्रा. लि.",
     },
     type: {
-      label: "कंपनी की किस्म",
+      label: "आप किसे बेचते हैं?",
       description: "बिज़नेस मॉडल",
       placeholder: "किस्म चुनें",
     },
@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "कंपनी की अन्य जानकारी",
       identity: "कानूनी और टैक्स पहचान",
       address: "कंपनी का पता",
       contact: "संपर्क जानकारी",
@@ -158,6 +159,7 @@ export const translations: typeof enTranslations = {
       name: "कंपनी का नाम",
     },
     widget: {
+      next: "{{name}} में किए गए बदलाव सहेज लिए गए हैं। आप उन्हें देख सकते हैं या नया बिल बना सकते हैं।",
       back: "वापस",
       successLabel: "कंपनी अपडेट हुई",
       viewCompany: "कंपनी देखें",

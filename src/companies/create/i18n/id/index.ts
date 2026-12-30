@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Jenis perusahaan",
+      label: "Kamu menjual kepada siapa?",
       description: "Model bisnis (B2B, B2C, atau perorangan)",
       placeholder: "Pilih jenis",
     },
@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Data perusahaan lainnya",
       identity: "Identitas hukum dan pajak",
       address: "Alamat perusahaan",
       contact: "Detail kontak",
@@ -156,6 +157,7 @@ export const translations: typeof enTranslations = {
       name: "Nama perusahaan",
     },
     widget: {
+      next: "{{name}} sudah disimpan. Siapkan pembukuan untuk mencatat saldo bank awal dan membuat faktur.",
       setupAccounting: "Siapkan pembukuan",
       viewCompany: "Lihat perusahaan",
       back: "Kembali ke daftar",

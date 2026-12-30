@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Tipo de empresa",
+      label: "Para quem você vende?",
       description: "Modelo de negócio",
       placeholder: "Selecione o tipo",
     },
@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Outros dados da empresa",
       identity: "Dados legais e fiscais",
       address: "Endereço comercial",
       contact: "Dados de contato",
@@ -162,6 +163,7 @@ export const translations: typeof enTranslations = {
       name: "Nome da empresa",
     },
     widget: {
+      next: "As alterações em {{name}} foram salvas. Você pode conferir os dados ou criar uma fatura.",
       back: "Voltar",
       successLabel: "Empresa atualizada",
       viewCompany: "Ver empresa",

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Príklad, s. r. o.",
     },
     type: {
-      label: "Typ firmy",
+      label: "Komu predávaš?",
       description: "Obchodný model B2B, B2C alebo fyzická osoba",
       placeholder: "Vyberte typ",
     },
@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Ďalšie údaje o firme",
       identity: "Právne a daňové údaje",
       address: "Sídlo spoločnosti",
       contact: "Kontaktné údaje",
@@ -154,6 +155,7 @@ export const translations: typeof enTranslations = {
       name: "Názov firmy",
     },
     widget: {
+      next: "Firma {{name}} je uložená. Priprav si účtovníctvo, aby si mohol zapísať stav v banke a vystavovať faktúry.",
       setupAccounting: "Nastaviť účtovníctvo",
       viewCompany: "Zobraziť firmu",
       back: "Späť na zoznam",

@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Jenis perusahaan",
+      label: "Kamu menjual kepada siapa?",
       description: "Model bisnis",
       placeholder: "Pilih jenis",
     },
@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Data perusahaan lainnya",
       identity: "Identitas hukum dan pajak",
       address: "Alamat perusahaan",
       contact: "Detail kontak",
@@ -162,6 +163,7 @@ export const translations: typeof enTranslations = {
       name: "Nama perusahaan",
     },
     widget: {
+      next: "Perubahan untuk {{name}} sudah disimpan. Kamu bisa memeriksanya atau membuat faktur baru.",
       back: "Kembali",
       successLabel: "Perusahaan diperbarui",
       viewCompany: "Lihat perusahaan",

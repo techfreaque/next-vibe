@@ -9,7 +9,7 @@ interface WorkspaceCompanyState {
   companies: readonly WorkspaceCompany[];
   active?: WorkspaceCompany;
   select: (companyId: string) => void;
-  register: (company: WorkspaceCompany) => void;
+  register: (company: WorkspaceCompany, activate?: boolean) => void;
 }
 
 declare global {

@@ -30,7 +30,7 @@ export const translations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Company type",
+      label: "Who do you sell to?",
       description: "Business model",
       placeholder: "Select type",
     },
@@ -40,6 +40,7 @@ export const translations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "More company details",
       identity: "Legal and tax identity",
       address: "Business address",
       contact: "Contact details",
@@ -157,6 +158,7 @@ export const translations = {
       name: "Company Name",
     },
     widget: {
+      next: "Changes to {{name}} are saved. Open the company to check them or start a new invoice.",
       back: "Back",
       successLabel: "Company updated",
       viewCompany: "View Company",

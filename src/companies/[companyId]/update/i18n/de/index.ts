@@ -33,17 +33,18 @@ export const translations: typeof enTranslations = {
       placeholder: "Beispiel GmbH",
     },
     type: {
-      label: "Unternehmenstyp",
+      label: "An wen verkaufst du?",
       description: "Geschäftsmodell",
-      placeholder: "Typ auswählen",
+      placeholder: "Bitte auswählen",
     },
     vatNumber: {
       label: "USt-IdNr.",
       description: "Umsatzsteuer-Identifikationsnummer",
-      placeholder: "DE123456789",
+      placeholder: "",
     },
     sections: {
-      identity: "Rechts- und Steuerdaten",
+      additional: "Weitere Firmenangaben",
+      identity: "Deine Firma",
       address: "Geschäftsadresse",
       contact: "Kontaktdaten",
     },
@@ -159,6 +160,7 @@ export const translations: typeof enTranslations = {
       name: "Unternehmensname",
     },
     widget: {
+      next: "Die Änderungen an {{name}} sind gespeichert. Du kannst sie ansehen oder eine Rechnung schreiben.",
       back: "Zurück",
       successLabel: "Unternehmen aktualisiert",
       viewCompany: "Unternehmen anzeigen",

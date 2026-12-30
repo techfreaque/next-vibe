@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Unternehmen erstellen",
-    titleShort: "Erstellen",
+    titleShort: "Unternehmen anlegen",
     description:
       "Lege ein Unternehmen an. Du wirst automatisch dessen Inhaber.",
     name: {
@@ -28,17 +28,18 @@ export const translations: typeof enTranslations = {
       placeholder: "Beispiel GmbH",
     },
     type: {
-      label: "Unternehmenstyp",
-      description: "Geschäftsmodell (B2B, B2C oder Einzelperson)",
-      placeholder: "Typ auswählen",
+      label: "An wen verkaufst du?",
+      description: "Wähle, wer bei dir einkauft.",
+      placeholder: "Bitte auswählen",
     },
     vatNumber: {
       label: "USt-IdNr.",
       description: "Umsatzsteuer-Identifikationsnummer",
-      placeholder: "DE123456789",
+      placeholder: "",
     },
     sections: {
-      identity: "Rechts- und Steuerdaten",
+      additional: "Weitere Firmenangaben",
+      identity: "Deine Firma",
       address: "Geschäftsadresse",
       contact: "Kontaktdaten",
     },
@@ -154,6 +155,7 @@ export const translations: typeof enTranslations = {
       name: "Unternehmensname",
     },
     widget: {
+      next: "{{name}} ist gespeichert. Bereite jetzt deine Buchhaltung vor, damit du deinen Bankstand erfassen und Rechnungen schreiben kannst.",
       setupAccounting: "Buchhaltung einrichten",
       viewCompany: "Unternehmen anzeigen",
       back: "Zurück zur Liste",

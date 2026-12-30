@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Tipo de empresa",
+      label: "¿A quién vendes?",
       description:
         "Indica si vendes a empresas o a particulares, o si te das de alta como persona física.",
       placeholder: "Elige un tipo",
@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Más datos de la empresa",
       identity: "Datos legales y fiscales",
       address: "Dirección fiscal",
       contact: "Datos de contacto",
@@ -157,6 +158,7 @@ export const translations: typeof enTranslations = {
       name: "Nombre de la empresa",
     },
     widget: {
+      next: "{{name}} se ha guardado. Prepara la contabilidad para anotar el saldo del banco y crear facturas.",
       setupAccounting: "Configurar la contabilidad",
       viewCompany: "Ver empresa",
       back: "Volver a la lista",

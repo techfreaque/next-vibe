@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Typ spoločnosti",
+      label: "Komu predávaš?",
       description: "Obchodný model",
       placeholder: "Vybrať typ",
     },
@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Ďalšie údaje o firme",
       identity: "Právne a daňové údaje",
       address: "Sídlo spoločnosti",
       contact: "Kontaktné údaje",
@@ -159,6 +160,7 @@ export const translations: typeof enTranslations = {
       name: "Názov firmy",
     },
     widget: {
+      next: "Zmeny firmy {{name}} sú uložené. Môžeš si ich skontrolovať alebo vytvoriť faktúru.",
       back: "Späť",
       successLabel: "Spoločnosť aktualizovaná",
       viewCompany: "Zobraziť spoločnosť",

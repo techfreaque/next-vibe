@@ -25,7 +25,7 @@ export const translations = {
       placeholder: "Acme GmbH",
     },
     type: {
-      label: "Company Type",
+      label: "Who do you sell to?",
       description: "Business model (B2B, B2C or individual)",
       placeholder: "Select type",
     },
@@ -35,6 +35,7 @@ export const translations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "More company details",
       identity: "Legal and tax identity",
       address: "Business address",
       contact: "Contact details",
@@ -152,6 +153,7 @@ export const translations = {
       name: "Company Name",
     },
     widget: {
+      next: "{{name}} is saved. Set up your accounts next so you can record your opening bank balance and write invoices.",
       setupAccounting: "Set up accounting",
       viewCompany: "View Company",
       back: "Back to List",

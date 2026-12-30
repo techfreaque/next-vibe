@@ -36,25 +36,30 @@ export function WorkspaceCompanyProvider({
     : null;
   const logger = useLogger();
 
+  const chooseCompany = (companyId: string): void => {
+    if (userId) {
+      setPreferredId(companyId);
+      void setCookie(workspaceCompanyCookieName(userId), companyId, logger);
+    }
+  };
+
   const value =
     available && userId
       ? {
           companies: available,
           active: resolveWorkspaceCompany(available, preferredId),
-          register: (company: WorkspaceCompany): void => {
+          register: (company: WorkspaceCompany, activate = false): void => {
             setRegistered((previous) => [
               ...previous.filter(({ id }) => id !== company.id),
               company,
             ]);
+            if (activate) {
+              chooseCompany(company.id);
+            }
           },
           select: (companyId: string): void => {
             if (available.some(({ id }) => id === companyId)) {
-              setPreferredId(companyId);
-              void setCookie(
-                workspaceCompanyCookieName(userId),
-                companyId,
-                logger,
-              );
+              chooseCompany(companyId);
             }
           },
         }

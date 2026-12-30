@@ -136,16 +136,22 @@ export function AdminForm({
 export function AdminFormSection({
   title,
   columns = 1,
+  collapsible,
+  defaultOpen,
   children,
 }: {
   title: string;
   columns?: 1 | 2;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   children: ReactNode;
 }): JSX.Element {
   const inTools = useActionPage();
   return (
     <SectionGroup
       title={title}
+      collapsible={collapsible}
+      defaultOpen={defaultOpen}
       className={cn(
         inTools &&
           "rounded-none border-0 bg-transparent [&>div]:px-0 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0",

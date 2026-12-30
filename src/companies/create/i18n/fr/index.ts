@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme SAS",
     },
     type: {
-      label: "Type d'entreprise",
+      label: "À qui vends-tu ?",
       description: "Modèle commercial : B2B, B2C ou particulier",
       placeholder: "Choisir un type",
     },
@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Autres informations sur l’entreprise",
       identity: "Identité juridique et fiscale",
       address: "Adresse du siège",
       contact: "Coordonnées",
@@ -155,6 +156,7 @@ export const translations: typeof enTranslations = {
       name: "Nom de l'entreprise",
     },
     widget: {
+      next: "{{name}} est enregistrée. Prépare ta comptabilité pour saisir ton solde bancaire et créer des factures.",
       setupAccounting: "Configurer la comptabilité",
       viewCompany: "Voir l'entreprise",
       back: "Retour à la liste",

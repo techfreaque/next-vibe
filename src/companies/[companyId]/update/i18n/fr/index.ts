@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Acme SAS",
     },
     type: {
-      label: "Type d'entreprise",
+      label: "À qui vends-tu ?",
       description: "Modèle commercial",
       placeholder: "Choisir un type",
     },
@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       placeholder: "DE123456789",
     },
     sections: {
+      additional: "Autres informations sur l’entreprise",
       identity: "Identité juridique et fiscale",
       address: "Adresse du siège",
       contact: "Coordonnées",
@@ -160,6 +161,7 @@ export const translations: typeof enTranslations = {
       name: "Nom de l'entreprise",
     },
     widget: {
+      next: "Les modifications de {{name}} sont enregistrées. Tu peux les consulter ou créer une facture.",
       back: "Retour",
       successLabel: "Entreprise mise à jour",
       viewCompany: "Voir l'entreprise",

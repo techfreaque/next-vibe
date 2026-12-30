@@ -157,7 +157,8 @@ export function CompanyUpdateWidget({
   return (
     <AdminForm
       title={t("patch.title")}
-      description={t("patch.description")}
+      description={saved ? undefined : t("patch.description")}
+      stickyPrimaryAction
       backButton={backButton}
       primaryAction={
         saved || !isHydrated ? null : (
@@ -169,7 +170,7 @@ export function CompanyUpdateWidget({
         <ResultBanner
           variant="success"
           title={t("patch.success.title")}
-          message={data.result.name}
+          message={t("patch.widget.next", { name: data.result.name })}
         >
           <Div className="flex flex-wrap gap-2">
             <Button
@@ -220,24 +221,6 @@ export function CompanyUpdateWidget({
                 null,
               )}
             />
-            <CompanyCountrySelect
-              fieldName="fields.country"
-              label={t("patch.country.label")}
-              placeholder={t("patch.country.placeholder")}
-            />
-            <CompanyCurrencySelect
-              fieldName="fields.currency"
-              label={t("patch.currency.label")}
-              placeholder={t("patch.currency.placeholder")}
-            />
-            <TextFieldWidget
-              fieldName="fields.vatNumber"
-              field={withValue(
-                field.children.fields.children.vatNumber,
-                undefined,
-                null,
-              )}
-            />
             <TextFieldWidget
               fieldName="fields.taxId"
               field={withValue(
@@ -246,19 +229,6 @@ export function CompanyUpdateWidget({
                 null,
               )}
             />
-            <TextFieldWidget
-              fieldName="fields.registrationNumber"
-              field={withValue(
-                field.children.fields.children.registrationNumber,
-                undefined,
-                null,
-              )}
-            />
-            <FiscalYearStartSelect
-              fieldName="fields.fiscalYearStart"
-              label={t("patch.fiscalYearStart.label")}
-              placeholder={t("patch.fiscalYearStart.placeholder")}
-            />
           </AdminFormSection>
 
           <AdminFormSection title={t("patch.sections.address")} columns={2}>
@@ -266,14 +236,6 @@ export function CompanyUpdateWidget({
               fieldName="fields.addressLine1"
               field={withValue(
                 field.children.fields.children.addressLine1,
-                undefined,
-                null,
-              )}
-            />
-            <TextFieldWidget
-              fieldName="fields.addressLine2"
-              field={withValue(
-                field.children.fields.children.addressLine2,
                 undefined,
                 null,
               )}
@@ -294,6 +256,27 @@ export function CompanyUpdateWidget({
                 null,
               )}
             />
+            <CompanyCountrySelect
+              fieldName="fields.country"
+              label={t("patch.country.label")}
+              placeholder={t("patch.country.placeholder")}
+            />
+          </AdminFormSection>
+
+          <AdminFormSection
+            title={t("patch.sections.additional")}
+            columns={2}
+            collapsible
+            defaultOpen={false}
+          >
+            <TextFieldWidget
+              fieldName="fields.addressLine2"
+              field={withValue(
+                field.children.fields.children.addressLine2,
+                undefined,
+                null,
+              )}
+            />
             <TextFieldWidget
               fieldName="fields.region"
               field={withValue(
@@ -302,9 +285,40 @@ export function CompanyUpdateWidget({
                 null,
               )}
             />
+            <TextFieldWidget
+              fieldName="fields.vatNumber"
+              field={withValue(
+                field.children.fields.children.vatNumber,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="fields.registrationNumber"
+              field={withValue(
+                field.children.fields.children.registrationNumber,
+                undefined,
+                null,
+              )}
+            />
+            <CompanyCurrencySelect
+              fieldName="fields.currency"
+              label={t("patch.currency.label")}
+              placeholder={t("patch.currency.placeholder")}
+            />
+            <FiscalYearStartSelect
+              fieldName="fields.fiscalYearStart"
+              label={t("patch.fiscalYearStart.label")}
+              placeholder={t("patch.fiscalYearStart.placeholder")}
+            />
           </AdminFormSection>
 
-          <AdminFormSection title={t("patch.sections.contact")} columns={2}>
+          <AdminFormSection
+            title={t("patch.sections.contact")}
+            columns={2}
+            collapsible
+            defaultOpen={false}
+          >
             <EmailFieldWidget
               fieldName="fields.email"
               field={withValue(

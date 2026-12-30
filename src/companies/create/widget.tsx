@@ -7,8 +7,10 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -22,7 +24,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { UrlFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/url-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import {
   CompanyCountrySelect,
@@ -32,6 +34,7 @@ import {
 import { useWorkspaceCompany } from "../_shared/workspace-company-context";
 import { proposeOpeningMonth } from "../[companyId]/onboard/first-period";
 import { getCompanySetupCountry } from "../[companyId]/onboard/setup-country";
+import { CompanyMemberRole } from "../enum";
 import type definition from "./definition";
 
 export function CompanyCreateContainer({
@@ -44,7 +47,32 @@ export function CompanyCreateContainer({
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const workspace = useWorkspaceCompany();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const registered = useRef<string | undefined>(undefined);
   const created = Boolean(data?.result?.id);
+
+  useEffect(() => {
+    const company = data?.result;
+    if (
+      company &&
+      workspace &&
+      interactive &&
+      !responseOnly &&
+      registered.current !== company.id
+    ) {
+      registered.current = company.id;
+      workspace.register(
+        {
+          id: company.id,
+          name: company.name,
+          currency: null,
+          role: CompanyMemberRole.OWNER,
+        },
+        true,
+      );
+    }
+  }, [data?.result, interactive, responseOnly, workspace]);
 
   const handleSetupAccounting = (): void => {
     if (!data?.result?.id) {
@@ -52,11 +80,6 @@ export function CompanyCreateContainer({
     }
     const companyId = data.result.id;
     const country = getCompanySetupCountry(data.result.country);
-    workspace?.register({
-      id: companyId,
-      name: data.result.name,
-      currency: null,
-    });
     void (async (): Promise<void> => {
       const { default: onboard } =
         await import("../[companyId]/onboard/definition");
@@ -98,7 +121,8 @@ export function CompanyCreateContainer({
   return (
     <AdminForm
       title={t("post.title")}
-      description={t("post.description")}
+      description={created ? undefined : t("post.description")}
+      stickyPrimaryAction
       backButton={backButton}
       primaryAction={
         created ? null : (
@@ -110,7 +134,7 @@ export function CompanyCreateContainer({
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
-          message={data.result.name}
+          message={t("post.widget.next", { name: data.result.name })}
         >
           <Div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" onClick={handleSetupAccounting}>
@@ -148,24 +172,6 @@ export function CompanyCreateContainer({
                 null,
               )}
             />
-            <CompanyCountrySelect
-              fieldName="details.country"
-              label={t("post.country.label")}
-              placeholder={t("post.country.placeholder")}
-            />
-            <CompanyCurrencySelect
-              fieldName="details.currency"
-              label={t("post.currency.label")}
-              placeholder={t("post.currency.placeholder")}
-            />
-            <TextFieldWidget
-              fieldName="details.vatNumber"
-              field={withValue(
-                field.children.details.children.vatNumber,
-                undefined,
-                null,
-              )}
-            />
             <TextFieldWidget
               fieldName="details.taxId"
               field={withValue(
@@ -174,19 +180,6 @@ export function CompanyCreateContainer({
                 null,
               )}
             />
-            <TextFieldWidget
-              fieldName="details.registrationNumber"
-              field={withValue(
-                field.children.details.children.registrationNumber,
-                undefined,
-                null,
-              )}
-            />
-            <FiscalYearStartSelect
-              fieldName="details.fiscalYearStart"
-              label={t("post.fiscalYearStart.label")}
-              placeholder={t("post.fiscalYearStart.placeholder")}
-            />
           </AdminFormSection>
 
           <AdminFormSection title={t("post.sections.address")} columns={2}>
@@ -194,14 +187,6 @@ export function CompanyCreateContainer({
               fieldName="details.addressLine1"
               field={withValue(
                 field.children.details.children.addressLine1,
-                undefined,
-                null,
-              )}
-            />
-            <TextFieldWidget
-              fieldName="details.addressLine2"
-              field={withValue(
-                field.children.details.children.addressLine2,
                 undefined,
                 null,
               )}
@@ -222,6 +207,27 @@ export function CompanyCreateContainer({
                 null,
               )}
             />
+            <CompanyCountrySelect
+              fieldName="details.country"
+              label={t("post.country.label")}
+              placeholder={t("post.country.placeholder")}
+            />
+          </AdminFormSection>
+
+          <AdminFormSection
+            title={t("post.sections.additional")}
+            columns={2}
+            collapsible
+            defaultOpen={false}
+          >
+            <TextFieldWidget
+              fieldName="details.addressLine2"
+              field={withValue(
+                field.children.details.children.addressLine2,
+                undefined,
+                null,
+              )}
+            />
             <TextFieldWidget
               fieldName="details.region"
               field={withValue(
@@ -230,9 +236,40 @@ export function CompanyCreateContainer({
                 null,
               )}
             />
+            <TextFieldWidget
+              fieldName="details.vatNumber"
+              field={withValue(
+                field.children.details.children.vatNumber,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.registrationNumber"
+              field={withValue(
+                field.children.details.children.registrationNumber,
+                undefined,
+                null,
+              )}
+            />
+            <CompanyCurrencySelect
+              fieldName="details.currency"
+              label={t("post.currency.label")}
+              placeholder={t("post.currency.placeholder")}
+            />
+            <FiscalYearStartSelect
+              fieldName="details.fiscalYearStart"
+              label={t("post.fiscalYearStart.label")}
+              placeholder={t("post.fiscalYearStart.placeholder")}
+            />
           </AdminFormSection>
 
-          <AdminFormSection title={t("post.sections.contact")} columns={2}>
+          <AdminFormSection
+            title={t("post.sections.contact")}
+            columns={2}
+            collapsible
+            defaultOpen={false}
+          >
             <EmailFieldWidget
               fieldName="details.email"
               field={withValue(
