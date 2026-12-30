@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
     percentError:
       "Gib einen Prozentsatz über −100 und bis 1000 ein. 0 ändert keinen Preis.",
     scope:
-      "Du änderst die Verkaufspreise der ganzen Gruppe. Auf bisherigen Belegen und in eigenen Preislisten bleiben die Preise bestehen.",
+      "Du änderst die Verkaufspreise der ganzen Gruppe. Bisherige Belege behalten ihre Preise. Die Regeln deiner Preislisten gelten weiter.",
+    example: "{{name}} kostet danach {{after}} statt {{before}}.",
   },
   tags: {
     products: "produkte",

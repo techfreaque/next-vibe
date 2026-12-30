@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       canWrite: "Editar categoría",
     },
     widget: {
+      search: "Buscar un grupo de productos",
       addCategory: "Añadir categoría",
       active: "Activa",
       inactive: "Inactiva",

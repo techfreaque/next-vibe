@@ -77,6 +77,7 @@ export const translations: typeof enTranslations = {
       canWrite: "Ubah kategori",
     },
     widget: {
+      search: "Cari kelompok produk",
       addCategory: "Tambah kategori",
       active: "Aktif",
       inactive: "Nonaktif",

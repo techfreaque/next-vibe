@@ -45,6 +45,8 @@ export const PRODUCT_BULK_FIELDS = [
   "defaultTaxRate",
 ] as const;
 
+export const priceChangeRateSchema = z.number().gt(-1).max(10).optional();
+
 const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
@@ -157,7 +159,7 @@ const { PATCH } = createEndpoint({
             label: "group.percent",
             description: "group.hint",
             presentation: "percent",
-            schema: z.number().gt(-1).max(10).optional(),
+            schema: priceChangeRateSchema,
           }),
         },
       }),

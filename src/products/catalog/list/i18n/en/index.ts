@@ -1,8 +1,9 @@
 export const translations = {
   sales: {
-    title: "Sales by product",
+    title: "Product sales and profit",
     period: "Period",
-    description: "See what each product brought in during the selected period.",
+    description:
+      "Compare sales and see what is left after recorded product costs.",
     noCompany: "Choose a business to see what each product brought in.",
   },
   tags: {

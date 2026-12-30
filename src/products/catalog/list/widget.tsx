@@ -52,6 +52,7 @@ import {
   SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "../../repository-client";
 import { scopedTranslation as bulkTranslation } from "../bulk-update/i18n";
+import { catalogUnitLabel } from "../format-unit";
 import type definition from "./definition";
 import type { CatalogListGetResponseOutput } from "./definition";
 
@@ -171,6 +172,11 @@ export function CatalogCollectionControls({
     user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
+      renderCell={(column, value) =>
+        column === "unit" && typeof value === "string"
+          ? catalogUnitLabel(value, locale)
+          : undefined
+      }
       toolbarLeading={
         interactive && (
           <Div className="flex flex-wrap gap-2">
@@ -356,7 +362,7 @@ export function CatalogListWidget(_props: {
         {formatMoney(product.basePrice, product.currency, locale)}
       </Span>
       {product.unit && (
-        <Span className="text-xs text-muted-foreground">{` / ${product.unit}`}</Span>
+        <Span className="text-xs text-muted-foreground">{` / ${catalogUnitLabel(product.unit, locale)}`}</Span>
       )}
     </Span>
   );

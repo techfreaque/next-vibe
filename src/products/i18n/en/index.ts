@@ -1,4 +1,12 @@
 export const translations = {
+  catalogUnits: {
+    piece: "piece",
+    box: "box",
+    hour: "hour",
+    pack: "pack",
+    license: "license",
+    month: "month",
+  },
   // Lines of orders and other documents
   documentLine: {
     searchProduct: "Name or article number",

@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  catalogUnits: {
+    piece: "Stück",
+    box: "Schachtel",
+    hour: "Stunde",
+    pack: "Packung",
+    license: "Lizenz",
+    month: "Monat",
+  },
   // Lines of orders and other documents
   documentLine: {
     searchProduct: "Name oder Artikelnummer",

@@ -12,7 +12,8 @@ export const translations: typeof enTranslations = {
     categoryError: "Pilih kelompok yang berisi produk perusahaan ini.",
     percentError: "Masukkan persentase di atas −100 hingga 1000, selain nol.",
     scope:
-      "Harga jual semua produk dalam kelompok akan berubah. Dokumen penjualan lama dan daftar harga terpisah tetap memakai harga sebelumnya.",
+      "Harga jual kelompok berubah. Dokumen penjualan lama tetap memakai harga sebelumnya dan aturan daftar harga tetap berlaku.",
+    example: "Harga {{name}} berubah dari {{before}} menjadi {{after}}.",
   },
   tags: {
     products: "produk",

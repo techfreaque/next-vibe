@@ -77,6 +77,7 @@ export const translations: typeof enTranslations = {
       canWrite: "कैटेगरी बदलें",
     },
     widget: {
+      search: "उत्पाद समूह खोजें",
       addCategory: "कैटेगरी जोड़ें",
       active: "सक्रिय",
       inactive: "निष्क्रिय",

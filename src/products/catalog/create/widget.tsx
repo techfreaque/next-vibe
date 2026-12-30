@@ -102,6 +102,11 @@ export function CatalogCreateWidget({
     warehouseError,
     warehouseErrorMessage,
   ]);
+  useEffect(() => {
+    if (interactive && !getValues("details.type")) {
+      setValue("details.type", ProductType.PHYSICAL);
+    }
+  }, [getValues, interactive, setValue]);
   const type = form.watch("details.type");
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -190,6 +195,7 @@ export function CatalogCreateWidget({
     return (
       <AdminForm
         title={result.name}
+        overrideTitle
         backButton={back}
         secondaryActions={
           <Div className="flex flex-wrap gap-2">
@@ -449,8 +455,9 @@ export function CatalogCreateWidget({
         )}
         <SectionGroup
           title={t("opening.more")}
-          collapsible={stockEntry}
-          defaultOpen={!stockEntry}
+          key={String(hasVariants)}
+          collapsible={stockEntry || hasVariants}
+          defaultOpen={!stockEntry && !hasVariants}
         >
           <Div className="flex min-w-0 flex-col gap-4">
             {stockEntry && (

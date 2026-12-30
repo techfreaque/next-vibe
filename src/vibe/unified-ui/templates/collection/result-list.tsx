@@ -13,12 +13,16 @@ export function CollectionResult({
   description,
   empty,
   emptyHint,
+  actions,
+  toolbar,
   rows,
 }: {
   title: string;
   description: string;
   empty: string;
   emptyHint: string;
+  actions?: ReactNode;
+  toolbar?: ReactNode;
   rows: readonly {
     id: string;
     title: string;
@@ -31,7 +35,13 @@ export function CollectionResult({
 }): JSX.Element {
   return (
     <WidgetShell layout="page">
-      <WidgetHeader size="page" title={title} subtitle={description} />
+      <WidgetHeader
+        size="page"
+        title={title}
+        subtitle={description}
+        actions={actions}
+      />
+      {toolbar}
       {rows.length === 0 ? (
         <EmptyBlock title={empty} message={emptyHint} />
       ) : (

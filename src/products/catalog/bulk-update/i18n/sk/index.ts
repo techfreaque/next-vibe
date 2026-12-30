@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
     percentError:
       "Zadaj percento väčšie ako −100 a najviac 1000. Nula cenu nezmení.",
     scope:
-      "Zmenia sa predajné ceny celej skupiny. Doterajšie predajné doklady a samostatné cenníky si ponechajú pôvodné ceny.",
+      "Zmenia sa predajné ceny skupiny. Doterajšie doklady si ponechajú pôvodné ceny a pravidlá cenníkov platia ďalej.",
+    example: "{{name}} bude stáť {{after}} namiesto {{before}}.",
   },
   tags: {
     products: "produkty",

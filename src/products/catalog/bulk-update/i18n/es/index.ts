@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
     percentError:
       "Introduce un porcentaje mayor que −100 y de hasta 1000, distinto de cero.",
     scope:
-      "Cambian los precios de venta de todo el grupo. Los documentos de venta existentes y las tarifas independientes conservan sus precios.",
+      "Cambian los precios de venta del grupo. Los documentos anteriores conservan sus precios y siguen aplicándose las reglas de las tarifas.",
+    example: "{{name}} pasa de {{before}} a {{after}}.",
   },
   tags: {
     products: "productos",

@@ -3,7 +3,7 @@
  * Fetches catalog products with optional filters and pagination
  */
 
-import { and, asc, count, eq, ilike, isNull, or } from "drizzle-orm";
+import { and, asc, count, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -27,6 +27,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { documentAmountMatch } from "@/finance/document-list";
 
 import { catalogProducts } from "../../db";
+import { groupPriceAfterChange } from "../bulk-update/price-adjustment";
 import type {
   CatalogListGetRequestOutput,
   CatalogListGetResponseOutput,
@@ -142,6 +143,10 @@ export class CatalogListRepository {
           type: catalogProducts.type,
           sku: catalogProducts.sku,
           basePrice: catalogProducts.basePrice,
+          previewPrice:
+            data.priceChangeRate === undefined
+              ? sql<number | null>`null`
+              : groupPriceAfterChange(data.priceChangeRate),
           currency: catalogProducts.currency,
           unit: catalogProducts.unit,
           isActive: catalogProducts.isActive,

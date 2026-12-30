@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
     percentError:
       "Digite uma porcentagem maior que −100 e de até 1000. Zero não altera os preços.",
     scope:
-      "Os preços de venda mudam em todo o grupo. Os documentos de venda existentes e as tabelas de preços separadas mantêm seus valores.",
+      "Os preços de venda do grupo mudam. Os documentos anteriores mantêm seus preços, e as regras das tabelas de preços continuam valendo.",
+    example: "{{name}} passa de {{before}} para {{after}}.",
   },
   tags: {
     products: "produtos",

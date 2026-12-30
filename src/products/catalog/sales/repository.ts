@@ -25,6 +25,13 @@ const productSales: DashboardDefault = {
   sources: [SALES_FIGURES_ALIAS],
   blocks: [
     {
+      id: "product-profit",
+      source: { tool: SALES_FIGURES_ALIAS, figure: "productProfit" },
+      display: "table",
+      width: 12,
+      period: "this-year",
+    },
+    {
       id: "product-revenue",
       source: { tool: SALES_FIGURES_ALIAS, figure: "productRevenue" },
       display: "table",

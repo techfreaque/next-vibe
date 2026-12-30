@@ -7,12 +7,12 @@ export const translations: typeof enTranslations = {
     list: "Liste",
   },
   get: {
-    title: "Kategorien",
-    titleShort: "Kategorien",
+    title: "Produktgruppen",
+    titleShort: "Produktgruppen",
     description:
       "Gruppen für deine Produkte, zum Beispiel Dienstleistungen oder Fanartikel.",
     companyId: {
-      label: "Unternehmens-ID",
+      label: "Unternehmen",
       description: "Kategorien dieses Unternehmens filtern",
     },
     page: {
@@ -78,7 +78,8 @@ export const translations: typeof enTranslations = {
       canWrite: "Kategorie bearbeiten",
     },
     widget: {
-      addCategory: "Kategorie hinzufügen",
+      search: "Produktgruppe suchen",
+      addCategory: "Produktgruppe anlegen",
       active: "Aktiv",
       inactive: "Inaktiv",
       emptyTitle: "Noch keine Kategorien",

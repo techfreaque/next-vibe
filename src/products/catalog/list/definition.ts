@@ -38,6 +38,7 @@ import { ProductType, ProductTypeOptions } from "../../enum";
 import productDeactivate from "../[productId]/deactivate/definition";
 import productGet from "../[productId]/get/definition";
 import productBulkUpdate, {
+  priceChangeRateSchema,
   PRODUCT_BULK_FIELDS,
 } from "../bulk-update/definition";
 import { PRODUCTS_CATALOG_LIST_ALIAS } from "./constants";
@@ -127,6 +128,13 @@ const fields = customWidgetObject({
       schema: z.number().int().min(1).max(100).optional(),
     }),
 
+    priceChangeRate: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.response.basePrice",
+      hidden: true,
+      schema: priceChangeRateSchema,
+    }),
     // === RESPONSE FIELDS ===
     total: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
@@ -179,6 +187,12 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "get.response.sku",
             schema: z.string().nullable(),
+          }),
+          previewPrice: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.basePrice",
+            hidden: true,
+            schema: z.number().nullable().optional(),
           }),
           basePrice: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

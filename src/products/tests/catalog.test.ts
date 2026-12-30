@@ -198,6 +198,24 @@ describe("Catalog Product Ownership Auth", () => {
         );
         expect(denied.success).toBe(false);
       }
+      const preview = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listEndpoints.GET,
+        data: {
+          filters: { companyId: testCompanyId, categoryId: group.id },
+          priceChangeRate: 0.05,
+        },
+        user: adminUser,
+      });
+      expect(preview.success).toBe(true);
+      if (preview.success) {
+        expect(preview.data.products.map(({ basePrice, previewPrice }) => ({
+          basePrice, previewPrice,
+        }))).toEqual([
+          { basePrice: 25.13, previewPrice: 26.39 },
+          { basePrice: 18, previewPrice: 18.9 },
+        ]);
+      }
       const updated = await ProductBulkUpdateRepository.bulkUpdate(
         adminUser.id, request, logger, "en-US",
       );

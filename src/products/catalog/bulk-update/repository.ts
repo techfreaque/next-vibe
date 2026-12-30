@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { runBulkEdit } from "next-vibe/core/definition/custom-columns";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -30,6 +30,7 @@ import type {
   ProductBulkUpdateResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { groupPriceAfterChange } from "./price-adjustment";
 
 export class ProductBulkUpdateRepository {
   static async bulkUpdate(
@@ -80,11 +81,10 @@ export class ProductBulkUpdateRepository {
               eq(catalogProducts.ownerUserId, userId),
               isNull(catalogProducts.companyId),
             );
-        const price = catalogProducts.basePrice;
         const rows = await db
           .update(catalogProducts)
           .set({
-            basePrice: sql`round(${price} * (1 + ${rate}::numeric), greatest(2, scale(trim_scale(${price}))))`,
+            basePrice: groupPriceAfterChange(rate),
             updatedAt: new Date(),
           })
           .where(and(scope, eq(catalogProducts.categoryId, categoryId)))

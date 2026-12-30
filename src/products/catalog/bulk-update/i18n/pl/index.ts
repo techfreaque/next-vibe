@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
     percentError:
       "Wpisz wartość procentową większą niż −100 i nie większą niż 1000. Zero niczego nie zmieni.",
     scope:
-      "Zmienisz ceny sprzedaży w całej grupie. Dotychczasowe dokumenty sprzedaży i osobne cenniki zachowają swoje ceny.",
+      "Zmienisz ceny sprzedaży w grupie. Dotychczasowe dokumenty zachowają swoje ceny, a zasady cenników nadal obowiązują.",
+    example: "Cena produktu {{name}} zmieni się z {{before}} na {{after}}.",
   },
   tags: {
     products: "produkty",

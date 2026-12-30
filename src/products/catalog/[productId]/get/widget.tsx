@@ -44,6 +44,7 @@ import { PaymentProvider } from "@/payment/enum";
 import { RecordVendorPricesPanel } from "@/purchasing/vendor-price/list/widget";
 
 import { ProductType } from "../../../enum";
+import { catalogUnitLabel } from "../../format-unit";
 import type definition from "./definition";
 
 export function CatalogProductGetWidget({
@@ -276,7 +277,9 @@ export function CatalogProductGetWidget({
                   {product.unit && (
                     <Span className="text-sm font-normal text-muted-foreground">
                       {" "}
-                      {t("get.widget.perUnit", { unit: product.unit })}
+                      {t("get.widget.perUnit", {
+                        unit: catalogUnitLabel(product.unit, locale),
+                      })}
                     </Span>
                   )}
                 </Span>

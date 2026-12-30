@@ -48,6 +48,12 @@ const fields = customWidgetObject({
       layoutType: LayoutType.GRID_2_COLUMNS,
       usage: { request: "data" },
       children: {
+        search: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.TEXT,
+          label: "get.widget.search",
+          schema: z.string().trim().max(100).optional(),
+        }),
         companyId: requestField(scopedTranslation, {
           type: WidgetType.FORM_FIELD,
           fieldType: FieldDataType.ENTITY_PICKER,
@@ -179,7 +185,7 @@ const { GET } = createEndpoint({
       title: "name",
       presentation: { reference: "parentName", priority: ["productCount"] },
       columns: ["name", "parentName", "productCount", "sortOrder", "isActive"],
-      filters: ["filters.isActive"],
+      filters: ["filters.search", "filters.isActive"],
       paging: {
         kind: "page",
         page: "page",

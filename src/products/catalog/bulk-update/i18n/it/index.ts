@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
     percentError:
       "Inserisci una percentuale maggiore di −100 e fino a 1000, diversa da zero.",
     scope:
-      "Cambiano i prezzi di vendita di tutto il gruppo. I documenti di vendita esistenti e i listini separati mantengono i loro prezzi.",
+      "Cambiano i prezzi di vendita del gruppo. I documenti precedenti conservano i loro prezzi e le regole dei listini continuano a valere.",
+    example: "Il prezzo di {{name}} passa da {{before}} a {{after}}.",
   },
   tags: {
     products: "prodotti",

@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       canWrite: "Upraviť kategóriu",
     },
     widget: {
+      search: "Nájsť skupinu produktov",
       addCategory: "Pridať kategóriu",
       active: "Aktívna",
       inactive: "Neaktívna",

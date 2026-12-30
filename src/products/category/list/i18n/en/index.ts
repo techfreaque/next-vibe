@@ -75,6 +75,7 @@ export const translations = {
       canWrite: "Edit category",
     },
     widget: {
+      search: "Find a product group",
       addCategory: "Add category",
       active: "Active",
       inactive: "Inactive",

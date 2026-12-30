@@ -3,7 +3,7 @@
  * Fetches product categories for the calling user with optional company filter and pagination
  */
 
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, ilike, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -62,7 +62,16 @@ export class CategoryListRepository {
       const where = and(
         filters?.companyId
           ? eq(productCategories.companyId, filters.companyId)
-          : eq(productCategories.ownerUserId, userId),
+          : and(
+              eq(productCategories.ownerUserId, userId),
+              isNull(productCategories.companyId),
+            ),
+        filters?.search
+          ? ilike(
+              productCategories.name,
+              `%${filters.search.replaceAll(/[\\%_]/gu, (character) => `\\${character}`)}%`,
+            )
+          : undefined,
         filters?.isActive === undefined
           ? undefined
           : eq(productCategories.isActive, filters.isActive),

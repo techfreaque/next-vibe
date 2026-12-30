@@ -23,11 +23,11 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Produktkategorie erstellen",
-    titleShort: "Kategorie erstellen",
+    titleShort: "Produktgruppe anlegen",
     description:
       "Lege eine Kategorie an, um die Produkte in deinem Katalog zu gruppieren.",
     name: {
-      label: "Kategoriename",
+      label: "Name der Produktgruppe",
       placeholder: "Designdienstleistungen",
     },
     companyId: {
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "Kategorie-ID",
-      name: "Kategoriename",
+      name: "Name der Produktgruppe",
     },
   },
 };

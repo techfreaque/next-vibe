@@ -11,7 +11,8 @@ export const translations = {
     percentError:
       "Enter a percentage greater than −100 and no more than 1000, other than zero.",
     scope:
-      "This changes selling prices across the group. Existing sales records and separate price lists keep their prices.",
+      "This changes the group's selling prices. Past sales documents keep their prices and price list rules still apply.",
+    example: "{{name}} goes from {{before}} to {{after}}.",
   },
   tags: {
     products: "products",

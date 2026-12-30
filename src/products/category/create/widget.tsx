@@ -3,6 +3,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
   useWidgetNavigation,
@@ -15,7 +16,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import type definition from "./definition";
 
@@ -28,7 +29,16 @@ export function ProductCategoryCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const companyId =
     useWidgetForm<typeof definition.POST>().watch("details.companyId");
-  const { replace } = useWidgetNavigation();
+  const { replace, pop } = useWidgetNavigation();
+  const onPick = usePickerCallback<{ id: string; name: string }>();
+  const handedBack = useRef(false);
+  useEffect(() => {
+    if (result && onPick && !handedBack.current) {
+      handedBack.current = true;
+      onPick({ id: result.id, name: result.name });
+      pop();
+    }
+  }, [onPick, pop, result]);
   const details = field.children.details.children;
   const openCategory = (categoryId: string): void => {
     void import("../[categoryId]/get/definition").then(({ default: record }) =>

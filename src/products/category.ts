@@ -95,7 +95,7 @@ export const category: CategoryDefinition = {
       order: 1,
       label: menuLabel({
         en: "Product categories",
-        de: "Produktkategorien",
+        de: "Produktgruppen",
         pl: "Kategorie produktów",
         fr: "Catégories de produits",
         it: "Categorie di prodotti",
@@ -110,7 +110,7 @@ export const category: CategoryDefinition = {
           alias: "products-category-list",
           label: menuLabel({
             en: "Product categories",
-            de: "Produktkategorien",
+            de: "Produktgruppen",
             pl: "Kategorie produktów",
             fr: "Catégories de produits",
             it: "Categorie di prodotti",

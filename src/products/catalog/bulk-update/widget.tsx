@@ -6,6 +6,7 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
 import { extractAllFields } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  formatMoney,
   formatPercent,
   formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
@@ -69,6 +70,9 @@ export function ProductBulkUpdateWidget({
         categoryId: priceGroup?.categoryId,
       },
       pageSize: 1,
+      priceChangeRate: Number.isFinite(priceGroup?.rate)
+        ? priceGroup?.rate
+        : undefined,
     },
     options: {
       enabled: interactive && Boolean(priceGroup?.categoryId) && !data,
@@ -101,6 +105,7 @@ export function ProductBulkUpdateWidget({
   };
   if (priceGroup) {
     const groupFields = field.children.priceGroup.children;
+    const example = groupProducts.data?.products?.[0];
     return (
       <AdminForm
         title={t("group.title")}
@@ -168,6 +173,19 @@ export function ProductBulkUpdateWidget({
           presentation="percent"
         />
         <P className="text-sm text-muted-foreground">{t("group.hint")}</P>
+        {typeof example?.previewPrice === "number" && (
+          <P className="text-sm">
+            {t("group.example", {
+              name: example.name,
+              before: formatMoney(example.basePrice, example.currency, locale),
+              after: formatMoney(
+                example.previewPrice,
+                example.currency,
+                locale,
+              ),
+            })}
+          </P>
+        )}
       </AdminForm>
     );
   }
