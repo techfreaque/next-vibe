@@ -52,6 +52,61 @@ describe("E2E: signup page", () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
 
   e2e.it(
+    "keeps signup text entered before hydration",
+    async ({ baseUrl, page }) => {
+      const { promise: scriptsReady, resolve: releaseScripts } =
+        Promise.withResolvers<void>();
+      const origin = new URL(baseUrl).origin;
+      let heldScripts = 0;
+      await page.route("**/*", async (route) => {
+        const request = route.request();
+        if (
+          request.resourceType() === "script" &&
+          new URL(request.url()).origin === origin
+        ) {
+          heldScripts++;
+          await scriptsReady;
+        }
+        await route.fallback();
+      });
+
+      const name = page.locator('input[name="privateName"]:visible');
+      const email = page.locator('input[name="email"]:visible');
+      const password = page.locator('input[name="password"]:visible');
+      const hydratedForm = page.locator("form[data-hydrated]:visible");
+      try {
+        await page.goto(`${baseUrl}/en-GLOBAL${SIGNUP_PAGE}`, {
+          waitUntil: "commit",
+        });
+        await name.pressSequentially("Early Name");
+        await password.pressSequentially(PASSWORD);
+        // Model a browser filling the address without a keyboard event.
+        await email.evaluate((element) => {
+          if (element instanceof HTMLInputElement) {
+            element.value = "early@example.test";
+          }
+        });
+        expect(heldScripts).toBeGreaterThan(0);
+        expect(await hydratedForm.count()).toBe(0);
+      } finally {
+        releaseScripts();
+      }
+
+      await hydratedForm.waitFor();
+      expect(await name.inputValue()).toBe("Early Name");
+      expect(await email.inputValue()).toBe("early@example.test");
+      expect(await password.inputValue()).toBe(PASSWORD);
+
+      await name.press("End");
+      await name.pressSequentially(" Updated");
+      await name.press("Tab");
+      expect(await name.inputValue()).toBe("Early Name Updated");
+      expect(await email.inputValue()).toBe("early@example.test");
+      expect(await password.inputValue()).toBe(PASSWORD);
+    },
+  );
+
+  e2e.it(
     "offers to restart when a confirmation link has no token",
     async ({ goto, page }) => {
       let confirmationRequests = 0;

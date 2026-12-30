@@ -274,7 +274,7 @@ const TextareaInner = (
     onChange?.(changeEvent);
     onChangeText?.(element.value);
   };
-  useEarlyInput(internalRef, handleChange);
+  const handleInput = useEarlyInput(internalRef, handleChange);
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>): void => {
     const pasteEvent: TextareaClipboardEvent = {
@@ -300,7 +300,7 @@ const TextareaInner = (
       style={style}
       ref={attachTextarea}
       data-gramm="false"
-      onChange={(e) => handleChange(e, e.currentTarget)}
+      onChange={handleInput}
       onBlur={onBlur}
       onFocus={onFocus}
       onPaste={handlePaste}

@@ -1,4 +1,12 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  type ChangeEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
+
+import { claimEarlyFormText } from "../lib/form-submit-queue";
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
@@ -24,33 +32,44 @@ function readEarlyInput(element: TextControl): string | null {
 
 /**
  * The server sends the field before React runs, so people type and browsers
- * autofill early. React does not notice and writes its own value over it at the
- * next update. Report such text once, like a change. An empty field never
- * reports: it must not replace a restored draft. Early edits of a textarea that
- * the server had filled stay lost: React resets those before any effect runs.
+ * autofill early. Report the live value or recover the edit that the head script
+ * saw before React initialized the control. An untouched empty value stays out
+ * of the form state so it cannot erase a restored draft.
  */
 export function useEarlyInput<T extends TextControl>(
   ref: RefObject<T | null>,
-  report: (event: Event, element: T) => void,
-): void {
+  report: (event: Event | ChangeEvent<T>, element: T) => void,
+): (event: ChangeEvent<T>) => void {
   const early = useRef<string | null>(null);
   const checked = useRef(false);
   const reportRef = useRef(report);
 
   useLayoutEffect(() => {
     reportRef.current = report;
-    if (!checked.current && ref.current) {
+    const element = ref.current;
+    if (!checked.current && element) {
       checked.current = true;
-      early.current = readEarlyInput(ref.current);
+      const captured = claimEarlyFormText(element);
+      early.current = readEarlyInput(element) ?? captured ?? null;
     }
   });
 
   // After the layout effects of the parents: a form or a draft is ready then.
   useEffect(() => {
     const element = ref.current;
-    if (element && early.current !== null && element.value === early.current) {
-      reportRef.current(new Event("input", { bubbles: true }), element);
-    }
+    const value = early.current;
     early.current = null;
+    if (!element || value === null) {
+      return;
+    }
+    if (element.value !== value) {
+      element.value = value;
+    }
+    reportRef.current(new Event("input", { bubbles: true }), element);
   }, [ref]);
+
+  return (event) => {
+    early.current = null;
+    report(event, event.currentTarget);
+  };
 }
