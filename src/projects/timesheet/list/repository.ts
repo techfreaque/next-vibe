@@ -159,6 +159,7 @@ export class TimesheetListRepository {
             },
           },
           range: collectionSummaryPeriod(request),
+          supportsPeriod: true,
         }),
     });
   }
