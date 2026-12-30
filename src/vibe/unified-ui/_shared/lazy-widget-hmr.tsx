@@ -71,8 +71,9 @@ export function HmrWrapper({
   factory,
   getModulePromise,
 }: HmrWrapperProps): React.ReactElement {
+  const rootBoundary = useContext(RootWidgetSuspenseContext);
   const hasTemplateBoundary =
-    useContext(RootWidgetSuspenseContext) && widgetProps.fieldName === "";
+    rootBoundary === "all" || (rootBoundary && widgetProps.fieldName === "");
   // On first render, getModulePromise() creates and caches the promise on state.
   // Subsequent renders (and client hydration) get the same cached instance.
   // A prewarmed widget starts on the direct path. HMR intentionally replaces

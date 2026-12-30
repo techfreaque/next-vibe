@@ -2,5 +2,5 @@
 
 import { createContext } from "react";
 
-/** A tool template owns the loading boundary for its root widget. */
-export const RootWidgetSuspenseContext = createContext(false);
+/** Tool templates cover the root widget. Approval panels cover every detail. */
+export const RootWidgetSuspenseContext = createContext<boolean | "all">(false);

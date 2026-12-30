@@ -3,6 +3,10 @@ import {
   StoredFileLink,
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
+import {
+  useApprovalDetailsReady,
+  useApprovalTarget,
+} from "next-vibe/execute-tool/approval-target";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -42,6 +46,7 @@ import {
 } from "../../models/widget/model-selector";
 import { ModelSelectionType } from "../../skills/enum";
 import { VideoFrameAction } from "../video-frame/frame-action";
+import { scopedTranslation as frameTranslation } from "../video-frame/i18n";
 import { VideoUpscaleAction } from "../video-upscale/action";
 import {
   videoCapabilityLabels,
@@ -153,6 +158,7 @@ export function VideoGenerationContainer({
 }: CustomWidgetProps): JSX.Element {
   const isSubmitting = useWidgetIsSubmitting();
   const isDisabled = useWidgetDisabled();
+  const { waiting: asking } = useApprovalTarget();
   const form = useWidgetForm<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
   const children = field.children;
@@ -160,6 +166,7 @@ export function VideoGenerationContainer({
   const locale = useWidgetLocale();
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: frameT } = frameTranslation.scopedT(locale);
   const [showModelSelector, setShowModelSelector] = useState(false);
   const [workingSelection, setWorkingSelection] = useState<
     AnyRoleModelSelection | undefined
@@ -253,6 +260,11 @@ export function VideoGenerationContainer({
           locale,
         )
       : null;
+  useApprovalDetailsReady(
+    Boolean(currentModelId && videoRequest) &&
+      !framesConflict &&
+      !showModelSelector,
+  );
   const supportsLastFrame = capabilities?.acceptsEndFrame ?? false;
   const passthrough = resolvedVideoBased?.allowedPassthroughParameters ?? [];
   const supportsNegativePrompt =
@@ -372,7 +384,30 @@ export function VideoGenerationContainer({
                   {t("post.resolution.label")} {currentResolution}
                 </Badge>
               )}
+              {asking && currentAspectRatio && (
+                <Badge variant="outline">
+                  {t("post.aspectRatio.label")} {currentAspectRatio}
+                </Badge>
+              )}
             </Div>
+            {asking && form.watch("negativePrompt") && (
+              <Span>
+                {t("post.negativePrompt.label")} {form.watch("negativePrompt")}
+              </Span>
+            )}
+            {asking && currentFrameImages.length > 0 && (
+              <Div className="flex flex-col gap-1">
+                <Span>{t("post.frameReferences.label")}</Span>
+                {currentFrameImages.map((frame, index) => (
+                  <Span key={index} className="break-all">
+                    {frame.role === "first" || frame.role === "last"
+                      ? frameT(`post.position.options.${frame.role}`)
+                      : t("post.frameReferences.label")}{" "}
+                    {frame.url}
+                  </Span>
+                ))}
+              </Div>
+            )}
           </Div>
         )}
         {!isDisabled && (
@@ -389,7 +424,7 @@ export function VideoGenerationContainer({
                   type="url"
                   placeholder={t("post.frameReferences.placeholder")}
                   value={currentFirstFrameUrl}
-                  disabled={isDisabled}
+                  disabled={isDisabled || asking}
                   onChange={(e) => setFrameByRole("first", e.target.value)}
                 />
                 {supportsLastFrame && (
@@ -397,7 +432,7 @@ export function VideoGenerationContainer({
                     type="url"
                     placeholder={t("post.frameReferences.placeholder")}
                     value={currentLastFrameUrl}
-                    disabled={isDisabled}
+                    disabled={isDisabled || asking}
                     onChange={(e) => setFrameByRole("last", e.target.value)}
                   />
                 )}

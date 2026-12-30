@@ -42,7 +42,9 @@ export function WidgetRenderer<TEndpoint extends CreateApiEndpointAny>({
   const locale = useWidgetLocale();
   const rootBoundary = useContext(RootWidgetSuspenseContext);
   const hasTemplateBoundary =
-    suspendToParent || (rootBoundary && fieldName === "");
+    suspendToParent ||
+    rootBoundary === "all" ||
+    (rootBoundary && fieldName === "");
 
   return (
     <WidgetErrorBoundary locale={locale}>

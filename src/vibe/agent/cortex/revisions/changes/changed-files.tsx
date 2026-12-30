@@ -2,6 +2,7 @@
 
 "use client";
 
+import { useApprovalDetailsReady } from "next-vibe/execute-tool/approval-target";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
@@ -141,6 +142,9 @@ export function AskedUndo({
     options: { enabled: !user.isPublic && !!changeId },
   });
   const change = changes.data?.changes[0];
+  useApprovalDetailsReady(
+    Boolean(change) && !changes.isFetching && !changes.error,
+  );
   if (!change) {
     return changes.isLoading ? <Skeleton className="h-24 w-full" /> : null;
   }

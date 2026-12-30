@@ -41,6 +41,8 @@ import { STORAGE_KEYS } from "../../chat/constants";
 import { chatMessages, chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { CHAT_THREADS_ALIAS } from "../../chat/threads/constants";
+import { VIDEO_GEN_ALIAS } from "../../media/video-generation/constants";
+import { VideoGenModelId } from "../../media/video-generation/models";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { isRule } from "../_shared/pinned-rules";
 import {
@@ -166,6 +168,103 @@ const PREVIEW = '[data-testid="cortex-change-preview"]';
 
 describe("E2E: approval card for a file change", () => {
   const e2e = useE2E("cortex/approval-card", { fixtures: true });
+
+  e2e.it(
+    "keeps Confirm disabled until the wrapped video duration and resolution render",
+    async ({ page, context, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("approval-video-delayed", 0);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      await context.addInitScript(
+        (key) => window.localStorage.setItem(key, "true"),
+        STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN,
+      );
+      const threadId = await waitingChat(owner.user, {
+        toolName: VIDEO_GEN_ALIAS,
+        callbackMode: CallbackMode.APPROVE,
+        input: {
+          model: VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE,
+          prompt: "A ferry crosses the harbor at dusk",
+          duration: 10,
+          resolution: "720p",
+        },
+      });
+      const release = Promise.withResolvers<void>();
+      const requested = Promise.withResolvers<void>();
+      const isVideoWidget = (url: URL): boolean =>
+        url.pathname.endsWith("/video-generation/widget.tsx");
+      await page.route(isVideoWidget, async (route) => {
+        requested.resolve();
+        await release.promise;
+        await route.continue().catch(() => undefined);
+      });
+      try {
+        await gotoReady(`/threads/private/${threadId}`, () =>
+          page.locator(DENY).waitFor(),
+        );
+        await requested.promise;
+        expect(await page.locator(CONFIRM).isEnabled()).toBe(false);
+        release.resolve();
+        await page.getByText("Duration 10 s", { exact: true }).waitFor();
+        await page.getByText("Resolution 720p", { exact: true }).waitFor();
+        await until("Confirm available after the video details", () =>
+          page.locator(CONFIRM).isEnabled(),
+        );
+      } finally {
+        release.resolve();
+        await page.unroute(isVideoWidget);
+      }
+    },
+  );
+
+  e2e.it(
+    "keeps Confirm disabled until direct and wrapped file previews arrive",
+    async ({ page, context, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("approval-preview-delayed", 0);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      await context.addInitScript(
+        (key) => window.localStorage.setItem(key, "true"),
+        STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN,
+      );
+      for (const wrapped of [false, true]) {
+        const input = {
+          path: `/documents/delayed-${wrapped}.md`,
+          content: "Visible proposed content",
+        };
+        const release = Promise.withResolvers<void>();
+        const requested = Promise.withResolvers<void>();
+        const isPreview = (url: URL): boolean =>
+          url.pathname.endsWith("/vibe/agent/cortex/preview");
+        await page.route(isPreview, async (route) => {
+          requested.resolve();
+          await release.promise;
+          await route.continue().catch(() => undefined);
+        });
+        try {
+          const threadId = await waitingChat(
+            owner.user,
+            wrapped ? { toolName: CORTEX_WRITE_ALIAS, input } : input,
+            { toolName: wrapped ? EXECUTE_TOOL_ALIAS : CORTEX_WRITE_ALIAS },
+          );
+          await gotoReady(`/threads/private/${threadId}`, () =>
+            page.locator(DENY).waitFor(),
+          );
+          await requested.promise;
+          expect(await page.locator(CONFIRM).isEnabled()).toBe(false);
+          expect(await page.locator(DENY).isEnabled()).toBe(true);
+          release.resolve();
+          await page.locator(PREVIEW).waitFor();
+          await until("Confirm available after the preview", () =>
+            page.locator(CONFIRM).isEnabled(),
+          );
+        } finally {
+          release.resolve();
+          await page.unroute(isPreview);
+        }
+      }
+    },
+  );
 
   e2e.it(
     "previews protected preferences in direct and wrapped approvals",
@@ -546,6 +645,8 @@ describe("E2E: approval card for a file change", () => {
         .getByText(t("post.problems.unreachable", { instance: "cellar" }))
         .waitFor();
       expect(await card.getByText("Mine:").count()).toBe(0);
+      expect(await page.locator(CONFIRM).isEnabled()).toBe(false);
+      expect(await page.locator(DENY).isEnabled()).toBe(true);
     },
   );
 });

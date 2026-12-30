@@ -7,11 +7,13 @@
 
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect } from "react";
 
 export interface ApprovalTarget {
   /** The person is being asked right now. */
   waiting: boolean;
+  /** Keep approval disabled while required details are loading or unavailable. */
+  block?: () => () => void;
   /** The instance the call names itself. */
   instanceId?: string | undefined;
   /** The chat it waits in, which can run on another instance as a whole. */
@@ -24,4 +26,14 @@ export const ApprovalTargetProvider = ApprovalTargetContext.Provider;
 
 export function useApprovalTarget(): ApprovalTarget {
   return useContext(ApprovalTargetContext);
+}
+
+export function useApprovalDetailsReady(ready: boolean): void {
+  const { waiting, block } = useApprovalTarget();
+  useLayoutEffect(() => {
+    if (waiting && !ready) {
+      return block?.();
+    }
+    return undefined;
+  }, [waiting, ready, block]);
 }

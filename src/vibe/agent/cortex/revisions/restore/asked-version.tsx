@@ -6,6 +6,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { useApprovalDetailsReady } from "next-vibe/execute-tool/approval-target";
 import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
@@ -40,6 +41,9 @@ export function AskedVersion({
     user,
     options: { enabled: !user.isPublic && !!revisionId },
   });
+  useApprovalDetailsReady(
+    Boolean(view.data) && !view.isFetching && !view.error,
+  );
   if (!view.data) {
     return view.error || !revisionId ? null : (
       <Skeleton className="h-24 w-full" />

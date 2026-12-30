@@ -53,6 +53,7 @@ import {
 import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
 import { EndpointRenderer } from "../unified-ui/renderers/web/EndpointRenderer";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
+import { useApprovalDetailsReady, useApprovalTarget } from "./approval-target";
 import { EXECUTE_TOOL_ALIAS } from "./constants";
 import type definition from "./definition";
 import { scopedTranslation as executeToolScopedTranslation } from "./i18n";
@@ -115,19 +116,25 @@ export function ExecuteToolWidget(): JSX.Element {
   const fieldValue = useWidgetValue<typeof definition.POST>();
 
   const rawToolName = form.watch("toolName") ?? "";
+  const approvalTarget = useApprovalTarget();
 
   // Parse remote tool prefix: "hermes__ssh_exec_POST" → instanceId + toolName
   const remoteInfo = useMemo(() => {
     const name = rawToolName ?? "";
     const sepIdx = name.indexOf("__");
     if (sepIdx === -1) {
-      return { instanceId: undefined, toolName: name };
+      return {
+        instanceId: approvalTarget.waiting
+          ? approvalTarget.instanceId
+          : undefined,
+        toolName: name,
+      };
     }
     return {
       instanceId: name.slice(0, sepIdx),
       toolName: name.slice(sepIdx + 2),
     };
-  }, [rawToolName]);
+  }, [rawToolName, approvalTarget.instanceId, approvalTarget.waiting]);
   const toolName = remoteInfo.toolName;
   const isRemoteTool = remoteInfo.instanceId !== undefined;
 
@@ -176,6 +183,9 @@ export function ExecuteToolWidget(): JSX.Element {
       cancelled = true;
     };
   }, [toolName, isRemoteTool, isNestingBlocked, t]);
+
+  // A frame handshake does not attest that the remote operation is displayed.
+  useApprovalDetailsReady(!isRemoteTool && resolvedEndpoint !== null);
 
   const effectiveResolveError = isSelfTarget
     ? t("executeTool.post.widget.unknownTool", { toolName })

@@ -1,4 +1,5 @@
 "use client";
+import { useApprovalDetailsReady } from "next-vibe/execute-tool/approval-target";
 import {
   Accordion,
   AccordionContent,
@@ -62,6 +63,11 @@ function NotLoaded({
       }
     />
   );
+}
+
+function BlockApproval(): null {
+  useApprovalDetailsReady(false);
+  return null;
 }
 
 /**
@@ -128,51 +134,59 @@ export class WidgetErrorBoundary extends Component<
   }
 
   render(): ReactNode {
-    if (this.state.hasError) {
-      if (this.state.error && isWidgetLoadFailure(this.state.error)) {
-        return (
-          <NotLoaded
-            locale={this.props.locale}
-            onRetry={() =>
-              this.setState({ hasError: false, error: null, errorInfo: null })
-            }
-          />
-        );
-      }
-      // Use custom fallback if provided
-      if (this.props.fallback) {
-        return this.props.fallback;
-      }
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+    return (
+      <>
+        <BlockApproval />
+        {this.renderError()}
+      </>
+    );
+  }
 
-      const { t } = scopedTranslation.scopedT(this.props.locale);
-
-      // Default error UI
+  private renderError(): ReactNode {
+    if (this.state.error && isWidgetLoadFailure(this.state.error)) {
       return (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>{t("widgets.errorBoundary.title")}</AlertTitle>
-          <AlertDescription>
-            {this.state.error?.message ||
-              t("widgets.errorBoundary.defaultMessage")}
-            {this.state.errorInfo && (
-              <Accordion type="single" collapsible className="mt-2 text-xs">
-                <AccordionItem value="details">
-                  <AccordionTrigger>
-                    {t("widgets.errorBoundary.errorDetails")}
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <Pre className="mt-2 overflow-auto p-2 bg-muted rounded">
-                      {this.state.errorInfo.componentStack}
-                    </Pre>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            )}
-          </AlertDescription>
-        </Alert>
+        <NotLoaded
+          locale={this.props.locale}
+          onRetry={() =>
+            this.setState({ hasError: false, error: null, errorInfo: null })
+          }
+        />
       );
     }
+    // Use custom fallback if provided
+    if (this.props.fallback) {
+      return this.props.fallback;
+    }
 
-    return this.props.children;
+    const { t } = scopedTranslation.scopedT(this.props.locale);
+
+    // Default error UI
+    return (
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>{t("widgets.errorBoundary.title")}</AlertTitle>
+        <AlertDescription>
+          {this.state.error?.message ||
+            t("widgets.errorBoundary.defaultMessage")}
+          {this.state.errorInfo && (
+            <Accordion type="single" collapsible className="mt-2 text-xs">
+              <AccordionItem value="details">
+                <AccordionTrigger>
+                  {t("widgets.errorBoundary.errorDetails")}
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Pre className="mt-2 overflow-auto p-2 bg-muted rounded">
+                    {this.state.errorInfo.componentStack}
+                  </Pre>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          )}
+        </AlertDescription>
+      </Alert>
+    );
   }
 }

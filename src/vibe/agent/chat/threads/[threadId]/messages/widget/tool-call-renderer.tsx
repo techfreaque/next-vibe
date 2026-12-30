@@ -61,6 +61,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { requestFormValues } from "next-vibe/unified-ui/_shared/request-form-values";
+import { RootWidgetSuspenseContext } from "next-vibe/unified-ui/_shared/widget-suspense";
 import { scopedTranslation as reactScopedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
@@ -70,9 +71,9 @@ import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/pr
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { FieldValues, UseFormProps } from "react-hook-form";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
@@ -236,10 +237,19 @@ export function ToolCallRenderer({
     definition: CreateApiEndpointAny;
   } | null>(null);
 
+  const [unreadyApprovalDetails, setUnreadyApprovalDetails] = useState(0);
+  const blockApproval = useCallback(() => {
+    setUnreadyApprovalDetails((count) => count + 1);
+    return (): void => setUnreadyApprovalDetails((count) => count - 1);
+  }, []);
+
   // Create a form for managing the tool parameters when waiting for confirmation
   const toolArgs = readResourceRecord(toolCall.args);
+  const isExecuteTool = Boolean(
+    definition?.aliases?.includes(EXECUTE_TOOL_ALIAS),
+  );
   const wrappedToolName =
-    toolCall.toolName === EXECUTE_TOOL_ALIAS &&
+    (isExecuteTool || toolCall.toolName === EXECUTE_TOOL_ALIAS) &&
     typeof toolArgs?.toolName === "string"
       ? toolArgs.toolName
       : null;
@@ -258,8 +268,7 @@ export function ToolCallRenderer({
     (targetInstanceId === undefined ||
       loadedInnerTool.definition.aliases?.some((alias) =>
         CORTEX_PREVIEWED_ALIASES.includes(alias),
-      )) &&
-    loadedInnerTool.definition.method !== Methods.GET
+      ))
       ? loadedInnerTool.definition
       : null;
   const askedArgs = askedDefinition
@@ -280,6 +289,10 @@ export function ToolCallRenderer({
     values: askedValues,
   };
   const confirmationForm = useForm(confirmationFormOptions);
+  const editedValues = useWatch({
+    control: confirmationForm.control,
+    disabled: !isWaitingForConfirmation,
+  });
 
   // Validate tool args against definition schema and show field-level errors
   // Only run validation when the tool is expanded (not collapsed)
@@ -440,10 +453,6 @@ export function ToolCallRenderer({
     toolIndex,
   ]);
 
-  // When the outer tool is execute-tool, load the inner tool's definition for its display title
-  const isExecuteTool = Boolean(
-    definition?.aliases?.includes(EXECUTE_TOOL_ALIAS),
-  );
   const isAwaitTaskOuter = Boolean(
     definition?.aliases?.includes(AWAIT_TASK_ALIAS),
   );
@@ -458,8 +467,24 @@ export function ToolCallRenderer({
   const isAnswered = hasToolAnswer(toolCall);
   const innerToolResponse = isAnswered ? innerCall?.response : undefined;
 
+  const innerToolDefinition =
+    innerToolName && loadedInnerTool?.name === innerToolName
+      ? loadedInnerTool.definition
+      : null;
+  const wrappedVideoDefinition = innerToolDefinition?.aliases?.includes(
+    VIDEO_GEN_ALIAS,
+  )
+    ? innerToolDefinition
+    : null;
+
   // The model that ran; on a card that waits, the one the call asks for.
-  const askedInput = innerToolRequest ?? toolCall.args;
+  const previewedEdits = isWaitingForConfirmation
+    ? readResourceRecord(WidgetDataSchema.safeParse(editedValues).data)
+    : undefined;
+  const askedInput =
+    (askedDefinition && !wrappedVideoDefinition) || !isExecuteTool
+      ? { ...(askedArgs ?? {}), ...previewedEdits }
+      : innerToolRequest;
   const askedModel =
     isWaitingForConfirmation &&
     askedInput !== null &&
@@ -471,15 +496,6 @@ export function ToolCallRenderer({
   const mediaModelName = getMediaModelName(
     readStoredChatMediaResult(toolCall)?.model ?? askedModel,
   );
-  const innerToolDefinition =
-    innerToolName && loadedInnerTool?.name === innerToolName
-      ? loadedInnerTool.definition
-      : null;
-  const wrappedVideoDefinition = innerToolDefinition?.aliases?.includes(
-    VIDEO_GEN_ALIAS,
-  )
-    ? innerToolDefinition
-    : null;
 
   useEffect((): (() => void) => {
     if (!innerToolName) {
@@ -918,9 +934,16 @@ export function ToolCallRenderer({
     : actionName;
 
   const dynamicCost =
-    innerToolDefinition?.dynamicCredits?.(innerDisplayData) ??
+    innerToolDefinition?.dynamicCredits?.(
+      isWaitingForConfirmation
+        ? { ...innerDisplayData, request: askedInput }
+        : innerDisplayData,
+    ) ??
     definition?.dynamicCredits?.({
-      request: toolCall.args ?? undefined,
+      request:
+        isWaitingForConfirmation && !isExecuteTool
+          ? askedInput
+          : (toolCall.args ?? undefined),
       response: storedRecord ?? toolCall.result ?? undefined,
     });
   // Their price is known before the run: an estimate until there is a result.
@@ -1518,11 +1541,15 @@ export function ToolCallRenderer({
                   // can auto-fetch its data (respecting its own queryOptions defaults).
                   // We render our own Confirm/Cancel buttons - do NOT pass them to EndpointsPage
                   // to avoid triggering an actual API mutation on confirm.
-                  const isGetConfirmation =
-                    needsConfirmation && definition.method === Methods.GET;
                   const asked = needsConfirmation ? askedDefinition : null;
+                  const previewDefinition = asked ?? definition;
+                  const isGetConfirmation =
+                    needsConfirmation &&
+                    previewDefinition.method === Methods.GET;
                   const parsedPath = isGetConfirmation
-                    ? definition.requestUrlPathParamsSchema.safeParse(argsObj)
+                    ? previewDefinition.requestUrlPathParamsSchema.safeParse(
+                        askedArgs ?? {},
+                      )
                     : undefined;
                   const urlPathParams = parsedPath?.success
                     ? readResourceRecord(
@@ -1534,6 +1561,57 @@ export function ToolCallRenderer({
                   // Build confirm handler from current confirmationForm values
                   const handleConfirmFromForm = (): void => {
                     handleConfirm(confirmationForm.getValues());
+                  };
+
+                  const approvalBanner = (
+                    previewReady: boolean,
+                  ): JSX.Element | false => {
+                    const canConfirm =
+                      previewReady &&
+                      unreadyApprovalDetails === 0 &&
+                      (!isPricedAhead ||
+                        (dynamicCost !== undefined &&
+                          targetInstanceId === undefined));
+                    return (
+                      isWaitingForConfirmation &&
+                      !isDeclined &&
+                      !hasPendingDecision && (
+                        <Div className="rounded-md bg-warning/10 border border-warning/20 p-3 flex items-center justify-between gap-3 flex-wrap">
+                          <Span className="text-warning text-sm font-medium">
+                            {t(
+                              isWakeUpBackground
+                                ? "widgets.toolCall.messages.confirmationRequiredWakeUp"
+                                : "widgets.toolCall.messages.confirmationRequired",
+                            )}
+                          </Span>
+                          <Div className="flex gap-2 shrink-0">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="default"
+                              disabled={!canConfirm}
+                              onClick={
+                                canConfirm ? handleConfirmFromForm : undefined
+                              }
+                              data-testid="tool-confirm-button"
+                              aria-label={t("widgets.toolCall.actions.confirm")}
+                            >
+                              {t("widgets.toolCall.actions.confirm")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={handleCancel}
+                              data-testid="tool-deny-button"
+                              aria-label={t("widgets.toolCall.actions.deny")}
+                            >
+                              {t("widgets.toolCall.actions.deny")}
+                            </Button>
+                          </Div>
+                        </Div>
+                      )
+                    );
                   };
 
                   return (
@@ -1559,45 +1637,6 @@ export function ToolCallRenderer({
                         </Div>
                       )}
 
-                      {/* Show waiting for confirmation banner (no decision yet) - includes Confirm/Cancel buttons */}
-                      {isWaitingForConfirmation &&
-                        !isDeclined &&
-                        !hasPendingDecision && (
-                          <Div className="rounded-md bg-warning/10 border border-warning/20 p-3 flex items-center justify-between gap-3 flex-wrap">
-                            <Span className="text-warning text-sm font-medium">
-                              {t(
-                                isWakeUpBackground
-                                  ? "widgets.toolCall.messages.confirmationRequiredWakeUp"
-                                  : "widgets.toolCall.messages.confirmationRequired",
-                              )}
-                            </Span>
-                            <Div className="flex gap-2 shrink-0">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="default"
-                                onClick={handleConfirmFromForm}
-                                data-testid="tool-confirm-button"
-                                aria-label={t(
-                                  "widgets.toolCall.actions.confirm",
-                                )}
-                              >
-                                {t("widgets.toolCall.actions.confirm")}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={handleCancel}
-                                data-testid="tool-deny-button"
-                                aria-label={t("widgets.toolCall.actions.deny")}
-                              >
-                                {t("widgets.toolCall.actions.deny")}
-                              </Button>
-                            </Div>
-                          </Div>
-                        )}
-
                       {/* Show error banner when tool was declined */}
                       {isDeclined &&
                         !wasStopped &&
@@ -1612,79 +1651,96 @@ export function ToolCallRenderer({
 
                       {/* GET endpoints: use EndpointsPage so auto-fetch works.
                         The card owns the confirmation and sends it through the chat. */}
-                      {wrappedVideoDefinition && nestedRequest ? (
-                        <NavigationStackProvider>
-                          <EndpointRenderer
-                            key={wrappedVideoDefinition.path.join("/")}
-                            user={user}
-                            endpoint={wrappedVideoDefinition}
-                            locale={locale}
-                            data={nestedRequest}
-                            logger={logger}
-                            platform={loadPlatform}
-                            disabled
-                            response={
-                              innerToolResponse
-                                ? { success: true, data: innerToolResponse }
-                                : undefined
-                            }
-                          />
-                        </NavigationStackProvider>
-                      ) : isGetConfirmation ? (
-                        <EndpointsPage
-                          logger={logger}
-                          endpoint={{ GET: definition }}
-                          locale={locale}
-                          user={user}
-                          platform={loadPlatform}
-                          endpointOptions={{
-                            read: {
-                              urlPathParams,
-                              initialState: askedValues,
-                            },
-                          }}
-                        />
+                      {needsConfirmation &&
+                      isExecuteTool &&
+                      (!wrappedToolName || !innerToolDefinition) ? (
+                        approvalBanner(false)
                       ) : (
-                        /* The nested mutation only edits fields. The card submits the confirmation form. */
-                        <ApprovalTargetProvider
-                          value={{
-                            waiting: needsConfirmation,
-                            instanceId: targetInstanceId,
-                            threadId,
-                          }}
-                        >
-                          <NavigationStackProvider>
-                            <EndpointRenderer
-                              user={user}
-                              key={asked?.path.join("/")}
-                              endpoint={asked ?? definition}
-                              locale={locale}
-                              data={asked ? askedArgs : mergedData}
-                              logger={logger}
-                              platform={loadPlatform}
-                              disabled={
-                                !needsConfirmation || hasPendingDecision
-                              }
-                              form={
-                                needsConfirmation || isDeclined
-                                  ? confirmationForm
-                                  : undefined
-                              }
-                              className={
-                                needsConfirmation
-                                  ? "[&_button[type=submit]]:hidden"
-                                  : undefined
-                              }
-                              response={
-                                !hasError &&
-                                resultObj &&
-                                Object.keys(resultObj).length > 0
-                                  ? { success: true, data: resultObj }
-                                  : undefined
-                              }
-                            />
-                          </NavigationStackProvider>
-                        </ApprovalTargetProvider>
+                        <Suspense fallback={approvalBanner(false) || null}>
+                          <RootWidgetSuspenseContext.Provider
+                            value={needsConfirmation && "all"}
+                          >
+                            <ApprovalTargetProvider
+                              value={{
+                                waiting: needsConfirmation,
+                                block: blockApproval,
+                                instanceId: targetInstanceId,
+                                threadId,
+                              }}
+                            >
+                              {approvalBanner(true)}
+                              {wrappedVideoDefinition && nestedRequest ? (
+                                <NavigationStackProvider>
+                                  <EndpointRenderer
+                                    key={wrappedVideoDefinition.path.join("/")}
+                                    user={user}
+                                    endpoint={wrappedVideoDefinition}
+                                    locale={locale}
+                                    data={nestedRequest}
+                                    logger={logger}
+                                    platform={loadPlatform}
+                                    disabled
+                                    response={
+                                      innerToolResponse
+                                        ? {
+                                            success: true,
+                                            data: innerToolResponse,
+                                          }
+                                        : undefined
+                                    }
+                                  />
+                                </NavigationStackProvider>
+                              ) : isGetConfirmation ? (
+                                <EndpointsPage
+                                  logger={logger}
+                                  endpoint={{ GET: previewDefinition }}
+                                  locale={locale}
+                                  user={user}
+                                  platform={loadPlatform}
+                                  endpointOptions={{
+                                    read: {
+                                      urlPathParams,
+                                      initialState: askedValues,
+                                    },
+                                  }}
+                                />
+                              ) : (
+                                /* The nested mutation only edits fields. The card submits the confirmation form. */
+                                <NavigationStackProvider>
+                                  <EndpointRenderer
+                                    user={user}
+                                    key={asked?.path.join("/")}
+                                    endpoint={previewDefinition}
+                                    locale={locale}
+                                    data={asked ? askedArgs : mergedData}
+                                    logger={logger}
+                                    platform={loadPlatform}
+                                    disabled={
+                                      !needsConfirmation || hasPendingDecision
+                                    }
+                                    form={
+                                      needsConfirmation || isDeclined
+                                        ? confirmationForm
+                                        : undefined
+                                    }
+                                    className={
+                                      needsConfirmation
+                                        ? "[&_button[type=submit]]:hidden"
+                                        : undefined
+                                    }
+                                    response={
+                                      !hasError &&
+                                      resultObj &&
+                                      Object.keys(resultObj).length > 0
+                                        ? { success: true, data: resultObj }
+                                        : undefined
+                                    }
+                                  />
+                                </NavigationStackProvider>
+                              )}
+                            </ApprovalTargetProvider>
+                          </RootWidgetSuspenseContext.Provider>
+                        </Suspense>
                       )}
                     </Div>
                   );

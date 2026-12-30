@@ -8,7 +8,10 @@
 
 "use client";
 
-import { useApprovalTarget } from "next-vibe/execute-tool/approval-target";
+import {
+  useApprovalDetailsReady,
+  useApprovalTarget,
+} from "next-vibe/execute-tool/approval-target";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -193,6 +196,16 @@ function RequestedChange({
     user,
     options: { enabled: !user.isPublic, staleTime: 0 },
   });
+  const deletion = preview.data?.deleteEligibility?.status;
+  useApprovalDetailsReady(
+    Boolean(preview.data) &&
+      !preview.data?.problem &&
+      !preview.isFetching &&
+      !preview.error &&
+      (deletion === undefined ||
+        deletion === "eligible" ||
+        deletion === "confirmationRequired"),
+  );
   if (preview.data) {
     return (
       <ChangePreviewResult
@@ -223,7 +236,7 @@ export function AskedFields({
   const { waiting: asking } = useApprovalTarget();
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const [open, setOpen] = useState(false);
-  if (!asking) {
+  if (!asking || change === null) {
     return <>{children}</>;
   }
   return (
@@ -251,6 +264,7 @@ export function ApprovalFields({
   request: CortexPreviewRequestOutput;
   children: ReactNode;
 }): JSX.Element {
+  useApprovalDetailsReady(Boolean(request.path));
   return (
     <AskedFields
       change={request.path ? <RequestedChange request={request} /> : null}
