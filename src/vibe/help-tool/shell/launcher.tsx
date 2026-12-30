@@ -17,11 +17,7 @@ import {
   useState,
 } from "react";
 
-import {
-  AppSelection,
-  isLauncherAppHidden,
-  type LauncherAppPreferences,
-} from "./app-selection";
+import { AppSelection, type LauncherAppPreferences } from "./app-selection";
 import { appTileTone } from "./app-tones";
 import { launcherGroupOrder, type ToolsApp } from "./apps";
 import { scopedTranslation } from "./i18n";
@@ -48,6 +44,7 @@ export function ToolsLauncherExtension({
 export function ToolsAppLauncher({
   locale,
   apps,
+  visibleApps,
   hrefOf,
   onOpen,
   attention,
@@ -57,7 +54,7 @@ export function ToolsAppLauncher({
   savingApps,
 }: {
   locale: CountryLanguage;
-  apps: readonly ToolsApp[];
+  visibleApps: readonly ToolsApp[];
   /** Where a tile leads: a link, so a click before the script runs counts. */
   hrefOf: (app: ToolsApp) => string;
   onOpen: (app: ToolsApp) => void;
@@ -68,11 +65,8 @@ export function ToolsAppLauncher({
   const { t } = scopedTranslation.scopedT(locale);
   const [choices, setChoices] = useState(false);
   const [saved, setSaved] = useState(false);
-  const shownApps = apps.filter(
-    ({ key }) => !isLauncherAppHidden(hiddenApps, key),
-  );
   const sections = launcherGroupOrder.flatMap((group) => {
-    const groupApps = shownApps.filter((app) => app.group === group);
+    const groupApps = visibleApps.filter((app) => app.group === group);
     return groupApps.length > 0 ? [{ group, apps: groupApps }] : [];
   });
   return (

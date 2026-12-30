@@ -17,6 +17,62 @@ import { ChatSettingsRepository } from "./repository";
 import type { ToolPreferencePatch } from "./tool-preferences";
 
 describe("persisted tool preferences", () => {
+  it("saves app choices as one personal patch and re-adds one app", async () => {
+    const first = await createE2ECreditUser("app-choice-first", 0);
+    try {
+      const second = await createE2ECreditUser("app-choice-second", 0);
+      try {
+        const logger = createEndpointLogger(false, defaultLocale);
+        const { t } = scopedTranslation.scopedT(defaultLocale);
+        const save = (
+          toolPreference: ToolPreferencePatch | ToolPreferencePatch[],
+          user = first.user,
+        ): ReturnType<typeof ChatSettingsRepository.upsertSettings> =>
+          ChatSettingsRepository.upsertSettings({ toolPreference }, user, logger, t);
+        const read = async (user = first.user): Promise<Record<string, boolean> | undefined> => {
+          const result = await ChatSettingsRepository.getSettings(user, logger, t);
+          expect(result.success).toBe(true);
+          return result.success ? result.data.toolPreferences?.webAppHidden : undefined;
+        };
+        const bills = { key: "webAppHidden", toolId: "apps/bills", value: true } satisfies ToolPreferencePatch;
+        const stock = { key: "webAppHidden", toolId: "apps/inventory", value: true } satisfies ToolPreferencePatch;
+        const bank = { key: "webAppHidden", toolId: "apps/bank", value: true } satisfies ToolPreferencePatch;
+        expect((await save(bank, second.user)).success).toBe(true);
+        expect((await save([bills, stock])).success).toBe(true);
+        expect(await read()).toEqual({ "apps/bills": true, "apps/inventory": true });
+        expect(await read(second.user)).toEqual({ "apps/bank": true });
+
+        for (const platform of [Platform.NEXT_PAGE, Platform.CLI, Platform.MCP]) {
+          const discovery = await HelpRepository.getTools(
+            {
+              query: WEB_SEARCH_ALIAS,
+              page: undefined,
+              pageSize: 10,
+              catalogNavigation: platform === Platform.NEXT_PAGE,
+            },
+            first.user,
+            defaultLocale,
+            platform,
+            logger,
+            rootlessToolExecutionContext(),
+          );
+          expect(discovery.success && discovery.data.hiddenAppKeys).toEqual(
+            expect.arrayContaining(["bills", "inventory"]),
+          );
+        }
+
+
+        expect((await save({ ...bills, value: false })).success).toBe(true);
+        expect(await read()).toEqual({ "apps/bills": false, "apps/inventory": true });
+        expect(await read(second.user)).toEqual({ "apps/bank": true });
+      } finally {
+        await second.remove();
+      }
+    } finally {
+      await first.remove();
+    }
+  }, 30_000);
+
   it("merges concurrent changes and applies the AI choice in help and execution", async () => {
     const account = await createE2ECreditUser("tool-preferences", 0);
     const { user } = account;

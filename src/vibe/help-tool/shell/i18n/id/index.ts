@@ -39,8 +39,11 @@ export const translations: typeof enTranslations = {
   skipToContent: "Langsung ke konten",
   apps: "Aplikasi",
   appSelection: {
+    add: "Tambahkan ke aplikasi saya",
+    hidden: "Disembunyikan dari aplikasi Anda",
+    selectedCount: "{{count}} dipilih",
     title: "Pilih aplikasi",
-    help: "Centang aplikasi yang ingin kamu lihat di sini. Kamu bisa mengubah pilihan kapan saja.",
+    help: "Pilih aplikasi yang muncul di halaman awal dan menu. Pilihan ini berlaku di semua perusahaan Anda.",
     clear: "Hapus semua pilihan",
     all: "Pilih semua",
     save: "Simpan pilihan saya",

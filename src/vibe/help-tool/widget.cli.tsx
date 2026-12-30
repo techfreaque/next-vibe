@@ -56,6 +56,7 @@ import type {
   HelpGetResponseOutput,
   HelpToolMetadataSerialized,
 } from "./definition";
+import { scopedTranslation as shellTranslation } from "./shell/i18n";
 
 // ── Category label lookup ───────────────────────────────────────────────────
 
@@ -818,9 +819,17 @@ function HelpToolsResponse({ field }: CliWidgetProps): JSX.Element {
     return <Box />;
   }
 
+  const hiddenApps = field.value?.hiddenAppKeys?.map((key) =>
+    getCategoryLabel(key, locale),
+  );
+  const { t } = shellTranslation.scopedT(locale);
+  const hiddenAppsLabel = hiddenApps?.length
+    ? [t("appSelection.hidden"), hiddenApps.join(", ")].join(": ")
+    : undefined;
   return (
     <Box flexDirection="column">
       <Text wrap="truncate-end">{output}</Text>
+      {hiddenAppsLabel && <Text dimColor={!isMcp}>{hiddenAppsLabel}</Text>}
     </Box>
   );
 }

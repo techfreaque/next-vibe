@@ -6,7 +6,6 @@
 import "server-only";
 
 import { and, count, eq, sql } from "drizzle-orm";
-import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -293,24 +292,27 @@ export class ChatSettingsRepository {
         await getEnvAvailability(),
       );
 
-      const patch = data.toolPreference;
+      const patches = Array.isArray(data.toolPreference)
+        ? data.toolPreference
+        : data.toolPreference
+          ? [data.toolPreference]
+          : [];
+      const preferences = patches.reduce(withToolPreference, {});
       // PostgreSQL applies this expression to the row held by UPDATE, so
       // simultaneous changes for different tools do not overwrite each other.
       const preferencesBase =
         data.webPinnedTools === undefined
           ? sql`coalesce(${chatSettings.toolPreferences}, '{}'::jsonb)`
           : sql`coalesce(${chatSettings.toolPreferences}, '{}'::jsonb) - 'webPins'`;
-      const nextPreferences = patch
-        ? sql`jsonb_set(
-            (${preferencesBase}),
-            array[${patch.key}]::text[],
-            coalesce((${preferencesBase})->${patch.key}::text, '{}'::jsonb)
-              || jsonb_build_object(${getPreferredName(patch.toolId)}::text, ${patch.value}::boolean),
-            true
-          )`
-        : data.webPinnedTools !== undefined
-          ? preferencesBase
-          : undefined;
+      const nextPreferences = Object.entries(preferences).reduce(
+        (current, [key, values]) => sql`jsonb_set(
+          (${current}),
+          array[${key}]::text[],
+          coalesce((${preferencesBase})->${key}::text, '{}'::jsonb) || ${JSON.stringify(values)}::jsonb,
+          true
+        )`,
+        preferencesBase,
+      );
 
       let result: typeof existing;
 
@@ -406,7 +408,10 @@ export class ChatSettingsRepository {
             mamaPrompt:
               data.mamaPrompt !== undefined ? data.mamaPrompt : undefined,
             webPinnedTools: data.webPinnedTools,
-            toolPreferences: nextPreferences,
+            toolPreferences:
+              patches.length > 0 || data.webPinnedTools !== undefined
+                ? nextPreferences
+                : undefined,
           })
           .where(eq(chatSettings.userId, userId))
           .returning();
@@ -486,7 +491,7 @@ export class ChatSettingsRepository {
               data.mamaSchedule !== undefined ? data.mamaSchedule : null,
             mamaPrompt: data.mamaPrompt !== undefined ? data.mamaPrompt : null,
             webPinnedTools: data.webPinnedTools,
-            toolPreferences: patch ? withToolPreference({}, patch) : undefined,
+            toolPreferences: patches.length > 0 ? preferences : undefined,
           })
           // Two saves of a brand-new user race (2026-11-17: both read "no
           // row", the second insert hit the user_id unique key -> 500). The
@@ -512,7 +517,7 @@ export class ChatSettingsRepository {
       }
 
       if (
-        data.toolPreference !== undefined ||
+        patches.some(({ key }) => key !== "webAppHidden") ||
         data.webPinnedTools !== undefined ||
         data.activeFavoriteId !== undefined ||
         data.selectedSkill !== undefined

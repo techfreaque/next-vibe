@@ -39,8 +39,11 @@ export const translations: typeof enTranslations = {
   skipToContent: "Zum Inhalt springen",
   apps: "Anwendungen",
   appSelection: {
+    add: "Zu meinen Apps hinzufügen",
+    hidden: "In deinen Anwendungen ausgeblendet",
+    selectedCount: "{{count}} ausgewählt",
     title: "Anwendungen auswählen",
-    help: "Wähle die Anwendungen, die du auf dieser Seite sehen willst. Du kannst deine Auswahl jederzeit ändern.",
+    help: "Wähle, welche Anwendungen du auf der Startseite und im Menü siehst. Deine Auswahl gilt in allen Firmen, in denen du arbeitest.",
     clear: "Alle abwählen",
     all: "Alle auswählen",
     save: "Meine Auswahl speichern",

@@ -425,6 +425,12 @@ const { GET } = createEndpoint({
           .optional(),
       }),
 
+      hiddenAppKeys: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "admin.workspaces",
+        schema: z.array(z.string()).optional(),
+      }),
+
       aiAvailableToolIds: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "admin.workspaces",

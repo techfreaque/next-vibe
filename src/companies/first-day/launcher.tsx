@@ -241,6 +241,7 @@ export function FirstDayLauncher({
                   locale={locale}
                   more={t("moreApps")}
                   primaryRoutes={firstDayAppRoutes}
+                  suggestPrimary={!progress.appsSaved}
                   onSaved={() => {
                     update({ appsSaved: true });
                     setEditApps(false);

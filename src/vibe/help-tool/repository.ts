@@ -22,6 +22,7 @@ import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
 import type { AgentEnvAvailability } from "../agent/availability/env-availability";
+import { readToolPreferences } from "../agent/chat/settings/ai-tool-policy";
 import {
   isToolDiscoverable,
   isToolPinnedByDefault,
@@ -135,6 +136,7 @@ import {
   serializeMeta,
   serializeMetaMinimal,
 } from "./repository/serialize";
+import { isLauncherAppHidden } from "./shell/app-visibility";
 import { toolNavigationScope } from "./sidebar-path";
 
 function imageGenDetailHint(
@@ -983,7 +985,19 @@ export class HelpRepository {
             },
           )
         : [];
+    const appPreferences =
+      !viewAsRole && platform === Platform.MCP
+        ? await readToolPreferences(user)
+        : isCli || showLibrary
+          ? prefs
+          : undefined;
+    const hiddenAppKeys = appPreferences?.webAppHidden
+      ? CATEGORY_REGISTRY.filter(({ key }) =>
+          isLauncherAppHidden(appPreferences.webAppHidden, key),
+        ).map(({ key }) => key)
+      : undefined;
     const catalogMeta = {
+      ...(hiddenAppKeys?.length && { hiddenAppKeys }),
       ...navigationMeta,
       ...adminMeta,
       ...(usesNavigation &&

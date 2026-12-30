@@ -37,8 +37,11 @@ export const translations = {
   skipToContent: "Skip to content",
   apps: "Apps",
   appSelection: {
+    add: "Add to my apps",
+    hidden: "Hidden from your apps",
+    selectedCount: "{{count}} selected",
     title: "Choose your apps",
-    help: "Tick the apps you want to see on this page. You can change your choice whenever you like.",
+    help: "Choose what appears in your apps menu and launcher. Your choice follows your account across companies.",
     clear: "Clear all",
     all: "Select all",
     save: "Save my apps",

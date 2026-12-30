@@ -126,6 +126,7 @@ import settingsDefinition from "../agent/chat/settings/definition";
 import {
   mergeWebPins,
   type ToolPreferencePatch,
+  withToolPreference,
 } from "../agent/chat/settings/tool-preferences";
 import favoriteByIdDefinition from "../agent/skills/favorites/[id]/definition";
 import favoritesListDefinition from "../agent/skills/favorites/definition";
@@ -170,7 +171,8 @@ import {
   resolveEndpoint,
   withRecordPrefill,
 } from "../unified-ui/hooks/resolve-endpoint";
-import { apiClient } from "../unified-ui/hooks/store";
+import { apiClient, queryClient } from "../unified-ui/hooks/store";
+import { useApiQuery } from "../unified-ui/hooks/use-api-query";
 import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
 import type { NavigationOptions } from "../unified-ui/hooks/use-navigation-stack";
 import { useUrlNavStack } from "../unified-ui/hooks/use-url-nav-stack";
@@ -216,6 +218,10 @@ import { SearchPalette } from "./palette/widget";
 import { RecordSearch } from "./record-search";
 import { resolveEffectiveUser } from "./repository/meta-filter";
 import { canOpenToolsRoute, resolveToolsRouteName } from "./route-access";
+import {
+  isLauncherAppHidden,
+  launcherAppPreferenceId,
+} from "./shell/app-visibility";
 import { buildToolsApps, findToolsApp, type ToolsApp } from "./shell/apps";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { ToolsAppLauncher, ToolsLauncherExtension } from "./shell/launcher";
@@ -1127,23 +1133,20 @@ export function HelpToolsWidget(): JSX.Element {
 
   // ── Active favorite tool config (cascade: favorite → skill → system defaults) ──
 
-  // Load settings to get activeFavoriteId
-  const settingsState = useEndpoint(
-    settingsDefinition,
-    useMemo(
-      () => ({
-        read: {
-          queryOptions: {
-            enabled: !user?.isPublic,
-            refetchOnWindowFocus: false,
-          },
-        },
-      }),
-      [user?.isPublic],
-    ),
+  const settingsKey = JSON.stringify(["tools-account-settings", user.id]);
+  const settingsRead = useApiQuery({
+    endpoint: settingsDefinition.GET,
+    requestData: {},
+    options: {
+      enabled: !user.isPublic,
+      queryKey: settingsKey,
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    },
     logger,
     user,
-  );
+  });
+  const settings = settingsRead.isLoadingFresh ? undefined : settingsRead.data;
   const pickerFavoriteId = inChatToolPicker
     ? form.watch("chatFavoriteId")
     : undefined;
@@ -1152,13 +1155,8 @@ export function HelpToolsWidget(): JSX.Element {
     : undefined;
   const activeFavoriteId =
     pickerFavoriteId ??
-    (pickerSkillId
-      ? null
-      : (settingsState.read?.data?.activeFavoriteId ?? null));
-  const settingsLoaded = useMemo(
-    () => settingsState.read?.data !== undefined,
-    [settingsState.read?.data],
-  );
+    (pickerSkillId ? null : (settings?.activeFavoriteId ?? null));
+  const settingsLoaded = settings !== undefined;
 
   // Settings can outlive a deleted favorite or name a mode without a row.
   // Resolve the selection against the user's favorites before reading its config.
@@ -1198,8 +1196,8 @@ export function HelpToolsWidget(): JSX.Element {
 
   // Web sidebar pinned tools — separate from AI pinnedTools on favorites
   const webPinnedTools = useMemo(
-    () => settingsState.read?.data?.webPinnedTools ?? null,
-    [settingsState.read?.data],
+    () => settings?.webPinnedTools ?? null,
+    [settings],
   );
 
   const setWebPinnedTools = useCallback(
@@ -1208,12 +1206,18 @@ export function HelpToolsWidget(): JSX.Element {
         return;
       }
       // Optimistic update
-      apiClient.updateEndpointData(settingsDefinition.GET, logger, (prev) => {
-        if (!prev?.success) {
-          return prev;
-        }
-        return { success: true, data: { ...prev.data, webPinnedTools: tools } };
-      });
+      queryClient.setQueryData<typeof settingsRead.response>(
+        [settingsKey],
+        (prev) => {
+          if (!prev?.success) {
+            return prev;
+          }
+          return {
+            success: true,
+            data: { ...prev.data, webPinnedTools: tools },
+          };
+        },
+      );
       void apiClient.mutate(
         settingsDefinition.POST,
         logger,
@@ -1223,7 +1227,7 @@ export function HelpToolsWidget(): JSX.Element {
         locale,
       );
     },
-    [user, logger, locale],
+    [user, logger, locale, settingsKey],
   );
 
   // Load active favorite's tool config
@@ -2648,26 +2652,46 @@ export function HelpToolsWidget(): JSX.Element {
     setSavingToolPreference(true);
     setToolPreferenceError(false);
     try {
-      const results = await Promise.allSettled(
-        patches.map((toolPreference) =>
-          apiClient.mutate(
-            settingsDefinition.POST,
-            logger,
-            user,
-            { toolPreference, turnStepLimit: undefined },
-            undefined,
-            locale,
-          ),
-        ),
+      const appsOnly = patches.every(({ key }) => key === "webAppHidden");
+      const result = await apiClient.mutate(
+        settingsDefinition.POST,
+        logger,
+        user,
+        {
+          toolPreference: patches.length === 1 ? patches[0] : [...patches],
+          turnStepLimit: undefined,
+        },
+        undefined,
+        locale,
       );
-      await settingsState.read?.refetch?.();
-      if (patches.some(({ key }) => key !== "webAppHidden")) {
+      const saved = result.success;
+      if (saved && appsOnly) {
+        // A read started before the write cannot replace the acknowledged choice.
+        await queryClient.cancelQueries({
+          queryKey: [settingsKey],
+          exact: true,
+        });
+        queryClient.setQueryData<typeof settingsRead.response>(
+          [settingsKey],
+          (current) =>
+            current?.success
+              ? {
+                  success: true,
+                  data: {
+                    ...current.data,
+                    toolPreferences: patches.reduce(
+                      withToolPreference,
+                      current.data.toolPreferences ?? {},
+                    ),
+                  },
+                }
+              : current,
+        );
+      } else if (saved) {
+        await settingsRead.refetch();
         markCatalogRefreshInPlace();
         triggerRefetch();
       }
-      const saved = results.every(
-        (result) => result.status === "fulfilled" && result.value.success,
-      );
       setToolPreferenceError(!saved);
       return saved;
     } catch (error) {
@@ -2708,8 +2732,7 @@ export function HelpToolsWidget(): JSX.Element {
     const supportsWeb =
       !tool?.platforms || tool.platforms.includes(Platform.NEXT_PAGE);
     const supportsPreferences = inChatToolPicker || supportsWeb;
-    const aiPreference =
-      settingsState.read?.data?.toolPreferences?.aiEnabled?.[id];
+    const aiPreference = settings?.toolPreferences?.aiEnabled?.[id];
     const aiTool = effectiveEnabledTools.find(
       (entry) => getPreferredName(entry.id) === id,
     );
@@ -3447,22 +3470,39 @@ export function HelpToolsWidget(): JSX.Element {
       }
       openShellTool(app.defaultRoute, entryArgs(app.defaultScope), app.key);
     };
+    const catalogHiddenApps = scopeMatches
+      ? response?.hiddenAppKeys
+      : undefined;
+    const hiddenApps =
+      activeViewAsRole || activeInstanceId
+        ? undefined
+        : settings
+          ? settings.toolPreferences?.webAppHidden
+          : catalogHiddenApps &&
+            Object.fromEntries(
+              catalogHiddenApps.map((key) => [
+                launcherAppPreferenceId(key),
+                true,
+              ]),
+            );
+    const visibleApps = apps.filter(
+      ({ key }) => !isLauncherAppHidden(hiddenApps, key),
+    );
+    const canSaveApps = canEditPreferences && settingsLoaded;
+    const saveApps = (
+      changes: readonly { key: string; hidden: boolean }[],
+    ): Promise<boolean> =>
+      saveToolPreferences(
+        changes.map(({ key, hidden }) => ({
+          key: "webAppHidden",
+          toolId: launcherAppPreferenceId(key),
+          value: hidden,
+        })),
+      );
     const launcherPreferences = {
       apps,
-      hiddenApps: settingsState.read?.data?.toolPreferences?.webAppHidden,
-      onSaveApps:
-        canEditPreferences && settingsLoaded
-          ? (
-              changes: readonly { key: string; hidden: boolean }[],
-            ): Promise<boolean> =>
-              saveToolPreferences(
-                changes.map(({ key, hidden }) => ({
-                  key: "webAppHidden",
-                  toolId: `apps/${key}`,
-                  value: hidden,
-                })),
-              )
-          : undefined,
+      hiddenApps,
+      onSaveApps: canSaveApps ? saveApps : undefined,
       savingApps: savingToolPreference,
     };
     const GuidedLauncher =
@@ -3624,7 +3664,7 @@ export function HelpToolsWidget(): JSX.Element {
         router.push(`/${locale}/user/settings`);
       }
     };
-    const explicitPins = settingsState.read?.data?.toolPreferences?.webPins;
+    const explicitPins = settings?.toolPreferences?.webPins;
     const currentPinIds = mergeWebPins([...webPinnedSet], explicitPins);
     const pagePinId = pageEndpoint
       ? getPreferredToolName(pageEndpoint)
@@ -3735,6 +3775,7 @@ export function HelpToolsWidget(): JSX.Element {
           locale={locale}
           hrefOf={appHref}
           onOpen={openApp}
+          visibleApps={visibleApps}
           companySetup={
             !GuidedLauncher && hasLocalWorkspace && companyCreateRoute ? (
               <Button asChild>
@@ -3783,6 +3824,27 @@ export function HelpToolsWidget(): JSX.Element {
             })}
           </P>
         )}
+        {currentApp &&
+          !isRestoringTool &&
+          isLauncherAppHidden(hiddenApps, currentApp.key) &&
+          canSaveApps && (
+            <Div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 print:hidden">
+              <P className="text-sm text-muted-foreground">
+                {shellT("appSelection.hidden")}
+              </P>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={savingToolPreference}
+                onClick={() =>
+                  void saveApps([{ key: currentApp.key, hidden: false }])
+                }
+              >
+                {shellT("appSelection.add")}
+              </Button>
+            </Div>
+          )}
         {toolPreferenceError && (
           <P className="border-b px-4 py-2 text-sm text-destructive">
             {t("catalog.preferenceError")}
@@ -4033,6 +4095,18 @@ export function HelpToolsWidget(): JSX.Element {
         <DropdownMenuItem onSelect={openAccount}>
           {shellT("account")}
         </DropdownMenuItem>
+        {visibleApps.length > 0 && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{shellT("apps")}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="max-h-[65dvh] overflow-y-auto">
+              {visibleApps.map((app) => (
+                <DropdownMenuItem key={app.key} onSelect={() => openApp(app)}>
+                  {app.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
         {hasLocalWorkspace && companyCreateRoute && (
           <DropdownMenuItem onSelect={() => openShellTool(companyCreateRoute)}>
             {t("erp.createCompany")}
@@ -4126,7 +4200,7 @@ export function HelpToolsWidget(): JSX.Element {
               ))}
               {canEditPreferences &&
                 (webPinnedTools !== null ||
-                  settingsState.read?.data?.toolPreferences?.webPins) && (
+                  settings?.toolPreferences?.webPins) && (
                   <DropdownMenuItem
                     onSelect={() => {
                       setWebPinnedTools(null);
@@ -4224,6 +4298,9 @@ export function HelpToolsWidget(): JSX.Element {
                 onQueryChange={setPaletteQuery}
                 onOpenTool={openShellTool}
                 pinned={preferenceShortcuts?.pinned}
+                apps={apps}
+                hiddenApps={hiddenApps}
+                onOpenApp={openApp}
               />
             )}
             {remoteToolOverlay}

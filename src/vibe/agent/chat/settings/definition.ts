@@ -647,7 +647,12 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.JSON,
         hidden: true,
         label: "post.webPinnedTools.label",
-        schema: toolPreferencePatchSchema.optional(),
+        schema: z
+          .union([
+            toolPreferencePatchSchema,
+            z.array(toolPreferencePatchSchema).min(1),
+          ])
+          .optional(),
       }),
     },
   }),

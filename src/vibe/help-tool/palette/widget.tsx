@@ -49,6 +49,10 @@ import {
   libraryPageHref,
 } from "../library/schema";
 import { RecordSearchRow } from "../record-search";
+import type { LauncherAppPreferences } from "../shell/app-selection";
+import { isLauncherAppHidden } from "../shell/app-visibility";
+import { findToolsApp, type ToolsApp } from "../shell/apps";
+import { scopedTranslation as shellTranslation } from "../shell/i18n";
 import {
   ToolsScopeCaption,
   type ToolsScopeCaptionProps,
@@ -101,6 +105,9 @@ export interface SearchPaletteProps {
   onOpenTool: (route: string, args?: Record<string, string>) => void;
   /** The viewer's pinned tools: the Favorites group, first when nothing is typed. */
   pinned?: readonly LibraryCatalogEntry[];
+  apps?: readonly ToolsApp[];
+  hiddenApps?: LauncherAppPreferences["hiddenApps"];
+  onOpenApp?: (app: ToolsApp) => void;
 }
 
 const resultGroups = [
@@ -160,6 +167,7 @@ interface PaletteResult {
   details?: string;
   category?: string;
   entry?: LibraryCatalogEntry;
+  app?: ToolsApp;
   destination?: RecentDestination;
   pickerRoute?: string;
   record?: RecordMatch;
@@ -275,6 +283,9 @@ function PaletteContents({
   onOpenTool,
   onOpenChange,
   pinned,
+  apps = [],
+  hiddenApps,
+  onOpenApp,
   scope,
   t,
   inputId,
@@ -294,6 +305,9 @@ function PaletteContents({
   onOpenTool: SearchPaletteProps["onOpenTool"];
   onOpenChange: SearchPaletteProps["onOpenChange"];
   pinned?: SearchPaletteProps["pinned"];
+  apps?: SearchPaletteProps["apps"];
+  hiddenApps?: SearchPaletteProps["hiddenApps"];
+  onOpenApp?: SearchPaletteProps["onOpenApp"];
   scope: string;
   t: PaletteT;
   inputId: string;
@@ -332,6 +346,7 @@ function PaletteContents({
       input.removeEventListener("compositionend", endComposition);
     };
   }, [inputId]);
+  const { t: shellT } = shellTranslation.scopedT(locale);
   const parsed = parseSearch(query);
   const group = parsed.mode === "all" ? selectedGroup : "all";
   const lookup = useDebouncedRecordQuery(parsed.text);
@@ -582,6 +597,20 @@ function PaletteContents({
         : item;
     });
   };
+  const appResults =
+    !target && onOpenApp && parsed.mode === "all" && parsed.text
+      ? apps
+          .map((app) => ({ app, rank: textRank(app.label, parsed.text) }))
+          .filter(
+            ({ app, rank }) => rank > 0 && !favoriteRoutes.has(routeKey(app.defaultRoute)),
+          )
+          .toSorted((a, b) => b.rank - a.rank)
+          .slice(0, 5)
+          .map(({ app }) => ({ id: `app:${app.key}`, title: app.label, app }))
+      : [];
+  const appResultRoutes = new Set(
+    appResults.map(({ app }) => routeKey(app.defaultRoute)),
+  );
   const grouped: Record<ResultGroup, PaletteResult[]> = {
     answer,
     favorites: disambiguateToolResults(favorites),
@@ -593,13 +622,19 @@ function PaletteContents({
         .slice(0, 10),
     ),
     records: recordResults,
-    tools: disambiguateToolResults(
-      ranked
-        .filter(({ kind }) => kind !== "action")
-        .flatMap(toolResult)
-        .filter(notFavorite)
-        .slice(0, 10),
-    ),
+    tools: [
+      ...appResults,
+      ...disambiguateToolResults(
+        ranked
+          .filter(
+            ({ kind, route }) =>
+              kind !== "action" && !appResultRoutes.has(routeKey(route)),
+          )
+          .flatMap(toolResult)
+          .filter(notFavorite)
+          .slice(0, 10),
+      ),
+    ],
     // A plain tool visit to a favorite is already listed above.
     recent: recent.filter(
       ({ destination }) =>
@@ -622,6 +657,7 @@ function PaletteContents({
   const selected =
     visible.find(({ id }) => id === selection) ??
     (showRefunds && group === "all" ? grouped.do[0] : undefined) ??
+    visible.find(({ app }) => app && textRank(app.label, parsed.text) === 6) ??
     (group === "all" && rankedId
       ? visible.find(
           ({ id }) => id === rankedId || id === `favorite:${rankedId}`,
@@ -652,7 +688,12 @@ function PaletteContents({
   };
   const openResult = (result: PaletteResult): void => {
     rememberSelection(result.id);
-    if (result.destination) {
+    if (result.app) {
+      if (result.app.link) {
+        onOpenChange(false);
+      }
+      onOpenApp?.(result.app);
+    } else if (result.destination) {
       openDestination(result.destination);
     } else if (result.pickerRoute) {
       const directory = paletteQueryForRoute(result.pickerRoute);
@@ -941,6 +982,23 @@ function PaletteContents({
                       const ResultIcon = result.record
                         ? recordIcons[result.record.kind]
                         : Icon;
+                      const route =
+                        result.destination?.route ??
+                        result.entry?.route ??
+                        result.pickerRoute;
+                      const entry =
+                        result.entry ??
+                        (route ? entries.get(routeKey(route)) : undefined);
+                      const app =
+                        result.app ??
+                        findToolsApp(
+                          apps,
+                          entry?.route ?? route,
+                          entry?.category,
+                        );
+                      const hidden =
+                        app && isLauncherAppHidden(hiddenApps, app.key);
+
                       return (
                         <Li key={result.id}>
                           <Button
@@ -970,7 +1028,16 @@ function PaletteContents({
                             <RecordSearchRow
                               title={result.title}
                               description={result.description}
-                              details={result.details}
+                              details={
+                                [
+                                  result.details,
+                                  hidden
+                                    ? shellT("appSelection.hidden")
+                                    : undefined,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ") || undefined
+                              }
                             />
                             <ArrowRight
                               className="size-4 shrink-0 self-start text-muted-foreground"

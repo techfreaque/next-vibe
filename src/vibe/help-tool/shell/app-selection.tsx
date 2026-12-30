@@ -1,6 +1,5 @@
 "use client";
 
-import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Details } from "next-vibe/ui/components/details";
@@ -12,6 +11,7 @@ import { Switch } from "next-vibe/ui/components/switch";
 import { P } from "next-vibe/ui/components/typography";
 import { type JSX, useId, useState } from "react";
 
+import { isLauncherAppHidden } from "./app-visibility";
 import type { ToolsApp } from "./apps";
 import { scopedTranslation } from "./i18n";
 
@@ -24,16 +24,6 @@ export interface LauncherAppPreferences {
   savingApps?: boolean;
 }
 
-export function isLauncherAppHidden(
-  hiddenApps: LauncherAppPreferences["hiddenApps"],
-  key: string,
-): boolean {
-  return (
-    (hiddenApps?.[`apps/${key}`] ?? hiddenApps?.[getPreferredName(key)]) ===
-    true
-  );
-}
-
 export function AppSelection({
   locale,
   apps,
@@ -44,21 +34,33 @@ export function AppSelection({
   onCancel,
   more,
   primaryRoutes,
+  suggestPrimary = false,
 }: LauncherAppPreferences & {
   locale: CountryLanguage;
   onSaved: () => void;
   onCancel?: () => void;
   more?: string;
   primaryRoutes?: readonly string[];
+  suggestPrimary?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const id = useId();
+  const main = primaryRoutes
+    ? apps.filter(({ defaultRoute, routes }) =>
+        primaryRoutes.some(
+          (route) => route === defaultRoute || routes.has(route),
+        ),
+      )
+    : apps;
+  const additional = apps.filter((app) => !main.includes(app));
+
   const [choices, setChoices] = useState(
     () =>
       new Set(
-        apps
-          .filter(({ key }) => !isLauncherAppHidden(hiddenApps, key))
-          .map(({ key }) => key),
+        (suggestPrimary && main.length
+          ? main
+          : apps.filter(({ key }) => !isLauncherAppHidden(hiddenApps, key))
+        ).map(({ key }) => key),
       ),
   );
   const [saving, setSaving] = useState(false);
@@ -117,14 +119,6 @@ export function AppSelection({
       ))}
     </Div>
   );
-  const main = primaryRoutes
-    ? apps.filter(({ defaultRoute, routes }) =>
-        primaryRoutes.some(
-          (route) => route === defaultRoute || routes.has(route),
-        ),
-      )
-    : apps;
-  const additional = apps.filter((app) => !main.includes(app));
 
   return (
     <Div className="flex flex-col gap-3">
@@ -153,7 +147,12 @@ export function AppSelection({
       {more && additional.length > 0 && (
         <Details>
           <Summary className="cursor-pointer py-2 text-sm font-medium">
-            {more}
+            {[
+              more,
+              t("appSelection.selectedCount", {
+                count: additional.filter(({ key }) => choices.has(key)).length,
+              }),
+            ].join(" · ")}
           </Summary>
           {rows(additional)}
         </Details>
