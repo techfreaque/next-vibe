@@ -17,6 +17,7 @@ import {
 import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -188,6 +189,10 @@ export class SignedChatFileUrlsRepository {
         missingReasons,
         denialCodes,
       };
+      // The owner deleted the chat with its files: the refusal is the answer.
+      const allFromDeletedThreads = Object.keys(denialCodes).every(
+        (code) => code === "attachment-thread-deleted",
+      );
       const report = (missingFilesNamedBy?: Record<string, number>): void =>
         logger.warn("Chat file signing returned unsigned paths", {
           refusalDetail: {
@@ -203,6 +208,10 @@ export class SignedChatFileUrlsRepository {
             logger,
           ).then(report),
         );
+      } else if (allFromDeletedThreads) {
+        logger.info(OperationalOutcome.DELETED_THREAD_FILES_NOT_SIGNED, {
+          refusalDetail,
+        });
       } else {
         report();
       }

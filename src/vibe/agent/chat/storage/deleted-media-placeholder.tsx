@@ -16,7 +16,7 @@ export function DeletedMediaPlaceholder({
 }: {
   locale: CountryLanguage;
   unavailable?: boolean;
-  /** Set by useUnavailableMediaFallback so the failed image can find it. */
+  /** Set by useUnavailableMediaFallback so the failed media can find it. */
   id?: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -35,8 +35,9 @@ export function DeletedMediaPlaceholder({
  * by the placeholder above (prod oal6Kub_D8BflfOX 12-18: an image-generation
  * result whose thread was deleted answered 404, the widget showed the
  * placeholder, and the listener still logged a broken-image warning). Pass
- * `onErrorEvent` to the Image and `fallbackId` to the placeholder. Only a 404
- * with the placeholder visible counts; any other failure stays a warning.
+ * `onErrorEvent` to the element and `fallbackId` to the placeholder. An image
+ * needs its 404, a stored player the signer's refusal; without the visible
+ * placeholder every failure stays a warning.
  */
 export function useUnavailableMediaFallback(
   src: string | undefined,

@@ -254,19 +254,27 @@ export function isExternalMissingAttachmentNavigation(
   );
 }
 
+const MEDIA_ELEMENT_DESTINATIONS: ReadonlySet<string> = new Set([
+  "image",
+  "video",
+  "audio",
+]);
+
 /**
- * An image element on one of our pages loading a file of a deleted thread
- * (prod 2026-12-04..11 XBMooYoZ: a page still holding the old thread's
- * image URLs). The thread and its files are gone; the 404 is the answer.
+ * An image or player on one of our pages loading a file of a deleted thread
+ * (prod 2026-12-04..30 XBMooYoZ: a page still holding the old thread's
+ * file URLs). The thread and its files are gone; the 404 is the answer.
  */
-export function isDeletedThreadImageLoad(
+export function isDeletedThreadMediaLoad(
   denialCode: string,
   request: Request,
 ): boolean {
   return (
     denialCode === "attachment-thread-deleted" &&
     request.method === "GET" &&
-    request.headers.get("sec-fetch-dest") === "image" &&
+    MEDIA_ELEMENT_DESTINATIONS.has(
+      request.headers.get("sec-fetch-dest") ?? "",
+    ) &&
     request.headers.get("sec-fetch-site") === "same-origin"
   );
 }
@@ -1719,8 +1727,8 @@ export class ChatFileRepository {
             buildDeletedAttachmentNotFoundResponse(locale, t),
           );
         }
-        if (isDeletedThreadImageLoad(lookup.denialCode, request)) {
-          logger.info(OperationalOutcome.DELETED_THREAD_IMAGE_LOAD_REFUSED, {
+        if (isDeletedThreadMediaLoad(lookup.denialCode, request)) {
+          logger.info(OperationalOutcome.DELETED_THREAD_MEDIA_LOAD_REFUSED, {
             storage: agentEnv.CHAT_STORAGE_TYPE,
           });
           const refusal = notFound();

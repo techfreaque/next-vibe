@@ -391,6 +391,33 @@ describe("signing requests", () => {
     expect(currentChatFileLink(viewer(), refused)).toBeUndefined();
   });
 
+  it("keeps the address of a player whose file the signer still finds", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
+      await hook();
+    const user = viewer();
+    const { logger } = capturingLogger();
+    const path = filePath();
+    const ask = (): void =>
+      requestSignedLink(
+        { user, logger, locale: defaultLocale },
+        chatFileLinkKey(user, path),
+        path,
+        { surface: "chat", source: "attachment", trigger: "player-error" },
+      );
+    const now = Math.floor(Date.now() / 1000);
+    answer = { ok: true, signedPaths: [path], expiresAt: now + 3600 };
+    ask();
+    await waitForSigningResponse();
+    const first = currentChatFileLink(user, path);
+    expect(first).toContain("fileSig=");
+
+    answer = { ok: true, signedPaths: [path], expiresAt: now + 3700 };
+    ask();
+    await waitForSigningResponse();
+    expect(requestedPaths).toHaveLength(2);
+    expect(currentChatFileLink(user, path)).toBe(first);
+  });
+
   it("asks once for a file the chat never stored, and again for a refused one", async () => {
     const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
       await hook();

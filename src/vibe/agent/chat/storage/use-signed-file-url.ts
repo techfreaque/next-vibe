@@ -31,6 +31,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useRef,
   useSyncExternalStore,
 } from "react";
 
@@ -62,7 +63,7 @@ interface SignContext {
 type SigningOrigin = {
   surface: "chat" | "studio" | "cortex" | "other";
   source: "attachment" | "markdown" | "studio-reference";
-  trigger: "render" | "resume" | "renewal";
+  trigger: "render" | "resume" | "renewal" | "player-error";
 };
 
 /** Signed links by viewer + path; renewal keeps the old link until the new one arrives. */
@@ -219,7 +220,10 @@ async function flush(): Promise<void> {
       }
       const link = signed.get(path);
       if (link) {
-        cache.set(key, link);
+        // A player keeps the address it has while that is good for long.
+        if (!isFresh(key, Date.now())) {
+          cache.set(key, link);
+        }
         unsigned.delete(key);
       } else if (refused.has(path)) {
         cache.delete(key);
@@ -269,6 +273,47 @@ export function requestSignedLink(
   }, BATCH_DELAY_MS);
 }
 
+/** The page a signing request comes from. */
+function useSigningSurface(): SigningOrigin["surface"] {
+  const page = usePathname().split("/")[2];
+  return page === "threads"
+    ? "chat"
+    : page === "media-studio" || page === "create"
+      ? "studio"
+      : page === "cortex"
+        ? "cortex"
+        : "other";
+}
+
+/**
+ * Asks the signer again about a file whose player failed. A signed link lives
+ * on in this tab after its chat was deleted elsewhere, and the player cannot
+ * read the 404 (Chrome reports status 0). A refusal turns the link into
+ * `null`; a file that is still there keeps its link.
+ */
+export function useRecheckChatFileLink(
+  src: string | null | undefined,
+): () => void {
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const locale = useWidgetLocale();
+  const surface = useSigningSurface();
+  const path = signableChatFilePath(src);
+  const askedFor = useRef<string | null>(null);
+  return useCallback((): void => {
+    // Once per file: a second failure of the same player says nothing new.
+    if (!path || askedFor.current === path) {
+      return;
+    }
+    askedFor.current = path;
+    requestSignedLink({ user, logger, locale }, cacheKey(user, path), path, {
+      surface,
+      source: surface === "studio" ? "studio-reference" : "attachment",
+      trigger: "player-error",
+    });
+  }, [path, user, logger, locale, surface]);
+}
+
 /**
  * The link to use for a chat media element or download: a signed link for a
  * stored chat file, `undefined` while it is being made (render no src or
@@ -282,15 +327,7 @@ export function useSignedChatFileUrl(
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
-  const page = usePathname().split("/")[2];
-  const surface =
-    page === "threads"
-      ? "chat"
-      : page === "media-studio" || page === "create"
-        ? "studio"
-        : page === "cortex"
-          ? "cortex"
-          : "other";
+  const surface = useSigningSurface();
   const signingSource = surface === "studio" ? "studio-reference" : source;
   const path = signableChatFilePath(src);
   const key = path ? cacheKey(user, path) : null;

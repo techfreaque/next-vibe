@@ -61,6 +61,26 @@ export function isHandledExternalImagePreviewFallback(details: {
   );
 }
 
+/**
+ * A player of a stored chat file whose file is gone: the signer refused it
+ * after the failure and our placeholder took the player's place. Chrome gives
+ * a media element's 404 as status 0, so the placeholder is the proof. An
+ * answer that names a server failure stays a warning.
+ */
+export function isHandledStoredMediaRefusal(details: {
+  storedFile: boolean;
+  responseStatus: number | null;
+  placeholderShown: boolean;
+}): boolean {
+  return (
+    details.storedFile &&
+    details.placeholderShown &&
+    (details.responseStatus === null ||
+      details.responseStatus === 0 ||
+      details.responseStatus === 404)
+  );
+}
+
 /** A request the browser ends this fast with nothing on the wire never left it. */
 const BLOCKED_BEFORE_REQUEST_MAX_MS = 50;
 

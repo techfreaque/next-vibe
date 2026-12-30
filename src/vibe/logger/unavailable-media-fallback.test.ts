@@ -9,7 +9,10 @@ import {
   recordExternalImageFallback,
   recordUnavailableMediaFallback,
 } from "./client-context";
-import { isHandledExternalImagePreviewFallback } from "./global-error-listeners";
+import {
+  isHandledExternalImagePreviewFallback,
+  isHandledStoredMediaRefusal,
+} from "./global-error-listeners";
 
 const visibleRects = (): DOMRectList => {
   const rect = {
@@ -92,4 +95,17 @@ describe("unavailable media placeholder (prod oal6Kub_D8BflfOX)", () => {
       }
     }
   });
+});
+
+it("counts a dead player only with the signer's placeholder (prod _B6uzZKUMnx4-UiU)", () => {
+  const refused = {
+    storedFile: true,
+    responseStatus: 0,
+    placeholderShown: true,
+  };
+  expect(isHandledStoredMediaRefusal(refused)).toBe(true);
+  expect(isHandledStoredMediaRefusal({ ...refused, responseStatus: 404 })).toBe(true);
+  expect(isHandledStoredMediaRefusal({ ...refused, placeholderShown: false })).toBe(false);
+  expect(isHandledStoredMediaRefusal({ ...refused, responseStatus: 502 })).toBe(false);
+  expect(isHandledStoredMediaRefusal({ ...refused, storedFile: false })).toBe(false);
 });

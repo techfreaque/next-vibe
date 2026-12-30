@@ -62,6 +62,7 @@ import {
   isGatewayOutsideOurEdges,
   isHandledExternalImagePreviewFallback,
   isHandledLocalMediaFormatFailure,
+  isHandledStoredMediaRefusal,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
   isHiddenDecodedExternalImageFallback,
@@ -782,6 +783,10 @@ export function handleResourceLoadError(
       mediaErrorCode: mediaDiagnostics?.mediaErrorCode ?? null,
     });
     const retryTarget = media instanceof HTMLMediaElement ? media : target;
+    // Its component asks the signer whether the file still exists.
+    const storedFilePlayer =
+      media instanceof HTMLMediaElement &&
+      media.dataset["storedFile"] === "true";
     // A transport receipt describes the bytes. The browser's load and CSP
     // events can arrive after the element error, even with HTTP 200.
     const recheck =
@@ -790,6 +795,7 @@ export function handleResourceLoadError(
       details.responseSource === "never-sent" ||
       (applicationBundle && (details.responseStatus ?? 0) === 0) ||
       image !== null ||
+      storedFilePlayer ||
       retryableUnanswered ||
       retryableHiddenMediaDecode;
     const scriptLifecycleMetadata = (): {
@@ -1201,6 +1207,23 @@ export function handleResourceLoadError(
             resourceFailureKind: details.resourceFailureKind,
           },
         );
+        return;
+      }
+      if (
+        event.isTrusted &&
+        isHandledStoredMediaRefusal({
+          storedFile: storedFilePlayer,
+          responseStatus: details.responseStatus,
+          placeholderShown:
+            isUnavailableMediaFallback(event) &&
+            hasVisibleExternalImageFallback(event, src),
+        })
+      ) {
+        logger.info(OperationalOutcome.UNAVAILABLE_MEDIA_PLACEHOLDER_SHOWN, {
+          tag,
+          responseStatus: details.responseStatus,
+          durationMs: details.durationMs,
+        });
         return;
       }
       const fallbackCopyTransfer =

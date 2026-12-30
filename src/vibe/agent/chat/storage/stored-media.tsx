@@ -14,36 +14,87 @@ import { Video } from "next-vibe/ui/components/video";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { ComponentProps, JSX } from "react";
 
-import { DeletedMediaPlaceholder } from "./deleted-media-placeholder";
-import { useSignedChatFileUrl } from "./use-signed-file-url";
+import {
+  DeletedMediaPlaceholder,
+  useUnavailableMediaFallback,
+} from "./deleted-media-placeholder";
+import {
+  useRecheckChatFileLink,
+  useSignedChatFileUrl,
+} from "./use-signed-file-url";
+
+/**
+ * The link of a stored file's player. When the player fails, the signer says
+ * whether the file is still there; if not, the placeholder replaces the dead
+ * player and answers its error (prod _B6uzZKUMnx4-UiU 2026-12-30: a preview
+ * whose chat had been deleted).
+ */
+function useStoredPlayer(src: string | undefined): {
+  link: string | null | undefined;
+  fallbackId: string;
+  onPlayerError: (failure: Event) => void;
+} {
+  const link = useSignedChatFileUrl(src);
+  const recheck = useRecheckChatFileLink(src);
+  const { fallbackId, onErrorEvent } = useUnavailableMediaFallback(
+    src,
+    link === null,
+  );
+  return {
+    link,
+    fallbackId,
+    onPlayerError: (failure): void => {
+      onErrorEvent(failure);
+      recheck();
+    },
+  };
+}
 
 export function StoredVideo({
   src,
+  onError,
   ...props
 }: Omit<ComponentProps<typeof Video>, "src"> & {
   src: string | undefined;
 }): JSX.Element {
   const locale = useWidgetLocale();
-  const link = useSignedChatFileUrl(src);
+  const { link, fallbackId, onPlayerError } = useStoredPlayer(src);
   return link === null ? (
-    <DeletedMediaPlaceholder locale={locale} unavailable />
+    <DeletedMediaPlaceholder locale={locale} unavailable id={fallbackId} />
   ) : (
-    <Video src={link} {...props} />
+    <Video
+      src={link}
+      {...props}
+      data-stored-file="true"
+      onError={(event) => {
+        onPlayerError(event.nativeEvent);
+        onError?.(event);
+      }}
+    />
   );
 }
 
 export function StoredAudio({
   src,
+  onError,
   ...props
 }: Omit<ComponentProps<typeof Audio>, "src"> & {
   src: string | undefined;
 }): JSX.Element {
   const locale = useWidgetLocale();
-  const link = useSignedChatFileUrl(src);
+  const { link, fallbackId, onPlayerError } = useStoredPlayer(src);
   return link === null ? (
-    <DeletedMediaPlaceholder locale={locale} unavailable />
+    <DeletedMediaPlaceholder locale={locale} unavailable id={fallbackId} />
   ) : (
-    <Audio src={link} {...props} />
+    <Audio
+      src={link}
+      {...props}
+      data-stored-file="true"
+      onError={(event) => {
+        onPlayerError(event.nativeEvent);
+        onError?.(event);
+      }}
+    />
   );
 }
 

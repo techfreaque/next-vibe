@@ -5,7 +5,7 @@ import { scopedTranslation } from "./i18n";
 import {
   buildDeletedAttachmentNotFoundResponse,
   buildExpiredAttachmentLinkResponse,
-  isDeletedThreadImageLoad,
+  isDeletedThreadMediaLoad,
   isExpiredAttachmentLinkNavigation,
   isExternalMissingAttachmentNavigation,
   isMissingAttachmentNavigation,
@@ -207,7 +207,7 @@ describe("missing and deleted attachment classes", () => {
     ).toBe(false);
   });
 
-  it("counts an app image load of a deleted thread's file", () => {
+  it("counts an app image or player load of a deleted thread's file", () => {
     const imageLoad = navRequest({
       headers: {
         "sec-fetch-mode": "no-cors",
@@ -217,16 +217,29 @@ describe("missing and deleted attachment classes", () => {
       },
     });
     expect(
-      isDeletedThreadImageLoad("attachment-thread-deleted", imageLoad),
+      isDeletedThreadMediaLoad("attachment-thread-deleted", imageLoad),
     ).toBe(true);
+    for (const player of ["video", "audio"]) {
+      expect(
+        isDeletedThreadMediaLoad(
+          "attachment-thread-deleted",
+          navRequest({
+            headers: { "sec-fetch-dest": player, range: "bytes=0-" },
+          }),
+        ),
+      ).toBe(true);
+    }
     expect(
-      isDeletedThreadImageLoad(
+      isDeletedThreadMediaLoad("attachment-thread-deleted", navRequest()),
+    ).toBe(false);
+    expect(
+      isDeletedThreadMediaLoad(
         "attachment-thread-has-no-matching-file",
         imageLoad,
       ),
     ).toBe(false);
     expect(
-      isDeletedThreadImageLoad(
+      isDeletedThreadMediaLoad(
         "attachment-thread-deleted",
         navRequest({
           headers: {

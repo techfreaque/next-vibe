@@ -8,11 +8,12 @@
  * Runs against the Atlas dev DB and storage (`vibe dev`).
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
@@ -38,6 +39,7 @@ import {
   TINY_PNG,
 } from "../../../../testing/e2e-seed";
 import threadByIdEndpoints from "../../../[threadId]/definition";
+import { SignedChatFileUrlsRepository } from "../../signed-urls/repository";
 import { scopedTranslation } from "./i18n";
 import { ChatFileRepository } from "./repository";
 
@@ -123,6 +125,26 @@ describe("deleted thread media", () => {
     expect(
       await ChatFileRepository.getFileSource(urlPathParams, owner.user, logger, defaultLocale),
     ).toBeNull();
+
+    // The signer names the deletion as the answer it is, not as a lost file.
+    const info = mock(() => undefined);
+    const warn = mock(() => undefined);
+    const signing = await SignedChatFileUrlsRepository.sign(
+      { paths: [file.url] },
+      owner.user,
+      { ...logger, info, warn },
+      defaultLocale,
+      undefined,
+    );
+    expect(signing).toMatchObject({
+      success: true,
+      data: { urls: [], refusedPaths: [file.url] },
+    });
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.DELETED_THREAD_FILES_NOT_SIGNED,
+      expect.anything(),
+    );
   });
 
   it("refuses a file written into the deleted thread afterwards", async () => {

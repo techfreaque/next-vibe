@@ -167,8 +167,10 @@ export const OperationalOutcome = {
     "Attachment its thread does not hold opened by hand, answered with the 404 page",
   EXPIRED_ATTACHMENT_LINK_OPENED:
     "Expired file link opened as a page, answered with the expired-link page",
-  DELETED_THREAD_IMAGE_LOAD_REFUSED:
-    "App image of a deleted thread's file answered not found",
+  DELETED_THREAD_MEDIA_LOAD_REFUSED:
+    "App media of a deleted thread's file answered not found",
+  DELETED_THREAD_FILES_NOT_SIGNED:
+    "Files of a deleted thread refused a signed link, the page shows them as unavailable",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:
     "App image of an expired incognito thread's file answered not found",
   IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED:
@@ -386,7 +388,7 @@ export const OperationalOutcome = {
     "[AI Stream] Provider attempt failed and the SDK retry succeeded",
   REMOTE_WAIT_UPGRADED_TO_WAKE_UP:
     "[RouteExecute] Remote inline wait ended, the parked thread resumes on the result",
-  // Our own media whose file went with a deleted thread: the image answered
+  // Our own media whose file went with a deleted thread: the file answered
   // 404 and its component shows the "media unavailable" placeholder.
   UNAVAILABLE_MEDIA_PLACEHOLDER_SHOWN:
     "[media] Unavailable media placeholder shown for a deleted file",

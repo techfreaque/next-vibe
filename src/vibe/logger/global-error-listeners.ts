@@ -155,6 +155,7 @@ export {
   isGatewayOutsideOurEdges,
   isHandledExternalImagePreviewFallback,
   isHandledLocalMediaFormatFailure,
+  isHandledStoredMediaRefusal,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
   isHiddenDecodedExternalImageFallback,
