@@ -47,6 +47,7 @@ import {
   resolveExpensesCompany,
   seesAllReports,
 } from "../../shared/access";
+import { openRepaymentReportWhere } from "../../shared/open-repayments";
 import { fromCents, toCents } from "../../shared/report";
 import type {
   ExpenseReportListRequestOutput,
@@ -173,15 +174,6 @@ export class ExpenseReportListRepository {
           nothing = !finance;
           scopeFilter = eq(expenseReports.status, ExpenseReportStatus.APPROVED);
           break;
-        case ExpenseReportScope.OPEN_REPAYMENTS:
-          scopeFilter = and(
-            inArray(expenseReports.status, [
-              ExpenseReportStatus.APPROVED,
-              ExpenseReportStatus.POSTED,
-            ]),
-            gt(expenseReports.reimbursableTotal, "0"),
-          );
-          break;
         case ExpenseReportScope.TO_REIMBURSE:
           nothing = !finance;
           scopeFilter = and(
@@ -198,22 +190,25 @@ export class ExpenseReportListRepository {
       }
       const pattern = data.search ? documentSearchPattern(data.search) : null;
 
-      const where = and(
-        eq(expenseReports.companyId, companyId),
-        seesAll ? undefined : inArray(expenseReports.employeeId, visible),
-        scopeFilter,
-        data.status ? eq(expenseReports.status, data.status) : undefined,
-        data.employeeId
-          ? eq(expenseReports.employeeId, data.employeeId)
-          : undefined,
-        pattern
-          ? or(
-              ilike(expenseReports.reportNumber, pattern),
-              ilike(expenseReports.title, pattern),
-              ilike(hrEmployees.name, pattern),
-            )
-          : undefined,
-      );
+      const where =
+        data.scope === ExpenseReportScope.OPEN_REPAYMENTS
+          ? openRepaymentReportWhere(member, data)
+          : and(
+              eq(expenseReports.companyId, companyId),
+              seesAll ? undefined : inArray(expenseReports.employeeId, visible),
+              scopeFilter,
+              data.status ? eq(expenseReports.status, data.status) : undefined,
+              data.employeeId
+                ? eq(expenseReports.employeeId, data.employeeId)
+                : undefined,
+              pattern
+                ? or(
+                    ilike(expenseReports.reportNumber, pattern),
+                    ilike(expenseReports.title, pattern),
+                    ilike(hrEmployees.name, pattern),
+                  )
+                : undefined,
+            );
       const [totalRow] = await db
         .select({ value: count() })
         .from(expenseReports)

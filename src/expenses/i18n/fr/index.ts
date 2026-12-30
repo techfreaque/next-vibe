@@ -295,11 +295,11 @@ export const translations: typeof enTranslations = {
       "Transmettez la note à votre responsable. Les lignes sont verrouillées jusqu'à la validation ou au refus.",
     success: {
       title: "Note soumise",
-      description: "Votre responsable la retrouve dans « À valider ».",
+      description: "Votre note est en attente de validation.",
     },
     widget: {
       consequence:
-        "La note part chez votre responsable. Vous ne pourrez plus modifier les lignes sauf en cas de refus.",
+        "Envoyez la note pour examen. Vous pourrez la modifier si elle vous est renvoyée.",
       submit: "Soumettre",
     },
   },
@@ -379,6 +379,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Qui peut valider cette note ?",
+    approverNames: "Peuvent valider cette note : {{names}}.",
+    noApprover:
+      "Personne d’autre ne peut encore valider cette note. Demandez à votre entreprise d’autoriser une autre personne.",
+    manageApprovers: "Gérer les accès de l’entreprise",
+    approvalQueue:
+      "Cette liste affiche les notes que vous pouvez valider. Retrouvez les vôtres dans « {{mine}} ».",
     back: "Retour",
     loading: "Chargement des notes de frais…",
     retry: "Réessayer",

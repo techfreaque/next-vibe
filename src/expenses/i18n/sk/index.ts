@@ -288,11 +288,11 @@ export const translations: typeof enTranslations = {
       "Vyúčtovanie ide nadriadenému. Položky sú zamknuté, kým ho neschváli alebo nezamietne.",
     success: {
       title: "Vyúčtovanie odoslané",
-      description: "Nadriadený ho nájde v časti „Na schválenie“.",
+      description: "Tvoj výdavok čaká na schválenie.",
     },
     widget: {
       consequence:
-        "Vyúčtovanie ide vášmu nadriadenému. Položky môžete meniť až po zamietnutí.",
+        "Pošli výdavok na kontrolu. Ak ti ho vrátia, môžeš ho upraviť.",
       submit: "Odoslať",
     },
   },
@@ -372,6 +372,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Kto môže schváliť výdavok?",
+    approverNames: "Výdavok môžu schváliť: {{names}}.",
+    noApprover:
+      "Tento výdavok zatiaľ nemôže schváliť nikto ďalší. Požiadaj firmu, aby udelila právo schvaľovať ďalšej osobe.",
+    manageApprovers: "Spravovať prístup vo firme",
+    approvalQueue:
+      "Vidíš výdavky, ktoré môžeš schváliť. Svoje nájdeš v časti „{{mine}}“.",
     back: "Späť",
     loading: "Načítavajú sa vyúčtovania…",
     retry: "Skúsiť znova",

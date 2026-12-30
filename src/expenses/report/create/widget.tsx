@@ -19,6 +19,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   AdminForm,
@@ -40,7 +41,11 @@ import { useFileReader } from "@/documents/attachment/shared/use-file-reader";
 import { DocumentField } from "@/finance/document-form";
 
 import { ExpensePaidBy } from "../../enum";
-import { ExpensesBackButton } from "../../shared/widget-parts";
+import {
+  ExpensesBackButton,
+  SubmittedExpenseHandoff,
+} from "../../shared/widget-parts";
+import expenseSubmit from "../[reportId]/submit/definition";
 import expenseReports from "../list/definition";
 import { ExpenseReportPrerequisite } from "../list/widget";
 import type definition from "./definition";
@@ -82,6 +87,12 @@ export function ExpenseReportCreateWidget({
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const submission = useApiMutation(
+    expenseSubmit.POST,
+    logger,
+    user,
+    expenseSubmit.POST.options?.mutationOptions,
+  );
   const readinessOptions = useMemo(
     () => ({
       read: {
@@ -115,16 +126,16 @@ export function ExpenseReportCreateWidget({
   if (data !== undefined) {
     const { report } = data;
     const ready = report.total > 0 && data.receiptSaved === true;
+    const submitted =
+      submission.data?.success === true &&
+      submission.data.data.report.id === report.id;
+    const canSend = ready && !submitted;
     const continueReport = (): void => {
-      if (!ready) {
+      if (canSend) {
+        submission.mutate({ urlPathParams: { reportId: report.id } });
+      } else {
         openReport();
-        return;
       }
-      void import("../[reportId]/submit/definition").then((def) =>
-        navigation.push(def.default.POST, {
-          urlPathParams: { reportId: report.id },
-        }),
-      );
     };
     return (
       <AdminForm
@@ -132,12 +143,16 @@ export function ExpenseReportCreateWidget({
         overrideTitle
         backButton={<ExpensesBackButton />}
         primaryAction={
-          <Button type="button" onClick={continueReport}>
-            {t(ready ? "widget.submit" : "widget.openReport")}
+          <Button
+            type="button"
+            disabled={submission.isPending}
+            onClick={continueReport}
+          >
+            {t(canSend ? "widget.submit" : "widget.openReport")}
           </Button>
         }
         secondaryActions={
-          ready && (
+          canSend && (
             <Button type="button" variant="outline" onClick={openReport}>
               {t("widget.openReport")}
             </Button>
@@ -147,22 +162,34 @@ export function ExpenseReportCreateWidget({
         <ResultBanner
           variant="success"
           title={
-            report.total > 0
-              ? t("create.widget.savedAmount", {
-                  amount: formatMoney(report.total, report.currency, locale),
-                })
-              : t("create.success.title")
+            submitted
+              ? t("submit.success.title")
+              : report.total > 0
+                ? t("create.widget.savedAmount", {
+                    amount: formatMoney(report.total, report.currency, locale),
+                  })
+                : t("create.success.title")
           }
           message={t(
-            ready
-              ? "create.widget.savedReady"
-              : report.total > 0
-                ? "create.widget.savedNeedsReceipt"
-                : data.receiptSaved
-                  ? "create.widget.savedNeedsAmount"
-                  : "create.success.description",
+            submitted
+              ? "submit.success.description"
+              : ready
+                ? "create.widget.savedReady"
+                : report.total > 0
+                  ? "create.widget.savedNeedsReceipt"
+                  : data.receiptSaved
+                    ? "create.widget.savedNeedsAmount"
+                    : "create.success.description",
           )}
         />
+        {submitted && <SubmittedExpenseHandoff reportId={report.id} />}
+        {submission.error && (
+          <ResultBanner
+            variant="warning"
+            title={t("errors.conflict.title")}
+            message={submission.error.message}
+          />
+        )}
         {data.receiptProblem && (
           <ResultBanner
             variant="warning"

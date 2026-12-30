@@ -36,7 +36,10 @@ import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
 import { ExpenseReportStatus } from "../../../enum";
-import { ExpenseStatusPill } from "../../../shared/widget-parts";
+import {
+  ExpenseApprovalHandoff,
+  ExpenseStatusPill,
+} from "../../../shared/widget-parts";
 import type definition from "./definition";
 import type { ExpenseReportGetResponseOutput } from "./definition";
 
@@ -342,6 +345,9 @@ export function ExpenseReportGetWidget({
         subtitle={`${report.employeeName} · ${report.reportNumber}`}
         badges={<ExpenseStatusPill status={report.status} />}
       />
+      {report.status === ExpenseReportStatus.SUBMITTED && !report.canDecide && (
+        <ExpenseApprovalHandoff report={report} />
+      )}
       {report.status === ExpenseReportStatus.REFUSED && report.refusedReason ? (
         <ResultBanner
           variant="warning"

@@ -267,9 +267,7 @@ export async function readReportView(
   const lines = await reader
     .select({
       line: expenseLines,
-      accountCode: accountNodes.code,
       accountName: accountNodes.name,
-      dimensionCode: accountingDimensions.code,
       dimensionName: accountingDimensions.name,
     })
     .from(expenseLines)
@@ -322,32 +320,26 @@ export async function readReportView(
     canPost: rights.canPost,
     canReimburse: rights.canReimburse,
     canCancel: rights.canCancel,
-    lines: lines.map(
-      ({ line, accountCode, accountName, dimensionCode, dimensionName }) => {
-        const gross = toCents(line.amount);
-        const tax = toCents(line.taxAmount);
-        return {
-          id: line.id,
-          expenseDate: line.expenseDate,
-          description: line.description,
-          merchant: line.merchant,
-          accountId: line.accountId,
-          accountName: accountName
-            ? [accountCode, accountName].filter(Boolean).join(" ")
-            : null,
-          amount: fromCents(gross),
-          taxRate: Number(line.taxRate),
-          taxAmount: fromCents(tax),
-          netAmount: fromCents(gross - tax),
-          paidBy: line.paidBy,
-          dimensionId: line.dimensionId,
-          dimensionName: dimensionName
-            ? [dimensionCode, dimensionName].filter(Boolean).join(" ")
-            : null,
-          projectId: line.projectId,
-        };
-      },
-    ),
+    lines: lines.map(({ line, accountName, dimensionName }) => {
+      const gross = toCents(line.amount);
+      const tax = toCents(line.taxAmount);
+      return {
+        id: line.id,
+        expenseDate: line.expenseDate,
+        description: line.description,
+        merchant: line.merchant,
+        accountId: line.accountId,
+        accountName,
+        amount: fromCents(gross),
+        taxRate: Number(line.taxRate),
+        taxAmount: fromCents(tax),
+        netAmount: fromCents(gross - tax),
+        paidBy: line.paidBy,
+        dimensionId: line.dimensionId,
+        dimensionName,
+        projectId: line.projectId,
+      };
+    }),
   };
 }
 

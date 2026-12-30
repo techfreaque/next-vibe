@@ -291,16 +291,6 @@ const presets: ReportListPreset[] = [
     request: { scope: ExpenseReportScope.OPEN_REPAYMENTS },
   },
   {
-    id: "to-post",
-    title: "enums.reportScope.toPost",
-    request: { scope: ExpenseReportScope.TO_POST },
-  },
-  {
-    id: "to-reimburse",
-    title: "enums.reportScope.toReimburse",
-    request: { scope: ExpenseReportScope.TO_REIMBURSE },
-  },
-  {
     id: "mine",
     title: "enums.reportScope.mine",
     request: { scope: ExpenseReportScope.MINE },
@@ -346,8 +336,10 @@ const { GET } = createEndpoint({
         "firstExpenseDate",
         "status",
       ],
-      sums: [{ field: "openAmount", currency: "currency" }],
-      money: [{ field: "total", currency: "currency" }],
+      money: [
+        { field: "openAmount", currency: "currency" },
+        { field: "total", currency: "currency" },
+      ],
       filters: ["scope", "status", "employeeId", "search"],
       paging: {
         kind: "page",

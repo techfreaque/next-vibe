@@ -235,6 +235,17 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      canManageApprovers: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.manageApprovers",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      approverNames: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.approvers",
+        schema: z.array(z.string()).optional(),
+      }),
       canDecide: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.canDecide" as const,

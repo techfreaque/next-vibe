@@ -285,11 +285,11 @@ export const translations = {
       "Send the report to the manager. Lines are locked until it is approved or refused.",
     success: {
       title: "Report submitted",
-      description: "The manager sees it under To approve.",
+      description: "Your claim is waiting for approval.",
     },
     widget: {
       consequence:
-        "The report goes to your manager. You cannot change lines until it is refused.",
+        "Send this claim for review. You can edit it again if it is returned.",
       submit: "Submit",
     },
   },
@@ -369,6 +369,13 @@ export const translations = {
     },
   },
   widget: {
+    approvers: "Who can approve this?",
+    approverNames: "Can approve: {{names}}.",
+    noApprover:
+      "Nobody else can approve this claim yet. Ask your company to give another person permission to approve expenses.",
+    manageApprovers: "Manage company access",
+    approvalQueue:
+      "This queue shows claims you can approve. Find your own claims in “{{mine}}”.",
     back: "Back",
     loading: "Loading expense reports…",
     retry: "Try again",

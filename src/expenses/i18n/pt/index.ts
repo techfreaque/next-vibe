@@ -293,11 +293,11 @@ export const translations: typeof enTranslations = {
       "Envie o relatório ao gestor. Os itens ficam bloqueados até a aprovação ou recusa.",
     success: {
       title: "Relatório enviado",
-      description: "O gestor encontra o relatório em Para aprovar.",
+      description: "Sua despesa aguarda aprovação.",
     },
     widget: {
       consequence:
-        "O relatório vai para o seu gestor. Você só pode alterar os itens se ele for recusado.",
+        "Envie a despesa para análise. Se ela for devolvida, você poderá corrigi-la.",
       submit: "Enviar",
     },
   },
@@ -377,6 +377,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Quem pode aprovar a despesa?",
+    approverNames: "Podem aprovar esta despesa: {{names}}.",
+    noApprover:
+      "Ainda não há outra pessoa que possa aprovar esta despesa. Peça à empresa que dê a outra pessoa permissão para aprovar despesas.",
+    manageApprovers: "Gerenciar acessos da empresa",
+    approvalQueue:
+      "Aqui estão as despesas que você pode aprovar. As suas estão em «{{mine}}».",
     back: "Voltar",
     loading: "Carregando relatórios de despesas…",
     retry: "Tentar de novo",

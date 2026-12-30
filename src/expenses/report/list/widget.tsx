@@ -20,6 +20,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
@@ -35,6 +36,7 @@ import {
 } from "../../shared/widget-parts";
 import type definition from "./definition";
 import type { ExpenseReportListResponseOutput } from "./definition";
+import { ExpenseRepaymentBlocks } from "./repayment-blocks";
 
 type Report = ExpenseReportListResponseOutput["reports"][number];
 type Action = "approve" | "refuse" | "post" | "reimburse";
@@ -309,11 +311,44 @@ export function ExpenseReportCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const onSubmit = useWidgetOnSubmit();
+  const [scope, employeeId, search, status] = form.watch([
+    "scope",
+    "employeeId",
+    "search",
+    "status",
+  ]);
+  const companyId = data?.selectedCompanyId;
   return (
     <CollectionSlots
       wrapPresetTabs
       compactRowDetail
-      header={data && <ExpenseReportPrerequisite data={data} />}
+      header={
+        <>
+          {scope === ExpenseReportScope.TO_APPROVE && (
+            <Span className="text-sm text-muted-foreground">
+              {t("widget.approvalQueue", { mine: t(ExpenseReportScope.MINE) })}
+            </Span>
+          )}
+          {companyId && scope === ExpenseReportScope.OPEN_REPAYMENTS && (
+            <ExpenseRepaymentBlocks
+              key={JSON.stringify([companyId, employeeId, search, status])}
+              companyId={companyId}
+              employeeId={employeeId}
+              search={search}
+              status={status}
+              onEmployee={(id) => {
+                form.setValue("employeeId", id, { shouldDirty: true });
+                form.setValue("page", 1, { shouldDirty: true });
+                onSubmit?.();
+              }}
+            />
+          )}
+          {data && <ExpenseReportPrerequisite data={data} />}
+        </>
+      }
     >
       {children}
     </CollectionSlots>

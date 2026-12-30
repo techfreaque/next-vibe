@@ -287,11 +287,11 @@ export const translations: typeof enTranslations = {
       "Kirim laporan ke atasan. Baris terkunci sampai laporan disetujui atau ditolak.",
     success: {
       title: "Laporan diajukan",
-      description: "Atasan melihatnya di Perlu disetujui.",
+      description: "Pengeluaranmu menunggu persetujuan.",
     },
     widget: {
       consequence:
-        "Laporan dikirim ke atasan Anda. Baris tidak bisa diubah kecuali laporan ditolak.",
+        "Kirim pengeluaran untuk diperiksa. Jika dikembalikan, kamu bisa mengubahnya.",
       submit: "Ajukan",
     },
   },
@@ -371,6 +371,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Siapa yang bisa menyetujui?",
+    approverNames: "Pengajuan ini bisa disetujui oleh {{names}}.",
+    noApprover:
+      "Belum ada orang lain yang bisa menyetujui pengajuan ini. Minta perusahaan memberi orang lain izin untuk menyetujui pengeluaran.",
+    manageApprovers: "Kelola akses perusahaan",
+    approvalQueue:
+      "Daftar ini berisi pengeluaran yang bisa kamu setujui. Pengeluaranmu ada di bagian “{{mine}}”.",
     back: "Kembali",
     loading: "Memuat laporan pengeluaran…",
     retry: "Coba lagi",

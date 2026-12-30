@@ -15,7 +15,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { expensesServerError, loadReportAccess } from "../../../shared/access";
+import { ExpenseReportStatus } from "../../../enum";
+import {
+  expenseApproverNames,
+  expensesServerError,
+  isExpensesAdmin,
+  loadReportAccess,
+} from "../../../shared/access";
 import { readReportView } from "../../../shared/report";
 import type { ExpenseReportGetResponseOutput } from "./definition";
 
@@ -33,7 +39,18 @@ export class ExpenseReportGetRepository {
       }
       const { employee, rights, report } = access.data;
       const view = await readReportView(db, report.id, employee, rights);
-      return view ? success(view) : expensesServerError(locale);
+      if (!view) {
+        return expensesServerError(locale);
+      }
+      const approverNames =
+        report.status === ExpenseReportStatus.SUBMITTED
+          ? await expenseApproverNames(db, report.companyId, employee)
+          : undefined;
+      return success({
+        ...view,
+        approverNames,
+        canManageApprovers: isExpensesAdmin(access.data.member.role),
+      });
     } catch (error) {
       logger.error("Failed to load expense report", parseError(error));
       return expensesServerError(locale);

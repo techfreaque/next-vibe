@@ -289,11 +289,11 @@ export const translations: typeof enTranslations = {
       "Invia la nota al tuo responsabile. Le voci restano bloccate fino all’approvazione o al rifiuto.",
     success: {
       title: "Nota inviata",
-      description: "Il tuo responsabile la trova in «Da approvare».",
+      description: "La tua spesa attende l’approvazione.",
     },
     widget: {
       consequence:
-        "La nota passa al responsabile. Le voci non sono modificabili finché non viene rifiutata.",
+        "Invia la spesa per la verifica. Se ti viene restituita, potrai modificarla.",
       submit: "Invia",
     },
   },
@@ -373,6 +373,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Chi può approvare la spesa?",
+    approverNames: "Possono approvarla: {{names}}.",
+    noApprover:
+      "Nessun’altra persona può ancora approvare questa spesa. Chiedi all’azienda di autorizzare qualcun altro.",
+    manageApprovers: "Gestisci gli accessi aziendali",
+    approvalQueue:
+      "Qui trovi le spese che puoi approvare. Le tue sono in «{{mine}}».",
     back: "Indietro",
     loading: "Caricamento note spese…",
     retry: "Riprova",

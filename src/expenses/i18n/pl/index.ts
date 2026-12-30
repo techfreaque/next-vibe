@@ -288,11 +288,11 @@ export const translations: typeof enTranslations = {
       "Rozliczenie trafia do przełożonego. Pozycje są zablokowane, dopóki nie zostanie zatwierdzone lub odrzucone.",
     success: {
       title: "Rozliczenie wysłane",
-      description: "Przełożony widzi je w zakładce „Do zatwierdzenia”.",
+      description: "Twój wydatek czeka na zatwierdzenie.",
     },
     widget: {
       consequence:
-        "Rozliczenie trafi do Twojego przełożonego. Pozycje zmienisz dopiero po odrzuceniu.",
+        "Wyślij wydatek do sprawdzenia. Jeśli wróci, możesz go poprawić.",
       submit: "Wyślij",
     },
   },
@@ -373,6 +373,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Kto może zatwierdzić wydatek?",
+    approverNames: "Wydatek mogą zatwierdzić: {{names}}.",
+    noApprover:
+      "Na razie nikt inny nie może zatwierdzić tego wydatku. Poproś firmę o nadanie takiego uprawnienia drugiej osobie.",
+    manageApprovers: "Zarządzaj dostępem w firmie",
+    approvalQueue:
+      "Tutaj znajdziesz wydatki, które możesz zatwierdzić. Swoje zobaczysz w widoku „{{mine}}”.",
     back: "Wstecz",
     loading: "Wczytywanie rozliczeń…",
     retry: "Spróbuj ponownie",

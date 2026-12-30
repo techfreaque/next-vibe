@@ -290,11 +290,11 @@ export const translations: typeof enTranslations = {
       "Envía el informe a tu responsable. Los gastos quedan bloqueados hasta que lo apruebe o lo rechace.",
     success: {
       title: "Informe enviado",
-      description: "Tu responsable lo verá en «Pendientes de aprobar».",
+      description: "Tu gasto está pendiente de aprobación.",
     },
     widget: {
       consequence:
-        "El informe pasa a tu responsable. Solo podrás cambiar los gastos si se rechaza.",
+        "Envía el gasto para que lo revisen. Si te lo devuelven, podrás corregirlo.",
       submit: "Enviar",
     },
   },
@@ -374,6 +374,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "¿Quién puede aprobar el gasto?",
+    approverNames: "Pueden aprobar este gasto: {{names}}.",
+    noApprover:
+      "De momento nadie más puede aprobar este gasto. Pide a la empresa que autorice a otra persona.",
+    manageApprovers: "Gestionar el acceso de la empresa",
+    approvalQueue:
+      "Aquí ves los gastos que puedes aprobar. Los tuyos están en «{{mine}}».",
     back: "Volver",
     loading: "Cargando informes de gastos…",
     retry: "Reintentar",

@@ -8,7 +8,10 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { ExpenseActionPage } from "../../../shared/widget-parts";
+import {
+  ExpenseActionPage,
+  SubmittedExpenseHandoff,
+} from "../../../shared/widget-parts";
 import type definition from "./definition";
 
 export function ExpenseReportSubmitWidget(): JSX.Element {
@@ -32,6 +35,9 @@ export function ExpenseReportSubmitWidget(): JSX.Element {
       done={data?.report !== undefined}
       doneTitle={t("submit.success.title")}
       doneMessage={t("submit.success.description")}
+      afterDone={
+        data?.report && <SubmittedExpenseHandoff reportId={data.report.id} />
+      }
     ></ExpenseActionPage>
   );
 }

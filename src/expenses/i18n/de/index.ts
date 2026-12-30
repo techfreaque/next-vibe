@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reportScope: {
       openRepayments: "Noch zurückzuzahlen",
       all: "Alle Abrechnungen",
-      mine: "Meine Abrechnungen",
+      mine: "Meine Auslagen",
       toApprove: "Zu genehmigen",
       toPost: "Für die Bücher erfassen",
       toReimburse: "Bereit zur Rückzahlung",
@@ -292,12 +292,11 @@ export const translations: typeof enTranslations = {
       "Die Abrechnung geht an die Führungskraft. Die Positionen sind gesperrt, bis sie genehmigt oder abgelehnt wird.",
     success: {
       title: "Abrechnung eingereicht",
-      description:
-        "Du hast die Auslage eingereicht. Als Nächstes prüft sie deine Führungskraft.",
+      description: "Deine Auslage wartet auf Genehmigung.",
     },
     widget: {
       consequence:
-        "Die Abrechnung geht an deine Führungskraft. Du kannst die Positionen erst wieder ändern, wenn die Abrechnung abgelehnt wurde.",
+        "Reiche die Auslage zur Prüfung ein. Wenn sie zurückkommt, kannst du sie ändern.",
       submit: "Einreichen",
     },
   },
@@ -381,6 +380,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "Wer kann genehmigen?",
+    approverNames: "Diese Auslage kann von {{names}} genehmigt werden.",
+    noApprover:
+      "Zurzeit kann niemand anderes diese Auslage genehmigen. Bitte darum, dass dein Unternehmen einer weiteren Person das Recht zur Genehmigung gibt.",
+    manageApprovers: "Zugriff im Unternehmen verwalten",
+    approvalQueue:
+      "Hier siehst du die Auslagen, die du genehmigen kannst. Deine eigenen findest du unter „{{mine}}“.",
     back: "Zurück",
     loading: "Auslagen werden geladen…",
     retry: "Erneut versuchen",
@@ -486,8 +492,10 @@ export const translations: typeof enTranslations = {
     noEmployee:
       "Wähle die Person aus, die das Geld ausgelegt hat. Für eigene Auslagen muss dein Benutzerkonto unter „Mitarbeiter“ mit deinem Eintrag verknüpft sein.",
     employeeInvalid: "Dieser Mitarbeiter gehört nicht zum Unternehmen.",
-    accountInvalid: "Wähle eine Art der Ausgabe, die dein Unternehmen noch verwendet.",
-    dimensionInvalid: "Wähle eine Abteilung oder ein Projekt, das dein Unternehmen noch verwendet.",
+    accountInvalid:
+      "Wähle eine Art der Ausgabe, die dein Unternehmen noch verwendet.",
+    dimensionInvalid:
+      "Wähle eine Abteilung oder ein Projekt, das dein Unternehmen noch verwendet.",
     projectInvalid: "Wähle ein Projekt dieses Unternehmens.",
     lineNotFound: "Diese Position gehört nicht zur Abrechnung.",
     companyPaidAccountRequired:

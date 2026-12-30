@@ -13,7 +13,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, type SQL } from "drizzle-orm";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -24,6 +24,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -49,10 +50,7 @@ const FINANCE_ROLES: readonly string[] = [
   CompanyMemberRole.ADMIN,
   CompanyMemberRole.ACCOUNTANT,
 ];
-const ADMIN_ROLES: readonly string[] = [
-  CompanyMemberRole.OWNER,
-  CompanyMemberRole.ADMIN,
-];
+const ADMIN_ROLES = [CompanyMemberRole.OWNER, CompanyMemberRole.ADMIN] as const;
 
 /** OWNER, ADMIN, ACCOUNTANT: work on anyone's report, post and reimburse. */
 export function isFinance(role: MemberRole): boolean {
@@ -61,7 +59,7 @@ export function isFinance(role: MemberRole): boolean {
 
 /** OWNER, ADMIN: approve anyone's report except their own. */
 export function isExpensesAdmin(role: MemberRole): boolean {
-  return ADMIN_ROLES.includes(role);
+  return ADMIN_ROLES.some((candidate) => candidate === role);
 }
 
 /** Roles that see every report of the company. */
@@ -261,6 +259,51 @@ export async function managesEmployee(
     .where(eq(hrEmployees.id, employee.managerId))
     .limit(1);
   return manager?.userId === userId;
+}
+
+/** People who can decide this claim under the same company and manager rules. */
+export async function expenseApproverNames(
+  reader: ExpensesReader,
+  companyId: string,
+  employee: Pick<HrEmployee, "managerId" | "userId">,
+): Promise<string[]> {
+  const [manager] = employee.managerId
+    ? await reader
+        .select({ name: hrEmployees.name, userId: hrEmployees.userId })
+        .from(hrEmployees)
+        .where(
+          and(
+            eq(hrEmployees.id, employee.managerId),
+            eq(hrEmployees.companyId, companyId),
+          ),
+        )
+        .limit(1)
+    : [];
+  const eligible = await reader
+    .select({ id: companyMembers.userId, name: users.publicName })
+    .from(companyMembers)
+    .innerJoin(users, eq(users.id, companyMembers.userId))
+    .where(
+      and(
+        eq(companyMembers.companyId, companyId),
+        activeCompanyOperationsMembership(),
+        ne(companyMembers.role, CompanyMemberRole.VIEWER),
+        employee.userId
+          ? ne(companyMembers.userId, employee.userId)
+          : undefined,
+        or(
+          inArray(companyMembers.role, ADMIN_ROLES),
+          manager?.userId
+            ? eq(companyMembers.userId, manager.userId)
+            : undefined,
+        ),
+      ),
+    )
+    .orderBy(asc(users.publicName));
+  const names = eligible.map(({ id, name }) =>
+    id === manager?.userId ? manager.name : name,
+  );
+  return [...new Set(names.filter(Boolean))];
 }
 
 export interface ReportRights {

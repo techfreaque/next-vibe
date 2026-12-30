@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -112,6 +113,61 @@ export function useExpenseReport(reportId: string): {
   };
 }
 
+export function ExpenseApprovalHandoff({
+  report,
+}: {
+  report: ExpenseReportGetResponseOutput;
+}): JSX.Element | null {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const navigation = useWidgetNavigation();
+  const names = report.approverNames;
+  if (!names) {
+    return null;
+  }
+  return (
+    <ResultBanner
+      variant={names.length ? "info" : "warning"}
+      title={t("widget.approvers")}
+      message={
+        names.length
+          ? t("widget.approverNames", {
+              names: new Intl.ListFormat(stableIntlLocale(locale)).format(
+                names,
+              ),
+            })
+          : t("widget.noApprover")
+      }
+    >
+      {names.length === 0 && report.canManageApprovers && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            void import("@/companies/[companyId]/members/list/definition").then(
+              ({ default: members }) =>
+                navigation.push(members.GET, {
+                  urlPathParams: { companyId: report.companyId },
+                }),
+            );
+          }}
+        >
+          {t("widget.manageApprovers")}
+        </Button>
+      )}
+    </ResultBanner>
+  );
+}
+
+export function SubmittedExpenseHandoff({
+  reportId,
+}: {
+  reportId: string;
+}): JSX.Element | null {
+  const { report } = useExpenseReport(reportId);
+  return report ? <ExpenseApprovalHandoff report={report} /> : null;
+}
+
 /**
  * Shared page for report actions: names the report, employee, total and
  * status, explains the consequence, offers the action and shows the result.
@@ -127,6 +183,7 @@ export function ExpenseActionPage({
   done,
   doneTitle,
   doneMessage,
+  afterDone,
   children,
 }: {
   reportId: string;
@@ -139,6 +196,7 @@ export function ExpenseActionPage({
   done: boolean;
   doneTitle: string;
   doneMessage: string;
+  afterDone?: ReactNode;
   children?: (report: ExpenseReportGetResponseOutput) => ReactNode;
 }): JSX.Element {
   const navigation = useWidgetNavigation();
@@ -267,6 +325,7 @@ export function ExpenseActionPage({
           <ResultBanner variant={tone} title={title} message={consequence} />
         )
       ) : null}
+      {done && afterDone}
       {report && isAllowed && !done && children ? children(report) : null}
     </AdminForm>
   );

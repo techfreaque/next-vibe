@@ -282,8 +282,7 @@ export const translations: typeof enTranslations = {
       description: 'मैनेजर इसे "मंज़ूरी बाकी" में देखेंगे।',
     },
     widget: {
-      consequence:
-        "रिपोर्ट आपके मैनेजर के पास जाएगी। नामंज़ूर होने तक आप लाइनें नहीं बदल पाएंगे।",
+      consequence: "खर्च जाँच के लिए भेजें। वापस आने पर आप उसे बदल सकते हैं।",
       submit: "जमा करें",
     },
   },
@@ -360,6 +359,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    approvers: "कौन मंज़ूरी दे सकता है?",
+    approverNames: "मंज़ूरी दे सकते हैं: {{names}}।",
+    noApprover:
+      "अभी कोई और इस खर्च को मंज़ूरी नहीं दे सकता। कंपनी से किसी और को मंज़ूरी देने का अधिकार देने को कहें।",
+    manageApprovers: "कंपनी का ऐक्सेस संभालें",
+    approvalQueue: "यहाँ वे खर्च हैं जिन्हें आप मंज़ूर कर सकते हैं। अपने खर्च «{{mine}}» में देखें।",
     back: "वापस",
     loading: "खर्च रिपोर्ट लोड हो रही हैं…",
     retry: "फिर कोशिश करें",

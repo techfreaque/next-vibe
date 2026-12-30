@@ -341,6 +341,15 @@ describe("expense report workflow", () => {
       expect(await inScope(manager, ExpenseReportScope.TO_APPROVE)).toContain(
         reportId,
       );
+      const handoff = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportGet.GET,
+        urlPathParams: { reportId },
+        user: worker,
+      });
+      expect(handoff.success && handoff.data.approverNames).toContain("Mara Boss");
+      expect(handoff.success && handoff.data.approverNames).not.toContain("Flow worker");
+      expect(handoff.success && handoff.data.canDecide).toBe(false);
     },
     TIMEOUT,
   );
