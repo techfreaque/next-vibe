@@ -111,6 +111,25 @@ describe("media a tool call left out or misnamed", () => {
     expect(issues).toEqual([]);
   });
 
+  it("resolves a quoted original media filename only when it names one file", async () => {
+    const reference = { ...dog, originalName: 'Dog in "snow".png' };
+    const audio = { ...song, originalName: "Chapter one.mp3" };
+    for (const [tool, field, sent, expected] of [
+      ["generate_image", "inputMediaUrl", JSON.stringify(reference.originalName), reference],
+      ["describe_audio", "fileUrl", "`Chapter one.mp3`", audio],
+    ] as const) {
+      expect(
+        await resolveChatMedia(tool, { [field]: sent }, lists(reference, audio)),
+      ).toEqual({ input: { [field]: expected.path }, issues: [] });
+    }
+
+    const ambiguous = { fileUrl: "`Chapter one.mp3`" };
+    const duplicate = { ...file("other.mp3", "audio/mpeg"), originalName: audio.originalName };
+    const refused = await resolveChatMedia("describe_audio", ambiguous, lists(audio, duplicate));
+    expect(refused.input).toBe(ambiguous);
+    expect(refused.issues).toHaveLength(1);
+  });
+
   it("does not take a made-up label for the chat's only image", async () => {
     const { issues } = await resolveChatMedia(
       "generate_image",

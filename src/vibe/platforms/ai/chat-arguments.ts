@@ -277,6 +277,12 @@ const MARKDOWN_LINK = /^!?\[[^\]]*\]\(\s*<?([^\s<>()]+)>?\s*\)$/;
 const WRAPPED_LINK =
   /^(?:`([^`\r\n]+)`|<([^<>\r\n]+)>|"([^"\r\n]+)"|'([^'\r\n]+)')$/;
 
+function unquotedMediaReference(value: string): string | undefined {
+  return WRAPPED_LINK.exec(value)
+    ?.slice(1)
+    .find((part) => part !== undefined);
+}
+
 /** A bracketed value left in place of a media link. */
 export function isChatMediaPlaceholder(value: WidgetData): boolean {
   return typeof value === "string" && /^\[[^\]\n]+\]$/u.test(value.trim());
@@ -292,10 +298,9 @@ export function normalizeChatMediaLink(value: WidgetData): WidgetData {
     return value;
   }
   const trimmed = value.trim();
-  const wrapped = WRAPPED_LINK.exec(trimmed);
   const link =
     MARKDOWN_LINK.exec(trimmed)?.[1] ??
-    wrapped?.slice(1).find((part) => part !== undefined) ??
+    unquotedMediaReference(trimmed) ??
     trimmed;
   // The label of an attachment copied whole still names one file.
   const labelled = /^\[.*\]/.test(trimmed)
@@ -340,7 +345,8 @@ function fileNamed(
         (!kind || file.mimeType.startsWith(`${kind}/`)),
     )?.path;
   }
-  const wanted = name.trim().split("/").at(-1)?.toLowerCase();
+  const reference = name.trim();
+  const wanted = reference.split("/").at(-1)?.toLowerCase();
   if (!wanted) {
     return undefined;
   }
@@ -350,12 +356,24 @@ function fileNamed(
   if (exact || isChatMediaName(wanted)) {
     return exact?.path;
   }
-  const matches = files.filter(
-    (file) =>
-      file.noteLinks?.includes(name.trim()) ||
-      file.originalName?.toLowerCase() === wanted ||
-      file.path.toLowerCase().endsWith(`/${wanted}`),
-  );
+  // The attachment label uses JSON quoting for original filenames.
+  const quotedName = reference.startsWith('"')
+    ? reference.toLowerCase()
+    : undefined;
+  const unquotedName = unquotedMediaReference(reference)?.toLowerCase();
+  const matches = files.filter((file) => {
+    const originalName = file.originalName?.toLowerCase();
+    return (
+      file.noteLinks?.includes(reference) ||
+      originalName === wanted ||
+      (quotedName !== undefined &&
+        JSON.stringify(originalName) === quotedName) ||
+      (unquotedName !== undefined &&
+        (file.name.toLowerCase() === unquotedName ||
+          originalName === unquotedName)) ||
+      file.path.toLowerCase().endsWith(`/${wanted}`)
+    );
+  });
   return matches.length === 1 ? matches[0]?.path : undefined;
 }
 
