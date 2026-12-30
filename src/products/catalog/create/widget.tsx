@@ -189,7 +189,21 @@ export function CatalogCreateWidget({
   };
 
   const result = data?.result;
-  const invoice = useCompanyInvoiceAction(result?.companyId);
+  const canStartInvoice =
+    interactive && Boolean(result?.companyId && result.openingWarehouseId);
+  const invoice = useCompanyInvoiceAction(
+    result?.companyId,
+    result && result.defaultTaxRate !== undefined
+      ? [
+          {
+            productId: result.id,
+            description: result.name,
+            quantity: 1,
+            taxRate: result.defaultTaxRate ?? 0,
+          },
+        ]
+      : undefined,
+  );
 
   if (result?.id) {
     const viewStock = (): void => {
@@ -220,9 +234,9 @@ export function CatalogCreateWidget({
                 {t("post.widget.viewProduct")}
               </Button>
             )}
-            {interactive && result.companyId && result.openingWarehouseId && (
-              <Button type="button" variant="outline" onClick={invoice.open}>
-                {invoice.label}
+            {canStartInvoice && (
+              <Button type="button" variant="outline" onClick={viewStock}>
+                {t("opening.viewStock")}
               </Button>
             )}
             {!result.variants && (
@@ -236,20 +250,24 @@ export function CatalogCreateWidget({
           <Button
             type="button"
             onClick={
-              result.openingWarehouseId
-                ? viewStock
-                : result.variants
-                  ? handleBrowse
-                  : () => handleViewProduct(result.id)
+              canStartInvoice
+                ? invoice.open
+                : result.openingWarehouseId
+                  ? viewStock
+                  : result.variants
+                    ? handleBrowse
+                    : () => handleViewProduct(result.id)
             }
           >
-            {t(
-              result.openingWarehouseId
-                ? "opening.viewStock"
-                : result.variants
-                  ? "post.widget.backToList"
-                  : "post.widget.viewProduct",
-            )}
+            {canStartInvoice
+              ? invoice.label
+              : t(
+                  result.openingWarehouseId
+                    ? "opening.viewStock"
+                    : result.variants
+                      ? "post.widget.backToList"
+                      : "post.widget.viewProduct",
+                )}
           </Button>
         }
       >

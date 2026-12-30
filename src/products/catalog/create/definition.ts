@@ -252,6 +252,12 @@ const { POST } = createEndpoint({
               )
               .optional(),
           }),
+          defaultTaxRate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "post.defaultTaxRate.label",
+            hidden: true,
+            schema: z.number().nullable().optional(),
+          }),
           openingQuantity: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "opening.quantity",

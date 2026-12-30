@@ -262,6 +262,7 @@ describe("Catalog Product Ownership Auth", () => {
       companyId: testCompanyId,
       type: ProductType.PHYSICAL,
       basePrice: 12.5,
+      defaultTaxRate: 0.19,
       currency: "EUR",
       isSubscription: false,
       imageUrl: undefined,
@@ -293,6 +294,7 @@ describe("Catalog Product Ownership Auth", () => {
       }
       const productId = saved.data.result.id;
       expect(saved.data.result.openingQuantity).toBe(20);
+      expect(saved.data.result.defaultTaxRate).toBe(0.19);
       expect(saved.data.result.companyId).toBe(testCompanyId);
       const issue = { warehouseId, productId, breakage: true };
       const excessive = await InventoryStockIssueRepository.issueStock(

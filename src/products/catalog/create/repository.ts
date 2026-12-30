@@ -171,6 +171,7 @@ export class CatalogCreateRepository {
               id: catalogProducts.id,
               name: catalogProducts.name,
               price: catalogProducts.basePrice,
+              defaultTaxRate: catalogProducts.defaultTaxRate,
             });
           const [product] = created;
 
