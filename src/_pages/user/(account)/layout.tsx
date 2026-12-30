@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
@@ -77,11 +77,7 @@ export async function tanstackLoader({
       : undefined;
   }
 
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
-  const totalModelCount = getAvailableChatModelCount(
-    isAdmin,
-    await getEnvAvailability(),
-  );
+  const totalModelCount = getPublicChatModelCount(await getEnvAvailability());
 
   const newsletterStatus = await NewsletterStatusRepository.getOwnStatusSafe(
     user,

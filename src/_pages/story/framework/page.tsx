@@ -10,6 +10,7 @@
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   isApiCallable,
@@ -282,7 +283,7 @@ export async function tanstackLoader({
   const worldview = uncensored.find(({ kind }) => kind === "ownWorldview");
   return {
     locale,
-    modelCount: apiModels.length,
+    modelCount: getPublicChatModelCount(availability),
     endpointCount: endpointStats.endpointCount,
     apiBaseUrl: buildPublicApiBaseUrl(HOSTED_API_ORIGIN, locale),
     abliterated: uncensored

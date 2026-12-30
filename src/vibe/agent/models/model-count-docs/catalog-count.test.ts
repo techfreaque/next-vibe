@@ -14,6 +14,7 @@ import {
 import {
   allModelDefinitions,
   getModelCatalogCounts,
+  getPublicChatModelCount,
   type ModelCatalogScope,
 } from "../all-models";
 import { formatModelCountClaim } from "./model-count-claim";
@@ -67,6 +68,19 @@ describe("model count claim", () => {
 });
 
 describe("model catalog counts", () => {
+  it("uses the full public catalog for product copy even where admin routes exist", () => {
+    const availability = {
+      ...PRODUCTION_CATALOG_AVAILABILITY,
+      claudeCode: true,
+    };
+    const catalog = getModelCatalogCounts(false, availability, "all");
+    const adminCatalog = getModelCatalogCounts(true, availability, "all");
+
+    expect(adminCatalog.chat.total).toBeGreaterThan(catalog.chat.total);
+    expect(getPublicChatModelCount(availability)).toBe(catalog.chat.total);
+  });
+
+
   it("counts voices, performance presets and route aliases under the same engine", () => {
     const engine = (id: TtsModelId): string | undefined =>
       getTtsEngineId(ttsModelDefinitions[id]);

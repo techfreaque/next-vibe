@@ -1,9 +1,8 @@
 "use client";
 
 import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { isCliPlatform } from "next-vibe/platforms/platforms";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
@@ -54,10 +53,8 @@ import { ApiKeyRecord } from "./widget/key-record";
 
 function ApiKeysIntroduction(): JSX.Element {
   const t = useWidgetTranslation<typeof apiKeysEndpoints.GET>();
-  const user = useWidgetUser();
   const availability = useProviderAvailability();
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
-  const modelCount = getAvailableChatModelCount(isAdmin, availability);
+  const modelCount = getPublicChatModelCount(availability);
 
   return (
     <P className="m-0 px-1 text-sm text-muted-foreground">

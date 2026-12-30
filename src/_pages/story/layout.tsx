@@ -12,7 +12,7 @@
  */
 
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
@@ -49,8 +49,6 @@ export interface SiteLayoutData {
   userProfile: StandardUserType | undefined;
   hasSubscription: boolean;
   totalModelCount: number;
-  /** Model count an admin sees (for a session resolved on the client). */
-  adminModelCount: number;
   /** Rendered without the visitor (static/ISR page): resolve on the client. */
   resolveOnClient: boolean;
   projectUrl: string;
@@ -125,8 +123,7 @@ export async function tanstackLoader({
     );
   }
 
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
-  const totalModelCount = getAvailableChatModelCount(isAdmin, envAvailability);
+  const totalModelCount = getPublicChatModelCount(envAvailability);
 
   return {
     locale,
@@ -134,7 +131,6 @@ export async function tanstackLoader({
     userProfile,
     hasSubscription,
     totalModelCount,
-    adminModelCount: getAvailableChatModelCount(true, envAvailability),
     resolveOnClient,
     projectUrl: coreClientEnv.NEXT_PUBLIC_PROJECT_URL,
     newsletterStatus,
@@ -147,7 +143,6 @@ export function TanstackPage({
   userProfile,
   hasSubscription,
   totalModelCount,
-  adminModelCount,
   resolveOnClient,
   projectUrl,
   newsletterStatus,
@@ -160,7 +155,6 @@ export function TanstackPage({
       user={user}
       userProfile={userProfile}
       totalModelCount={totalModelCount}
-      adminModelCount={adminModelCount}
       resolveOnClient={resolveOnClient}
     >
       <NewsletterStatusProvider
@@ -183,7 +177,6 @@ export function TanstackPage({
                 locale={locale}
                 projectUrl={projectUrl}
                 totalModelCount={totalModelCount}
-                adminModelCount={adminModelCount}
                 isPublic={user.isPublic}
                 user={user}
                 userEmail={userProfile?.email}

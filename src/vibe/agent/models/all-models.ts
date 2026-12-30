@@ -382,6 +382,13 @@ export function getAvailableChatModelCount(
   return countOfferedChatModels(isAdmin, availability, "all").total;
 }
 
+/** Public catalog count for product copy, independent of the viewer's role. */
+export function getPublicChatModelCount(
+  availability: AgentEnvAvailability,
+): number {
+  return getAvailableChatModelCount(false, availability);
+}
+
 /** Distinct labs represented in the full chat catalog. */
 export function getAvailableChatProviderCount(
   isAdmin: boolean,

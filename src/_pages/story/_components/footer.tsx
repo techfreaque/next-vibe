@@ -49,14 +49,11 @@ import {
   FooterNewsletterGate,
 } from "./footer-session";
 import { scopedTranslation } from "./i18n";
-import { SiteModelCountText } from "./site-session";
 
 interface FooterProps {
   locale: CountryLanguage;
   projectUrl: string;
   totalModelCount: number;
-  /** Model count an admin sees (static pages resolve admins on the client). */
-  adminModelCount?: number;
   isPublic: boolean;
   user: JwtPayloadType;
   userEmail: string | undefined;
@@ -76,7 +73,6 @@ const Footer: React.FC<FooterProps> = ({
   locale,
   projectUrl,
   totalModelCount,
-  adminModelCount,
   isPublic,
   user,
   userEmail,
@@ -128,29 +124,13 @@ const Footer: React.FC<FooterProps> = ({
           <Div className="lg:col-span-1 flex flex-col gap-4">
             <Logo locale={locale} pathName="/story" />
             <P className="text-sm text-muted-foreground max-w-xs">
-              <SiteModelCountText
-                text={t("footer.tagline", { modelCount: totalModelCount })}
-                adminText={
-                  adminModelCount === undefined
-                    ? undefined
-                    : t("footer.tagline", { modelCount: adminModelCount })
-                }
-              />
+              {t("footer.tagline", { modelCount: totalModelCount })}
             </P>
             {totalModelCount > 0 && (
               <P className="text-sm text-muted-foreground max-w-xs">
-                <SiteModelCountText
-                  text={t("footer.privacyTagline", {
-                    modelCount: totalModelCount,
-                  })}
-                  adminText={
-                    adminModelCount === undefined
-                      ? undefined
-                      : t("footer.privacyTagline", {
-                          modelCount: adminModelCount,
-                        })
-                  }
-                />
+                {t("footer.privacyTagline", {
+                  modelCount: totalModelCount,
+                })}
               </P>
             )}
           </Div>

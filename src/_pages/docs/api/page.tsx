@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -91,7 +91,7 @@ export async function tanstackLoader({
   const { locale } = await params;
   return {
     locale,
-    modelCount: getAvailableChatModelCount(false, await getEnvAvailability()),
+    modelCount: getPublicChatModelCount(await getEnvAvailability()),
     baseUrl: buildPublicApiBaseUrl(envClient.NEXT_PUBLIC_APP_URL, locale),
     platform: Platform.NEXT_PAGE,
   };
@@ -116,10 +116,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const modelCount = getAvailableChatModelCount(
-    false,
-    await getEnvAvailability(),
-  );
+  const modelCount = getPublicChatModelCount(await getEnvAvailability());
   return metadataGenerator(locale, {
     path: "docs/api",
     title: t("meta.title", { appName }),

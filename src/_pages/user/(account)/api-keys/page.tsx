@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
@@ -44,10 +44,7 @@ export async function generateMetadata({
 }: ApiKeysPageProps): Promise<Metadata> {
   const { locale } = await params;
   const { t } = pageT.scopedT(locale);
-  const modelCount = getAvailableChatModelCount(
-    false,
-    await getEnvAvailability(),
-  );
+  const modelCount = getPublicChatModelCount(await getEnvAvailability());
   return {
     title: t("metaTitle", { appName: configTranslations.appName }),
     description: t("description", { modelCount }),
@@ -68,11 +65,7 @@ export async function tanstackLoader({
     logger,
   );
   const isAuthenticated = !user.isPublic && !!user.id;
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
-  const modelCount = getAvailableChatModelCount(
-    isAdmin,
-    await getEnvAvailability(),
-  );
+  const modelCount = getPublicChatModelCount(await getEnvAvailability());
 
   return {
     locale,

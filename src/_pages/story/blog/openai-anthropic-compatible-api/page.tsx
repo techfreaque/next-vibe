@@ -15,19 +15,16 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
-  type AgentEnvAvailability,
-  getEnvAvailability,
-} from "next-vibe/agent/availability/env-availability";
-import {
-  getAvailableChatModelCount,
   getAvailableChatProviderCount,
+  getModelCatalogCounts,
+  getPublicChatModelCount,
 } from "next-vibe/agent/models/all-models";
 import { COMPATIBLE_API_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import { isAvailableComparison } from "next-vibe/agent/models/public-catalog/model-facts";
 import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -91,8 +88,9 @@ export const generateMetadata = async ({
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const availability = await getEnvAvailability();
-  const modelCount = getAvailableChatModelCount(false, availability);
-  const mediaModelCount = countMediaModels(availability);
+  const modelCount = getPublicChatModelCount(availability);
+  const mediaModelCount = getModelCatalogCounts(false, availability, "current")
+    .media.total;
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
@@ -106,11 +104,6 @@ export const generateMetadata = async ({
     keywords: [t("meta.keywords", { appName })],
   });
 };
-
-/** Current (non-legacy) image, video, music, speech and transcription models. */
-function countMediaModels(availability: AgentEnvAvailability): number {
-  return listMediaFacts(availability).filter((model) => !model.isLegacy).length;
-}
 
 type PickGroup = "frontier" | "cheap" | "uncensored";
 
@@ -190,8 +183,9 @@ export async function tanstackLoader({
   return {
     locale,
     baseUrl: buildPublicApiBaseUrl(envClient.NEXT_PUBLIC_APP_URL, locale),
-    modelCount: getAvailableChatModelCount(false, availability),
-    mediaModelCount: countMediaModels(availability),
+    modelCount: getPublicChatModelCount(availability),
+    mediaModelCount: getModelCatalogCounts(false, availability, "current").media
+      .total,
     providerCount: getAvailableChatProviderCount(false, availability),
     ...getApiAccessPrices(locale),
     payment: (

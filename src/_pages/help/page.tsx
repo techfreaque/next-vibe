@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
@@ -89,11 +89,7 @@ export async function tanstackLoader({ params }: Props): Promise<HelpPageData> {
     logger,
   );
 
-  const isAdmin = !jwtUser.isPublic && jwtUser.roles.includes(UserRole.ADMIN);
-  const modelCount = getAvailableChatModelCount(
-    isAdmin,
-    await getEnvAvailability(),
-  );
+  const modelCount = getPublicChatModelCount(await getEnvAvailability());
 
   return {
     locale,

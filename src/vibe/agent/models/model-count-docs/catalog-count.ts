@@ -1,12 +1,12 @@
 /**
  * Model count for copy that lives outside the running app (README, docs,
  * directory listings). The site itself counts per request with
- * {@link getAvailableChatModelCount}; static copy uses the same rule against
+ * {@link getPublicChatModelCount}; static copy uses the same rule against
  * the production provider set.
  */
 
 import type { AgentEnvAvailability } from "../../availability/env-availability";
-import { getAvailableChatModelCount } from "../all-models";
+import { getPublicChatModelCount } from "../all-models";
 
 /**
  * Providers configured on production. Claude Code (local CLI) and the
@@ -45,5 +45,5 @@ export const PRODUCTION_CATALOG_AVAILABILITY: AgentEnvAvailability = {
 
 /** Chat models a public user can pick on unbottled.ai (the site's "N models"). */
 export function getCatalogChatModelCount(): number {
-  return getAvailableChatModelCount(false, PRODUCTION_CATALOG_AVAILABILITY);
+  return getPublicChatModelCount(PRODUCTION_CATALOG_AVAILABILITY);
 }

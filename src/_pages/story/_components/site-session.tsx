@@ -13,7 +13,6 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import type { StandardUserType } from "next-vibe/identity/user/types";
 import {
   type Context,
@@ -63,7 +62,6 @@ export function SiteSessionProvider({
   user,
   userProfile,
   totalModelCount,
-  adminModelCount,
   resolveOnClient,
   children,
 }: {
@@ -71,8 +69,6 @@ export function SiteSessionProvider({
   user: JwtPayloadType;
   userProfile: SiteUserProfile | undefined;
   totalModelCount: number;
-  /** Model count an admin sees, used once a client session is an admin. */
-  adminModelCount: number;
   /** The server rendered without the visitor (static/ISR page). */
   resolveOnClient: boolean;
   children: ReactNode;
@@ -93,9 +89,7 @@ export function SiteSessionProvider({
         email: session.profile.email,
         privateName: session.profile.privateName,
       },
-      totalModelCount: session.user.roles.includes(UserRole.ADMIN)
-        ? adminModelCount
-        : totalModelCount,
+      totalModelCount,
     };
   }
   return (
@@ -113,25 +107,6 @@ export function useSiteSession(
   fallback: Omit<SiteSession, "phase">,
 ): SiteSession {
   return useContext(SiteSessionContext) ?? { phase: "server", ...fallback };
-}
-
-/**
- * Server-translated text that names the model count: an admin's client
- * session sees the admin count (static pages render the guest count).
- */
-export function SiteModelCountText({
-  text,
-  adminText,
-}: {
-  text: string;
-  adminText: string | undefined;
-}): JSX.Element {
-  const context = useContext(SiteSessionContext);
-  const admin =
-    context?.phase === "signed-in" &&
-    !context.user.isPublic &&
-    context.user.roles.includes(UserRole.ADMIN);
-  return <>{admin && adminText !== undefined ? adminText : text}</>;
 }
 
 /** Model count for client chrome: the session's, else the server's. */
