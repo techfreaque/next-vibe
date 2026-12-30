@@ -7,32 +7,36 @@ import { Input } from "next-vibe/ui/components/input";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, useState } from "react";
 
-import { turnCreditLimitSchema } from "../../chat/settings/constants";
+import {
+  monthlyCreditLimitSchema,
+  turnCreditLimitSchema,
+} from "../../chat/settings/constants";
 import { scopedTranslation } from "../../chat/settings/i18n";
 
-/**
- * Credits-per-turn control, shared by the in-chat settings and the profile
- * Chat section. 0 = no limit; "No limit" saves 0 in one click.
- */
+/** Shared credit-limit control. "No limit" saves 0. */
 export function TurnCreditLimitInput({
   locale,
+  name = "turnCreditLimit",
   value,
   onSave,
   disabled,
   compact,
 }: {
   locale: CountryLanguage;
+  name?: "turnCreditLimit" | "monthlyCreditLimit";
   value: number;
-  onSave: (turnCreditLimit: number) => void;
+  onSave: (creditLimit: number) => void;
   disabled?: boolean;
   /** Smaller input for dense rows (profile page). */
   compact?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [draft, setDraft] = useState<string | null>(null);
-  const parsed = turnCreditLimitSchema.safeParse(
-    Number(draft ?? value.toString()),
-  );
+  const schema =
+    name === "monthlyCreditLimit"
+      ? monthlyCreditLimitSchema
+      : turnCreditLimitSchema;
+  const parsed = schema.safeParse(Number(draft ?? value.toString()));
   const save = (next: number): void => {
     setDraft(null);
     onSave(next);
@@ -42,10 +46,10 @@ export function TurnCreditLimitInput({
     <Div className="flex items-center gap-2">
       <Input
         type="text"
-        name="turnCreditLimit"
+        name={name}
         keyboardType="numeric"
         value={draft ?? value.toString()}
-        aria-label={t("post.turnCreditLimit.label")}
+        aria-label={t(`post.${name}.label`)}
         aria-invalid={!parsed.success}
         className={cn("w-20", compact && "h-8 text-sm")}
         onChangeText={setDraft}

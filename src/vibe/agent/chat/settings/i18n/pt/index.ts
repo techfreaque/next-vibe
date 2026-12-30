@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "Quantas rodadas de uso de ferramentas a IA pode executar antes de pausar. Escolha um valor de 5 a 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Este pedido ultrapassaria o seu limite mensal de créditos. Altere o limite nas definições para iniciar mais tarefas pagas.",
+      label: "Limite mensal de créditos",
+      description:
+        "O mesmo limite vale para conversas, ferramentas, chamadas de API e subagentes cobrados nesta conta. Ele é renovado no primeiro dia de cada mês, às 00h00 UTC.",
+    },
     turnCreditLimit: {
       label: "Créditos por turno",
       description:

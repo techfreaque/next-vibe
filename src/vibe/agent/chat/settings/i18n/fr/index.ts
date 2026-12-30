@@ -149,6 +149,13 @@ export const translations: typeof enTranslations = {
       description:
         "Nombre de cycles d’appels d’outils avant que l’IA fasse une pause. Choisissez entre 5 et 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Cette demande dépasserait votre limite mensuelle de crédits. Modifiez la limite dans les paramètres pour lancer d’autres tâches payantes.",
+      label: "Limite mensuelle de crédits",
+      description:
+        "La même limite s’applique aux chats, aux outils, aux appels API et aux sous-agents facturés sur ce compte. Elle se réinitialise le premier de chaque mois à 00 h 00 UTC.",
+    },
     turnCreditLimit: {
       label: "Crédits par réponse",
       description:

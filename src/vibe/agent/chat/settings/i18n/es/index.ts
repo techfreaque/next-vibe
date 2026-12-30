@@ -145,6 +145,13 @@ export const translations: typeof enTranslations = {
       description:
         "Número de rondas de llamadas a herramientas antes de que la IA haga una pausa. Elige entre 5 y 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Esta solicitud superaría tu límite mensual de créditos. Cambia el límite en Ajustes para iniciar más tareas de pago.",
+      label: "Límite mensual de créditos",
+      description:
+        "Aplica un único límite a los chats, las herramientas, las llamadas a la API y los subagentes que se cobran en esta cuenta. Se restablece el primer día de cada mes a las 00:00 UTC.",
+    },
     turnCreditLimit: {
       label: "Créditos por respuesta",
       description:

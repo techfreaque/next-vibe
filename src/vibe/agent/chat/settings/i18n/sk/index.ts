@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "Koľko kôl volania nástrojov môže AI vykonať, kým sa pozastaví. Vyber hodnotu od 5 do 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Táto požiadavka by prekročila váš mesačný limit kreditov. Ak chcete spustiť ďalšie platené úlohy, zmeňte limit v nastaveniach.",
+      label: "Mesačný limit kreditov",
+      description:
+        "Spoločný limit platí pre chaty, nástroje, volania API a podagentov účtovaných na tomto účte. Obnovuje sa vždy prvý deň mesiaca o 00:00 UTC.",
+    },
     turnCreditLimit: {
       label: "Kredity na jedno kolo",
       description:

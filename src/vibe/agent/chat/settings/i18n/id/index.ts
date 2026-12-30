@@ -147,6 +147,13 @@ export const translations: typeof enTranslations = {
       description:
         "Jumlah putaran pemanggilan alat sebelum AI berhenti sementara. Pilih antara 5 dan 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Permintaan ini akan melebihi batas kredit bulanan Anda. Ubah batas di Pengaturan untuk memulai tugas berbayar berikutnya.",
+      label: "Batas kredit bulanan",
+      description:
+        "Satu batas berlaku untuk chat, alat, panggilan API, dan subagen yang ditagihkan ke akun ini. Batas diatur ulang pada hari pertama setiap bulan pukul 00.00 UTC.",
+    },
     turnCreditLimit: {
       label: "Kredit per giliran",
       description:

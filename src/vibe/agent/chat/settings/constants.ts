@@ -21,5 +21,9 @@ export const turnCreditLimitSchema = z
   .min(0)
   .max(MAX_TURN_CREDIT_LIMIT);
 
+/** Account-wide credit limit per UTC calendar month. 0 = no limit. */
+export const DEFAULT_MONTHLY_CREDIT_LIMIT = 0;
+export const monthlyCreditLimitSchema = z.int32().min(0);
+
 export const CHAT_SETTINGS_GET_ALIAS = "chat-settings" as const;
 export const CHAT_SETTINGS_UPDATE_ALIAS = "chat-settings-update" as const;

@@ -144,6 +144,13 @@ export const translations = {
       description:
         "How many tool-call rounds the AI can run before it pauses. Choose from 5 to 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "This request would exceed your monthly credit limit. Change the limit in Settings to start more paid work.",
+      label: "Monthly credit limit",
+      description:
+        "Share one limit across chat, tools, API calls and sub-agents billed to this account. The limit resets on the first day of each month at 00:00 UTC.",
+    },
     turnCreditLimit: {
       label: "Credits per turn",
       description:

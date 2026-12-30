@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "Wybierz, po ilu rundach wywołań narzędzi AI ma się zatrzymać. Zakres: od 5 do 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "To żądanie przekroczyłoby Twój miesięczny limit kredytów. Zmień limit w ustawieniach, aby rozpocząć kolejne płatne zadania.",
+      label: "Miesięczny limit kredytów",
+      description:
+        "Jeden limit obejmuje czaty, narzędzia, wywołania API i podagentów rozliczanych na tym koncie. Odnawia się pierwszego dnia miesiąca o 00:00 UTC.",
+    },
     turnCreditLimit: {
       label: "Kredyty na odpowiedź",
       description:

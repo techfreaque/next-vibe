@@ -190,6 +190,8 @@ export class ChatSettingsRepository {
         codingAgent: setting.codingAgent ?? defaults.codingAgent,
         turnStepLimit: setting.turnStepLimit ?? defaults.turnStepLimit,
         turnCreditLimit: setting.turnCreditLimit ?? defaults.turnCreditLimit,
+        monthlyCreditLimit:
+          setting.monthlyCreditLimit ?? defaults.monthlyCreditLimit,
         dreamerEnabled: setting.dreamerEnabled ?? false,
         dreamerFavoriteId: setting.dreamerFavoriteId ?? null,
         dreamerSchedule:
@@ -357,6 +359,7 @@ export class ChatSettingsRepository {
               data.codingAgent !== undefined ? data.codingAgent : undefined,
             turnStepLimit: data.turnStepLimit,
             turnCreditLimit: data.turnCreditLimit,
+            monthlyCreditLimit: data.monthlyCreditLimit,
             dreamerEnabled:
               data.dreamerEnabled !== undefined
                 ? data.dreamerEnabled
@@ -441,6 +444,7 @@ export class ChatSettingsRepository {
               data.codingAgent !== undefined ? data.codingAgent : null,
             turnStepLimit: data.turnStepLimit ?? null,
             turnCreditLimit: data.turnCreditLimit ?? null,
+            monthlyCreditLimit: data.monthlyCreditLimit ?? null,
             dreamerEnabled:
               data.dreamerEnabled !== undefined ? data.dreamerEnabled : null,
             dreamerFavoriteId:

@@ -63,6 +63,7 @@ export const chatSettings = pgTable("chat_settings", {
   turnStepLimit: integer("turn_step_limit"),
   // Credits per turn before the loop pauses. null = default, 0 = no limit
   turnCreditLimit: integer("turn_credit_limit"),
+  monthlyCreditLimit: integer("monthly_credit_limit"),
 
   // Preferred web search provider. null = auto-detect (cheapest available)
   searchProvider: jsonb("search_provider").$type<SearchProviderValue | null>(),

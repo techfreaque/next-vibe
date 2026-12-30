@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "So viele Runden mit Werkzeugaufrufen darf die KI ausführen, bevor sie pausiert. Wähle 5 bis 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Diese Anfrage würde dein monatliches Credit-Limit überschreiten. Ändere das Limit in den Einstellungen, um weitere kostenpflichtige Anfragen zu starten.",
+      label: "Monatliches Credit-Limit",
+      description:
+        "Das Limit gilt für Chats, Tools, API-Aufrufe und Subagenten, die über dieses Konto abgerechnet werden. Es wird am Monatsersten um 00:00 UTC zurückgesetzt.",
+    },
     turnCreditLimit: {
       label: "Credits pro Antwort",
       description:

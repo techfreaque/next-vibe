@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "Numero di cicli di chiamate agli strumenti prima che l’IA si fermi. Scegli da 5 a 500.",
     },
+    monthlyCreditLimit: {
+      refused:
+        "Questa richiesta supererebbe il tuo limite mensile di crediti. Cambia il limite nelle impostazioni per avviare altre operazioni a pagamento.",
+      label: "Limite mensile di crediti",
+      description:
+        "Lo stesso limite vale per chat, strumenti, chiamate API e sottoagenti addebitati su questo account. Il conteggio riparte il primo giorno del mese alle 00:00 UTC.",
+    },
     turnCreditLimit: {
       label: "Crediti per risposta",
       description:

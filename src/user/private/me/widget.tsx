@@ -11,7 +11,7 @@ import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
@@ -739,6 +739,24 @@ function AccountChatPrefs(): JSX.Element {
               compact
               onSave={(turnCreditLimit): void => {
                 void updateSettings({ turnCreditLimit });
+              }}
+            />
+          }
+        />
+      )}
+      {settings && (
+        <HubControlRow
+          icon={<Coins className="h-4 w-4" />}
+          title={tChat("post.monthlyCreditLimit.label")}
+          subtitle={tChat("post.monthlyCreditLimit.description")}
+          control={
+            <TurnCreditLimitInput
+              locale={locale}
+              name="monthlyCreditLimit"
+              value={settings.monthlyCreditLimit}
+              compact
+              onSave={(monthlyCreditLimit): void => {
+                void updateSettings({ monthlyCreditLimit });
               }}
             />
           }
@@ -1985,10 +2003,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             icon={<Key className={iconClass} />}
             title={t("widget.sections.apiKeys")}
             subtitle={t("widget.sections.apiKeysHint", {
-              modelCount: getAvailableChatModelCount(
-                !user.isPublic && user.roles.includes(UserRole.ADMIN),
-                availability,
-              ),
+              modelCount: getPublicChatModelCount(availability),
             })}
             href={`/${locale}/${API_KEYS_PAGE_PATH}`}
           />

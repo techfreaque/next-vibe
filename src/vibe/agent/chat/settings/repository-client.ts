@@ -27,6 +27,7 @@ import { pickSkillVariant } from "../../skills/variants/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
 import {
+  DEFAULT_MONTHLY_CREDIT_LIMIT,
   DEFAULT_TURN_CREDIT_LIMIT,
   DEFAULT_TURN_STEP_LIMIT,
 } from "./constants";
@@ -116,6 +117,7 @@ export class ChatSettingsRepositoryClient {
       codingAgent: null,
       turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
       turnCreditLimit: DEFAULT_TURN_CREDIT_LIMIT,
+      monthlyCreditLimit: DEFAULT_MONTHLY_CREDIT_LIMIT,
       dreamerEnabled: false,
       dreamerFavoriteId: null,
       dreamerSchedule: DREAM_DEFAULT_SCHEDULE,
@@ -218,6 +220,7 @@ export class ChatSettingsRepositoryClient {
           : defaults.codingAgent,
       turnStepLimit: defaults.turnStepLimit,
       turnCreditLimit: defaults.turnCreditLimit,
+      monthlyCreditLimit: defaults.monthlyCreditLimit,
       dreamerEnabled: overrides.dreamerEnabled ?? defaults.dreamerEnabled,
       dreamerFavoriteId:
         "dreamerFavoriteId" in overrides
@@ -389,6 +392,7 @@ export class ChatSettingsRepositoryClient {
           : current.codingAgent,
       turnStepLimit: current.turnStepLimit,
       turnCreditLimit: current.turnCreditLimit,
+      monthlyCreditLimit: current.monthlyCreditLimit,
       dreamerEnabled:
         updates.dreamerEnabled !== undefined
           ? updates.dreamerEnabled

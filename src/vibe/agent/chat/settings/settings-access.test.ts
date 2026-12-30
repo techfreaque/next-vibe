@@ -21,7 +21,10 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { createTestUser, deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { DEFAULT_TURN_STEP_LIMIT } from "./constants";
+import {
+  DEFAULT_MONTHLY_CREDIT_LIMIT,
+  DEFAULT_TURN_STEP_LIMIT,
+} from "./constants";
 import definitions from "./definition";
 
 const TEST_TIMEOUT = 60_000;
@@ -134,7 +137,7 @@ describe("chat-settings server access", () => {
     TEST_TIMEOUT,
   );
   it(
-    "saves a per-user turn step limit and keeps it across other settings updates",
+    "defaults to no monthly credit limit and saves limits across other settings updates",
     async () => {
       const customer = await createTestUser(
         `q87-step-limit-${crypto.randomUUID()}@example.com`,
@@ -155,12 +158,15 @@ describe("chat-settings server access", () => {
         });
         expect(before).toMatchObject({
           success: true,
-          data: { turnStepLimit: DEFAULT_TURN_STEP_LIMIT },
+          data: {
+            turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
+            monthlyCreditLimit: DEFAULT_MONTHLY_CREDIT_LIMIT,
+          },
         });
 
         const update = await sendTestRequest({
           endpoint: definitions.POST,
-          data: { turnStepLimit: 75 },
+          data: { turnStepLimit: 75, monthlyCreditLimit: 250 },
           user,
           toolExecutionContext: undefined,
         });
@@ -182,7 +188,40 @@ describe("chat-settings server access", () => {
         });
         expect(after).toMatchObject({
           success: true,
-          data: { turnStepLimit: 75, ttsAutoplay: true },
+          data: {
+            turnStepLimit: 75,
+            monthlyCreditLimit: 250,
+            ttsAutoplay: true,
+          },
+        });
+
+        const invalid = await sendTestRequest({
+          endpoint: definitions.POST,
+          data: { monthlyCreditLimit: -1 },
+          user,
+          toolExecutionContext: undefined,
+        });
+        expect(invalid).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+
+        const clear = await sendTestRequest({
+          endpoint: definitions.POST,
+          data: { monthlyCreditLimit: 0 },
+          user,
+          toolExecutionContext: undefined,
+        });
+        expect(clear.success).toBe(true);
+        const cleared = await sendTestRequest({
+          endpoint: definitions.GET,
+          data: {},
+          user,
+          toolExecutionContext: undefined,
+        });
+        expect(cleared).toMatchObject({
+          success: true,
+          data: { monthlyCreditLimit: 0, turnStepLimit: 75 },
         });
       } finally {
         await deleteTestUser(user.id);
