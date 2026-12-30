@@ -103,9 +103,11 @@ export async function loadCustomerMedia(
         ), pool_leads(id) AS (
           ${userPoolLeadIdsSql(userId)}
           UNION SELECT lead_id FROM (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM linked_leads`)}) guest_pool
-        ), wallets AS (
+        ), wallets AS MATERIALIZED (
+          /* As an array: the planner takes the pool for thousands of leads and
+             would read the whole ledger instead of using the wallet index. */
           SELECT id, lead_id, user_id FROM ${creditWallets}
-          WHERE user_id = ${userId} OR lead_id IN (SELECT id FROM pool_leads)
+          WHERE user_id = ${userId} OR lead_id = ANY(ARRAY(SELECT id FROM pool_leads))
         )
         SELECT model_id, feature, sum(-amount)::float8 AS credits,
           coalesce(sum(-amount) FILTER (WHERE ${creditTransactions.createdAt} > ${cutoff}::timestamp), 0)::float8 AS after

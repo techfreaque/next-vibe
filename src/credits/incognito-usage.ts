@@ -37,16 +37,18 @@ export async function readIncognitoUsage(
       ${userPoolLeadIdsSql(userId)}
       UNION
       SELECT lead_id FROM (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM linked_leads`)}) guest_pool
+    ), pool_wallets(id) AS MATERIALIZED (
+      /* As arrays: the planner takes the pool for thousands of leads and
+         would read the whole ledger instead of using the wallet index. */
+      SELECT id FROM ${creditWallets} WHERE user_id = ${userId}
+      UNION
+      SELECT id FROM ${creditWallets} WHERE lead_id = ANY(ARRAY(SELECT id FROM pool_leads))
     ), turns AS MATERIALIZED (
       SELECT message_id, max(model_id) AS model_id,
         max(nullif(metadata->>'threadId', '')) AS thread_id,
         max(created_at) AS used_at
       FROM ${creditTransactions}
-      WHERE wallet_id IN (
-        SELECT id FROM ${creditWallets} WHERE user_id = ${userId}
-        UNION
-        SELECT id FROM ${creditWallets} WHERE lead_id IN (SELECT id FROM pool_leads)
-      )
+      WHERE wallet_id = ANY(ARRAY(SELECT id FROM pool_wallets))
         AND type = ${CreditTransactionType.USAGE}
         AND amount < 0
         AND message_id IS NOT NULL AND model_id IS NOT NULL AND feature IS NULL
