@@ -2,8 +2,10 @@
 
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
+import { P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   downloadFile,
@@ -20,6 +22,7 @@ interface DocumentTextExportProps {
   copyLabel: string;
   copiedLabel: string;
   copyErrorLabel: string;
+  downloadedMessage?: string;
   variant?: "default" | "outline";
 }
 
@@ -31,6 +34,7 @@ export function DocumentTextExportButton({
   copyLabel,
   copiedLabel,
   copyErrorLabel,
+  downloadedMessage,
   variant = "default",
 }: DocumentTextExportProps): JSX.Element {
   const logger = useWidgetLogger();
@@ -38,9 +42,16 @@ export function DocumentTextExportButton({
     content: string;
     copied: boolean;
   }>();
+  const [lastDownload, setLastDownload] = useState<{
+    filename: string;
+    content: string;
+  }>();
   const handleClick = async (): Promise<void> => {
     if (supportsTextFileDownload) {
       downloadFile(filename, content, mimeType);
+      if (downloadedMessage) {
+        setLastDownload({ filename, content });
+      }
       return;
     }
     try {
@@ -57,7 +68,7 @@ export function DocumentTextExportButton({
         ? copiedLabel
         : copyErrorLabel
       : copyLabel;
-  return (
+  const button = (
     <Button
       type="button"
       size="sm"
@@ -71,5 +82,20 @@ export function DocumentTextExportButton({
       )}
       {supportsTextFileDownload ? downloadLabel : label}
     </Button>
+  );
+  return downloadedMessage ? (
+    <Div className="flex flex-col items-start gap-2">
+      {button}
+      <P
+        aria-live="polite"
+        className="text-sm text-muted-foreground empty:hidden"
+      >
+        {lastDownload?.filename === filename && lastDownload.content === content
+          ? downloadedMessage
+          : null}
+      </P>
+    </Div>
+  ) : (
+    button
   );
 }
