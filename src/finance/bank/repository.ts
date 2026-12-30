@@ -818,20 +818,15 @@ export class BankReconciliationRepository {
       data,
       logger,
       locale,
+      { selectDefaultAccount: true },
     );
     if (!report.success) {
       return report;
     }
     const { selectedCompanyId, canManage } = report.data;
     const defaultRange = sensePeriodRange("this-month");
-    const {
-      accountId,
-      bookedFrom,
-      bookedThrough,
-      statementId,
-      status,
-      search,
-    } = data;
+    const { bookedFrom, bookedThrough, statementId, status, search } = data;
+    const accountId = report.data.selectedAccountId ?? undefined;
     const opened = await SenseDashboardRepository.open({
       shipped: bankDashboard,
       title: t("list.title"),
@@ -862,7 +857,7 @@ export class BankReconciliationRepository {
     data: BankListRequest,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    figuresOnly = false,
+    { figuresOnly = false, selectDefaultAccount = false } = {},
   ): Promise<ResponseType<Omit<BankListResponse, "view">>> {
     const { t } = scopedTranslation.scopedT(locale);
     const { companyId, bookedFrom, bookedThrough, search } = data;
@@ -970,22 +965,27 @@ export class BankReconciliationRepository {
         locale,
       );
       const canManage = canManageCompanyDocuments(auth.data.role);
-      let accountId = data.accountId;
+      const defaultAccount = selectDefaultAccount
+        ? accountStatuses.toSorted(
+            (left, right) =>
+              right.unmatchedLines - left.unmatchedLines ||
+              right.totalLines - left.totalLines,
+          )[0]
+        : accountStatuses.length === 1
+          ? accountStatuses[0]
+          : undefined;
+      const accountId = data.accountId ?? defaultAccount?.accountId;
       if (!accountId) {
-        if (accountStatuses.length !== 1) {
-          const [company] = await db
-            .select({ name: companies.name })
-            .from(companies)
-            .where(eq(companies.id, companyId));
-          return success({
-            ...empty,
-            selectedCompanyId: companyId,
-            selectedCompanyName: company?.name ?? null,
-            canManage,
-            accountStatuses,
-          });
-        }
-        accountId = accountStatuses[0].accountId;
+        const [company] = await db
+          .select({ name: companies.name })
+          .from(companies)
+          .where(eq(companies.id, companyId));
+        return success({
+          ...empty,
+          selectedCompanyName: company?.name ?? null,
+          canManage,
+          accountStatuses,
+        });
       }
       const account = await BankReconciliationRepository.getBankAccount(
         db,

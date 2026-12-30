@@ -338,6 +338,32 @@ describe("bank auto-match, split and reconciliation status", () => {
     }
     expect(imported.data.imported).toBe(3);
 
+    const queue = await BankReconciliationRepository.listOpen(
+      userId,
+      { companyId, page: 1 },
+      logger,
+      defaultLocale,
+      { selectDefaultAccount: true },
+    );
+    expect(queue).toMatchObject({
+      success: true,
+      data: {
+        selectedAccountId: bankAccountId,
+        reconciliationStatus: { unmatchedLines: 3 },
+      },
+    });
+    const explicitQueue = await BankReconciliationRepository.listOpen(
+      userId,
+      { companyId, accountId: statementAccountId, page: 1 },
+      logger,
+      defaultLocale,
+      { selectDefaultAccount: true },
+    );
+    expect(explicitQueue).toMatchObject({
+      success: true,
+      data: { selectedAccountId: statementAccountId, lines: [] },
+    });
+
     // Enrich imported descriptions for reference & IBAN matching
     await testDb
       .update(bankStatementLines)

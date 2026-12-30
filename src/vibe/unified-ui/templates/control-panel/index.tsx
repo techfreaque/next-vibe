@@ -640,6 +640,7 @@ export function ControlPanelActionsMenu({
   locale,
   actions,
   labelled = false,
+  label,
   host = false,
 }: {
   locale: CountryLanguage;
@@ -647,6 +648,7 @@ export function ControlPanelActionsMenu({
   host?: boolean;
   /** Say "Actions" on the button: for pages whose main work lives in here. */
   labelled?: boolean;
+  label?: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const hostActions = useToolTrail()?.actions;
@@ -674,14 +676,14 @@ export function ControlPanelActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {labelled ? (
+        {labelled || label ? (
           <Button
             type="button"
             variant="outline"
             size="sm"
             data-control-panel-page-actions={host ? undefined : ""}
           >
-            {t("actions")}
+            {label ?? t("actions")}
             <ChevronDown className="ms-1 size-4" aria-hidden="true" />
           </Button>
         ) : (

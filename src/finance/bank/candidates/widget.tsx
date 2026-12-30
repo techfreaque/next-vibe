@@ -149,7 +149,7 @@ function ReconcileLine({
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const { push, canGoBack } = useWidgetNavigation();
+  const { push, replace } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const reread = useWidgetEndpointMutations()?.read?.refetch;
@@ -164,16 +164,16 @@ function ReconcileLine({
   const hasAccountSplit = data.splits?.some(
     ({ targetType }) => targetType === "account",
   );
+  const accountBooking =
+    hasAccountSplit &&
+    data.splits?.every(({ targetType }) => targetType === "account");
   const matchMutation = useApiMutation(matchDefinition.POST, logger, user);
   const splitMutation = useApiMutation(splitDefinition.POST, logger, user);
   const releaseMutation = useApiMutation(followupDefinition.POST, logger, user);
   const [undoing, setUndoing] = useState(false);
   const busy = matchMutation.isPending || splitMutation.isPending || undoing;
   const undoLabel = t(
-    hasAccountSplit &&
-      data.splits?.every(({ targetType }) => targetType === "account")
-      ? "reconcile.undoBooking"
-      : "adjustment.release",
+    accountBooking ? "reconcile.undoBooking" : "adjustment.release",
   );
   const [releasing, setReleasing] = useState(false);
   const [settled, setSettled] = useState<{
@@ -248,7 +248,6 @@ function ReconcileLine({
     statementLine.currency,
     locale,
   );
-  const lineName = `${statementLine.counterparty || statementLine.description || t("fields.line")}, ${amount}`;
   const allSuggestions: Suggestion[] = [
     ...data.matches.map((row): Suggestion => ({
       key: `journal-${row.id}`,
@@ -350,13 +349,14 @@ function ReconcileLine({
       return;
     }
     setSettled({ id: statementLine.id, text, kind: "saved" });
-    await queue?.refetch();
-    void refreshBankLines(logger);
     if (advance && next) {
       goTo(next.id);
+    } else if (reread) {
+      await reread();
     } else {
       onSubmit?.();
     }
+    void refreshBankLines(logger);
   };
   const confirm = async (): Promise<void> => {
     if (
@@ -392,7 +392,7 @@ function ReconcileLine({
               ],
             },
           }),
-      t("reconcile.linked", { line: lineName, target: selected.title }),
+      t("reconcile.linked", { target: selected.title }),
     );
   };
   const book = async (
@@ -421,7 +421,6 @@ function ReconcileLine({
         },
       }),
       t("reconcile.booked", {
-        line: lineName,
         target:
           bookingOptions.find(({ value }) => value === targetId)?.label ??
           bookable.find(({ id }) => id === targetId)?.name ??
@@ -475,7 +474,7 @@ function ReconcileLine({
     setError(undefined);
     setSettled({
       id: statementLine.id,
-      text: t("reconcile.undone", { line: lineName }),
+      text: t("reconcile.undone"),
       kind: "undone",
     });
     await Promise.all([queue?.refetch(), reread?.()]);
@@ -485,6 +484,19 @@ function ReconcileLine({
     }
     setReleasing(false);
     setUndoing(false);
+  };
+  const openDocument = (type: "bill" | "invoice", id: string): void => {
+    if (type === "bill") {
+      void import("@/payment/bill/[billId]/get/definition").then(
+        ({ default: bill }) =>
+          push(bill.GET, { urlPathParams: { billId: id } }),
+      );
+    } else {
+      void import("@/payment/invoice/[invoiceId]/get/definition").then(
+        ({ default: invoice }) =>
+          push(invoice.GET, { urlPathParams: { invoiceId: id } }),
+      );
+    }
   };
   const openEntry = (entryId: string): void => {
     void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
@@ -559,6 +571,30 @@ function ReconcileLine({
     </Button>
   );
 
+  const categoryPicker = (
+    <AutocompleteField
+      aria-label={t("reconcile.bookTo")}
+      className="w-full @md:w-96"
+      value={bookTo ?? ""}
+      options={bookingOptions}
+      allowCustom={false}
+      placeholder={t("reconcile.bookTo")}
+      searchPlaceholder={accountT("accountField.search")}
+      onChange={(id) => setAccount({ line: statementLine.id, id })}
+    />
+  );
+  const recordPayment = (
+    <Button
+      type="button"
+      variant={selected ? "outline" : "default"}
+      className="min-h-11"
+      disabled={busy || currentResult?.kind === "saved" || !bookTo}
+      onClick={() => void book(bookTo, false)}
+    >
+      {t(selected ? "reconcile.otherwise" : "reconcile.book")}
+    </Button>
+  );
+
   return (
     <Div className="flex min-w-0 flex-col gap-4">
       {accountId && total > 0 && (
@@ -567,13 +603,13 @@ function ReconcileLine({
             <Span className="tabular-nums">
               {t("workList.overview", { open: total - done, done, total })}
             </Span>
-            {interactive && !canGoBack && (
+            {interactive && (
               <Button
                 type="button"
                 variant="link"
                 className="h-auto px-0"
                 onClick={() =>
-                  push(listDefinition.GET, {
+                  replace(listDefinition.GET, {
                     data: {
                       companyId,
                       accountId,
@@ -621,7 +657,7 @@ function ReconcileLine({
           <AlertDialogHeader>
             <AlertDialogTitle>{undoLabel}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("reconcile.undoHint", { line: lineName })}
+              {t("reconcile.undoHint")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -704,31 +740,17 @@ function ReconcileLine({
             {!showCurrentResult && (
               <ResultBanner variant="success" title={t("ui.alreadyMatched")} />
             )}
-            {data.linkedEntry && (
-              <Div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <Span className="min-w-0 [overflow-wrap:anywhere]">
-                  {t("reconcile.linkedTo", {
-                    entry: [
-                      data.linkedEntry.description,
-                      formatDocDate(data.linkedEntry.journalDate, locale),
-                    ]
-                      .filter(Boolean)
-                      .join(" · "),
-                  })}
-                </Span>
-                {interactive && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto px-0"
-                    onClick={() =>
-                      data.linkedEntry && openEntry(data.linkedEntry.id)
-                    }
-                  >
-                    {t("reconcile.openEntry")}
-                  </Button>
-                )}
-              </Div>
+            {interactive && data.linkedEntry && (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto w-fit max-w-full whitespace-normal px-0 text-start"
+                onClick={() =>
+                  data.linkedEntry && openEntry(data.linkedEntry.id)
+                }
+              >
+                {t("reconcile.openEntry")}
+              </Button>
             )}
             {error && (
               <Div className="flex flex-col items-start gap-2">
@@ -738,39 +760,59 @@ function ReconcileLine({
                 </Button>
               </Div>
             )}
-            {data.splits && data.splits.length > 0 && (
-              <Div className="flex flex-col gap-1">
-                {data.splits.map((split) => (
-                  <Div
-                    key={split.id}
-                    className="flex justify-between gap-3 text-sm"
-                  >
-                    <Span className="min-w-0 [overflow-wrap:anywhere]">
-                      {[
-                        (split.targetType === "account"
-                          ? bookingOptions.find(
-                              ({ value }) => value === split.targetId,
-                            )?.label
-                          : undefined) ??
-                          split.accountName ??
-                          t(`split.types.${split.targetType}`),
-                        split.documentNumber ??
-                          (split.accountName ? undefined : split.description),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Span>
-                    <Span className="shrink-0 tabular-nums">
-                      {formatStatementMoney(
-                        split.amount,
-                        statementLine.currency,
-                        locale,
+            {data.splits &&
+              data.splits.length > 0 &&
+              !(
+                showCurrentResult?.kind === "saved" &&
+                accountBooking &&
+                data.splits.length === 1
+              ) && (
+                <Div className="flex flex-col gap-1">
+                  {data.splits.map((split) => (
+                    <Div
+                      key={split.id}
+                      className="flex justify-between gap-3 text-sm"
+                    >
+                      {interactive &&
+                      (split.targetType === "bill" ||
+                        split.targetType === "invoice") ? (
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="h-auto min-w-0 whitespace-normal px-0 text-start [overflow-wrap:anywhere]"
+                          onClick={() => {
+                            if (
+                              split.targetType === "bill" ||
+                              split.targetType === "invoice"
+                            ) {
+                              openDocument(split.targetType, split.targetId);
+                            }
+                          }}
+                        >
+                          {t(`split.types.${split.targetType}`)}{" "}
+                          {split.documentNumber}
+                        </Button>
+                      ) : (
+                        <Span className="min-w-0 [overflow-wrap:anywhere]">
+                          {bookingOptions.find(
+                            ({ value }) => value === split.targetId,
+                          )?.label ??
+                            split.accountName ??
+                            split.documentNumber ??
+                            t(`split.types.${split.targetType}`)}
+                        </Span>
                       )}
-                    </Span>
-                  </Div>
-                ))}
-              </Div>
-            )}
+                      <Span className="shrink-0 tabular-nums">
+                        {formatStatementMoney(
+                          split.amount,
+                          statementLine.currency,
+                          locale,
+                        )}
+                      </Span>
+                    </Div>
+                  ))}
+                </Div>
+              )}
             {interactive && (
               <Div className="flex flex-wrap gap-2">
                 {next ? (
@@ -804,169 +846,139 @@ function ReconcileLine({
           </Div>
         ) : (
           <>
-            <Div className="flex flex-col gap-2">
-              {suggestions.length > 0 ? (
-                <P className="text-sm font-medium">
+            {selected && (
+              <Div className="flex min-w-0 flex-col gap-2 rounded-lg border p-3">
+                <P className="text-xs text-muted-foreground">
                   {t("reconcile.suggested")}
                 </P>
-              ) : (
-                !canAct && (
-                  <P className="text-sm text-muted-foreground">
-                    {t("reconcile.noSuggestionHint")}
+                <Div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <P className="font-semibold [overflow-wrap:anywhere]">
+                    {selected.title}
                   </P>
-                )
-              )}
-              <Div className="flex flex-col gap-2">
-                {suggestions.map((row) => {
-                  const active = row.key === selectedKey;
-                  return (
-                    <Button
-                      key={row.key}
-                      type="button"
-                      aria-pressed={active}
-                      variant="outline"
-                      disabled={!canAct}
-                      className={cn(
-                        "h-auto min-h-11 flex-col items-stretch gap-1 whitespace-normal p-3 text-start",
-                        active &&
-                          "border-primary bg-primary/5 ring-1 ring-primary",
-                      )}
-                      onClick={() =>
-                        setPicked({ line: statementLine.id, key: row.key })
-                      }
-                    >
-                      <Span className="flex min-w-0 justify-between gap-3">
-                        <Span className="min-w-0 font-medium break-words">
-                          {row.title}
-                        </Span>
-                        {row.amount && (
-                          <Span className="shrink-0 tabular-nums">
-                            {row.amount}
-                          </Span>
-                        )}
-                      </Span>
-                      <Span className="text-xs text-muted-foreground">
-                        {row.subtitle}
-                      </Span>
-                      {row.adjustments?.map((adjustment) => (
-                        <Span key={adjustment} className="text-xs">
-                          {adjustment}
-                        </Span>
-                      ))}
-                      {row.reasons.length > 0 && (
-                        <Span className="text-xs text-success">
-                          {row.reasons
-                            .map((reason) => t(`reconcile.reasons.${reason}`))
-                            .join(" · ")}
-                        </Span>
-                      )}
-                    </Button>
-                  );
-                })}
-                {suggestions.length > 0 && othersButton}
+                  {selected.amount && (
+                    <Span className="tabular-nums">{selected.amount}</Span>
+                  )}
+                </Div>
+                <P className="text-sm text-muted-foreground">
+                  {[
+                    selected.subtitle,
+                    ...selected.reasons.map((reason) =>
+                      t(`reconcile.reasons.${reason}`),
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </P>
+                {selected.adjustments?.map((adjustment) => (
+                  <P key={adjustment} className="text-sm">
+                    {adjustment}
+                  </P>
+                ))}
+                {Boolean(selected.adjustments?.length) && (
+                  <P className="text-sm">{t("adjustment.confirmHint")}</P>
+                )}
+                {selected.confirm?.kind === "journal" &&
+                  !selected.adjustments?.length && (
+                    <P className="text-sm text-muted-foreground">
+                      {t("reconcile.linksOnly")}
+                    </P>
+                  )}
               </Div>
-            </Div>
-            {error && <P className="text-sm text-destructive">{error}</P>}
+            )}
+            {error && (
+              <P role="alert" className="text-sm text-destructive">
+                {error}
+              </P>
+            )}
+            {canAct && selected && (
+              <Button
+                type="button"
+                className="min-h-11 self-start"
+                disabled={busy || currentResult?.kind === "saved"}
+                onClick={selected.confirm ? () => void confirm() : openSplit}
+              >
+                {selected.confirm
+                  ? t(
+                      selected.confirm.kind === "document"
+                        ? "reconcile.linkDocument"
+                        : "reconcile.confirm",
+                    )
+                  : t("split.openAction")}
+              </Button>
+            )}
+            {!canAct && !selected && (
+              <P className="text-sm text-muted-foreground">
+                {t("reconcile.noSuggestionHint")}
+              </P>
+            )}
             {canAct && (
-              <Div className="flex flex-col gap-3">
-                {suggestions.length > 0 && (
-                  <Div className="flex flex-wrap items-center gap-2">
-                    {Boolean(selected?.adjustments?.length) && (
-                      <P className="w-full text-sm text-muted-foreground">
-                        {t("adjustment.confirmHint")}
-                      </P>
+              <>
+                {!selected && (
+                  <Div className="flex flex-col items-start gap-2">
+                    <P className="text-sm font-medium">
+                      {t("reconcile.otherwise")}
+                    </P>
+                    {categoryPicker}
+                    {recordPayment}
+                  </Div>
+                )}
+                <SectionGroup
+                  title={t("reconcile.moreOptions")}
+                  collapsible
+                  defaultOpen={false}
+                  wrapTitle
+                >
+                  <Div className="flex flex-col gap-3">
+                    {suggestions.length > 1 && (
+                      <Div className="flex flex-wrap gap-2">
+                        {suggestions.map((row) => (
+                          <Button
+                            key={row.key}
+                            type="button"
+                            variant={
+                              row.key === selectedKey ? "secondary" : "outline"
+                            }
+                            aria-pressed={row.key === selectedKey}
+                            className="h-auto min-h-11 max-w-full flex-col items-start whitespace-normal text-start [overflow-wrap:anywhere]"
+                            onClick={() =>
+                              setPicked({
+                                line: statementLine.id,
+                                key: row.key,
+                              })
+                            }
+                          >
+                            {row.title}
+                            <Span className="text-xs text-muted-foreground">
+                              {[
+                                row.subtitle,
+                                row.amount,
+                                ...row.reasons.map((reason) =>
+                                  t(`reconcile.reasons.${reason}`),
+                                ),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Span>
+                          </Button>
+                        ))}
+                      </Div>
                     )}
-                    {selected?.confirm?.kind === "journal" &&
-                      !selected.adjustments?.length && (
-                        <P className="w-full text-sm text-muted-foreground">
-                          {t("reconcile.linksOnly")}
-                        </P>
-                      )}
-                    {selected?.confirm && (
+                    {othersButton}
+                    {selected && (
+                      <Div className="flex flex-wrap items-center gap-2">
+                        {categoryPicker}
+                        {recordPayment}
+                      </Div>
+                    )}
+                    <Div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
-                        className="min-h-11"
-                        aria-label={t("reconcile.confirm")}
-                        disabled={busy || currentResult?.kind === "saved"}
-                        onClick={() => void confirm()}
-                      >
-                        {t("reconcile.confirm")}
-                        <Kbd className="ms-2 hidden rounded border border-current/30 px-1.5 text-xs @md:inline-flex">
-                          {t("reconcile.enterKey")}
-                        </Kbd>
-                      </Button>
-                    )}
-                    {selected && !selected.confirm && (
-                      <Button
-                        type="button"
+                        variant="outline"
                         className="min-h-11"
                         onClick={openSplit}
                       >
-                        {t("split.openAction")}
+                        {t("reconcile.chooseDocument")}
                       </Button>
-                    )}
-                    {skipButton}
-                  </Div>
-                )}
-                <Div
-                  className={cn(
-                    "flex flex-col gap-2",
-                    suggestions.length > 0 && "border-t pt-3",
-                  )}
-                >
-                  <P className="text-sm font-medium">
-                    {t("reconcile.otherwise")}
-                  </P>
-                  <Div className="flex flex-wrap items-center gap-2">
-                    <AutocompleteField
-                      aria-label={t("reconcile.bookTo")}
-                      className="w-full @md:w-96"
-                      value={bookTo ?? ""}
-                      options={bookingOptions}
-                      allowCustom={false}
-                      placeholder={t("reconcile.bookTo")}
-                      searchPlaceholder={accountT("accountField.search")}
-                      onChange={(id) =>
-                        setAccount({ line: statementLine.id, id })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      className="min-h-11"
-                      variant={suggestions.length > 0 ? "outline" : "default"}
-                      disabled={
-                        busy || currentResult?.kind === "saved" || !bookTo
-                      }
-                      onClick={() => void book(bookTo, false)}
-                    >
-                      {t("reconcile.book")}
-                    </Button>
-                  </Div>
-                  {suggestedBookTo && bookTo === suggestedBookTo && (
-                    <P className="text-sm text-muted-foreground">
-                      {t("reconcile.suggestedCategory")}
-                    </P>
-                  )}
-                  {!bookTo && (
-                    <P className="text-sm text-muted-foreground">
-                      {t("reconcile.chooseCategory")}
-                    </P>
-                  )}
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto justify-start self-start px-0"
-                    onClick={openSplit}
-                  >
-                    {t("reconcile.chooseDocument")}
-                  </Button>
-                  <SectionGroup
-                    title={t("reconcile.moreOptions")}
-                    collapsible
-                    defaultOpen={false}
-                    wrapTitle
-                  >
-                    <Div className="flex flex-wrap gap-2">
                       {drawing ? (
                         <Button
                           type="button"
@@ -1005,19 +1017,15 @@ function ReconcileLine({
                           {t("adjustment.draft")}
                         </Button>
                       )}
+                      {!advance && skipButton}
                     </Div>
-                  </SectionGroup>
-                </Div>
-                {suggestions.length === 0 && (
-                  <Div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                    {othersButton}
-                    {skipButton}
+                    <P className="hidden text-xs text-muted-foreground @md:block">
+                      {t("reconcile.keys")}
+                    </P>
                   </Div>
-                )}
-                <P className="hidden text-xs text-muted-foreground @md:block">
-                  {t("reconcile.keys")}
-                </P>
-              </Div>
+                </SectionGroup>
+                {advance && skipButton}
+              </>
             )}
           </>
         )}

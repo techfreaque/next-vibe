@@ -51,7 +51,7 @@ export class BankFiguresRepository {
       { ...args, page: 1 },
       logger,
       locale,
-      true,
+      { figuresOnly: true },
     );
     if (!report.success) {
       return report;

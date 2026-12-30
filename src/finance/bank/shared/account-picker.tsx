@@ -98,9 +98,7 @@ export function BankAccountPicker({
   );
 
   const selected = accounts?.find(({ accountId: id }) => id === accountId);
-  const label = selected
-    ? `${selected.accountCode} · ${selected.accountName}`
-    : (accountName ?? t("fields.account"));
+  const label = selected?.accountName ?? accountName ?? t("fields.account");
 
   return (
     <Select
@@ -117,7 +115,12 @@ export function BankAccountPicker({
       <SelectContent>
         {accounts?.map((account) => (
           <SelectItem key={account.accountId} value={account.accountId}>
-            {`${account.accountCode} · ${account.accountName}`}
+            {account.accountName}
+            {accounts.filter(
+              ({ accountName: name }) => name === account.accountName,
+            ).length > 1
+              ? ` (${account.accountCode})`
+              : ""}
           </SelectItem>
         ))}
       </SelectContent>

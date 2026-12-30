@@ -3,10 +3,7 @@
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { useSenseView } from "next-vibe/dataflow/views/saved/use-sense-view";
 import { senseTableCsv } from "next-vibe/dataflow/views/table/csv";
-import {
-  toolAliasFromPathname,
-  withEndpointSearchParams,
-} from "next-vibe/help-tool/shell/initial-state";
+import { toolAliasFromPathname } from "next-vibe/help-tool/shell/initial-state";
 import {
   filterUserPermissionRoles,
   UserRole,
@@ -25,6 +22,7 @@ import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Label } from "next-vibe/ui/components/label";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -40,13 +38,8 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { downloadFile } from "next-vibe/ui/lib/download";
-import {
-  getCurrentPathname,
-  getCurrentSearch,
-  getHistoryNavState,
-} from "next-vibe/ui/lib/location";
+import { getCurrentPathname } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -61,7 +54,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/unified-ui/hooks/i18n";
-import { serializeNavigationData } from "next-vibe/unified-ui/hooks/navigation-data";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
@@ -83,7 +75,7 @@ import {
   formatStatementMoney,
   formatStatementPeriod,
 } from "../statement/display";
-import type definition from "./definition";
+import definition from "./definition";
 import { BANK_LIST_ALIAS } from "./layout";
 
 type BankLine = (typeof definition.GET.types.ResponseOutput)["lines"][number];
@@ -95,8 +87,7 @@ export function BankListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
-  const { push } = useWidgetNavigation();
-  const { replaceState } = useSilentHistory();
+  const { push, replace } = useWidgetNavigation();
   const companyId = form.watch("companyId");
   const requestedAccountId = form.watch("accountId");
   const bookedFrom = form.watch("bookedFrom");
@@ -256,27 +247,23 @@ export function BankListWidget(): JSX.Element {
     const appliedCompany = data.selectedCompanyId;
     void (async (): Promise<void> => {
       const { default: candidates } = await import("../candidates/definition");
-      const pathname = getCurrentPathname();
-      // The detail breadcrumb returns to this history entry, so keep its applied filters.
-      if (toolAliasFromPathname(pathname) === BANK_LIST_ALIAS) {
-        const previous = getCurrentSearch();
-        const params = withEndpointSearchParams(
-          new URLSearchParams(previous),
-          serializeNavigationData({
+      // Save both the URL and the navigation stack entry before opening a payment.
+      if (toolAliasFromPathname(getCurrentPathname()) === BANK_LIST_ALIAS) {
+        replace(definition.GET, {
+          data: {
             companyId: appliedCompany,
             accountId: data.selectedAccountId ?? undefined,
             statementId:
-              form.getValues("statementId") ?? data.statementComparison?.id,
+              form.getValues("statementId") ??
+              data.statementComparison?.id ??
+              "all",
             bookedFrom,
             bookedThrough,
             status: activeStatus,
             search: data.appliedSearch,
             page: data.currentPage,
-          }),
-        ).toString();
-        if (params !== previous.replace(/^\?/u, "")) {
-          replaceState(`${pathname}?${params}`, getHistoryNavState() ?? "");
-        }
+          },
+        });
       }
       push(candidates.GET, {
         data: { companyId: appliedCompany, lineId, advance },
@@ -483,24 +470,11 @@ export function BankListWidget(): JSX.Element {
       .join(" · ");
     const party = (
       <Div className="flex min-w-0 flex-col gap-0.5">
-        {open ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="unset"
-            className="h-auto justify-start whitespace-normal p-0 text-start font-medium hover:bg-transparent hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              open();
-            }}
-          >
-            {lineLabel(line)}
-          </Button>
-        ) : (
-          <Span className="font-medium">{lineLabel(line)}</Span>
-        )}
+        <Span className="font-medium">{lineLabel(line)}</Span>
         {summary && (
-          <Span className="text-xs text-muted-foreground">{summary}</Span>
+          <Span className="line-clamp-1 text-xs text-muted-foreground">
+            {summary}
+          </Span>
         )}
       </Div>
     );
@@ -520,36 +494,10 @@ export function BankListWidget(): JSX.Element {
     ) : (
       <Span className="text-muted-foreground">{t("workList.none")}</Span>
     );
-    const action = !open ? undefined : isMatched ? (
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        aria-label={`${t("reconcile.open")}: ${lineLabel(line)}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          open();
-        }}
-      >
-        {t("reconcile.open")}
-      </Button>
-    ) : (
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={(event) => {
-          event.stopPropagation();
-          open();
-        }}
-      >
-        {t(suggestion ? "workList.review" : "workList.process")}
-      </Button>
-    );
     const day = <Span className="whitespace-nowrap">{date}</Span>;
-    const step = action && <Div className="flex justify-end">{action}</Div>;
     return {
       id: line.id,
+      line,
       onOpen: open,
       cells: {
         date: day,
@@ -557,7 +505,12 @@ export function BankListWidget(): JSX.Element {
         party,
         amount,
         answer,
-        action: step,
+        open: open && (
+          <ChevronRight
+            className="size-4 text-muted-foreground rtl:rotate-180"
+            aria-hidden="true"
+          />
+        ),
       },
     };
   });
@@ -652,33 +605,22 @@ export function BankListWidget(): JSX.Element {
                   {openingT("bank.title")}
                 </Button>
               )}
-              {!companyWide &&
-                data?.canManage &&
-                !isEmptyAccount &&
-                !noBankAccounts && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={startMatching ? "outline" : "default"}
-                    onClick={openImport}
-                    aria-label={t("ui.importAction")}
-                  >
-                    <Span className="@3xl/cp:hidden">
-                      {t("ui.importShort")}
-                    </Span>
-                    <Span className="hidden @3xl/cp:inline">
-                      {t("ui.importAction")}
-                    </Span>
-                  </Button>
-                )}
-              {!companyWide && startMatching && (
-                <Button type="button" size="sm" onClick={startMatching.run}>
-                  {startMatching.label}
-                </Button>
-              )}
               <ControlPanelActionsMenu
                 locale={locale}
+                label={t("reconcile.moreOptions")}
                 actions={[
+                  ...(!companyWide && data?.canManage && !noBankAccounts
+                    ? [
+                        {
+                          id: "import",
+                          label: t("ui.importAction"),
+                          run: openImport,
+                        },
+                      ]
+                    : []),
+                  ...(!companyWide && startMatching
+                    ? [{ id: "review", ...startMatching }]
+                    : []),
                   ...(data?.canManage && !isEmptyAccount
                     ? [
                         {
@@ -847,52 +789,6 @@ export function BankListWidget(): JSX.Element {
           </DetailGrid>
         </SectionGroup>
       )}
-      {statement ? (
-        <SectionGroup
-          title={t("balances.title")}
-          className="order-last @2xl:order-none"
-        >
-          <P className="text-sm text-muted-foreground">
-            {formatStatementPeriod(statement, locale)}
-          </P>
-          {interactive && (
-            <Div className="flex flex-wrap gap-2">
-              {Number(statement.openingDifference) !== 0 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => openLedger(true)}
-                >
-                  {t("balances.openingLedger")}
-                </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => openLedger(false)}
-              >
-                {t("balances.periodLedger")}
-              </Button>
-              {count > matches && activeStatus !== "open" && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => submitStatus("open")}
-                >
-                  {t("balances.reviewUnmatched")}
-                </Button>
-              )}
-            </Div>
-          )}
-          <P className="text-sm text-muted-foreground">
-            {t("balances.differenceHint")}
-          </P>
-        </SectionGroup>
-      ) : null}
-      {!data?.selectedAccountId && bankFigures}
       {outcome && (
         <ResultBanner
           variant={outcome.warning ? "warning" : "success"}
@@ -998,33 +894,57 @@ export function BankListWidget(): JSX.Element {
                     : "fields.status",
                 ),
               },
-              ...(companyWide ? [] : [{ id: "action", label: "" }]),
+              ...(!interactive || companyWide
+                ? []
+                : [{ id: "open", label: "" }]),
             ]}
             rows={rows}
             compact={
               <Div className="flex flex-col divide-y rounded-lg border bg-card">
-                {rows.map(({ id, cells }) => (
-                  <Div key={id} className="flex flex-col gap-2 p-3 text-sm">
-                    <Div className="flex items-start justify-between gap-3">
-                      {cells.party}
-                      <Div className="flex shrink-0 flex-col items-end gap-0.5">
-                        {cells.amount}
-                        <Span className="text-xs text-muted-foreground">
-                          {cells.date}
+                {rows.map(({ id, cells, onOpen, line }) => {
+                  const content = (
+                    <>
+                      <Span className="flex items-start justify-between gap-3">
+                        <Span className="min-w-0 truncate font-medium">
+                          {lineLabel(line)}
                         </Span>
-                      </Div>
-                    </Div>
-                    {companyWide && cells.account && (
-                      <Span className="text-xs text-muted-foreground">
-                        {cells.account}
+                        <Span className="shrink-0">{cells.amount}</Span>
                       </Span>
-                    )}
-                    <Div className="flex items-center justify-between gap-3">
-                      {cells.answer}
-                      <Div className="shrink-0">{cells.action}</Div>
+                      <Span className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
+                        <Span className="min-w-0 truncate">
+                          {line.suggestion?.targetDescription ??
+                            line.suggestion?.targetLabel ??
+                            (activeStatus === "open"
+                              ? t("workList.none")
+                              : statusLabel(line))}
+                          {companyWide && cells.account
+                            ? ` · ${line.accountName}`
+                            : ""}
+                        </Span>
+                        {cells.date}
+                      </Span>
+                    </>
+                  );
+                  return onOpen ? (
+                    <Button
+                      key={id}
+                      type="button"
+                      size="unset"
+                      variant="ghost"
+                      className="h-auto min-h-12 w-full flex-col items-stretch gap-1 rounded-none px-3 py-2 text-start font-normal"
+                      onClick={onOpen}
+                    >
+                      {content}
+                    </Button>
+                  ) : (
+                    <Div
+                      key={id}
+                      className="flex flex-col gap-1 px-3 py-2 text-sm"
+                    >
+                      {content}
                     </Div>
-                  </Div>
-                ))}
+                  );
+                })}
               </Div>
             }
           />
@@ -1290,7 +1210,61 @@ export function BankListWidget(): JSX.Element {
           </Button>
         </Div>
       )}
-      {data?.selectedAccountId && bankFigures}
+      {statement ? (
+        <SectionGroup
+          title={t("balances.title")}
+          collapsible
+          defaultOpen={false}
+        >
+          <P className="text-sm text-muted-foreground">
+            {formatStatementPeriod(statement, locale)}
+          </P>
+          {interactive && (
+            <Div className="flex flex-wrap gap-2">
+              {Number(statement.openingDifference) !== 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openLedger(true)}
+                >
+                  {t("balances.openingLedger")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => openLedger(false)}
+              >
+                {t("balances.periodLedger")}
+              </Button>
+              {count > matches && activeStatus !== "open" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => submitStatus("open")}
+                >
+                  {t("balances.reviewUnmatched")}
+                </Button>
+              )}
+            </Div>
+          )}
+          <P className="text-sm text-muted-foreground">
+            {t("balances.differenceHint")}
+          </P>
+        </SectionGroup>
+      ) : null}
+      {bankFigures && (
+        <SectionGroup
+          title={t("balances.overview")}
+          collapsible
+          defaultOpen={false}
+        >
+          {bankFigures}
+        </SectionGroup>
+      )}
     </WidgetShell>
   );
 }
