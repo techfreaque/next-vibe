@@ -168,6 +168,22 @@ describe("normalizeExecuteToolArgs", () => {
       .toBe(conflicting);
   });
 
+  it("reads the model of a media call under its near names", () => {
+    for (const [toolName, field] of [
+      ["generate_image", "imageModel"],
+      ["generate_image", "modelUsed"],
+      ["generate_video", "videoModel"],
+      ["generate_music", "musicModel"],
+    ] as const) {
+      expect(
+        renameToolFieldAliases(toolName, ["prompt", "model"], {
+          prompt: "A fox",
+          [field]: "some-model",
+        }),
+      ).toEqual({ prompt: "A fox", model: "some-model" });
+    }
+  });
+
   it("wraps run_code code sent as the plain-text input (prod 2026-12-19 msbEktNrJTEsqBY4)", () => {
     const script = "import math\nprint(math.sqrt(2))\n";
     expect(
@@ -288,19 +304,37 @@ describe("normalizeExecuteToolArgs", () => {
     expect(args.input.query).toBe(query);
   });
 
+  it("joins the context and the question of a media description", () => {
+    const fileUrl = "https://example.test/fixture.mp4";
+    for (const [input, context] of [
+      [{ query: "Who speaks?", context: "A film" }, "A film\nWho speaks?"],
+      [{ prompt: "Who speaks?", context: "A film" }, "A film\nWho speaks?"],
+      [{ query: " ", context: "A film" }, "A film"],
+      [{ query: "A film", context: "A film" }, "A film"],
+    ] as const) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "describe_video",
+          input: { fileUrl, ...input },
+        }),
+      ).toEqual({ toolName: "describe_video", input: { fileUrl, context } });
+    }
+  });
+
+  it("reads requested as userRequested in a rename", () => {
+    expect(
+      renameToolFieldAliases("rename-thread", ["title", "userRequested"], {
+        title: "Plans",
+        requested: true,
+      }),
+    ).toEqual({ title: "Plans", userRequested: true });
+  });
+
   it("leaves ambiguous description arguments and other targets for validation", () => {
     const fileUrl = "https://example.test/fixture.png";
     const query = "Read the sign";
     const calls = [
-      {
-        toolName: "describe_image",
-        input: { fileUrl, query, context: "Focus on the sky" },
-      },
       { toolName: "describe_image", input: { fileUrl, query, format: "json" } },
-      {
-        toolName: "describe_video",
-        input: { fileUrl, query, context: "Focus on the sky" },
-      },
       {
         toolName: "describe_image",
         input: { fileUrl, query: ["Read the sign"] },

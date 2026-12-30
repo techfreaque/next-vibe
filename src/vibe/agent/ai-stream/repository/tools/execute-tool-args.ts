@@ -1556,6 +1556,9 @@ function writtenTextAliases(
 
 const VIDEO_SOURCE_ALIASES = { videoUrl: "inputVideoUrl" };
 
+/** Other names models give the one model a media tool runs (prod 2026-12-29/30). */
+const MEDIA_MODEL_ALIASES = { modelId: "model", modelUsed: "model" };
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -1578,11 +1581,18 @@ const TOOL_FIELD_ALIASES: Readonly<
     durationSeconds: "duration",
     targetResolution: "resolution",
     ...ASPECT_RATIO_ALIASES,
+    ...MEDIA_MODEL_ALIASES,
+    videoModel: "model",
   },
+  [MUSIC_GEN_ALIAS]: { ...MEDIA_MODEL_ALIASES, musicModel: "model" },
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
   // Background for the sub-agent next to its prompt.
   [AI_RUN_ALIAS]: { context: "instructions" },
-  [IMAGE_GEN_ALIAS]: { ...ASPECT_RATIO_ALIASES, modelId: "model" },
+  [IMAGE_GEN_ALIAS]: {
+    ...ASPECT_RATIO_ALIASES,
+    ...MEDIA_MODEL_ALIASES,
+    imageModel: "model",
+  },
   // glm-5.3 prefixed the corner like the size fields next to it (prod
   // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
   [IMAGE_CROP_ALIAS]: { ...ASPECT_RATIO_ALIASES, cropX: "x", cropY: "y" },
@@ -1606,6 +1616,7 @@ const TOOL_FIELD_ALIASES: Readonly<
     name: "title",
     newTitle: "title",
     threadTitle: "title",
+    requested: "userRequested",
   },
   // The ticket's only id (prod 2026-12-23 OFQ55a32).
   [SUPPORT_TICKET_ALIAS]: { id: "ticketId" },
@@ -1823,15 +1834,26 @@ export function renameToolFieldAliases(
   if (
     isMediaDescription &&
     (schemaFields === null ||
-      (schemaFields.includes("context") && !schemaFields.includes("query"))) &&
-    Object.keys(result).length === 2 &&
-    Object.hasOwn(result, "fileUrl") &&
-    Object.hasOwn(result, "query") &&
-    typeof result["fileUrl"] === "string" &&
-    typeof result["query"] === "string"
+      (schemaFields.includes("context") &&
+        !schemaFields.includes("query") &&
+        !schemaFields.includes("prompt"))) &&
+    (Object.hasOwn(result, "query") || Object.hasOwn(result, "prompt")) &&
+    Object.entries(result).every(
+      ([key, value]) =>
+        ["fileUrl", "context", "query", "prompt"].includes(key) &&
+        typeof value === "string",
+    )
   ) {
-    // The description tools take the user's question as context.
-    result = { fileUrl: result["fileUrl"], context: result["query"] };
+    // The description tools take one text on what to look at. Models split it
+    // into a context and a question, so keep every distinct part.
+    const texts = [result["context"], result["query"], result["prompt"]].filter(
+      (text): text is string => typeof text === "string",
+    );
+    const filled = [...new Set(texts.filter((text) => text.trim() !== ""))];
+    result = {
+      ...without(without(result, "query"), "prompt"),
+      context: filled.join("\n"),
+    };
   }
   const createParents = result["createParents"];
   if (
