@@ -268,19 +268,27 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
-  it("uses the supplied Describe Image query as context without changing it", () => {
-    const fileUrl = "https://example.test/fixture.png";
-    const query = "  Read the sign exactly.\nKeep the line breaks.";
-    const args = { toolName: "describe_image", input: { fileUrl, query } };
+  it.each([
+    ["describe_image", "fixture.png", "  Read the sign exactly.\nKeep the line breaks."],
+    ["describe_video", "fixture.mp4", "Describe the opening scene"],
+    ["describe_video", "fixture.mp4", ""],
+    ["describe_audio", "fixture.mp3", "Identify the speaker changes"],
+  ])("uses the supplied %s query as context without changing it", (toolName, fileName, query) => {
+    const fileUrl = `https://example.test/${fileName}`;
+    const args = { toolName, input: { fileUrl, query } };
 
     expect(normalizeExecuteToolArgs(args)).toEqual({
-      toolName: "describe_image",
+      toolName,
       input: { fileUrl, context: query },
+    });
+    expect(renameToolFieldAliases(toolName, ["fileUrl", "context"], args.input)).toEqual({
+      fileUrl,
+      context: query,
     });
     expect(args.input.query).toBe(query);
   });
 
-  it("leaves ambiguous Describe Image arguments and other targets for validation", () => {
+  it("leaves ambiguous description arguments and other targets for validation", () => {
     const fileUrl = "https://example.test/fixture.png";
     const query = "Read the sign";
     const calls = [
@@ -289,6 +297,10 @@ describe("normalizeExecuteToolArgs", () => {
         input: { fileUrl, query, context: "Focus on the sky" },
       },
       { toolName: "describe_image", input: { fileUrl, query, format: "json" } },
+      {
+        toolName: "describe_video",
+        input: { fileUrl, query, context: "Focus on the sky" },
+      },
       {
         toolName: "describe_image",
         input: { fileUrl, query: ["Read the sign"] },
@@ -2114,6 +2126,21 @@ describe("renameToolFieldAliases", () => {
         new_string: "y",
       }),
     ).toEqual({ path: "/a.md", find: "x", replace: "y" });
+  });
+
+  it("uses explicit newText as the Cortex Edit replacement", () => {
+    const toolName = "cortex-edit";
+    const input = { path: "/documents/notes.md", find: "draft", newText: "" };
+    const expected = { path: input.path, find: input.find, replace: "" };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(renameToolFieldAliases(toolName, editFields, input)).toEqual(expected);
+    const conflicting = { ...input, replace: "published" };
+    expect(renameToolFieldAliases(toolName, editFields, conflicting)).toBe(
+      conflicting,
+    );
   });
 
   it("never overwrites a canonical field or touches other tools", () => {

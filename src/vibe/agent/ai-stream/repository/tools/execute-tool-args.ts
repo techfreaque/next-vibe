@@ -1321,28 +1321,6 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     };
   }
 
-  // The model retried this Describe Image call with the same file and
-  // request text under context (production 2026-12-05).
-  const describeInput = out["input"];
-  if (
-    out["toolName"] === DESCRIBE_IMAGE_ALIAS &&
-    out["instanceId"] === undefined &&
-    isRecord(describeInput) &&
-    Object.keys(describeInput).length === 2 &&
-    Object.hasOwn(describeInput, "fileUrl") &&
-    Object.hasOwn(describeInput, "query") &&
-    typeof describeInput["fileUrl"] === "string" &&
-    typeof describeInput["query"] === "string"
-  ) {
-    out = {
-      ...out,
-      input: {
-        fileUrl: describeInput["fileUrl"],
-        context: describeInput["query"],
-      },
-    };
-  }
-
   // Models sometimes send explicit `null` or an empty sentinel ("", "none",
   // "null", "N/A", "undefined") for optional `inputMediaUrl` when generating
   // from text only (uncensored-lm-v1.2, prod T3WgBpmNrUKzS7oA / 0XaqUIPLnedGMyjA).
@@ -1585,6 +1563,7 @@ const TOOL_FIELD_ALIASES: Readonly<
   "folder-project-add-file": FILE_TEXT_ALIASES,
   "cortex-edit": {
     new: "replace",
+    newText: "replace",
     new_string: "replace",
     old: "find",
     old_string: "find",
@@ -1822,10 +1801,13 @@ export function renameToolFieldAliases(
     return { from: args["path"], to: args["destination"] };
   }
   const repeatedMediaInput = result["input"];
+  const isMediaDescription = [
+    DESCRIBE_IMAGE_ALIAS,
+    DESCRIBE_AUDIO_ALIAS,
+    DESCRIBE_VIDEO_ALIAS,
+  ].some((alias) => toolName === alias || toolName.endsWith(`__${alias}`));
   if (
-    [DESCRIBE_IMAGE_ALIAS, DESCRIBE_AUDIO_ALIAS, DESCRIBE_VIDEO_ALIAS].some(
-      (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
-    ) &&
+    isMediaDescription &&
     (schemaFields === null ||
       (schemaFields.includes("fileUrl") && !schemaFields.includes("input"))) &&
     !Object.hasOwn(result, "toolName") &&
@@ -1837,6 +1819,19 @@ export function renameToolFieldAliases(
   ) {
     // The same exact file named twice still requests one description.
     result = without(result, "input");
+  }
+  if (
+    isMediaDescription &&
+    (schemaFields === null ||
+      (schemaFields.includes("context") && !schemaFields.includes("query"))) &&
+    Object.keys(result).length === 2 &&
+    Object.hasOwn(result, "fileUrl") &&
+    Object.hasOwn(result, "query") &&
+    typeof result["fileUrl"] === "string" &&
+    typeof result["query"] === "string"
+  ) {
+    // The description tools take the user's question as context.
+    result = { fileUrl: result["fileUrl"], context: result["query"] };
   }
   const createParents = result["createParents"];
   if (
