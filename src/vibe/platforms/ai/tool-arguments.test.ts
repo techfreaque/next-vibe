@@ -23,6 +23,7 @@ import { argumentKeyPaths } from "../../agent/ai-stream/providers/wire/tool-call
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/tools/execute-tool-args";
 import { THREAD_MESSAGE_SEARCH_TOOL } from "../../agent/chat/threads/[threadId]/messages/constants";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
+import { FAVORITES_LIST_ALIAS } from "../../agent/skills/favorites/constants";
 import * as providerAvailability from "../../agent/availability/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import {
@@ -107,6 +108,29 @@ describe("model tool arguments", () => {
         { ...input, pagination: { limit: 10 } },
         user,
       ),
+    ).toEqual([]);
+  });
+
+  it("points a list with page and pageSize at its declared size field", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const input = { query: "fixture", page: 2 };
+    expect(
+      await modelTargetIssues(FAVORITES_LIST_ALIAS, { ...input, limit: 10 }, user),
+    ).toEqual([expect.stringContaining("Set pageSize and remove limit")]);
+    expect(
+      await modelTargetIssues(
+        FAVORITES_LIST_ALIAS,
+        { ...input, limit: 10, pageSize: 5 },
+        user,
+      ),
+    ).toEqual([expect.stringContaining("Keep pageSize and remove limit")]);
+    expect(
+      await modelTargetIssues(FAVORITES_LIST_ALIAS, { ...input, pageSize: 10 }, user),
     ).toEqual([]);
   });
 

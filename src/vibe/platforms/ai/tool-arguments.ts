@@ -764,6 +764,17 @@ export function unknownToolFields(
       ) {
         hints.push(`Set pagination.${key} and remove the outer ${key}`);
       } else if (
+        key === "limit" &&
+        properties &&
+        Object.hasOwn(properties, "page") &&
+        Object.hasOwn(properties, "pageSize")
+      ) {
+        hints.push(
+          Object.hasOwn(value, "pageSize")
+            ? "Keep pageSize and remove limit"
+            : "Set pageSize and remove limit",
+        );
+      } else if (
         (key === "pageSize" || key === "page" || key === "limit") &&
         properties &&
         Object.hasOwn(properties, "modelType") &&
