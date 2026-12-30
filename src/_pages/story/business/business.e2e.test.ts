@@ -27,6 +27,8 @@ const sampleRecords = {
   salesOrders: "SO-1043",
   contacts: "Holzwerk Falk",
   purchasing: "PO-0032",
+  contracts: sampleT("sample.project"),
+  payroll: "PAY-2026-11-001",
   expenses: "EXP-0012",
   tax: "Linden Studio",
   products: sampleT("sample.productBench"),
@@ -34,13 +36,14 @@ const sampleRecords = {
   documents: "SO-1043-signed.pdf",
   notifications: sampleT("sample.notifyEndingTitle"),
   support: "T-7",
+  newsletter: "reader@example.com",
   chat: sampleT("sample.chatQuestion"),
   settings: "DE123456789",
 } satisfies Record<BusinessDemo, string>;
 
 const MOBILE = { width: 390, height: 844 };
 const DATA_API =
-  /^\/api\/[^/]+\/(payment|finance|chart-of-accounts|crm|pos|projects|hr|sales|contacts|purchasing|expenses|tax|products|inventory|documents|notifications|contact|companies|agent)\//;
+  /^\/api\/[^/]+\/(payment|finance|chart-of-accounts|crm|pos|projects|hr|sales|contacts|purchasing|expenses|tax|products|inventory|documents|notifications|newsletter|contact|companies|agent)\//;
 
 /** Opens the page on mobile and records every data request it makes. */
 async function openBusinessPage(

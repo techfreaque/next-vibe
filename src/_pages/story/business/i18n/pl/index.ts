@@ -153,6 +153,12 @@ export const translations: typeof enTranslations = {
       body: "Powiadomienia zbierają to, co wymaga Twojej uwagi, nieprzeczytane na górze. Decydujesz na czas, a nie po fakcie.",
       cta: "Zobacz powiadomienia",
     },
+    newsletter: {
+      title: "Kto dostaje Twój newsletter?",
+      subline: "Sprawdź, kto zapisał się na newsletter Twojej firmy.",
+      body: "Przed przygotowaniem kampanii sprawdź liczbę odbiorców i ich języki.",
+      cta: "Zobacz listę odbiorców",
+    },
     support: {
       title: "Pomoc, gdy coś nie idzie",
       subline:

@@ -150,6 +150,12 @@ export const translations = {
       body: "Notifications collect what needs your attention, unread ones on top. You decide in time instead of finding out too late.",
       cta: "See the notifications",
     },
+    newsletter: {
+      title: "Know who gets your emails",
+      subline: "Find the readers subscribed to your company's newsletter.",
+      body: "See the audience and each reader's preferred language before you prepare a campaign.",
+      cta: "See the recipient list",
+    },
     support: {
       title: "Help when you get stuck",
       subline:

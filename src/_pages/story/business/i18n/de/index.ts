@@ -157,6 +157,13 @@ export const translations: typeof enTranslations = {
       body: "Benachrichtigungen sammeln, was deine Aufmerksamkeit braucht, Ungelesenes zuerst. So entscheidest du rechtzeitig statt zu spät.",
       cta: "Benachrichtigungen ansehen",
     },
+    newsletter: {
+      title: "Wer bekommt deinen Rundbrief?",
+      subline:
+        "Sieh nach, wer den Rundbrief deines Unternehmens abonniert hat.",
+      body: "Prüfe vor dem Schreiben, wie viele Menschen du erreichst und in welchen Sprachen sie lesen.",
+      cta: "Empfängerliste ansehen",
+    },
     support: {
       title: "Hilfe, wenn es hakt",
       subline:

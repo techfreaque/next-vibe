@@ -1,3 +1,5 @@
+import { Languages } from "next-vibe/core/i18n/core/config";
+
 import type { ProfitLossResponseOutput } from "@/chart-of-accounts/reports/profit-loss/definition";
 import type { CompanyGetResponseOutput } from "@/companies/[companyId]/get/definition";
 import { CompanyType } from "@/companies/enum";
@@ -25,6 +27,7 @@ import type { EmployeeListResponseOutput } from "@/hr/employee/list/definition";
 import { EmploymentType } from "@/hr/enum";
 import { StockStatus } from "@/inventory/enum";
 import type { InventoryStockListGetResponseOutput } from "@/inventory/stock/list/definition";
+import type { NewsletterRecipientsOutput } from "@/newsletter/recipients/definition";
 import { NotificationType } from "@/notifications/enum";
 import type { NotificationsListGetResponseOutput } from "@/notifications/list/definition";
 import type { BillListResponseOutput } from "@/payment/bill/list/definition";
@@ -67,6 +70,7 @@ export const BUSINESS_DEMOS = [
   "documents",
   "notifications",
   "support",
+  "newsletter",
   "settings",
   "chat",
 ] as const;
@@ -1055,3 +1059,11 @@ export function settingsDemo(): CompanyGetResponseOutput {
     updatedAt: new Date("2026-11-02T09:00:00.000Z"),
   };
 }
+
+export const newsletterDemo: NewsletterRecipientsOutput = {
+  sender: { name: company.companyName, email: "office@lindenstudio.example" },
+  audience: 1,
+  byLanguage: [{ language: Languages.EN, count: 1 }],
+  recipients: [{ email: "reader@example.com", language: Languages.EN }],
+  paginationInfo: { totalCount: 1, pageCount: 1 },
+};

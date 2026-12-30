@@ -8,6 +8,7 @@ import contracts from "@/contracts/list/definition";
 import attachments from "@/documents/attachment/list/definition";
 import expenses from "@/expenses/report/list/definition";
 import stock from "@/inventory/stock/list/definition";
+import newsletterRecipients from "@/newsletter/recipients/definition";
 import notifications from "@/notifications/list/definition";
 import catalog from "@/products/catalog/list/definition";
 import purchaseOrders from "@/purchasing/order/list/definition";
@@ -34,6 +35,7 @@ import {
   expensesDemo,
   inventoryDemo,
   invoiceDemo,
+  newsletterDemo,
   notificationsDemo,
   payrollDemo,
   posDemo,
@@ -83,6 +85,7 @@ describe("business story demo data", () => {
         notificationsDemo({ endingTitle: "Ends", endingBody: "Body", noticeTitle: "Notice", noticeBody: "Body" }),
       ),
       tickets.GET.responseSchema.safeParse(supportDemo({ title: "Question", reply: "Answer" })),
+      newsletterRecipients.GET.responseSchema.safeParse(newsletterDemo),
       company.GET.responseSchema.safeParse(settingsDemo()),
       invoices.GET.requestSchema.safeParse(businessChatRequest),
     ];

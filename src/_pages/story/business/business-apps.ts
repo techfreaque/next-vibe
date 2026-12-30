@@ -20,7 +20,10 @@ import type { BusinessDemo } from "./demo-data";
 
 /** Page sections, in reading order: from the sale to the books and the team. */
 export const BUSINESS_APP_GROUPS = [
-  { id: "sell", apps: ["sales", "crm", "contacts", "businessDocuments"] },
+  {
+    id: "sell",
+    apps: ["sales", "crm", "contacts", "businessDocuments", "newsletter"],
+  },
   { id: "buy", apps: ["purchasing", "bills", "expenses", "contracts"] },
   { id: "books", apps: ["bank", "accounting", "tax"] },
   { id: "shop", apps: ["pos", "products", "inventory"] },
@@ -60,6 +63,7 @@ export const SAMPLE_DEMOS = {
   documents: "documents",
   messenger: "notifications",
   support: "support",
+  newsletter: "newsletter",
   aiChat: "chat",
   accountSettings: "settings",
 } as const satisfies Record<BusinessAppKey, BusinessDemo>;

@@ -4,6 +4,7 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { Platform } from "next-vibe/platforms/platforms";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { ReactWidgetContext } from "next-vibe/unified-ui/_shared/react-types";
 import { WidgetContextStoreContext } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -37,6 +38,8 @@ import employees from "@/hr/employee/list/definition";
 import { EmployeeListWidget } from "@/hr/employee/list/widget";
 import stock from "@/inventory/stock/list/definition";
 import { InventoryStockListWidget } from "@/inventory/stock/list/widget";
+import newsletterRecipients from "@/newsletter/recipients/definition";
+import { NewsletterRecipientRows } from "@/newsletter/recipients/widget";
 import notifications from "@/notifications/list/definition";
 import { NotificationsListContainer } from "@/notifications/list/widget";
 import bills from "@/payment/bill/list/definition";
@@ -70,6 +73,7 @@ import {
   expensesDemo,
   inventoryDemo,
   invoiceDemo,
+  newsletterDemo,
   notificationsDemo,
   payrollDemo,
   posDemo,
@@ -365,6 +369,18 @@ export function BusinessDemoWidget({
           locale={locale}
         >
           <SupportTicketsListWidget field={tickets.GET.fields} />
+        </DemoContext>
+      );
+    case "newsletter":
+      return (
+        <DemoContext
+          endpoint={newsletterRecipients.GET}
+          data={newsletterDemo}
+          locale={locale}
+        >
+          <WidgetShell>
+            <NewsletterRecipientRows data={newsletterDemo} locale={locale} />
+          </WidgetShell>
         </DemoContext>
       );
     case "settings":

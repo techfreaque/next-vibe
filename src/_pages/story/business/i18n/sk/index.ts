@@ -151,6 +151,12 @@ export const translations: typeof enTranslations = {
       body: "Upozornenia zbierajú, čo potrebuje vašu pozornosť, neprečítané navrchu. Rozhodnete včas, nie neskoro.",
       cta: "Pozrieť upozornenia",
     },
+    newsletter: {
+      title: "Kto dostáva váš newsletter?",
+      subline: "Zistite, kto odoberá newsletter vašej firmy.",
+      body: "Pred prípravou kampane si pozrite počet príjemcov a ich jazyk.",
+      cta: "Zobraziť zoznam príjemcov",
+    },
     support: {
       title: "Pomoc, keď sa zaseknete",
       subline: "Spýtajte sa nášho tímu a sledujte tiket až do vyriešenia.",

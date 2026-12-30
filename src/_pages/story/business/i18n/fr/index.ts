@@ -158,6 +158,13 @@ export const translations: typeof enTranslations = {
       body: "Les notifications regroupent ce qui demande votre attention, les non lues en haut. Vous décidez à temps, pas après coup.",
       cta: "Voir les notifications",
     },
+    newsletter: {
+      title: "Qui reçoit votre newsletter ?",
+      subline:
+        "Retrouvez les personnes abonnées à la newsletter de votre entreprise.",
+      body: "Avant de préparer une campagne, vérifiez le nombre de destinataires et leur langue.",
+      cta: "Voir la liste des destinataires",
+    },
     support: {
       title: "De l’aide quand ça coince",
       subline:

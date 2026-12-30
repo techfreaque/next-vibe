@@ -157,6 +157,12 @@ export const translations: typeof enTranslations = {
       body: "Notifikasi mengumpulkan hal yang perlu perhatian Anda, yang belum dibaca di atas. Anda memutuskan tepat waktu, bukan terlambat.",
       cta: "Lihat notifikasi",
     },
+    newsletter: {
+      title: "Siapa yang menerima email Anda?",
+      subline: "Lihat siapa saja yang berlangganan buletin perusahaan Anda.",
+      body: "Sebelum menyiapkan kampanye, periksa jumlah penerima dan bahasa pilihan mereka.",
+      cta: "Lihat daftar penerima",
+    },
     support: {
       title: "Bantuan saat Anda buntu",
       subline: "Tanyakan ke tim kami dan ikuti tiketnya sampai selesai.",
