@@ -90,4 +90,23 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  personAccess: {
+    title: "Izin",
+    books: "Lihat pembukuan",
+    booksHint: "Dapat melihat catatan pemasukan dan pengeluaran perusahaan.",
+    otherAreas: "Bagian lain perusahaan",
+    noAccess: "Tidak ada akses",
+    grant: "Beri akses",
+    revoke: "Cabut akses",
+    granted: "{{email}} sekarang dapat melihat pembukuan.",
+    revoked: "{{email}} tidak lagi dapat melihat pembukuan.",
+    failed:
+      "Perubahan untuk {{email}} belum terkonfirmasi. Periksa aksesnya dan coba lagi.",
+    check: "Periksa akses",
+    team: "Lihat daftar tim",
+    more: "Kelola semua akses",
+    loading: "Memuat akses…",
+    loadFailed: "Akses tidak dapat dimuat.",
+    retry: "Coba lagi",
+  },
 };

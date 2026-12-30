@@ -91,6 +91,13 @@ const { POST } = createEndpoint({
         schema: z.enum(CompanyMemberRole).default(CompanyMemberRole.MEMBER),
       }),
 
+      expectedUserId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
+
       // Response fields (separate container to avoid name clash with role above)
       result: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,

@@ -46,6 +46,7 @@ export class MembersListRepository {
       const pattern = search ? `%${search}%` : undefined;
       const where = and(
         activeMemberScope(companyId),
+        data.userId ? eq(companyMembers.userId, data.userId) : undefined,
         pattern
           ? or(ilike(users.publicName, pattern), ilike(users.email, pattern))
           : undefined,

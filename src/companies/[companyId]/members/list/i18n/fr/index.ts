@@ -90,4 +90,23 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  personAccess: {
+    title: "Autorisations",
+    books: "Consulter les livres",
+    booksHint: "Peut consulter les recettes et dépenses de l’entreprise.",
+    otherAreas: "Autres espaces de l’entreprise",
+    noAccess: "Aucun accès",
+    grant: "Donner accès",
+    revoke: "Retirer l’accès",
+    granted: "{{email}} peut maintenant consulter les livres.",
+    revoked: "{{email}} n’a plus accès aux livres.",
+    failed:
+      "Impossible de confirmer la modification pour {{email}}. Vérifiez l’accès et réessayez.",
+    check: "Vérifier l’accès",
+    team: "Voir l’équipe",
+    more: "Gérer tous les accès",
+    loading: "Chargement des accès…",
+    loadFailed: "Impossible de charger les accès.",
+    retry: "Réessayer",
+  },
 };

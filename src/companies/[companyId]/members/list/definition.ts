@@ -62,6 +62,12 @@ const fields = customWidgetObject({
       placeholder: "get.search",
       schema: z.string().trim().max(120).optional(),
     }),
+    userId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      hidden: true,
+      schema: z.uuid().optional(),
+    }),
     page: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,

@@ -90,4 +90,23 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  personAccess: {
+    title: "Uprawnienia",
+    books: "Przeglądanie ksiąg",
+    booksHint: "Może przeglądać wpisy o przychodach i wydatkach firmy.",
+    otherAreas: "Inne obszary firmy",
+    noAccess: "Brak dostępu",
+    grant: "Nadaj dostęp",
+    revoke: "Odbierz dostęp",
+    granted: "{{email}} ma teraz dostęp do ksiąg.",
+    revoked: "{{email}} nie ma już dostępu do ksiąg.",
+    failed:
+      "Nie udało się potwierdzić zmiany dla {{email}}. Sprawdź dostęp i spróbuj ponownie.",
+    check: "Sprawdź dostęp",
+    team: "Otwórz listę zespołu",
+    more: "Zarządzaj dostępem",
+    loading: "Wczytywanie uprawnień…",
+    loadFailed: "Nie udało się wczytać uprawnień.",
+    retry: "Spróbuj ponownie",
+  },
 };

@@ -91,4 +91,23 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  personAccess: {
+    title: "Darf",
+    books: "Bücher ansehen",
+    booksHint: "Darf die Einträge zu Einnahmen und Ausgaben ansehen.",
+    otherAreas: "Andere Firmenbereiche",
+    noAccess: "Kein Zugang",
+    grant: "Zugang geben",
+    revoke: "Zugang entziehen",
+    granted: "{{email}} darf jetzt die Bücher ansehen.",
+    revoked: "{{email}} hat keinen Zugang zu den Büchern mehr.",
+    failed:
+      "Die Änderung für {{email}} ließ sich nicht bestätigen. Prüfe den Zugang und versuche es erneut.",
+    check: "Zugang prüfen",
+    team: "Zur Teamliste",
+    more: "Alle Zugänge verwalten",
+    loading: "Zugang wird geladen …",
+    loadFailed: "Der Zugang konnte nicht geladen werden.",
+    retry: "Erneut versuchen",
+  },
 };

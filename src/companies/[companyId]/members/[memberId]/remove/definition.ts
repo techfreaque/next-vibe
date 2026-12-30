@@ -15,12 +15,13 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  requestField,
   requestUrlPathParamsField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { CompanyMemberRole } from "../../../../enum";
+import { CompanyMemberRole, CompanyMemberRoleOptions } from "../../../../enum";
 import { scopedTranslation } from "../../../../i18n";
 import { refreshCompanyMembers } from "../shared/refresh";
 
@@ -53,7 +54,7 @@ const { POST } = createEndpoint({
   },
 
   fields: customWidgetObject({
-    usage: { request: "urlPathParams", response: true },
+    usage: { request: "data&urlPathParams", response: true },
     render: RemoveMemberWidgetLazy,
     children: {
       companyId: requestUrlPathParamsField(scopedTranslation, {
@@ -76,6 +77,13 @@ const { POST } = createEndpoint({
         schema: z.uuid(),
       }),
 
+      expectedRole: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        hidden: true,
+        options: CompanyMemberRoleOptions,
+        schema: z.enum(CompanyMemberRole).optional(),
+      }),
       removedMemberId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "removeMember.post.response.removedMemberId",
@@ -145,6 +153,7 @@ const { POST } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     urlPathParams: {
       default: {
         companyId: "123e4567-e89b-12d3-a456-426614174000",

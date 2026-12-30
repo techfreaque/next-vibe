@@ -88,4 +88,23 @@ export const translations = {
       },
     },
   },
+  personAccess: {
+    title: "Permissions",
+    books: "View the books",
+    booksHint: "Can read the company’s financial records.",
+    otherAreas: "Other company areas",
+    noAccess: "No access",
+    grant: "Grant access",
+    revoke: "Remove access",
+    granted: "{{email}} can now view the books.",
+    revoked: "{{email}} no longer has access to the books.",
+    failed:
+      "The change could not be confirmed for {{email}}. Check the current access and try again.",
+    check: "Check access",
+    team: "Open team list",
+    more: "Manage all access",
+    loading: "Loading access…",
+    loadFailed: "Access could not be loaded.",
+    retry: "Try again",
+  },
 };

@@ -90,4 +90,23 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  personAccess: {
+    title: "Oprávnenia",
+    books: "Nahliadať do účtovných kníh",
+    booksHint: "Môže si pozrieť záznamy o príjmoch a výdavkoch firmy.",
+    otherAreas: "Ostatné oblasti firmy",
+    noAccess: "Bez prístupu",
+    grant: "Udeliť prístup",
+    revoke: "Odobrať prístup",
+    granted: "{{email}} má teraz prístup k účtovným knihám.",
+    revoked: "{{email}} už nemá prístup k účtovným knihám.",
+    failed:
+      "Zmenu pre {{email}} sa nepodarilo potvrdiť. Skontroluj prístup a skús to znova.",
+    check: "Skontrolovať prístup",
+    team: "Otvoriť zoznam tímu",
+    more: "Spravovať všetky prístupy",
+    loading: "Načítava sa prístup…",
+    loadFailed: "Prístup sa nepodarilo načítať.",
+    retry: "Skúsiť znova",
+  },
 };

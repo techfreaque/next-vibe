@@ -173,12 +173,26 @@ for (const { role, allows } of matrix) {
 test("grants and revokes books read access while company operations remain closed", async () => {
   const { companyId, owner } = await createCompany();
   const colleague = await createUser();
+  const otherPerson = await createUser();
+  const role = CompanyMemberRole.BOOKS_VIEWER;
   expect(await MemberInviteRepository.inviteMember(
     companyId,
     owner.userId,
-    { email: colleague.email, role: CompanyMemberRole.BOOKS_VIEWER },
+    { email: colleague.email, role, expectedUserId: otherPerson.id },
     logger,
   )).toMatchObject({ success: true });
+  expect(await MembersListRepository.listMembers(
+    companyId, owner.userId, logger, defaultLocale, { userId: colleague.id },
+  )).toMatchObject({ success: true, data: { members: [] } });
+  expect(await MemberInviteRepository.inviteMember(
+    companyId,
+    owner.userId,
+    { email: colleague.email, role, expectedUserId: colleague.id },
+    logger,
+  )).toMatchObject({ success: true });
+  expect(await MembersListRepository.listMembers(
+    companyId, owner.userId, logger, defaultLocale, { userId: colleague.id },
+  )).toMatchObject({ success: true, data: { members: [{ userId: colleague.id, role }] } });
   const reader = await CompanyAuthRepository.requireBooksReader(colleague.id, companyId, logger);
   expect(reader).toMatchObject({ success: true, data: { role: CompanyMemberRole.BOOKS_VIEWER } });
   if (!reader.success) {
@@ -202,8 +216,14 @@ test("grants and revokes books read access while company operations remain close
   expect(await getDocumentAccess(colleague.id, { companyId })).toBeNull();
   expect(await MembersListRepository.listMembers(companyId, colleague.id, logger)).toMatchObject(forbidden);
 
-  expect(await RemoveMemberRepository.removeMember(companyId, reader.data.id, owner.userId, logger))
+  expect(await RemoveMemberRepository.removeMember(
+    companyId, reader.data.id, owner.userId, logger, defaultLocale, CompanyMemberRole.MEMBER,
+  )).toMatchObject({ success: false });
+  expect(await CompanyAuthRepository.requireBooksReader(colleague.id, companyId, logger))
     .toMatchObject({ success: true });
+  expect(await RemoveMemberRepository.removeMember(
+    companyId, reader.data.id, owner.userId, logger, defaultLocale, role,
+  )).toMatchObject({ success: true });
   expect(await CompanyAuthRepository.requireBooksReader(colleague.id, companyId, logger)).toMatchObject(forbidden);
 });
 

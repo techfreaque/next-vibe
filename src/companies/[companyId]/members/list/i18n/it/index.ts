@@ -90,4 +90,23 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  personAccess: {
+    title: "Permessi",
+    books: "Consultare i registri",
+    booksHint: "Può consultare le entrate e le spese dell’azienda.",
+    otherAreas: "Altre aree aziendali",
+    noAccess: "Nessun accesso",
+    grant: "Concedi l’accesso",
+    revoke: "Revoca l’accesso",
+    granted: "{{email}} ora può consultare i registri.",
+    revoked: "{{email}} non ha più accesso ai registri.",
+    failed:
+      "Non è stato possibile confermare la modifica per {{email}}. Verifica l’accesso e riprova.",
+    check: "Verifica l’accesso",
+    team: "Apri l’elenco del team",
+    more: "Gestisci tutti gli accessi",
+    loading: "Caricamento degli accessi…",
+    loadFailed: "Impossibile caricare gli accessi.",
+    retry: "Riprova",
+  },
 };

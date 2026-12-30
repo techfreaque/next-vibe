@@ -11,13 +11,14 @@ import { RemoveMemberRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ urlPathParams, logger, user, locale }) =>
+    handler: ({ urlPathParams, data, logger, user, locale }) =>
       RemoveMemberRepository.removeMember(
         urlPathParams.companyId,
         urlPathParams.memberId,
         user.id,
         logger,
         locale,
+        data.expectedRole,
       ),
   },
 });

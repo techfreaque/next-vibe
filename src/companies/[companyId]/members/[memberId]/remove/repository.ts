@@ -17,7 +17,10 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companyMembers } from "../../../../db";
-import { CompanyMemberRole } from "../../../../enum";
+import {
+  CompanyMemberRole,
+  type CompanyMemberRoleValue,
+} from "../../../../enum";
 import { scopedTranslation } from "../../../../i18n";
 import { CompanyAuthRepository } from "../../../../repository";
 import { activeMemberScope, memberColumns } from "../shared/read";
@@ -30,6 +33,7 @@ export class RemoveMemberRepository {
     callerId: string,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    expectedRole?: typeof CompanyMemberRoleValue,
   ): Promise<ResponseType<RemoveMemberResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -57,6 +61,13 @@ export class RemoveMemberRepository {
             return fail({
               message: t("removeMember.post.errors.notFound.title"),
               errorType: ErrorResponseTypes.NOT_FOUND,
+            });
+          }
+
+          if (expectedRole && target.role !== expectedRole) {
+            return fail({
+              message: t("removeMember.post.errors.unsavedChanges.title"),
+              errorType: ErrorResponseTypes.CONFLICT,
             });
           }
 

@@ -66,7 +66,10 @@ export class MemberInviteRepository {
             .limit(1);
 
           // Unknown email: answer exactly like a successful invite.
-          if (!targetUser) {
+          if (
+            !targetUser ||
+            (data.expectedUserId && targetUser.id !== data.expectedUserId)
+          ) {
             return success({ result: { email: data.email, role: role.data } });
           }
 
