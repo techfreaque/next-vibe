@@ -15,12 +15,24 @@ export const cronStatsDashboard: DashboardDefault = {
   dashboard: CRON_STATS_ALIAS,
   sources: [CRON_STATS_ALIAS],
   blocks: [
+    {
+      id: "watchdogStatus",
+      source: { tool: CRON_STATS_ALIAS, figure: "watchdogStatus" },
+      display: "alert",
+      width: 12,
+    },
     ...["attentionCount", "healthyCount"].map((figure) => ({
       id: figure,
       source: { tool: CRON_STATS_ALIAS, figure },
       display: "tile" as const,
       width: 6 as const,
     })),
+    {
+      id: "taskStates",
+      source: { tool: CRON_STATS_ALIAS, figure: "taskStates" },
+      display: "table",
+      width: 12,
+    },
     ...[
       "runs",
       "failedRuns",

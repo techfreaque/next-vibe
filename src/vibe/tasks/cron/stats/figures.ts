@@ -3,8 +3,11 @@ import {
   linesFigure,
 } from "../../../dataflow/dashboard/analytics";
 import {
+  context,
   countFigure,
+  numberColumn,
   type Scalar,
+  textColumn,
   wantsFigure,
 } from "../../../dataflow/dashboard/figures";
 import type {
@@ -14,7 +17,6 @@ import type {
 } from "../../../dataflow/views/contracts/schema";
 import type { Kpi, TimeSeries } from "../../../unified-ui/analytics/schema";
 import { CronTaskStatus } from "../../enum";
-import { FAILED_TASK_STATUSES } from "../health-summary";
 import { CRON_HISTORY_ALIAS } from "../history/constants";
 import { TaskHistoryScope } from "../history/enum";
 import { CRON_STATS_ALIAS } from "./constants";
@@ -22,7 +24,7 @@ import type {
   cronStatsFigureFields,
   CronStatsGetResponseOutput,
 } from "./definition";
-import { TaskHealthFilter } from "./enum";
+import { FAILED_TASK_STATUSES, TaskHealth, TaskHealthFilter } from "./enum";
 import type { CronStatsT } from "./i18n";
 
 const COUNT: SenseUnit = { kind: "count" };
@@ -132,12 +134,34 @@ export function cronStatsFigures(
   const { successRate, failedRuns } = kpis;
   return {
     attentionCount: wants("attentionCount")
-      ? countFigure(report.attention.length)
+      ? countFigure(report.attention.length, { range })
       : undefined,
     healthyCount: wants("healthyCount")
       ? countFigure(report.summary.healthy, {
+          range,
           note: t("widget.tile.healthyHint", { total: report.summary.enabled }),
         })
+      : undefined,
+    taskStates: wants("taskStates")
+      ? taskStateCounts(report.summary, t, range)
+      : undefined,
+    watchdogStatus: wants("watchdogStatus")
+      ? {
+          kind: "status",
+          items: report.watchdog
+            ? [
+                {
+                  key: report.watchdog.id,
+                  label: report.watchdog.id,
+                  // Every state exposed here can undermine other task verdicts.
+                  state: "critical",
+                  detail: t("widget.watchdogBanner", {
+                    state: t(report.watchdog.state).toLowerCase(),
+                  }),
+                },
+              ]
+            : [],
+        }
       : undefined,
     runs: wants("runs")
       ? count(
@@ -224,5 +248,37 @@ export function cronStatsFigures(
       : undefined,
     medianOverTime: wants("medianOverTime") ? durationLine("p50") : undefined,
     slowOverTime: wants("slowOverTime") ? durationLine("p95") : undefined,
+  };
+}
+
+function taskStateCounts(
+  summary: CronStatsGetResponseOutput["summary"],
+  t: CronStatsT,
+  range: { from: Date; to: Date },
+): Extract<SenseResult, { kind: "records" }> {
+  const states = [
+    [TaskHealth.STUCK, summary.stuck],
+    [TaskHealth.FAILING, summary.failing],
+    [TaskHealth.OVERDUE, summary.overdue],
+    [TaskHealth.FLAKY, summary.flaky],
+    [TaskHealth.RECOVERING, summary.recovering],
+    [TaskHealth.RUNNING, summary.running],
+    [TaskHealth.LOW_DATA, summary.lowData],
+    [TaskHealth.NEVER_RAN, summary.neverRan],
+    [TaskHealth.DISABLED, summary.disabled],
+  ] as const;
+  const rows = states.flatMap(([state, count]) =>
+    count === 0 ? [] : [{ key: state, cells: { state: t(state), count } }],
+  );
+  return {
+    kind: "records",
+    columns: [
+      textColumn("state", t("widget.cli.state")),
+      numberColumn("count", t("widget.cli.tasks")),
+    ],
+    rows,
+    filteredTotal: rows.length,
+    nextCursor: null,
+    ...context({ range, note: t("widget.stabilityPeriod") }),
   };
 }

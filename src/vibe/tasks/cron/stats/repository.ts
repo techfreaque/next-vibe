@@ -48,7 +48,6 @@ import { cronTaskExecutions, cronTasks } from "../db";
 import {
   classifyTaskHealth,
   DEFAULT_TASK_TIMEOUT_MS,
-  FAILED_TASK_STATUSES,
   isOneOffTask,
   isOrphanedRun,
   isParkedTask,
@@ -71,6 +70,7 @@ import type {
 } from "./definition";
 import {
   ATTENTION_HEALTH,
+  FAILED_TASK_STATUSES,
   TaskHealth,
   TaskHealthFilter,
   type TaskHealthFilterValue,
@@ -193,6 +193,7 @@ export class CronStatsRepository {
         ...(data.taskId ? { taskId: data.taskId } : {}),
         granularity: data.granularity,
         includeDisabled: data.includeDisabled ?? false,
+        includeParked: data.includeParked ?? false,
       },
       defaultSourceParams: {
         ...(typeof data.range === "string" ? { range: data.range } : {}),

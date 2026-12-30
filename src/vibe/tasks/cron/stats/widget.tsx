@@ -8,12 +8,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import {
-  AnalyticsToolbar,
-  KpiGrid,
-  KpiTile,
-  TimeSeriesChart,
-} from "next-vibe/ui/components/analytics";
+import { AnalyticsToolbar } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
@@ -46,6 +41,7 @@ import { useRef, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { SenseDashboardWidget } from "../../../dataflow/dashboard/widget/dashboard";
+import { BlockResult } from "../../../dataflow/dashboard/widget/results";
 import { isAgentPlatform, isCliPlatform } from "../../../platforms/platforms";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { useRelatedEntityNavigation } from "../../../unified-ui/_shared/related-entities";
@@ -78,7 +74,9 @@ import type {
   CronHealthTaskRow,
   CronStatsGetResponseOutput,
 } from "./definition";
+import { cronStatsFigureFields } from "./definition";
 import {
+  FAILED_TASK_STATUSES,
   RECOVERY_RUNS,
   TaskHealth,
   TaskHealthFilter,
@@ -86,8 +84,9 @@ import {
   type TaskHealthFilterValue,
   type TaskHealthValue,
 } from "./enum";
+import { cronStatsFigures } from "./figures";
 import type { CronStatsT } from "./i18n";
-import { TREND_FIGURES } from "./layout";
+import { cronStatsDashboard, TREND_FIGURES } from "./layout";
 
 interface WidgetProps {
   field: (typeof statsEndpoints.GET)["fields"];
@@ -95,17 +94,7 @@ interface WidgetProps {
 
 type Report = CronStatsGetResponseOutput;
 
-const FAILED_STATUSES = [
-  CronTaskStatus.FAILED,
-  CronTaskStatus.ERROR,
-  CronTaskStatus.TIMEOUT,
-] as const;
-
-const FAILED_STATUS_FILTER = [
-  CronTaskStatus.FAILED,
-  CronTaskStatus.ERROR,
-  CronTaskStatus.TIMEOUT,
-].join(",");
+const FAILED_STATUS_FILTER = FAILED_TASK_STATUSES.join(",");
 
 const HEALTH_VARIANT: Record<typeof TaskHealthValue, StatusPillVariant> = {
   [TaskHealth.STUCK]: "danger",
@@ -120,42 +109,8 @@ const HEALTH_VARIANT: Record<typeof TaskHealthValue, StatusPillVariant> = {
   [TaskHealth.DISABLED]: "muted",
 };
 
-const DAY_MS = 86_400_000;
-/** Failure palette: no green (green means success on this page). */
-const FAILURE_SLOTS = ["negative", 4, 5, 1, 3] as const;
 /** Days shown in the per-row success strip. */
 const STRIP_DAYS = 14;
-/** Below this many runs in the previous period, deltas are noise: hide them. */
-const MIN_DELTA_BASE = 10;
-
-function seriesColor(key: string): 1 | 3 | "negative" | "muted" | "positive" {
-  if (key === "failed") {
-    return "negative";
-  }
-  if (key === "other") {
-    return "muted";
-  }
-  if (key === "completed" || key === "successRate") {
-    return "positive";
-  }
-  return key === "p95" ? 3 : 1;
-}
-
-/** Per-bucket sum of every series (total runs sparkline). */
-function sumSeries(
-  buckets: readonly string[],
-  series: ReadonlyArray<{ values: readonly number[] }>,
-): number[] {
-  const totals: number[] = [];
-  for (let i = 0; i < buckets.length; i += 1) {
-    let sum = 0;
-    for (const item of series) {
-      sum += item.values[i] ?? 0;
-    }
-    totals.push(sum);
-  }
-  return totals;
-}
 
 function healthPill(state: typeof TaskHealthValue, label: string): JSX.Element {
   return (
@@ -381,14 +336,6 @@ function successSpark(task: CronHealthTaskRow): string {
     : "";
 }
 
-/** Hide a delta whose base is too small to compare against. */
-function comparable(
-  previous: number | null,
-  base: number | null,
-): number | null | undefined {
-  return base === null || base < MIN_DELTA_BASE ? undefined : previous;
-}
-
 // ─── Drill-down ──────────────────────────────────────────────────────────────
 
 interface HistoryDrill {
@@ -424,19 +371,6 @@ function useHistoryDrill(
   };
 }
 
-function bucketEnd(key: string, bucket: Report["window"]["bucket"]): string {
-  const start = new Date(`${key}T00:00:00.000Z`);
-  const next =
-    bucket === "day"
-      ? new Date(start.getTime() + DAY_MS)
-      : bucket === "week"
-        ? new Date(start.getTime() + 7 * DAY_MS)
-        : new Date(
-            Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1),
-          );
-  return new Date(next.getTime() - DAY_MS).toISOString().slice(0, 10);
-}
-
 // ─── Text surfaces (CLI + MCP) ───────────────────────────────────────────────
 
 function TextReport({
@@ -450,29 +384,8 @@ function TextReport({
   locale: CountryLanguage;
   now: number;
 }): JSX.Element {
-  const s = data.summary;
-  const states = [
-    `${t("widget.tile.failing")} ${s.failing}`,
-    `${t("widget.tile.stuck")} ${s.stuck}`,
-    `${t("widget.tile.overdue")} ${s.overdue}`,
-    `${t("widget.tile.flaky")} ${s.flaky}`,
-    `${t("enums.taskHealth.recovering")} ${s.recovering}`,
-    `${t("widget.tile.lowData")} ${s.lowData}`,
-    `${t("widget.cli.runningOnTime")} ${s.running}`,
-    `${t("widget.tile.neverRan")} ${s.neverRan}`,
-    `${t("widget.tile.disabled")} ${s.disabled}`,
-    `${t("widget.tile.healthy")} ${s.healthy}/${s.enabled}`,
-  ].join(" · ");
-
   return (
     <Div className="flex flex-col">
-      {data.watchdog ? (
-        <Span>
-          {`!! ${data.watchdog.id}: ${t("widget.watchdogBanner", {
-            state: t(data.watchdog.state).toLowerCase(),
-          })}`}
-        </Span>
-      ) : null}
       {data.tasks.length === 1 && data.summary.total === 1 && data.tasks[0] ? (
         <Span>
           {`${t("widget.cli.state")}: ${t(data.tasks[0].state).toUpperCase()}${
@@ -481,14 +394,12 @@ function TextReport({
               : ` (${t("widget.tile.disabled").toLowerCase()})`
           }`}
         </Span>
-      ) : (
-        <Span>
-          {t("widget.cli.states")}: {states}
-        </Span>
-      )}
+      ) : null}
       {data.disabledIncluded ? null : <Span>{t("widget.cli.scope")}</Span>}
-      {s.parked > 0 && !s.parkedShown ? (
-        <Span>{t("widget.cli.parkedHidden", { count: s.parked })}</Span>
+      {data.summary.parked > 0 && !data.summary.parkedShown ? (
+        <Span>
+          {t("widget.cli.parkedHidden", { count: data.summary.parked })}
+        </Span>
       ) : null}
       {data.attention.length === 0 ? (
         <Span>{t("widget.cli.noAttention")}</Span>
@@ -563,58 +474,6 @@ function recentRunLine(
     : head;
 }
 
-/** Per-bucket runs, success and durations; "–" where a bucket had no runs. */
-function TrendText({
-  data,
-  t,
-  locale,
-}: {
-  data: Report;
-  t: CronStatsT;
-  locale: CountryLanguage;
-}): JSX.Element {
-  const buckets = data.runsTrend.buckets;
-  const value = (
-    series: Report["successTrend"]["series"],
-    key: string,
-    i: number,
-  ): number => series.find((x) => x.key === key)?.values[i] ?? 0;
-  const finished = (i: number): number =>
-    value(data.runsTrend.series, "completed", i) +
-    value(data.runsTrend.series, "failed", i);
-  const recent = buckets.slice(-14);
-  const offset = buckets.length - recent.length;
-  return (
-    <Div className="flex flex-col">
-      <Span>{t("widget.cli.trendHeader")}</Span>
-      {recent.map((key, j) => {
-        const i = offset + j;
-        const has = finished(i) > 0;
-        return (
-          <Span key={key}>
-            {[
-              key,
-              String(finished(i)),
-              has
-                ? formatPct(
-                    value(data.successTrend.series, "successRate", i),
-                    locale,
-                  )
-                : "–",
-              has
-                ? formatMs(value(data.durationTrend.series, "p50", i), locale)
-                : "–",
-              has
-                ? formatMs(value(data.durationTrend.series, "p95", i), locale)
-                : "–",
-            ].join(" | ")}
-          </Span>
-        );
-      })}
-    </Div>
-  );
-}
-
 function inFlightLine(
   run: NonNullable<Report["inFlight"]>,
   now: number,
@@ -637,48 +496,6 @@ function inFlightLine(
       : t("widget.inFlight.noRun"),
   );
   return parts.join(" · ");
-}
-
-/** Compact CLI trend: one sparkline per series, no per-day tables. */
-function SparkSummary({
-  data,
-  t,
-  locale,
-}: {
-  data: Report;
-  t: CronStatsT;
-  locale: CountryLanguage;
-}): JSX.Element {
-  const total = (values: readonly number[]): string =>
-    new Intl.NumberFormat(stableIntlLocale(locale)).format(
-      values.reduce((a, b) => a + b, 0),
-    );
-  const label: Record<string, string> = {
-    completed: t("widget.chart.completed"),
-    failed: t("widget.chart.failed"),
-    other: t("widget.chart.other"),
-  };
-  return (
-    <Div className="flex flex-col">
-      <Span>{`${t("widget.chart.runs")} (${t("widget.cli.byDay")})`}</Span>
-      {data.runsTrend.series.map((x) => (
-        <Span key={x.key}>
-          {`  ${(label[x.key] ?? x.key).padEnd(24)} ${sparkline(x.values, 30)}  ${total(x.values)}`}
-        </Span>
-      ))}
-      {data.failuresByTask.series.length > 0 ? (
-        <>
-          <Span>{`${t("widget.chart.byTask")} (${t("widget.cli.byDay")})`}</Span>
-          {data.failuresByTask.series.map((x) => (
-            <Span key={x.key}>
-              {`  ${(data.taskOptions.some((o) => o.id === x.key) ? x.key : t("widget.chart.otherTasks")).padEnd(24)} ${sparkline(x.values, 30)}  ${total(x.values)}`}
-            </Span>
-          ))}
-        </>
-      ) : null}
-      <Span>{t("widget.cli.daysHint")}</Span>
-    </Div>
-  );
 }
 
 function RecentRunsText({
@@ -767,7 +584,7 @@ function RecentRunsPanel({
                   variant={
                     run.status === CronTaskStatus.COMPLETED
                       ? "success"
-                      : FAILED_STATUSES.some((st) => st === run.status)
+                      : FAILED_TASK_STATUSES.some((st) => st === run.status)
                         ? "danger"
                         : "muted"
                   }
@@ -1015,7 +832,7 @@ function LastRunCell({
       ? "muted"
       : task.lastStatus === CronTaskStatus.COMPLETED
         ? "success"
-        : FAILED_STATUSES.some((st) => st === task.lastStatus)
+        : FAILED_TASK_STATUSES.some((st) => st === task.lastStatus)
           ? "danger"
           : task.lastStatus === CronTaskStatus.RUNNING
             ? "info"
@@ -1292,6 +1109,59 @@ function TaskTable({
   );
 }
 
+function isCronStatsFigure(
+  figure: string,
+): figure is keyof typeof cronStatsFigureFields {
+  return Object.hasOwn(cronStatsFigureFields, figure);
+}
+
+/** Tool results recorded before the dashboard was added carry the report only. */
+function RecordedCronStatsBlocks({
+  data,
+  t,
+  locale,
+  showCharts,
+}: {
+  data: Report;
+  t: CronStatsT;
+  locale: CountryLanguage;
+  showCharts: boolean;
+}): JSX.Element {
+  const figures = cronStatsFigures(data, undefined, t);
+  return (
+    <Div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
+      {cronStatsDashboard.blocks.map((block) => {
+        const { figure } = block.source;
+        if (
+          !isCronStatsFigure(figure) ||
+          (!showCharts && TREND_FIGURES.has(figure))
+        ) {
+          return null;
+        }
+        const result = figures[figure];
+        if (
+          !result ||
+          (result.kind === "status" && result.items.length === 0)
+        ) {
+          return null;
+        }
+        return (
+          <BlockResult
+            key={block.id}
+            block={{
+              ...block,
+              heading: t(cronStatsFigureFields[figure].label),
+              result,
+            }}
+            locale={locale}
+            period={null}
+          />
+        );
+      })}
+    </Div>
+  );
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
@@ -1355,24 +1225,6 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
   }
 
   const now = Date.parse(data.generatedAt);
-  const showDays = data.dayTables;
-  const k = data.kpis;
-  const runsSeries = data.runsTrend.series;
-  const sparkFor = (key: string): readonly number[] | undefined =>
-    runsSeries.find((s) => s.key === key)?.values;
-  const totalRunsSpark = sumSeries(data.runsTrend.buckets, runsSeries);
-  const hasCompleted = (
-    runsSeries.find((x) => x.key === "completed")?.values ?? []
-  ).some((v) => v > 0);
-  const seriesLabel: Record<string, string> = {
-    completed: t("widget.chart.completed"),
-    failed: t("widget.chart.failed"),
-    other: t("widget.chart.other"),
-    successRate: t("widget.chart.successRate"),
-    p50: t("widget.chart.p50"),
-    p95: t("widget.chart.p95"),
-  };
-
   const selectedTaskName = data.taskOptions.find((o) => o.id === taskId)?.name;
   const filters = taskId
     ? [
@@ -1447,156 +1299,74 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
     </AnalyticsToolbar>
   );
 
-  const periodTiles = (
-    <KpiGrid
-      columns={6}
-      className="[&_.truncate]:whitespace-normal [&_.truncate]:break-words"
-    >
-      <KpiTile
-        label={t("widget.tile.runs")}
-        value={k.runs.value}
-        previous={comparable(k.runs.previous, k.runs.previous)}
-        locale={locale}
-        sparkline={totalRunsSpark}
-        onClick={interactive ? (): void => openHistory({ taskId }) : undefined}
-      />
-      <KpiTile
-        label={t("widget.tile.failedRuns")}
-        value={k.failedRuns.value}
-        previous={comparable(k.failedRuns.previous, k.failedRuns.previous)}
-        invertDelta
-        tone={k.failedRuns.value > 0 ? "negative" : "default"}
-        locale={locale}
-        sparkline={sparkFor("failed")}
-        onClick={
-          interactive
-            ? (): void => openHistory({ taskId, status: FAILED_STATUS_FILTER })
-            : undefined
-        }
-      />
-      <KpiTile
-        label={t("widget.tile.successRate")}
-        value={k.successRate.value}
-        previous={comparable(k.successRate.previous, k.runs.previous)}
-        format="percent"
-        hint={t("widget.tile.successRateHint")}
-        locale={locale}
-      />
-      <KpiTile
-        label={t("widget.tile.tasksWithFailures")}
-        value={data.tasksWithFailures.value}
-        hint={t("widget.tile.tasksWithFailuresHint", {
-          total: data.tasksWithFailures.total,
-        })}
-        tone={data.tasksWithFailures.value > 0 ? "negative" : "default"}
-        locale={locale}
-        onClick={
-          interactive
-            ? (): void => {
-                setHealth(TaskHealthFilter.WITH_FAILURES);
-                taskTable.current?.scrollIntoView({ block: "start" });
-                taskTable.current?.focus?.();
-              }
-            : undefined
-        }
-      />
-      <KpiTile
-        label={t("widget.tile.p50Duration")}
-        value={hasCompleted ? k.p50DurationMs.value : null}
-        previous={comparable(k.p50DurationMs.previous, k.runs.previous)}
-        format="duration"
-        hint={
-          hasCompleted
-            ? t("widget.tile.completedOnly")
-            : t("widget.tile.noCompleted")
-        }
-        invertDelta
-        locale={locale}
-      />
-      <KpiTile
-        label={t("widget.tile.p95Duration")}
-        value={hasCompleted ? k.p95DurationMs.value : null}
-        previous={comparable(k.p95DurationMs.previous, k.runs.previous)}
-        format="duration"
-        invertDelta
-        locale={locale}
-      />
-    </KpiGrid>
-  );
-
-  const runsChart = (
-    <TimeSeriesChart
-      title={t("widget.chart.runs")}
-      subtitle={interactive ? t("widget.chart.runsSubtitle") : undefined}
-      buckets={data.runsTrend.buckets}
-      bucket={data.window.bucket}
-      series={runsSeries.map((s) => ({
-        key: s.key,
-        label: seriesLabel[s.key] ?? s.key,
-        values: s.values,
-        color: seriesColor(s.key),
-      }))}
-      variant="stacked-bar"
-      locale={locale}
-      height={200}
-      onBucketClick={
-        interactive
-          ? (key): void =>
-              openHistory({
-                taskId,
-                from: key,
-                to: bucketEnd(key, data.window.bucket),
-              })
-          : undefined
+  const showCharts = textMode ? data.dayTables : showTrends;
+  const dashboard = data.view ? (
+    <SenseDashboardWidget
+      inline
+      visibleBlock={({ source }) =>
+        !TREND_FIGURES.has(source.figure) || showCharts
       }
+      onOpenLink={(link) => {
+        if (
+          link.tool === CRON_STATS_ALIAS &&
+          link.data?.health === TaskHealthFilter.WITH_FAILURES
+        ) {
+          setHealth(TaskHealthFilter.WITH_FAILURES);
+          taskTable.current?.scrollIntoView({ block: "start" });
+          taskTable.current?.focus?.();
+          return true;
+        }
+        if (link.tool === CRON_HISTORY_ALIAS) {
+          const {
+            from,
+            to,
+            startDate,
+            endDate,
+            taskId: linkedTaskId,
+            status,
+          } = link.data ?? {};
+          openHistory({
+            from:
+              typeof from === "string"
+                ? from
+                : typeof startDate === "string"
+                  ? startDate.slice(0, 10)
+                  : undefined,
+            to:
+              typeof to === "string"
+                ? to
+                : typeof endDate === "string"
+                  ? endDate.slice(0, 10)
+                  : undefined,
+            taskId: typeof linkedTaskId === "string" ? linkedTaskId : undefined,
+            status: typeof status === "string" ? status : undefined,
+            useReportWindow: false,
+          });
+          return true;
+        }
+        return false;
+      }}
+    />
+  ) : (
+    <RecordedCronStatsBlocks
+      data={data}
+      t={t}
+      locale={locale}
+      showCharts={showCharts}
     />
   );
-
-  const nameById = new Map(data.taskOptions.map((o) => [o.id, o.name]));
-  const byTaskChart =
-    data.failuresByTask.series.length > 0 ? (
-      <TimeSeriesChart
-        title={t("widget.chart.byTask")}
-        subtitle={t("widget.chart.byTaskSubtitle")}
-        buckets={data.failuresByTask.buckets}
-        bucket={data.window.bucket}
-        series={data.failuresByTask.series.map((s, index) => ({
-          key: s.key,
-          label: nameById.has(s.key) ? s.key : t("widget.chart.otherTasks"),
-          values: s.values,
-          color: FAILURE_SLOTS[index] ?? "muted",
-        }))}
-        variant="stacked-bar"
-        locale={locale}
-        height={180}
-      />
-    ) : null;
 
   if (textMode) {
     return (
       <Div className="flex flex-col">
         {toolbar}
+        {dashboard}
+        {!data.dayTables && <Span>{t("widget.cli.daysHint")}</Span>}
         <TextReport data={data} t={t} locale={locale} now={now} />
-        <Span>{""}</Span>
-        <Span>{t("widget.inPeriod")}</Span>
-        {data.view ? <SenseDashboardWidget inline /> : periodTiles}
-        <Span>{""}</Span>
-        {showDays ? (
-          <>
-            {runsChart}
-            {byTaskChart}
-            {data.summary.total === 1 ? (
-              <TrendText data={data} t={t} locale={locale} />
-            ) : null}
-          </>
-        ) : (
-          <SparkSummary data={data} t={t} locale={locale} />
-        )}
       </Div>
     );
   }
 
-  const s = data.summary;
   return (
     <WidgetShell className="min-w-0 gap-4">
       <WidgetHeader
@@ -1635,44 +1405,12 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
       />
 
       <FormAlertWidget field={{}} />
-      {data.watchdog ? (
-        <Div
-          role="alert"
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
-        >
-          {healthPill(data.watchdog.state, t(data.watchdog.state))}
-          <Span className="font-mono text-xs">{data.watchdog.id}</Span>
-          <Span>
-            {t("widget.watchdogBanner", {
-              state: t(data.watchdog.state).toLowerCase(),
-            })}
-          </Span>
-        </Div>
-      ) : null}
-
       <Div className="flex min-w-0 flex-col gap-2">
         <Div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <SectionLabel>{t("widget.now")}</SectionLabel>
           <Span className="text-xs text-muted-foreground">
             {t("widget.stabilityPeriod")}
           </Span>
-        </Div>
-        <Div className="flex flex-wrap gap-x-3 gap-y-1">
-          {(
-            [
-              [TaskHealth.RUNNING, s.running],
-              [TaskHealth.LOW_DATA, s.lowData],
-              [TaskHealth.NEVER_RAN, s.neverRan],
-              [TaskHealth.DISABLED, s.disabled],
-            ] as const
-          )
-            .filter(([, count]) => count > 0)
-            .map(([state, count]) => (
-              <Span key={state} className="text-xs text-muted-foreground">
-                {t(state)}{" "}
-                {new Intl.NumberFormat(stableIntlLocale(locale)).format(count)}
-              </Span>
-            ))}
         </Div>
         <AttentionPanel
           data={data}
@@ -1701,57 +1439,7 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
           ) : null}
         </Div>
         {toolbar}
-        {data.view ? (
-          <SenseDashboardWidget
-            inline
-            visibleBlock={({ source }) =>
-              !TREND_FIGURES.has(source.figure) || showTrends
-            }
-            onOpenLink={(link) => {
-              if (
-                link.tool === CRON_STATS_ALIAS &&
-                link.data?.health === TaskHealthFilter.WITH_FAILURES
-              ) {
-                setHealth(TaskHealthFilter.WITH_FAILURES);
-                taskTable.current?.scrollIntoView({ block: "start" });
-                taskTable.current?.focus?.();
-                return true;
-              }
-              if (link.tool === CRON_HISTORY_ALIAS) {
-                const {
-                  from,
-                  to,
-                  startDate,
-                  endDate,
-                  taskId: linkedTaskId,
-                  status,
-                } = link.data ?? {};
-                openHistory({
-                  from:
-                    typeof from === "string"
-                      ? from
-                      : typeof startDate === "string"
-                        ? startDate.slice(0, 10)
-                        : undefined,
-                  to:
-                    typeof to === "string"
-                      ? to
-                      : typeof endDate === "string"
-                        ? endDate.slice(0, 10)
-                        : undefined,
-                  taskId:
-                    typeof linkedTaskId === "string" ? linkedTaskId : undefined,
-                  status: typeof status === "string" ? status : undefined,
-                  useReportWindow: false,
-                });
-                return true;
-              }
-              return false;
-            }}
-          />
-        ) : (
-          periodTiles
-        )}
+        {dashboard}
         <Button
           type="button"
           size="sm"
@@ -1764,12 +1452,6 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
             showTrends ? "widget.chart.hideTrends" : "widget.chart.showTrends",
           )}
         </Button>
-        {!data.view && showTrends && (
-          <>
-            {runsChart}
-            {byTaskChart}
-          </>
-        )}
         {taskId && (
           <RecentRunsPanel data={data} t={t} locale={locale} now={now} />
         )}
@@ -1808,7 +1490,7 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
                 ))}
               </SelectContent>
             </Select>
-            {interactive && s.parked > 0 && (
+            {interactive && data.summary.parked > 0 && (
               <Button
                 type="button"
                 size="sm"
@@ -1824,7 +1506,7 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
                 )}{" "}
                 (
                 {new Intl.NumberFormat(stableIntlLocale(locale)).format(
-                  s.parked,
+                  data.summary.parked,
                 )}
                 )
               </Button>

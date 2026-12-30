@@ -62,6 +62,12 @@ export const cronStatsFigureFields = {
   healthyCount: senseFigureField(scopedTranslation, "scalar", {
     label: "widget.tile.healthy",
   }),
+  taskStates: senseFigureField(scopedTranslation, "records", {
+    label: "widget.cli.states",
+  }),
+  watchdogStatus: senseFigureField(scopedTranslation, "status", {
+    label: "get.response.watchdog.title",
+  }),
   runs: senseFigureField(scopedTranslation, "scalar", {
     label: "widget.tile.runs",
   }),

@@ -4,6 +4,7 @@
  */
 
 import { createEnumOptions } from "../../../unified-ui/_shared/enum";
+import { CronTaskStatus } from "../../enum";
 import { scopedTranslation } from "./i18n";
 
 /** One health state per task, most urgent first. */
@@ -85,3 +86,10 @@ export const ATTENTION_HEALTH = [
 
 /** This many clean finished runs in a row mark a flaky task as recovering. */
 export const RECOVERY_RUNS = 3;
+
+/** Execution outcomes classified as failures in Task Health and its history links. */
+export const FAILED_TASK_STATUSES = [
+  CronTaskStatus.FAILED,
+  CronTaskStatus.ERROR,
+  CronTaskStatus.TIMEOUT,
+] as const;

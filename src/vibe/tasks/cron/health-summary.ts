@@ -15,16 +15,14 @@ import { db } from "../../database";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
 import { maxDurationFor } from "../watchdog/config";
 import { cronTasks } from "./db";
-import { RECOVERY_RUNS, TaskHealth, type TaskHealthValue } from "./stats/enum";
+import {
+  FAILED_TASK_STATUSES,
+  RECOVERY_RUNS,
+  TaskHealth,
+  type TaskHealthValue,
+} from "./stats/enum";
 
 export { RECOVERY_RUNS };
-
-/** Statuses that mean the last run failed. */
-export const FAILED_TASK_STATUSES = [
-  CronTaskStatus.FAILED,
-  CronTaskStatus.ERROR,
-  CronTaskStatus.TIMEOUT,
-] as const;
 
 /** Timeout the runner applies when a task row has none. */
 export const DEFAULT_TASK_TIMEOUT_MS = 300_000;
