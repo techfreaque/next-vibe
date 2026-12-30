@@ -167,6 +167,52 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     await db.delete(leads).where(eq(leads.id, LEAD_ID));
   });
 
+  it("subscribes after the database failed the handshake and then the channel check", async () => {
+    const client = await import("../client/client");
+    const wsAuth = await import("./ws-channel-auth");
+    const channel = `user/${LEAD_ID}/ws-database-outage-GET`;
+    const handshake = vi
+      .spyOn(wsAuth, "authenticateWsRequest")
+      .mockResolvedValueOnce("unavailable");
+    // The second answer is given here too: a real one would remember the lead
+    // as known, and the next test needs its lookup to run.
+    const check = vi
+      .spyOn(wsAuth, "authorizeWsChannel")
+      .mockRejectedValueOnce(
+        new Error("Failed query", {
+          cause: new Error("Connection terminated unexpectedly"),
+        }),
+      )
+      .mockResolvedValueOnce({ allowed: true });
+    const error = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const unsubscribe = client.subscribeToChannel<AnyEndpointEventEnvelope>(
+      channel,
+      "__event__",
+      () => undefined,
+      () => undefined,
+      defaultLocale,
+      logger,
+    );
+    try {
+      await waitFor(
+        () => client.describeChannelDelivery(channel).channelAcked === true,
+        10_000,
+      );
+      expect(client.describeChannelDelivery(channel).channelAcked).toBe(true);
+      expect(handshake.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenCalledWith(
+        "[WS] Failed to process client message",
+        expect.objectContaining({ frameType: "subscribe" }),
+      );
+    } finally {
+      unsubscribe();
+      error.mockRestore();
+      check.mockRestore();
+      handshake.mockRestore();
+    }
+  }, 20_000);
+
   it("WS-REPLAY-1: recovers the first guest subscribe and replays across a drain and socket swap", async () => {
     const client = await import("../client/client");
     const lookupError = "Connection terminated unexpectedly";

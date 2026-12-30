@@ -227,6 +227,15 @@ export function isStatementTimeout(error: Error): boolean {
   return code === QUERY_CANCELED || message === QUERY_READ_TIMEOUT;
 }
 
+/** The database was away, busy or too slow: the same call can succeed later. */
+export function isPassingDatabaseFailure(error: Error): boolean {
+  return (
+    isConnectionLoss(error) ||
+    isPassingFailure(error) ||
+    isStatementTimeout(error)
+  );
+}
+
 /**
  * A failed new connection can be retried before a query reaches PostgreSQL.
  * The pool-slot wait error "timeout exceeded when trying to connect" stays

@@ -140,6 +140,7 @@ import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import {
   cancelPendingSubscribes,
   endSubscribe,
+  type PendingSubscribe,
   startSubscribe,
 } from "./pending-subscribes";
 import { getPubSubAdapter } from "./pubsub/index";
@@ -258,6 +259,35 @@ const WS_SERVER_RESTART_REASON = "server-restart";
 /** Reason sent with 1012 when a deploy drains this node (the server stays up). */
 const WS_SERVER_DRAIN_REASON = "server-draining";
 const WS_TRY_AGAIN_LATER_CODE = 1013;
+/** Least wait before a socket is given back; up to as much again is added. */
+const SUBSCRIPTION_RETRY_PAUSE_MS = 1_000;
+
+/**
+ * The database could not answer a subscribe. Nothing resends a first
+ * subscription on an open socket, so close it and let the page reconnect. A
+ * page retries a socket that had opened at once, so the pause here keeps every
+ * open tab from asking a struggling database again in the same moment.
+ */
+function returnUnansweredSubscribe(
+  ws: RealtimePeer,
+  pending: PendingSubscribe,
+): void {
+  setTimeout(
+    () => {
+      if (!pending.cancelled && ws.readyState === 1) {
+        ws.close(WS_TRY_AGAIN_LATER_CODE, "subscription-unavailable");
+      }
+    },
+    SUBSCRIPTION_RETRY_PAUSE_MS * (1 + Math.random()),
+  );
+}
+
+function databaseUnavailableResponse(): Response {
+  return new Response("Session lookup unavailable", {
+    status: 503,
+    headers: { "Retry-After": "1", "Cache-Control": "no-store" },
+  });
+}
 
 /**
  * Close every open /ws socket with 1012 + `reason`; returns how many. A drain
@@ -903,10 +933,7 @@ async function handleClientFrame(
       );
       if (!access.allowed) {
         if (access.reason === "lead-lookup-unavailable") {
-          // A first subscription has no reconnect watchdog to resend it.
-          if (!pending.cancelled && ws.readyState === 1) {
-            ws.close(WS_TRY_AGAIN_LATER_CODE, "subscription-unavailable");
-          }
+          returnUnansweredSubscribe(ws, pending);
           return;
         }
         const readyStateAfterAuthorization = ws.readyState;
@@ -1092,18 +1119,33 @@ async function handleClientFrame(
       ) {
         chatCompaction?.joined(msg.channel);
       }
+    } catch (err) {
+      const { isPassingDatabaseFailure } = await import("../../database/pool");
+      if (err instanceof Error && isPassingDatabaseFailure(err)) {
+        returnUnansweredSubscribe(ws, pending);
+      }
+      logFrameFailure(ws, frameType, parseError(err), logger);
     } finally {
       endSubscribe(ws.data, msg.channel, pending);
     }
   } catch (err) {
-    logger.error("[WS] Failed to process client message", {
-      // parseError keeps the driver cause (DB timeout, constraint).
-      error: parseError(err).message,
-      frameType,
-      requestId: ws.data.requestId,
-      occurrenceEvidence: { requestId: ws.data.requestId, frameType },
-    });
+    logFrameFailure(ws, frameType, parseError(err), logger);
   }
+}
+
+function logFrameFailure(
+  ws: RealtimePeer,
+  frameType: WsClientMessage["type"] | undefined,
+  // parseError keeps the driver cause (DB timeout, constraint).
+  error: Error,
+  logger: EndpointLogger,
+): void {
+  logger.error("[WS] Failed to process client message", {
+    error: error.message,
+    frameType,
+    requestId: ws.data.requestId,
+    occurrenceEvidence: { requestId: ws.data.requestId, frameType },
+  });
 }
 
 // ============================================================================
@@ -1325,6 +1367,10 @@ async function openEventStream(
     );
   };
   const auth = await authenticateWsRequest(req, logger);
+  if (auth === "unavailable") {
+    recordNotOpened(503);
+    return databaseUnavailableResponse();
+  }
   if (!auth) {
     recordNotOpened(401);
     const cookieHeader = req.headers.get("cookie") ?? "";
@@ -2059,6 +2105,11 @@ export function startWebSocketServer(
         const authElapsedMs = Math.round(
           performance.now() - handshakeStartedAt,
         );
+
+        if (auth === "unavailable") {
+          recordUpgradeRefusal(503);
+          return databaseUnavailableResponse();
+        }
 
         // A self-hub caller is waiting on the principal's private channel.
         // A guest upgrade would report the signal as ready before its first

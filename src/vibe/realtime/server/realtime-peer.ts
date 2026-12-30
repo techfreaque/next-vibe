@@ -8,13 +8,11 @@
 
 import type { LineCheckAnswer } from "../core/event-stream";
 import type { WsConnectionData } from "../core/types";
-import type { authenticateWsRequest } from "./ws-channel-auth";
+import type { WsAuth } from "./ws-channel-auth";
 
 /** Connection data of a hub client (proxied HMR sockets carry `proxyWs`). */
 export interface WsConnectionDataWithProxy extends WsConnectionData {
-  socketAuthSource?: NonNullable<
-    Awaited<ReturnType<typeof authenticateWsRequest>>
-  >["source"];
+  socketAuthSource?: WsAuth["source"];
   /** The session behind the connection; rechecked on every heartbeat. */
   sessionId?: string;
   guestIdentityRefreshSent?: boolean;

@@ -227,13 +227,19 @@ export async function findWsSessionId(
   return row?.id;
 }
 
-/** The session's account, plus its id so an open socket can be rechecked. */
+/**
+ * The session's account, plus its id so an open socket can be rechecked. Null
+ * means no live session; "unavailable" means the lookup failed and says nothing
+ * about the session, so the caller must not treat the person as a guest.
+ */
 export async function validateWsSession(
   token: string,
   userId: string,
   locale: CountryLanguage,
   logger: EndpointLogger,
-): Promise<{ user: JwtPrivatePayloadType; sessionId: string } | null> {
+): Promise<
+  { user: JwtPrivatePayloadType; sessionId: string } | "unavailable" | null
+> {
   try {
     // Account, session and canonical lead are small indexed lookups. Keep
     // them on one checkout so reconnects do not repeatedly join the request
@@ -342,6 +348,6 @@ export async function validateWsSession(
         error instanceof Error ? error : parseError(error),
       ),
     );
-    return null;
+    return "unavailable";
   }
 }

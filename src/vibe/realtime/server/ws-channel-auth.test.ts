@@ -498,7 +498,29 @@ describe("WebSocket browser session authorization", () => {
       source: "browser-session",
       sessionId: expect.any(String),
     });
-    if (!roleless) {
+
+    // A database that cannot answer says nothing about the session. A guest
+    // socket here would be denied every channel of the signed-in person.
+    const outage = spyOn(pg, "query").mockRejectedValue(
+      new Error("Connection terminated unexpectedly"),
+    );
+    const outageError = spyOn(logger, "error").mockImplementation(
+      () => undefined,
+    );
+    const outageWarn = spyOn(logger, "warn").mockImplementation(
+      () => undefined,
+    );
+    try {
+      expect(await authenticateWsRequest(request, logger)).toBe("unavailable");
+      expect(outageError).toHaveBeenCalledTimes(1);
+    } finally {
+      outage.mockRestore();
+      outageError.mockRestore();
+      outageWarn.mockRestore();
+    }
+    expect(await authenticateWsRequest(request, logger)).toEqual(roleless);
+    if (!roleless || roleless === "unavailable") {
+      expect.unreachable("the session is live");
       return;
     }
     expect(
@@ -604,13 +626,14 @@ describe("WebSocket browser session authorization", () => {
       role: UserPermissionRole.PARTNER_EMPLOYEE,
     });
     const partner = await authenticateWsRequest(request, logger);
-    expect(partner?.user.roles).toEqual([
+    if (!partner || partner === "unavailable") {
+      expect.unreachable("the session is live");
+      return;
+    }
+    expect(partner.user.roles).toEqual([
       UserPermissionRole.CUSTOMER,
       UserPermissionRole.PARTNER_EMPLOYEE,
     ]);
-    if (!partner) {
-      return;
-    }
 
     // Cross-site page: the visitor's cookies never authenticate the socket.
     const crossSite = new Request("http://localhost/ws", {
@@ -672,9 +695,9 @@ describe("WebSocket browser session authorization", () => {
     // Logout deletes the session row: its token no longer opens a socket,
     // even though the JWT itself has not expired.
     await db.update(users).set({ isBanned: false }).where(eq(users.id, USER));
-    expect(
-      (await authenticateWsRequest(connectorRequest, logger))?.source,
-    ).toBe("query-token");
+    expect(await authenticateWsRequest(connectorRequest, logger)).toMatchObject({
+      source: "query-token",
+    });
     await db.delete(sessions).where(eq(sessions.token, signed.data));
     expect(await authenticateWsRequest(connectorRequest, logger)).toEqual({
       user: guest,
@@ -839,10 +862,11 @@ describe("WebSocket browser session authorization", () => {
       new Request(`http://localhost/ws?leadId=${USER}`),
       logger,
     );
-    expect(forged?.user.isPublic).toBe(true);
-    if (!forged) {
+    if (!forged || forged === "unavailable") {
+      expect.unreachable("a lead id opens a guest socket");
       return;
     }
+    expect(forged.user.isPublic).toBe(true);
     for (const target of [
       `user/${USER}/ws-credits-GET`,
       `user/${USER}/ws-vibe-agent-ai-stream-run-POST`,

@@ -321,8 +321,25 @@ export function describeWsUpgradeCredentials(
   };
 }
 
+/** Who a connection belongs to, and which credential said so. */
+export interface WsAuth {
+  user: JwtPayloadType;
+  /** Set when a session row backs the connection; it ends with the session. */
+  sessionId?: string;
+  source:
+    | "browser-session"
+    | "cookie-jwt"
+    | "query-token"
+    | "guest"
+    | "rejected-cookie"
+    | "rejected-query"
+    | "ticket";
+}
+
 /**
  * Verify JWT and extract userId + leadId from the connection request.
+ * "unavailable": the database could not confirm the account. Refuse the
+ * handshake then, a guest socket would be denied every channel of the person.
  *
  * Sources (checked in order):
  *   1. httpOnly cookies (browser clients)
@@ -339,19 +356,7 @@ export async function authenticateWsRequest(
      */
     selfHub?: boolean;
   },
-): Promise<{
-  user: JwtPayloadType;
-  /** Set when a session row backs the connection; it ends with the session. */
-  sessionId?: string;
-  source:
-    | "browser-session"
-    | "cookie-jwt"
-    | "query-token"
-    | "guest"
-    | "rejected-cookie"
-    | "rejected-query"
-    | "ticket";
-} | null> {
+): Promise<WsAuth | "unavailable" | null> {
   const url = new URL(req.url);
   // A cross-site page must never ride the visitor's cookies into a socket
   // (frame-redeemed cookies are SameSite=None). Browsers mark the handshake;
@@ -401,6 +406,9 @@ export async function authenticateWsRequest(
           sessionId: redeemed.sessionId,
         };
       }
+      if (accountAccess === "unavailable") {
+        return "unavailable";
+      }
       if (accountAccess === "inactive") {
         logger.warn("[WS] Upgrade ticket of an inactive account refused");
       }
@@ -435,6 +443,9 @@ export async function authenticateWsRequest(
           if (accountAccess === "active") {
             return { user: result.data, source: "query-token" };
           }
+          if (accountAccess === "unavailable") {
+            return "unavailable";
+          }
           if (accountAccess === "inactive") {
             logger.warn(
               "[WS] Self-hub token rejected for an inactive account",
@@ -454,6 +465,9 @@ export async function authenticateWsRequest(
             defaultLocale,
             logger,
           );
+          if (session === "unavailable") {
+            return "unavailable";
+          }
           if (session) {
             return { ...session, source: "query-token" };
           }
@@ -483,6 +497,9 @@ export async function authenticateWsRequest(
           defaultLocale,
           logger,
         );
+        if (session === "unavailable") {
+          return "unavailable";
+        }
         if (session) {
           return { ...session, source: "browser-session" };
         }
@@ -533,7 +550,7 @@ export async function authenticateWsRequest(
 }
 
 export function canRegisterConnectorSocket(
-  auth: NonNullable<Awaited<ReturnType<typeof authenticateWsRequest>>>,
+  auth: WsAuth,
   selfHub: boolean,
 ): boolean {
   // Only a session-backed query token represents a remote connector.
@@ -611,9 +628,7 @@ export function describeSubscribeIdentity(
  *   for the same notice, which reloads its identity from the current cookie.
  */
 export function shouldRefreshSignedInSocketPage(
-  socketAuthSource:
-    | NonNullable<Awaited<ReturnType<typeof authenticateWsRequest>>>["source"]
-    | undefined,
+  socketAuthSource: WsAuth["source"] | undefined,
   mismatch: ReturnType<typeof describeSubscribeIdentity>["identityMismatch"],
   refreshRequested: boolean,
   renderedBrowserListener: boolean,

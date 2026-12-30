@@ -90,8 +90,7 @@ describe("ws upgrade ticket", () => {
       new Request(url, { headers: { origin: "https://example.com" } }),
       logger,
     );
-    expect(first?.source).toBe("ticket");
-    expect(first?.user.leadId).toBe(LEAD);
+    expect(first).toMatchObject({ source: "ticket", user: { leadId: LEAD } });
     const replay = await authenticateWsRequest(
       new Request(url, { headers: { origin: "https://example.com" } }),
       logger,
