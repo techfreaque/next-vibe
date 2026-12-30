@@ -18,6 +18,7 @@ import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { scopedTranslation as assetTranslation } from "@/assets/i18n";
 import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
 import { proposeOpeningMonth } from "@/companies/[companyId]/onboard/first-period";
 import { getCompanySetupCountry } from "@/companies/[companyId]/onboard/setup-country";
@@ -184,7 +185,14 @@ function setupNotice(
 function headerActions(books: Books): SenseLink[] {
   const { companyId, period, canConfigure, canPost, locale, t } = books;
   const data = { companyId };
-  const actions: SenseLink[] = [profitLoss(books)];
+  const actions: SenseLink[] = [
+    {
+      tool: "assets-list",
+      label: assetTranslation.scopedT(locale).t("list.title"),
+      data,
+    },
+    profitLoss(books),
+  ];
   if (canPost) {
     actions.push(journalExport(books), {
       tool: "coa-year-end",

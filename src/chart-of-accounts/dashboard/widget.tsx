@@ -61,7 +61,11 @@ export function AccountingDashboardWidget(): JSX.Element {
 
   return (
     <>
-      <SenseDashboardWidget compactActions onOpenLink={openCost} />
+      <SenseDashboardWidget
+        compactActions
+        compactSecondaryActions={2}
+        onOpenLink={openCost}
+      />
       {evidence && (
         <LedgerEvidenceSheet
           {...evidence}
