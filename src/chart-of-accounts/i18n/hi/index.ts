@@ -112,6 +112,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    examplesAndMore: "{{examples}} और दूसरे खर्च",
+    searchCost: "खर्च की श्रेणी खोजें",
     option: "{{code}} · {{name}}",
     choose: "खाता चुनें",
     optional: "खाता चुनें (वैकल्पिक)",

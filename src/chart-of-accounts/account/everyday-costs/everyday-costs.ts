@@ -52,7 +52,7 @@ export interface EverydayCosts {
   /** Where everything goes that has no account of its own. */
   generalAccount: string | undefined;
   /** What a person would look for behind an account: "Parking, train, taxi". */
-  examplesOf: (accountId: string) => string | undefined;
+  examplesOf: (accountId: string, count?: number) => string | undefined;
 }
 
 function plainWords(text: string): string[] {
@@ -146,9 +146,14 @@ export function everydayCosts(
       );
     },
     generalAccount: general?.id,
-    examplesOf: (accountId) =>
-      TOPICS.filter(({ topic }) => byTopic.get(topic) === accountId)
-        .map(({ topic }) => t(`${topic}.examples`))
-        .join(", ") || undefined,
+    examplesOf: (accountId, count) => {
+      const topics = TOPICS.filter(({ topic }) => byTopic.get(topic) === accountId);
+      const subtype = costs.find(({ id }) => id === accountId)?.subtype;
+      // A short label should describe the account before any fallback topics.
+      const examples = count === undefined
+        ? topics
+        : topics.toSorted((a, b) => Number(b.subtype === subtype) - Number(a.subtype === subtype));
+      return examples.slice(0, count).map(({ topic }) => t(`${topic}.examples`)).join(", ") || undefined;
+    },
   };
 }

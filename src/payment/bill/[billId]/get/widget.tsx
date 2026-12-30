@@ -637,7 +637,9 @@ export function BillGetWidget({
                 },
               ]
             : []),
-          ...(data.supplierVatNumber
+        ]}
+        technicalDetails={
+          data.supplierVatNumber
             ? [
                 {
                   key: "supplierVat",
@@ -645,8 +647,8 @@ export function BillGetWidget({
                   value: data.supplierVatNumber,
                 },
               ]
-            : []),
-        ]}
+            : undefined
+        }
       >
         {Boolean(data.duplicateCandidates?.length) &&
           data.duplicateCandidates && (

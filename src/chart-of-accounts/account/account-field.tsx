@@ -108,9 +108,13 @@ export function accountOptions(
     const type = z.enum(AccountType).safeParse(account.type);
     const examples = costs.examplesOf(account.id);
     const name = toTranslatedKey(account.name);
+    const shortExamples =
+      presentation === "cost" ? costs.examplesOf(account.id, 1) : undefined;
     const everydayLabel =
-      presentation === "cost" && examples && examples !== account.name
-        ? toTranslatedKey(examples)
+      shortExamples && shortExamples !== account.name
+        ? shortExamples === examples
+          ? toTranslatedKey(shortExamples)
+          : t("accountField.examplesAndMore", { examples: shortExamples })
         : undefined;
     const label =
       nameFirst || presentation
@@ -262,7 +266,11 @@ export function AccountFieldWidget<
                             : "accountField.optional",
                         )
                 }
-                searchPlaceholder={accountT("accountField.search")}
+                searchPlaceholder={accountT(
+                  presentation === "cost"
+                    ? "accountField.searchCost"
+                    : "accountField.search",
+                )}
                 onBlur={formField.onBlur}
                 onChange={(value) => formField.onChange(value || cleared)}
               />

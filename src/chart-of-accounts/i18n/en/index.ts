@@ -110,6 +110,8 @@ export const translations = {
     },
   },
   accountField: {
+    examplesAndMore: "{{examples}} and other costs",
+    searchCost: "Search for a type of cost",
     option: "{{code}} · {{name}}",
     choose: "Choose an account",
     optional: "Choose an account (optional)",

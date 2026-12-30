@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    examplesAndMore: "{{examples}} e outras despesas",
+    searchCost: "Pesquisar por tipo de despesa",
     option: "{{code}} · {{name}}",
     choose: "Escolher conta",
     optional: "Escolher conta (opcional)",

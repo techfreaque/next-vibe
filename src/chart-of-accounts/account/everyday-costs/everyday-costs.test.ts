@@ -20,6 +20,8 @@ test("everyday words find the account, half typed ones too", () => {
   expect(german.accountFor("Xyzzy")).toBeUndefined();
   expect(german.suits("5500", "park")).toBe(true);
   expect(german.suits("5200", "Parken")).toBe(false);
+  expect(german.examplesOf("5500", 1)).toBe("Büromaterial, Porto");
+  expect(german.examplesOf("5500")).toContain("Parken");
   expect(german.generalAccount).toBe("5500");
 });
 

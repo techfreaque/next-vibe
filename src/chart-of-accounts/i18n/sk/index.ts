@@ -127,6 +127,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    examplesAndMore: "{{examples}} a ďalšie výdavky",
+    searchCost: "Vyhľadaj druh výdavku",
     option: "{{code}} · {{name}}",
     choose: "Vybrať účet",
     optional: "Vybrať účet (voliteľné)",

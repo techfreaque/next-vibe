@@ -399,11 +399,6 @@ export function VendorCreditGetWidget({
               value: note.supplierName,
             },
             {
-              id: "vat",
-              label: t("response.supplierVatNumber"),
-              value: note.supplierVatNumber,
-            },
-            {
               id: "bill",
               label: t("response.originalBillNumber"),
               value: note.originalBillNumber,
@@ -433,7 +428,7 @@ export function VendorCreditGetWidget({
             ...(isDraft
               ? []
               : [
-                  ...(appliedToBills > 0 || liveRefunds.length === 0
+                  ...(appliedToBills > 0
                     ? [
                         {
                           id: "allocated",
@@ -450,13 +445,8 @@ export function VendorCreditGetWidget({
                       formatDocDate(allocatedAt, locale),
                     ].join(" · "),
                   })),
-                  {
-                    id: "remaining",
-                    label: t("response.remaining"),
-                    value: money(note.remaining),
-                  },
                 ]),
-            ...(note.originalBillOpen === null
+            ...(note.originalBillOpen === null || (isPosted && paidBill)
               ? []
               : [
                   {
@@ -542,16 +532,36 @@ export function VendorCreditGetWidget({
           />
         ) : undefined
       }
-      summary={
-        note.originalBillCost === undefined
-          ? undefined
+      summary={[
+        ...(note.originalBillCost === undefined
+          ? []
           : [
               {
                 key: "cost",
                 label: t("get.widget.actualCost"),
                 value: money(note.originalBillCost),
               },
+            ]),
+        ...(isPosted
+          ? [
+              {
+                key: "remaining",
+                label: t("response.remaining"),
+                value: money(note.remaining),
+              },
             ]
+          : []),
+      ]}
+      technicalDetails={
+        note.supplierVatNumber
+          ? [
+              {
+                key: "vat",
+                label: t("response.supplierVatNumber"),
+                value: note.supplierVatNumber,
+              },
+            ]
+          : undefined
       }
       backButton={
         interactive && navigation.canGoBack ? (

@@ -297,6 +297,7 @@ export function VendorCreditCreateWidget({
       title={t("create.title")}
       description={t("create.description")}
       backButton={back}
+      stickyPrimaryAction
       primaryAction={
         ready ? (
           <SubmitButtonWidget<typeof definition.POST>

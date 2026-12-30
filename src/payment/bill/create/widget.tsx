@@ -80,7 +80,6 @@ export function BillCreateWidget({
   const supplierName = form.watch("supplierName");
   const currency = form.watch("currency") ?? "EUR";
   const lines = form.watch("lineItems") ?? [];
-  const supplierVatNumber = form.watch("supplierVatNumber");
   const automaticDueTime = useRef<number | undefined>(undefined);
   const appliedVendorId = useRef<string | undefined>(undefined);
   const logger = useWidgetLogger();
@@ -187,12 +186,12 @@ export function BillCreateWidget({
     vendorTerms,
   ]);
 
-  const supplier =
-    vendorId && activeVendor
-      ? { name: activeVendor.name, email: activeVendor.vatNumber }
-      : supplierName
-        ? { name: supplierName, email: supplierVatNumber ?? null }
-        : undefined;
+  const supplier = supplierName
+    ? {
+        name: activeVendor?.name ?? supplierName,
+        email: activeVendor?.email ?? null,
+      }
+    : undefined;
   const supplierError =
     form.formState.isSubmitted && !vendorId && !supplierName;
   const pickSupplier = (choice: PickedCustomer): void => {
