@@ -14,6 +14,8 @@ export type RadioGroupRootProps = {
   disabled?: boolean;
   name?: string;
   required?: boolean;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
   children?: React.ReactNode;
 } & StyleType;
 
@@ -34,6 +36,8 @@ export function RadioGroup({
   disabled,
   name,
   required,
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
 }: RadioGroupRootProps): React.JSX.Element {
   return (
     <RadioGroupPrimitive.Root
@@ -45,6 +49,8 @@ export function RadioGroup({
       disabled={disabled}
       name={name}
       required={required}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
     >
       {children}
     </RadioGroupPrimitive.Root>

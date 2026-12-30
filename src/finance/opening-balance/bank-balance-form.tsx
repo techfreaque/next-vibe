@@ -6,6 +6,10 @@ import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "next-vibe/ui/components/radio-group";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   Select,
@@ -197,44 +201,48 @@ export function OpeningBankBalance({
       )}
       {fundingAccounts.length > 1 && (
         <Div className="flex flex-col gap-1">
-          <Label htmlFor="opening-bank-funding">{t("bank.funding")}</Label>
+          <P id="opening-bank-funding-label" className="text-sm font-medium">
+            {t("bank.funding")}
+          </P>
           <P
             id="opening-bank-funding-help"
             className="text-sm text-muted-foreground"
           >
             {t("bank.fundingHelp")}
           </P>
-          <Select
-            value={contribution?.id}
+          <RadioGroup
+            name="opening-bank-funding"
+            aria-labelledby="opening-bank-funding-label"
+            aria-describedby={
+              fundingError
+                ? "opening-bank-funding-help opening-bank-funding-error"
+                : "opening-bank-funding-help"
+            }
+            value={contribution?.id ?? ""}
             onValueChange={setFundingId}
             disabled={pending}
+            required
           >
-            <SelectTrigger
-              id="opening-bank-funding"
-              className="h-auto min-h-9 gap-2 whitespace-normal text-left [&>span]:line-clamp-none [&>svg]:shrink-0"
-              aria-invalid={fundingError}
-              aria-describedby={
-                fundingError
-                  ? "opening-bank-funding-error"
-                  : "opening-bank-funding-help"
-              }
-            >
-              <SelectValue placeholder={t("bank.chooseFunding")} />
-            </SelectTrigger>
-            <SelectContent>
-              {fundingAccounts.map((account) => (
-                <SelectItem
+            {fundingAccounts.map((account) => {
+              const optionId = `opening-bank-funding-${account.id}`;
+              return (
+                <Label
                   key={account.id}
-                  value={account.id}
-                  className="whitespace-normal"
+                  htmlFor={optionId}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 leading-snug"
                 >
+                  <RadioGroupItem
+                    id={optionId}
+                    value={account.id}
+                    className="shrink-0"
+                  />
                   {t(`bank.${ownerFundingKind(account)}`, {
                     account: account.name,
                   })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                </Label>
+              );
+            })}
+          </RadioGroup>
           {fundingError && (
             <P
               id="opening-bank-funding-error"
