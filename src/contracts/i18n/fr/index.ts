@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
     to: "Au",
   },
   list: {
+    monthlyScope:
+      "Les totaux portent sur toute ton entreprise. La recherche et les filtres modifient seulement la liste ci-dessous.",
     title: "Contrats",
     titleShort: "Contrats",
     description:

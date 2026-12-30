@@ -139,6 +139,8 @@ export const translations: typeof enTranslations = {
     to: "Do",
   },
   list: {
+    monthlyScope:
+      "Súčty platia pre celú tvoju firmu. Vyhľadávanie a filtre menia iba zoznam nižšie.",
     title: "Zmluvy",
     titleShort: "Zmluvy",
     description:

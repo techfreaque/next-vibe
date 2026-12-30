@@ -135,6 +135,8 @@ export const translations: typeof enTranslations = {
     to: "तक",
   },
   list: {
+    monthlyScope:
+      "कुल रकम पूरी कंपनी की है। खोज और फ़िल्टर से सिर्फ़ नीचे की सूची बदलती है।",
     title: "कॉन्ट्रैक्ट",
     titleShort: "कॉन्ट्रैक्ट",
     description:

@@ -141,6 +141,8 @@ export const translations: typeof enTranslations = {
     to: "Sampai",
   },
   list: {
+    monthlyScope:
+      "Total mencakup seluruh perusahaanmu. Pencarian dan penyaring hanya mengubah daftar di bawah.",
     title: "Kontrak",
     titleShort: "Kontrak",
     description:

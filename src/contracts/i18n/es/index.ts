@@ -141,6 +141,8 @@ export const translations: typeof enTranslations = {
     to: "Hasta",
   },
   list: {
+    monthlyScope:
+      "Los totales corresponden a toda tu empresa. La búsqueda y los filtros solo cambian la lista de abajo.",
     title: "Contratos",
     titleShort: "Contratos",
     description:

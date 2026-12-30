@@ -134,6 +134,8 @@ export const translations = {
     to: "To",
   },
   list: {
+    monthlyScope:
+      "Totals cover the whole company. List filters only change the contracts below.",
     title: "Contracts",
     titleShort: "Contracts",
     description:

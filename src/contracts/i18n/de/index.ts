@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     },
     expiry: {
       openEnded: "Unbefristet",
-      running: "Läuft",
+      running: "Noch Zeit",
       actNow: "Jetzt entscheiden",
       noticePassed: "Kündigungsfrist verstrichen",
       ended: "Beendet",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Nettobetrag, der beim Erreichen des Schritts abgerechnet wird.",
     documents: "Rechnungen und Eingangsrechnungen",
     revisions: "Verlauf",
-    expiry: "Frist",
+    expiry: "Kündigungsfrist",
     version: "Version",
     owner: "Verantwortlich",
     action: "Aktion",
@@ -144,6 +144,8 @@ export const translations: typeof enTranslations = {
     to: "Bis",
   },
   list: {
+    monthlyScope:
+      "Die Beträge gelten für dein ganzes Unternehmen. Suche und Filter ändern nur die Liste darunter.",
     title: "Verträge",
     titleShort: "Verträge",
     description:
@@ -260,7 +262,7 @@ export const translations: typeof enTranslations = {
   },
   profitability: {
     title: "Einnahmen und Kosten je Vertrag",
-    titleShort: "Einnahmen und Kosten",
+    titleShort: "Bisheriges Ergebnis",
     description:
       "Sieh, was du pro Vertrag berechnet hast und was dich der Vertrag gekostet hat. Gutschriften mindern den berechneten Betrag. Zu den Kosten zählen verknüpfte Rechnungen, die du erhalten hast, und die erfassten Stunden des Projekts.",
     success: "Rentabilität berechnet",

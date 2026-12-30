@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
     to: "Al",
   },
   list: {
+    monthlyScope:
+      "I totali riguardano tutta la tua azienda. La ricerca e i filtri modificano solo l’elenco qui sotto.",
     title: "Contratti",
     titleShort: "Contratti",
     description:

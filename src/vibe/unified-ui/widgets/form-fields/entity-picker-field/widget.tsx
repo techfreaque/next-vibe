@@ -342,7 +342,11 @@ export function EntityPickerFieldWidget<
             </Div>
           )}
           {renderControl(formField.ref)}
-          <FormMessage t={tField} />
+          <FormMessage
+            t={(message) =>
+              isRequired && !formField.value ? selectLabel : tField(message)
+            }
+          />
         </FormItem>
       )}
     />

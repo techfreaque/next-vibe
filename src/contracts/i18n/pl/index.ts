@@ -137,6 +137,8 @@ export const translations: typeof enTranslations = {
     to: "Do",
   },
   list: {
+    monthlyScope:
+      "Sumy obejmują całą firmę. Wyszukiwanie i filtry zmieniają tylko listę poniżej.",
     title: "Umowy",
     titleShort: "Umowy",
     description:

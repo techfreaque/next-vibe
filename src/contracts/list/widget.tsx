@@ -2,7 +2,6 @@
 
 import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { Span } from "next-vibe/ui/components/span";
 import {
   formatDocDate,
   formatMoney,
@@ -37,6 +36,7 @@ function MonthlyContractCosts({
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const contractsT = useWidgetTranslation<typeof definition.GET>();
   const { t } = figuresTranslation.scopedT(locale);
   const options = useMemo(
     () => ({
@@ -62,7 +62,14 @@ function MonthlyContractCosts({
         display: "table",
         width: 12,
         heading: t("figures.monthlyOutgoingCosts"),
-        result: result ?? null,
+        result: result
+          ? {
+              ...result,
+              note: [contractsT("list.monthlyScope"), result.note]
+                .filter(Boolean)
+                .join(" "),
+            }
+          : null,
         problem:
           read?.response?.success === false ? read.response.message : undefined,
       }}
@@ -76,7 +83,6 @@ export function ContractsCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
-  const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const { push } = useWidgetNavigation();
@@ -94,20 +100,6 @@ export function ContractsCollectionControls({
           <MonthlyContractCosts key={companyId} companyId={companyId} />
         ) : undefined
       }
-      renderCell={(columnId, value) => {
-        if (columnId !== "noticeDeadline" || typeof value !== "string") {
-          return undefined;
-        }
-        const date = formatDocDate(value, locale);
-        return (
-          <>
-            <Span className="@2xl/rw:hidden">
-              {t("create.savedDeadline", { date })}
-            </Span>
-            <Span className="hidden @2xl/rw:inline">{date}</Span>
-          </>
-        );
-      }}
       main={{
         label: t("list.new"),
         onClick: () => {

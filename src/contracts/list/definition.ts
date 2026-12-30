@@ -181,16 +181,19 @@ const fields = customWidgetObject({
           }),
           startDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "fields.startDate",
             schema: contractHeaderSchema.shape.startDate,
           }),
           endDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "fields.endDate",
             schema: contractHeaderSchema.shape.endDate,
           }),
           noticeDeadline: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "fields.noticeDeadline",
             schema: contractHeaderSchema.shape.noticeDeadline,
           }),
