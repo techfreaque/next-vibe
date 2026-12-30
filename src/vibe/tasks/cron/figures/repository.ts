@@ -18,6 +18,7 @@ import type { SenseUnit } from "../../../dataflow/views/contracts/schema";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import type { Kpi, TimeSeries } from "../../../unified-ui/analytics/schema";
+import { PULSE_FIGURES } from "../../pulse/status/layout";
 import { CRON_STATS_ALIAS } from "../stats/constants";
 import statsDefinition from "../stats/definition";
 import { scopedTranslation } from "../stats/i18n";
@@ -33,6 +34,44 @@ const COUNT: SenseUnit = { kind: "count" };
 
 export class TaskFiguresRepository {
   static async read(
+    data: TaskFiguresRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<Figures>> {
+    const [pulse, cron] = await Promise.all([
+      wantsFigure(data.figures, ...PULSE_FIGURES)
+        ? this.readPulse(locale, logger)
+        : success({}),
+      data.figures?.length &&
+      data.figures.every((name) =>
+        PULSE_FIGURES.some((figure) => figure === name),
+      )
+        ? success({})
+        : this.readCron(data, user, logger, locale),
+    ]);
+    if (!pulse.success) {
+      return pulse;
+    }
+    return cron.success ? success({ ...pulse.data, ...cron.data }) : cron;
+  }
+
+  private static async readPulse(
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<Figures>> {
+    const { PulseHealthRepository } = await import("../../pulse/repository");
+    const { pulseFigures } = await import("../../pulse/status/figures");
+    const snapshot = await PulseHealthRepository.getHealthStatus(
+      locale,
+      logger,
+    );
+    return snapshot.success
+      ? success(pulseFigures(snapshot.data, locale))
+      : snapshot;
+  }
+
+  private static async readCron(
     data: TaskFiguresRequestOutput,
     user: JwtPayloadType,
     logger: EndpointLogger,

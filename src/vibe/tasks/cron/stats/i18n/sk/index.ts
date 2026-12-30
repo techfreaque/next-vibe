@@ -301,6 +301,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Celkový počet spustení",
+    pulseSuccessRate: "Miera úspešnosti",
+    pulseState: "Stav Pulse",
+    pulseLastRun: "Posledné spustenie Pulse",
     title: "Plánované úlohy",
     description:
       "Ako bežali plánované úlohy v porovnaní s predchádzajúcim obdobím.",

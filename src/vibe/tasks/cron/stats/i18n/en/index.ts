@@ -294,6 +294,10 @@ export const translations = {
     },
   },
   figures: {
+    pulseExecutions: "Total executions",
+    pulseSuccessRate: "Success rate",
+    pulseState: "Pulse status",
+    pulseLastRun: "Last pulse",
     title: "Scheduled tasks",
     description: "How scheduled tasks ran, compared with the period before.",
     runs: "Task runs",

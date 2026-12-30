@@ -297,6 +297,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Gesamtausführungen",
+    pulseSuccessRate: "Erfolgsrate",
+    pulseState: "Pulse Status",
+    pulseLastRun: "Letzter Pulse",
     title: "Geplante Aufgaben",
     description:
       "Wie geplante Aufgaben gelaufen sind, im Vergleich zum Zeitraum davor.",

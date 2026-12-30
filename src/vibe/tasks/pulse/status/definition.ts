@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "../../../core/definition/enums";
+import { dashboardFields } from "../../../dataflow/dashboard/fields";
 import { UserRole } from "../../../identity/roles/enum";
 import { lazyWidget } from "../../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../../unified-ui/_shared/utils";
@@ -45,8 +46,11 @@ const pulseStatusEndpoint = createEndpoint({
 
   fields: customWidgetObject({
     render: PulseStatusWidget,
-    usage: { response: true },
+    usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, {
+        period: "get.fields.status.title",
+      }),
       // === RESPONSE FIELDS ===
       status: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -75,14 +79,39 @@ const pulseStatusEndpoint = createEndpoint({
   }),
 
   examples: {
+    requests: { basic: {}, success: {} },
     responses: {
       basic: {
+        view: {
+          dashboard: PULSE_STATUS_ALIAS,
+          title: "Pulse status",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         status: PulseHealthStatus.HEALTHY,
         lastPulseAt: "2023-07-21T12:00:00Z",
         successRate: 9500,
         totalExecutions: 1000,
       },
       success: {
+        view: {
+          dashboard: PULSE_STATUS_ALIAS,
+          title: "Pulse status",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         status: PulseHealthStatus.HEALTHY,
         lastPulseAt: "2023-07-21T12:00:00Z",
         successRate: 9500,
@@ -138,8 +167,14 @@ const pulseStatusEndpoint = createEndpoint({
 
 export type PulseStatusResponseInput =
   typeof pulseStatusEndpoint.GET.types.ResponseInput;
-export type PulseStatusResponseOutput =
+export type PulseStatusDashboardRequest =
+  typeof pulseStatusEndpoint.GET.types.RequestOutput;
+export type PulseStatusDashboardResponse =
   typeof pulseStatusEndpoint.GET.types.ResponseOutput;
+export type PulseStatusResponseOutput = Omit<
+  PulseStatusDashboardResponse,
+  "view"
+>;
 
 const definitions = {
   GET: pulseStatusEndpoint.GET,

@@ -300,6 +300,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Łączne Wykonania",
+    pulseSuccessRate: "Wskaźnik Sukcesu",
+    pulseState: "Status Pulsu",
+    pulseLastRun: "Ostatni Puls",
     title: "Zaplanowane zadania",
     description:
       "Jak działały zaplanowane zadania w porównaniu z poprzednim okresem.",

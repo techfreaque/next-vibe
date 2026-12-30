@@ -300,6 +300,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Total de execuções",
+    pulseSuccessRate: "Taxa de sucesso",
+    pulseState: "Status do Pulse",
+    pulseLastRun: "Última execução",
     title: "Tarefas agendadas",
     description:
       "Como as tarefas agendadas rodaram, em comparação com o período anterior.",

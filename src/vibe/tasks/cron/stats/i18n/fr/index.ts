@@ -299,6 +299,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Exécutions totales",
+    pulseSuccessRate: "Taux de réussite",
+    pulseState: "Statut du pulse",
+    pulseLastRun: "Dernier pulse",
     title: "Tâches planifiées",
     description:
       "Le déroulement des tâches planifiées, par rapport à la période précédente.",

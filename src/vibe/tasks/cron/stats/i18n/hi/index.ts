@@ -293,6 +293,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "कुल एक्ज़ीक्यूशन",
+    pulseSuccessRate: "सफलता दर",
+    pulseState: "पल्स स्टेटस",
+    pulseLastRun: "आख़िरी पल्स",
     title: "शेड्यूल किए गए टास्क",
     description: "शेड्यूल किए गए टास्क कैसे चले, पिछली अवधि की तुलना में।",
     runs: "टास्क रन",

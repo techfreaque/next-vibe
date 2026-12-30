@@ -39,6 +39,18 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      pulseExecutions: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.pulseExecutions",
+      }),
+      pulseSuccessRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.pulseSuccessRate",
+      }),
+      pulseState: senseFigureField(scopedTranslation, "status", {
+        label: "figures.pulseState",
+      }),
+      pulseLastRun: senseFigureField(scopedTranslation, "records", {
+        label: "figures.pulseLastRun",
+      }),
       runs: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.runs",
       }),

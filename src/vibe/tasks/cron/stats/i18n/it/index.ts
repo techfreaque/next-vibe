@@ -300,6 +300,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Esecuzioni totali",
+    pulseSuccessRate: "Tasso di successo",
+    pulseState: "Stato di impulso",
+    pulseLastRun: "Ultimo impulso",
     title: "Attività pianificate",
     description:
       "Come sono andate le attività pianificate, rispetto al periodo precedente.",

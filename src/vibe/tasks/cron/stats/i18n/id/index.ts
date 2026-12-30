@@ -299,6 +299,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Total eksekusi",
+    pulseSuccessRate: "Tingkat keberhasilan",
+    pulseState: "Status Pulse",
+    pulseLastRun: "Pulse terakhir",
     title: "Tugas terjadwal",
     description:
       "Bagaimana tugas terjadwal berjalan, dibandingkan dengan periode sebelumnya.",

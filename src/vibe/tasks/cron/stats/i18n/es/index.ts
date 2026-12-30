@@ -300,6 +300,10 @@ export const translations: typeof enTranslations = {
     },
   },
   figures: {
+    pulseExecutions: "Total Execuciones",
+    pulseSuccessRate: "Tasa de éxito",
+    pulseState: "Estado del pulso",
+    pulseLastRun: "Último pulso",
     title: "Tareas programadas",
     description:
       "Cómo se ejecutaron las tareas programadas, comparado con el periodo anterior.",
