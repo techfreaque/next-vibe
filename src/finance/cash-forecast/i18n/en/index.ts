@@ -91,6 +91,8 @@ export const translations = {
     estimated: "Estimated",
   },
   widget: {
+    closingIncludesOverdue:
+      "The projected closing balance includes overdue receipts and payments.",
     back: "Back",
     selectCompany:
       "Select a company to view its 30 / 60 / 90-day cash flow forecast.",

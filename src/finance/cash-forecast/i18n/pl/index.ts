@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
     estimated: "Szacowane",
   },
   widget: {
+    closingIncludesOverdue:
+      "Prognozowane saldo końcowe obejmuje również zaległe wpływy i płatności.",
     back: "Wstecz",
     selectCompany:
       "Wybierz firmę, aby zobaczyć prognozę płynności na 30 / 60 / 90 dni.",

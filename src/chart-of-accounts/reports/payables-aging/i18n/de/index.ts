@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       "Strittige Rechnungen zählen weder zu den freigegebenen noch zu den ausstehenden Beträgen.",
   },
   widget: {
+    nextDue: "Nächste fällige Zahlung",
+    nextDueTotal: "An diesem Tag offen: {{amount}}",
     showBills: "Belege anzeigen",
     asOf: "Stand {{date}}",
     back: "Zurück",

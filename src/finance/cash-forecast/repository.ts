@@ -29,6 +29,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -40,8 +41,6 @@ import {
 } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
-  JournalEntryStatus,
-  JournalSourceType,
   ledgerEntryStatuses,
   LineType,
 } from "@/chart-of-accounts/enum";
@@ -57,7 +56,10 @@ import {
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import {
   getDocumentAccess,
   getDocumentCompanies,
@@ -156,7 +158,18 @@ export class CashForecastRepository {
     user: JwtPrivatePayloadType,
     locale: CountryLanguage,
   ): Promise<ResponseType<CashForecastResponseOutput>> {
-    const report = await this.getForecast(data, logger, user, locale);
+    const asOfDate = data.period
+      ? addUtcDays(
+          sensePeriodRange(data.period).to.toISOString().slice(0, 10),
+          -1,
+        )
+      : data.asOfDate;
+    const report = await this.getForecast(
+      { ...data, asOfDate },
+      logger,
+      user,
+      locale,
+    );
     if (!report.success) {
       return report;
     }
@@ -179,6 +192,7 @@ export class CashForecastRepository {
       sourceParams: {
         forecastCurrency: reportCurrency,
         forecastAdjustDelay: usePaymentDelayAdjustmentResponse,
+        ...(data.period ? { forecastAsOfDate: asOfDateResponse } : {}),
       },
       defaultSourceParams: { forecastAsOfDate: asOfDateResponse },
       defaultRange: { from, to: nextAccountingDay(from) },
@@ -477,37 +491,12 @@ export class CashForecastRepository {
                     billing.endDate,
                   );
 
-          // 7. Open AP bills (APPROVED & RECEIVED) subtracting posted unreversed AP_PAYMENT GL lines
-          const billPayments = tx
-            .select({
-              billId: journalEntries.sourceId,
-              paid: sql<string>`sum(${journalEntryLines.amount})`.as("paid"),
-            })
-            .from(journalEntries)
-            .innerJoin(
-              journalEntryLines,
-              eq(journalEntryLines.journalEntryId, journalEntries.id),
-            )
-            .innerJoin(
-              accountNodes,
-              eq(accountNodes.id, journalEntryLines.accountId),
-            )
-            .where(
-              and(
-                eq(journalEntries.companyId, company.id),
-                eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-                eq(journalEntries.status, JournalEntryStatus.POSTED),
-                isNull(journalEntries.reversalOfId),
-                isNull(journalEntries.reversedById),
-                lt(journalEntries.date, nextAsOfDay),
-                eq(accountNodes.companyId, company.id),
-                eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
-                eq(journalEntryLines.type, LineType.DEBIT),
-                sql`${journalEntryLines.currency} = ${targetCurrency}`,
-              ),
-            )
-            .groupBy(journalEntries.sourceId)
-            .as("forecast_bill_payments");
+          const billPayments = getBillPaymentsSubquery(
+            tx,
+            company.id,
+            targetCurrency,
+            nextAsOfDay,
+          );
 
           const openBillRows = await tx
             .select({
@@ -524,7 +513,13 @@ export class CashForecastRepository {
               ),
             })
             .from(paymentBills)
-            .leftJoin(billPayments, eq(billPayments.billId, paymentBills.id))
+            .leftJoin(
+              billPayments,
+              and(
+                sql`${billPayments.billId} = ${paymentBills.id}`,
+                sql`${billPayments.currency} = ${paymentBills.currency}`,
+              ),
+            )
             .where(
               and(
                 eq(paymentBills.companyId, company.id),

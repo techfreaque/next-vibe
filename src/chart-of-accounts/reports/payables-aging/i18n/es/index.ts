@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       "Las facturas en disputa se excluyen de los totales de facturas aprobadas y pendientes.",
   },
   widget: {
+    nextDue: "Próximo pago a proveedores",
+    nextDueTotal: "Pendiente para esa fecha: {{amount}}",
     showBills: "Ver facturas",
     asOf: "Situación al {{date}}",
     back: "Volver",

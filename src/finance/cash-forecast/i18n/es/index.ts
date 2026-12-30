@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
     estimated: "Estimado",
   },
   widget: {
+    closingIncludesOverdue:
+      "El saldo final previsto incluye los cobros y pagos vencidos.",
     back: "Volver",
     selectCompany:
       "Elige una empresa para ver la previsión de caja a 30 / 60 / 90 días.",

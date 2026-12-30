@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       "I totali delle fatture approvate e di quelle da approvare escludono le fatture contestate.",
   },
   widget: {
+    nextDue: "Prossima scadenza fornitori",
+    nextDueTotal: "Importo ancora da pagare alla data: {{amount}}",
     showBills: "Vedi fatture",
     asOf: "Situazione al {{date}}",
     back: "Indietro",

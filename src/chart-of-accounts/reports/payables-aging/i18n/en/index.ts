@@ -62,6 +62,8 @@ export const translations = {
       "Disputed bills are excluded from the approved and pending totals.",
   },
   widget: {
+    nextDue: "Next supplier payment",
+    nextDueTotal: "Outstanding on this date: {{amount}}",
     showBills: "View bills",
     asOf: "As of {{date}}",
     back: "Back",

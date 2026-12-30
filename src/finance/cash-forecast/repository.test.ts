@@ -42,6 +42,10 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "@/payment/enum";
+import {
+  VendorCreditAllocationKind,
+  VendorCreditStatus,
+} from "@/payment/vendor-credit/enum";
 import { subscriptions } from "@/subscription/db";
 import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 import { companyTaxRegimes } from "@/tax/regime/db";
@@ -1035,6 +1039,83 @@ test("negative-cash warning triggers when mid-period outflow dips liquidity belo
   expect(res.data.horizon30.projectedClosingCash).toBe(1300);
   expect(res.data.horizon30.minimumProjectedCash).toBe(-700);
   expect(res.data.horizon30.lowCashWarning).toBe(true);
+});
+
+test("forecast and its 30-day total use the remaining bill after payments and allocated credits", async () => {
+  const { companyId, periodId, bankId, capitalId, apId } =
+    await seedLedgerCompany({ name: "Partial bill settlements", country: "AT" });
+  const [bill] = await db
+    .insert(paymentBills)
+    .values({
+      companyId,
+      billNumber: "PARTIALLY-SETTLED",
+      supplierName: "Supplier",
+      billDate: new Date("2026-04-01"),
+      dueDate: new Date("2026-04-20"),
+      status: BillStatus.APPROVED,
+      currency: "EUR",
+      total: 71.4,
+    })
+    .returning({ id: paymentBills.id });
+  if (!bill) {
+    throw new Error("Missing test bill");
+  }
+  await postJournal({
+    companyId,
+    periodId,
+    entryNumber: "OPEN-CASH",
+    date: "2026-04-01",
+    lines: [
+      { accountId: bankId, type: LineType.DEBIT, amount: 500 },
+      { accountId: capitalId, type: LineType.CREDIT, amount: 500 },
+    ],
+  });
+  await postJournal({
+    companyId,
+    periodId,
+    entryNumber: "PARTIAL-PAYMENT",
+    date: "2026-04-10",
+    sourceType: JournalSourceType.AP_PAYMENT,
+    sourceId: bill.id,
+    lines: [
+      { accountId: apId, type: LineType.DEBIT, amount: 40 },
+      { accountId: bankId, type: LineType.CREDIT, amount: 40 },
+    ],
+  });
+  const creditId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO vendor_credit_notes (id, company_id, currency, status) VALUES ($1, $2, 'EUR', $3)",
+    [creditId, companyId, VendorCreditStatus.POSTED],
+  );
+  await pg.query(
+    `INSERT INTO vendor_credit_allocations
+      (company_id, credit_note_id, kind, bill_id, amount, allocated_at)
+      VALUES ($1, $2, $3, $4, 11.90, '2026-04-11'),
+             ($1, $2, $3, $4, 5.95, '2026-04-16')`,
+    [companyId, creditId, VendorCreditAllocationKind.BILL, bill.id],
+  );
+
+  const result = await CashForecastRepository.getForecast(
+    { companyId, asOfDate: "2026-04-15" },
+    logger,
+    memberUser,
+    defaultLocale,
+  );
+  expect(result.success).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  expect(result.data.items).toContainEqual(
+    expect.objectContaining({
+      kind: "AP_BILL",
+      sourceId: bill.id,
+      dueDate: "2026-04-20",
+      bucket: "days_0_30",
+      amount: 19.5,
+    }),
+  );
+  expect(result.data.startingCash).toBe(460);
+  expect(result.data.horizon30.projectedClosingCash).toBe(440.5);
 });
 
 test("foreign user receives 403 FORBIDDEN", async () => {

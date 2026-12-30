@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
     estimated: "Estimasi",
   },
   widget: {
+    closingIncludesOverdue:
+      "Perkiraan saldo akhir mencakup penerimaan dan pembayaran yang lewat jatuh tempo.",
     back: "Kembali",
     selectCompany:
       "Pilih perusahaan untuk melihat proyeksi arus kas 30 / 60 / 90 hari.",

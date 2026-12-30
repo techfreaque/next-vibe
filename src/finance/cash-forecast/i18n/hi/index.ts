@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
     estimated: "अनुमानित",
   },
   widget: {
+    closingIncludesOverdue:
+      "अनुमानित अंतिम शेष में वे प्राप्तियाँ और भुगतान भी शामिल हैं जिनकी देय तारीख बीत चुकी है।",
     back: "वापस",
     selectCompany: "30 / 60 / 90-दिन नकदी प्रवाह पूर्वानुमान देखने के लिए कंपनी चुनें।",
     selectCompanyHint: "एकल मुद्रा में दर्ज GL नकदी और बैंक शेष से शुरू होता है।",

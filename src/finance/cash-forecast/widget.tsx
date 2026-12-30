@@ -118,6 +118,7 @@ export function CashForecastWidget({
   const watchedAsOf = form.watch("asOfDate");
   const watchedCurrency = form.watch("currency")?.trim().toUpperCase();
   const watchedDelay = form.watch("usePaymentDelayAdjustment");
+  const period = form.watch("period");
 
   const activeCompanyId = companyId || data?.reportCompanyId;
   const hasCompany = Boolean(activeCompanyId);
@@ -131,7 +132,8 @@ export function CashForecastWidget({
     data !== undefined &&
     (!showInputs ||
       ((!companyId || data.reportCompanyId === companyId) &&
-        (!watchedAsOf || data.asOfDateResponse === watchedAsOf) &&
+        (data.view?.period ?? undefined) === period &&
+        (period || !watchedAsOf || data.asOfDateResponse === watchedAsOf) &&
         (!watchedCurrency || data.reportCurrency === watchedCurrency)));
 
   const formatAmount = (value: number): string =>
@@ -328,12 +330,16 @@ export function CashForecastWidget({
           />
           <ReportDateFilter
             label={t("asOfDate.label")}
-            day={watchedAsOf ?? data?.asOfDateResponse}
-            onChange={(day) =>
+            day={
+              (period ? data?.asOfDateResponse : watchedAsOf) ??
+              data?.asOfDateResponse
+            }
+            onChange={(day) => {
+              form.setValue("period", undefined, { shouldDirty: true });
               form.setValue("asOfDate", day ? reportDay(day) : undefined, {
                 shouldDirty: true,
-              })
-            }
+              });
+            }}
           />
           <Div className="w-full max-w-56">
             <CurrencySelectFieldWidget

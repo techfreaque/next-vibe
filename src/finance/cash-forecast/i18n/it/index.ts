@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
     estimated: "Stimato",
   },
   widget: {
+    closingIncludesOverdue:
+      "Il saldo finale previsto include gli incassi e i pagamenti scaduti.",
     back: "Indietro",
     selectCompany:
       "Seleziona un'azienda per vedere la previsione di cassa a 30 / 60 / 90 giorni.",

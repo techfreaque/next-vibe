@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       "As contas em contestação ficam fora dos totais de aprovadas e pendentes.",
   },
   widget: {
+    nextDue: "Próximo pagamento a fornecedores",
+    nextDueTotal: "Valor em aberto para essa data: {{amount}}",
     showBills: "Ver contas",
     asOf: "Posição em {{date}}",
     back: "Voltar",

@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       "Faktury sporne nie wchodzą do sum faktur zatwierdzonych ani oczekujących.",
   },
   widget: {
+    nextDue: "Najbliższy termin płatności dostawcom",
+    nextDueTotal: "Do zapłaty w tym dniu: {{amount}}",
     showBills: "Pokaż faktury",
     asOf: "Stan na {{date}}",
     back: "Wróć",

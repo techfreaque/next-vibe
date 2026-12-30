@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
     estimated: "Geschätzt",
   },
   widget: {
+    closingIncludesOverdue:
+      "Der voraussichtliche Kontostand enthält auch überfällige Ein- und Auszahlungen.",
     back: "Zurück",
     selectCompany:
       "Wähle ein Unternehmen, um die Liquiditätsprognose für 30 / 60 / 90 Tage zu sehen.",

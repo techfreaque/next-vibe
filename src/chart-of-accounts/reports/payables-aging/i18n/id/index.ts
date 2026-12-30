@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       "Tagihan dalam sengketa tidak masuk ke total tagihan yang disetujui maupun yang menunggu persetujuan.",
   },
   widget: {
+    nextDue: "Pembayaran pemasok berikutnya",
+    nextDueTotal: "Sisa yang harus dibayar pada tanggal ini: {{amount}}",
     showBills: "Lihat tagihan",
     asOf: "Per {{date}}",
     back: "Kembali",

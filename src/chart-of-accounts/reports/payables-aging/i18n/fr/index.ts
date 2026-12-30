@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       "Les factures contestées restent en dehors des totaux validés et en attente.",
   },
   widget: {
+    nextDue: "Prochaine échéance fournisseur",
+    nextDueTotal: "Montant restant à payer à cette date : {{amount}}",
     showBills: "Voir les factures",
     asOf: "Situation au {{date}}",
     back: "Retour",

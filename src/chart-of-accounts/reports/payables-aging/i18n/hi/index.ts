@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
     emptyDescription: "विवादित बिल मंज़ूर और लंबित कुल से बाहर रखे जाते हैं।",
   },
   widget: {
+    nextDue: "आपूर्तिकर्ता को अगला भुगतान",
+    nextDueTotal: "इस तारीख को देय बकाया: {{amount}}",
     showBills: "बिल देखें",
     asOf: "{{date}} तक",
     back: "वापस",

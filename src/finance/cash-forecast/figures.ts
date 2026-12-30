@@ -89,6 +89,7 @@ export function cashForecastFigures(
     forecastHorizons: {
       kind: "records",
       range,
+      note: t("widget.closingIncludesOverdue"),
       columns: [
         textColumn("horizon", t("response.horizonDays")),
         dateColumn("date", t("response.endDate")),

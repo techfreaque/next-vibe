@@ -17,7 +17,7 @@ import {
   JournalSourceType,
   LineType,
 } from "../../enum";
-import { type AgingBucket, billAgingBucket } from "./model";
+import { type AgingBucket, billAgingBucket, nextPayablesDue } from "./model";
 import { PayablesAgingRepository } from "./repository";
 
 const pg = new PGlite();
@@ -167,6 +167,35 @@ test("moves between aging bands at UTC day boundaries and separates missing due 
     const due = new Date(day - offset * 86_400_000 + 23 * 3_600_000);
     expect(billAgingBucket(due, day)).toBe(expected);
   }
+});
+
+test("finds the first payable date across suppliers and sums only positive balances due that day", () => {
+  const bill = (id: string, dueDate: string | null, amountCents: number) => ({
+    id,
+    dueDate,
+    amountCents,
+    billDate: "2026-10-25",
+    billNumber: id,
+  });
+  const first = bill("first", agingDate, 1950);
+  const second = bill("second", agingDate, 2975);
+  const suppliers = [
+    { supplier: "Late", bills: [bill("later", "2026-11-29", 9500)] },
+    {
+      supplier: "One",
+      bills: [bill("past", "2026-11-24", 100), bill("undated", null, 300), first],
+    },
+    {
+      supplier: "Two",
+      bills: [bill("credit", agingDate, -500), bill("settled", agingDate, 0), second],
+    },
+  ];
+  expect(nextPayablesDue(suppliers, agingDate)).toEqual({
+    date: agingDate,
+    amountCents: 4925,
+    bills: [{ supplier: "One", bill: first }, { supplier: "Two", bill: second }],
+  });
+  expect(nextPayablesDue(suppliers, "2026-11-30")).toBeNull();
 });
 
 test("summarizes only matching company and currency with supplier grouping and exact cents", async () => {

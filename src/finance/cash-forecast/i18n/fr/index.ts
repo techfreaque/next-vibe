@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
     estimated: "Estimé",
   },
   widget: {
+    closingIncludesOverdue:
+      "Le solde de clôture prévu inclut les encaissements et décaissements en retard.",
     back: "Retour",
     selectCompany:
       "Sélectionnez une entreprise pour consulter sa prévision de trésorerie à 30 / 60 / 90 jours.",

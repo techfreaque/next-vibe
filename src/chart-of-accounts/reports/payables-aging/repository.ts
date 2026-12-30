@@ -12,6 +12,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -27,6 +28,7 @@ import { BillStatus } from "@/payment/enum";
 import { vendorCreditNotes } from "@/payment/vendor-credit/db";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
+import { isoDay, reportDays } from "../../figures/shared";
 import { nextAccountingDay } from "../../shared/journal-validation";
 import type { PayablesAgingRequest, PayablesAgingResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -70,7 +72,16 @@ export class PayablesAgingRepository {
     user: JwtPrivatePayloadType,
     locale: CountryLanguage,
   ): Promise<ResponseType<PayablesAgingResponse>> {
-    const report = await this.getPayablesAging(data, logger, user.id, locale);
+    const now = new Date();
+    const asOf = data.period
+      ? isoDay(reportDays(sensePeriodRange(data.period, now), now).to)
+      : data.asOf;
+    const report = await this.getPayablesAging(
+      { ...data, asOf },
+      logger,
+      user.id,
+      locale,
+    );
     if (
       !report.success ||
       !report.data.reportCompanyId ||
@@ -91,11 +102,12 @@ export class PayablesAgingRepository {
       sourceParams: {
         agingCurrency: report.data.reportCurrency,
         agingUsePeriod: true,
+        ...(data.period && asOf ? { agingAsOf: asOf } : {}),
         ...(data.recordsPage ? { recordsPage: data.recordsPage } : {}),
       },
       defaultSourceParams: {
         agingDate: report.data.reportDate,
-        ...(data.asOf ? { agingAsOf: data.asOf } : {}),
+        ...(asOf ? { agingAsOf: asOf } : {}),
       },
       logger,
     });

@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
     estimated: "Odhadované",
   },
   widget: {
+    closingIncludesOverdue:
+      "Odhadovaný konečný zostatok zahŕňa aj príjmy a platby po splatnosti.",
     back: "Späť",
     selectCompany:
       "Vyberte spoločnosť na zobrazenie prognózy cash flow na 30 / 60 / 90 dní.",
