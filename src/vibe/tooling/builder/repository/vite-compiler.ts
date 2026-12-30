@@ -63,13 +63,13 @@ import { ViteBuildTypeEnum } from "../enum";
 import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
+import { envRestartPlugin, isViteEnvRestartNotice } from "./dev-env-restart";
 import {
   batchWatcherChanges,
   buildNitroReloadPayload,
   createCoalescedSsrEvictor,
   type NitroReloadPayload,
   patchNitroWorkerStability,
-  runBoundedRestart,
   shouldSkipRedundantNitroReload,
 } from "./dev-hmr-stability";
 import {
@@ -86,11 +86,7 @@ import {
   type FailedModuleFixedPayload,
 } from "./dev-transform-recovery";
 import { devUnwatchedSources } from "./dev-unwatched-sources";
-import {
-  applyEnvFileChanges,
-  hasEnvFileChanges,
-  snapshotEnvFile,
-} from "./env-file-reload";
+import { snapshotEnvFile } from "./env-file-reload";
 import { outputFormatter } from "./output-formatter";
 import {
   resolveTanstackAppAlias,
@@ -1499,6 +1495,8 @@ class ViteCompiler {
       isSsrPriming?: () => boolean;
       dispatchPulse?: DevPulseDispatch;
       shutdownSignal?: AbortSignal;
+      /** Tells the proxy that a restart begins; call the result at its end. */
+      beginRestart?: () => () => void;
     },
     /** The proxy is already pointing at this port during an in-process restart. */
     fixedPort = false,
@@ -1694,6 +1692,9 @@ class ViteCompiler {
       const viteLogger = {
         hasWarned: false,
         info(msg: string): void {
+          if (isViteEnvRestartNotice(msg)) {
+            return;
+          }
           const line = `${fmtVite(msg)}\n`;
           process.stdout.write(line);
           serverFileLog(line.trimEnd());
@@ -2499,86 +2500,28 @@ class ViteCompiler {
               },
             },
           } as Plugin,
-          // Nitro's ctx._initialized guard prevents re-initialization when Vite
-          // does its built-in server.restart() (triggered by .env changes).
-          // The config() hook sees ctx._initialized=true and skips setupNitroContext,
-          // leaving Nitro with a stale/closed _envRunner - port 3100 never recovers.
-          //
-          // Fix: intercept server.restart() and do a full clean restart instead —
-          // close the current server and spin up a fresh one with new plugin instances
-          // (including a fresh nitro() call with a clean ctx).
-          {
-            name: "nitro-restart-fix",
-            configureServer(srv) {
-              let restart: Promise<void> | undefined;
-              const replaceServer = async (): Promise<void> => {
-                if (!hasEnvFileChanges()) {
-                  serverFileLog(
-                    "[env-reload] .env unchanged, skipping server restart",
-                  );
-                  return undefined;
-                }
-                const address = srv.httpServer?.address();
-                const boundPort =
-                  address && typeof address !== "string" ? address.port : port;
-                const boundUrls = srv.resolvedUrls;
-                // Bound server.close() so a wedged Nitro worker cannot strand
-                // the internal port on ECONNREFUSED after unbinding it.
-                await pulseRenderer?.drain();
-                const outcome = await runBoundedRestart({
-                  isAborted: () =>
-                    renderer.signal.aborted ||
-                    lifecycleRef?.shutdownSignal?.aborted === true,
-                  closePrevious: () => closeServer(srv),
-                  onCloseTimeout: (timeoutMs) => {
-                    viteLogger.warn(
-                      `TanStack dev server close exceeded ${String(timeoutMs)}ms before restart; proceeding with replacement`,
-                    );
-                  },
-                  onCloseError: (error) => {
-                    viteLogger.error(
-                      `TanStack dev server failed to close before restart: ${error.message}`,
-                    );
-                  },
-                  prepareReplacement: () => {
-                    const changedKeys = applyEnvFileChanges();
-                    serverFileLog(
-                      `[env-reload] applied ${changedKeys.length} changed .env key(s)`,
-                    );
-                  },
-                  startReplacement: () =>
-                    viteCompiler.startTanstackDevServer(
-                      fileConfig,
-                      boundPort,
-                      publicPort,
-                      lifecycleRef,
-                      true,
-                      watchSources,
-                    ),
-                });
-                if (outcome.status === "aborted") {
-                  return undefined;
-                }
-                if (outcome.status === "failed") {
-                  return Promise.reject(
-                    new Error(
-                      `TanStack dev server failed to restart: ${outcome.message}`,
-                    ),
-                  );
-                }
-                // Vite checks for URL changes on the original server after this
-                // callback. The replacement uses the same port and reports
-                // readiness itself. Closing the original cleared its URLs.
-                srv.resolvedUrls = boundUrls;
-                outcome.reportReady();
-                return undefined;
-              };
-              srv.restart = (): Promise<void> =>
-                (restart ??= replaceServer().finally(() => {
-                  restart = undefined;
-                }));
+          envRestartPlugin({
+            isClosed: () => renderer.signal.aborted,
+            isShuttingDown: () =>
+              lifecycleRef?.shutdownSignal?.aborted === true,
+            beforeClose: async () => {
+              await pulseRenderer?.drain();
             },
-          } as Plugin,
+            closeServer,
+            startReplacement: (boundPort) =>
+              viteCompiler.startTanstackDevServer(
+                fileConfig,
+                boundPort ?? port,
+                publicPort,
+                lifecycleRef,
+                true,
+                watchSources,
+              ),
+            beginRestart: () => lifecycleRef?.beginRestart?.(),
+            log: (message) => viteLogger.info(message),
+            warn: (message) => viteLogger.warn(message),
+            error: (message) => viteLogger.error(message),
+          }),
           // Widget HMR self-accept: widget.tsx files are loaded via React.lazy()
           // inside lazyWidget(). React.lazy() is an async boundary - Vite can't
           // propagate HMR updates through it automatically because the lazy module

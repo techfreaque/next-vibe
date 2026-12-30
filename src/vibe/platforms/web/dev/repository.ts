@@ -45,6 +45,7 @@ import { DEV_WATCHER_TASK_NAME } from "../../../tasks/dev-watcher/constants";
 import type { DevPulseDispatch } from "../../../tasks/pulse/dev-dispatch";
 import { UnifiedTaskRunnerRepository } from "../../../tasks/unified-runner/repository";
 import type { Task } from "../../../tasks/unified-runner/types";
+import { setupServerErrorHandlers } from "../../cli/runtime/execution-errors";
 import { ServerFramework } from "../enum";
 import {
   ATLAS_PID_FILE,
@@ -296,30 +297,7 @@ export class DevRepository {
 
     // Catch unhandled errors so crashes (including in-process Vite/Nitro worker threads)
     // are always written to the log file, not just terminal stderr.
-    process.on("uncaughtException", (err) => {
-      noteServerExitReason(`uncaught exception: ${err.message}`);
-      const mem = process.memoryUsage();
-      logger.error("[Dev] Uncaught exception - shutting down", {
-        error: err.message,
-        stack: err.stack,
-        uptime: Math.floor(process.uptime()),
-        heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
-        rssMb: Math.round(mem.rss / 1024 / 1024),
-      });
-      process.exit(1);
-    });
-    process.on("unhandledRejection", (reason) => {
-      const mem = process.memoryUsage();
-      const message = reason instanceof Error ? reason.message : String(reason);
-      const stack = reason instanceof Error ? reason.stack : undefined;
-      logger.error("[Dev] Unhandled promise rejection", {
-        error: message,
-        stack,
-        uptime: Math.floor(process.uptime()),
-        heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
-        rssMb: Math.round(mem.rss / 1024 / 1024),
-      });
-    });
+    setupServerErrorHandlers({ logger, label: "[Dev]", exitCode: 1 });
 
     // Setup database if not skipped. The import is conditional on purpose —
     // this is the DB seam: a build without a database ships no ./db-setup

@@ -47,7 +47,6 @@ import { isErrorLogAlertEnabled } from "../../../logger/error-monitor/alert/task
 import { recordOperationalOutcome } from "../../../logger/error-monitor/operational-outcome-counter";
 import {
   appendRawToServerLog,
-  noteServerExitReason,
   rotateServerLog,
   truncateClientLogs,
   writeServerLogOfflineHint,
@@ -95,6 +94,7 @@ import {
   NEXT_PROFILE_DIR,
   TANSTACK_BUILD_DIR,
 } from "../../../working-paths";
+import { setupServerErrorHandlers } from "../../cli/runtime/execution-errors";
 import { ServerFramework } from "../enum";
 import { healthRevisionSchema } from "../health/constants";
 import {
@@ -444,25 +444,13 @@ export class ServerStartRepository {
 
     // Supervisor-level crash guard: any unhandled error in supervisor code must be
     // logged and cause the supervisor itself to exit so Docker restarts the whole stack.
-    process.on("uncaughtException", (err) => {
-      noteServerExitReason(`uncaught exception: ${err.message}`);
-      logger.error("[Supervisor] Uncaught exception in supervisor - exiting", {
-        error: err.message,
-        stack: err.stack,
-      });
-      writeServerLogOfflineHint();
-      process.exit(2);
-    });
-    process.on("unhandledRejection", (reason) => {
-      const message = reason instanceof Error ? reason.message : String(reason);
-      const stack = reason instanceof Error ? reason.stack : undefined;
-      logger.error(
-        "[Supervisor] Unhandled rejection in supervisor - continuing",
-        {
-          error: message,
-          stack,
-        },
-      );
+    setupServerErrorHandlers({
+      logger,
+      label: "[Supervisor]",
+      exitCode: 2,
+      beforeExit: () => {
+        writeServerLogOfflineHint();
+      },
     });
 
     let supervisorShuttingDown = false;
@@ -2235,32 +2223,16 @@ export class ServerStartRepository {
     });
 
     // Catch unhandled errors so crashes are never silent
-    process.on("uncaughtException", (err) => {
-      const mem = process.memoryUsage();
-      logger.error("[Start] Uncaught exception - shutting down", {
-        error: err.message,
-        stack: err.stack,
-        uptime: Math.floor(process.uptime()),
-        heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
-        rssMb: Math.round(mem.rss / 1024 / 1024),
-      });
+    setupServerErrorHandlers({
+      logger,
+      label: "[Start]",
+      exitCode: 1,
       // Stop Next.js (SIGTERM: it closes its listener at once and drains)
       // instead of orphaning it with the port; the supervisor restarts us.
-      ServerStartRepository.nextServerShuttingDown = true;
-      ServerStartRepository.stopAllProcesses();
-      process.exit(1);
-    });
-    process.on("unhandledRejection", (reason) => {
-      const mem = process.memoryUsage();
-      const message = reason instanceof Error ? reason.message : String(reason);
-      const stack = reason instanceof Error ? reason.stack : undefined;
-      logger.error("[Start] Unhandled promise rejection", {
-        error: message,
-        stack,
-        uptime: Math.floor(process.uptime()),
-        heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
-        rssMb: Math.round(mem.rss / 1024 / 1024),
-      });
+      beforeExit: () => {
+        ServerStartRepository.nextServerShuttingDown = true;
+        ServerStartRepository.stopAllProcesses();
+      },
     });
 
     // Profiling keypress: 'p' → stop server and open CPU profile

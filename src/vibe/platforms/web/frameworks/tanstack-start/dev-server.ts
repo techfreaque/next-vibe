@@ -91,6 +91,7 @@ export async function startTanstackDev({
     isSsrPriming?: () => boolean;
     dispatchPulse?: DevPulseDispatch;
     shutdownSignal?: AbortSignal;
+    beginRestart?: () => () => void;
   } = { shutdownSignal: signal };
   const devResult = await viteCompiler.startTanstackDevServer(
     tanstackEntry,
@@ -103,6 +104,11 @@ export async function startTanstackDev({
   if (!devResult.success) {
     logger.error(devResult.message ?? "TanStack Start dev server failed");
     process.exit(1);
+  }
+  if (hmrPublicPort !== undefined) {
+    const { beginRendererRestart } =
+      await import("../../../../realtime/server/http-proxy");
+    lifecycleRef.beginRestart = beginRendererRestart;
   }
 
   return {

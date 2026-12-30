@@ -2,6 +2,8 @@
  * Production-ready error handling for Vibe CLI
  */
 
+import { parseError } from "../../../core/utils/parse-error";
+import { noteServerExitReason } from "../../../logger/file";
 import type { EndpointLogger } from "../../../logger/types";
 
 /**
@@ -206,22 +208,72 @@ export namespace ErrorHandler {
   }
 }
 
+let removeCliErrorHandlers: (() => void) | undefined;
+
 /**
- * Global error handler for unhandled errors
+ * Exit on any unhandled error: right for a command that runs once. A server
+ * replaces these with `setupServerErrorHandlers`.
  */
 export function setupGlobalErrorHandlers(logger: EndpointLogger): void {
-  process.on("uncaughtException", (error: Error): void => {
-    const handled = ErrorHandler.handleError(error, logger);
+  const exitOnError = (reason: Error | Record<string, never>): void => {
+    const handled = ErrorHandler.handleError(reason, logger);
     logger.error(handled.message);
     process.exit(handled.exitCode);
-  });
+  };
+  process.on("uncaughtException", exitOnError);
+  process.on("unhandledRejection", exitOnError);
+  removeCliErrorHandlers = (): void => {
+    process.off("uncaughtException", exitOnError);
+    process.off("unhandledRejection", exitOnError);
+    removeCliErrorHandlers = undefined;
+  };
+}
 
-  process.on(
-    "unhandledRejection",
-    (reason: Error | Record<string, never>): void => {
-      const handled = ErrorHandler.handleError(reason, logger);
-      logger.error(handled.message);
-      process.exit(handled.exitCode);
-    },
-  );
+/** What a dying or failing server process records about an unhandled error. */
+function unhandledErrorDetails(
+  reason: Error | string,
+): Record<string, string | number | undefined> {
+  const memory = process.memoryUsage();
+  const error = parseError(reason);
+  return {
+    error: error.message,
+    stack: error.stack,
+    uptime: Math.floor(process.uptime()),
+    heapUsedMb: Math.round(memory.heapUsed / 1024 / 1024),
+    rssMb: Math.round(memory.rss / 1024 / 1024),
+  };
+}
+
+/**
+ * Error handlers of a long-running server process. They replace the CLI's:
+ * those are registered first and would exit before the server's own ran, so
+ * one stray rejection stopped the server without a stack in the log. A
+ * rejection is reported as an error and the server keeps serving. An uncaught
+ * exception still ends the process, after its cause is on record.
+ */
+export function setupServerErrorHandlers(options: {
+  logger: EndpointLogger;
+  /** Log prefix that names the process, such as "[Dev]". */
+  label: string;
+  exitCode: number;
+  /** Release ports and children before an uncaught exception exits. */
+  beforeExit?: () => void;
+}): void {
+  const { logger, label, exitCode, beforeExit } = options;
+  removeCliErrorHandlers?.();
+  process.on("uncaughtException", (error: Error): void => {
+    noteServerExitReason(`uncaught exception: ${error.message}`);
+    logger.error(
+      `${label} Uncaught exception - shutting down`,
+      unhandledErrorDetails(error),
+    );
+    beforeExit?.();
+    process.exit(exitCode);
+  });
+  process.on("unhandledRejection", (reason: Error | string): void => {
+    logger.error(
+      `${label} Unhandled promise rejection`,
+      unhandledErrorDetails(reason),
+    );
+  });
 }

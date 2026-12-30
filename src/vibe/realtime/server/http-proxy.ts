@@ -336,6 +336,24 @@ function rendererIncident(): { rendererPid: number | undefined } {
   return { rendererPid: currentRendererPid };
 }
 
+let rendererRestarts = 0;
+
+/**
+ * The renderer is being replaced on purpose (`.env` changed in dev). Until the
+ * returned function is called, a read that the closing renderer cuts off is
+ * sent again to its replacement instead of failing.
+ */
+export function beginRendererRestart(): () => void {
+  rendererRestarts++;
+  let ended = false;
+  return (): void => {
+    if (!ended) {
+      ended = true;
+      rendererRestarts--;
+    }
+  };
+}
+
 /** Wall clock of the last renderer response headers (0 = none yet). */
 export function lastUpstreamResponseAt(): number {
   return lastUpstreamOkAt;
@@ -763,7 +781,9 @@ function logFirstRefusal(
     uptime: Math.floor(process.uptime()),
     recent: summarizeRecentRequests(),
   };
-  if (lastUpstreamOkAt === 0) {
+  if (rendererRestarts > 0) {
+    logger.info("[Proxy] Request waits for the restarting renderer", refusal);
+  } else if (lastUpstreamOkAt === 0) {
     logger.warn(
       "[Proxy] Request arrived before the renderer was ready",
       refusal,
@@ -1044,7 +1064,7 @@ interface FetchUpstreamArgs {
   body: Uint8Array<ArrayBuffer> | null;
   upstreamTimeout: (phase: "response-headers") => Response;
   clientClosed: () => Response;
-  /** Called with the error code when the connection was refused (retry). */
+  /** Called with the error code when the request has to be sent again. */
   onRefused: (code: string) => void;
   /** Anonymous render capacity held until the response body ends. */
   renderSlot: AnonymousRenderSlot | undefined;
@@ -1084,7 +1104,8 @@ function recordProxyResponseReceipt(
  * business.
  *
  * Returns the response, or null when the upstream refused an idempotent
- * connection and the caller should retry with backoff.
+ * connection, or a planned renderer restart cut it off, and the caller should
+ * retry with backoff.
  */
 /**
  * HTML documents (SSR pages) are read whole by Bun's native body reader, then
@@ -1109,7 +1130,7 @@ async function bufferedDocumentResponse(o: {
   resHeaders: Headers;
   abortBody: () => void;
   recordResponseReceipt: (receipt: RequestReceipt) => void;
-}): Promise<Response> {
+}): Promise<Response | null> {
   const { a, upstream, tracked, status } = o;
   const { req, url, logger, requestId } = a;
   const ttfbMs = Date.now() - a.proxyStartMs;
@@ -1148,6 +1169,11 @@ async function bufferedDocumentResponse(o: {
         status: 499,
         headers: { [REQUEST_ID_HEADER_NAME]: requestId },
       });
+    }
+    if (rendererRestarts > 0 && a.isIdempotent) {
+      // Nothing was sent to the browser yet.
+      a.onRefused("RENDERER_RESTART");
+      return null;
     }
     o.recordResponseReceipt({
       outcome: "upstream-response-interrupted",
@@ -1293,6 +1319,11 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     const err = parseError(error);
     const refused = error instanceof Error && isConnectionRefused(error);
     const shuttingDown = a.isShuttingDown();
+    const cutByRestart = !refused && rendererRestarts > 0;
+    if (cutByRestart && !shuttingDown && a.isIdempotent) {
+      a.onRefused("RENDERER_RESTART");
+      return null;
+    }
     if (refused && !shuttingDown && a.isIdempotent) {
       if (a.attempt === 0) {
         logFirstRefusal(
@@ -2111,9 +2142,7 @@ async function forwardHttpRequest(
           renderSlot,
           onRefused: (code): void => {
             lastProxyError = code;
-            if (attempt === 0) {
-              retryRequestId = requestId;
-            }
+            retryRequestId ??= requestId;
           },
         })
       : undefined;
@@ -2507,7 +2536,7 @@ async function forwardHttpRequest(
       Math.ceil(remainingPageTime()),
     );
     const mem = process.memoryUsage();
-    logger.warn("[Proxy] Server not ready, retrying", {
+    const retry = {
       ...rendererIncident(),
       requestId: retryRequestId,
       path: url.pathname,
@@ -2521,7 +2550,14 @@ async function forwardHttpRequest(
       heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
       rssMb: Math.round(mem.rss / 1024 / 1024),
       targetPort: nextPort,
-    });
+    };
+    if (rendererRestarts > 0) {
+      // A planned restart is no failure. A request it cannot serve still ends
+      // in the "All retries exhausted" error below.
+      logger.info("[Proxy] Server not ready, retrying", retry);
+    } else {
+      logger.warn("[Proxy] Server not ready, retrying", retry);
+    }
     await new Promise<void>((resolve) => {
       setTimeout(resolve, delay);
     });

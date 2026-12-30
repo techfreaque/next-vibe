@@ -93,8 +93,12 @@ export function createDevTransformRecovery(): DevTransformRecovery {
       const transformRequest = env.transformRequest.bind(env);
       const recordFromUrl = async (url: string): Promise<void> => {
         // Vite creates the node before it transforms, so the failed file
-        // is in the graph even though the transform never finished.
-        const mod = await env.moduleGraph.getModuleByUrl(url);
+        // is in the graph even though the transform never finished. The lookup
+        // resolves the URL again and can reject for the same reason as the
+        // transform (unresolvable, or the server closed): no node, no record.
+        const mod = await env.moduleGraph
+          .getModuleByUrl(url)
+          .catch(() => undefined);
         if (mod?.file) {
           recordFailure(env.name, mod.file.replaceAll("\\", "/"), url);
         }
