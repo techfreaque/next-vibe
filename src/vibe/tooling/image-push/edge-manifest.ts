@@ -44,6 +44,10 @@ const LIB_FILES = [
   `${EDGE}/switchover-gate.py`,
   "ha/failover/witness.py",
 ];
+const DNS_HEALTH = "ha/edge-dns/health";
+const DNS_WATCHER = `${DNS_HEALTH}/ha-dns-health.sh`;
+/** Everything the manifest reads and the host installer needs. */
+export const HOST_TOOL_PATHS = [EDGE, DNS_HEALTH, "ha/failover/witness.py"];
 /** The patched edges carry this copy at the import path of the stock one. */
 const PATCHED_OPTIONS = `${EDGE}/caddy-http-only/cleartext-options.caddy`;
 
@@ -56,7 +60,8 @@ interface EdgeFile {
 
 export interface EdgeManifest {
   commit: string;
-  /** `routing/<name>` in the Caddy data folder, `lib/<name>` in HA_LIB_DIR. */
+  /** `routing/<name>` in the Caddy data folder, `lib/<name>` in HA_LIB_DIR,
+   * `dns/<name>` in the DNS watcher's container. */
   files: Record<string, EdgeFile>;
   s1Site: string;
   s2Edge: string;
@@ -76,6 +81,9 @@ function installedAs(path: string): string | null {
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (path === PATCHED_OPTIONS) {
     return `routing/${name}`;
+  }
+  if (path === DNS_WATCHER) {
+    return `dns/${name}`;
   }
   if (
     LIB_FILES.includes(path) ||
@@ -105,8 +113,7 @@ export function readEdgeManifest(
   if (!commit) {
     return null;
   }
-  const paths = [EDGE, "ha/failover/witness.py"];
-  const tree = git(repoRoot, "ls-tree", "-r", commit, "--", ...paths);
+  const tree = git(repoRoot, "ls-tree", "-r", commit, "--", ...HOST_TOOL_PATHS);
   const history = git(
     repoRoot,
     "log",
@@ -116,7 +123,7 @@ export function readEdgeManifest(
     "--no-renames",
     commit,
     "--",
-    ...paths,
+    ...HOST_TOOL_PATHS,
   );
   const s1Site = git(repoRoot, "show", `${commit}:${EDGE}/s1-site.caddy.tmpl`);
   const s2Edge = git(

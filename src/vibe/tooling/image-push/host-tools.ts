@@ -7,7 +7,11 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
-import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
+import {
+  EDGE_MANIFEST,
+  HOST_TOOL_PATHS,
+  writeEdgeManifest,
+} from "./edge-manifest";
 
 /** The release archive on stdin, in a folder that goes away with the shell. */
 const UNPACK = [
@@ -29,12 +33,17 @@ const installSet = (set: "edge" | "evidence"): string =>
 export const HOST_FILES_COMPARE = [...UNPACK, COMPARE].join("\n");
 
 /**
- * Installs the collectors from the release archive on stdin. A node that
- * already has them is left alone.
+ * Installs the collectors and the DNS watcher from the release archive on
+ * stdin. A node that already has them is left alone. The watcher stops for a
+ * moment, so it comes last, when both nodes serve; its installer puts the
+ * previous script back if the new one does not run.
  */
-export const HOST_TOOLS_INSTALL = [...UNPACK, installSet("evidence")].join(
-  "\n",
-);
+export const HOST_TOOLS_INSTALL = [
+  ...UNPACK,
+  installSet("evidence"),
+  `difference=$(${COMPARE})`,
+  `case "$difference" in *dns/*) bash "$dir/ha/install.sh" dns-watcher install ;; esac`,
+].join("\n");
 
 /**
  * Installs the routing and edge tools of the release on a drained node. The
@@ -78,10 +87,11 @@ export function readHostTools(
       [
         "-c",
         // Use the system Git for release exports, as the image builder does.
-        'command -p git archive --format=tar --prefix=ha/ --add-file="$2" --prefix= "$1" -- ha/install.sh ha/render-config.py ha/edge-lb ha/failover/witness.py',
+        'revision=$1 list=$2; shift 2; command -p git archive --format=tar --prefix=ha/ --add-file="$list" --prefix= "$revision" -- ha/install.sh ha/render-config.py "$@"',
         "release-host-tools",
         revision,
         join(dir, EDGE_MANIFEST),
+        ...HOST_TOOL_PATHS,
       ],
       { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 },
     );

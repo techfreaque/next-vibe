@@ -300,6 +300,7 @@ class Evidence(unittest.TestCase):
             line("renderer-socket-error"),
             line("renderer-deadline"),
             line("renderer-connection-refused", edge_phase="peer-relay"),
+            line(None, upstream_readiness="v1-readiness-companion-unreachable"),
         ]
 
         def reported(rolling):
@@ -311,11 +312,11 @@ class Evidence(unittest.TestCase):
                 host.collect_logs(db, "caddy", 1, 2, "caddy",
                                   {"node": "s1", "domain": "example.test"}, rolling=rolling)
                 rows = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
-            return sorted(row["metadata"][0]["hostRuntimeReceipt"]["upstreamReadinessDetail"]
+            return sorted(row["metadata"][0]["hostRuntimeReceipt"].get("upstreamReadinessDetail", "")
                           for row in rows)
 
         self.assertEqual(reported(True), ["renderer-connection-refused", "renderer-deadline"])
-        self.assertEqual(len(reported(False)), 4)
+        self.assertEqual(len(reported(False)), 5)
 
     def test_drift_check_defers_only_while_a_routing_install_holds_its_lock(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -3017,9 +3018,10 @@ class Evidence(unittest.TestCase):
                     "lib/tool.py": {"blob": blob(b"new tool"), "earlier": []},
                     "routing/a.caddy": {"blob": blob(b"a2"), "earlier": [blob(b"a1")]},
                     "routing/b.caddy": {"blob": blob(b"b2"), "earlier": [blob(b"b1")]},
+                    "dns/watch.sh": {"blob": blob(b"w2"), "earlier": [blob(b"w1")]},
                 },
             }))
-            state = {"revision": "c" * 40, "a": b"a2", "b": b"b2", "site": (
+            state = {"revision": "c" * 40, "a": b"a2", "b": b"b2", "watcher": b"w2", "site": (
                 "other.test {\n}\nexample.com {\n  import peer 203.0.113.2 192.0.2.2\n}\n"
             )}
 
@@ -3036,11 +3038,16 @@ class Evidence(unittest.TestCase):
                                 member.size = len(state[name])
                                 tar.addfile(member, io.BytesIO(state[name]))
                     return packed.getvalue()
+                if args[-1] == "/watch.sh":
+                    return state["watcher"]
                 return (state["site"] if args[1] == "exec" else state["revision"]).encode()
 
             with patch.object(host, "command", side_effect=command):
                 self.assertEqual(host.release_difference(env, cfg), {})
                 self.assertEqual(len(archives), 1)  # One exec for all files.
+                state["watcher"] = b"w1"
+                self.assertEqual(host.release_difference(env, cfg), {"behindRelease": "dns/watch.sh"})
+                state["watcher"] = b"w2"
                 state.update(a=b"a1", b=b"edited by hand", site="other.test {\n}\n")
                 self.assertEqual(host.release_difference(env, cfg), {
                     "behindRelease": "routing/a.caddy",

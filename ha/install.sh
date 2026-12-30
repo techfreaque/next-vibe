@@ -51,7 +51,7 @@ case "$action" in
   dns-watcher)
     set +x
     shift
-    . /etc/ha-failover/ha.env
+    . "${STAGE_ROOT:-}/etc/ha-failover/ha.env"
     case "${HA_NODE:-}" in s1|s2) ;; *) die "HA_NODE must be s1 or s2" ;; esac
     export HA_DOMAIN NODE_PUBLIC_IP="${HA_SELF_PUBLIC:?}" NODE_WG_IP="${HA_SELF_WG:?}" EDGE_SELF_NODE="$HA_NODE"
     if [ "${1:-}" = install ] && [ "$#" -eq 1 ]; then

@@ -24,6 +24,7 @@ import {
 } from "./host-tools";
 
 const COLLECTOR = "usr/local/lib/tools/host-evidence.py";
+const WATCHER = "ha/edge-dns/health/ha-dns-health.sh";
 
 describe("host tools of a release", () => {
   let root = "";
@@ -86,7 +87,7 @@ describe("host tools of a release", () => {
     }
     writeFileSync(
       join(host, "etc/ha-failover/ha.env"),
-      "HA_NODE=s2\nHA_LIB_DIR=/usr/local/lib/tools\nHA_APP_CONTAINER=app\n",
+      "HA_NODE=s2\nHA_LIB_DIR=/usr/local/lib/tools\nHA_APP_CONTAINER=app\nHA_SELF_PUBLIC=203.0.113.2\nHA_SELF_WG=192.0.2.2\n",
     );
     writeFileSync(join(host, "usr/local/sbin/ha-mail"), "", { mode: 0o755 });
     cpSync("ha/edge-lb", join(repo, "ha/edge-lb"), { recursive: true });
@@ -94,6 +95,14 @@ describe("host tools of a release", () => {
       cpSync(`ha/${file}`, join(repo, "ha", file));
     }
     cpSync("ha/failover/witness.py", join(repo, "ha/failover/witness.py"));
+    // Stands in for the watcher's installer, which needs its container.
+    mkdirSync(join(repo, "ha/edge-dns/health"), { recursive: true });
+    writeFileSync(join(repo, WATCHER), "one");
+    writeFileSync(join(root, "watcher"), "one");
+    writeFileSync(
+      join(repo, "ha/edge-dns/health/install-watcher.py"),
+      `import shutil, sys\nshutil.copy(sys.argv[2], "${root}/watcher")\nopen("${root}/watcher-installs", "a").write("1")\n`,
+    );
     // Stands in for the node's edge: its snippets are files, reloads pass.
     mkdirSync(join(root, "bin"));
     mkdirSync(join(root, "data/ha-routing"), { recursive: true });
@@ -110,6 +119,7 @@ shift; [ "$1" = -i ] && shift; shift
 case "$1" in
   tar) tar "$2" - -C "${root}$5" . ;;
   sh) bash -c "$3" sh "${root}$5" ;;
+  cat) cat "${root}/watcher" ;;
 esac
 `,
     );
@@ -177,6 +187,23 @@ esac
     expect(difference(old)?.notInRelease).not.toContain("routing/");
     expect(readdirSync(join(root, "tmp"))).toEqual([]);
   }, 60_000);
+
+  it("brings the DNS watcher of the release once, and the older one on a rollback", () => {
+    const old = git("rev-parse", "HEAD");
+    writeFileSync(join(repo, WATCHER), "two");
+    git("commit", "-qam", "new", "--no-verify");
+    const watcher = (file = "watcher"): string =>
+      readFileSync(join(root, file), "utf8");
+
+    expect(difference("HEAD")?.behindRelease).toContain("dns/ha-dns-health.sh");
+    expect(install(readHostTools(repo, "HEAD"))).toBe(0);
+    expect(install(readHostTools(repo, "HEAD"))).toBe(0);
+    expect(watcher()).toBe("two");
+    expect(watcher("watcher-installs")).toBe("1");
+    expect(difference("HEAD")?.behindRelease ?? "").not.toContain("dns/");
+    expect(install(readHostTools(repo, old))).toBe(0);
+    expect(watcher()).toBe("one");
+  });
 
   it("changes nothing when the archive is cut off", () => {
     const tools = readHostTools(repo, "HEAD");

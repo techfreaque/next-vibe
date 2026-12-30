@@ -624,6 +624,12 @@ def manifest_difference(release, env, cfg):
         if folder == "lib":
             installed = Path(env.get("HA_LIB_DIR", "/usr/local/lib/unbottled-ha")) / base
             data = installed.read_bytes() if installed.is_file() else None
+        elif folder == "dns":
+            # What the watcher runs: its script is a single-file mount.
+            data = command(
+                "docker", "exec", env.get("HA_DNS_HEALTH_CONTAINER", "ha-edge-dns-health"),
+                "cat", "/" + base,
+            )
         else:
             data = routing.get(base)
         blob = git_blob(data) if data is not None else None
@@ -1724,15 +1730,19 @@ def runtime_diagnostic(role, line, domain):
 
 
 def is_rollout_swap_probe(message, details):
-    """The edge's readiness probe of its own app, answered by a stopped renderer.
+    """The edge's readiness probe of its own app, met by a stopped renderer or
+    by the readiness service that restarts with it.
 
     Expected while a rollout replaces that app. A slow answer stays reportable,
     and a crash is reported by the container state monitor."""
     return (
         message.startswith("Caddy health or drain check returned ")
         and details.get("edgePhase") == "readiness"
-        and details.get("upstreamReadinessDetail")
-        in tuple("renderer-" + probe for probe in READINESS_STOPPING_PROBES)
+        and (
+            details.get("upstreamReadiness") == "v1-readiness-companion-unreachable"
+            or details.get("upstreamReadinessDetail")
+            in tuple("renderer-" + probe for probe in READINESS_STOPPING_PROBES)
+        )
     )
 
 
