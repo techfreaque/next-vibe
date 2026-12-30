@@ -15,7 +15,11 @@ const UTF16_NUL_PARITY_SHARE = 0.4;
 /** CJK code points like U+4E00 put a few NULs on the other parity too. */
 const UTF16_OTHER_PARITY_MAX_SHARE = 0.05;
 
-export type AttachmentTextEncoding = "utf-8" | "utf-16le" | "utf-16be";
+export type AttachmentTextEncoding =
+  | "utf-8"
+  | "utf-16le"
+  | "utf-16be"
+  | "windows-1252";
 
 /**
  * NUL and the C0 controls other than tab, line feed, form feed and carriage
@@ -67,6 +71,26 @@ function sniffUtf16WithoutBom(
   return null;
 }
 
+/**
+ * Older Windows programs save text with one byte per character. Such a file is
+ * not valid UTF-8, and its accented letters do not form UTF-8 sequences. A
+ * UTF-8 file with a few damaged bytes still has more intact ones, and a NUL
+ * byte marks a binary file.
+ */
+function isSingleByteText(bytes: Uint8Array): boolean {
+  if (bytes.includes(0)) {
+    return false;
+  }
+  const decoded = new TextDecoder("utf-8").decode(bytes);
+  const damaged = decoded.split("\uFFFD").length - 1;
+  if (damaged === 0) {
+    return false;
+  }
+  // oxlint-disable-next-line no-control-regex -- everything outside ASCII counts
+  const intact = decoded.replaceAll(/[\u0000-\u007F\uFFFD]/g, "").length;
+  return damaged > intact;
+}
+
 export function detectAttachmentTextEncoding(
   bytes: Uint8Array,
 ): AttachmentTextEncoding {
@@ -79,7 +103,10 @@ export function detectAttachmentTextEncoding(
   if (hasPrefix(bytes, UTF8_BOM)) {
     return "utf-8";
   }
-  return sniffUtf16WithoutBom(bytes) ?? "utf-8";
+  return (
+    sniffUtf16WithoutBom(bytes) ??
+    (isSingleByteText(bytes) ? "windows-1252" : "utf-8")
+  );
 }
 
 function decodeUtf16be(bytes: Uint8Array, fatal: boolean): string {
@@ -116,7 +143,7 @@ export function decodeStrictAttachmentText(bytes: Uint8Array): {
 }
 
 /**
- * Decode an attached text file for the prompt: honour its BOM or UTF-16 byte
+ * Decode an attached text file for the prompt: honour its BOM or byte
  * pattern, drop the BOM, and remove control characters a provider would
  * reject.
  */

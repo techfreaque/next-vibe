@@ -7,6 +7,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   decodeAttachmentText,
+  decodeStrictAttachmentText,
   detectAttachmentTextEncoding,
   stripPromptUnsafeControls,
 } from "./attachment-text";
@@ -57,6 +58,35 @@ describe("decodeAttachmentText", () => {
     expect(detectAttachmentTextEncoding(Buffer.from(text, "utf8"))).toBe(
       "utf-8",
     );
+  });
+
+  it("reads the letters of a file saved by an older Windows program", () => {
+    // "Äpfel – 3 €" with one byte per character.
+    const bytes = Buffer.from([
+      0xc4, 0x70, 0x66, 0x65, 0x6c, 0x20, 0x96, 0x20, 0x33, 0x20, 0x80,
+    ]);
+    const expected = { text: "Äpfel – 3 €", encoding: "windows-1252" };
+    expect(decodeAttachmentText(bytes)).toMatchObject(expected);
+    expect(decodeStrictAttachmentText(bytes)).toEqual({
+      text: expected.text,
+      encoding: "windows-1252",
+    });
+  });
+
+  it("keeps UTF-8 for a file with one damaged byte and for binary data", () => {
+    const damaged = Buffer.concat([
+      Buffer.from("Äpfel, Öl, Übung "),
+      Buffer.from([0xff]),
+    ]);
+    expect(decodeAttachmentText(damaged)).toMatchObject({
+      text: "Äpfel, Öl, Übung \uFFFD",
+      encoding: "utf-8",
+    });
+    expect(
+      decodeStrictAttachmentText(
+        Buffer.from([0x41, 0x42, 0x43, 0x44, 0x00, 0xff, 0xfe, 0x45]),
+      ),
+    ).toEqual({ text: null, encoding: "utf-8" });
   });
 
   it("removes stray NUL and control bytes from UTF-8 text", () => {
