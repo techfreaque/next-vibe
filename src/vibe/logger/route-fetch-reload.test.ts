@@ -119,7 +119,10 @@ it("reloads once when a navigation broke off with no boundary to catch it (prod 
     );
     expect(bodyErrors).toHaveLength(2);
     expect(bodyErrors[0]?.context).toMatchObject({
-      browserTransportDetail: { linkedRequestFailure: receipt },
+      browserTransportDetail: {
+        linkedRequestFailure: receipt,
+        navigationData: { navigations: [{ path: "/en-US/user/signup" }] },
+      },
     });
     expect(bodyErrors[1]?.context).not.toMatchObject({
       browserTransportDetail: { linkedRequestFailure: receipt },
