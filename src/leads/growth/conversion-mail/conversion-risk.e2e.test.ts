@@ -444,9 +444,11 @@ describe("Conversion and billing risk", () => {
           }),
         );
         expect(opsBody).toContain(tMailDe("cardholderAttempts.heading"));
-        expect(opsBody).toContain(starter.cardholder);
-        expect(opsBody).toContain(plus.cardholder);
-        expect(opsBody).toContain(plus.last4);
+        expectAttemptCount(opsBody, tMailDe("cardholderAttempts.paid"), "2");
+        expect(opsBody).toContain("/tools/payment-attempt-dossier?");
+        expect(opsBody).not.toContain(starter.cardholder);
+        expect(opsBody).not.toContain(plus.cardholder);
+        expect(opsBody).not.toContain(plus.last4);
         expect(opsBody).not.toContain(plus.profile);
         expect(localizedBody).not.toContain(plus.profile);
       }
@@ -472,7 +474,7 @@ describe("Conversion and billing risk", () => {
         .where(eq(creditWallets.userId, user.id));
       expect(paidWallet?.balance).toBe(2850);
       const balanceRow = body
-        .match(/<tr[^>]*>[^]*?<\/tr>/g)
+        .match(/<dt[^>]*>[^]*?<\/dd>/g)
         ?.find((row) => row.includes(tMail("row.balanceAfterPurchase")));
       expect(balanceRow).toContain(
         Math.round(balance.data.total).toLocaleString("en"),

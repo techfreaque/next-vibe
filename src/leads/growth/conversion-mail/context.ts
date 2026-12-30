@@ -50,7 +50,11 @@ import {
   resolveCheckoutCountry,
 } from "@/payment/risk/repository";
 import { knownCountry } from "@/payment/risk/rules";
-import { cardRiskLabels, purchaseRiskLabels } from "@/payment/risk/signals";
+import {
+  cardRiskLabels,
+  purchaseRiskLabels,
+  strongSignalCount,
+} from "@/payment/risk/signals";
 import { loadSignupNetwork } from "@/payment/risk/signup-evidence";
 import { referralCodes, userReferrals } from "@/referral/db";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
@@ -813,6 +817,8 @@ export async function loadConversionContext(
     signupNetwork,
     paymentNetwork,
     attemptActivity,
+    highPaymentRisk:
+      strongSignalCount(paymentRisk, purchasesRisk, attemptActivity) >= 2,
     cardholderAttemptCounts: showCardholderAttempts
       ? (activity?.cardholderAttempts ?? []).reduce(
           (counts, { status }) => {
