@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 
+import { releaseCodeRoot } from "../ops/deploy/release-code";
 import { PINNED_TAGS, remotePinnedTags } from "./cleanup-selection";
 import { shellQuote } from "./transfer";
 
@@ -50,7 +51,12 @@ export function loadHaDeployConfig(
     const directory = script ? dirname(script).replace(/\/scripts$/, "") : "";
     const result = spawnSync(
       "bash",
-      [join(root, "scripts/image-push-ha-config.sh"), node, root, directory],
+      [
+        join(releaseCodeRoot(root), "scripts/image-push-ha-config.sh"),
+        node,
+        root,
+        directory,
+      ],
       {
         encoding: "utf8",
         env: {

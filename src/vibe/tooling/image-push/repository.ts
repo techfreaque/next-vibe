@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createGzip } from "node:zlib";
 
+import type { CountryLanguage } from "../../core/i18n/core/config";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -49,14 +50,18 @@ import {
   releaseJournalPath,
   retireRollback,
 } from "../ops/deploy/journal";
+import {
+  releaseCodeRoot,
+  runWithReleaseCode,
+} from "../ops/deploy/release-code";
 import { smokeCandidate, smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
 import { IMAGE_BUILD_BUILDER } from "./constants";
-import type {
-  ImagePushRequestOutput,
-  ImagePushResponseOutput,
+import imagePushDefinition, {
+  type ImagePushRequestOutput,
+  type ImagePushResponseOutput,
 } from "./definition";
 import {
   checkedMarkerPath,
@@ -151,7 +156,7 @@ function haReleaseFiles(dir: string): { from: string; to: string }[] {
 const serverLabel = (node: HaNode): string =>
   node === "s1" ? "Server 1" : "Server 2";
 
-/** Passed to the nodes over SSH, always from this checkout. */
+/** Passed to the nodes over SSH. */
 const ROLLOUT_LOCK_SCRIPT = "scripts/ha-rollout-lock.sh";
 
 /** Read-only check that prod-postgres and its compose image are real postgres. */
@@ -227,7 +232,10 @@ export class ImagePushRepository {
       );
     };
     const script = readFileSync(
-      join(ImagePushRepository.buildPaths().repoRoot, ROLLOUT_LOCK_SCRIPT),
+      join(
+        releaseCodeRoot(ImagePushRepository.buildPaths().repoRoot),
+        ROLLOUT_LOCK_SCRIPT,
+      ),
       "utf8",
     );
     for (const { target, password, optional } of targets) {
@@ -393,14 +401,18 @@ export class ImagePushRepository {
         candidate: await ImagePushRepository.snapshotApp(box),
       })),
     );
+    const problems: string[] = [];
     const outcome = await verifyBrowserRoll(
-      edges.map(
-        (edge): (() => Promise<number>) =>
-          (): Promise<number> =>
-            executable && writeReports
-              ? smokeEdge(executable, root, edge, revision, logger)
-              : Promise.resolve(0),
-      ),
+      edges.map((edge) => async (): Promise<number> => {
+        const { passed, problem } =
+          executable && writeReports
+            ? await smokeEdge(executable, root, edge, revision, logger)
+            : { passed: 0, problem: `No browser check or no folder ${root}` };
+        if (problem) {
+          problems.push(problem);
+        }
+        return passed;
+      }),
       current
         .filter(({ image, candidate }) => !image || image !== candidate)
         .map(({ box, image, candidate }) => async (): Promise<boolean> => {
@@ -439,10 +451,12 @@ export class ImagePushRepository {
       message: t("post.repository.messages.drainStepFailed", {
         step: "browser smoke",
         target: edges.join(", "),
-        error:
+        error: [
+          ...problems,
           outcome === "rolledBack"
             ? "Previous app images restored"
             : "App rollback failed",
+        ].join("; "),
       }),
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
@@ -772,8 +786,43 @@ export class ImagePushRepository {
     };
   }
 
+  /** Builds, checks or rolls a commit with the release tool of that commit. */
   static async execute(
     data: ImagePushRequestOutput,
+    logger: EndpointLogger,
+    t: ImagePushT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ImagePushResponseOutput>> {
+    const commit = ImagePushRepository.resolveCommit(data.commit, logger, t);
+    if (!commit.success) {
+      return commit;
+    }
+    const { sha, shortSha } = commit.data;
+    return runWithReleaseCode(
+      {
+        alias: "image-push",
+        input: { ...data, commit: sha },
+        commit: sha,
+        locale,
+        response: imagePushDefinition.POST.responseSchema,
+        repoRoot: ImagePushRepository.buildPaths().repoRoot,
+        noResult: (error) =>
+          fail({
+            message: t("post.repository.messages.exportFailed", {
+              sha: shortSha,
+              error,
+            }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          }),
+      },
+      logger,
+      () => ImagePushRepository.release(data, commit.data, logger, t),
+    );
+  }
+
+  private static async release(
+    data: ImagePushRequestOutput,
+    commit: { sha: string; shortSha: string },
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
@@ -833,20 +882,12 @@ export class ImagePushRepository {
       }
       ha = loaded.config;
     }
-    const commitResult = ImagePushRepository.resolveCommit(
-      data.commit,
-      logger,
-      t,
-    );
-    if (!commitResult.success) {
-      return commitResult;
-    }
     const { buildRoot, repoRoot } = ImagePushRepository.buildPaths();
     const lane = await takeExportLane(buildRoot, data.browserTests, logger);
     if ("error" in lane) {
       return fail({
         message: t("post.repository.messages.exportFailed", {
-          sha: commitResult.data.shortSha,
+          sha: commit.shortSha,
           error: lane.error,
         }),
         errorType: ErrorResponseTypes.CONFLICT,
@@ -859,7 +900,7 @@ export class ImagePushRepository {
     try {
       return await ImagePushRepository.runWithExportLane(
         data,
-        commitResult.data,
+        commit,
         transferTarget,
         startTime,
         ha,
@@ -1277,21 +1318,20 @@ export class ImagePushRepository {
         new Date().toISOString(),
         "candidate",
       );
-      if (
-        !(await smokeCandidate(
-          candidate,
-          sha,
-          contextDir,
-          report,
-          logger,
-          data.framework,
-        ))
-      ) {
+      const problem = await smokeCandidate(
+        candidate,
+        sha,
+        contextDir,
+        report,
+        logger,
+        data.framework,
+      );
+      if (problem) {
         return fail({
           message: t("post.repository.messages.drainStepFailed", {
             step: "candidate browser smoke",
             target: candidate,
-            error: report,
+            error: `${problem} (${report})`,
           }),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
@@ -3281,7 +3321,7 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
     const guardPath = join(
-      ImagePushRepository.buildPaths().repoRoot,
+      releaseCodeRoot(ImagePushRepository.buildPaths().repoRoot),
       PG_GUARD_SCRIPT,
     );
     if (!existsSync(guardPath)) {
@@ -3525,7 +3565,7 @@ export class ImagePushRepository {
   }
 
   /** Repo root and the `.tmp/image-build/` folder holding commit exports. */
-  private static buildPaths(): { repoRoot: string; buildRoot: string } {
+  static buildPaths(): { repoRoot: string; buildRoot: string } {
     const top = ImagePushRepository.git(["rev-parse", "--show-toplevel"]);
     const repoRoot = top.ok && top.stdout ? top.stdout : process.cwd();
     return { repoRoot, buildRoot: join(repoRoot, ".tmp", "image-build") };

@@ -170,7 +170,7 @@ export async function rolloutRefusal(
   }
   const scripts = mkdtempSync(join(params.stateDir, "preflight-"));
   try {
-    if (!ImagePushRepository.exportHaScripts("HEAD", scripts)) {
+    if (!ImagePushRepository.exportHaScripts(revision, scripts)) {
       return { reason: "nodeUnavailable", details: [] };
     }
     const pair = await inspectPair(params.config, scripts);

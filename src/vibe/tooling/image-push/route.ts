@@ -12,11 +12,12 @@ import imagePushEndpoints from "./definition";
 export const { tools } = endpointsHandler({
   endpoint: imagePushEndpoints,
   [Methods.POST]: {
-    handler: async ({ data, logger, t }) =>
+    handler: async ({ data, logger, t, locale }) =>
       (await import("./repository")).ImagePushRepository.execute(
         data,
         logger,
         t,
+        locale,
       ),
   },
 });

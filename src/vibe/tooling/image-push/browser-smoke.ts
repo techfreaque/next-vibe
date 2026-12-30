@@ -19,6 +19,30 @@ import { smokeResultSchema } from "../ops/deploy/schema";
 
 const run = promisify(execFile);
 
+/** How many pages passed, and what stopped the check if anything did. */
+export interface EdgeSmoke {
+  passed: number;
+  problem?: string;
+}
+
+const NAMED_PAGES = 5;
+
+/** The failed pages in one line, for the message that ends a release. */
+export function nameFailedPages(
+  pages: { session?: string; path: string; errors: string[] }[],
+): string {
+  const failed = pages.filter(({ errors }) => errors.length > 0);
+  const named = failed
+    .slice(0, NAMED_PAGES)
+    .map(({ session, path, errors }) =>
+      [session, `${path}:`, errors[0]?.split("\n")[0]]
+        .filter(Boolean)
+        .join(" "),
+    );
+  const more = failed.length - named.length;
+  return [...named, ...(more > 0 ? [`+${more}`] : [])].join("; ");
+}
+
 export async function smokeEdge(
   executable: string,
   directory: string,
@@ -26,8 +50,9 @@ export async function smokeEdge(
   revision: string,
   logger: EndpointLogger,
   signal?: AbortSignal,
-): Promise<number> {
+): Promise<EdgeSmoke> {
   const output = join(directory, `${edge}.json`);
+  let stopped = "";
   try {
     await run(
       executable,
@@ -41,7 +66,10 @@ export async function smokeEdge(
         "--quiet",
       ],
       { signal, env: { ...process.env, VIBE_OPS_SMOKE_REVISION: revision } },
-    );
+    ).catch((error: Error) => {
+      // A failed page also ends the runner with an error; its report names it.
+      stopped = error.message.split("\n")[0] ?? "";
+    });
     const parsed = smokeResultSchema.parse(
       JSON.parse(await readFile(output, "utf8")),
     );
@@ -49,17 +77,33 @@ export async function smokeEdge(
       parsed.results.map(({ path }) => path.split("/")[1]),
     );
     if (
+      !stopped &&
       parsed.ok &&
       parsed.results.every(({ ok }) => ok) &&
       locales.size >= 2
     ) {
-      return parsed.results.length;
+      return { passed: parsed.results.length };
     }
-  } catch {
-    // The smoke runner saves page diagnostics and screenshots to the run directory.
+    stopped =
+      nameFailedPages(
+        parsed.results
+          .filter(({ ok }) => !ok)
+          .map(({ path, errors }) => ({
+            path,
+            errors: errors?.length ? errors : ["failed"],
+          })),
+      ) ||
+      stopped ||
+      "Fewer than two locales were checked";
+  } catch (error) {
+    stopped ||= String(error).split("\n")[0] ?? "";
   }
-  logger.error("Release browser verification failed", { edge, report: output });
-  return 0;
+  logger.error("Release browser verification failed", {
+    edge,
+    problem: stopped,
+    report: output,
+  });
+  return { passed: 0, problem: `${edge}: ${stopped} (${output})` };
 }
 
 /** Restore only lanes that changed, in reverse deployment order. */
@@ -314,7 +358,10 @@ interface CandidateSessionReport {
   }[];
 }
 
-/** Start the exact release image with isolated storage before any node is touched. */
+/**
+ * Start the exact release image with isolated storage before any node is
+ * touched. Returns what is wrong with it, or null.
+ */
 export async function smokeCandidate(
   image: string,
   revision: string,
@@ -322,7 +369,7 @@ export async function smokeCandidate(
   directory: string,
   logger: EndpointLogger,
   framework?: ServerFramework,
-): Promise<boolean> {
+): Promise<string | null> {
   const name = `vibe-release-smoke-${randomUUID()}`;
   const email = "release-smoke@example.invalid";
   const password = randomUUID();
@@ -397,7 +444,7 @@ export async function smokeCandidate(
         logger.error("Candidate application did not become ready", {
           directory,
         });
-        return false;
+        return "The candidate did not become ready";
       }
       const paths = await candidatePages(source, guest);
       if (!paths.some(([url]) => url === "/en-US/subscription/buy")) {
@@ -405,7 +452,7 @@ export async function smokeCandidate(
           "Candidate page discovery did not include subscription buy",
           { directory },
         );
-        return false;
+        return "The page list lacks /subscription/buy";
       }
       const runPages = async (
         session: string,
@@ -496,23 +543,30 @@ export async function smokeCandidate(
           2,
         ),
       );
-      return reports.every(
-        (result) =>
-          result.status === "fulfilled" &&
-          result.value.results.every(({ errors }) => errors.length === 0),
+      const problem = nameFailedPages(
+        reports.flatMap((result) =>
+          result.status === "fulfilled"
+            ? result.value.results.map((page) => ({
+                session: result.value.session,
+                ...page,
+              }))
+            : [{ path: "session", errors: [String(result.reason)] }],
+        ),
       );
+      return problem || null;
     } finally {
       await browser.close();
     }
   } catch (error) {
+    const message = String(error)
+      .split("\n")[0]
+      ?.split(password)
+      .join("[redacted]");
     logger.error("Candidate browser verification failed", {
       directory,
-      error:
-        error instanceof Error
-          ? error.message.split("\n")[0]?.split(password).join("[redacted]")
-          : String(error),
+      error: message,
     });
-    return false;
+    return message || "The browser check broke off";
   } finally {
     if (started) {
       try {

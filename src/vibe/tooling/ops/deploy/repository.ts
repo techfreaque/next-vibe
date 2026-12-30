@@ -59,7 +59,12 @@ import {
   rolloutRefusal,
   waitForMemory,
 } from "./preconditions";
-import { edgeReportSchema, releaseJournalSchema } from "./schema";
+import { runWithReleaseCode } from "./release-code";
+import {
+  edgeReportSchema,
+  releaseJournalSchema,
+  releaseReportSchema,
+} from "./schema";
 
 type ReleaseContext = {
   user: JwtPrivatePayloadType;
@@ -136,7 +141,37 @@ async function readJournal(path: string): Promise<Journal | null> {
   return raw === null ? null : releaseJournalSchema.parse(JSON.parse(raw));
 }
 
-export async function runRelease(
+/** Runs the release tool of the commit that ships, whatever is edited here. */
+export function runRelease(
+  request: ReleaseRequest,
+  context: ReleaseContext,
+): Promise<ResponseType<ReleaseResponse>> {
+  const { logger, locale, toolExecutionContext } = context;
+  // Going back or looking takes the newest tool, not the one of an old release.
+  const ships = request.mode !== "rollback" && request.mode !== "verify";
+  return runWithReleaseCode(
+    {
+      alias: "ops-deploy",
+      input: request,
+      commit: ships ? request.commit : "HEAD",
+      locale,
+      response: z.object({ report: releaseReportSchema }),
+      repoRoot: ImagePushRepository.buildPaths().repoRoot,
+      noResult: (detail) => {
+        logger.error("The release tool ended without a result", { detail });
+        return fail({
+          message: scopedTranslation.scopedT(locale).t("error"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      },
+    },
+    logger,
+    () => release(request, context),
+    toolExecutionContext.abortSignal,
+  );
+}
+
+async function release(
   request: ReleaseRequest,
   context: ReleaseContext,
 ): Promise<ResponseType<ReleaseResponse>> {
@@ -343,7 +378,7 @@ export async function runRelease(
     const stateDir = join(root, ".tmp", "ops-deploy");
     await mkdir(stateDir, { recursive: true, mode: 0o700 });
     const lock = await open(join(stateDir, "release.lock"), "a", 0o600);
-    let release: (() => void) | undefined;
+    let endAnnouncement: (() => void) | undefined;
     try {
       // flock owns the inherited open file description until this process closes it.
       const acquired = spawnSync("flock", ["--nonblock", "3"], {
@@ -359,7 +394,7 @@ export async function runRelease(
       }
 
       if (request.mode !== "verify") {
-        release = announceRelease(root);
+        endAnnouncement = announceRelease(root);
       }
 
       let rollback: RollbackRecord | null = null;
@@ -424,11 +459,13 @@ export async function runRelease(
           }
           logger.error("Release resume failed", {
             errorType: result.errorType.errorKey,
+            message: result.message,
           });
           return blocked({
             revision,
             status: "blocked",
             reason: "rollFailed",
+            details: [result.message],
             nodes: await readNodes(),
           });
         }
@@ -469,11 +506,13 @@ export async function runRelease(
           }
           logger.error("Release rollout failed", {
             errorType: result.errorType.errorKey,
+            message: result.message,
           });
           return blocked({
             revision,
             status: "blocked",
             reason: "rollFailed",
+            details: [result.message],
             nodes: await readNodes(),
           });
         }
@@ -502,8 +541,8 @@ export async function runRelease(
         smokeEdge(smoke, directory, "s1", revision, logger, abortSignal),
         smokeEdge(smoke, directory, "s2", revision, logger, abortSignal),
       ]);
-      const browser = { s1, s2 };
-      if (s1 === 0 || s2 === 0) {
+      const browser = { s1: s1.passed, s2: s2.passed };
+      if (s1.passed === 0 || s2.passed === 0) {
         return blocked({
           revision,
           nodes,
@@ -511,6 +550,9 @@ export async function runRelease(
           ...details,
           status: "blocked",
           reason: "browserFailed",
+          details: [s1.problem, s2.problem].filter(
+            (problem) => problem !== undefined,
+          ),
         });
       }
       // Public smoke alone can pass through a drained edge's peer, even on
@@ -607,7 +649,7 @@ export async function runRelease(
         },
       });
     } finally {
-      release?.();
+      endAnnouncement?.();
       await lock.close();
     }
   } catch (error) {

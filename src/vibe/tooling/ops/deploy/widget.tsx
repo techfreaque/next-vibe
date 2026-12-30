@@ -25,6 +25,7 @@ export default function ReleaseWidget(): JSX.Element {
             `${t("release.commit")} · ${report.revision}`,
             t(`release.${report.status}`),
             report.reason && t(`release.${report.reason}`),
+            ...(report.details ?? []),
             ...Object.entries(report.nodes ?? {}).map(
               ([node, state]) =>
                 `${node} · ${state ? `${state.revision} · ${t("started")} ${state.startedAt}` : t("unavailable")}`,

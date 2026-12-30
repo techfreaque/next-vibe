@@ -10,7 +10,13 @@ export const runningNodeSchema = z.object({
 
 export const smokeResultSchema = z.object({
   ok: z.boolean(),
-  results: z.array(z.object({ ok: z.boolean(), path: z.string() })),
+  results: z.array(
+    z.object({
+      ok: z.boolean(),
+      path: z.string(),
+      errors: z.array(z.string()).optional(),
+    }),
+  ),
 });
 
 export const edgeReportSchema = z.object({
@@ -69,7 +75,7 @@ export const releaseReportSchema = z.object({
       "rollbackFailed",
     ])
     .optional(),
-  /** What `reason` concerns: commits, migrations or the text of the hold. */
+  /** What `reason` concerns: commits, migrations, the hold, the failed step. */
   details: z.array(z.string()).optional(),
   nodes: z
     .object({
