@@ -1,81 +1,47 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
-  useWidgetNavigation,
-  useWidgetTranslation,
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { ControlPanelPager } from "next-vibe/unified-ui/templates/control-panel";
 import type { JSX } from "react";
 
-import { HrListShell } from "../../shared/list-shell";
-import { useAmountLabel } from "../../shared/widget-parts";
 import type definition from "./definition";
+import { leaveBalancePage } from "./figures";
+import { BALANCES_PAGE_SIZE } from "./layout";
 
 export function TimeOffBalanceWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const navigation = useWidgetNavigation();
-  const amount = useAmountLabel();
-
-  const openEmployee = (employeeId: string): void => {
-    void import("../../employee/[employeeId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { employeeId } }),
-    );
-  };
-
-  const rows = (data?.balances ?? []).map((balance) => {
-    const remaining =
-      balance.remaining === null
-        ? t("widget.unlimited")
-        : amount(balance.remaining, balance.unit);
-    return {
-      id: `${balance.employeeId}-${balance.typeId}`,
-      title: `${balance.employeeName} · ${balance.typeName}`,
-      subtitle: t("widget.balanceLine", {
-        remaining,
-        taken: amount(balance.taken, balance.unit),
-        pending: amount(balance.pending, balance.unit),
-      }),
-      onOpen: (): void => openEmployee(balance.employeeId),
-      cells: {
-        employee: balance.employeeName,
-        type: balance.typeName,
-        allocated:
-          balance.remaining === null
-            ? ""
-            : amount(balance.allocated, balance.unit),
-        taken: amount(balance.taken, balance.unit),
-        pending: amount(balance.pending, balance.unit),
-        remaining:
-          balance.remaining === null
-            ? t("widget.unlimited")
-            : amount(balance.remaining, balance.unit),
-      },
-    };
-  });
-
+  const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const total = data?.balances.length ?? 0;
+  const page = leaveBalancePage(total, form.watch("page") ?? 1);
   return (
-    <HrListShell
-      title={t("balance.title")}
-      subtitle={
-        data
-          ? t("widget.balanceSubtitle", { year: String(data.yearApplied) })
-          : undefined
+    <SenseDashboardWidget
+      footer={
+        interactive && total > BALANCES_PAGE_SIZE ? (
+          <ControlPanelPager
+            locale={locale}
+            rowCount={Math.min(
+              BALANCES_PAGE_SIZE,
+              total - (page - 1) * BALANCES_PAGE_SIZE,
+            )}
+            paging={{
+              currentPage: page,
+              pageSizeApplied: BALANCES_PAGE_SIZE,
+              total,
+            }}
+            onPage={(next) =>
+              form.setValue("page", next, { shouldDirty: true })
+            }
+          />
+        ) : undefined
       }
-      hint={t("widget.holidaysHint")}
-      loaded={data !== undefined}
-      columns={[
-        { id: "employee", label: t("fields.employeeId.label") },
-        { id: "type", label: t("fields.typeId.label") },
-        { id: "allocated", label: t("response.allocated"), numeric: true },
-        { id: "taken", label: t("response.taken"), numeric: true },
-        { id: "pending", label: t("response.pending"), numeric: true },
-        { id: "remaining", label: t("response.remaining"), numeric: true },
-      ]}
-      rows={rows}
-      emptyTitle={t("widget.emptyBalances")}
-      // Balances only exist once leave is allocated for the year.
-      emptyHint={t("widget.emptyAllocationsHint")}
     />
   );
 }

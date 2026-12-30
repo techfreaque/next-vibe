@@ -14,9 +14,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { hrEmployees } from "../../db";
+import { scopedTranslation } from "../../i18n";
 import {
   canReadTimeOff,
   canSeePrivate,
@@ -35,8 +38,60 @@ import type {
   TimeOffBalanceRequestOutput,
   TimeOffBalanceResponseOutput,
 } from "./definition";
+import { leaveBalanceFigure } from "./figures";
+import { timeOffBalanceDashboard } from "./layout";
 
 export class TimeOffBalanceRepository {
+  static async open(
+    data: TimeOffBalanceRequestOutput,
+    actor: { user: JwtPrivatePayloadType; locale: CountryLanguage },
+    logger: EndpointLogger,
+  ): Promise<ResponseType<TimeOffBalanceResponseOutput>> {
+    const { user, locale } = actor;
+    const { t } = scopedTranslation.scopedT(locale);
+    const year = data.year ?? data.range?.from.getUTCFullYear();
+    const report = await this.getBalances(
+      { ...data, year },
+      user.id,
+      logger,
+      locale,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { selectedCompanyId, yearApplied } = report.data;
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        leaveBalances: data.figures.includes("leaveBalances")
+          ? leaveBalanceFigure(report.data, data.page ?? 1, locale)
+          : undefined,
+      });
+    }
+    const opened = await SenseDashboardRepository.open({
+      shipped: timeOffBalanceDashboard,
+      title: t("balance.title"),
+      actor,
+      companyId: selectedCompanyId,
+      canShare: false,
+      period: data.period,
+      defaultRange: {
+        from: new Date(Date.UTC(yearApplied, 0, 1)),
+        to: new Date(Date.UTC(yearApplied + 1, 0, 1)),
+      },
+      sourceParams: {
+        ...(data.employeeId ? { employeeId: data.employeeId } : {}),
+        page: data.page ?? 1,
+      },
+      defaultSourceParams: { year: yearApplied },
+      editing: data.editing,
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async getBalances(
     data: TimeOffBalanceRequestOutput,
     userId: string,

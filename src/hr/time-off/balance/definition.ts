@@ -11,6 +11,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -27,8 +33,12 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../shared/definition-shared";
-import { hrCompanyFilterField } from "../../shared/list-fields";
+import { hrCompanyFilterField, hrPagingFields } from "../../shared/list-fields";
+import { TIME_OFF_BALANCE_ALIAS } from "./layout";
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.year.label",
+});
 const BalanceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimeOffBalanceWidget })),
 );
@@ -37,7 +47,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["hr", "time-off", "balance"],
-  aliases: ["hr-time-off-balance"],
+  aliases: [TIME_OFF_BALANCE_ALIAS],
   title: "balance.title" as const,
   titleShort: "balance.titleShort" as const,
   description: "balance.description" as const,
@@ -52,6 +62,21 @@ const { GET } = createEndpoint({
     render: BalanceWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "fields.year.label",
+        figures: "balance.title",
+      }),
+      page: {
+        ...hrPagingFields.page,
+        hidden: true,
+        includeInCacheKey: true,
+        schema: hrPagingFields.page.schema.optional(),
+      },
+      leaveBalances: senseFigureField(scopedTranslation, "records", {
+        label: "balance.title",
+      }),
       companyId: { ...hrCompanyFilterField, includeInCacheKey: true },
       employeeId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

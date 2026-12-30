@@ -14,6 +14,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      TimeOffBalanceRepository.getBalances(data, user.id, logger, locale),
+      TimeOffBalanceRepository.open(data, { user, locale }, logger),
   },
 });
