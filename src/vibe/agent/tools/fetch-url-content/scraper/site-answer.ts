@@ -4,6 +4,7 @@ import "server-only";
 
 import { type DirectLaneEvidence, isRobotsPolicyReset } from "../direct-fetch";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "../public-url";
+import { isScraperProxyAuthenticationFailure } from "./attempt-outcome";
 import type {
   FetchResult,
   KeptStatuslessPage,
@@ -88,7 +89,7 @@ export function scraperFailureKind(
   ) {
     return evidence.targetNetworkFailure;
   }
-  if (evidence.targetStatusCode === 407) {
+  if (isScraperProxyAuthenticationFailure(evidence)) {
     return "proxy-authentication";
   }
   if (evidence.failureStage === "proxy-status") {

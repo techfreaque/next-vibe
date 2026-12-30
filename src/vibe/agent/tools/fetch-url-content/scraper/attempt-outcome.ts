@@ -2,7 +2,12 @@
 
 import "server-only";
 
-import type { FetchResult, ScrapeAttempt, ScrappeyResponse } from "./types";
+import type {
+  FetchResult,
+  ScrapeAttempt,
+  ScrapeResponseEvidence,
+  ScrappeyResponse,
+} from "./types";
 
 export function isSupplierAccountRefusal(
   result: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
@@ -75,15 +80,23 @@ export function isBrowserProxyAuthenticationFailure(
   attempt: ScrapeAttempt | undefined,
 ): boolean {
   return (
-    attempt?.mode === "browser" &&
-    attempt.targetStatusCode === 407 &&
-    (attempt.failureStage === "proxy-result" ||
-      (attempt.failureStage === "proxy-status" &&
-        attempt.upstreamStatus === 500 &&
-        (attempt.proxyErrorCode === "CODE-0048" ||
-          attempt.proxyErrorCode === "CODE-0050" ||
-          attempt.proxyErrorCode === "CODE-0053" ||
-          attempt.proxyErrorCode === "CODE-0059")))
+    attempt?.mode === "browser" && isScraperProxyAuthenticationFailure(attempt)
+  );
+}
+
+/** A supplier HTTP error needs a matching proxy code to support its reported 407. */
+export function isScraperProxyAuthenticationFailure(
+  evidence: ScrapeResponseEvidence,
+): boolean {
+  return (
+    evidence.targetStatusCode === 407 &&
+    (evidence.failureStage === "proxy-result" ||
+      (evidence.failureStage === "proxy-status" &&
+        evidence.upstreamStatus === 500 &&
+        (evidence.proxyErrorCode === "CODE-0048" ||
+          evidence.proxyErrorCode === "CODE-0050" ||
+          evidence.proxyErrorCode === "CODE-0053" ||
+          evidence.proxyErrorCode === "CODE-0059")))
   );
 }
 
