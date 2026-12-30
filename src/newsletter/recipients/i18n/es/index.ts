@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Marca la casilla solo si tienes permiso. Déjala vacía para que esta dirección deje de recibir boletines.",
   preferenceSaved: "Se guardó la elección de {{email}}.",
   companyRequired: "Selecciona primero una empresa.",
+  companyReadersUnavailable:
+    "Podrás guardar las preferencias de los suscriptores de tu empresa cuando termine la actualización del boletín.",
   companyDescription:
     "Estas personas aceptaron recibir el boletín de tu empresa.",
   title: "Destinatarios del boletín",

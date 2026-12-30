@@ -3082,13 +3082,6 @@
       "when": 1798630417784,
       "tag": "20261230113528_newsletter_company_email",
       "breakpoints": true
-    },
-    {
-      "idx": 440,
-      "version": "7",
-      "when": 1798630417785,
-      "tag": "20261230113529_newsletter_email_by_owner",
-      "breakpoints": true
     }
   ]
 }

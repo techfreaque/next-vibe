@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Marca a caixa apenas com a autorização da pessoa. Deixa-a vazia para parar os envios para este endereço.",
   preferenceSaved: "Escolha guardada para {{email}}.",
   companyRequired: "Escolhe primeiro uma empresa.",
+  companyReadersUnavailable:
+    "Podes guardar as preferências dos leitores da tua empresa assim que a atualização da newsletter terminar.",
   companyDescription:
     "Estas pessoas aceitaram receber os boletins da tua empresa.",
   title: "Destinatários do boletim",

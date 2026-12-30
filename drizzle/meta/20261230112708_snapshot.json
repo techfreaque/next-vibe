@@ -28141,6 +28141,13 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
+        "newsletter_subscriptions_email_unique": {
+          "name": "newsletter_subscriptions_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        },
         "newsletter_subscriptions_confirmation_token_unique": {
           "name": "newsletter_subscriptions_confirmation_token_unique",
           "nullsNotDistinct": false,

@@ -6,6 +6,8 @@ export const translations = {
     "Only tick the box if they gave you permission. Leave it empty to stop newsletters to this address.",
   preferenceSaved: "Saved the choice for {{email}}.",
   companyRequired: "Choose a company first.",
+  companyReadersUnavailable:
+    "You can save company readers once the newsletter update is complete.",
   companyDescription:
     "These readers agreed to receive newsletters from your company.",
   title: "Newsletter recipients",

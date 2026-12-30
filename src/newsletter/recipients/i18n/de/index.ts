@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Setz den Haken nur, wenn die Person zugestimmt hat. Lass das Kästchen leer, wenn sie keine Rundbriefe mehr möchte.",
   preferenceSaved: "Die Auswahl für {{email}} ist gespeichert.",
   companyRequired: "Wähl zuerst eine Firma aus.",
+  companyReadersUnavailable:
+    "Sobald das Update für den Rundbrief abgeschlossen ist, kannst du An- und Abmeldungen für deine Firma speichern.",
   companyDescription:
     "Hier stehen die Personen, die Rundbriefe von deiner Firma bekommen möchten.",
   title: "Empfänger des Rundbriefs",

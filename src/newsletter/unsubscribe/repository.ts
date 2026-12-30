@@ -133,7 +133,7 @@ export class NewsletterUnsubscribeRepository {
           target: newsletterSubscriptions.email,
           targetWhere: platformNewsletterSubscription,
           set: patch,
-          setWhere: mayChange,
+          setWhere: and(platformNewsletterSubscription, mayChange),
         });
     }
 

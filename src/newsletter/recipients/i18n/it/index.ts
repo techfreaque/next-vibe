@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Spunta la casella solo se hai il suo consenso. Lasciala vuota per interrompere gli invii a questo indirizzo.",
   preferenceSaved: "Scelta salvata per {{email}}.",
   companyRequired: "Scegli prima un’azienda.",
+  companyReadersUnavailable:
+    "Potrai salvare le preferenze dei lettori della tua azienda al termine dell’aggiornamento della newsletter.",
   companyDescription:
     "Queste persone hanno accettato di ricevere le newsletter della tua azienda.",
   title: "Destinatari della newsletter",

@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Políčko zaškrtni len so súhlasom osoby. Ak už novinky nechce, nechaj ho prázdne.",
   preferenceSaved: "Voľba pre {{email}} je uložená.",
   companyRequired: "Najskôr vyber firmu.",
+  companyReadersUnavailable:
+    "Výber čitateľov svojej firmy môžeš uložiť po dokončení aktualizácie newslettera.",
   companyDescription: "Títo ľudia súhlasili s odberom noviniek tvojej firmy.",
   title: "Príjemcovia newslettera",
   description: "Pozri, kto súhlasil s odberom noviniek.",

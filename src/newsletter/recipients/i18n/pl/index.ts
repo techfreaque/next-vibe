@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Zaznacz pole tylko za zgodą tej osoby. Pozostaw je puste, aby przestać wysyłać na ten adres.",
   preferenceSaved: "Zapisano decyzję dla {{email}}.",
   companyRequired: "Najpierw wybierz firmę.",
+  companyReadersUnavailable:
+    "Zapiszesz wybory czytelników swojej firmy po zakończeniu aktualizacji newslettera.",
   companyDescription: "Te osoby zgodziły się na newsletter Twojej firmy.",
   title: "Odbiorcy newslettera",
   description: "Sprawdź, kto zgodził się na newsletter.",

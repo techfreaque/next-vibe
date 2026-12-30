@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Coche la case seulement avec son accord. Laisse-la vide pour arrêter les envois à cette adresse.",
   preferenceSaved: "Choix enregistré pour {{email}}.",
   companyRequired: "Choisis d’abord une entreprise.",
+  companyReadersUnavailable:
+    "Tu pourras enregistrer les choix des lecteurs de ton entreprise une fois la mise à jour de la newsletter terminée.",
   companyDescription:
     "Ces personnes ont accepté de recevoir les lettres d’information de ton entreprise.",
   title: "Destinataires de la lettre",

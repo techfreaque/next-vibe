@@ -159,6 +159,16 @@ export async function saveReaderPreference(
     updatedAt: now,
   };
   try {
+    // Older runtimes can read any subscription by email while global uniqueness exists.
+    const { rows } = await db.execute<{ ready: boolean }>(sql`
+      SELECT to_regclass('public.newsletter_subscriptions_email_unique') IS NULL AS ready
+    `);
+    if (!rows[0]?.ready) {
+      return fail({
+        message: t("companyReadersUnavailable"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
     await db.transaction(async (tx) => {
       const [added] = await tx
         .insert(newsletterSubscriptions)

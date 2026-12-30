@@ -39,7 +39,7 @@ export const newsletterSubscriptions = pgTable(
     companyId: uuid("company_id").references(() => companies.id, {
       onDelete: "restrict",
     }),
-    email: text("email").notNull(),
+    email: text("email").notNull().unique(),
     language: text("language", { enum: LanguagesArr }),
     name: text("name"),
     userId: uuid("user_id").references(() => users.id, {

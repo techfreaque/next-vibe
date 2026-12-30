@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     "Centang hanya jika mereka sudah memberi izin. Kosongkan untuk menghentikan buletin ke alamat ini.",
   preferenceSaved: "Pilihan untuk {{email}} disimpan.",
   companyRequired: "Pilih perusahaan dulu.",
+  companyReadersUnavailable:
+    "Kamu bisa menyimpan pilihan pembaca perusahaan setelah pembaruan buletin selesai.",
   companyDescription:
     "Orang-orang ini setuju menerima buletin dari perusahaanmu.",
   title: "Penerima buletin",
