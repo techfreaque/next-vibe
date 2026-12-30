@@ -91,6 +91,8 @@ export const senseColumnSchema = z.object({
   /** Shown to people, already in the viewer's language. */
   label: z.string().optional(),
   unit: senseUnitSchema.optional(),
+  /** Prefix text values with this column's label in compact rows. */
+  compactLabel: z.literal(true).optional(),
   /** Money whose currency differs per row: the cell that holds the code. */
   currencyColumn: columnIdSchema.optional(),
   filterOperators: z

@@ -246,7 +246,12 @@ export function Rows({
                 .filter(
                   (column) => !isNumeric(column) && column.type !== "status",
                 )
-                .map((column) => formatCell(column, row, locale))
+                .map((column) => {
+                  const value = formatCell(column, row, locale);
+                  return value !== "–" && column.compactLabel && column.label
+                    ? `${column.label}: ${value}`
+                    : value;
+                })
                 .filter((text) => text !== "–")
                 .join(" · ")}
               badges={rest
