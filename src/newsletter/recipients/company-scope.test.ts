@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -16,6 +16,15 @@ import { NewsletterWriteRepository } from "../write/repository";
 import { listNewsletterRecipients, saveReaderPreference } from "./repository";
 
 it("keeps a company sender, readers, opt-outs and results separate from other companies and the platform", async () => {
+  const { rows } = await db.execute<{ name: string }>(
+    sql`select current_database() as name`,
+  );
+  expect(rows[0]?.name).toMatch(/^vibe_(?:test_[0-9a-f]{32}|run_[0-9a-f]{16})$/);
+  // Exercise the post-contract case only in this suite's disposable database.
+  await db.execute(
+    sql`alter table newsletter_subscriptions drop constraint if exists newsletter_subscriptions_email_unique`,
+  );
+
   const logger = createEndpointLogger(false, defaultLocale);
   const admin = await resolveTestAdminUser();
   const shop = { id: crypto.randomUUID(), name: "Bookshop", email: "books@example.test" };

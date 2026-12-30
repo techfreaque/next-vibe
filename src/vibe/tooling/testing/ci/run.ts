@@ -27,6 +27,7 @@ const DRAIN_HANDOFF_REPLAY =
 const ISOLATED_DATABASE_TESTS = new Set([
   "src/credits/public-cap/repository.test.ts",
   "src/finance/finance.test.ts",
+  "src/newsletter/recipients/company-scope.test.ts",
   "src/payment/analytics/revenue/repository.test.ts",
   "src/subscription/admin/sync-stripe/sync-stripe.test.ts",
   "src/subscription/provider-reconcile/reconcile.test.ts",
