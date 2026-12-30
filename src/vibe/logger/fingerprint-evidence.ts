@@ -25,11 +25,10 @@ import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { endpointWsChannelTemplate } from "../realtime/core/channel";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import {
-  BRAVE_IOS_READER_INJECTOR,
-  browserExtensionFailureKind,
-  isForeignErrorSource,
-  X_IOS_CONFIG_INJECTOR,
-} from "./error-source";
+  browserFailureEvidenceRule,
+  foreignSourceEvidence,
+  storageDisabledEvidence,
+} from "./browser-fingerprint-evidence";
 import {
   type FingerprintField,
   fingerprintField,
@@ -52,13 +51,6 @@ function canonicalSlowCause(cause: FingerprintField): FingerprintField {
   return cause;
 }
 
-// "<path>/<METHOD>" (per endpoint) or "<METHOD> request" (network loss,
-// one class across endpoints since 2026-11-30).
-const BROWSER_TRANSPORT =
-  /^\[client\] Endpoint transport failed: (?:[\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)|(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) request)$/;
-const BROWSER_CALL_FAILED =
-  /^\[client\] Endpoint call failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
-const NON_JSON_RESPONSE = "[client] callApi: non-JSON response";
 const EDGE_INCOMPLETE_RESPONSE =
   /^\[client\] Caddy incomplete response \(([a-z ]+)\)$/;
 const EDGE_RELAY_WRITER_CLOSED = "[client] Caddy relay response writer closed";
@@ -66,7 +58,6 @@ const EDGE_PUBLIC_WRITER_CLOSED =
   "[client] Caddy public response writer closed";
 const EDGE_READINESS_HOST_CPU_STEAL =
   "[client] HA app readiness: renderer paused by host CPU steal";
-const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
 const SKILL_LOOKUP_REFUSAL = "Skill lookup found no skill visible to this user";
@@ -181,8 +172,6 @@ const SCRAPER_RECOVERIES = new Set([
   "Fetch URL recovered via scraper request mode",
   "Fetch URL recovered via scraper browser mode",
 ]);
-const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
-const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
 const WS_UPGRADE_FAILED = "[WS] Authenticated upgrade failed";
 const WS_IDENTITY_MISSING =
@@ -1861,102 +1850,9 @@ function getEvidence(
     return failures;
   }
 
-  if (BROWSER_TRANSPORT.test(message)) {
-    const kind = field("networkFailureKind");
-    if (field("responseReceived") !== false || typeof kind !== "string") {
-      return undefined;
-    }
-    return [
-      kind,
-      field("failurePhase"),
-      field("preRequestFailure"),
-      field("keepalive"),
-      field("hiddenTabRecovered") === true,
-      field("leadNetworkPattern") === "per-request-rotation",
-    ];
-  }
-
-  if (BROWSER_CALL_FAILED.test(message)) {
-    const kind = field("networkFailureKind");
-    if (field("failurePhase") !== "response-body") {
-      return undefined;
-    }
-    if (typeof kind === "string") {
-      return [kind, "response-body", field("status"), field("keepalive")];
-    }
-    const key = field("errorKey");
-    return field("responseReceived") === true && typeof key === "string"
-      ? [
-          "response",
-          key,
-          field("status"),
-          field("causeKey"),
-          field("responseTypeMissing") === true,
-        ]
-      : undefined;
-  }
-
-  if (message === NON_JSON_RESPONSE) {
-    const endpoint = normalizeEndpointTemplate(field("endpoint"));
-    const status = field("status");
-    const contentType = field("contentType");
-    return endpoint && typeof status === "number"
-      ? [
-          endpoint,
-          status,
-          typeof contentType === "string"
-            ? (contentType.split(";", 1)[0]?.trim().toLowerCase() ?? null)
-            : null,
-          field("responseType"),
-          field("proxyTimingStage"),
-          field("haUpstreamObserved") === true,
-          field("hasVibeCors") === true,
-          field("networkFilter"),
-          field("redirected") === true,
-        ]
-      : undefined;
-  }
-
-  if (message.startsWith(RESOURCE_LOAD_PREFIX)) {
-    const tag = field("tag");
-    const failureKind = field("resourceFailureKind");
-    if (typeof tag !== "string" || typeof failureKind !== "string") {
-      return undefined;
-    }
-    const applicationBundle = field("applicationBundle") === true;
-    const resourceOrigin = field("resourceOrigin");
-    const responseStatus = field("responseStatus");
-    const resourceOwner = field("resourceOwner");
-    if (tag === "link" && resourceOwner === "Google Translate") {
-      return [
-        tag,
-        resourceOwner,
-        failureKind,
-        responseStatus,
-        field("responseSource"),
-      ];
-    }
-    // A genuinely broken non-bundle same-origin asset (HTTP 4xx/5xx) keeps its
-    // path so missing static images or broken media routes stay distinct.
-    const brokenSameOriginAsset =
-      !applicationBundle &&
-      resourceOrigin === "same-origin" &&
-      typeof responseStatus === "number" &&
-      responseStatus >= 400
-        ? (field("imageUrl") ?? field("resource"))
-        : null;
-    return [
-      tag,
-      applicationBundle,
-      resourceOrigin,
-      failureKind,
-      responseStatus,
-      field("responseSource"),
-      field("recoveredLater"),
-      field("recheckInterruptedBy"),
-      field("foreignElement") === true,
-      brokenSameOriginAsset,
-    ];
+  const browserRule = browserFailureEvidenceRule(message);
+  if (browserRule) {
+    return browserRule.evidence(field);
   }
 
   if (WS_DROPS.has(message)) {
@@ -2151,128 +2047,6 @@ function getEvidence(
 }
 
 /**
- * Group foreign-source uncaught errors and unhandled rejections (browser
- * extensions, injected globals, opaque cross-origin scripts) by their
- * attributed source class instead of splitting one row per user extension ID,
- * minified error class name, or browser-specific error wording. Every report
- * is still persisted with its full metadata and stack trace.
- */
-function foreignSourceEvidence(
-  message: string,
-  metadata: readonly LoggerMetadata[],
-): EvidenceValue[] | undefined {
-  if (
-    !message.startsWith(CLIENT_UNCAUGHT_PREFIX) &&
-    !message.startsWith(CLIENT_REJECTION_PREFIX)
-  ) {
-    return undefined;
-  }
-  const fields = new Map(
-    metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
-  );
-  const field = (key: string): EvidenceValue => {
-    const value = fields.get(key);
-    return typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-      ? value
-      : null;
-  };
-  const errorSource = field("errorSource");
-  const translationFailure = field("chromeIosTranslationFailure");
-  if (
-    errorSource === "third-party-script" &&
-    (translationFailure === "startup" ||
-      translationFailure === "rejection" ||
-      translationFailure === "recursion" ||
-      translationFailure === "translate-html-request")
-  ) {
-    return ["browser-translator", "google", "chrome-ios", translationFailure];
-  }
-  if (typeof errorSource !== "string" || !isForeignErrorSource(errorSource)) {
-    return undefined;
-  }
-  const source =
-    field("source") ??
-    (message.startsWith(CLIENT_REJECTION_PREFIX)
-      ? "unhandledrejection"
-      : "window.onerror");
-  if (errorSource === "browser-extension") {
-    const scheme =
-      field("extensionScheme") ??
-      ((): string | null => {
-        const origin = field("extensionOrigin");
-        if (typeof origin !== "string") {
-          return null;
-        }
-        const colon = origin.indexOf("://");
-        return colon > 0 ? origin.slice(0, colon) : null;
-      })();
-    // A known extension keeps its own row (MetaMask vs Urban VPN stay
-    // distinguishable); unknown ids collapse per scheme so one row per user
-    // extension cannot pile up.
-    const identity = [
-      "browser-extension",
-      source,
-      field("extensionName") ?? scheme,
-    ];
-    const failure = browserExtensionFailureKind(message);
-    return failure ? [...identity, failure] : identity;
-  }
-  if (errorSource === "injected-global") {
-    const global = field("injectedGlobal");
-    const injector = field("injectedBy");
-    const identity = ["injected-global", source, global];
-    if (
-      (global === "CONFIG" && injector === X_IOS_CONFIG_INJECTOR) ||
-      (global === "__firefox__" && injector === BRAVE_IOS_READER_INJECTOR)
-    ) {
-      return [...identity, injector];
-    }
-    return identity;
-  }
-  // The hint is a small closed set of likely causes; keep it in the key so a
-  // missing-CORS script is never merged with a WebView/extension injection.
-  return ["opaque-cross-origin", source, field("opaqueErrorHint")];
-}
-
-/**
- * Web Storage disabled by the browser (src/vibe/ui/web/lib/storage.ts): one
- * row per environment (named in the message), area and failure kind. The
- * route and the first key that touched storage are per page view and stay
- * only on the stored sample.
- */
-const STORAGE_DISABLED =
-  /^\[client\] \[storage\] (localStorage|sessionStorage) disabled by the browser \(([\w-]+)\)/;
-
-function storageDisabledEvidence(
-  message: string,
-  metadata: readonly LoggerMetadata[],
-): EvidenceValue[] | undefined {
-  const match = STORAGE_DISABLED.exec(message);
-  if (!match) {
-    return undefined;
-  }
-  const fields = new Map(
-    metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
-  );
-  const field = (key: string): EvidenceValue => {
-    const value = fields.get(key);
-    return typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-      ? value
-      : null;
-  };
-  return [
-    match[1] ?? null,
-    match[2] ?? null,
-    field("errorName"),
-    field("disabledAreas"),
-  ];
-}
-
-/**
  * Fingerprint for high-volume reports with an explicit failure classification.
  * Legacy reports missing that classification keep the general fingerprint.
  */
@@ -2422,12 +2196,9 @@ export function fingerprintFromEvidence(
       .slice(0, 16);
   }
   if (
-    !BROWSER_TRANSPORT.test(message) &&
-    !BROWSER_CALL_FAILED.test(message) &&
-    message !== NON_JSON_RESPONSE &&
+    !browserFailureEvidenceRule(message) &&
     !EDGE_INCOMPLETE_RESPONSE.test(message) &&
     message !== EDGE_READINESS_HOST_CPU_STEAL &&
-    !message.startsWith(RESOURCE_LOAD_PREFIX) &&
     !WS_DROPS.has(message) &&
     !WS_CHANNEL_FAILURES.has(message) &&
     !CHUNK_REPORTS.has(message) &&
