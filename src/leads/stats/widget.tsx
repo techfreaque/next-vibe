@@ -8,17 +8,6 @@ import { DateRangePreset } from "next-vibe/core/core-utils/stats-filtering.schem
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
-import {
-  EmailCampaignStage,
-  LeadSource,
-  LeadSourceFilter,
-  LeadStatus,
-  LeadStatusFilter,
-} from "next-vibe/identity/lead/enum";
-import {
-  type LeadsTranslationKey,
-  scopedTranslation as leadsScopedTranslation,
-} from "next-vibe/identity/lead/i18n";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
@@ -28,12 +17,9 @@ import { List } from "next-vibe/ui/components/icons/List";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Upload } from "next-vibe/ui/components/icons/Upload";
-import { Users } from "next-vibe/ui/components/icons/Users";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { Section } from "next-vibe/ui/components/section";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -47,8 +33,6 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import {
   useWidgetContext,
   useWidgetForm,
@@ -62,7 +46,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useState } from "react";
 
 import { AcquisitionSource } from "../growth/acquisition";
 import { AcquisitionFilterInputs } from "../growth/acquisition-filter-inputs";
@@ -72,171 +56,6 @@ import type definition from "./definition";
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
 }
-
-// ─── Date range helpers ───────────────────────────────────────────────────────
-
-function getTodayLabel(locale: string): string {
-  return new Date().toLocaleDateString(stableIntlLocale(locale), {
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function getWeekRange(locale: string): { from: string; to: string } {
-  const now = new Date();
-  const day = now.getDay(); // 0 = Sun
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - ((day + 6) % 7));
-  monday.setHours(0, 0, 0, 0);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return {
-    from: monday.toLocaleDateString(stableIntlLocale(locale), {
-      month: "short",
-      day: "numeric",
-    }),
-    to: sunday.toLocaleDateString(stableIntlLocale(locale), {
-      month: "short",
-      day: "numeric",
-    }),
-  };
-}
-
-function getMonthRange(locale: string): { from: string; to: string } {
-  const now = new Date();
-  const first = new Date(now.getFullYear(), now.getMonth(), 1);
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  return {
-    from: first.toLocaleDateString(stableIntlLocale(locale), {
-      month: "short",
-      day: "numeric",
-    }),
-    to: last.toLocaleDateString(stableIntlLocale(locale), {
-      month: "short",
-      day: "numeric",
-    }),
-  };
-}
-
-// ─── Clickable bar row (for By Status / By Source) ────────────────────────────
-
-function ClickableBarRow({
-  category,
-  value,
-  percentage,
-  barColor,
-  max,
-  onClick,
-  leadsT,
-  formatRate,
-}: {
-  category: LeadsTranslationKey;
-  value: number;
-  percentage?: number;
-  barColor: string;
-  max: number;
-  onClick?: () => void;
-  leadsT: ReturnType<typeof leadsScopedTranslation.scopedT>["t"];
-  formatRate: (rate: number) => string;
-}): React.JSX.Element {
-  const widthPercent = `${(value / max) * 100}%`;
-  return (
-    <Div
-      className={cn(
-        "flex items-center gap-2 rounded px-1 py-0.5",
-        onClick && "cursor-pointer hover:bg-muted/60 transition-colors",
-      )}
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={
-        onClick
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                onClick();
-              }
-            }
-          : undefined
-      }
-    >
-      <Span className="text-xs text-muted-foreground w-28 truncate flex-shrink-0">
-        {leadsT(category)}
-      </Span>
-      <Div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-        <Div
-          style={{
-            width: widthPercent,
-            height: "100%",
-            borderRadius: "9999px",
-            backgroundColor: barColor,
-          }}
-        />
-      </Div>
-      <Span className="text-xs tabular-nums w-10 text-right">{value}</Span>
-      {percentage !== null && percentage !== undefined && (
-        <Span className="text-xs text-muted-foreground w-14 shrink-0 whitespace-nowrap text-right">
-          {formatRate(percentage)}
-        </Span>
-      )}
-      {onClick && (
-        <Filter className="h-3 w-3 text-muted-foreground flex-shrink-0 opacity-60" />
-      )}
-    </Div>
-  );
-}
-
-const STATUS_BAR_COLORS: Record<string, string> = {
-  "enums.leadStatus.new": "#3b82f6",
-  "enums.leadStatus.pending": "#eab308",
-  "enums.leadStatus.campaignRunning": "#a855f7",
-  "enums.leadStatus.websiteUser": "#06b6d4",
-  "enums.leadStatus.newsletterSubscriber": "#6366f1",
-  "enums.leadStatus.inContact": "#f97316",
-  "enums.leadStatus.signedUp": "#14b8a6",
-  "enums.leadStatus.subscriptionConfirmed": "#22c55e",
-  "enums.leadStatus.unsubscribed": "#9ca3af",
-  "enums.leadStatus.bounced": "#ef4444",
-  "enums.leadStatus.invalid": "#b91c1c",
-};
-
-const SOURCE_BAR_COLORS: Record<string, string> = {
-  "enums.leadSource.website": "#3b82f6",
-  "enums.leadSource.referral": "#22c55e",
-  "enums.leadSource.socialMedia": "#ec4899",
-  "enums.leadSource.emailCampaign": "#eab308",
-  "enums.leadSource.csvImport": "#f97316",
-};
-
-// ─── Enum mappings for navigation ────────────────────────────────────────────
-
-type LeadStatusValue = (typeof LeadStatus)[keyof typeof LeadStatus];
-type LeadStatusFilterValue =
-  (typeof LeadStatusFilter)[keyof typeof LeadStatusFilter];
-type LeadSourceValue = (typeof LeadSource)[keyof typeof LeadSource];
-type LeadSourceFilterValue =
-  (typeof LeadSourceFilter)[keyof typeof LeadSourceFilter];
-
-const LEAD_STATUS_TO_FILTER: Record<LeadStatusValue, LeadStatusFilterValue> = {
-  [LeadStatus.NEW]: LeadStatusFilter.NEW,
-  [LeadStatus.PENDING]: LeadStatusFilter.PENDING,
-  [LeadStatus.CAMPAIGN_RUNNING]: LeadStatusFilter.CAMPAIGN_RUNNING,
-  [LeadStatus.WEBSITE_USER]: LeadStatusFilter.WEBSITE_USER,
-  [LeadStatus.NEWSLETTER_SUBSCRIBER]: LeadStatusFilter.NEWSLETTER_SUBSCRIBER,
-  [LeadStatus.IN_CONTACT]: LeadStatusFilter.IN_CONTACT,
-  [LeadStatus.SIGNED_UP]: LeadStatusFilter.SIGNED_UP,
-  [LeadStatus.SUBSCRIPTION_CONFIRMED]: LeadStatusFilter.SUBSCRIPTION_CONFIRMED,
-  [LeadStatus.UNSUBSCRIBED]: LeadStatusFilter.UNSUBSCRIBED,
-  [LeadStatus.BOUNCED]: LeadStatusFilter.BOUNCED,
-  [LeadStatus.INVALID]: LeadStatusFilter.INVALID,
-};
-
-const LEAD_SOURCE_TO_FILTER: Record<LeadSourceValue, LeadSourceFilterValue> = {
-  [LeadSource.WEBSITE]: LeadSourceFilter.WEBSITE,
-  [LeadSource.SOCIAL_MEDIA]: LeadSourceFilter.SOCIAL_MEDIA,
-  [LeadSource.EMAIL_CAMPAIGN]: LeadSourceFilter.EMAIL_CAMPAIGN,
-  [LeadSource.REFERRAL]: LeadSourceFilter.REFERRAL,
-  [LeadSource.CSV_IMPORT]: LeadSourceFilter.CSV_IMPORT,
-};
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -259,7 +78,6 @@ export function LeadsStatsContainer({
   };
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const leadsT = leadsScopedTranslation.scopedT(locale).t;
   const onSubmit = useWidgetOnSubmit();
   const form = useWidgetForm<typeof definition.GET>();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -279,13 +97,6 @@ export function LeadsStatsContainer({
   }, [dateRangePreset, form]);
 
   const data = useWidgetValue<typeof definition.GET>();
-  const formatRate = (rate: number): string =>
-    rate.toLocaleString(stableIntlLocale(locale), {
-      style: "percent",
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-
   const handleRefresh = useCallback((): void => {
     void endpointMutations?.read?.refetch?.();
   }, [endpointMutations]);
@@ -318,25 +129,6 @@ export function LeadsStatsContainer({
     t("acquisition.metrics.payers"),
     t("acquisition.metrics.revenue"),
   ];
-
-  const groupedStats = data?.groupedStats;
-  const recentActivity = useMemo(
-    () => data?.recentActivity ?? [],
-    [data?.recentActivity],
-  );
-  const topCampaigns = useMemo(
-    () => data?.topPerformingCampaigns ?? [],
-    [data?.topPerformingCampaigns],
-  );
-  const topSources = useMemo(
-    () => data?.topPerformingSources ?? [],
-    [data?.topPerformingSources],
-  );
-
-  // Date ranges
-  const todayLabel = useMemo(() => getTodayLabel(locale), [locale]);
-  const weekRange = useMemo(() => getWeekRange(locale), [locale]);
-  const monthRange = useMemo(() => getMonthRange(locale), [locale]);
 
   // ── Navigation handlers ──────────────────────────────────────────────────
 
@@ -374,49 +166,6 @@ export function LeadsStatsContainer({
       navigate(batchDef.default.PATCH);
     })();
   }, [navigate]);
-
-  const handleNavigateToStatus = useCallback(
-    (category: LeadStatusValue): void => {
-      void (async (): Promise<void> => {
-        const listDef = await import("@/leads/list/definition");
-        const filterValue = LEAD_STATUS_TO_FILTER[category];
-        if (filterValue) {
-          navigate(listDef.default.GET, {
-            data: { statusFilters: { status: [filterValue] } },
-          });
-        }
-      })();
-    },
-    [navigate],
-  );
-
-  const handleNavigateToSource = useCallback(
-    (category: LeadSourceValue): void => {
-      void (async (): Promise<void> => {
-        const listDef = await import("@/leads/list/definition");
-        const filterValue = LEAD_SOURCE_TO_FILTER[category];
-        if (filterValue) {
-          navigate(listDef.default.GET, {
-            data: { statusFilters: { source: [filterValue] } },
-          });
-        }
-      })();
-    },
-    [navigate],
-  );
-
-  // ── Clickable By Status section ──────────────────────────────────────────
-
-  const byStatusItems = groupedStats?.byStatus;
-  const bySourceItems = groupedStats?.bySource;
-  const byStatusMax = Math.max(
-    ...(byStatusItems?.map((i) => i.value) ?? [1]),
-    1,
-  );
-  const bySourceMax = Math.max(
-    ...(bySourceItems?.map((i) => i.value) ?? [1]),
-    1,
-  );
 
   return (
     <WidgetShell layout="page">
@@ -675,27 +424,6 @@ export function LeadsStatsContainer({
 
       {data?.view && <SenseDashboardWidget inline />}
 
-      {/* New leads timeline */}
-      <SectionGroup title={t("widget.newLeadsTimeline")}>
-        <MetricGrid columns={3}>
-          <MetricCard
-            label={t("widget.today")}
-            description={todayLabel}
-            value={data?.leadsCreatedToday ?? 0}
-          />
-          <MetricCard
-            label={t("widget.thisWeek")}
-            description={`${weekRange.from} ${t("widget.dateSeparator")} ${weekRange.to}`}
-            value={data?.leadsCreatedThisWeek ?? 0}
-          />
-          <MetricCard
-            label={t("widget.thisMonth")}
-            description={`${monthRange.from} ${t("widget.dateSeparator")} ${monthRange.to}`}
-            value={data?.leadsCreatedThisMonth ?? 0}
-          />
-        </MetricGrid>
-      </SectionGroup>
-
       <SectionGroup
         title={t("acquisition.title")}
         subtitle={t("acquisition.description")}
@@ -810,183 +538,6 @@ export function LeadsStatsContainer({
       </SectionGroup>
 
       {/* Grouped stats breakdown */}
-      {groupedStats && (
-        <Div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* By Status - clickable rows */}
-          {byStatusItems && byStatusItems.length > 0 && (
-            <SectionGroup
-              title={t("widget.byStatus")}
-              subtitle={t("widget.clickToFilter")}
-            >
-              <Div className="flex flex-col gap-1">
-                {byStatusItems.slice(0, 8).map((item) => (
-                  <ClickableBarRow
-                    key={item.category}
-                    category={item.category}
-                    value={item.value}
-                    percentage={item.percentage}
-                    barColor={
-                      STATUS_BAR_COLORS[item.category] ?? "hsl(var(--primary))"
-                    }
-                    max={byStatusMax}
-                    onClick={() => handleNavigateToStatus(item.category)}
-                    leadsT={leadsT}
-                    formatRate={formatRate}
-                  />
-                ))}
-              </Div>
-            </SectionGroup>
-          )}
-
-          {/* By Source - clickable rows */}
-          {bySourceItems && bySourceItems.length > 0 && (
-            <SectionGroup
-              title={t("widget.bySource")}
-              subtitle={t("widget.clickToFilter")}
-            >
-              <Div className="flex flex-col gap-1">
-                {bySourceItems.slice(0, 8).map((item) => (
-                  <ClickableBarRow
-                    key={item.category}
-                    category={item.category}
-                    value={item.value}
-                    percentage={item.percentage}
-                    barColor={
-                      SOURCE_BAR_COLORS[item.category] ?? "hsl(var(--primary))"
-                    }
-                    max={bySourceMax}
-                    onClick={() => handleNavigateToSource(item.category)}
-                    leadsT={leadsT}
-                    formatRate={formatRate}
-                  />
-                ))}
-              </Div>
-            </SectionGroup>
-          )}
-        </Div>
-      )}
-
-      {/* Top performing campaigns */}
-      {topCampaigns.length > 0 && (
-        <SectionGroup title={t("widget.topPerformingCampaigns")}>
-          <Div className="flex flex-col gap-2">
-            {topCampaigns.slice(0, 5).map((campaign, i) => (
-              <Div key={i} className="flex items-center gap-3 text-sm">
-                <Span className="w-5 text-muted-foreground text-xs">
-                  {i + 1}.
-                </Span>
-                <Span className="flex-1 truncate">
-                  {isValidEnumValue(EmailCampaignStage, campaign.campaignName)
-                    ? leadsT(campaign.campaignName)
-                    : campaign.campaignName}
-                </Span>
-                {campaign.openRate !== null &&
-                  campaign.openRate !== undefined && (
-                    <Span className="text-xs text-muted-foreground">
-                      {(campaign.openRate * 100).toFixed(1)}
-                      {t("widget.openRateSuffix")}
-                    </Span>
-                  )}
-                {campaign.leadsGenerated !== null &&
-                  campaign.leadsGenerated !== undefined && (
-                    <Span className="text-xs font-medium">
-                      {campaign.leadsGenerated.toLocaleString()}
-                    </Span>
-                  )}
-              </Div>
-            ))}
-          </Div>
-        </SectionGroup>
-      )}
-
-      {/* Top sources */}
-      {topSources.length > 0 && (
-        <SectionGroup title={t("widget.topSources")}>
-          <Div className="flex items-center justify-end -mt-2 mb-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 text-xs px-2"
-              onClick={handleViewAllLeads}
-            >
-              <Users className="h-3 w-3 mr-1" />
-              {t("widget.viewAll")}
-            </Button>
-          </Div>
-          <Div className="flex flex-col gap-2">
-            {topSources.slice(0, 5).map((src, i) => {
-              const sourceName = leadsT(src.source);
-              return (
-                <Button
-                  key={i}
-                  type="button"
-                  variant="ghost"
-                  className="flex items-center gap-3 text-sm cursor-pointer hover:bg-muted/50 rounded px-1 py-0.5 transition-colors w-full justify-start h-auto"
-                  onClick={() => {
-                    handleNavigateToSource(src.source);
-                  }}
-                >
-                  <Span className="w-5 text-muted-foreground text-xs">
-                    {i + 1}.
-                  </Span>
-                  <Span className="flex-1 truncate">{sourceName}</Span>
-                  {src.conversionRate !== null &&
-                    src.conversionRate !== undefined && (
-                      <Span className="text-xs text-muted-foreground">
-                        {(src.conversionRate * 100).toFixed(1)}
-                        {t("widget.conversionRateSuffix")}
-                      </Span>
-                    )}
-                  {src.leadsGenerated !== null &&
-                    src.leadsGenerated !== undefined && (
-                      <Span className="text-xs font-medium">
-                        {src.leadsGenerated.toLocaleString()}
-                      </Span>
-                    )}
-                  <Filter className="h-3 w-3 text-muted-foreground opacity-60 flex-shrink-0" />
-                </Button>
-              );
-            })}
-          </Div>
-        </SectionGroup>
-      )}
-
-      {/* Recent activity */}
-      {recentActivity.length > 0 && (
-        <SectionGroup title={t("widget.recentActivity")}>
-          <Div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
-            {recentActivity.slice(0, 20).map((act, i) => (
-              <Div
-                key={i}
-                className="flex items-start gap-3 text-sm py-1 border-b last:border-0"
-              >
-                <Div className="flex-shrink-0 w-2 h-2 rounded-full bg-primary mt-1.5" />
-                <Div className="flex-1 min-w-0">
-                  <Span className="text-muted-foreground text-xs">
-                    {leadsT(act.type)}
-                  </Span>
-                  {act.leadEmail && (
-                    <Span className="ml-2 truncate">{act.leadEmail}</Span>
-                  )}
-                  {act.details?.status && (
-                    <Span className="ml-2 text-xs text-muted-foreground">
-                      ({leadsT(act.details.status)})
-                    </Span>
-                  )}
-                </Div>
-                {act.timestamp && (
-                  <Span className="text-xs text-muted-foreground flex-shrink-0">
-                    {new Date(act.timestamp).toLocaleDateString(
-                      stableIntlLocale(locale),
-                    )}
-                  </Span>
-                )}
-              </Div>
-            ))}
-          </Div>
-        </SectionGroup>
-      )}
     </WidgetShell>
   );
 }

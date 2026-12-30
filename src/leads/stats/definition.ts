@@ -248,6 +248,30 @@ const { GET } = createEndpoint({
       statsConversionFunnel: senseFigureField(scopedTranslation, "funnel", {
         label: "widget.conversionFunnel",
       }),
+      statsToday: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.today",
+      }),
+      statsWeek: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.thisWeek",
+      }),
+      statsMonth: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.thisMonth",
+      }),
+      statsStatus: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.byStatus",
+      }),
+      statsSource: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.bySource",
+      }),
+      statsTopCampaigns: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.topPerformingCampaigns",
+      }),
+      statsTopSources: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.topSources",
+      }),
+      statsRecent: senseFigureField(scopedTranslation, "records", {
+        label: "widget.recentActivity",
+      }),
       statsCountry: senseFigureField(scopedTranslation, "groups", {
         label: "widget.byCountry",
       }),
