@@ -515,11 +515,11 @@ async function mountVirtual(
   builder.add(path, path, Buffer.from(read.content, "utf8"), named);
 }
 
-/** The automatic part: every text file of /documents and /memories. */
-async function mountWorkspaceText(
+/** Index workspace files before resolving references in the script. */
+async function indexWorkspaceFiles(
   context: MountContext,
   timing: RunCodeMountTiming,
-): Promise<void> {
+): Promise<Map<string, number>> {
   const { user, builder } = context;
   const indexStartedAt = performance.now();
   const rows = await db
@@ -542,9 +542,7 @@ async function mountWorkspaceText(
       ),
     )
     .orderBy(sql`${cortexNodes.updatedAt} DESC`);
-  timing.workspaceIndexMs = Math.round(performance.now() - indexStartedAt);
-  const textStartedAt = performance.now();
-  const chosen: string[] = [];
+  const automaticText = new Map<string, number>();
   let budget = AUTO_TEXT_BUDGET_BYTES;
   for (const row of rows) {
     if (workspaceBinaryPointer(row)) {
@@ -557,7 +555,32 @@ async function mountWorkspaceText(
       continue;
     }
     budget -= size;
-    chosen.push(row.path);
+    automaticText.set(row.path, size);
+  }
+  timing.workspaceIndexMs = Math.round(performance.now() - indexStartedAt);
+  return automaticText;
+}
+
+/** Unnamed text uses the budget still available after mounting named inputs. */
+async function mountWorkspaceText(
+  { user, builder }: MountContext,
+  timing: RunCodeMountTiming,
+  automaticText: ReadonlyMap<string, number>,
+): Promise<void> {
+  const textStartedAt = performance.now();
+  const chosen: string[] = [];
+  let budget = RUN_CODE_LIMITS.inputTotalBytes - builder.totalBytes;
+  for (const [path, size] of automaticText) {
+    if (builder.has(path)) {
+      continue;
+    }
+    if (size > budget) {
+      builder.storedPaths.push(path);
+      builder.refuse(path, "too-large", false);
+      continue;
+    }
+    budget -= size;
+    chosen.push(path);
   }
   const batches: string[][] = [];
   for (let i = 0; i < chosen.length; i += 500) {
@@ -581,12 +604,16 @@ async function mountWorkspaceText(
     );
     for (const contents of results) {
       for (const row of contents) {
-        builder.add(
-          row.path,
-          row.path,
-          Buffer.from(row.content ?? "", "utf8"),
-          false,
-        );
+        if (
+          !builder.add(
+            row.path,
+            row.path,
+            Buffer.from(row.content ?? "", "utf8"),
+            false,
+          )
+        ) {
+          builder.storedPaths.push(row.path);
+        }
       }
     }
   }
@@ -682,7 +709,7 @@ export async function planMounts(params: {
     return builder.plan(timing);
   }
 
-  await mountWorkspaceText(context, timing);
+  const automaticText = await indexWorkspaceFiles(context, timing);
 
   const named = new Map<string, boolean>();
   for (const source of requestedNames) {
@@ -741,6 +768,7 @@ export async function planMounts(params: {
     await mountVirtual(context, path, explicit);
     timing.virtualPathsMs += Math.round(performance.now() - startedAt);
   }
+  await mountWorkspaceText(context, timing, automaticText);
   return builder.plan(timing);
 }
 

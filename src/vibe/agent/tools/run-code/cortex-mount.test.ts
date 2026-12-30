@@ -136,6 +136,55 @@ describe("planMounts native prefix optimization", () => {
     }
   });
 
+  it("reserves the input budget for a named PDF before unrelated workspace text", async () => {
+    const account = await createE2EUser(
+      `run-code-mount-${crypto.randomUUID()}@example.com`,
+    );
+    createdUsers.push(account);
+    const { user } = account;
+    const path = "/documents/project/report.pdf";
+    const size = RUN_CODE_LIMITS.inputTotalBytes - 1024;
+    await db.insert(cortexNodes).values([
+      {
+        userId: user.id,
+        path: "/documents/unrelated.md",
+        nodeType: CortexNodeType.FILE,
+        content: "x".repeat(2048),
+        size: 2048,
+      },
+      {
+        userId: user.id,
+        path,
+        nodeType: CortexNodeType.FILE,
+        frontmatter: {
+          mediaUrl:
+            "/api/en-US/vibe/agent/chat/threads/files/00000000-0000-4000-8000-000000000001/report.pdf",
+        },
+        size,
+      },
+    ]);
+    const loadSpy = spyOn(workspaceFiles, "loadWorkspaceFileBytes").mockResolvedValue({
+      bytes: Buffer.alloc(size),
+      mimeType: "application/pdf",
+      stored: true,
+    });
+    try {
+      const plan = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'open(base + "/report.pdf")',
+        requested: [],
+        incognito: false,
+        logger,
+      });
+      expect(plan.files.map((file) => file.path)).toEqual([path]);
+      expect(plan.mounted).toEqual([{ source: path, path, size }]);
+      expect(plan.totalBytes).toBe(size);
+    } finally {
+      loadSpy.mockRestore();
+    }
+  });
+
   it("loads a stored file whose path the code joins, and names what it left out", async () => {
     const e2eUser = await createE2EUser(
       `run-code-mount-${crypto.randomUUID()}@example.com`,
