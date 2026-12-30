@@ -4,6 +4,7 @@ import {
   ApiUnlockHold,
   ApiUnlockSource,
   ApiVerificationKind,
+  ApiVerificationReviewer,
   ApiVerificationStatus,
 } from "@/api-keys/unlock/enum";
 import { apiUnlockStatusSchema } from "@/api-keys/unlock/schema";
@@ -13,7 +14,7 @@ import { projectRemoteInferenceAccess } from "./inference-access";
 const remoteUrl = "http://remote.example.test:3002/";
 const locale = "pl-PL";
 const unlocksAt = "2026-12-27T15:00:00.000Z";
-const verificationUrl = `${remoteUrl}${locale}/user/api-keys?verify=1`;
+const verificationUrl = `${remoteUrl}user/api-keys?verify=1&lang=${locale}`;
 const status = apiUnlockStatusSchema.parse({
   unlocked: false,
   source: ApiUnlockSource.LOCKED,
@@ -97,7 +98,7 @@ describe("remote inference settings", () => {
   });
 
   it("shows status during review or cooldown, or when uploads are off", () => {
-    const pending = {
+    const pending: typeof status = {
       ...status,
       verification: {
         id: "00000000-0000-4000-8000-000000000001",
@@ -107,6 +108,7 @@ describe("remote inference settings", () => {
         submittedAt: new Date(unlocksAt),
         decidedAt: null,
         rejectReason: null,
+        reviewer: ApiVerificationReviewer.PERSON,
       },
     };
     const cooldown = {
