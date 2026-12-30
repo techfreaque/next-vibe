@@ -3,6 +3,7 @@
 import { BreakdownTable } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -11,7 +12,7 @@ import {
   StatusPill,
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { SenseColumn, SenseLink } from "../../views/contracts/schema";
@@ -174,6 +175,7 @@ export function Rows({
   onOpen,
 }: RowsProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const [expanded, setExpanded] = useState<string>();
   const columns = shownColumns(result.columns);
   // A list leads with who or what it is about, a date follows below.
   const name = columns.find(({ type }) => type !== "timestamp") ?? columns[0];
@@ -220,9 +222,53 @@ export function Rows({
       });
   const hasActions =
     onOpen !== undefined && result.rows.some((row) => row.actions?.length);
+  const footer: Row | undefined = result.footer
+    ? { key: "$footer", cells: result.footer }
+    : undefined;
+  const detailButton = (row: Row, compact: boolean): ReactNode => {
+    if (!row.detail) {
+      return null;
+    }
+    const open = expanded === row.key;
+    const Icon = open ? ChevronDown : ChevronRight;
+    return (
+      <Button
+        type="button"
+        size={compact ? "icon" : "sm"}
+        variant="ghost"
+        aria-expanded={open}
+        aria-label={compact ? row.detail.label : undefined}
+        className="h-auto min-h-8 whitespace-normal text-start"
+        onClick={(event) => {
+          event.stopPropagation();
+          setExpanded(open ? undefined : row.key);
+        }}
+      >
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        {!compact && formatCell(name, row, locale)}
+      </Button>
+    );
+  };
+  const detail = (row: Row): ReactNode =>
+    row.detail && expanded === row.key ? (
+      <Rows
+        heading={row.detail.label}
+        display="table"
+        locale={locale}
+        onOpen={onOpen}
+        alert={false}
+        result={{
+          kind: "records",
+          columns: row.detail.columns,
+          rows: row.detail.rows,
+          filteredTotal: row.detail.rows.length,
+          nextCursor: null,
+        }}
+      />
+    ) : null;
   const list = (
     <Div className="divide-y">
-      {result.rows.map((row) => {
+      {[...result.rows, ...(footer ? [footer] : [])].map((row) => {
         const values = amounts(row)
           .slice(0, showsAll ? undefined : 1)
           .map((text, index) => (
@@ -236,7 +282,10 @@ export function Rows({
             </Span>
           ));
         return (
-          <Div key={row.key} className="flex min-w-0 flex-col">
+          <Div
+            key={row.key}
+            className={row === footer ? "bg-muted/30" : "flex min-w-0 flex-col"}
+          >
             <ListItem
               className={ROW}
               wrapTitle={display === "table"}
@@ -272,12 +321,14 @@ export function Rows({
                 ) : undefined
               }
               onClick={opener(row.link, onOpen)}
+              actions={detailButton(row, true)}
             />
             {onOpen && row.actions?.length ? (
               <Div className="flex flex-wrap gap-2 px-3 pb-3">
                 {rowActions(row, onOpen)}
               </Div>
             ) : null}
+            {detail(row)}
           </Div>
         );
       })}
@@ -304,11 +355,14 @@ export function Rows({
           rows={result.rows.map((row) => ({
             id: row.key,
             onOpen: opener(row.link, onOpen),
+            expanded: detail(row),
             cells: {
               ...Object.fromEntries(
                 columns.map((column) => [
                   column.id,
-                  tableCell(column, row, locale),
+                  column === name && row.detail
+                    ? detailButton(row, false)
+                    : tableCell(column, row, locale),
                 ]),
               ),
               ...(onOpen && hasActions
@@ -316,6 +370,16 @@ export function Rows({
                 : {}),
             },
           }))}
+          footer={
+            footer
+              ? Object.fromEntries(
+                  columns.map((column) => [
+                    column.id,
+                    tableCell(column, footer, locale),
+                  ]),
+                )
+              : undefined
+          }
           compact={list}
         />
       )}

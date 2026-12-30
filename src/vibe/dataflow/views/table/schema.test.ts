@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { type SenseResult, senseResultSchemas } from "../contracts/schema";
 import { senseTableCsv } from "./csv";
 import {
   getSenseTablePage,
@@ -9,6 +10,34 @@ import {
   senseTableQuerySchema,
   senseTableResultSchema,
 } from "./schema";
+
+test("keeps record totals and linked detail rows in a Sense block", () => {
+  const result = {
+    kind: "records",
+    columns: [{ id: "amount", type: "number", nullable: false }],
+    rows: [
+      {
+        key: "group",
+        cells: { amount: 25 },
+        detail: {
+          label: "Documents",
+          columns: [{ id: "amount", type: "number", nullable: false }],
+          rows: [
+            {
+              key: "document",
+              cells: { amount: 25 },
+              link: { tool: "document-view", urlPathParams: { id: "document" } },
+            },
+          ],
+        },
+      },
+    ],
+    footer: { amount: 25 },
+    filteredTotal: 1,
+    nextCursor: null,
+  } satisfies Extract<SenseResult, { kind: "records" }>;
+  expect(senseResultSchemas.records.parse(result)).toEqual(result);
+});
 
 test("accepts omitted query controls and bounds explicit controls", () => {
   const request = senseTableQuerySchema.parse({});

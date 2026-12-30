@@ -144,9 +144,11 @@ export const senseLinkSchema = z.object({
   overlay: z.boolean().optional(),
 });
 
+const metricCellsSchema = z.record(columnIdSchema, senseCellSchema);
+
 const metricRowSchema = z.object({
   key: z.string().min(1),
-  cells: z.record(columnIdSchema, senseCellSchema),
+  cells: metricCellsSchema,
   /** Colours the status label of the row. */
   tone: z.enum(["good", "warning", "critical", "quiet"]).optional(),
   link: senseLinkSchema.optional(),
@@ -154,9 +156,24 @@ const metricRowSchema = z.object({
   actions: z.array(senseLinkSchema).max(4).optional(),
 });
 
+const metricColumnsSchema = z.array(senseColumnSchema).max(50);
+
 const recordPageSchema = z.object({
-  rows: z.array(metricRowSchema).max(1000),
-  columns: z.array(senseColumnSchema).max(50),
+  rows: z
+    .array(
+      metricRowSchema.extend({
+        detail: z
+          .object({
+            label: z.string().min(1),
+            columns: metricColumnsSchema,
+            rows: z.array(metricRowSchema),
+          })
+          .optional(),
+      }),
+    )
+    .max(1000),
+  columns: metricColumnsSchema,
+  footer: metricCellsSchema.optional(),
   filteredTotal: z.number().int().nonnegative(),
   nextCursor: z.string().max(4096).nullable(),
 });
