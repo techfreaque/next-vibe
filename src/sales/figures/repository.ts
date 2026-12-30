@@ -64,6 +64,7 @@ import type {
   SalesFiguresResponseOutput,
 } from "./definition";
 import { type SalesFiguresT, scopedTranslation } from "./i18n";
+import { readProductProfit } from "./product-profit";
 import { readProductRevenue } from "./product-revenue";
 
 const QUEUE_LIMIT = 5;
@@ -145,6 +146,7 @@ export class SalesFiguresRepository {
         latestDocuments,
         commission,
         productRevenue,
+        productProfit,
       ] = await Promise.all([
         wants("openQuotes", "quotedAmount") ? readQuotes(scope) : {},
         wants("ordersToShip", "ordersToInvoice", "confirmedOrders")
@@ -158,11 +160,17 @@ export class SalesFiguresRepository {
           : undefined,
         wants("latestDocuments") ? readLatest(scope) : undefined,
         // A viewer may not see what others earn.
-        wants("commission", "commissionByPerson", "commissionSummary", "commissionAttribution", "commissionWarnings") &&
-        role !== CompanyMemberRole.VIEWER
+        wants(
+          "commission",
+          "commissionByPerson",
+          "commissionSummary",
+          "commissionAttribution",
+          "commissionWarnings",
+        ) && role !== CompanyMemberRole.VIEWER
           ? readCommission(scope, userId, logger)
           : success({}),
         wants("productRevenue") ? readProductRevenue(scope) : undefined,
+        wants("productProfit") ? readProductProfit(scope) : undefined,
       ]);
       if (!commission.success) {
         return commission;
@@ -177,6 +185,7 @@ export class SalesFiguresRepository {
         latestDocuments,
         ...commission.data,
         productRevenue,
+        productProfit,
       });
     } catch (error) {
       logger.error("Failed to read sales figures", parseError(error));

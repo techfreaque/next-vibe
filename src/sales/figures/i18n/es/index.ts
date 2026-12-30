@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Comisión por comercial",
       commissionSummary: "Total",
+      productProfit: {
+        unknown:
+          "No se puede calcular el beneficio bruto. Ningún producto tiene costes registrados para todas sus ventas y devoluciones del periodo.",
+        label: "Beneficio bruto con los costes de existencias registrados",
+        description:
+          "Ventas antes de impuestos y después de abonos, menos los costes de existencias registrados. El beneficio se muestra si cada venta y devolución del producto tiene un movimiento de caja asociado en la moneda de la empresa. Las facturas no enlazan directamente con esos costes. Se excluyen los gastos generales.",
+        sales: "Ventas netas",
+        cost: "Costes de existencias registrados",
+        missing: "Ventas o devoluciones sin coste asociado",
+      },
       productRevenue: {
         label: "Ingresos por ventas antes de impuestos y después de abonos",
         description:

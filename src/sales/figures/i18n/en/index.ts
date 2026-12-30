@@ -18,6 +18,16 @@ export const translations = {
     figures: {
       commissionAttribution: "Commission by salesperson",
       commissionSummary: "Total",
+      productProfit: {
+        unknown:
+          "Gross profit is unavailable. No product has a recorded stock cost for every sale and refund in this period.",
+        label: "Gross profit from recorded stock costs",
+        description:
+          "Sales before tax and after credits, less recorded stock costs. Profit is shown only when every sale and refund for a product has a matching till stock movement in company currency. Invoices have no direct link to their stock costs. Overhead is excluded.",
+        sales: "Net sales",
+        cost: "Recorded stock costs",
+        missing: "Sales or refunds without matched costs",
+      },
       productRevenue: {
         label: "Money from sales before tax and after credits",
         description:

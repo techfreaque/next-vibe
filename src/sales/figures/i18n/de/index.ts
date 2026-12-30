@@ -21,6 +21,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Provision je Verkäufer",
       commissionSummary: "Summe",
+      productProfit: {
+        unknown:
+          "Für keinen Artikel ist der Wareneinsatz für alle Verkäufe und Erstattungen erfasst. Deshalb lässt sich der Rohertrag hier nicht berechnen.",
+        label: "Rohertrag nach Wareneinsatz",
+        description:
+          "Verkaufserlöse vor Steuern nach Gutschriften abzüglich des erfassten Wareneinsatzes. Der Rohertrag erscheint nur, wenn für alle Kassenverkäufe und Erstattungen eines Produkts passende Lagerbewegungen in Firmenwährung vorliegen. Rechnungspositionen fehlt die direkte Kostenzuordnung. Gemeinkosten bleiben außen vor.",
+        sales: "Nettoerlöse",
+        cost: "Erfasster Wareneinsatz",
+        missing: "Verkäufe oder Erstattungen ohne zugeordnete Kosten",
+      },
       productRevenue: {
         label: "Verkaufserlöse vor Steuern nach Gutschriften",
         description:

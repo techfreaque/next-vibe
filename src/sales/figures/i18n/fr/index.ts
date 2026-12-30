@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Commission par commercial",
       commissionSummary: "Total",
+      productProfit: {
+        unknown:
+          "Impossible de calculer la marge brute. Aucun produit n’a de coût de stock enregistré pour toutes ses ventes et tous ses remboursements sur cette période.",
+        label: "Marge brute selon le coût de stock enregistré",
+        description:
+          "Ventes hors taxes après avoirs, diminuées des coûts de stock enregistrés. La marge apparaît si toutes les ventes et tous les remboursements du produit ont un mouvement de stock de caisse correspondant dans la devise de l’entreprise. Les factures ne sont pas directement liées aux coûts de stock. Les frais généraux sont exclus.",
+        sales: "Ventes nettes",
+        cost: "Coûts de stock enregistrés",
+        missing: "Ventes ou remboursements sans coût associé",
+      },
       productRevenue: {
         label: "Recettes des ventes hors taxes, déduction faite des avoirs",
         description:

@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Prowizja według handlowców",
       commissionSummary: "Razem",
+      productProfit: {
+        unknown:
+          "Nie można obliczyć zysku brutto. Dla żadnego produktu nie zapisano kosztów wszystkich sprzedaży i zwrotów z tego okresu.",
+        label: "Zysk brutto według zapisanych kosztów towarów",
+        description:
+          "Sprzedaż przed podatkiem, po korektach i po odjęciu zapisanych kosztów towarów. Zysk jest widoczny, gdy każda sprzedaż i zwrot produktu mają powiązany ruch kasowy w walucie firmy. Faktury nie mają bezpośredniego powiązania z kosztem towaru. Koszty ogólne są pomijane.",
+        sales: "Sprzedaż netto",
+        cost: "Zapisany koszt towarów",
+        missing: "Sprzedaż lub zwroty bez kosztu",
+      },
       productRevenue: {
         label: "Przychód ze sprzedaży przed podatkiem, po korektach",
         description:

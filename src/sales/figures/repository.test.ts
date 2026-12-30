@@ -50,8 +50,10 @@ beforeAll(async () => {
     alter table pos_refunds add column journal_entry_id uuid;
     create table journal_entries(id uuid primary key, company_id uuid, source_id uuid, source_type text, status text, date timestamp, reversal_of_id uuid);
     create table payment_invoice_lines(invoice_id uuid, product_id uuid, line_total numeric, tax_amount numeric);
-    create table pos_order_items(id uuid primary key, order_id uuid, product_id uuid, line_total numeric, tax_amount numeric);
-    create table pos_refund_lines(refund_id uuid, order_item_id uuid, line_total numeric, tax_amount numeric);
+    create table pos_order_items(id uuid primary key, order_id uuid, product_id uuid, line_total numeric, tax_amount numeric, quantity numeric default 1);
+    create table pos_refund_lines(refund_id uuid, order_item_id uuid, line_total numeric, tax_amount numeric, quantity numeric default 1);
+    create table warehouses(id uuid primary key, company_id uuid);
+    create table stock_movements(source_id uuid, source_type text, type text, warehouse_id uuid, product_id uuid, quantity numeric, unit_cost numeric);
     create table catalog_products(id uuid primary key, company_id uuid, name text, currency text);
     insert into payment_invoices(company_id,partner_id,invoice_number,invoice_date,amount,currency,status,metadata) values
       ('${company}','${partner}','INV-1',current_date,150,'EUR','${InvoiceStatus.PAID}','{}'),
@@ -204,11 +206,11 @@ test("product revenue ranks by currency and follows posted sales and credits", a
       ('${foreignProduct}','${other}','Foreign','EUR');
     insert into pos_orders(id, currency, journal_entry_id)
       values ('${order}','EUR','${tillPosting}');
-    insert into pos_order_items values
+    insert into pos_order_items(id, order_id, product_id, line_total, tax_amount) values
       ('${tillLine}','${order}','${notebook}',120,20);
     insert into pos_refunds(id, order_id, currency, journal_entry_id)
       values ('${refund}','${order}','EUR','${refundPosting}');
-    insert into pos_refund_lines values ('${refund}','${tillLine}',24,4);
+    insert into pos_refund_lines(refund_id, order_item_id, line_total, tax_amount) values ('${refund}','${tillLine}',24,4);
     insert into journal_entries values
       ('${tillPosting}','${company}','${order}','${tillSource}','${posted}','2024-06-02',null),
       ('${refundPosting}','${company}','${order}','${tillSource}','${posted}','2024-06-03',null);
@@ -245,7 +247,8 @@ test("product revenue ranks by currency and follows posted sales and credits", a
     from: new Date("2024-06-01T00:00:00Z"),
     to: new Date("2024-07-01T00:00:00Z"),
   };
-  const { productRevenue } = await read(["productRevenue"], { range });
+  const { productRevenue, productProfit } = await read(["productRevenue", "productProfit"], { range });
+  expect(productProfit?.note).toContain("Gross profit is unavailable.");
   expect(productRevenue?.range).toEqual({
     from: range.from.toISOString(),
     to: range.to.toISOString(),
@@ -261,4 +264,62 @@ test("product revenue ranks by currency and follows posted sales and credits", a
     { product: "Credits without a product", rank: null, currency: "EUR", amount: -5 },
     { product: "Notebook", rank: 1, currency: "USD", amount: 60 },
   ]);
+});
+
+test("gross profit requires every product document to have a matched cost in the company's currency", async () => {
+  const marker = crypto.randomUUID();
+  const cashOrder = crypto.randomUUID();
+  const orderPosting = crypto.randomUUID();
+  const refund = crypto.randomUUID();
+  const refundPosting = crypto.randomUUID();
+  const orderItem = crypto.randomUUID();
+  const missing = crypto.randomUUID();
+  const partialOrder = crypto.randomUUID();
+  const partialPosting = crypto.randomUUID();
+  const foreignMoneyOrder = crypto.randomUUID();
+  const foreignMoneyPosting = crypto.randomUUID();
+  const warehouse = crypto.randomUUID();
+  const posted = JournalEntryStatus.POSTED;
+  const tillSource = JournalSourceType.POS_ORDER;
+  await pg.exec(`
+    insert into catalog_products values
+      ('${marker}','${company}','Marker','PLN'),
+      ('${missing}','${company}','Partly costed','PLN');
+    insert into warehouses values ('${warehouse}','${company}');
+    insert into pos_orders(id, currency, journal_entry_id) values
+      ('${cashOrder}','PLN','${orderPosting}'),
+      ('${partialOrder}','PLN','${partialPosting}'),
+      ('${foreignMoneyOrder}','EUR','${foreignMoneyPosting}');
+    insert into pos_order_items(id, order_id, product_id, line_total, tax_amount) values
+      ('${orderItem}','${cashOrder}','${marker}',72,12),
+      (gen_random_uuid(),'${cashOrder}','${marker}',48,8),
+      (gen_random_uuid(),'${cashOrder}','${missing}',36,6),
+      (gen_random_uuid(),'${partialOrder}','${missing}',36,6),
+      (gen_random_uuid(),'${foreignMoneyOrder}','${marker}',60,10);
+    insert into pos_refunds(id, order_id, currency, journal_entry_id)
+      values ('${refund}','${cashOrder}','PLN','${refundPosting}');
+    insert into pos_refund_lines(refund_id, order_item_id, line_total, tax_amount)
+      values ('${refund}','${orderItem}',24,4);
+    insert into journal_entries values
+      ('${orderPosting}','${company}','${cashOrder}','${tillSource}','${posted}','2024-08-02',null),
+      ('${refundPosting}','${company}','${cashOrder}','${tillSource}','${posted}','2024-08-03',null),
+      ('${partialPosting}','${company}','${partialOrder}','${tillSource}','${posted}','2024-08-04',null),
+      ('${foreignMoneyPosting}','${company}','${foreignMoneyOrder}','${tillSource}','${posted}','2024-08-04',null);
+    insert into stock_movements values
+      ('${cashOrder}','POS_ORDER','ISSUE','${warehouse}','${marker}',-2,25),
+      ('${refund}','POS_REFUND','RETURN','${warehouse}','${marker}',1,25),
+      ('${cashOrder}','POS_ORDER','ISSUE','${warehouse}','${missing}',-1,12),
+      ('${partialOrder}','POS_ORDER','ISSUE','${warehouse}','${missing}',-1,null),
+      ('${foreignMoneyOrder}','POS_ORDER','ISSUE','${warehouse}','${marker}',-1,25);
+  `);
+  const { productProfit, productRevenue } = await read(
+    ["productProfit", "productRevenue"],
+    { range: { from: new Date("2024-08-01"), to: new Date("2024-09-01") } },
+  );
+  expect(productProfit?.rows.map(({ cells }) => cells)).toMatchObject([
+    { product: "Marker", currency: "EUR", sales: "50", grossProfit: null, knownCost: null, rank: null, missing: 1 },
+    { product: "Marker", currency: "PLN", sales: "80", grossProfit: "55.0000", knownCost: "25.0000", rank: 1, missing: 0 },
+    { product: "Partly costed", currency: "PLN", sales: "60", grossProfit: null, knownCost: "12.0000", rank: null, missing: 1 },
+  ]);
+  expect(productRevenue?.rows.map(({ cells }) => cells.amount)).toEqual(["50", "80", "60"]);
 });

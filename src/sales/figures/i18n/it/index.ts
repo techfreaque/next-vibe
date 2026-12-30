@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Provvigioni per venditore",
       commissionSummary: "Totale",
+      productProfit: {
+        unknown:
+          "Il margine lordo non si può calcolare. Nessun prodotto ha costi registrati per tutte le vendite e i rimborsi del periodo.",
+        label: "Margine lordo con costi di magazzino registrati",
+        description:
+          "Vendite al netto di imposte e note di credito, meno i costi di magazzino registrati. Il margine compare solo se tutte le vendite e i rimborsi del prodotto hanno un movimento di magazzino di cassa nella valuta aziendale. Le fatture non collegano direttamente tali costi. I costi generali sono esclusi.",
+        sales: "Vendite nette",
+        cost: "Costi di magazzino registrati",
+        missing: "Vendite o rimborsi senza costo associato",
+      },
       productRevenue: {
         label:
           "Ricavi dalle vendite prima delle imposte e al netto delle note di credito",

@@ -39,11 +39,11 @@ interface ProductRevenueScope {
   t: SalesFiguresT;
 }
 
-export async function readProductRevenue({
-  companyId,
-  range,
-  t,
-}: ProductRevenueScope): Promise<SalesFiguresResponseOutput["productRevenue"]> {
+// oxlint-disable-next-line typescript/explicit-function-return-type -- Drizzle infers the shared subquery column types
+export function productSalesLines(
+  companyId: string,
+  range: ProductRevenueScope["range"],
+) {
   const postedInRange = and(
     eq(journalEntries.companyId, companyId),
     inArray(journalEntries.status, ledgerEntryStatuses),
@@ -54,12 +54,16 @@ export async function readProductRevenue({
   const invoices = db
     .select({
       productId: sql<string | null>`${paymentInvoiceLines.productId}`.as(
-        "product_id",
+        "sale_product_id",
       ),
       currency: sql<string>`${paymentInvoices.currency}`.as("sale_currency"),
       amount: sql`case when ${journalEntries.reversalOfId} is null
         then (${invoiceNet}) else -(${invoiceNet}) end`.as("amount"),
       credit: sql<boolean>`(${paymentInvoices.amount} < 0)`.as("credit"),
+      documentId: sql<string>`${journalEntries.id}`.as("sales_document"),
+      orderId: sql<string | null>`null::uuid`.as("sales_origin"),
+      costSource: sql<string | null>`null::text`.as("stock_source"),
+      quantity: sql`null::numeric`.as("sale_units"),
     })
     .from(journalEntries)
     .innerJoin(
@@ -91,6 +95,10 @@ export async function readProductRevenue({
       currency: sql<string>`${posOrders.currency}`,
       amount: sql`${posOrderItems.lineTotal} - ${posOrderItems.taxAmount}`,
       credit: sql<boolean>`false`,
+      documentId: sql<string>`${posOrders.id}`,
+      orderId: sql<string | null>`${posOrders.id}`,
+      costSource: sql<string | null>`'POS_ORDER'::text`,
+      quantity: sql`${posOrderItems.quantity}`,
     })
     .from(journalEntries)
     .innerJoin(
@@ -113,6 +121,10 @@ export async function readProductRevenue({
       currency: sql<string>`${posRefunds.currency}`,
       amount: sql`${posRefundLines.taxAmount} - ${posRefundLines.lineTotal}`,
       credit: sql<boolean>`true`,
+      documentId: sql<string>`${posRefunds.id}`,
+      orderId: sql<string | null>`${posRefunds.orderId}`,
+      costSource: sql<string | null>`'POS_REFUND'::text`,
+      quantity: sql`${posRefundLines.quantity}`,
     })
     .from(journalEntries)
     .innerJoin(
@@ -137,9 +149,15 @@ export async function readProductRevenue({
       ),
     );
 
-  const lines = unionAll(invoices, tillSales, tillRefunds).as(
-    "product_sales_lines",
-  );
+  return unionAll(invoices, tillSales, tillRefunds).as("product_sales_lines");
+}
+
+export async function readProductRevenue({
+  companyId,
+  range,
+  t,
+}: ProductRevenueScope): Promise<SalesFiguresResponseOutput["productRevenue"]> {
+  const lines = productSalesLines(companyId, range);
   const totals = db
     .select({
       id: catalogProducts.id,

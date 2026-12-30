@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Provízie podľa obchodníkov",
       commissionSummary: "Spolu",
+      productProfit: {
+        unknown:
+          "Hrubý zisk sa nedá vypočítať. Pri žiadnom produkte nie sú za toto obdobie evidované náklady na všetky predaje a vratky.",
+        label: "Hrubý zisk podľa zaúčtovaných nákladov na tovar",
+        description:
+          "Predaj pred daňou po dobropisoch mínus evidované náklady na tovar. Zisk sa zobrazí len pri zodpovedajúcom pokladničnom skladovom pohybe v mene firmy ku každému predaju a vráteniu produktu. Faktúry nie sú priamo prepojené so skladovými nákladmi. Režijné náklady sa nezapočítavajú.",
+        sales: "Čistý predaj",
+        cost: "Evidované náklady na tovar",
+        missing: "Predaje alebo vratky bez priradených nákladov",
+      },
       productRevenue: {
         label: "Tržby z predaja pred daňou po odpočítaní dobropisov",
         description:

@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Comissão por vendedor",
       commissionSummary: "Total",
+      productProfit: {
+        unknown:
+          "Não é possível calcular o lucro bruto. Nenhum produto tem custos de stock registados para todas as vendas e devoluções deste período.",
+        label: "Lucro bruto com custos de stock registados",
+        description:
+          "Vendas antes de impostos e após notas de crédito, menos os custos de stock registados. O lucro aparece quando todas as vendas e devoluções do produto têm um movimento de caixa associado na moeda da empresa. As faturas não estão diretamente ligadas aos custos de stock. Exclui despesas gerais.",
+        sales: "Vendas líquidas",
+        cost: "Custos de stock registados",
+        missing: "Vendas ou devoluções sem custo associado",
+      },
       productRevenue: {
         label:
           "Receita de vendas antes de impostos, descontadas as notas de crédito",

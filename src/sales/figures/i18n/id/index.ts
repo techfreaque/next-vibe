@@ -20,6 +20,16 @@ export const translations: typeof enTranslations = {
     figures: {
       commissionAttribution: "Komisi per sales",
       commissionSummary: "Total",
+      productProfit: {
+        unknown:
+          "Laba kotor tidak dapat dihitung. Tidak ada produk dengan biaya stok tercatat untuk semua penjualan dan pengembalian dana pada periode ini.",
+        label: "Laba kotor berdasarkan biaya stok tercatat",
+        description:
+          "Penjualan sebelum pajak setelah kredit dikurangi biaya stok tercatat. Laba ditampilkan jika setiap penjualan dan pengembalian dana produk memiliki mutasi stok kasir yang cocok dalam mata uang perusahaan. Faktur tidak terhubung langsung ke biaya stok. Biaya umum tidak dihitung.",
+        sales: "Penjualan bersih",
+        cost: "Biaya stok tercatat",
+        missing: "Penjualan atau pengembalian dana tanpa biaya yang cocok",
+      },
       productRevenue: {
         label: "Pendapatan penjualan sebelum pajak setelah dikurangi kredit",
         description:
