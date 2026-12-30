@@ -163,6 +163,18 @@ async function flush(): Promise<void> {
     const unsignedPaths = chunk.filter(([, { path }]) => !signed.has(path));
     const missing = unsignedPaths.length;
     if (!response.success || missing > 0) {
+      const missingReasons = response.success
+        ? response.data.missingReasons
+        : undefined;
+      // The signer already warns for the omissions it accounts for.
+      const level =
+        missingReasons &&
+        Object.values(missingReasons).reduce(
+          (total, count) => total + count,
+          0,
+        ) === missing
+          ? "info"
+          : "warn";
       const unsignedOrigins: Record<string, number> = {};
       for (const [, { origin }] of unsignedPaths) {
         if (origin) {
@@ -170,7 +182,7 @@ async function flush(): Promise<void> {
           unsignedOrigins[label] = (unsignedOrigins[label] ?? 0) + 1;
         }
       }
-      context.logger.warn("Chat file links could not be signed", {
+      context.logger[level]("Chat file links could not be signed", {
         requestId,
         signingFailure: response.success ? "not-signed" : "request-failed",
         errorKey: response.success ? null : response.errorType.errorKey,
@@ -179,9 +191,7 @@ async function flush(): Promise<void> {
           missing,
           renewal: chunk.filter(([key]) => cache.has(key)).length,
           ...(Object.keys(unsignedOrigins).length > 0 && { unsignedOrigins }),
-          ...(response.success && response.data.missingReasons
-            ? { missingReasons: response.data.missingReasons }
-            : {}),
+          ...(missingReasons && { missingReasons }),
         },
         ...(!response.success
           ? pageLifecycle().lifecycleEvidence({

@@ -105,11 +105,13 @@ function viewer(): JwtPayloadType {
 
 function capturingLogger(): {
   logger: EndpointLogger;
+  info: ReturnType<typeof mock<EndpointLogger["info"]>>;
   warn: ReturnType<typeof mock<EndpointLogger["warn"]>>;
 } {
   const logger = createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
-  return { logger: { ...logger, warn }, warn };
+  return { logger: { ...logger, info, warn }, info, warn };
 }
 
 async function waitForSigningResponse(): Promise<void> {
@@ -414,7 +416,7 @@ describe("signing requests", () => {
     ask(refused);
     await waitForSigningResponse();
     expect(currentChatFileLink(user, neverStored)).toBeNull();
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
 
     // Both could be signed now; only the refused one is asked for.
     answer = { ok: true, signedPaths: [neverStored, refused] };
@@ -422,15 +424,15 @@ describe("signing requests", () => {
     ask(refused);
     await waitForSigningResponse();
     expect(currentChatFileLink(user, neverStored)).toBeNull();
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
     expect(currentChatFileLink(user, refused)).toContain("fileSig=");
   });
 
-  it("warns when the server leaves a path unsigned and marks its fallback", async () => {
+  it("records the signer receipt as info and marks the unsigned fallback", async () => {
     const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
       await hook();
     const user = viewer();
-    const { logger, warn } = capturingLogger();
+    const { logger, info, warn } = capturingLogger();
     const signedPath = filePath();
     const missingPath = filePath();
     answer = {
@@ -449,7 +451,8 @@ describe("signing requests", () => {
       );
     }
     await waitForSigningResponse();
-    expect(warn.mock.calls).toEqual([
+    expect(warn).not.toHaveBeenCalled();
+    expect(info.mock.calls).toEqual([
       [
         "Chat file links could not be signed",
         {
@@ -469,6 +472,32 @@ describe("signing requests", () => {
     expect(currentChatFileLink(user, missingPath)).toBe(
       `${missingPath}?via=fallback`,
     );
+  });
+
+  it("warns when the server omits paths without a complete explanation", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
+      await hook();
+    const user = viewer();
+    const { logger, info, warn } = capturingLogger();
+    const missingPaths = [filePath(), filePath()];
+    answer = {
+      ok: true,
+      signedPaths: [],
+      missingReasons: { "missing-in-thread": 1 },
+    };
+    for (const path of missingPaths) {
+      requestSignedLink(
+        { user, logger, locale: defaultLocale },
+        chatFileLinkKey(user, path),
+        path,
+      );
+    }
+    await waitForSigningResponse();
+    expect(info).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    for (const path of missingPaths) {
+      expect(currentChatFileLink(user, path)).toBe(`${path}?via=fallback`);
+    }
   });
 
   it("warns when the signing request fails", async () => {
