@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     unlink: "Lepas tautan",
     listPrice: "Harga daftar",
     noListPrice: "Belum ada harga daftar: ketik harganya",
+    pricesLoading: "Memuat harga…",
     pricesOnSave: "Harga daftar terisi saat disimpan",
   },
 

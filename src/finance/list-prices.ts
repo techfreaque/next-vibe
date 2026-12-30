@@ -12,9 +12,9 @@ import pricesDefinition from "@/sales/pricelist/prices/definition";
 import type { ProductDocumentLine } from "./product-document-lines";
 
 /** The price a line gets on save: null without one, undefined until known. */
-export type ListPrice = (
+export type ListPrice = ((
   line: ProductDocumentLine,
-) => number | null | undefined;
+) => number | null | undefined) & { loading?: boolean };
 
 /** Prices of the product lines nobody typed a price for. */
 export function useListPrices({
@@ -42,7 +42,7 @@ export function useListPrices({
         : [],
     ),
   );
-  const prices = useApiQuery({
+  const query = useApiQuery({
     endpoint: pricesDefinition.GET,
     requestData: {
       companyId: companyId ?? "",
@@ -55,10 +55,15 @@ export function useListPrices({
     options: { enabled: Boolean(companyId) && waiting.size > 0 },
     logger: useWidgetLogger(),
     user: useWidgetUser(),
-  }).data?.prices;
-  return (line) =>
-    prices?.find(
-      (price) =>
-        price.productId === line.productId && price.quantity === line.quantity,
-    )?.unitPrice;
+  });
+  const prices = query.isLoadingFresh ? undefined : query.data?.prices;
+  return Object.assign(
+    (line: ProductDocumentLine) =>
+      prices?.find(
+        (price) =>
+          price.productId === line.productId &&
+          price.quantity === line.quantity,
+      )?.unitPrice,
+    { loading: query.isLoadingFresh },
+  );
 }

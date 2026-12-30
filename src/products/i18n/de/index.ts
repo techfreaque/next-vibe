@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     unlink: "Verknüpfung lösen",
     listPrice: "Listenpreis",
     noListPrice: "Noch kein Listenpreis: Preis bitte eintippen",
+    pricesLoading: "Preise werden geladen …",
     pricesOnSave: "Listenpreise kommen beim Speichern dazu",
   },
 

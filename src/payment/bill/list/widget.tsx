@@ -796,8 +796,8 @@ export function BillCollectionControls({
               ? undefined
               : formatMoney(bill.actualCost, bill.currency, locale);
           case "openAmount":
-            // Paid and draft bills have nothing open: show nothing, not 0.
-            return bill.openAmount === null || bill.openAmount <= 0 ? (
+            // Draft bills do not have a payable balance yet.
+            return bill.openAmount === null ? (
               <Span className="text-muted-foreground/60">-</Span>
             ) : undefined;
           default:

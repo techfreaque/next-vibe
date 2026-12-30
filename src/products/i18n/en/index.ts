@@ -37,6 +37,7 @@ export const translations = {
     unlink: "Unlink",
     listPrice: "List price",
     noListPrice: "No list price yet: type a price",
+    pricesLoading: "Loading prices…",
     pricesOnSave: "List prices are filled in when you save",
   },
 

@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
     unlink: "Dissocier",
     listPrice: "Prix catalogue",
     noListPrice: "Pas encore de prix catalogue : saisissez un prix",
+    pricesLoading: "Chargement des prix…",
     pricesOnSave: "Les prix catalogue s'ajoutent à l'enregistrement",
   },
 

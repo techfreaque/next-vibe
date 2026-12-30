@@ -76,20 +76,25 @@ export function SalesLinesTotalBar({
     (line) => salesLinePreview(line, currency),
     listPrice,
   );
+  const incomplete = totals.missesPrice || totals.waitsForPrice;
+  const breakdown = totals.missesPrice
+    ? t("documentLine.noListPrice")
+    : totals.waitsForPrice
+      ? t(
+          listPrice?.loading
+            ? "documentLine.pricesLoading"
+            : "documentLine.pricesOnSave",
+        )
+      : [
+          `${t("documentLine.net")} ${money(totals.gross - totals.tax)}`,
+          `${t("documentLine.taxRate")} ${money(totals.tax)}`,
+        ].join(" · ");
   return (
     <DocumentTotalBar
       placement={placement}
       label={t("documentLine.total")}
-      total={money(totals.gross)}
-      breakdown={[
-        `${t("documentLine.net")} ${money(totals.gross - totals.tax)}`,
-        `${t("documentLine.taxRate")} ${money(totals.tax)}`,
-        ...(totals.missesPrice
-          ? [t("documentLine.noListPrice")]
-          : totals.waitsForPrice
-            ? [t("documentLine.pricesOnSave")]
-            : []),
-      ].join(" · ")}
+      total={incomplete ? "…" : money(totals.gross)}
+      breakdown={breakdown}
     >
       {children}
     </DocumentTotalBar>

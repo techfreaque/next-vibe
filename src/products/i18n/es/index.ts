@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
     listPrice: "Precio de tarifa",
     noListPrice:
       "Este producto aún no tiene precio de tarifa. Introduce el importe.",
+    pricesLoading: "Cargando precios…",
     pricesOnSave: "Al guardar se aplican los precios de tarifa",
   },
 

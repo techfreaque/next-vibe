@@ -301,7 +301,8 @@ export function documentLineTotals(
   for (const line of lines) {
     const unitPrice = line.unitPrice ?? listPrice?.(line);
     if (unitPrice === undefined || unitPrice === null) {
-      waitsForPrice ||= Boolean(line.productId) && unitPrice === undefined;
+      waitsForPrice ||=
+        Boolean(line.productId) && line.quantity > 0 && unitPrice === undefined;
       missesPrice ||= Boolean(line.productId) && unitPrice === null;
       continue;
     }

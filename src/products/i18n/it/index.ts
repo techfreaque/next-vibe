@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     unlink: "Scollega",
     listPrice: "Prezzo di listino",
     noListPrice: "Nessun prezzo di listino: scrivi un prezzo",
+    pricesLoading: "Caricamento dei prezzi…",
     pricesOnSave: "Al salvataggio si applicano i prezzi di listino",
   },
 
