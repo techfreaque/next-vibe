@@ -26,6 +26,7 @@ const publicPages = new Set([
   "story/business",
   "story/careers",
   "story/dpa",
+  "story/diary",
   "story/earn",
   "story/framework",
   "story/imprint",
@@ -57,7 +58,7 @@ export function isPublicDocumentPath(path: string): boolean {
     /^models\/[\w.-]+$/.test(route) ||
     /^models\/compare\/[\w.-]+\/[\w.-]+$/.test(route) ||
     /^skill\/[\w.-]+$/.test(route) ||
-    /^story\/(?:blog|compare)\/[\w-]+$/.test(route)
+    /^story\/(?:blog|compare|diary)\/[\w-]+$/.test(route)
   );
 }
 
