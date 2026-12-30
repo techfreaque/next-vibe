@@ -9,6 +9,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import * as platformSend from "@/messenger/system-mailbox/platform-send";
 
 import {
@@ -29,6 +30,7 @@ import {
   WHOP_ISSUER_ALERT_EVENT,
 } from "../providers/whop/events";
 import { disputeStatusFromProvider } from "../refund/dispute-record";
+import { scopedTranslation as refundTranslation } from "../refund/i18n";
 import { reversalOpsMailConfig, sendReversalOpsMail } from "../refund/ops-mail";
 import {
   decideIssuerFlag,
@@ -568,5 +570,51 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
           ),
         );
     }
+  }
+}, 30_000);
+
+it("labels an ordinary refund from its own persisted source", async () => {
+  await pgliteReady;
+  const paymentId = crypto.randomUUID();
+  const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(true);
+  const send = spyOn(platformSend, "sendViaPlatformMailer").mockResolvedValue({
+    ok: true,
+    detail: "sent",
+  });
+  const { t } = refundTranslation.scopedT(getInternalMailLocale());
+  try {
+    await db.insert(paymentTransactions).values({
+      id: paymentId,
+      provider: PaymentProvider.WHOP,
+      amount: "8.00",
+      currency: "EUR",
+      status: PaymentStatus.SUCCEEDED,
+    });
+    const ordinary = [
+      { source: "webhook", trigger: t("opsMail.standard") },
+      { source: "admin", trigger: t("opsMail.admin") },
+    ];
+    for (const [index, { source, trigger }] of ordinary.entries()) {
+      const reference = `rf_${paymentId}_${source}`;
+      await db.insert(paymentRefunds).values({
+        transactionId: paymentId,
+        providerRefundId: reference,
+        amount: "4.00",
+        currency: "EUR",
+        status: RefundStatus.SUCCEEDED,
+        metadata: { source, providerReason: "requested_by_customer" },
+      });
+      await sendReversalOpsMail(
+        { kind: "refund", transactionId: paymentId, reference },
+        "sent",
+        logger,
+      );
+      expect(send.mock.calls[index]?.[0].text).toContain(trigger);
+    }
+    expect(send).toHaveBeenCalledTimes(2);
+  } finally {
+    enabled.mockRestore();
+    send.mockRestore();
+    await db.delete(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
   }
 }, 30_000);

@@ -370,7 +370,7 @@ export async function sendReversalOpsMail(
                 reference: row.reference,
                 amount: row.amount,
                 currency: row.currency,
-                admin: false,
+                admin: meta.source === "admin",
               },
             ];
       if (entries.length === 0) {
