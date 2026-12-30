@@ -1,9 +1,9 @@
 import type { DashboardDefault } from "next-vibe/dataflow/dashboard/repository";
 import type { SenseBlock } from "next-vibe/dataflow/dashboard/schema";
 
-import type { ACQUISITION_FIGURES } from "../figures/acquisition";
 import { FUNNEL_FIGURES_ALIAS } from "../figures/constants";
 import { ACQUISITION_REPORT_ALIAS } from "./constants";
+import type { ACQUISITION_FIGURES } from "./sense-results";
 
 function block(
   figure: (typeof ACQUISITION_FIGURES)[number],
@@ -27,6 +27,8 @@ export const acquisitionDashboard: DashboardDefault = {
     block("acquisitionAutomatedSignups", "tile", 3),
     block("acquisitionPayers", "tile", 3),
     block("acquisitionVisitRate", "tile", 3),
+    block("acquisitionBridge", "table", 6),
+    block("acquisitionContribution", "table", 6),
     block("acquisitionConversions", "line", 12),
     block("acquisitionSources", "table", 12),
     block("acquisitionHumanLeads", "tile", 4),

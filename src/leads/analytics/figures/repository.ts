@@ -13,8 +13,9 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { ACQUISITION_FIGURES } from "../acquisition/sense-results";
 import { ABUSE_FIGURES, abuseFigures } from "./abuse";
-import { ACQUISITION_FIGURES, acquisitionFigures } from "./acquisition";
+import { acquisitionFigures } from "./acquisition";
 import type {
   LeadFiguresRequestOutput,
   LeadFiguresResponseOutput,

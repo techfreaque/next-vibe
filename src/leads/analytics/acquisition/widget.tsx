@@ -4,7 +4,6 @@
  * Acquisition report widget ("Answer, Why, Act" composition for web, CLI, MCP).
  */
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
@@ -18,7 +17,6 @@ import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Nav } from "next-vibe/ui/components/nav";
-import { Progress, ProgressIndicator } from "next-vibe/ui/components/progress";
 import {
   Select,
   SelectContent,
@@ -27,7 +25,14 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
-import { H2, P } from "next-vibe/ui/components/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -56,8 +61,6 @@ import {
 } from "next-vibe/unified-ui/analytics/window";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
-  type BridgeStep,
-  DashboardBridgeList,
   DashboardPaceCard,
   DashboardSignalGrid,
   type DashboardSignalItem,
@@ -88,18 +91,13 @@ import {
   useLeadAnalyticsT,
   useLeadDrill,
 } from "../widget-parts";
-import {
-  acquisitionVisits,
-  computeTrafficConversionBridge,
-  evaluateAcquisitionSignals,
-  rankSourceContributions,
-  windowLengthDays,
-} from "./analysis";
+import { evaluateAcquisitionSignals, windowLengthDays } from "./analysis";
 import { ACQUISITION_REPORT_ALIAS } from "./constants";
 import definition, {
   type AcquisitionReportRequestOutput,
   type AcquisitionReportResponseOutput,
 } from "./definition";
+import { acquisitionResults } from "./sense-results";
 
 type AcquisitionMetric = "signups" | "payers";
 type LeadDimensionValue = (typeof LeadDimension)[keyof typeof LeadDimension];
@@ -483,17 +481,9 @@ export function AcquisitionReportWidget(): JSX.Element {
     kpis.firstChats.value > 0 ||
     kpis.payers.value > 0;
 
-  const { comparableVisits } = acquisitionVisits(value);
-  const priorVisits = kpis.humanVisits.previous;
   const hasAutomatedSignups =
     kpis.automatedSignups.value > 0 ||
     (kpis.automatedSignups.previous ?? 0) > 0;
-  const visitSignups = kpis.visitSignups?.value;
-  const priorVisitSignups = kpis.visitSignups?.previous;
-
-  const signedCount = new Intl.NumberFormat(stableIntlLocale(locale), {
-    signDisplay: "exceptZero",
-  });
   const formatCount = (n: number): string =>
     formatAnalyticsValue(n, { locale });
   const formatRate = (rate: number): string =>
@@ -549,78 +539,7 @@ export function AcquisitionReportWidget(): JSX.Element {
     return t("widget.answerSteady", params);
   })();
 
-  // Exact traffic vs conversion bridge (DESIGN.md §3)
-  const bridge = computeTrafficConversionBridge({
-    currentVisits: kpis.humanVisits.value,
-    priorVisits,
-    currentSignups: visitSignups ?? 0,
-    priorSignups: priorVisitSignups ?? null,
-    comparableVisits: comparableVisits && visitSignups !== undefined,
-  });
-
-  const bridgeSteps: BridgeStep[] =
-    bridge.kind === "ready"
-      ? [
-          {
-            id: "prior",
-            label: t("widget.bridgePrior"),
-            sublabel:
-              value.window.previousFrom && value.window.previousTo
-                ? formatDateRange(
-                    value.window.previousFrom,
-                    value.window.previousTo,
-                  )
-                : undefined,
-            valueLabel: formatCount(bridge.priorSignups),
-            start: 0,
-            end: bridge.priorSignups,
-            kind: "base",
-          },
-          {
-            id: "traffic",
-            label: t("widget.bridgeTraffic"),
-            sublabel: t("widget.bridgeTrafficDetail", {
-              visitDelta: signedCount.format(bridge.visitDelta),
-              rate: formatRate(bridge.priorRate),
-            }),
-            valueLabel: signedCount.format(bridge.trafficEffect),
-            start: bridge.priorSignups,
-            end: bridge.priorSignups + bridge.trafficEffect,
-            kind: bridge.trafficEffect >= 0 ? "positive" : "negative",
-          },
-          {
-            id: "conversion",
-            label: t("widget.bridgeConversion"),
-            sublabel: t("widget.bridgeConversionDetail", {
-              rate: formatRate(bridge.currentRate),
-              visits: formatCount(bridge.currentVisits),
-            }),
-            valueLabel: signedCount.format(bridge.conversionEffect),
-            start: bridge.priorSignups + bridge.trafficEffect,
-            end: bridge.currentSignups,
-            kind: bridge.conversionEffect >= 0 ? "positive" : "negative",
-          },
-          {
-            id: "current",
-            label: t("widget.bridgeCurrent"),
-            sublabel: formatDateRange(value.window.from, value.window.to),
-            valueLabel: formatCount(bridge.currentSignups),
-            start: 0,
-            end: bridge.currentSignups,
-            kind: "total",
-          },
-        ]
-      : [];
-
-  // Source contribution ranking + deterministic signals
   const sourceComparisonRows = value.sourceComparison ?? [];
-  const rankedContributions = rankSourceContributions(sourceComparisonRows);
-  const topContributions = rankedContributions.slice(0, 8);
-  const maxAbsDelta = Math.max(
-    1,
-    ...topContributions.map((row) => Math.abs(row.delta)),
-  );
-
   const windowDays = windowLengthDays(value.window.from, value.window.to);
   const signalEvaluation = evaluateAcquisitionSignals({
     sources: sourceComparisonRows,
@@ -910,137 +829,6 @@ export function AcquisitionReportWidget(): JSX.Element {
     />
   ) : undefined;
 
-  // "Why it changed" block: Traffic vs Conversion bridge + Source contribution ranking
-  const whyBlock = (
-    <Div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4">
-      <Div className="space-y-0.5">
-        <H2 className="text-sm font-semibold">{t("widget.whyTitle")}</H2>
-        <Span className="block text-xs text-muted-foreground">
-          {t("widget.whySubtitle")}
-        </Span>
-        {hasAutomatedSignups ? (
-          <Span className="block text-xs text-muted-foreground">
-            {t("widget.bridgeWithoutAutomated")}
-          </Span>
-        ) : null}
-      </Div>
-      <Div className="grid min-w-0 gap-5 lg:grid-cols-2">
-        <Div className="flex min-w-0 flex-col gap-3 rounded-lg border bg-background/50 p-3.5">
-          <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("widget.bridgeTitle")}
-          </Span>
-          {bridge.kind === "ready" ? (
-            <>
-              <DashboardBridgeList steps={bridgeSteps} />
-              <P className="border-t pt-2 text-xs tabular-nums text-muted-foreground">
-                {t("widget.bridgeFormula", {
-                  prior: formatCount(bridge.priorSignups),
-                  traffic: signedCount.format(bridge.trafficEffect),
-                  conversion: signedCount.format(bridge.conversionEffect),
-                  current: formatCount(bridge.currentSignups),
-                })}
-              </P>
-            </>
-          ) : (
-            <P className="text-xs leading-relaxed text-muted-foreground">
-              {bridge.reason === "coverage" && coverage.visitsSince
-                ? t("widget.bridgeUnavailableCoverage", {
-                    date: formatDate(
-                      new Date(`${coverage.visitsSince}T12:00:00`),
-                      locale,
-                      "PP",
-                    ),
-                  })
-                : bridge.reason === "zeroVisits"
-                  ? t("widget.bridgeUnavailableZero")
-                  : t("widget.bridgeUnavailableNoPrior")}
-            </P>
-          )}
-        </Div>
-
-        <Div className="flex min-w-0 flex-col gap-2.5 rounded-lg border bg-background/50 p-3.5">
-          <Div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("widget.contributionTitle")}
-            </Span>
-            <Span className="text-xs text-muted-foreground">
-              {t("widget.contributionSubtitle")}
-            </Span>
-          </Div>
-          {topContributions.length === 0 ? (
-            <P className="text-xs text-muted-foreground">
-              {t("widget.contributionEmpty")}
-            </P>
-          ) : (
-            <Div className="flex min-w-0 flex-col divide-y">
-              {topContributions.map((row) => {
-                const label = dimensionValueLabel(row.key, st);
-                const widthPct = Math.max(
-                  row.delta === 0 ? 0 : 4,
-                  Math.min(100, (Math.abs(row.delta) / maxAbsDelta) * 100),
-                );
-                return (
-                  <Button
-                    key={row.key ?? "(none)"}
-                    type="button"
-                    variant="ghost"
-                    disabled={!evidenceEnabled}
-                    onClick={() =>
-                      openEvidence({
-                        metric: "signups",
-                        source: row.key,
-                        sourceLabel: label,
-                      })
-                    }
-                    className="grid h-auto min-h-10 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-none px-1 py-2 text-left font-normal sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto]"
-                  >
-                    <Span className="truncate text-xs font-medium text-foreground">
-                      {label}
-                    </Span>
-                    <Div className="col-span-2 order-3 w-full sm:col-span-1 sm:order-2">
-                      <Progress
-                        value={widthPct}
-                        className="h-2 rounded bg-muted/60"
-                      >
-                        <ProgressIndicator
-                          value={widthPct}
-                          className={
-                            row.delta >= 0 ? "bg-success" : "bg-destructive"
-                          }
-                        />
-                      </Progress>
-                    </Div>
-                    <Div className="order-2 flex items-center gap-2 text-right tabular-nums sm:order-3">
-                      {row.conversionRate !== null && (
-                        <Span className="text-xs text-muted-foreground">
-                          {t("widget.contributionRate", {
-                            rate: formatRate(row.conversionRate),
-                          })}
-                        </Span>
-                      )}
-                      <Span
-                        className={cn(
-                          "min-w-9 text-xs font-semibold",
-                          row.delta > 0
-                            ? "text-success"
-                            : row.delta < 0
-                              ? "text-destructive"
-                              : "text-muted-foreground",
-                        )}
-                      >
-                        {signedCount.format(row.delta)}
-                      </Span>
-                    </Div>
-                  </Button>
-                );
-              })}
-            </Div>
-          )}
-        </Div>
-      </Div>
-    </Div>
-  );
-
   // "What to do" deterministic signals block
   const attentionBlock = (
     <DashboardSignalGrid
@@ -1112,6 +900,14 @@ export function AcquisitionReportWidget(): JSX.Element {
     </Div>
   );
 
+  const fallback = value.view
+    ? undefined
+    : acquisitionResults(
+        value,
+        applied ?? pickSegmentFilters(filters),
+        locale,
+        ["acquisitionSources"],
+      ).acquisitionSources;
   const summary = value.view ? (
     <SenseDashboardWidget
       inline
@@ -1123,6 +919,25 @@ export function AcquisitionReportWidget(): JSX.Element {
         hasAutomatedSignups
       }
     />
+  ) : fallback ? (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {fallback.columns.map(({ id, label }) => (
+            <TableHead key={id}>{label ?? id}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {fallback.rows.map(({ key, cells }) => (
+          <TableRow key={key}>
+            {fallback.columns.map(({ id }) => (
+              <TableCell key={id}>{String(cells[id] ?? "")}</TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   ) : undefined;
 
   const body = (
@@ -1202,7 +1017,6 @@ export function AcquisitionReportWidget(): JSX.Element {
             {visibleCoverage}
           </Div>
         }
-        why={whyBlock}
         attention={attentionBlock}
       >
         {body}
@@ -1222,7 +1036,6 @@ export function AcquisitionReportWidget(): JSX.Element {
       {visibleCoverage}
       {summary}
       {coverageStrip}
-      {whyBlock}
       {attentionBlock}
       {body}
     </WidgetShell>
