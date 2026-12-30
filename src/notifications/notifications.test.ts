@@ -34,6 +34,8 @@ import { NotificationRecordRepository } from "./[notificationId]/repository";
 import { notifications } from "./db";
 import { NotificationType } from "./enum";
 import { scopedTranslation } from "./i18n";
+import list from "./list/definition";
+import read from "./read/definition";
 import { NotificationsRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -242,6 +244,14 @@ describe("Notifications", () => {
     // Body names the payment date so repeated amounts are told apart
     expect(earnings[0]?.body).toContain(String(new Date().getFullYear()));
     expect(await rowsFor(owner.user.id).then((r) => r.filter((n) => n.type === NotificationType.EARNING))).toHaveLength(0);
+  });
+
+  it("presents the inbox and shows the message alongside its title", () => {
+    expect(read.POST.navigation?.web).toBe(false);
+    expect(list.GET.ui?.kind).toBe("collection");
+    const view = list.GET.ui?.kind === "collection" ? list.GET.ui.view : undefined;
+    expect(view?.presentation?.reference).toBe("body");
+    expect(view?.columns).not.toContain("body");
   });
 
   it("finds the newest unread team notice, resolves its contract and keeps it available after marking read", async () => {

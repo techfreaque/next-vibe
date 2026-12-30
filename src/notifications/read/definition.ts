@@ -26,6 +26,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["notifications", "read"],
   aliases: [NOTIFICATIONS_READ_ALIAS],
+  navigation: { web: false },
   title: "read.post.title" as const,
   titleShort: "read.post.titleShort" as const,
   description: "read.post.description" as const,

@@ -124,9 +124,10 @@ const { GET } = createEndpoint({
       rows: "notifications",
       identity: "id",
       title: "title",
-      columns: ["title", "body", "createdAt", "read", "type"],
+      columns: ["title", "createdAt", "read", "type"],
       presentation: {
-        priority: ["read", "type", "createdAt", "body"],
+        priority: ["read", "type", "createdAt"],
+        reference: "body",
         wrapTitle: true,
       },
       filters: ["search", "status", "group"],
