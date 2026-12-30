@@ -417,6 +417,37 @@ describe("runBridgeChain", () => {
     );
   });
 
+  test("an OpenAI moderation refusal ends the attachment bridge", async () => {
+    const { logger } = loggerSpies();
+    const model: typeof gemini = {
+      ...gemini,
+      provider: "openAI",
+      apiProvider: ApiProvider.AIMLAPI,
+    };
+    const result = await runBridgeChain({
+      ...base,
+      logger,
+      model,
+      resolveFallback: () => mimo,
+      attempt: async (route, attempts) => {
+        expect(route).toBe(model);
+        attempts.push({
+          modelId: route.id,
+          apiProvider: route.apiProvider,
+          attempt: 1,
+          stage: "provider-moderation",
+          durationMs: 300,
+        });
+        return {
+          kind: "fail",
+          reason: "refused by provider moderation",
+          failureClass: "content-refusal",
+        };
+      },
+    });
+    expect(result).toMatchObject({ kind: "fail", contentRefused: true });
+  });
+
   test("empty-output or mixed provider-error chains keep logging an error", async () => {
     const emptyRun = loggerSpies();
     const emptyFallbacks = [mimo, glm, minimax];

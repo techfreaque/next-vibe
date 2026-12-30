@@ -41,6 +41,29 @@ function fakeResult(
 }
 
 describe("describeWithVisionFallback", () => {
+  test.each([false, true])("stops on an OpenAI policy refusal (HTTP error: %s)", async (httpError) => {
+    const resolveFallback = mock(() => fallback!);
+    const refusal = new APICallError({
+      message: "Blocked by safety filters.",
+      url: "https://provider.example.test/vision",
+      statusCode: 400,
+      requestBodyValues: {},
+      responseBody: JSON.stringify({ error: { code: "content_policy_violation" } }),
+    });
+    const outcome = await describeWithVisionFallback<ImageVisionModelOption>({
+      model: { ...primary!, provider: "openAI" },
+      mediaSource: "storage-file",
+      resolveFallback,
+      run: () => httpError
+        ? Promise.reject(refusal)
+        : Promise.resolve(fakeResult("", "content-filter")),
+      logger,
+      logTag: "[Test]",
+    });
+    expect(outcome).toMatchObject({ ok: false, contentRefused: true });
+    expect(resolveFallback).not.toHaveBeenCalled();
+  });
+
   test("a refusal on the primary model falls back once", async () => {
     const calls: string[] = [];
     const warn = mock(logger.warn);

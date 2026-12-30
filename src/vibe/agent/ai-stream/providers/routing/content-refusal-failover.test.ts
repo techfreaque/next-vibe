@@ -336,6 +336,29 @@ describe("content-policy failover", () => {
     ).toBeNull();
   });
 
+  it("tries the alternate once when the provider could not verify its policy", async () => {
+    const body = JSON.stringify({
+      error: {
+        type: "permission_error",
+        code: "dpa_policy_unavailable",
+        message: "Unable to verify request policy.",
+      },
+    });
+    const rejection = apiError(403, body);
+    const primary = fakeModel("primary", [rejection]);
+    const alternate = fakeModel("alternate", ["ok"]);
+    const resolve = mock(() =>
+      Promise.resolve({ model: alternate, onFailover: () => undefined }),
+    );
+    const model = withContentRefusalFailover(primary, resolve);
+    await model.doStream(options);
+
+    expect(resolve).toHaveBeenCalledWith("provider-unreachable", options, rejection);
+    expect(primary.calls).toBe(1);
+    expect(alternate.calls).toBe(1);
+    expect(classifyRouteRefusal(apiError(400, body))).toBeNull();
+  });
+
   it("recognises a region refusal by its message on any provider (prod 12-19 OG28)", () => {
     // OpenRouter-style body without NanoGPT's code, and the bare message the
     // /v1 runner's error event carries.

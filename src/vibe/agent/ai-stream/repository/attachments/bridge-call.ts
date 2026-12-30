@@ -80,6 +80,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored/openuncensored";
+import { endsOnContentRefusal } from "../../providers/routing/content-refusal-failover";
 import {
   activeProviderAccountHold,
   isRouteStalled,
@@ -1253,6 +1254,7 @@ export async function runBridgeChain(params: {
   const failureClasses: BridgeFailureClass[] = [];
   const reasons: string[] = [];
   let walletRefused = false;
+  let terminalPolicyRefusal = false;
   let current: BridgeModelOption | null = model;
 
   const chainContext = (): Record<
@@ -1447,6 +1449,15 @@ export async function runBridgeChain(params: {
     failureClasses.push(outcome.failureClass);
     if (outcome.failureClass === "content-refusal") {
       refused.push(current);
+      const lastAttempt = attempts.at(-1);
+      if (
+        endsOnContentRefusal(current) &&
+        (lastAttempt?.stage === "content-filter" ||
+          lastAttempt?.stage === "provider-moderation")
+      ) {
+        terminalPolicyRefusal = true;
+        break;
+      }
     }
     current =
       tried.length < maxBridgeModels(failureClasses)
@@ -1487,6 +1498,7 @@ export async function runBridgeChain(params: {
   } else if (
     params.continuesWith &&
     !walletRefused &&
+    !terminalPolicyRefusal &&
     !failureClasses.includes("provider-error")
   ) {
     logger.warn(
@@ -1500,7 +1512,7 @@ export async function runBridgeChain(params: {
     kind: "fail",
     reason: reasons.join("; "),
     ...(walletRefused ? { walletRefused: true as const } : {}),
-    ...(allExplicitContentRefusals && !walletRefused
+    ...((allExplicitContentRefusals || terminalPolicyRefusal) && !walletRefused
       ? { contentRefused: true as const }
       : {}),
   };

@@ -43,6 +43,7 @@ import { isAbortError } from "@ai-sdk/provider-utils";
 import { z } from "zod";
 
 import { extractHeaderRequestId } from "../../../media/shared/provider-job-id";
+import type { ModelOptionBase } from "../../../models/models";
 import { promptOwesNoAnswer } from "../../repository/loop/helpers";
 import { isStreamAbort } from "../../repository/run-state/constants";
 import {
@@ -116,6 +117,34 @@ const genericInvalidRequestErrorSchema = z.object({
 const regionRestrictedErrorSchema = z.object({
   error: z.object({ code: z.literal("restricted_jurisdiction") }),
 });
+
+export const PROVIDER_POLICY_UNAVAILABLE_CODE = "dpa_policy_unavailable";
+
+/** An explicit OpenAI content refusal completes the request across its hosts. */
+export function endsOnContentRefusal(
+  model: Pick<ModelOptionBase, "provider">,
+): boolean {
+  return model.provider === "openAI";
+}
+
+const providerPolicyUnavailableSchema = z.object({
+  error: z.object({ code: z.literal(PROVIDER_POLICY_UNAVAILABLE_CODE) }),
+});
+
+/** The provider's policy lookup failed before it could decide the request. */
+export function isProviderPolicyUnavailable(
+  status: number | undefined,
+  body: string | undefined,
+): boolean {
+  if (status !== 403 || !body) {
+    return false;
+  }
+  try {
+    return providerPolicyUnavailableSchema.safeParse(JSON.parse(body)).success;
+  } catch {
+    return false;
+  }
+}
 
 const emptyResponseErrorSchema = z.object({
   error: z.object({
@@ -266,6 +295,9 @@ export function classifyRouteRefusal(
     parseModelFamilyRestriction(403, error.responseBody)
   ) {
     return "model-family-restricted";
+  }
+  if (isProviderPolicyUnavailable(error.statusCode, error.responseBody)) {
+    return "provider-unreachable";
   }
   // Prod 2026-12-19 07:44 SiMJVEVPSL3Cv6Hj: NanoGPT answered one request
   // on its OpenUncensored-backed DeepSeek V4.1 Flash route with 403

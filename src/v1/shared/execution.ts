@@ -121,6 +121,7 @@ import {
 import {
   extractUpstreamRateLimit,
   providerAccountHoldError,
+  UPSTREAM_PROVIDER_POLICY_UNAVAILABLE,
   upstreamErrorClass,
   upstreamFailureReceipt,
   type UpstreamRateLimit,
@@ -1432,6 +1433,9 @@ function isUpstreamAvailabilityFailure(
   failureClass: string | undefined,
   message: string,
 ): boolean {
+  if (failureClass === UPSTREAM_PROVIDER_POLICY_UNAVAILABLE) {
+    return true;
+  }
   return (
     failureClass !== undefined &&
     (/^upstream_(?:stream_)?http_5\d\d$/.test(failureClass) ||
@@ -1623,6 +1627,7 @@ export async function runV1Generate(
     if (
       !aborted &&
       !rateLimit &&
+      errorClass !== UPSTREAM_PROVIDER_POLICY_UNAVAILABLE &&
       providerErrorTranslationKey(message) === "errors.contentFiltered"
     ) {
       await call.bill(undefined, 0, undefined, undefined, true);
@@ -2107,6 +2112,7 @@ export async function runV1Stream(
           !abortedByClient &&
           !hasAnswer &&
           failure.rateLimit === undefined &&
+          failure.errorClass !== UPSTREAM_PROVIDER_POLICY_UNAVAILABLE &&
           (filterFinish ||
             (failure.message !== undefined &&
               providerErrorTranslationKey(failure.message) ===

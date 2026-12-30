@@ -37,6 +37,10 @@ import {
 } from "../../../media/shared/provider-job-id";
 import type { ModelOptionTokenBased } from "../../../models/models";
 import {
+  endsOnContentRefusal,
+  isContentPolicyRefusal,
+} from "../../providers/routing/content-refusal-failover";
+import {
   activeProviderAccountHold,
   isRouteStalled,
   type ProviderAccountHold,
@@ -214,6 +218,7 @@ export async function describeWithVisionFallback<
   const attemptedModels: string[] = [];
   const triedRoutes: TOption[] = [];
   const failedAttempts: VisionFailureAttempt[] = [];
+  let terminalPolicyRefusal = false;
   let current: TOption | null = model;
   let isFallback = false;
   let pendingPrimary: PendingPrimaryFailure | undefined;
@@ -424,6 +429,9 @@ export async function describeWithVisionFallback<
           ? "provider-error"
           : "unusable-output";
       failedAttempts.push({ ...refusedAttempt, outcome });
+      terminalPolicyRefusal =
+        endsOnContentRefusal(current) &&
+        result.finishReason === "content-filter";
       const refusedRow: PendingPrimaryFailure = {
         message:
           outcome === "provider-error"
@@ -463,7 +471,11 @@ export async function describeWithVisionFallback<
         describeProviderTransportError(
           lastError instanceof Error ? lastError : undefined,
         );
-      const moderation = isModerationError(reason);
+      terminalPolicyRefusal =
+        endsOnContentRefusal(current) &&
+        upstreamError !== undefined &&
+        isContentPolicyRefusal(upstreamError);
+      const moderation = terminalPolicyRefusal || isModerationError(reason);
       if (moderation) {
         reason = "blocked by provider content filter";
       }
@@ -551,7 +563,7 @@ export async function describeWithVisionFallback<
       failedAttempts.push({ ...failedAttempt, outcome: failedRow.outcome });
     }
     reasons.push(`${current.id}: ${reason}`);
-    if (isFallback) {
+    if (isFallback || terminalPolicyRefusal) {
       break;
     }
     isFallback = true;
@@ -604,8 +616,9 @@ export async function describeWithVisionFallback<
     ...mediaContext,
   };
   const contentRefused =
-    failedAttempts.length > 0 &&
-    failedAttempts.every((attempt) => attempt.outcome !== "provider-error");
+    terminalPolicyRefusal ||
+    (failedAttempts.length > 0 &&
+      failedAttempts.every((attempt) => attempt.outcome !== "provider-error"));
   if (params.continuesWith) {
     // A content refusal is answered with the models that can take the media,
     // never continued (Max 2026-12-18): each refusal already has its own

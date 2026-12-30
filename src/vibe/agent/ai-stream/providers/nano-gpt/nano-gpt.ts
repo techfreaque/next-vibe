@@ -49,6 +49,7 @@ import {
 import {
   isRegionRefusal,
   parseModelFamilyRestriction,
+  PROVIDER_POLICY_UNAVAILABLE_CODE,
   REPEATED_EMPTY_RESPONSE_HEADER,
 } from "../routing/content-refusal-failover";
 import { endedRouteCode } from "../routing/ended-route-code";
@@ -438,6 +439,7 @@ const nanoGptRequestErrorCodeSchema = z.object({
       "upstream_rate_limited",
       "model_overloaded",
       "empty_response",
+      PROVIDER_POLICY_UNAVAILABLE_CODE,
     ]),
   }),
 });
@@ -1655,7 +1657,8 @@ export function createNanoGPT(
               ).success
             : false;
         const requestErrorCode =
-          (rateLimited || response.status === 502) && !upstreamError.isHtmlPage
+          (rateLimited || response.status === 502 || response.status === 403) &&
+          !upstreamError.isHtmlPage
             ? await safeParseJSON({
                 text: upstreamError.body,
                 schema: nanoGptRequestErrorCodeSchema,

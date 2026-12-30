@@ -1323,6 +1323,67 @@ describe("safety filter on an uncensored route", () => {
       }),
     );
   });
+
+  it.each([400, 200])(
+    "keeps OpenAI's HTTP %i policy refusal on the original route",
+    async (status) => {
+      const terra = chatModelOptionsPool.find(
+        (option) =>
+          option.id === ChatModelId.GPT_6_1_TERRA &&
+          option.apiProvider === ApiProvider.NANO_GPT,
+      );
+      if (!terra) {
+        expect.unreachable("NanoGPT GPT-6.1 Terra route is required");
+      }
+      availability.mockResolvedValue({ ...withGab, aimlApi: true });
+      const alternate = fetchOf(() => sseCompletion("Alternate answer."));
+      const logger = createEndpointLogger(false, "en-US");
+      providerFactory.mockReturnValue(createNanoGPT(logger, alternate));
+      const request = fetchOf(() =>
+        status === 400
+          ? safetyFiltered()
+          : new Response(
+              chunk({
+                id: "fixture",
+                object: "chat.completion.chunk",
+                created: 1,
+                model: terra.providerModel,
+                choices: [
+                  { index: 0, delta: {}, finish_reason: "content_filter" },
+                ],
+              }) + "data: [DONE]\n\n",
+              { headers: { "content-type": "text/event-stream" } },
+            ),
+      );
+      const model = withRouteRefusalFailover(
+        createNanoGPT(logger, request).chat(terra.providerModel),
+        terra,
+        {
+          user,
+          logger,
+          toolExecutionContext: rootlessToolExecutionContext(),
+          threadId: null,
+          source: "chat",
+        },
+        () => undefined,
+      );
+      const result = streamText({
+        model,
+        prompt: "Offline fixture",
+        onError: () => undefined,
+      });
+      const parts = await Array.fromAsync(result.fullStream);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(alternate).not.toHaveBeenCalled();
+      expect(parts).toContainEqual(
+        expect.objectContaining(
+          status === 400
+            ? { type: "error", error: expect.any(APICallError) }
+            : { type: "finish", finishReason: "content-filter" },
+        ),
+      );
+    },
+  );
 });
 
 describe("next route that fails before its provider answers", () => {

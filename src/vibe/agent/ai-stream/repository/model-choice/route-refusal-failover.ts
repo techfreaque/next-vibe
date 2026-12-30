@@ -47,6 +47,7 @@ import {
   classifyRouteRefusal,
   classifyRouteRefusalPart,
   type ContentRefusalFailoverTarget,
+  endsOnContentRefusal,
   type RouteRefusalKind,
   type RouteRefusalOutcome,
   withContentRefusalFailover,
@@ -194,6 +195,9 @@ export async function resolveRouteRefusalFailover(
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
   options?: LanguageModelV4CallOptions,
 ): Promise<ContentRefusalFailoverTarget | undefined> {
+  if (kind === "content-policy" && endsOnContentRefusal(refused)) {
+    return undefined;
+  }
   const { user, logger, threadId, source } = context;
   const requiredInputs = new Set<Modality>();
   for (const message of options?.prompt ?? []) {

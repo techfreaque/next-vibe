@@ -386,7 +386,32 @@ it("keeps any other 403 on the route", async () => {
   expect(nextRoute).not.toHaveBeenCalled();
 });
 
-it("uses the same model's alternate route after a typed HTTP 400 model rejection", async () => {
+it.each([
+  {
+    statusCode: 400,
+    code: "model_not_supported",
+    message: "Model unsupported on the provider endpoint.",
+  },
+  {
+    statusCode: 403,
+    code: "dpa_policy_unavailable",
+    message: "Unable to verify request policy.",
+  },
+  {
+    statusCode: 403,
+    code: "account_temporarily_restricted",
+    message: "Access to OpenAI models is temporarily restricted for this account.",
+  },
+  {
+    statusCode: 403,
+    code: "err_trust_provider_closed",
+    message: "Usage policy restriction: access to openai models is closed for this account after usage policy violations.",
+  },
+])("uses the same model's alternate route after $code", async ({
+  statusCode,
+  code,
+  message,
+}) => {
   const { runV1Stream } = await import("./execution");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const { logger } = fixtureLogger();
@@ -396,14 +421,13 @@ it("uses the same model's alternate route after a typed HTTP 400 model rejection
     logger,
     mock(() => Promise.resolve<V1Call | undefined>(fallback)),
   );
-  const message = "Model unsupported on the provider endpoint.";
   const rejection = new APICallError({
     message,
     url: "https://upstream.example.com/v1/chat/completions",
     requestBodyValues: {},
-    statusCode: 400,
+    statusCode,
     responseBody: JSON.stringify({
-      error: { code: "model_not_supported", param: "model", message },
+      error: { code, param: "model", message, data: { kind: code } },
     }),
   });
   const runner = streamRunner((apiProvider) =>
