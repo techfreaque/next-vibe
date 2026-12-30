@@ -16,23 +16,14 @@ import { scopedTranslation as resumeTranslation } from "../../resume/i18n";
 import { AiStreamResumeRepository } from "../../resume/repository";
 import {
   acknowledgeIncognitoDelivery,
-  type IncognitoDeliveryStore,
   IncognitoTurnDeliveryCollector,
   readIncognitoDelivery,
   resetIncognitoDeliveryStoreForTest,
 } from "./incognito-delivery";
-
-function makeMemoryDeliveryStore(): IncognitoDeliveryStore {
-  const map = new Map<string, string>();
-  return {
-    get: async (key) => map.get(key) ?? null,
-    setWithTtl: async (key, value) => {
-      map.set(key, value);
-    },
-    deleteIfUnchanged: async (key, observed) =>
-      map.get(key) === observed && map.delete(key),
-  };
-}
+import {
+  createMemoryDeliveryStore,
+  type IncognitoDeliveryStore,
+} from "./incognito-delivery-store";
 
 function makeEnvelope(
   channel: string,
@@ -75,19 +66,20 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
   const { t } = resumeTranslation.scopedT(defaultLocale);
 
   beforeEach(() => {
-    resetIncognitoDeliveryStoreForTest(makeMemoryDeliveryStore());
+    resetIncognitoDeliveryStoreForTest(createMemoryDeliveryStore());
   });
 
   it("returns an expired turn with a stable retryable error even before its first token", async () => {
     const threadId = crypto.randomUUID();
     const questionId = crypto.randomUUID();
-    const memoryStore = makeMemoryDeliveryStore();
+    const memoryStore = createMemoryDeliveryStore();
     const saved = Promise.withResolvers<void>();
     const store: IncognitoDeliveryStore = {
       ...memoryStore,
-      setWithTtl: async (key, value, ttlMs) => {
-        await memoryStore.setWithTtl(key, value, ttlMs);
+      write: async (key, value, ttlMs) => {
+        const written = await memoryStore.write(key, value, ttlMs);
         saved.resolve();
+        return written;
       },
     };
     resetIncognitoDeliveryStoreForTest(store);
@@ -136,16 +128,17 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
     const threadId = crypto.randomUUID();
     const id = crypto.randomUUID();
     const channel = "user/lead-owner-170/ws-messages";
-    const memoryStore = makeMemoryDeliveryStore();
+    const memoryStore = createMemoryDeliveryStore();
     const checkpoint = Promise.withResolvers<void>();
     let writes = 0;
     const collector = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, {
       ...memoryStore,
-      setWithTtl: async (key, value, ttlMs) => {
-        await memoryStore.setWithTtl(key, value, ttlMs);
+      write: async (key, value, ttlMs) => {
+        const written = await memoryStore.write(key, value, ttlMs);
         if (++writes === 2) {
           checkpoint.resolve();
         }
+        return written;
       },
     });
     collector.observePublish(
@@ -194,17 +187,17 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
     const channel = "user/lead-owner-170/ws-messages";
     const firstWrite = Promise.withResolvers<void>();
     const unblock = Promise.withResolvers<void>();
-    const memoryStore = makeMemoryDeliveryStore();
+    const memoryStore = createMemoryDeliveryStore();
     let writes = 0;
     const collector = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, {
       ...memoryStore,
-      setWithTtl: async (key, value, ttlMs) => {
+      write: async (key, value, ttlMs) => {
         writes++;
         if (writes === 1) {
           firstWrite.resolve();
           await unblock.promise;
         }
-        await memoryStore.setWithTtl(key, value, ttlMs);
+        return memoryStore.write(key, value, ttlMs);
       },
     });
     const publish = (
@@ -586,7 +579,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
 
   it("preserves a turn that finishes while the previous delivery is being acknowledged", async () => {
     const threadId = crypto.randomUUID();
-    const original = makeMemoryDeliveryStore();
+    const original = createMemoryDeliveryStore();
     const deleting = Promise.withResolvers<void>();
     const resumeDelete = Promise.withResolvers<void>();
     const store: IncognitoDeliveryStore = {
@@ -648,5 +641,81 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       "done",
       "next",
     ]);
+  });
+
+  it("sends a long row once, and none of it to a page that waits for the end", async () => {
+    const threadId = crypto.randomUUID();
+    const longId = crypto.randomUUID();
+    const answerId = crypto.randomUUID();
+    const memoryStore = createMemoryDeliveryStore();
+    const sentRows: string[][] = [];
+    const store: IncognitoDeliveryStore = {
+      ...memoryStore,
+      write: (key, update, ttlMs) => {
+        sentRows.push(Object.keys(update.rows));
+        return memoryStore.write(key, update, ttlMs);
+      },
+    };
+    resetIncognitoDeliveryStoreForTest(store);
+    const publish = (
+      collector: IncognitoTurnDeliveryCollector,
+      event: string,
+      messages: AnyEndpointEventEnvelope["responseData"],
+    ): void =>
+      collector.observePublish(event, makeEnvelope("user/x", event, messages));
+
+    const first = new IncognitoTurnDeliveryCollector(ownerGuest, threadId);
+    publish(first, "message-created", {
+      messages: [
+        {
+          id: longId,
+          threadId,
+          role: ChatMessageRole.TOOL,
+          content: "x".repeat(1_000_000),
+          metadata: { creditCost: 3 },
+        },
+      ],
+    });
+    await first.finish(ThreadStreamingState.IDLE);
+
+    const second = new IncognitoTurnDeliveryCollector(ownerGuest, threadId);
+    second.start(longId);
+    publish(second, "message-created", {
+      messages: [{ id: answerId, threadId, role: ChatMessageRole.ASSISTANT }],
+    });
+    await Bun.sleep(5);
+    const waiting = await AiStreamResumeRepository.getPendingDelivery(
+      { threadId, onlySettled: true },
+      ownerGuest,
+      t,
+      logger,
+      defaultLocale,
+    );
+    expect(waiting).toMatchObject({
+      success: true,
+      data: { streamingState: ThreadStreamingState.STREAMING, messages: [] },
+    });
+    publish(second, "content-done", {
+      messages: [{ id: answerId, content: "Done" }],
+    });
+    await second.finish(ThreadStreamingState.IDLE);
+    expect(sentRows.flat().filter((id) => id === longId)).toHaveLength(1);
+    const settled = await AiStreamResumeRepository.getPendingDelivery(
+      { threadId, onlySettled: true },
+      ownerGuest,
+      t,
+      logger,
+      defaultLocale,
+    );
+    expect(settled).toMatchObject({
+      success: true,
+      data: {
+        streamingState: ThreadStreamingState.IDLE,
+        messages: [
+          { id: longId, metadata: { creditCost: 3 } },
+          { id: answerId, content: "Done" },
+        ],
+      },
+    });
   });
 });

@@ -17,6 +17,10 @@ export const translations: typeof enTranslations = {
       label: "थ्रेड आईडी",
       description: "पुनः प्राप्त करने के लिए गुप्त थ्रेड की आईडी",
     },
+    onlySettled: {
+      label: "केवल पूरा हुआ जवाब",
+      description: "जब तक जवाब चल रहा है, संदेशों के बिना केवल उसकी स्थिति लौटाएँ",
+    },
     response: {
       deliveryId: "डिलीवरी आईडी",
       streamingState: "स्ट्रीमिंग स्थिति",

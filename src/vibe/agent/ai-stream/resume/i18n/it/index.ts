@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "ID conversazione",
       description: "ID della conversazione incognito da riprendere",
     },
+    onlySettled: {
+      label: "Solo la risposta completa",
+      description:
+        "Finché la risposta è in corso, restituisce solo lo stato, senza i messaggi",
+    },
     response: {
       deliveryId: "ID consegna",
       streamingState: "Stato streaming",

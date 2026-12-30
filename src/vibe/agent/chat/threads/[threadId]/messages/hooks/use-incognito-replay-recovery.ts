@@ -138,7 +138,7 @@ export async function recoverIncognitoThreadDelivery(params: {
         resumeDefinition.GET,
         logger,
         user,
-        { threadId },
+        { threadId, onlySettled: params.onlySettled },
         undefined,
         locale,
         { refetchesOnReconnect: true, signal: controller.signal },

@@ -108,6 +108,13 @@ const { GET } = createEndpoint({
         description: "get.threadId.description",
         schema: z.string().uuid(),
       }),
+      onlySettled: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.onlySettled.label",
+        description: "get.onlySettled.description",
+        schema: z.boolean().optional(),
+      }),
 
       // === RESPONSE ===
       deliveryId: responseField(scopedTranslation, {

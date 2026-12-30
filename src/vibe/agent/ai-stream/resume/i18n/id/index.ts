@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "ID utas",
       description: "ID utas samaran yang akan dilanjutkan",
     },
+    onlySettled: {
+      label: "Hanya jawaban yang selesai",
+      description:
+        "Selama jawaban masih berjalan, kembalikan statusnya saja tanpa pesan",
+    },
     response: {
       deliveryId: "ID pengiriman",
       streamingState: "Status streaming",

@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "ID del hilo",
       description: "ID del hilo incognito a reanudar",
     },
+    onlySettled: {
+      label: "Solo la respuesta terminada",
+      description:
+        "Mientras la respuesta sigue en curso, devuelve solo su estado, sin los mensajes",
+    },
     response: {
       deliveryId: "ID de entrega",
       streamingState: "Estado del stream",

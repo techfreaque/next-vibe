@@ -18,7 +18,6 @@
 
 import "server-only";
 
-import { createHash } from "node:crypto";
 import {
   clearInterval,
   clearTimeout,
@@ -29,10 +28,6 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
-import {
-  realtimeRedis,
-  realtimeRedisKv,
-} from "next-vibe/realtime/shared-expiry-store";
 import { z } from "zod";
 
 import type { ChatMessage, MessageMetadata } from "../../../chat/db";
@@ -49,144 +44,26 @@ import {
 import { scopedTranslation } from "../../stale-runs/i18n";
 import { StreamErrorType } from "../run-state/constants";
 import { buildSseMessageRow } from "./db-writer/sse-row";
+import {
+  createDefaultDeliveryStore,
+  type IncognitoDeliveryStore,
+  type MailboxRows,
+  unrefTimer,
+} from "./incognito-delivery-store";
 
-const KEY_PREFIX = "ai-stream:incognito-delivery:";
 /** Safety TTL so abandoned tabs never leak Redis memory (24 hours). */
 export const INCOGNITO_DELIVERY_TTL_MS = 24 * 60 * 60 * 1000;
 const STREAMING_CHECKPOINT_INTERVAL_MS = 1_000;
-const MAX_LOCAL_ENTRIES = 512;
-// Send only the digest to keep transcript bytes out of the ACK command.
-const DELETE_OBSERVED_DELIVERY = `
-local current = redis.call('GET', KEYS[1])
-if not current then return 0 end
-if redis.sha1hex(current) ~= ARGV[1] then return -1 end
-return redis.call('DEL', KEYS[1])
-`;
-
-export interface IncognitoDeliveryStore {
-  get(key: string): Promise<string | null>;
-  setWithTtl(key: string, value: string, ttlMs: number): Promise<void>;
-  deleteIfUnchanged(key: string, observed: string): Promise<boolean>;
-}
-
-interface LocalDeliveryEntry {
-  value: string;
-  expiresAt: number;
-  expiryTimer: ReturnType<typeof setTimeout>;
-}
-
-const localFallback = new Map<string, LocalDeliveryEntry>();
-
-function unrefTimer(handle: number | { unref?: () => void }): void {
-  if (typeof handle === "object") {
-    handle.unref?.();
-  }
-}
-
-function deleteLocal(key: string): void {
-  const entry = localFallback.get(key);
-  if (entry) {
-    clearTimeout(entry.expiryTimer);
-    localFallback.delete(key);
-  }
-}
-
-function readLocal(key: string, now: number): string | null {
-  const entry = localFallback.get(key);
-  if (!entry) {
-    return null;
-  }
-  if (entry.expiresAt <= now) {
-    deleteLocal(key);
-    return null;
-  }
-  return entry.value;
-}
-
-function writeLocal(
-  key: string,
-  value: string,
-  ttlMs: number,
-  now: number,
-): void {
-  deleteLocal(key);
-  const expiryTimer = setTimeout(() => deleteLocal(key), ttlMs);
-  unrefTimer(expiryTimer);
-  localFallback.set(key, { value, expiresAt: now + ttlMs, expiryTimer });
-  if (localFallback.size > MAX_LOCAL_ENTRIES) {
-    const oldest = localFallback.keys().next().value;
-    if (oldest !== undefined) {
-      deleteLocal(oldest);
-    }
-  }
-}
-
-function createDefaultStore(): IncognitoDeliveryStore {
-  return {
-    async get(key) {
-      const now = Date.now();
-      const shared = realtimeRedisKv();
-      if (shared) {
-        try {
-          const remote = await shared.get(KEY_PREFIX + key);
-          if (remote !== null) {
-            return remote;
-          }
-        } catch {
-          // Redis unreachable: fall back to process-local copy.
-        }
-      }
-      return readLocal(key, now);
-    },
-    async setWithTtl(key, value, ttlMs) {
-      const now = Date.now();
-      writeLocal(key, value, ttlMs, now);
-      const shared = realtimeRedisKv();
-      if (shared) {
-        try {
-          await shared.setWithTtl(KEY_PREFIX + key, value, ttlMs);
-        } catch {
-          // Redis unreachable: process-local copy still serves this node.
-        }
-      }
-    },
-    async deleteIfUnchanged(key, observed) {
-      const connection = realtimeRedis();
-      let result: number | undefined;
-      if (connection) {
-        try {
-          const redis = await connection;
-          const digest = createHash("sha1").update(observed).digest("hex");
-          const reply = await redis.eval(
-            DELETE_OBSERVED_DELIVERY,
-            1,
-            KEY_PREFIX + key,
-            digest,
-          );
-          if (typeof reply === "number") {
-            result = reply;
-          }
-        } catch {
-          // Redis unreachable: expires on its own TTL.
-        }
-      }
-      const matchedLocal = readLocal(key, Date.now()) === observed;
-      if (matchedLocal) {
-        deleteLocal(key);
-      }
-      return result === 1 || (result !== -1 && matchedLocal);
-    },
-  };
-}
-
 /** For a run whose caller owns the mailbox (inference relay). */
 export const NO_DELIVERY_STORE: IncognitoDeliveryStore = {
-  get: async () => null,
-  setWithTtl: async () => undefined,
+  read: async () => null,
+  readHead: async () => null,
+  readRows: async () => ({}),
+  write: async () => true,
   deleteIfUnchanged: async () => false,
 };
 
-let defaultDeliveryStore: IncognitoDeliveryStore = createDefaultStore();
+let defaultDeliveryStore: IncognitoDeliveryStore = createDefaultDeliveryStore();
 
 const isoDateOrDateSchema = z
   .union([z.date(), z.string()])
@@ -215,7 +92,7 @@ const storedMessageSchema = z.object({
   updatedAt: isoDateOrDateSchema,
 });
 
-const storedDeliverySchema = z.object({
+const storedHeadSchema = z.object({
   deliveryId: z.string().uuid(),
   threadId: z.string().uuid(),
   streamingState: z.enum(ThreadStreamingStateDB),
@@ -223,8 +100,11 @@ const storedDeliverySchema = z.object({
   ownerHeartbeatAt: z.number().optional(),
   turnParentId: z.uuid().nullable().optional(),
   turnTailId: z.uuid().optional(),
-  messages: z.array(storedMessageSchema),
+  /** Message ids in chat order. A hash keeps none. */
+  order: z.array(z.string()),
 });
+
+type StoredHead = z.infer<typeof storedHeadSchema>;
 
 export interface IncognitoPendingDelivery {
   readonly deliveryId: string;
@@ -368,37 +248,23 @@ function applyMessagePatch(
   };
 }
 
-function mergeMessageLists(
-  existing: readonly ChatMessage[],
-  incoming: readonly ChatMessage[],
-): ChatMessage[] {
-  const byId = new Map<string, ChatMessage>();
-  for (const msg of existing) {
-    byId.set(msg.id, msg);
+function parseHead(raw: string | null): StoredHead | null {
+  if (raw === null) {
+    return null;
   }
-  for (const msg of incoming) {
-    const prev = byId.get(msg.id);
-    byId.set(
-      msg.id,
-      prev
-        ? {
-            ...prev,
-            ...msg,
-            metadata: mergeMetadata(prev.metadata, msg.metadata),
-          }
-        : msg,
-    );
+  try {
+    return storedHeadSchema.safeParse(JSON.parse(raw)).data ?? null;
+  } catch {
+    return null;
   }
-  return [...byId.values()];
 }
 
-function parseStoredDelivery(raw: string): IncognitoPendingDelivery | null {
+function parseRow(raw: string | undefined): ChatMessage | null {
+  if (raw === undefined) {
+    return null;
+  }
   try {
-    const parsed = storedDeliverySchema.safeParse(JSON.parse(raw));
-    if (!parsed.success) {
-      return null;
-    }
-    return parsed.data;
+    return storedMessageSchema.safeParse(JSON.parse(raw)).data ?? null;
   } catch {
     return null;
   }
@@ -424,6 +290,10 @@ export class IncognitoTurnDeliveryCollector {
   private checkpointStarted = false;
   private checkpointTimer: ReturnType<typeof setTimeout> | null = null;
   private writeInFlight: Promise<void> | null = null;
+  /** The row objects the mailbox holds. A patch replaces the object. */
+  private readonly saved = new Map<string, ChatMessage>();
+  /** Rows an unconfirmed earlier turn left, null when it left none. */
+  private readonly earlier = new Map<string, ChatMessage | null>();
   private pendingWrite:
     | { streamingState: ThreadStreamingState; finishedAt: null }
     | {
@@ -512,27 +382,16 @@ export class IncognitoTurnDeliveryCollector {
     }
     await this.writeInFlight;
     try {
-      const key = storageKey(this.user, this.threadId);
-      const raw = await this.store.get(key);
-      const existing = raw ? parseStoredDelivery(raw) : null;
-      const base: IncognitoPendingDelivery =
-        existing?.streamingState === ThreadStreamingState.STREAMING
-          ? existing
+      await this.save(this.rows(), (current) =>
+        current?.streamingState === ThreadStreamingState.STREAMING
+          ? current
           : {
               // A new id: the browser may be confirming the stopped turn now.
               deliveryId: crypto.randomUUID(),
               threadId: this.threadId,
               streamingState: ThreadStreamingState.IDLE,
               finishedAt: new Date().toISOString(),
-              messages: existing?.messages ?? [],
-            };
-      await this.store.setWithTtl(
-        key,
-        JSON.stringify({
-          ...base,
-          messages: mergeMessageLists(base.messages, this.rows()),
-        }),
-        INCOGNITO_DELIVERY_TTL_MS,
+            },
       );
     } catch {
       // The open page has the result from its event.
@@ -551,8 +410,8 @@ export class IncognitoTurnDeliveryCollector {
       finishedAt === null
         ? { streamingState, finishedAt }
         : { streamingState, finishedAt, messages: this.rows() };
-    // Each checkpoint rewrites the full mailbox, so fast Redis I/O alone
-    // cannot coalesce events that arrive on separate turns of the event loop.
+    // Fast Redis I/O alone cannot coalesce events that arrive on separate
+    // turns of the event loop.
     if (finishedAt === null && this.checkpointStarted) {
       this.checkpointTimer ??= setTimeout(() => {
         this.checkpointTimer = null;
@@ -573,43 +432,100 @@ export class IncognitoTurnDeliveryCollector {
       this.checkpointStarted = true;
       const update = this.pendingWrite;
       this.pendingWrite = null;
-      const snapshot =
-        update.finishedAt === null ? this.rows() : update.messages;
+      const rows = update.finishedAt === null ? this.rows() : update.messages;
       try {
-        const key = storageKey(this.user, this.threadId);
-        const existingRaw = await this.store.get(key);
-        const existing = existingRaw ? parseStoredDelivery(existingRaw) : null;
-        if (this.publishedLease && existing?.deliveryId !== this.deliveryId) {
-          continue;
-        }
-        const mergedMessages = existing
-          ? mergeMessageLists(existing.messages, snapshot)
-          : snapshot;
-        const payload: IncognitoPendingDelivery = {
-          deliveryId: this.deliveryId,
-          threadId: this.threadId,
-          streamingState: update.streamingState,
-          finishedAt: update.finishedAt,
-          ...(update.finishedAt === null && this.ownerTimer
-            ? {
-                ownerHeartbeatAt: Date.now(),
-                turnParentId: this.turnParentId,
-                turnTailId: snapshot.at(-1)?.id,
-              }
-            : {}),
-          messages: mergedMessages,
-        };
-        await this.store.setWithTtl(
-          key,
-          JSON.stringify(payload),
-          INCOGNITO_DELIVERY_TTL_MS,
+        await this.save(rows, (current) =>
+          this.publishedLease && current?.deliveryId !== this.deliveryId
+            ? null
+            : {
+                deliveryId: this.deliveryId,
+                threadId: this.threadId,
+                streamingState: update.streamingState,
+                finishedAt: update.finishedAt,
+                ...(update.finishedAt === null && this.ownerTimer
+                  ? {
+                      ownerHeartbeatAt: Date.now(),
+                      turnParentId: this.turnParentId,
+                      turnTailId: rows.at(-1)?.id,
+                    }
+                  : {}),
+              },
         );
-        this.publishedLease ||= payload.ownerHeartbeatAt !== undefined;
       } catch {
         // Never fail the stream on a delivery mailbox write error.
       }
     }
     this.writeInFlight = null;
+  }
+
+  /**
+   * Bring the changed rows and a new head to the mailbox. `nextHead` returns
+   * null when the mailbox belongs to someone else. A head that changed in
+   * between is read again, so no writer overwrites another one's state.
+   */
+  private async save(
+    rows: readonly ChatMessage[],
+    nextHead: (current: StoredHead | null) => Omit<StoredHead, "order"> | null,
+  ): Promise<void> {
+    const key = storageKey(this.user, this.threadId);
+    for (;;) {
+      const observed = await this.store.readHead(key);
+      const current = parseHead(observed);
+      const head = nextHead(current);
+      if (!head) {
+        return;
+      }
+      const changed = current
+        ? rows.filter((row) => this.saved.get(row.id) !== row)
+        : rows;
+      if (current) {
+        const unread = changed
+          .map(({ id }) => id)
+          .filter((id) => !this.earlier.has(id));
+        const found = await this.store.readRows(key, unread);
+        for (const id of unread) {
+          this.earlier.set(id, parseRow(found[id]));
+        }
+      }
+      const encoded: MailboxRows = {};
+      for (const row of changed) {
+        const earlier = this.earlier.get(row.id);
+        encoded[row.id] = JSON.stringify(
+          earlier
+            ? {
+                ...row,
+                metadata: mergeMetadata(earlier.metadata, row.metadata),
+              }
+            : row,
+        );
+      }
+      const written = await this.store.write(
+        key,
+        {
+          observed,
+          head: JSON.stringify({
+            ...head,
+            order: [
+              ...new Set([
+                ...(current?.order ?? []),
+                ...changed.map(({ id }) => id),
+              ]),
+            ],
+            // Makes every head unique, so a comparison notices each write.
+            revision: crypto.randomUUID(),
+          }),
+          rows: encoded,
+        },
+        INCOGNITO_DELIVERY_TTL_MS,
+      );
+      if (written) {
+        this.publishedLease ||= head.ownerHeartbeatAt !== undefined;
+        for (const row of changed) {
+          this.saved.set(row.id, row);
+        }
+        return;
+      }
+    }
   }
 }
 
@@ -619,11 +535,32 @@ export async function readIncognitoDelivery(
   threadId: string,
   store: IncognitoDeliveryStore = defaultDeliveryStore,
 ): Promise<IncognitoPendingDelivery | null> {
-  const raw = await store.get(storageKey(user, threadId));
-  if (raw === null) {
+  const stored = await store.read(storageKey(user, threadId));
+  const head = parseHead(stored?.head ?? null);
+  if (!stored || !head) {
     return null;
   }
-  return parseStoredDelivery(raw);
+  const { order, ...delivery } = head;
+  return {
+    ...delivery,
+    messages: order.flatMap((id) => parseRow(stored.rows[id]) ?? []),
+  };
+}
+
+/**
+ * The id of a delivery whose turn is still running, without its messages: an
+ * open page asks every few seconds and needs the rows only once it is settled.
+ */
+export async function readRunningDeliveryId(
+  user: JwtPayloadType,
+  threadId: string,
+  store: IncognitoDeliveryStore = defaultDeliveryStore,
+): Promise<string | null> {
+  const head = parseHead(await store.readHead(storageKey(user, threadId)));
+  return head?.streamingState === ThreadStreamingState.STREAMING &&
+    deliveryInterruptedAt(head) === null
+    ? head.deliveryId
+    : null;
 }
 
 /** An expired mailbox is delivered once through the same browser save and ack. */
@@ -666,7 +603,12 @@ export function recoverInterruptedDelivery(
   };
 }
 
-function deliveryInterruptedAt(pending: IncognitoPendingDelivery): number | null {
+function deliveryInterruptedAt(
+  pending: Pick<
+    IncognitoPendingDelivery,
+    "streamingState" | "ownerHeartbeatAt"
+  >,
+): number | null {
   if (
     pending.streamingState !== ThreadStreamingState.STREAMING ||
     pending.ownerHeartbeatAt === undefined
@@ -689,11 +631,11 @@ export async function acknowledgeIncognitoDelivery(
   store: IncognitoDeliveryStore = defaultDeliveryStore,
 ): Promise<boolean> {
   const key = storageKey(user, threadId);
-  const raw = await store.get(key);
+  const raw = await store.readHead(key);
   if (raw === null) {
     return false;
   }
-  const existing = parseStoredDelivery(raw);
+  const existing = parseHead(raw);
   if (
     existing &&
     deliveryId !== undefined &&
@@ -713,8 +655,5 @@ export async function acknowledgeIncognitoDelivery(
 export function resetIncognitoDeliveryStoreForTest(
   store?: IncognitoDeliveryStore,
 ): void {
-  for (const key of localFallback.keys()) {
-    deleteLocal(key);
-  }
-  defaultDeliveryStore = store ?? createDefaultStore();
+  defaultDeliveryStore = store ?? createDefaultDeliveryStore();
 }

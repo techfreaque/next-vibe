@@ -17,6 +17,10 @@ export const translations: typeof enTranslations = {
       label: "ID vlákna",
       description: "ID inkognito vlákna na obnovenie",
     },
+    onlySettled: {
+      label: "Iba hotová odpoveď",
+      description: "Kým odpoveď ešte beží, vráti len jej stav bez správ",
+    },
     response: {
       deliveryId: "ID doručenia",
       streamingState: "Stav streamu",

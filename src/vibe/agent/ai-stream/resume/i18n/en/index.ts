@@ -16,6 +16,11 @@ export const translations = {
       label: "Thread ID",
       description: "ID of the incognito thread to resume",
     },
+    onlySettled: {
+      label: "Only a finished answer",
+      description:
+        "While the answer is still running, return its state without the messages",
+    },
     response: {
       deliveryId: "Delivery ID",
       streamingState: "Streaming State",

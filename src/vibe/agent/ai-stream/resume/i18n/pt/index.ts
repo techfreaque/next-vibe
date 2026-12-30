@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "ID da conversa",
       description: "ID da conversa anônima a retomar",
     },
+    onlySettled: {
+      label: "Só a resposta concluída",
+      description:
+        "Enquanto a resposta ainda está em curso, devolve só o estado, sem as mensagens",
+    },
     response: {
       deliveryId: "ID da entrega",
       streamingState: "Estado do stream",

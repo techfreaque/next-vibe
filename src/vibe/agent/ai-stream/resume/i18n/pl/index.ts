@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "ID watku",
       description: "ID watku incognito do wznowienia",
     },
+    onlySettled: {
+      label: "Tylko gotowa odpowiedź",
+      description:
+        "Dopóki odpowiedź trwa, zwróć tylko jej stan, bez wiadomości",
+    },
     response: {
       deliveryId: "ID dostarczenia",
       streamingState: "Stan strumieniowania",

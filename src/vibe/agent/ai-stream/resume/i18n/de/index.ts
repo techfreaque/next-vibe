@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "Thread-ID",
       description: "ID des fortzusetzenden Inkognito-Threads",
     },
+    onlySettled: {
+      label: "Nur fertige Antwort",
+      description:
+        "Solange die Antwort noch läuft, nur den Stand ohne Nachrichten zurückgeben",
+    },
     response: {
       deliveryId: "Zustellungs-ID",
       streamingState: "Streaming-Status",

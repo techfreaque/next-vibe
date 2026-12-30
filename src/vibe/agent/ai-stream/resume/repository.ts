@@ -11,9 +11,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ThreadStreamingState } from "../../chat/enum";
 import {
   acknowledgeIncognitoDelivery,
   readIncognitoDelivery,
+  readRunningDeliveryId,
   recoverInterruptedDelivery,
 } from "../repository/messages/incognito-delivery";
 import type {
@@ -33,6 +35,16 @@ export class AiStreamResumeRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<ResumeGetResponseOutput>> {
     try {
+      const runningId = data.onlySettled
+        ? await readRunningDeliveryId(user, data.threadId)
+        : null;
+      if (runningId) {
+        return success({
+          deliveryId: runningId,
+          streamingState: ThreadStreamingState.STREAMING,
+          messages: [],
+        });
+      }
       const delivery = await readIncognitoDelivery(user, data.threadId);
       if (!delivery) {
         return success({

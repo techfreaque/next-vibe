@@ -18,6 +18,11 @@ export const translations: typeof enTranslations = {
       label: "ID du fil",
       description: "ID du fil incognito a reprendre",
     },
+    onlySettled: {
+      label: "Réponse terminée uniquement",
+      description:
+        "Tant que la réponse est en cours, renvoyer son état sans les messages",
+    },
     response: {
       deliveryId: "ID de livraison",
       streamingState: "Etat du stream",
