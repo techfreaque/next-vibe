@@ -44,6 +44,11 @@ describe("CRM follow-up", () => {
         () => titleField.waitFor(),
         locale,
       );
+      const customer = page.getByText(t("fields.partnerId.label"), { exact: true });
+      expect(await customer.isVisible()).toBe(true);
+      const customerBox = await customer.boundingBox();
+      expect((customerBox?.y ?? 844) + (customerBox?.height ?? 0)).toBeLessThan(844);
+
       const title = "Angebot für fünf Musterkörbe";
       await titleField.fill(title);
       await amountField.fill("425");

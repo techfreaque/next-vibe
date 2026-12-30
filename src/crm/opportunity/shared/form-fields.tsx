@@ -89,7 +89,7 @@ export function OpportunityFormFields({
   );
   return (
     <>
-      {saved && contactPicker}
+      {contactPicker}
       {showProspect && (
         <CrmFields>
           <TextFieldWidget fieldName="contactName" field={fields.contactName} />
@@ -120,7 +120,6 @@ export function OpportunityFormFields({
           errors.tags,
         )}
       >
-        {!saved && contactPicker}
         {forecast && (
           <DateFieldWidget
             fieldName="expectedCloseDate"
