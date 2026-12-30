@@ -12,6 +12,7 @@ import {
 } from "@/products/constants";
 
 import { CreditTransactionType } from "../enum";
+import { freeCreditCost } from "../spendable";
 import { PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET } from "./config";
 
 const pg = new PGlite();
@@ -98,7 +99,7 @@ it("protects only a clean payer's signed-in allowance on shared networks", async
     CREATE TABLE credit_guest_debit_reversals (
       original_debit_id uuid, wallet_id uuid, free_period_id text, amount numeric
     );
-    CREATE TABLE credit_holds (pool_key text, amount numeric, expires_at timestamp);
+    CREATE TABLE credit_holds (pool_key text, amount numeric, expires_at timestamp, api_provider text);
     CREATE TABLE payment_transactions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, status text,
       amount numeric, provider text, provider_payment_intent_id text
@@ -173,7 +174,8 @@ it("protects only a clean payer's signed-in allowance on shared networks", async
     expect((await read(FREE_CREDIT_MAX_TOTAL)).cap).toBe(
       (sharedNetwork
         ? FREE_CREDIT_SIGNED_IN_TOTAL
-        : FREE_CREDIT_MAX_TOTAL - 62) + carryover,
+        : FREE_CREDIT_MAX_TOTAL - 60 - freeCreditCost(2, undefined)) +
+        carryover,
     );
   }
   pool.anchor = "mx:test";

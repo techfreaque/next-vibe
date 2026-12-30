@@ -673,6 +673,9 @@ export const creditHolds = pgTable(
     }),
     amount: numericNumber("amount").notNull(),
     modelId: text("model_id").$type<UsageAttribution["modelId"]>(),
+    // Provider the settling charge names: it sets the price in free credits.
+    // Null is the standard price.
+    apiProvider: text("api_provider"),
     expiresAt: timestamp("expires_at").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },

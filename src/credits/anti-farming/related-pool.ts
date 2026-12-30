@@ -52,6 +52,7 @@ import {
   peerGuestPoolWalletLeadIdsSql,
   userPoolLeadIdsSql,
 } from "../pool-members";
+import { freeCreditCost } from "../spendable";
 import { notSignupCarryover } from "../usage-filter";
 import { PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET } from "./config";
 import { crawlerUserAgent } from "./crawler";
@@ -1320,11 +1321,12 @@ export async function readRelatedFreeUsage(
       OFFSET 0
     ) used
   `);
-  const [holds] =
+  const holds =
     includeHolds && peer
       ? await reader
           .select({
             total: sql<number>`coalesce(sum(${creditHolds.amount}), 0)::float8`,
+            apiProvider: creditHolds.apiProvider,
           })
           .from(creditHolds)
           .where(
@@ -1341,10 +1343,16 @@ export async function readRelatedFreeUsage(
               gt(creditHolds.expiresAt, new Date()),
             ),
           )
+          .groupBy(creditHolds.apiProvider)
       : [];
   return {
     spent: query.rows[0]?.spent ?? 0,
-    held: holds?.total ?? 0,
+    // The shared cap counts free credits, and holds are listed credits.
+    held: holds.reduce(
+      (sum, { total, apiProvider }) =>
+        sum + freeCreditCost(total, apiProvider ?? undefined),
+      0,
+    ),
     carryover: query.rows[0]?.carryover ?? 0,
     shared: Boolean(peer),
   };

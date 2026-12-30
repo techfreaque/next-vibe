@@ -104,7 +104,7 @@ async function charge(
   const gate = spyOn(PublicCapRepository, "gate").mockResolvedValue(
     success({
       remaining: amount,
-      limitMessage: capT("repository.leadCapExceeded"),
+      limitMessage: capT("repository.capUnavailable"),
     }),
   );
   const incrementSpend = spyOn(
@@ -725,7 +725,7 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
       RAMPED_RATIO,
     );
     const { t: capT } = publicCapTranslation.scopedT(defaultLocale);
-    const limitMessage = capT("repository.leadCapExceeded");
+    const limitMessage = capT("repository.capUnavailable");
     // The production cap gate is tested separately. Give this caller a fixed
     // eight free credits without touching the service-wide daily cap row.
     const checkAllowance = spyOn(PublicCapRepository, "gate")
@@ -825,6 +825,47 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
       await release(running);
     } finally {
       ratio.mockRestore();
+    }
+  }, 30_000);
+
+  it("settles a feature hold after another provider's hold filled the wallet", async () => {
+    // Production 2026-12-30, HNqWQTh68bJrVdlo: delivered embeddings got a 402.
+    const user = await guestWithFree(3.52986);
+    const reserve = async (
+      apiProvider: string | undefined,
+      desired: number,
+      minimum: number,
+    ): Promise<string> => {
+      const result = await CreditRepository.reserveModelRequest(
+        { user, model: CHECK_MODEL, apiProvider, desired, minimum },
+        logger,
+        t,
+        defaultLocale,
+      );
+      return result.success && result.data.holdId
+        ? result.data.holdId
+        : expect.unreachable("Expected a hold");
+    };
+    const own = await reserve(models.ApiProvider.OPENROUTER, 0.066527, 0.066527);
+    const other = await reserve(undefined, 100, 1);
+    try {
+      const settled = await CreditRepository.deductCreditsForFeature(
+        user,
+        0.066527,
+        `mixed-holds-${user.leadId}`,
+        logger,
+        t,
+        defaultLocale,
+        { modelId: CHECK_MODEL, apiProvider: models.ApiProvider.OPENROUTER },
+        undefined,
+        [own],
+      );
+      expect(settled).toMatchObject({
+        success: true,
+        data: { deducted: 0.066527 },
+      });
+    } finally {
+      await release(other);
     }
   }, 30_000);
 });

@@ -94,7 +94,12 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import { toLedgerCredits } from "@/credits/precision";
-import { freeCreditCost, listedSpendable } from "@/credits/spendable";
+import {
+  freeCreditCost,
+  type HeldCredits,
+  listedSpendable,
+  walletBesideHolds,
+} from "@/credits/spendable";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
@@ -3878,6 +3883,51 @@ export class CreditRepository {
       .for("update");
   }
 
+  /** Every live hold of a pool, per provider because each has its own price. */
+  private static async liveHoldsInTx(
+    tx: DbTransaction,
+    poolKey: string,
+    now: Date,
+  ): Promise<{
+    holds: HeldCredits[];
+    total: number;
+    count: number;
+    freshTotal: number;
+    freshCount: number;
+  }> {
+    // Creation and every refresh set expiresAt = now + TTL, so a hold
+    // refreshed within one keepalive tick expires after this mark.
+    const freshSince = new Date(
+      now.getTime() + CREDIT_HOLD_TTL_MS - CREDIT_HOLD_KEEPALIVE_MS,
+    );
+    const rows = await tx
+      .select({
+        apiProvider: creditHolds.apiProvider,
+        amount: sql<string>`sum(${creditHolds.amount})`,
+        count: sql<number>`count(*)::int`,
+        freshTotal: sql<string>`coalesce(sum(${creditHolds.amount}) filter (where ${creditHolds.expiresAt} > ${freshSince}), 0)`,
+        freshCount: sql<number>`(count(*) filter (where ${creditHolds.expiresAt} > ${freshSince}))::int`,
+      })
+      .from(creditHolds)
+      .where(
+        and(eq(creditHolds.poolKey, poolKey), gte(creditHolds.expiresAt, now)),
+      )
+      .groupBy(creditHolds.apiProvider);
+    const holds = rows.map(({ apiProvider, amount }) => ({
+      apiProvider,
+      amount: Number(amount),
+    }));
+    return {
+      holds,
+      total: roundHoldCredits(holds.reduce((sum, h) => sum + h.amount, 0)),
+      count: rows.reduce((sum, row) => sum + row.count, 0),
+      freshTotal: roundHoldCredits(
+        rows.reduce((sum, row) => sum + Number(row.freshTotal), 0),
+      ),
+      freshCount: rows.reduce((sum, row) => sum + row.freshCount, 0),
+    };
+  }
+
   private static async sampleLiveHolds(
     tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
     poolKey: string,
@@ -4064,31 +4114,17 @@ export class CreditRepository {
           logger,
         });
         const spendable = listedSpendable(wallet, params.apiProvider);
-        const freshSince = new Date(
-          now.getTime() + CREDIT_HOLD_TTL_MS - CREDIT_HOLD_KEEPALIVE_MS,
+        const held = await CreditRepository.liveHoldsInTx(tx, poolKey, now);
+        const required = held.count > 0 ? minimumWithOtherHolds : minimum;
+        const reserved = held.total;
+        const unheld = walletBesideHolds(
+          wallet,
+          held.holds,
+          params.apiProvider,
         );
-        const [held] = await tx
-          .select({
-            total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
-            holderCount: sql<number>`count(*)::int`,
-            // Creation and every refresh set expiresAt = now + TTL, so a hold
-            // refreshed within one keepalive tick expires after this mark.
-            freshTotal: sql<string>`coalesce(sum(${creditHolds.amount}) filter (where ${creditHolds.expiresAt} > ${freshSince}), 0)`,
-            freshCount: sql<number>`(count(*) filter (where ${creditHolds.expiresAt} > ${freshSince}))::int`,
-          })
-          .from(creditHolds)
-          .where(
-            and(
-              eq(creditHolds.poolKey, poolKey),
-              gte(creditHolds.expiresAt, now),
-            ),
-          );
-        const required =
-          (held?.holderCount ?? 0) > 0 ? minimumWithOtherHolds : minimum;
-        const reserved = Number(held?.total ?? 0);
         const walletAvailable = Math.max(
           0,
-          roundHoldCredits(spendable - reserved),
+          roundHoldCredits(listedSpendable(unheld, params.apiProvider)),
         );
         const remoteAvailable = remote
           ? Math.max(0, remote.allowanceRemaining - reserved)
@@ -4127,9 +4163,9 @@ export class CreditRepository {
             availableBalance,
             spendable,
             reserved,
-            activeHolderCount: held?.holderCount ?? 0,
-            freshHolderCount: held?.freshCount ?? 0,
-            freshHeldCredits: roundHoldCredits(Number(held?.freshTotal ?? 0)),
+            activeHolderCount: held.count,
+            freshHolderCount: held.freshCount,
+            freshHeldCredits: held.freshTotal,
             holders,
           };
         }
@@ -4153,6 +4189,7 @@ export class CreditRepository {
             spendingUserId: identifier.userId,
             amount: granted,
             modelId: model,
+            apiProvider: params.apiProvider,
             expiresAt,
           })
           .returning({ id: creditHolds.id });
@@ -4554,6 +4591,8 @@ export class CreditRepository {
           free: number;
           paid: number;
           listedSpendable: number;
+          /** Listed credits of this charge's provider beside every hold. */
+          unheld: number;
           holderCount: number;
           holders: CreditHoldHolder[];
         },
@@ -4749,19 +4788,12 @@ export class CreditRepository {
         // other work. An oversized model debit still settles partially, but
         // cannot drain credits already reserved by that work.
         const holdSnapshotAt = new Date();
-        const [held] = await tx
-          .select({
-            total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
-            holderCount: sql<number>`count(*)::int`,
-          })
-          .from(creditHolds)
-          .where(
-            and(
-              eq(creditHolds.poolKey, poolKey),
-              gte(creditHolds.expiresAt, holdSnapshotAt),
-            ),
-          );
-        const reserved = Number(held?.total ?? 0);
+        const held = await CreditRepository.liveHoldsInTx(
+          tx,
+          poolKey,
+          holdSnapshotAt,
+        );
+        const reserved = held.total;
         const usageChannel = walletRun?.usageAttribution ??
           currentCreditUsageChannel() ?? {
             channel: CreditUsageChannel.UNKNOWN,
@@ -4808,8 +4840,10 @@ export class CreditRepository {
             modelId,
             logger,
           });
-          const listed = listedSpendable(wallet, apiProvider);
-          const unheld = listed - reserved;
+          const unheld = listedSpendable(
+            walletBesideHolds(wallet, held.holds, apiProvider),
+            apiProvider,
+          );
           // A full-price charge is refused only when the wallet cannot pay it.
           // A partial one pays at least what its own hold reserved; an
           // overshoot past that hold still stops at the plain balance.
@@ -4827,8 +4861,9 @@ export class CreditRepository {
                 other: reserved,
                 free: wallet.free,
                 paid: wallet.paid,
-                listedSpendable: listed,
-                holderCount: held?.holderCount ?? 0,
+                listedSpendable: listedSpendable(wallet, apiProvider),
+                unheld,
+                holderCount: held.count,
                 holders: await CreditRepository.sampleLiveHolds(
                   tx,
                   poolKey,
