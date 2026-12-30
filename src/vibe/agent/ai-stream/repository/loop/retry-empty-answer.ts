@@ -154,6 +154,7 @@ export async function retryEmptyAnswer({
   if (run.completion?.text.trim()) {
     // The answer arrived, but the first route failed the request. A turn
     // that stays empty gets its row in finalize.
+    const answerRoute = p.modelConfig;
     logger.error("[AI Stream] Route ended the turn without an answer", {
       model: p.model,
       apiProvider: emptyRoute.apiProvider,
@@ -161,11 +162,23 @@ export async function retryEmptyAnswer({
       finishReason: primaryLastStep.finishReason,
       recovered: true,
       answerRoute: {
-        apiProvider: p.modelConfig.apiProvider,
-        providerModel: p.modelConfig.providerModel,
+        apiProvider: answerRoute.apiProvider,
+        providerModel: answerRoute.providerModel,
       },
       reasoningTokens: primaryLastStep.reasoningTokens,
       threadId: p.threadId,
+      occurrenceEvidence: {
+        runId: ctx.streamRunId ?? null,
+        apiProvider: emptyRoute.apiProvider,
+        providerModel: emptyRoute.providerModel,
+        providerRequestId: primaryLastStep.requestId,
+        finishReason: primaryLastStep.finishReason,
+        reasoningTokens: primaryLastStep.reasoningTokens,
+        recovered: true,
+        answerApiProvider: answerRoute.apiProvider,
+        answerProviderModel: answerRoute.providerModel,
+        answerProviderRequestId: ctx.lastStep?.requestId ?? null,
+      },
     });
   }
   return { run, ...recoveryPump };

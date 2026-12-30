@@ -5784,6 +5784,18 @@ it.each([
             apiProvider: ApiProvider.NANO_GPT,
             providerModel: "obliteratus/kimi-k3.1-pro-obliterated",
           },
+          occurrenceEvidence: {
+            runId: null,
+            apiProvider: ApiProvider.VENICE_AI,
+            providerModel: "obliteratus-kimi-k3-1-pro",
+            providerRequestId: "fixture-1",
+            finishReason: "stop",
+            reasoningTokens,
+            recovered: true,
+            answerApiProvider: ApiProvider.NANO_GPT,
+            answerProviderModel: "obliteratus/kimi-k3.1-pro-obliterated",
+            answerProviderRequestId: "fixture-2",
+          },
         }),
       ],
     ]);
