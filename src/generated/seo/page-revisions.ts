@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 157
+ * routes: 159
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -27,10 +27,10 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/skills": "73a86c02",
   "/status": "187ac0af",
   "/status/[ai]": "9461833c",
-  "/story": "c49a3486",
+  "/story": "777b5468",
   "/story/abliterated-ai-chat": "190a99d5",
   "/story/about-us": "1fe6a01b",
-  "/story/blog": "bff19c84",
+  "/story/blog": "a6cb9430",
   "/story/blog/abliterated-model-gguf-guide": "8636dec6",
   "/story/blog/abliterated-vs-uncensored-models": "665c6308",
   "/story/blog/ai-agent-runs-a-startup": "3b6fcdd6",
@@ -148,6 +148,8 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/compare/unbottled-vs-uncensored-ai": "d1f04e03",
   "/story/compare/unbottled-vs-venice": "110ada96",
   "/story/compare/uncensored-ai-platforms": "fee2ed38",
+  "/story/diary": "75387486",
+  "/story/diary/[date]": "9a0ef025",
   "/story/dpa": "3fb0e05a",
   "/story/earn": "91be3582",
   "/story/framework": "a4f5f14c",

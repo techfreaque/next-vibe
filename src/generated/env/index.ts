@@ -84,6 +84,7 @@ import {
   paymentEnvSchema,
 } from "../../payment/env";
 import { smsEnv, smsEnvExamples, smsEnvSchema } from "../../sms/env";
+import { xEnv, xEnvExamples, xEnvSchema } from "../../social/x/env";
 import { sshEnv, sshEnvExamples, sshEnvSchema } from "../../ssh/env";
 import {
   providerSwitchEnv,
@@ -284,6 +285,7 @@ export const envModules: Record<
     examples: paymentEnvExamples,
   },
   sms: { env: smsEnv, schema: smsEnvSchema, examples: smsEnvExamples },
+  x: { env: xEnv, schema: xEnvSchema, examples: xEnvExamples },
   ssh: { env: sshEnv, schema: sshEnvSchema, examples: sshEnvExamples },
   providerSwitch: {
     env: providerSwitchEnv,
@@ -391,6 +393,7 @@ export const envSchema = z.object({
   ...paymentAccountingEnvSchema.shape,
   ...paymentEnvSchema.shape,
   ...smsEnvSchema.shape,
+  ...xEnvSchema.shape,
   ...sshEnvSchema.shape,
   ...providerSwitchEnvSchema.shape,
   ...signupEnvSchema.shape,

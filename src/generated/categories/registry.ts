@@ -226,7 +226,9 @@ export type SubCategoryKey =
   | "appMenuSite"
   | "appMenuSearch"
   | "appMenuLandingPages"
+  | "appMenuX"
   | "appMenuForum"
+  | "xAccount"
   | "forum"
   | "searchVisibility"
   | "appMenuLeads"
@@ -10583,7 +10585,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     appHome: ["publishing-summary"],
     launcher: { group: "marketing", order: 3 },
-    adminPathPrefixes: ["seo", "vibe/agent/chat/public-feed"],
+    adminPathPrefixes: ["seo", "social/x", "vibe/agent/chat/public-feed"],
     subcategories: {
       appMenuSite: {
         icon: "globe",
@@ -10633,6 +10635,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "hi-IN": "ब्लॉग",
               "pt-BR": "Blog",
               "id-ID": "Blog",
+            },
+          },
+          {
+            href: "/story/diary",
+            labels: {
+              "en-US": "Diary",
+              "en-GLOBAL": "Diary",
+              "de-DE": "Tagebuch",
+              "pl-PL": "Dziennik",
+              "fr-FR": "Journal",
+              "it-IT": "Diario",
+              "es-ES": "Diario",
+              "sk-SK": "Denník",
+              "hi-IN": "डायरी",
+              "pt-BR": "Diário",
+              "id-ID": "Buku harian",
             },
           },
         ],
@@ -10713,6 +10731,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: ["landing-pages-report"],
       },
+      xAccount: {
+        icon: "send",
+        order: 2,
+        label: "X account",
+        labels: {
+          "en-US": "X account",
+          "en-GLOBAL": "X account",
+          "de-DE": "X-Konto",
+          "pl-PL": "Konto na X",
+          "fr-FR": "Compte X",
+          "it-IT": "Account X",
+          "es-ES": "Cuenta de X",
+          "sk-SK": "Účet na X",
+          "hi-IN": "X अकाउंट",
+          "pt-BR": "Conta no X",
+          "id-ID": "Akun X",
+        },
+        adminPathPrefixes: ["social/x"],
+      },
       appMenuForum: {
         icon: "message-circle",
         order: 3,
@@ -10731,6 +10768,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Forum",
         },
         items: ["forum-threads"],
+      },
+      appMenuX: {
+        icon: "send",
+        order: 4,
+        label: "X",
+        labels: {
+          "en-US": "X",
+          "en-GLOBAL": "X",
+          "de-DE": "X",
+          "pl-PL": "X",
+          "fr-FR": "X",
+          "it-IT": "X",
+          "es-ES": "X",
+          "sk-SK": "X",
+          "hi-IN": "X",
+          "pt-BR": "X",
+          "id-ID": "X",
+        },
+        items: ["x-posts", "x-replies"],
       },
     },
   },
