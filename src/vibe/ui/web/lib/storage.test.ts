@@ -1145,6 +1145,35 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(data.has("incognito_folders")).toBe(false);
   });
 
+  it.each(["set", "remove"])(
+    "keeps the latest edit when a superseded %s shares a rejected IndexedDB open",
+    async (operation) => {
+      const local = new FakeLocalStorage();
+      installLocalStorage(local);
+      const { backend } = createMemoryBackend();
+      const rejectedOpen = Promise.resolve({
+        ok: false,
+        stage: "open-request",
+        error: new DOMException(
+          "Internal error opening backing store for indexedDB.open.",
+          "UnknownError",
+        ),
+        openRetried: true,
+      } as const);
+      backend.put = () => rejectedOpen;
+      backend.delete = () => rejectedOpen;
+      const store = createLargeStorage(() => backend);
+      const key = "incognito_threads";
+      const previous =
+        operation === "set"
+          ? store.setItem(key, "older edit", logger)
+          : store.removeItem(key, logger);
+      await Promise.all([previous, store.setItem(key, "latest edit", logger)]);
+      expect(local.getItem(key)).toBe("latest edit");
+      expect(calls).toEqual([]);
+    },
+  );
+
   it("keeps values across reloads in localStorage when IndexedDB never opens (prod YR-zKOx9X4hi2S6T)", async () => {
     const local = new FakeLocalStorage();
     installLocalStorage(local);

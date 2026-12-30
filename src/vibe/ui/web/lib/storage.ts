@@ -2110,12 +2110,16 @@ export function createLargeStorage(
           detachResumeListeners();
         }
       }
-      if (currentWrite && isIndexedDbUnavailable(written)) {
-        logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
-          operation: "set",
-          valueLength: value.length,
-        });
-        keepOutsideIndexedDb(key, value, version, logger);
+      if (isIndexedDbUnavailable(written)) {
+        // The rejected open never started a transaction, and only the latest
+        // mutation owns the fallback when several callers share that open.
+        if (currentWrite) {
+          logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+            operation: "set",
+            valueLength: value.length,
+          });
+          keepOutsideIndexedDb(key, value, version, logger);
+        }
         return;
       }
       // The backend can reject a commit even after accepting its put. Keep
@@ -2322,11 +2326,10 @@ export function createLargeStorage(
               logger,
             );
           }
-        } else if (
-          !removed.ok &&
-          isIndexedDbUnavailable(removed) &&
-          writeVersions.get(key) === version
-        ) {
+        } else if (!removed.ok && isIndexedDbUnavailable(removed)) {
+          if (writeVersions.get(key) !== version) {
+            return;
+          }
           // The removal of the localStorage copy below is the truth until
           // IndexedDB opens again.
           logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
