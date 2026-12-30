@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "AI गतिविधि",
-  description: "पिछले सात दिनों में बनी मॉडल कैटलॉग और बातचीत का जायज़ा लें।",
+  description: "मॉडल कैटलॉग और नई बातचीत देखें।",
   models: "कैटलॉग में मॉडल",
   providers: "मॉडल प्रोवाइडर",
   skills: "पब्लिश की गई कम्युनिटी स्किल",

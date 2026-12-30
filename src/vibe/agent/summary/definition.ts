@@ -4,22 +4,29 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { categorySummarySchema } from "next-vibe/unified-ui/_shared/category-summary";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
+import { AI_SUMMARY_ALIAS } from "./layout";
 
-const render = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.AiSummaryWidget })),
-);
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "conversationActivity",
+});
 const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["vibe", "agent", "summary"],
-  aliases: ["ai-admin-summary"],
+  aliases: [AI_SUMMARY_ALIAS],
   title: "title",
   titleShort: "title",
   description: "description",
@@ -29,9 +36,30 @@ const { GET } = createEndpoint({
   icon: "bot",
   tags: ["title"],
   fields: customWidgetObject({
-    render,
-    usage: { response: true },
+    render: SenseDashboardWidgetLazy,
+    usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "conversationActivity",
+        figures: "title",
+      }),
+      models: senseFigureField(scopedTranslation, "scalar", {
+        label: "models",
+      }),
+      providers: senseFigureField(scopedTranslation, "scalar", {
+        label: "providers",
+      }),
+      skills: senseFigureField(scopedTranslation, "scalar", {
+        label: "skills",
+      }),
+      conversations: senseFigureField(scopedTranslation, "scalar", {
+        label: "conversations",
+      }),
+      moderation: senseFigureField(scopedTranslation, "status", {
+        label: "moderation",
+      }),
       summary: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",
@@ -88,6 +116,7 @@ const { GET } = createEndpoint({
 
   successTypes: { title: "title", description: "description" },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         summary: {
@@ -127,5 +156,6 @@ const { GET } = createEndpoint({
     },
   },
 });
+export type AiSummaryRequest = typeof GET.types.RequestOutput;
 export type AiSummaryOutput = typeof GET.types.ResponseOutput;
 export default { GET };

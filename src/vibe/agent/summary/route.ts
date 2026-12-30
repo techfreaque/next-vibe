@@ -4,9 +4,12 @@ import { Methods } from "next-vibe/core/definition/enums";
 import { endpointsHandler } from "next-vibe/core/route/multi";
 
 import definition from "./definition";
-import { aiSummary } from "./repository";
+import { openAiSummary } from "./repository";
 
 export const { GET, tools } = endpointsHandler({
   endpoint: definition,
-  [Methods.GET]: { handler: ({ t }) => aiSummary(t) },
+  [Methods.GET]: {
+    handler: ({ data, user, locale, logger, t }) =>
+      openAiSummary(data, { user, locale }, logger, t),
+  },
 });

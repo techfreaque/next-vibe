@@ -44,8 +44,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "KI-Aktivität",
-  description:
-    "Prüfen Sie den Modellkatalog und die neuen Unterhaltungen der letzten sieben Tage.",
+  description: "Sehen Sie den Modellkatalog und die Zahl neuer Unterhaltungen.",
   models: "Modelle im Katalog",
   providers: "Modellanbieter",
   skills: "Veröffentlichte Community-Skills",

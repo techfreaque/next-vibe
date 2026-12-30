@@ -42,8 +42,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "Aktivitas AI",
-  description:
-    "Lihat katalog model dan percakapan baru dalam tujuh hari terakhir.",
+  description: "Lihat katalog model dan percakapan baru.",
   models: "Model dalam katalog",
   providers: "Penyedia model",
   skills: "Skill komunitas yang sudah terbit",

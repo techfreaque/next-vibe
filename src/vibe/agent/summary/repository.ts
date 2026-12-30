@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, count, gte, lt } from "drizzle-orm";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -8,18 +9,25 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { comparedFigure } from "next-vibe/dataflow/dashboard/analytics";
+import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../chat/db";
 import { allModelDefinitions } from "../models/all-models";
 import { ModelUtility } from "../models/enum";
 import { customSkills, publishedCommunitySkillCondition } from "../skills/db";
-import type { AiSummaryOutput } from "./definition";
+import type { AiSummaryOutput, AiSummaryRequest } from "./definition";
 import type { AiSummaryT } from "./i18n";
+import { aiSummaryDashboard } from "./layout";
 
 /** Aggregate counts only. Conversation content and private skill names stay outside the admin overview. */
 export async function aiSummary(
   t: AiSummaryT,
   now = new Date(),
+  range?: AiSummaryRequest["range"],
 ): Promise<ResponseType<AiSummaryOutput>> {
   const day = 86400000;
   const today = Date.UTC(
@@ -27,9 +35,9 @@ export async function aiSummary(
     now.getUTCMonth(),
     now.getUTCDate(),
   );
-  const end = new Date(today);
-  const from = new Date(today - 7 * day);
-  const previousFrom = new Date(from.getTime() - 7 * day);
+  const end = range?.to ?? new Date(today);
+  const from = range?.from ?? new Date(today - 7 * day);
+  const previousFrom = new Date(2 * from.getTime() - end.getTime());
   const models = allModelDefinitions.filter(
     (model) => !model.utilities.includes(ModelUtility.LEGACY),
   );
@@ -63,7 +71,7 @@ export async function aiSummary(
     return success({
       summary: {
         from: from.toISOString().slice(0, 10),
-        to: new Date(today - day).toISOString().slice(0, 10),
+        to: new Date(end.getTime() - 1).toISOString().slice(0, 10),
         attentionAvailable: true,
         recent: [],
         destinationCounts: [{ alias: "models", count: models.length }],
@@ -115,4 +123,97 @@ export async function aiSummary(
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
   }
+}
+
+export async function openAiSummary(
+  data: AiSummaryRequest,
+  actor: SenseActor,
+  logger: EndpointLogger,
+  t: AiSummaryT,
+): Promise<ResponseType<AiSummaryOutput>> {
+  const report = await aiSummary(t, new Date(), data.range);
+  if (!report.success) {
+    return report;
+  }
+  const { summary } = report.data;
+  const summaryRange = data.range ?? {
+    from: new Date(summary.from),
+    to: new Date(Date.parse(summary.to) + 86_400_000),
+  };
+  if (data.figures?.length) {
+    const figure = (
+      label: (typeof summary.kpis)[number]["label"],
+    ): AiSummaryOutput["models"] => {
+      const metric = summary.kpis.find((item) => item.label === label);
+      return metric && wantsFigure(data.figures, label)
+        ? comparedFigure(
+            metric,
+            { kind: "count" },
+            {
+              range: label === "conversations" ? summaryRange : undefined,
+              link: metric.drill && {
+                tool: metric.drill.alias,
+                data: metric.drill.args,
+              },
+            },
+          )
+        : undefined;
+    };
+    const reported = summary.attention.find(
+      ({ label }) => label === "reported",
+    );
+    const number = new Intl.NumberFormat(stableIntlLocale(actor.locale));
+    return success({
+      ...report.data,
+      models: figure("models"),
+      providers: figure("providers"),
+      skills: figure("skills"),
+      conversations: figure("conversations"),
+      moderation: wantsFigure(data.figures, "moderation")
+        ? {
+            kind: "status",
+            link: { tool: "chat-moderation", label: t("reviewChats") },
+            items: reported
+              ? [
+                  {
+                    key: "reported",
+                    label: t("reportedTotal", {
+                      count: number.format(reported.count),
+                    }),
+                    state: "warning",
+                    detail: t("reviewSkills"),
+                    link: {
+                      tool: reported.drill.alias,
+                      label: t("reviewSkills"),
+                    },
+                  },
+                ]
+              : [
+                  {
+                    key: "clear",
+                    label: summary.attentionAvailable
+                      ? t("clear")
+                      : t("unavailable"),
+                    state: summary.attentionAvailable ? "ok" : "unknown",
+                  },
+                ],
+          }
+        : undefined,
+    });
+  }
+  const dashboard = await SenseDashboardRepository.open({
+    shipped: aiSummaryDashboard,
+    title: t("title"),
+    actor,
+    companyId: null,
+    canShare: true,
+    period: data.period,
+    range: data.range,
+    defaultRange: summaryRange,
+    editing: data.editing,
+    logger,
+  });
+  return dashboard.success
+    ? success({ ...report.data, ...dashboard.data })
+    : dashboard;
 }

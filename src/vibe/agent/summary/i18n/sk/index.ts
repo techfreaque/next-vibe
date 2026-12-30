@@ -43,8 +43,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "Aktivita umelej inteligencie",
-  description:
-    "Skontrolujte katalóg modelov a konverzácie vytvorené za posledných sedem dní.",
+  description: "Pozrite si katalóg modelov a nové konverzácie.",
   models: "Modely v katalógu",
   providers: "Poskytovatelia modelov",
   skills: "Zverejnené zručnosti komunity",

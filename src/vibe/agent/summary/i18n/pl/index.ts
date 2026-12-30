@@ -43,8 +43,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "Aktywność AI",
-  description:
-    "Sprawdź katalog modeli i rozmowy rozpoczęte w ciągu ostatnich siedmiu dni.",
+  description: "Sprawdź katalog modeli i nowe rozmowy.",
   models: "Modele w katalogu",
   providers: "Dostawcy modeli",
   skills: "Opublikowane umiejętności społeczności",

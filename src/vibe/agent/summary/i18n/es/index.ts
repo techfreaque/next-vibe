@@ -43,8 +43,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "Actividad de IA",
-  description:
-    "Revise el catálogo de modelos y las conversaciones iniciadas en los últimos siete días.",
+  description: "Consulta el catálogo de modelos y las conversaciones nuevas.",
   models: "Modelos en el catálogo",
   providers: "Proveedores de modelos",
   skills: "Habilidades de la comunidad publicadas",

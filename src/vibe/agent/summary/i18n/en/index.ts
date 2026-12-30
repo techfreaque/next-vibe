@@ -40,8 +40,7 @@ export const translations = {
     },
   },
   title: "AI activity",
-  description:
-    "Review the model catalog and conversations created in the last seven days.",
+  description: "Review the model catalog and new conversations.",
   models: "Models in catalog",
   providers: "Model providers",
   skills: "Published community skills",
