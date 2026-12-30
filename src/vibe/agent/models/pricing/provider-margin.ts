@@ -285,6 +285,22 @@ export function cashPerTariffUsd(apiProvider: ApiProvider): number {
   );
 }
 
+/** Cash contribution at the blended paid-credit value and observed wallet factor. */
+export function paidUsageMargin(
+  apiProvider: ApiProvider,
+  credits: number,
+  tariffUsd: number,
+): { revenueUsd: number; fundedCostUsd: number; shortfallUsd: number } {
+  const revenueUsd = credits * PAID_NET_CASH_PER_CREDIT_USD;
+  const fundedCostUsd = tariffUsd * cashPerTariffUsd(apiProvider);
+  return {
+    revenueUsd,
+    fundedCostUsd,
+    shortfallUsd:
+      fundedCostUsd - revenueUsd * (1 - TARGET_NET_MARGIN + MARGIN_SLACK),
+  };
+}
+
 /** Net margin on paid usage served by one provider. */
 export function providerNetMargin(apiProvider: ApiProvider): number {
   return 1 - cashPerTariffUsd(apiProvider) / revenuePerTariffUsd(apiProvider);

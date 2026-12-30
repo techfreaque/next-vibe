@@ -26,6 +26,11 @@ import {
   isRouteStalled,
   providerAccountHoldRetryAfterSeconds,
 } from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
+import {
+  compareRouteMargin,
+  compareRouteRequestCost,
+  routingTokens,
+} from "next-vibe/agent/ai-stream/providers/routing/shown-price";
 import { isProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
 import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/billing/credit-holds";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/billing/output-cost-cap";
@@ -219,6 +224,9 @@ export async function resolveV1Model(
         payer,
         availability,
         (option) => isRouteStalled(option) || isQuotaRouteShort(option, null),
+        undefined,
+        compareRouteRequestCost(routingTokens()),
+        compareRouteMargin(requestedRoute),
       )
     : undefined;
   if (requestedRoute && model && model !== requestedRoute) {
@@ -775,6 +783,8 @@ export async function prepareV1Call(
               payer,
               null,
               needsImageInput,
+              shownPrice,
+              estimatedInputTokens,
             );
             if (!next) {
               return "no-eligible-route";

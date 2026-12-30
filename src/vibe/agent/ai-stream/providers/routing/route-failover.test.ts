@@ -84,6 +84,52 @@ it("settles a NanoGPT quote at its token tariff when OpenUncensored serves the f
   expect(settled?.upstreamCost.upstreamCostUsd).toBe(usd);
 });
 
+it.each([200, 503])("uses the cheaper wire route first and retains recovery after HTTP %i", async (status) => {
+  const routes = chatModelOptionsPool.filter(
+    (route) => route.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+  );
+  const shown = routes.find((route) => route.apiProvider === ApiProvider.NANO_GPT);
+  const cheaper = routes.find((route) => route.apiProvider === ApiProvider.COMPUTE_CHEAP);
+  const dearer = routes.find((route) => route.apiProvider === ApiProvider.OPENUNCENSORED);
+  if (!shown || !cheaper || !dearer) {
+    expect.unreachable("The three same-model routes must be in the catalog");
+  }
+  const receipt = 0.01983366;
+  const calls: ApiProvider[] = [];
+  const answer = (cost?: number): string =>
+    sse({
+      choices: [{ index: 0, delta: { content: "Answer" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 58_714, completion_tokens: 347, cost },
+    }) + "data: [DONE]\n\n";
+  const attempts = new RouteFailoverAttempts(
+    cheaper,
+    () => {
+      calls.push(cheaper.apiProvider);
+      return Promise.resolve(new Response(status === 200 ? answer() : "", { status }));
+    },
+    createEndpointLogger(false, defaultLocale),
+    undefined,
+    [{
+      route: dearer,
+      send: () => {
+        calls.push(dearer.apiProvider);
+        return Promise.resolve(new Response(answer(receipt)));
+      },
+    }],
+  );
+  await (await attempts.start("{}", undefined)).text();
+  const charges = attempts.take("chat-turn", [], shown);
+  expect(charges).toHaveLength(1);
+  if (status === 200) {
+    expect(calls).toEqual([ApiProvider.COMPUTE_CHEAP]);
+    expect(charges[0]?.credits).toBeLessThan(1.271674);
+  } else {
+    expect(calls).toEqual([ApiProvider.COMPUTE_CHEAP, ApiProvider.OPENUNCENSORED]);
+    expect(charges[0]?.upstreamCost.upstreamCostUsd).toBe(receipt);
+    expect(charges[0]?.credits).toBe(1.271674);
+  }
+});
+
 afterEach(() => clearRouteStalls());
 
 function sse(...chunks: ReadonlyArray<object>): string {

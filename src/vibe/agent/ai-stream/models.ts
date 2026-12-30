@@ -535,6 +535,7 @@ export function getChatModelForUser(
   isRouteSkipped?: (option: ChatModelOption) => boolean,
   isQuotaOpen?: (option: ChatModelOption) => boolean,
   compareCost?: (a: ChatModelOption, b: ChatModelOption) => number,
+  compareMargin?: (a: ChatModelOption, b: ChatModelOption) => number,
 ): ChatModelOption {
   const routes = chatModelRoutesForUser(
     modelId,
@@ -542,6 +543,7 @@ export function getChatModelForUser(
     availability,
     isQuotaOpen,
     compareCost,
+    compareMargin,
   );
   return (
     (isRouteSkipped
@@ -593,6 +595,7 @@ export function findChatModelRouteForUser(
   availability: AgentEnvAvailability,
   isRouteSkipped: (option: ChatModelOption) => boolean,
   compareCost?: (a: ChatModelOption, b: ChatModelOption) => number,
+  compareMargin?: (a: ChatModelOption, b: ChatModelOption) => number,
 ): ChatModelOption | undefined {
   return chatModelRoutesForUser(
     modelId,
@@ -600,15 +603,17 @@ export function findChatModelRouteForUser(
     availability,
     undefined,
     compareCost,
+    compareMargin,
   ).find((option) => !isRouteSkipped(option));
 }
 
-function chatModelRoutesForUser(
+export function chatModelRoutesForUser(
   modelId: ChatModelId,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
   isQuotaOpen?: (option: ChatModelOption) => boolean,
   compareCost?: (a: ChatModelOption, b: ChatModelOption) => number,
+  compareMargin?: (a: ChatModelOption, b: ChatModelOption) => number,
 ): ChatModelOption[] {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
@@ -627,9 +632,12 @@ function chatModelRoutesForUser(
         route.providerModel === option.providerModel &&
         isPreferredRoute(route),
     ) ?? false;
-  return isQuotaOpen || compareCost
+  return isQuotaOpen || compareCost || compareMargin
     ? pooled.toSorted(
         (a, b) =>
+          (compareMargin
+            ? quotaLeads(b) - quotaLeads(a) || compareMargin(a, b)
+            : 0) ||
           Number(optionHasReducedOutputLimit(a)) -
             Number(optionHasReducedOutputLimit(b)) ||
           quotaLeads(b) - quotaLeads(a) ||

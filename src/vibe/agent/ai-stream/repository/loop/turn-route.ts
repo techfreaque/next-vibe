@@ -189,6 +189,7 @@ export class TurnRoute {
       this.p.user,
       this.p.threadId,
       messagesHaveImageInput(messages),
+      this.p.shownPrice,
     );
     if (!next) {
       return undefined;
@@ -250,16 +251,18 @@ export class TurnRoute {
     if (!hasRouteRefusalFailover(current) || this.switches.length > 0) {
       return undefined;
     }
+    const inputTokens = await estimateInput();
     const next = await nextRouteAfter(
       current,
       user,
       threadId,
       messagesHaveImageInput(messages),
+      this.p.shownPrice,
+      inputTokens,
     );
     if (!next) {
       return undefined;
     }
-    const inputTokens = await estimateInput();
     const affordable =
       computeOutputCap({
         model: next,

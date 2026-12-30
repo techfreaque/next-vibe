@@ -39,6 +39,7 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import type { RouteRefusalKind } from "./routing/content-refusal-failover";
+import type { RouteChatRequest } from "./routing/route-failover";
 import {
   PROVIDER_BALANCE_REPROBE_MS,
   recordProviderAccountHold,
@@ -153,16 +154,18 @@ export function createComputeCheap(
   fetchImpl: typeof globalThis.fetch,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
+  chatCompletionRequest: RouteChatRequest;
 } {
   const customFetch = async (
     input: RequestInfo | URL,
     init?: RequestInit,
+    requestModel?: string,
   ): Promise<Response> => {
     const body = typeof init?.body === "string" ? init.body : undefined;
     if (body !== undefined) {
       logProviderRequest("compute-cheap", body);
     }
-    const model = readRequestModel(body);
+    const model = requestModel ?? readRequestModel(body);
     const fetched = await fetchImpl(input, init).then(
       (response) => ({ ok: true as const, response }),
       (error: Error) => ({ ok: false as const, error }),
@@ -271,6 +274,17 @@ export function createComputeCheap(
   };
 
   return {
+    chatCompletionRequest: (model, body, signal) =>
+      customFetch(
+        `${COMPUTE_CHEAP_BASE_URL}/chat/completions`,
+        {
+          method: "POST",
+          headers: computeCheapHeaders(),
+          body,
+          signal,
+        },
+        model,
+      ),
     chat: (modelId: string): OpenAICompatibleChatLanguageModel =>
       new OpenAICompatibleChatLanguageModel(modelId, {
         provider: ApiProvider.COMPUTE_CHEAP,

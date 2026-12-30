@@ -10,9 +10,7 @@ import {
 } from "../../../models/models";
 import {
   cashPerTariffUsd,
-  MARGIN_SLACK,
-  PAID_NET_CASH_PER_CREDIT_USD,
-  TARGET_NET_MARGIN,
+  paidUsageMargin,
 } from "../../../models/pricing/provider-margin";
 
 /** Tokens of one request, the full input with its cached part. */
@@ -88,6 +86,7 @@ export function capAtShownPrice(
 export type NextRoute = ModelOptionBase & {
   /** Too dear at the shown price: the host that broke off is asked first. */
   readonly sameHostFirst?: boolean;
+  readonly fallbackRoutes?: readonly NextRoute[];
 };
 
 /** Estimate one request before usage arrives, assuming a cold cache. */
@@ -111,6 +110,25 @@ export function compareRouteRequestCost(tokens: PricedTokens) {
         Number(typeof a.creditCost === "number")
       : listedTokenCostUsd(a, tokens) * cashPerTariffUsd(a.apiProvider) -
         listedTokenCostUsd(b, tokens) * cashPerTariffUsd(b.apiProvider);
+}
+
+/** Rank routes that can fund the request under the same customer quote first. */
+export function compareRouteMargin(
+  shown: ModelOptionBase,
+  tokens = routingTokens(),
+) {
+  const funded = new Map<ModelOptionBase, boolean>();
+  const keepsMargin = (route: ModelOptionBase): boolean => {
+    const cached = funded.get(route);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const keeps = keepsMarginAtShownPrice(route, shown, tokens);
+    funded.set(route, keeps);
+    return keeps;
+  };
+  return (a: ModelOptionBase, b: ModelOptionBase): number =>
+    Number(keepsMargin(b)) - Number(keepsMargin(a));
 }
 
 /** Whether the request keeps its net margin under the displayed ceiling. */
@@ -140,9 +158,5 @@ export function keepsMarginAtShownPrice(
     ),
     costUsd,
   });
-  const revenueUsd = credits * PAID_NET_CASH_PER_CREDIT_USD;
-  return (
-    costUsd * cashPerTariffUsd(next.apiProvider) <=
-    revenueUsd * (1 - TARGET_NET_MARGIN + MARGIN_SLACK)
-  );
+  return paidUsageMargin(next.apiProvider, credits, costUsd).shortfallUsd <= 0;
 }

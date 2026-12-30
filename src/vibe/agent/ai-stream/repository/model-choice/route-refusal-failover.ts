@@ -63,6 +63,7 @@ import {
   type ProviderModelHold,
 } from "../../providers/routing/route-stall-breaker";
 import {
+  compareRouteMargin,
   compareRouteRequestCost,
   keepsMarginAtShownPrice,
   routingTokens,
@@ -76,6 +77,7 @@ import {
   settlePendingProviderReceipt,
 } from "../../providers/wire/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
+import { estimateModelMessageTokens } from "../billing/token-estimator";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -114,6 +116,8 @@ export async function nextRouteAfter(
   user: JwtPayloadType,
   threadId: string | null,
   requiredInputs: boolean | readonly Modality[] = false,
+  shown = failed,
+  inputTokens?: number,
 ): Promise<ChatModelOption | undefined> {
   const modalities: readonly Modality[] =
     requiredInputs === true ? ["image"] : requiredInputs || [];
@@ -122,10 +126,24 @@ export async function nextRouteAfter(
   const isUnsuitable = (option: ChatModelOption): boolean =>
     (option.apiProvider === failed.apiProvider &&
       (!ended || option.providerModel === failed.providerModel)) ||
+    (inputTokens !== undefined &&
+      !promptFitsContextWindow(
+        inputTokens,
+        option.contextWindow,
+        minimumOutputTokens(option.maxOutputTokens),
+      )) ||
     modalities.some((modality) => !option.inputs.includes(modality)) ||
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
-  return findChatModelRouteForUser(failed.id, user, availability, isUnsuitable);
+  const tokens = routingTokens(inputTokens);
+  return findChatModelRouteForUser(
+    failed.id,
+    user,
+    availability,
+    isUnsuitable,
+    compareRouteRequestCost(tokens),
+    compareRouteMargin(shown, tokens),
+  );
 }
 
 /**
@@ -140,6 +158,7 @@ export async function nextWiderContextRoute(
   user: JwtPayloadType,
   threadId: string | null,
   needsImageInput = false,
+  shown = current,
 ): Promise<ChatModelOption | undefined> {
   const isUnsuitable = (option: ChatModelOption): boolean =>
     (option.apiProvider === current.apiProvider &&
@@ -158,6 +177,7 @@ export async function nextWiderContextRoute(
     await getEnvAvailability(),
     isUnsuitable,
     compareRouteRequestCost(routingTokens(inputTokens)),
+    compareRouteMargin(shown, routingTokens(inputTokens)),
   );
 }
 
@@ -194,9 +214,16 @@ export async function resolveRouteRefusalFailover(
       }
     }
   }
-  const next = await nextRouteAfter(refused, user, threadId, [
-    ...requiredInputs,
-  ]);
+  const shown = context.shownPrice ?? refused;
+  const inputTokens = options && estimateModelMessageTokens(options.prompt);
+  const next = await nextRouteAfter(
+    refused,
+    user,
+    threadId,
+    [...requiredInputs],
+    shown,
+    inputTokens,
+  );
   if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
       kind,
@@ -225,7 +252,8 @@ export async function resolveRouteRefusalFailover(
     maxOutputTokens: next.maxOutputTokens,
     sameHostFirst: !keepsMarginAtShownPrice(
       next,
-      context.shownPrice ?? refused,
+      shown,
+      routingTokens(inputTokens),
     ),
     onFailover: (): void => {
       logger.info("[AI Stream] Route refusal: request sent to the next route", {

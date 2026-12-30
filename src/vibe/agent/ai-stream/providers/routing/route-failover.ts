@@ -55,6 +55,7 @@ import {
   readOpenUncensoredReceipt,
   readVeniceCostUsd,
 } from "../wire/upstream-cost";
+import { isRouteStalled, routeStallRequester } from "./route-stall-breaker";
 import { capAtShownPrice, type NextRoute } from "./shown-price";
 
 /** A request of the turn the person does not pay for, and why. */
@@ -101,7 +102,13 @@ export type RouteChatRequest = (
   signal: AbortSignal | null | undefined,
 ) => Promise<Response>;
 
+export interface RouteFailoverDestination {
+  readonly route: NextRoute;
+  readonly send: RouteChatRequest;
+}
+
 interface FailoverAttempt {
+  route: NextRoute;
   startedAt: number;
   endedAt: number | null;
   status: number | null;
@@ -367,6 +374,7 @@ export class RouteFailoverAttempts {
     private readonly logger: EndpointLogger,
     /** Stores a failover request the provider cut as absorbed cost. */
     private readonly recordAbsorbedCharge?: AbsorbedChargeRecorder,
+    private readonly alternates: readonly RouteFailoverDestination[] = [],
   ) {}
 
   /** "<apiProvider>:<providerModel>" of the next route. */
@@ -375,7 +383,12 @@ export class RouteFailoverAttempts {
   }
 
   get sameHostFirst(): boolean {
-    return this.route.sameHostFirst === true;
+    const requester = routeStallRequester(this.logger);
+    const available = [
+      this.route,
+      ...this.alternates.map(({ route }) => route),
+    ].find((route) => !isRouteStalled(route, undefined, requester));
+    return (available ?? this.route).sameHostFirst === true;
   }
 
   /** Failover requests started so far (not reset by take). */
@@ -394,15 +407,58 @@ export class RouteFailoverAttempts {
         new Error("Route failover needs the JSON chat-completions body"),
       );
     }
-    const request: { [key: string]: JSONValue } = {};
-    for (const [field, value] of Object.entries(parsed)) {
-      if (!ROUTER_ONLY_FIELDS.includes(field)) {
-        request[field] = value;
+    const request = Object.fromEntries(
+      Object.entries(parsed).filter(
+        ([field]) => !ROUTER_ONLY_FIELDS.includes(field),
+      ),
+    );
+    const needsImage =
+      isJsonArray(request.messages) &&
+      request.messages.some(
+        (message) =>
+          isJsonRecord(message) &&
+          isJsonArray(message.content) &&
+          message.content.some(
+            (part) =>
+              isJsonRecord(part) &&
+              (part.type === "image_url" || part.type === "input_image"),
+          ),
+      );
+    const eligible = [
+      { route: this.route, send: this.send },
+      ...this.alternates,
+    ].filter(({ route }) => !needsImage || route.inputs.includes("image"));
+    const requester = routeStallRequester(this.logger);
+    const available = eligible.filter(
+      ({ route }) => !isRouteStalled(route, undefined, requester),
+    );
+    let response: Response | Error = new Error(
+      "No eligible wire failover route",
+    );
+    for (const { route, send } of available.length ? available : eligible) {
+      if (signal?.aborted || (response instanceof Response && response.ok)) {
+        break;
       }
+      if (response instanceof Response) {
+        await response.body?.cancel().catch(() => undefined);
+      }
+      response = await this.startOn(route, send, request, signal).catch(
+        (error: Error) => error,
+      );
     }
-    request.model = this.route.providerModel;
+    return response instanceof Response ? response : Promise.reject(response);
+  }
+
+  private async startOn(
+    route: NextRoute,
+    send: RouteChatRequest,
+    request: Record<string, JSONValue>,
+    signal: AbortSignal | null | undefined,
+  ): Promise<Response> {
+    request.model = route.providerModel;
     const text = JSON.stringify(request);
     const attempt: FailoverAttempt = {
+      route,
       startedAt: Date.now(),
       endedAt: null,
       status: null,
@@ -432,15 +488,13 @@ export class RouteFailoverAttempts {
     };
     this.attempts.push(attempt);
     this.startedCount += 1;
-    const response = await this.send(
-      this.route.providerModel,
-      text,
-      signal,
-    ).catch((error: Error) => {
-      attempt.endedBy = "transport-error";
-      attempt.endedAt = Date.now();
-      return Promise.reject(error);
-    });
+    const response = await send(route.providerModel, text, signal).catch(
+      (error: Error) => {
+        attempt.endedBy = "transport-error";
+        attempt.endedAt = Date.now();
+        return Promise.reject(error);
+      },
+    );
     attempt.status = response.status;
     const id = response.headers.get("x-request-id");
     attempt.requestId = id && /^[a-z0-9_.:-]{1,128}$/i.test(id) ? id : null;
@@ -449,11 +503,7 @@ export class RouteFailoverAttempts {
       attempt.endedAt = Date.now();
       return response;
     }
-    const observedBody = observeBody(
-      response.body,
-      attempt,
-      this.route.apiProvider,
-    );
+    const observedBody = observeBody(response.body, attempt, route.apiProvider);
     // The outer provider decoder reads this wrapper after switching routes.
     // Its output markers belong to the replacement transport attempt.
     forwardWireObserver(response.body, observedBody);
@@ -513,7 +563,7 @@ export class RouteFailoverAttempts {
     shownPrice: ModelOptionBase | undefined,
     settle = true,
   ): RouteFailoverCharge | null {
-    const { route } = this;
+    const { route } = attempt;
     const totals = receiptTotals(attempt);
     const usageReported =
       totals.promptTokens !== null || totals.completionTokens !== null;

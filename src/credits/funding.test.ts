@@ -419,6 +419,56 @@ describe("deduction walk stamps the funding bucket", () => {
   });
 });
 
+it("settles the protected debit and reports the paid receipt shortfall once", async () => {
+  const created = await createTestUser(`funding-receipt-margin-${stamp}@example.com`);
+  if (!created.success) {
+    return expect.unreachable("Expected an isolated wallet");
+  }
+  const { user } = created.data;
+  const model = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
+  const error = vi.spyOn(logger, "error");
+  try {
+    const balance = await CreditRepository.getBalance(user, logger, creditsT, defaultLocale);
+    if (!balance.success) {
+      return expect.unreachable("Expected the allowance balance");
+    }
+    await CreditRepository.deductCreditsForModelUsage(
+      user, balance.data.free, model, logger, creditsT, defaultLocale,
+    );
+    const pack = await CreditRepository.addUserCredits(
+      user.id, 500, "permanent", logger, creditsT, undefined, `paid-margin-${stamp}`,
+    );
+    expect(pack.success).toBe(true);
+    const settled = await CreditRepository.deductCreditsForModelUsage(
+      user, 1.271674, model, logger, creditsT, defaultLocale,
+      {
+        upstreamCostUsd: 0.01983366,
+        fallbackCostUsd: 0,
+        upstreamProvider: "openuncensored",
+        billingBasis: "upstream_cost",
+        shownPriceCarriedUsd: 0.0126318290869344,
+      },
+      ApiProvider.OPENUNCENSORED,
+    );
+    expect(settled.success && settled.data.charged).toBe(1.271674);
+    expect(error.mock.calls.filter(([message]) =>
+      message === "[Credits] Model usage settled below the paid margin floor",
+    )).toEqual([[
+      "[Credits] Model usage settled below the paid margin floor",
+      expect.objectContaining({
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        modelId: model,
+        paidDebitCredits: 1.271674,
+        paidDebitCostUsd: 0.01983366,
+        shortfallUsd: expect.any(Number),
+      }),
+    ]]);
+  } finally {
+    error.mockRestore();
+    await deleteTestUser(user.id);
+  }
+});
+
 it.each([
   {
     apiProvider: ApiProvider.OPENROUTER,

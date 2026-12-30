@@ -134,6 +134,7 @@ import {
   getProviderMarkupFactor,
 } from "../vibe/agent/models/models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/pricing/media-refusal";
+import { paidUsageMargin } from "../vibe/agent/models/pricing/provider-margin";
 import {
   type DbTransaction,
   withTransaction,
@@ -4680,9 +4681,13 @@ export class CreditRepository {
               : ErrorResponseTypes.BAD_REQUEST,
         });
       };
+      let paidDebitCredits = 0;
+      let paidDebitCostUsd = 0;
       const deductFromWallets = async (
         tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
       ): Promise<ResponseType<DeductCreditsResult>> => {
+        paidDebitCredits = 0;
+        paidDebitCostUsd = 0;
         if (
           identifier.userId &&
           !(await CreditRepository.lockWalletOwner(tx, identifier.userId))
@@ -4957,6 +4962,12 @@ export class CreditRepository {
           },
         ): Promise<void> => {
           charged = roundHoldCredits(charged - row.amount);
+          if (
+            row.fundingType === CreditFundingType.PURCHASED ||
+            row.fundingType === CreditFundingType.SUBSCRIPTION
+          ) {
+            paidDebitCredits = roundHoldCredits(paidDebitCredits - row.amount);
+          }
           const insert = tx.insert(creditTransactions).values({
             ...row,
             spendingUserId: identifier.userId,
@@ -5475,6 +5486,15 @@ export class CreditRepository {
           coalesce((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric, 0) *
             ${freePriceAdjustment}::numeric
         ) / ${invoicedEquivalent})`;
+        if (ledgerCost && paidDebitCredits > 0) {
+          const equivalentCredits =
+            invoicedCredits * freeRatio +
+            freeCreditsDeducted * freePriceAdjustment;
+          paidDebitCostUsd =
+            (ledgerCost.upstreamCostUsd + ledgerCost.fallbackCostUsd) *
+            (1 - remaining / amount) *
+            ((paidDebitCredits * freeRatio) / equivalentCredits);
+        }
         if (ledgerCost && invoiceRows.length > 1 && invoicedCredits > 0) {
           await tx
             .update(creditTransactions)
@@ -5621,6 +5641,42 @@ export class CreditRepository {
       }
       if (result.data.replayed || amount === 0) {
         return result;
+      }
+
+      const paidModelProvider =
+        modelCharge && paidDebitCostUsd > 0
+          ? Object.values(ApiProvider).find(
+              (provider) => provider === apiProvider,
+            )
+          : undefined;
+      if (
+        paidModelProvider &&
+        paidDebitCredits > 0 &&
+        !upstreamCost?.reason &&
+        !ledgerCost?.waived
+      ) {
+        const margin = paidUsageMargin(
+          paidModelProvider,
+          paidDebitCredits,
+          paidDebitCostUsd,
+        );
+        if (margin.shortfallUsd > 0) {
+          logger.error(
+            "[Credits] Model usage settled below the paid margin floor",
+            {
+              apiProvider: paidModelProvider,
+              modelId,
+              chargeId: messageId,
+              upstreamProvider: ledgerCost?.upstreamProvider,
+              providerJobId: providerJob?.providerJobId,
+              billingBasis: ledgerCost?.billingBasis,
+              paidDebitCredits,
+              paidDebitCostUsd,
+              shownPriceCarriedUsd: ledgerCost?.shownPriceCarriedUsd ?? 0,
+              ...margin,
+            },
+          );
+        }
       }
 
       if (clusterShadowCredits > 0) {

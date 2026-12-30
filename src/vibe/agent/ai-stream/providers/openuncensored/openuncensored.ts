@@ -63,6 +63,7 @@ import {
   type MeasuredPrompt,
 } from "../../repository/loop/cut-off-prompt";
 import { AbortReason } from "../../repository/run-state/constants";
+import { createComputeCheap } from "../compute-cheap";
 import { createNanoGPT } from "../nano-gpt/nano-gpt";
 import { ATTEMPT_REPLACE_HEADER } from "../openrouter/replacement-attempts";
 import {
@@ -2579,19 +2580,32 @@ export function createOpenUncensored(
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
       const attempts = new OpenUncensoredAttempts();
       const fetchChatAttempt = attempts.wrap(fetchImpl);
-      // Only NanoGPT routes take the same OpenAI-style request with native
-      // tool calls; other providers prompt-engineer tools.
-      const failover =
-        failoverRoute?.apiProvider === ApiProvider.NANO_GPT &&
-        listedRoute?.providerModel === modelId
-          ? new RouteFailoverAttempts(
-              failoverRoute,
-              createNanoGPT(logger, fetchImpl, undefined, failoverRoute.id)
-                .chatCompletionRequest,
-              logger,
-              recordAbsorbedCharge,
+      const destinations =
+        failoverRoute && listedRoute?.providerModel === modelId
+          ? [failoverRoute, ...(failoverRoute.fallbackRoutes ?? [])].flatMap(
+              (route) => {
+                const send =
+                  route.apiProvider === ApiProvider.NANO_GPT
+                    ? createNanoGPT(logger, fetchImpl, undefined, route.id)
+                        .chatCompletionRequest
+                    : route.apiProvider === ApiProvider.COMPUTE_CHEAP
+                      ? createComputeCheap(logger, fetchImpl)
+                          .chatCompletionRequest
+                      : undefined;
+                return send ? [{ route, send }] : [];
+              },
             )
-          : undefined;
+          : [];
+      const [destination, ...alternates] = destinations;
+      const failover = destination
+        ? new RouteFailoverAttempts(
+            destination.route,
+            destination.send,
+            logger,
+            recordAbsorbedCharge,
+            alternates,
+          )
+        : undefined;
       return new OpenUncensoredChatModel(
         modelId,
         {

@@ -56,6 +56,7 @@ import {
   type RouteChatRequest,
   RouteFailoverAttempts,
   type RouteFailoverCharge,
+  type RouteFailoverDestination,
   type UnchargedRequest,
 } from "../routing/route-failover";
 import {
@@ -824,6 +825,7 @@ export interface NanoGptFailoverRoute {
   readonly send: RouteChatRequest;
   /** Stores a failover request the next route cut as absorbed cost. */
   readonly recordAbsorbedCharge?: AbsorbedChargeRecorder;
+  readonly alternates?: readonly RouteFailoverDestination[];
 }
 
 function nanoGptHeaders(): Record<string, string> {
@@ -2040,6 +2042,7 @@ export function createNanoGPT(
               failoverRoute.send,
               logger,
               failoverRoute.recordAbsorbedCharge,
+              failoverRoute.alternates,
             )
           : undefined;
       return new NanoGptChatModel(

@@ -42,6 +42,7 @@ import {
 } from "../../../models/selection/model-retirement";
 import {
   type ChatModelOption,
+  chatModelRoutesForUser,
   findChatModelRouteForUser,
   getChatModelById,
   getChatModelForUser,
@@ -61,6 +62,7 @@ import {
   isRouteStalled,
 } from "../../providers/routing/route-stall-breaker";
 import {
+  compareRouteMargin,
   compareRouteRequestCost,
   keepsMarginAtShownPrice,
   type NextRoute,
@@ -340,6 +342,10 @@ export async function runModelCreditPhase(params: {
     liveRouting && hasAlternative
       ? compareRouteRequestCost(requestTokens)
       : undefined;
+  const compareMargin =
+    liveRouting && hasAlternative
+      ? compareRouteMargin(shownPrice, requestTokens)
+      : undefined;
   // A plan route whose balance cannot cover its authorization is a certain
   // refusal: passed over like a stalled route (quota-routes.ts).
   const isRouteSkipped = (option: ChatModelOption): boolean =>
@@ -359,6 +365,7 @@ export async function runModelCreditPhase(params: {
       isRouteSkipped,
       undefined,
       compareCost,
+      compareMargin,
     ),
   );
   // Tests keep the price order: a live plan balance must not change which
@@ -378,6 +385,7 @@ export async function runModelCreditPhase(params: {
                 estimateQuotaTurn(route, recentInputTokens),
               ),
             compareCost,
+            compareMargin,
           ),
         );
   const failover =
@@ -400,7 +408,8 @@ export async function runModelCreditPhase(params: {
             (option) =>
               option === servingRoute ||
               isRouteSkipped(option) ||
-              !isFaster(option),
+              !isFaster(option) ||
+              !keepsMarginAtShownPrice(option, shownPrice, requestTokens),
             compareCost,
           ),
         );
@@ -554,18 +563,14 @@ export async function runModelCreditPhase(params: {
     return creditValidation;
   }
 
-  // OpenUncensored drops streams mid-reasoning (prod 2026-12-11): such a
-  // request continues on the model's next NanoGPT route (not a replay on OU).
-  // NanoGPT reports a malformed final tool call on both attempts (prod
-  // 2026-12-12..14, GLM 5.3 Uncensored): it continues on OpenUncensored.
-  // NanoGPT answers busy on both attempts (prod 2026-12-15, GPT-6.1 Terra):
-  // it continues on the model's AI/ML API route.
-  // Only these take the same OpenAI-style request with native tool calls.
+  // Wire recovery can replay only on providers that accept the same native
+  // tool-call request. A route held for this thread is already unavailable.
   const failoverProviders: readonly ApiProvider[] =
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
-      ? [ApiProvider.NANO_GPT]
+      ? [ApiProvider.COMPUTE_CHEAP, ApiProvider.NANO_GPT]
       : modelConfig.apiProvider === ApiProvider.NANO_GPT
         ? [
+            ApiProvider.COMPUTE_CHEAP,
             ApiProvider.OPENUNCENSORED,
             ApiProvider.AIMLAPI,
             ...(isNanoGptClaude55(modelConfig.providerModel)
@@ -573,45 +578,50 @@ export async function runModelCreditPhase(params: {
               : []),
           ]
         : [];
-  const nextRoute =
+  const failoverRoutes =
     failoverProviders.length > 0
-      ? getChatModelForUser(
+      ? chatModelRoutesForUser(
           data.model,
           user,
           availability,
-          (option) =>
-            !failoverProviders.includes(option.apiProvider) ||
-            skipsImageRoute(option) ||
-            isRouteStalled(option, undefined, stallRequester),
           undefined,
           compareCost,
+          compareMargin,
+        ).filter(
+          (option) =>
+            failoverProviders.includes(option.apiProvider) &&
+            !isRouteSkipped(option),
         )
-      : undefined;
-  const midStreamFailoverRoute =
-    nextRoute !== undefined &&
-    failoverProviders.includes(nextRoute.apiProvider) &&
-    !skipsImageRoute(nextRoute) &&
-    !isRouteStalled(nextRoute, undefined, stallRequester) &&
-    (getMissingProviderKeyMessage(nextRoute) === null ||
-      (await checkFixtureReplay()))
-      ? nextRoute
-      : undefined;
+      : [];
+  const fixtureMayUseMissingKey =
+    failoverRoutes.some(
+      (option) => getMissingProviderKeyMessage(option) !== null,
+    ) && (await checkFixtureReplay());
+  const [nextRoute, ...fallbackRoutes] = failoverRoutes
+    .filter(
+      (option) =>
+        getMissingProviderKeyMessage(option) === null ||
+        fixtureMayUseMissingKey,
+    )
+    .map((option) => ({
+      ...option,
+      sameHostFirst: !keepsMarginAtShownPrice(
+        option,
+        shownPrice,
+        requestTokens,
+      ),
+    }));
+  const midStreamFailoverRoute: NextRoute | undefined = nextRoute && {
+    ...nextRoute,
+    fallbackRoutes,
+  };
 
   return {
     success: true,
     data: {
       modelConfig,
       shownPrice,
-      ...(midStreamFailoverRoute && {
-        midStreamFailoverRoute: {
-          ...midStreamFailoverRoute,
-          sameHostFirst: !keepsMarginAtShownPrice(
-            midStreamFailoverRoute,
-            shownPrice,
-            requestTokens,
-          ),
-        },
-      }),
+      midStreamFailoverRoute,
       ...creditValidation.data,
     },
   };

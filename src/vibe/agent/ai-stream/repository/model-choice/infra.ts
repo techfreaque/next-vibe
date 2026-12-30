@@ -275,38 +275,48 @@ export class ProviderFactory {
             ),
           );
         }
-        const send =
-          failoverRoute?.apiProvider === ApiProvider.OPENUNCENSORED
-            ? createOpenUncensored(
-                logger,
-                fetchImpl,
-                undefined,
-                failoverRoute,
-                rawFetchImpl,
-              ).chatCompletionRequest
-            : failoverRoute?.apiProvider === ApiProvider.AIMLAPI
-              ? createAimlApi(
-                  logger,
-                  fetchImpl,
-                  recordAbsorbedCharge,
-                  failoverRoute.id,
-                  toolExecutionContext.aimlapiSafetyIdentifier,
-                ).chatCompletionRequest
-              : failoverRoute?.apiProvider === ApiProvider.VENICE_AI &&
-                  isVeniceClaude55(failoverRoute.providerModel)
-                ? createVeniceAI(logger, fetchImpl).chatCompletionRequest
-                : undefined;
+        const destinations = (
+          failoverRoute
+            ? [failoverRoute, ...(failoverRoute.fallbackRoutes ?? [])]
+            : []
+        ).flatMap((route) => {
+          const send =
+            route.apiProvider === ApiProvider.COMPUTE_CHEAP
+              ? createComputeCheap(logger, fetchImpl).chatCompletionRequest
+              : route.apiProvider === ApiProvider.OPENUNCENSORED
+                ? createOpenUncensored(
+                    logger,
+                    fetchImpl,
+                    undefined,
+                    route,
+                    rawFetchImpl,
+                  ).chatCompletionRequest
+                : route.apiProvider === ApiProvider.AIMLAPI
+                  ? createAimlApi(
+                      logger,
+                      fetchImpl,
+                      recordAbsorbedCharge,
+                      route.id,
+                      toolExecutionContext.aimlapiSafetyIdentifier,
+                    ).chatCompletionRequest
+                  : route.apiProvider === ApiProvider.VENICE_AI &&
+                      isVeniceClaude55(route.providerModel)
+                    ? createVeniceAI(logger, fetchImpl).chatCompletionRequest
+                    : undefined;
+          return send ? [{ route, send }] : [];
+        });
+        const [destination, ...alternates] = destinations;
         return media.provider(
           createNanoGPT(
             logger,
             fetchImpl,
             clientCache,
             modelOption.id,
-            failoverRoute && send
+            destination
               ? {
                   providerModel: modelOption.providerModel,
-                  route: failoverRoute,
-                  send,
+                  ...destination,
+                  alternates,
                   recordAbsorbedCharge,
                 }
               : undefined,
