@@ -1494,8 +1494,13 @@ describe("before the rewritten journeys start", () => {
     customerRow: addr("wait-customer-row"),
     paidOnce: addr("wait-paid-once"),
     ended: addr("wait-ended"),
+    cancelled: addr("wait-cancelled"),
+    endsSoon: addr("wait-ends-soon"),
   };
-  const HELD = [W.missedSignup, W.regular, W.quiet, W.gone, W.customer, W.customerRow, W.paidOnce, W.ended];
+  const HELD = [W.missedSignup, W.regular, W.quiet, W.gone, W.customer, W.customerRow, W.paidOnce, W.ended,
+    W.cancelled,
+    W.endsSoon,
+  ];
   const onlyEmails = Object.values(W);
 
   it("only the mails that ran already go out, and the others start on the date", async () => {
@@ -1540,6 +1545,18 @@ describe("before the rewritten journeys start", () => {
       endedAt: before(15),
     });
 
+    for (const [email, cancelledDays, endsInDays] of [
+      [W.cancelled, 2, 20],
+      [W.endsSoon, 10, 2.5],
+    ] as const) {
+      await makePlan(await makeUser(email, { createdAt: before(90) }), {
+        cancelAtPeriodEnd: true,
+        createdAt: before(27),
+        canceledAt: before(cancelledDays),
+        currentPeriodEnd: before(-endsInDays),
+      });
+    }
+
     const mailer = recordingTransport();
     const at = (now: Date): ReturnType<typeof runLifecycle> =>
       runLifecycle({
@@ -1572,6 +1589,20 @@ describe("before the rewritten journeys start", () => {
 
     mailer.sent.length = 0;
     await at(REWRITE_START);
-    expect(mailer.sent.map((mail) => mail.to).toSorted()).toEqual(HELD.toSorted());
+    expect(mailer.sent.map((mail) => mail.to).toSorted()).toEqual(
+      HELD.toSorted(),
+    );
+    const subjectOf = (to: string): string | undefined =>
+      mailer.sent.find((mail) => mail.to === to)?.subject;
+    expect(subjectOf(W.cancelled)).toBe(
+      t("emails.planCancelled.subject", {
+        planEndDate: formatDayMonth(before(-20), defaultLocale),
+      }),
+    );
+    expect(subjectOf(W.endsSoon)).toBe(
+      t("emails.planEndsSoon.subject", {
+        planEndDate: formatDayMonth(before(-2.5), defaultLocale),
+      }),
+    );
   });
 });
