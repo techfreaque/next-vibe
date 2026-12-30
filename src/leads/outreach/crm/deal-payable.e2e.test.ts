@@ -23,8 +23,10 @@ import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import evidence, {
   type SupplierEvidenceInput,
 } from "@/finance/supplier-evidence/definition";
+import { selectToolsCompany } from "@/vibe/help-tool/shell/test-helpers";
 import { paymentBills } from "@/payment/db";
 import billDetail from "@/payment/bill/[billId]/get/definition";
+import { scopedTranslation as billTranslation } from "@/payment/bill/[billId]/get/i18n";
 import { BillStatus } from "@/payment/enum";
 
 import { outreachContacts, outreachDeals } from "../db";
@@ -40,10 +42,8 @@ describe("Creator deal supplier evidence", () => {
     "opens supplier evidence from a live creator deal and records one source-backed draft",
     async (fixtures) => {
       const { page, baseUrl } = fixtures;
-      const { companyId, headers } = await prepareAtlasCompany(
-        fixtures,
-        "Disposable Creator Studio",
-      );
+      const companyName = "Disposable Creator Studio";
+      const { companyId, headers } = await prepareAtlasCompany(fixtures, companyName);
       const paidId = randomUUID();
       const proposedId = randomUUID();
       const contactId = randomUUID();
@@ -237,6 +237,9 @@ describe("Creator deal supplier evidence", () => {
           { waitUntil: "domcontentloaded" },
         );
         expect(navigation?.ok()).toBe(true);
+        if (locale === "de-DE") {
+          await selectToolsCompany(page, locale, companyName);
+        }
         const cards = page.locator("[data-deal-summary]");
         const paid = cards.filter({ hasText: deliverable });
         const trigger = paid.getByRole("button", {
@@ -337,16 +340,6 @@ describe("Creator deal supplier evidence", () => {
       });
       await invoiceNumber.fill(input.invoiceReference);
       await page
-        .getByRole("button", { name: /Select Company/u })
-        .filter({ visible: true })
-        .last()
-        .click();
-      await page
-        .getByText("Disposable Creator Studio", { exact: true })
-        .filter({ visible: true })
-        .last()
-        .click();
-      await page
         .getByRole("button", {
           name: t("suppliers.chooseSupplier"),
           exact: true,
@@ -422,12 +415,13 @@ describe("Creator deal supplier evidence", () => {
         .getByText(t("suppliers.outcome.replayed"), { exact: true })
         .filter({ visible: true })
         .waitFor();
+      const waitForDraftBill = async (locale: "en-US" | "de-DE" | "sk-SK"): Promise<void> => {
+        const { t: bill } = billTranslation.scopedT(locale);
+        await page.getByRole("heading", { name: "Disposable Fixture Vendor", exact: true }).waitFor();
+        await page.getByText(`${bill("widget.billNumber")} ${input.invoiceReference}`, { exact: true }).waitFor();
+      };
       await open.click();
-      await page
-        .getByRole("heading", { name: new RegExp(input.invoiceReference) })
-        .filter({ visible: true })
-        .first()
-        .waitFor();
+      await waitForDraftBill("en-US");
       if (process.env["CREATOR_PAYABLE_SHOTS"] === "1") {
         await saveAdminViewMatrix(page, "creator-deal-payable", "draft-en-US");
       }
@@ -455,11 +449,7 @@ describe("Creator deal supplier evidence", () => {
             timeout: 60_000,
           });
           expect(response?.ok()).toBe(true);
-          await page
-            .getByRole("heading", { name: new RegExp(input.invoiceReference) })
-            .filter({ visible: true })
-            .first()
-            .waitFor();
+          await waitForDraftBill(locale);
           await saveAdminViewMatrix(
             page,
             "creator-deal-payable",
