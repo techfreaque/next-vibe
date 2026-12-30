@@ -68,6 +68,7 @@ export const translations = {
     widget: {
       nextInvoiceSequence: "Expected next invoice number",
       address: "Address",
+      addressMissing: "No business address saved",
       activeMembers: "Active members",
       backToList: "Companies",
       type: "Customer type",
@@ -78,7 +79,7 @@ export const translations = {
       back: "Back",
       loading: "Loading company...",
       edit: "Edit",
-      members: "Members",
+      members: "Team access",
       invite: "Invite member",
       chartOfAccounts: "Chart of Accounts",
       viewInvoices: "View Invoices",

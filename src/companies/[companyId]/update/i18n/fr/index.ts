@@ -66,32 +66,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Adresse",
       description: "Rue et numéro du siège social",
-      placeholder: "12 rue de Rivoli",
+      placeholder: "",
     },
     addressLine2: {
       label: "Complément d'adresse",
       description: "Bâtiment, étage ou mention complémentaire",
-      placeholder: "Bâtiment B",
+      placeholder: "",
     },
     postalCode: {
       label: "Code postal",
       description: "Code postal du siège",
-      placeholder: "75001",
+      placeholder: "",
     },
     city: {
       label: "Ville",
       description: "Ville ou commune",
-      placeholder: "Paris",
+      placeholder: "",
     },
     region: {
       label: "Région",
       description: "Région ou département (facultatif)",
-      placeholder: "Île-de-France",
+      placeholder: "",
     },
     country: {
       label: "Pays",
       description: "Pays d'immatriculation",
-      placeholder: "DE",
+      placeholder: "Choisir un pays",
     },
     currency: {
       label: "Devise par défaut",

@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "Perkiraan nomor faktur berikutnya",
       address: "Alamat",
+      addressMissing: "Alamat usaha belum tersimpan",
       activeMembers: "Anggota aktif",
       backToList: "Perusahaan",
       type: "Jenis pelanggan",
@@ -80,7 +81,7 @@ export const translations: typeof enTranslations = {
       back: "Kembali",
       loading: "Memuat perusahaan...",
       edit: "Ubah",
-      members: "Anggota",
+      members: "Tim dan akses",
       invite: "Undang anggota",
       chartOfAccounts: "Bagan akun",
       viewInvoices: "Lihat faktur",

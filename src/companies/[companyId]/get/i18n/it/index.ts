@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "Prossimo numero di fattura previsto",
       address: "Indirizzo",
+      addressMissing: "Nessun indirizzo aziendale salvato",
       activeMembers: "Membri attivi",
       backToList: "Aziende",
       type: "Tipo di azienda",
@@ -80,7 +81,7 @@ export const translations: typeof enTranslations = {
       back: "Indietro",
       loading: "Caricamento dei dati aziendali…",
       edit: "Modifica",
-      members: "Membri",
+      members: "Team e accessi",
       invite: "Invita un membro",
       chartOfAccounts: "Piano dei conti",
       viewInvoices: "Visualizza le fatture",

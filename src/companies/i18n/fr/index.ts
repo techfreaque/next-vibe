@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Membres de l'entreprise",
   },
   accountantAccess:
-    "« Consulter les livres uniquement » donne accès aux écritures et aux rapports comptables. Le rôle Comptable permet aussi de saisir les recettes et les dépenses et d’ouvrir les ventes et les stocks.",
+    "L’accès limité aux livres permet de consulter les recettes, les dépenses et les rapports. Le rôle Comptable permet aussi de les enregistrer et d’accéder aux ventes et aux stocks.",
   enums: {
     companyType: {
       b2b: "Vente aux professionnels",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrateur",
       member: "Membre",
       accountant: "Comptable",
-      viewer: "Lecteur",
+      viewer: "Consulter les livres et les activités de l’entreprise",
     },
   },
 

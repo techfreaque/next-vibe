@@ -15,7 +15,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Udeliť prístup",
     titleShort: "Udeliť prístup",
-    description: "Pozvite registrovaného používateľa do firmy e-mailom.",
+    description:
+      "Použi e-mail, ktorým sa kolega prihlasuje. Musí mať účet. Žiadny e-mail sa neodošle.",
     companyId: {
       label: "ID firmy",
       description: "Firma, do ktorej chcete používateľa pozvať",

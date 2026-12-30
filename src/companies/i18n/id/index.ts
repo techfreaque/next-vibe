@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Anggota perusahaan",
   },
   accountantAccess:
-    "Pilih “Lihat pembukuan saja” agar orang ini dapat melihat catatan dan laporan keuangan. Peran akuntan juga dapat mencatat pemasukan dan pengeluaran serta membuka penjualan dan persediaan.",
+    "Akses khusus pembukuan memungkinkan orang melihat pemasukan, pengeluaran, dan laporan. Akuntan juga bisa mencatat pemasukan dan pengeluaran serta membuka penjualan dan stok.",
   enums: {
     companyType: {
       b2b: "Penjualan ke bisnis",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       admin: "Admin",
       member: "Anggota",
       accountant: "Akuntan",
-      viewer: "Hanya lihat",
+      viewer: "Lihat pembukuan dan operasional usaha",
     },
   },
 

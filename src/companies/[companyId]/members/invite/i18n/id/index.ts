@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Beri akses",
     titleShort: "Beri akses",
     description:
-      "Undang pengguna yang sudah terdaftar untuk bergabung ke perusahaan lewat email",
+      "Gunakan alamat email yang dipakai rekan Anda untuk masuk. Mereka perlu punya akun. Tidak ada email yang dikirim.",
     companyId: {
       label: "ID perusahaan",
       description: "Perusahaan yang akan menerima anggota baru",

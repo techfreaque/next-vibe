@@ -66,32 +66,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Straße und Hausnummer",
       description: "Geschäftsanschrift für Rechnungen und Meldungen",
-      placeholder: "Musterstraße 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Adresszusatz",
       description: "Etage, Gebäudeteil oder Zusatzangabe",
-      placeholder: "2. OG",
+      placeholder: "",
     },
     postalCode: {
       label: "Postleitzahl",
       description: "Postleitzahl des Firmensitzes",
-      placeholder: "10115",
+      placeholder: "",
     },
     city: {
       label: "Ort",
       description: "Stadt oder Gemeinde",
-      placeholder: "Berlin",
+      placeholder: "",
     },
     region: {
       label: "Bundesland oder Region",
       description: "Optionales Bundesland oder Region",
-      placeholder: "Bayern",
+      placeholder: "",
     },
     country: {
       label: "Land",
       description: "Registrierungsland",
-      placeholder: "DE",
+      placeholder: "Land auswählen",
     },
     currency: {
       label: "Standardwährung",

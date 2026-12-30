@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "अगली इनवॉइस का अनुमानित नंबर",
       address: "पता",
+      addressMissing: "कारोबार का पता दर्ज नहीं है",
       activeMembers: "सक्रिय सदस्य",
       backToList: "कंपनियाँ",
       type: "ग्राहक का प्रकार",
@@ -80,7 +81,7 @@ export const translations: typeof enTranslations = {
       back: "वापस",
       loading: "कंपनी लोड हो रही है...",
       edit: "एडिट करें",
-      members: "सदस्य",
+      members: "टीम और उसकी पहुँच",
       invite: "सदस्य को आमंत्रित करें",
       chartOfAccounts: "चार्ट ऑफ़ अकाउंट्स",
       viewInvoices: "इनवॉइस देखें",

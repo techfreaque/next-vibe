@@ -1,0 +1,55 @@
+import { expect, mock, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import definition from "./definition";
+import { scopedTranslation } from "./i18n";
+
+async function renderProfile(address: string | null): Promise<string> {
+  const { t } = scopedTranslation.scopedT("de-DE");
+  const context = {
+    ...(await import("next-vibe/unified-ui/_shared/use-widget-context")),
+  };
+  void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
+    ...context,
+    useWidgetValue: () => ({
+      id: "company",
+      name: "Demo Company",
+      type: "enums.companyType.b2b",
+      address,
+      country: "DE",
+      isActive: true,
+      createdAt: new Date("2026-01-01"),
+    }),
+    useWidgetNavigation: () => ({ canGoBack: false }),
+    useWidgetTranslation: () => t,
+    useWidgetLocale: () => "de-DE",
+    useWidgetLogger: () => ({}),
+    useWidgetUser: () => ({ roles: [], isPublic: false }),
+    useWidgetIsInteractive: () => false,
+    useWidgetResponse: () => undefined,
+    useWidgetEndpointMutations: () => undefined,
+  }));
+  void mock.module("next-vibe/unified-ui/hooks/use-api-query", () => ({
+    useApiQuery: () => ({}),
+  }));
+  void mock.module("../../_shared/company-invoice-action", () => ({
+    useCompanyInvoiceAction: () => ({}),
+  }));
+
+  const { CompanyGetWidget } = await import("./widget");
+  return renderToStaticMarkup(
+    <CompanyGetWidget field={definition.GET.fields} />,
+  );
+}
+
+test("company profile shows a missing business address even when the country is set", async () => {
+  const profile = await renderProfile(null);
+  expect(profile).toContain("Deutschland");
+  expect(profile).toContain("Keine Geschäftsadresse hinterlegt");
+});
+
+test("company profile shows the stored business address when present", async () => {
+  const profile = await renderProfile("Hauptstraße 15, 10115 Berlin");
+  expect(profile).toContain("Hauptstraße 15, 10115 Berlin");
+  expect(profile).not.toContain("Keine Geschäftsadresse hinterlegt");
+});

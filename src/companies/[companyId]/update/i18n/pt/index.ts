@@ -68,32 +68,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Rua e número",
       description: "Nome da rua e número do imóvel",
-      placeholder: "Rua Principal, 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Complemento",
       description: "Sala, andar ou outros detalhes do endereço",
-      placeholder: "Sala 4B",
+      placeholder: "",
     },
     postalCode: {
       label: "Código postal",
       description: "CEP ou código postal",
-      placeholder: "10115",
+      placeholder: "",
     },
     city: {
       label: "Cidade",
       description: "Cidade ou município",
-      placeholder: "Berlim",
+      placeholder: "",
     },
     region: {
       label: "Estado ou região",
       description: "Estado, província ou região (opcional)",
-      placeholder: "Baviera",
+      placeholder: "",
     },
     country: {
       label: "País",
       description: "País de registro da empresa",
-      placeholder: "DE",
+      placeholder: "Selecione o país",
     },
     currency: {
       label: "Moeda padrão",

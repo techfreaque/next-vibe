@@ -66,32 +66,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Ulica a číslo",
       description: "Adresa sídla uvádzaná na faktúrach",
-      placeholder: "Hlavná 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Druhý riadok adresy",
       description: "Poschodie, kancelária alebo doplnenie",
-      placeholder: "Poschodie 2",
+      placeholder: "",
     },
     postalCode: {
       label: "PSČ",
       description: "Poštové smerovacie číslo",
-      placeholder: "811 01",
+      placeholder: "",
     },
     city: {
       label: "Mesto",
       description: "Mesto alebo obec",
-      placeholder: "Bratislava",
+      placeholder: "",
     },
     region: {
       label: "Kraj alebo región",
       description: "Voliteľný kraj alebo región",
-      placeholder: "Bratislavský kraj",
+      placeholder: "",
     },
     country: {
       label: "Krajina",
       description: "Krajina registrácie",
-      placeholder: "SK",
+      placeholder: "Vyber krajinu",
     },
     currency: {
       label: "Predvolená mena",

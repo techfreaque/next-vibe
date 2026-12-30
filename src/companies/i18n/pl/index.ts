@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Członkowie firmy",
   },
   accountantAccess:
-    "Wybierz „Tylko podgląd ksiąg”, aby osoba widziała zapisy i raporty księgowe. Księgowy może też zapisywać przychody i wydatki oraz korzystać ze sprzedaży i magazynu.",
+    "Wgląd tylko w księgi pozwala sprawdzać przychody, wydatki i raporty. Osoba z rolą księgowego może też rejestrować przychody i wydatki oraz ma dostęp do sprzedaży i magazynu.",
   enums: {
     companyType: {
       b2b: "Sprzedaż firmom",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrator",
       member: "Członek",
       accountant: "Księgowy",
-      viewer: "Obserwator",
+      viewer: "Wgląd w księgi i działalność firmy",
     },
   },
 

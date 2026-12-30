@@ -68,32 +68,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Alamat jalan",
       description: "Nama jalan dan nomor bangunan",
-      placeholder: "Jalan Utama 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Baris alamat kedua",
       description: "Unit, lantai, atau keterangan tambahan",
-      placeholder: "Unit 4B",
+      placeholder: "",
     },
     postalCode: {
       label: "Kode pos",
       description: "ZIP atau kode pos",
-      placeholder: "10115",
+      placeholder: "",
     },
     city: {
       label: "Kota",
       description: "Kota atau kotamadya",
-      placeholder: "Berlin",
+      placeholder: "",
     },
     region: {
       label: "Negara bagian atau wilayah",
       description: "Negara bagian, provinsi, atau wilayah (opsional)",
-      placeholder: "Bayern",
+      placeholder: "",
     },
     country: {
       label: "Negara",
       description: "Negara tempat pendaftaran",
-      placeholder: "DE",
+      placeholder: "Pilih negara",
     },
     currency: {
       label: "Mata uang default",

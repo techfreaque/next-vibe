@@ -65,32 +65,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "सड़क और मकान नंबर",
       description: "इनवॉइस और रिपोर्ट के लिए कंपनी का पता",
-      placeholder: "12 एमजी रोड",
+      placeholder: "",
     },
     addressLine2: {
       label: "पते की दूसरी पंक्ति",
       description: "मंज़िल, सूट या अतिरिक्त जानकारी",
-      placeholder: "मंज़िल 4B",
+      placeholder: "",
     },
     postalCode: {
       label: "पिन / पोस्टल कोड",
       description: "पोस्टल या पिन कोड",
-      placeholder: "10115",
+      placeholder: "",
     },
     city: {
       label: "शहर",
       description: "शहर या कस्बा",
-      placeholder: "बर्लिन",
+      placeholder: "",
     },
     region: {
       label: "राज्य या क्षेत्र",
       description: "वैकल्पिक राज्य या क्षेत्र",
-      placeholder: "बवेरिया",
+      placeholder: "",
     },
     country: {
       label: "देश",
       description: "पंजीकरण का देश",
-      placeholder: "DE",
+      placeholder: "देश चुनें",
     },
     currency: {
       label: "डिफ़ॉल्ट करेंसी",

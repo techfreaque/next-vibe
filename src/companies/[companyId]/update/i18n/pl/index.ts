@@ -66,32 +66,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Ulica i numer",
       description: "Adres siedziby widoczny na fakturach",
-      placeholder: "ul. Marszałkowska 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Dodatkowa linia adresu",
       description: "Lokal, piętro lub dodatkowe dane",
-      placeholder: "lok. 4",
+      placeholder: "",
     },
     postalCode: {
       label: "Kod pocztowy",
       description: "Kod pocztowy siedziby",
-      placeholder: "00-001",
+      placeholder: "",
     },
     city: {
       label: "Miasto",
       description: "Miejscowość",
-      placeholder: "Warszawa",
+      placeholder: "",
     },
     region: {
       label: "Województwo lub region",
       description: "Opcjonalny region lub województwo",
-      placeholder: "Mazowieckie",
+      placeholder: "",
     },
     country: {
       label: "Kraj",
       description: "Kraj rejestracji",
-      placeholder: "PL",
+      placeholder: "Wybierz kraj",
     },
     currency: {
       label: "Domyślna waluta",

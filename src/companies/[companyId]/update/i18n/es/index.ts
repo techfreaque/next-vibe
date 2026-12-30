@@ -67,32 +67,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Calle y número",
       description: "Dirección fiscal para facturas y declaraciones",
-      placeholder: "Calle Mayor 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Línea de dirección 2",
       description: "Piso, puerta o detalle adicional",
-      placeholder: "Piso 4",
+      placeholder: "",
     },
     postalCode: {
       label: "Código postal",
       description: "Código postal",
-      placeholder: "28001",
+      placeholder: "",
     },
     city: {
       label: "Ciudad",
       description: "Ciudad o localidad",
-      placeholder: "Madrid",
+      placeholder: "",
     },
     region: {
       label: "Provincia o región",
       description: "Provincia, estado o comunidad autónoma",
-      placeholder: "Madrid",
+      placeholder: "",
     },
     country: {
       label: "País",
       description: "País de inscripción",
-      placeholder: "DE",
+      placeholder: "Selecciona un país",
     },
     currency: {
       label: "Moneda por defecto",

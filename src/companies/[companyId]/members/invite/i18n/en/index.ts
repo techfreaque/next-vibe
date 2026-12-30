@@ -13,7 +13,8 @@ export const translations = {
   post: {
     title: "Give access",
     titleShort: "Give access",
-    description: "Invite a registered user to the company by email",
+    description:
+      "Use the email your colleague signs in with. They need an account. No email is sent.",
     companyId: {
       label: "Company ID",
       description: "The company to invite the user to",

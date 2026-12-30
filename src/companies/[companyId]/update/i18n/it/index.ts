@@ -67,32 +67,32 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Via e numero civico",
       description: "Indirizzo della sede per fatture e adempimenti",
-      placeholder: "Via Roma 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Indirizzo (riga 2)",
       description: "Interno, piano o dettagli aggiuntivi",
-      placeholder: "Scala B",
+      placeholder: "",
     },
     postalCode: {
       label: "CAP",
       description: "Codice di avviamento postale",
-      placeholder: "20121",
+      placeholder: "",
     },
     city: {
       label: "Città",
       description: "Comune o città",
-      placeholder: "Milano",
+      placeholder: "",
     },
     region: {
       label: "Provincia o regione",
       description: "Provincia o regione (facoltativo)",
-      placeholder: "Lombardia",
+      placeholder: "",
     },
     country: {
       label: "Paese",
       description: "Paese di registrazione",
-      placeholder: "DE",
+      placeholder: "Scegli un Paese",
     },
     currency: {
       label: "Valuta predefinita",

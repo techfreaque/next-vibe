@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "Predpokladané číslo nasledujúcej faktúry",
       address: "Adresa",
+      addressMissing: "Adresa firmy nie je uložená",
       activeMembers: "Aktívni členovia",
       backToList: "Firmy",
       type: "Typ zákazníka",
@@ -80,7 +81,7 @@ export const translations: typeof enTranslations = {
       back: "Späť",
       loading: "Načítavajú sa údaje o firme…",
       edit: "Upraviť",
-      members: "Členovia",
+      members: "Tím a prístupy",
       invite: "Pozvať člena",
       chartOfAccounts: "Účtový rozvrh",
       viewInvoices: "Zobraziť faktúry",

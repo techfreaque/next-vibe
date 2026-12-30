@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Membros da empresa",
   },
   accountantAccess:
-    "Com «Somente consulta aos livros», a pessoa pode ver lançamentos e relatórios contábeis. A função de contabilidade também permite registrar entradas e despesas e acessar vendas e estoque.",
+    "O acesso restrito aos livros permite consultar receitas, despesas e relatórios. Quem tem o perfil de contador também pode registrar receitas e despesas e acessar vendas e estoque.",
   enums: {
     companyType: {
       b2b: "Venda para empresas",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Membro",
       accountant: "Contador",
-      viewer: "Somente leitura",
+      viewer: "Consultar livros e operações da empresa",
     },
   },
 

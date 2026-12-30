@@ -251,7 +251,11 @@ export function CompanyGetWidget(_props: {
   const country = formatCountryDisplayName(data?.country, locale);
   const facts = data?.id
     ? [
-        { key: "address", label: t("get.widget.address"), value: data.address },
+        {
+          key: "address",
+          label: t("get.widget.address"),
+          value: data.address?.trim() || t("get.widget.addressMissing"),
+        },
         {
           key: "members",
           label: t("get.widget.activeMembers"),

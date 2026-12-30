@@ -64,32 +64,32 @@ export const translations = {
     addressLine1: {
       label: "Street address",
       description: "Street name and house number",
-      placeholder: "Main Street 12",
+      placeholder: "",
     },
     addressLine2: {
       label: "Address line 2",
       description: "Suite, floor or additional details",
-      placeholder: "Suite 4B",
+      placeholder: "",
     },
     postalCode: {
       label: "Postal code",
       description: "ZIP or postal code",
-      placeholder: "10115",
+      placeholder: "",
     },
     city: {
       label: "City",
       description: "City or town",
-      placeholder: "Berlin",
+      placeholder: "",
     },
     region: {
       label: "State or region",
       description: "Optional state, province or region",
-      placeholder: "Bavaria",
+      placeholder: "",
     },
     country: {
       label: "Country",
       description: "Country of registration",
-      placeholder: "DE",
+      placeholder: "Select country",
     },
     currency: {
       label: "Default currency",

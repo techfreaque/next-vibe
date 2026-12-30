@@ -15,7 +15,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "पहुँच दें",
     titleShort: "पहुँच दें",
-    description: "ईमेल से किसी रजिस्टर्ड यूज़र को कंपनी में आमंत्रित करें",
+    description:
+      "वही ईमेल पता डालें जिससे आपके सहकर्मी साइन इन करते हैं। उनका खाता होना चाहिए। कोई ईमेल नहीं भेजा जाएगा।",
     companyId: {
       label: "कंपनी ID",
       description: "जिस कंपनी में यूज़र को आमंत्रित करना है",

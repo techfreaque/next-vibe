@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Miembros de la empresa",
   },
   accountantAccess:
-    "Con «Solo consulta de libros» la persona puede ver los movimientos e informes contables. El rol de contabilidad también permite registrar ingresos y gastos y acceder a ventas e inventario.",
+    "El acceso limitado a los libros permite consultar ingresos, gastos e informes. El perfil de contabilidad también permite registrar ingresos y gastos y acceder a ventas y existencias.",
   enums: {
     companyType: {
       b2b: "Venta a empresas",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Solo lectura",
+      viewer: "Consultar libros y actividad de la empresa",
     },
   },
 
