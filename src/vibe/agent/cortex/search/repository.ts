@@ -585,6 +585,8 @@ async function keepExisting(
  * A search row the listing does not know. The person misses a hit, so this is
  * an error: 1,180 of 1,292 upload rows were dropped here for weeks and nobody
  * saw it. A row that left while the search ran is none: its source was deleted.
+ * The row of an upload goes with the report: it holds no text, its chat writes
+ * it again if the file is there, and it would take a place in every search.
  */
 async function reportUnlisted(
   userId: string,
@@ -631,6 +633,17 @@ async function reportUnlisted(
         },
       }),
     });
+    if (root === "uploads") {
+      await db.delete(cortexNodes).where(
+        and(
+          eq(cortexNodes.userId, userId),
+          inArray(
+            cortexNodes.path,
+            dropped.map(({ path }) => path),
+          ),
+        ),
+      );
+    }
   }
 }
 

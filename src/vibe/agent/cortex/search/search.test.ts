@@ -1166,6 +1166,14 @@ describe("Cortex Search E2E", () => {
       if (!upload) {
         expect.unreachable("no indexed upload");
       }
+      const uploadRow = db
+        .select()
+        .from(cortexNodes)
+        .where(eq(cortexNodes.id, upload.id));
+      const [indexed] = await uploadRow;
+      if (!indexed) {
+        expect.unreachable("no upload row");
+      }
       const stalePath = upload.path.replace(/\.md$/, "-removed.md");
       for (const { path, deletedChatCount, missingListedUploadCount } of [
         {
@@ -1180,7 +1188,8 @@ describe("Cortex Search E2E", () => {
         },
       ]) {
         errors.mockClear();
-        await db.update(cortexNodes).set({ path }).where(eq(cortexNodes.id, upload.id));
+        await db.delete(cortexNodes).where(eq(cortexNodes.id, upload.id));
+        await db.insert(cortexNodes).values({ ...indexed, path });
         expect(await find()).toEqual(
           kinds.filter((_, index) => index !== 0 && index !== 4 && index !== 6),
         );
@@ -1197,6 +1206,14 @@ describe("Cortex Search E2E", () => {
               missingListedUploadCount,
             },
           },
+        ]);
+        // Reported once: the row is gone and takes no place in the next search.
+        expect(await uploadRow).toEqual([]);
+        errors.mockClear();
+        await find();
+        expect(errors.mock.calls).not.toContainEqual([
+          "Cortex search dropped a hit that no listing shows",
+          expect.objectContaining({ root: "uploads" }),
         ]);
       }
     },
