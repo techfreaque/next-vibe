@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 
 import { and, eq, like } from "drizzle-orm";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { scopedTranslation as statesTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import type { Response } from "playwright";
@@ -55,7 +55,7 @@ describe("Revenue dashboard on Atlas", () => {
       const grossLabel = page
         .getByText(String(t("widget.kpi.grossRevenueUsd")), { exact: true })
         .first();
-      const [response] = await Promise.all([
+      const [result] = await Promise.all([
         page.waitForResponse(
           (reply) =>
             reply.ok() &&
@@ -63,10 +63,9 @@ describe("Revenue dashboard on Atlas", () => {
               "/payment/analytics/revenue",
             ),
           { timeout: 60_000 },
-        ),
+        ).then(async (response) => responseSchema.safeParse(await response.json())),
         gotoReady("/tools/revenue-report", () => grossLabel.waitFor()),
       ]);
-      const result = responseSchema.safeParse(await response.json());
       expect(result.success).toBe(true);
       if (!result.success) {
         return;
@@ -188,10 +187,6 @@ describe("Revenue dashboard on Atlas", () => {
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: statesT } = statesTranslation.scopedT(locale);
-        const scopeDay = new Intl.DateTimeFormat(toIntlLocale(locale), {
-          dateStyle: "medium",
-          timeZone: "UTC",
-        });
         const usd = new Intl.NumberFormat(locale, {
           style: "currency",
           currency: "USD",
@@ -223,14 +218,14 @@ describe("Revenue dashboard on Atlas", () => {
           exact: true,
         });
         const [received] = await Promise.all([
-          reportRead(),
+          reportRead().then(async (response) => responseSchema.parse(await response.json())),
           gotoReady(
             `/tools/revenue-report?${query}`,
             () => pageTitle.waitFor(),
             locale,
           ),
         ]);
-        const { data } = responseSchema.parse(await received.json());
+        const { data } = received;
         expect(data.kpis).toMatchObject({
           grossRevenueUsd: { value: 153.27, previous: 39.11 },
           netRevenueUsd: { value: 148.02 },
@@ -260,13 +255,13 @@ describe("Revenue dashboard on Atlas", () => {
           .first()
           .waitFor();
         await page
-          .getByText(scopeDay.format(new Date(day)), { exact: true })
+          .getByText(formatDocDate(day, locale), { exact: true })
           .first()
           .waitFor();
         await page
           .getByText(
             statesT("scope.comparison", {
-              period: scopeDay.format(new Date(previous)),
+              period: formatDocDate(previous, locale),
             }),
             { exact: true },
           )

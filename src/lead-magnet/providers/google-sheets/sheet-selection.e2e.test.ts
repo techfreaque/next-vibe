@@ -48,36 +48,42 @@ describe("Google Sheets provider", () => {
       });
 
       const { page } = fixture;
-      let listings = 0;
+      const initialSheet = { id: "e2e-old-atlas-sheet", name: "Old signups" };
+      let sheets = [initialSheet];
       const providerApi = `/api/${locale}/lead-magnet/providers/google-sheets`;
       await page.route((url) => url.pathname === `${providerApi}/sheets-list`, (route) => {
-        listings++;
         return route.fulfill({
-          json: { success: true, data: { sheets: [spreadsheet] } },
+          json: { success: true, data: { sheets } },
         });
       });
       await authAtlas(fixture, user);
       const configPath = "/tools/lead-magnet/config/GET";
-      await fixture.goto(`${configPath}?gs_connected=1`, locale);
       const { t } = scopedTranslation.scopedT(locale);
       const selector = page.getByRole("combobox", {
         name: t("providers.googleSheets.spreadsheetId.label"),
         exact: true,
       });
-      await selector.waitFor();
-      expect(listings).toBeGreaterThan(0);
+      await fixture.gotoReady(`${configPath}?gs_connected=1`, () => selector.waitFor(), locale);
+      await selector.click();
+      const oldOption = page.getByRole("option", { name: initialSheet.name, exact: true });
+      await oldOption.waitFor();
+      await page.keyboard.press("Escape");
       const refresh = page.getByRole("button", {
         name: t("providers.googleSheets.widget.refresh"),
         exact: true,
       });
-      const beforeRefresh = listings;
-      await refresh.click();
-      await selector.waitFor();
-      expect(listings).toBeGreaterThan(beforeRefresh);
+      sheets = [spreadsheet];
+      await Promise.all([
+        page.waitForResponse((response) =>
+          response.ok() && new URL(response.url()).pathname === `${providerApi}/sheets-list`,
+        ),
+        refresh.click(),
+      ]);
       await page.setViewportSize({ width: 1440, height: 900 });
       await selector.click();
       const option = page.getByRole("option", { name: spreadsheet.name, exact: true });
       await option.waitFor();
+      expect(await oldOption.count()).toBe(0);
       await saveAdminReviewScreenshots(
         page,
         "lead-magnet_providers_google-sheets_sheets-list_GET",
