@@ -289,20 +289,25 @@ describe("Bank connection wizard", () => {
         await page.route("https://tilisy.enablebanking.com/**", (route) =>
           route.fulfill({
             contentType: "text/html",
-            body: `<!doctype html><html lang="en" style="color-scheme:dark;font:18px system-ui"><title>Test bank consent</title><main style="max-width:32rem;margin:12vh auto;padding:1.5rem"><p>Enable Banking test fixture</p><h1>Revolut Personal</h1><p>Allow read-only access to the EUR account?</p><a href="${callback.replaceAll("&", "&amp;")}">Approve read access</a></main></html>`,
+            body: `<!doctype html><html lang="en" style="color-scheme:dark;font:18px system-ui"><title>Test bank consent</title><main style="max-width:32rem;margin:12vh auto;padding:1.5rem"><p>Enable Banking test fixture</p><h1>Revolut Personal</h1><p>Allow read-only access to the EUR account?</p><a href="${callback.replace(origin, baseUrl).replaceAll("&", "&amp;")}">Approve read access</a></main></html>`,
           }),
         );
         await page.route(
           (url) => url.pathname === enableBankingCallbackPath,
           async (route) => {
             const response = await redirectBankConsent(
-              new Request(route.request().url()),
+              new Request(route.request().url().replace(baseUrl, origin)),
               origin,
               upstream,
             );
+            const headers = Object.fromEntries(response.headers);
+            if (headers["location"]) {
+              // Keep the registered callback origin in the service fixture and the test browser on this Atlas.
+              headers["location"] = headers["location"].replace(origin, baseUrl);
+            }
             await route.fulfill({
               status: response.status,
-              headers: Object.fromEntries(response.headers),
+              headers,
             });
           },
         );
@@ -649,21 +654,33 @@ describe("Bank connection wizard", () => {
           .filter({ visible: true });
         await reconcile.waitFor();
         await reconcile.getByText("Unrecognized shop").waitFor();
-        await page.getByText(bankT("reconcile.progress", { done: "1", total: "2" }), { exact: true }).waitFor();
+        await page
+          .getByText(bankT("workList.overview", { open: 1, done: 1, total: 2 }), {
+            exact: true,
+          })
+          .waitFor();
+        await button(bankT("reconcile.moreOptions")).click();
         await button(bankT("reconcile.createDrawing")).waitFor();
+        await button(bankT("reconcile.moreOptions")).click();
         await shot("13-reconcile");
         await page
           .getByRole("combobox", { name: bankT("reconcile.bookTo"), exact: true })
           .click();
         await page
-          .getByRole("option", { name: "6800 · Office supplies", exact: true })
+          .getByRole("option", {
+            name: "Office supplies, postage and other costs Office supplies",
+            exact: true,
+          })
           .click();
         await shot("14-reconcile-book");
         await button(bankT("reconcile.book")).click();
+        await button(bankT("reconcile.openEntry")).waitFor();
+        await button(bankT("reconcile.undoBooking")).waitFor();
         await page
-          .getByText(bankT("ui.alreadyMatched"), { exact: true })
+          .getByText(bankT("workList.overview", { open: 0, done: 2, total: 2 }), {
+            exact: true,
+          })
           .waitFor();
-        await page.getByText(bankT("reconcile.progress", { done: "2", total: "2" }), { exact: true }).waitFor();
         await shot("15-reconciled");
         const [booked] = await db
           .select()
