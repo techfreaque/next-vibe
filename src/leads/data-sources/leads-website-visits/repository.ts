@@ -30,7 +30,10 @@ import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
 import { BotFamily } from "@/leads/analytics/enum";
-import { leadTrafficSql } from "@/leads/analytics/segment-sql";
+import {
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "@/leads/analytics/visitor-facts/repository";
 
 export class QueryLeadsWebsiteVisitsRepository {
   static async queryLeadsWebsiteVisits(data: {
@@ -44,14 +47,18 @@ export class QueryLeadsWebsiteVisitsRepository {
     }>
   > {
     const { resolution, range, lookback } = data;
+    const settledAt = await visitorFactsSettledAt();
     const { rows } = await db.execute<
       QueryResultRow & { bucket: string; cnt: number }
     >(sql`
       WITH arrivals AS MATERIALIZED (
         SELECT lead_id, visited_at FROM growth_visits
         WHERE visited_at >= ${utcSql(range.from)} AND visited_at <= ${utcSql(range.to)}
-      ), traffic AS MATERIALIZED (${leadTrafficSql(
+      ), traffic AS MATERIALIZED (${storedLeadFactsSql(
+        settledAt,
+        range.to,
         sql`l.id IN (SELECT lead_id FROM arrivals)`,
+        { includeUntil: true },
       )})
       SELECT ${resolutionBucketExpr(resolution, sql`v.visited_at`)} AS bucket,
         count(DISTINCT v.lead_id)::int AS cnt

@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
+import { BotFamily } from "../enum";
 import { leadFactsSql } from "../segment-sql";
 import { visitorFacts } from "./db";
 import type { VisitorFactsRequest, VisitorFactsResponse } from "./definition";
@@ -96,6 +97,19 @@ export function storedLeadFactsSql(
     UNION ALL
     SELECT f.id, ${source} FROM (${leadFactsSql(sql`(${liveCondition})
       AND l.created_at ${endBound} AND l.id IN (SELECT id FROM live)`)}) f
+  `;
+}
+
+/** Creation times of the people among the leads. `condition` reads `l.created_at` only. */
+export function humanLeadCreationsSql(
+  settledAt: SQL,
+  until: Date,
+  condition: SQL,
+): SQL {
+  return sql`
+    SELECT l.created_at
+    FROM (${storedLeadFactsSql(settledAt, until, condition, { includeUntil: true })}) l
+    WHERE l.bot_family = ${BotFamily.HUMAN} AND (${condition})
   `;
 }
 

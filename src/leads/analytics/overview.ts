@@ -56,8 +56,9 @@ import {
   TrafficFilter,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { dimensionColumn, humanLeadCreationsSql } from "./segment-sql";
+import { dimensionColumn } from "./segment-sql";
 import {
+  humanLeadCreationsSql,
   storedLeadFactsSql,
   visitorFactsSettledAt,
 } from "./visitor-facts/repository";
@@ -72,6 +73,7 @@ export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
   const leadCreated = sql`l.created_at`;
   const userCreated = sql`u.created_at`;
   const eventDate = sql`at`;
+  const settledAt = await visitorFactsSettledAt();
   // Account creation remains visible when an effective lead has yet to be linked.
   const { rows } = await db.execute<
     QueryResultRow & {
@@ -87,9 +89,13 @@ export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
       WHERE (${inWindowSql(userCreated, win)}) OR (${inPreviousWindowSql(userCreated, win)})
     ), events AS (
       SELECT 'humanLeads'::text AS key, created_at AS at
-      FROM (${humanLeadCreationsSql(sql`
+      FROM (${humanLeadCreationsSql(
+        settledAt,
+        win.to,
+        sql`
         (${inWindowSql(leadCreated, win)}) OR (${inPreviousWindowSql(leadCreated, win)})
-      `)}) human_leads
+      `,
+      )}) human_leads
       UNION ALL
       SELECT 'signups', u.created_at
       FROM signup_users u

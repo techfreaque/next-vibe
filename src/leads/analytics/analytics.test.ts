@@ -774,9 +774,10 @@ test("reports separate a browser identity burst even when it sends browser event
   );
   const core = await computeAcquisitionCore(window, {});
   expect(core.kpis.visits.value).toBe(43);
-  expect(core.kpis.botVisits.value).toBe(40);
-  expect(core.kpis.visitors.value).toBe(3);
-  expect((await getAcquisitionHeadline(window)).humanLeads.value).toBe(3);
+  // A returned visitor pass (5021) does not make a scripted browser a person.
+  expect(core.kpis.botVisits.value).toBe(41);
+  expect(core.kpis.visitors.value).toBe(2);
+  expect((await getAcquisitionHeadline(window)).humanLeads.value).toBe(2);
 
   const { db } = await import("next-vibe/database");
   const { matchingLeadIdsSql } = await import("./segment-sql");
@@ -785,7 +786,7 @@ test("reports separate a browser identity burst even when it sends browser event
     createdTo: day,
     botFamily: BotFamily.AUTOMATION,
   });
-  expect(botDrill && (await db.execute(botDrill)).rows).toHaveLength(21);
+  expect(botDrill && (await db.execute(botDrill)).rows).toHaveLength(22);
 });
 
 test("sustained fresh identities count as automation only without observed activity", async () => {
@@ -796,13 +797,16 @@ test("sustained fresh identities count as automation only without observed activ
      SELECT ('00000000-0000-4000-8000-' || lpad((22000 + n)::text, 12, '0'))::uuid,
        $1::date + (n % 500) * interval '2 seconds', 'US', '',
        host(inet '192.0.2.0' + CASE WHEN n > 500 THEN 2 ELSE 1 END),
-       'Mozilla/5.0 (SampleBrowser)', 'en', 'en', '{"browserSession":true}'
+       'Mozilla/5.0 (SampleBrowser' || CASE WHEN n > 500 THEN 'B' ELSE 'A' END || ')',
+       'en', 'en', '{"browserSession":true}'
      FROM generate_series(1, 1000) n`,
     [day],
   );
   await pg.query(
-    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
-    [id(22501), day],
+    `INSERT INTO chat_threads (lead_id, created_at)
+     SELECT id, created_at FROM leads
+     WHERE user_agent = 'Mozilla/5.0 (SampleBrowserB)' AND id < $1`,
+    [id(22552)],
   );
 
   const { db } = await import("next-vibe/database");
@@ -810,11 +814,11 @@ test("sustained fresh identities count as automation only without observed activ
   const { leadTrafficSql } = await import("./segment-sql");
   // A one-row detail report must see the same cohort as the window report.
   const result = await db.execute<{ id: string; bot_family: string }>(
-    leadTrafficSql(sql`l.id IN (${id(22001)}, ${id(22502)})`),
+    leadTrafficSql(sql`l.id IN (${id(22001)}, ${id(22602)})`),
   );
   expect(result.rows.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
     expect.objectContaining({ id: id(22001), bot_family: BotFamily.AUTOMATION }),
-    expect.objectContaining({ id: id(22502), bot_family: BotFamily.HUMAN }),
+    expect.objectContaining({ id: id(22602), bot_family: BotFamily.HUMAN }),
   ]);
 });
 
@@ -863,12 +867,57 @@ test("reports identify a distributed public-page burst across a minute boundary"
       ${id(24124)}, ${id(24125)}, ${id(24126)}, ${id(24127)})`),
   );
   const families = new Map(rows.map((row) => [row.id, row.bot_family]));
-  for (const n of [24001, 24122]) {
+  for (const n of [24001, 24122, 24123]) {
     expect(families.get(id(n))).toBe(BotFamily.AUTOMATION);
   }
-  for (const n of [24123, 24124, 24125, 24126, 24127]) {
+  for (const n of [24124, 24125, 24126, 24127]) {
     expect(families.get(id(n))).toBe(BotFamily.HUMAN);
   }
+});
+
+test("a browser string that nobody uses that day is automation, one that people use is not", async () => {
+  const day = "2027-01-02";
+  const agents = { scraped: "Mozilla/5.0 (Scraped)", used: "Mozilla/5.0 (Used)", rare: "Mozilla/5.0 (Rare)" };
+  // One page from each of 40 addresses, passes returned, minutes apart.
+  await pg.query(
+    `INSERT INTO leads (id, created_at, pass_seen_at, ip_address, user_agent,
+        accept_language, accept_languages, metadata)
+     SELECT ('00000000-0000-4000-8000-' || lpad((26000 + n)::text, 12, '0'))::uuid,
+       $1::date + n * interval '7 minutes', $1::date + n * interval '7 minutes',
+       host(inet '198.18.0.0' + n * 256),
+       CASE WHEN n <= 40 THEN $2 WHEN n <= 80 THEN $3 ELSE $4 END,
+       'en', 'en', '{"browserSession":true}'
+     FROM generate_series(1, 99) n`,
+    [day, agents.scraped, agents.used, agents.rare],
+  );
+  await pg.query(
+    `INSERT INTO growth_journeys (lead_id, first_landing_path, first_touch_at, first_referrer_host)
+     SELECT id, '/en-GLOBAL/create/speech', created_at,
+       CASE WHEN id = $2 THEN 'search.example' END
+     FROM leads WHERE created_at::date = $1::date`,
+    [day, id(26002)],
+  );
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) SELECT id, created_at FROM leads WHERE id = ANY($1::uuid[])",
+    [[id(26003), id(26041), id(26042), id(26043), id(26044)]],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadTrafficSql } = await import("./segment-sql");
+  // One lead alone is judged like the whole day.
+  const { rows } = await db.execute<{ id: string; bot_family: string }>(
+    leadTrafficSql(sql`l.id IN (${id(26001)}, ${id(26002)}, ${id(26003)}, ${id(26045)}, ${id(26081)})`),
+  );
+  expect(
+    Object.fromEntries(rows.map((row) => [row.id, row.bot_family])),
+  ).toEqual({
+    [id(26001)]: BotFamily.AUTOMATION,
+    [id(26002)]: BotFamily.HUMAN,
+    [id(26003)]: BotFamily.HUMAN,
+    [id(26045)]: BotFamily.HUMAN,
+    [id(26081)]: BotFamily.HUMAN,
+  });
 });
 
 test("the shape of a user agent has the family of the agent", async () => {

@@ -115,17 +115,22 @@ const BURST_MIN_IDENTITIES = 20;
 const DISTRIBUTED_MIN_ARRIVALS = 100;
 /** Fewest page visits on the first day that can be parallel arrivals. */
 const PARALLEL_MIN_VISITS = 20;
+/** Fewest direct arrivals of one browser string and day that can be judged. */
+const UNATTENDED_MIN_ARRIVALS = 20;
+/** Of this many such arrivals, at least one person acts. */
+const UNATTENDED_ARRIVALS_PER_ACTION = 10;
 
 // A burst of fresh browser identities from one address and exact browser
 // string. A browser string, a hosting network or inactivity alone is
-// insufficient. Browser events can be scripted, so only returned visitor
-// passes and server-side activity veto this reporting classification.
+// insufficient. Browser events can be scripted and a scraper that runs our
+// scripts returns its visitor pass, so only server-side activity vetoes this
+// reporting classification.
 function burstCandidates(alias: string): SQL {
   const lead = sql.raw(alias);
   return sql`${lead}.ip_address IS NOT NULL
     AND ${lead}.metadata->>'browserSession' = 'true'
     AND ${lead}.continues_lead_id IS NULL
-    AND ${lead}.pass_seen_at IS NULL AND ${lead}.email IS NULL
+    AND ${lead}.email IS NULL
     AND ${lead}.converted_user_id IS NULL AND ${lead}.signed_up_at IS NULL
     AND nullif(btrim(${lead}.metadata->>'referer'), '') IS NULL`;
 }
@@ -183,7 +188,7 @@ const browserIdentityBursts = sql`fresh_agents AS MATERIALIZED (
           WHERE peer.ip_address = k.ip_address
             AND peer.created_at >= k.day AND peer.created_at < k.day + interval '1 day'
             AND ${leadUserAgentSql("peer")} = k.ua
-            AND (peer.pass_seen_at IS NOT NULL OR peer.last_engagement_at IS NOT NULL
+            AND (peer.last_engagement_at IS NOT NULL
               OR peer.email IS NOT NULL OR peer.converted_user_id IS NOT NULL
               OR peer.signed_up_at IS NOT NULL OR EXISTS (
                 SELECT 1 FROM chat_threads ct WHERE ct.lead_id = peer.id
@@ -235,10 +240,8 @@ function directPublicArrival(alias: string): SQL {
   const journey = sql.raw(alias);
   return sql`
     ${journey}.first_landing_path ~ '^/[a-z]{2}-[A-Z]+/(models|story|skill|docs)(/|$)'
-    AND ${journey}.first_referrer_host IS NULL AND ${journey}.first_source IS NULL
-    AND ${journey}.first_medium IS NULL AND ${journey}.first_campaign IS NULL
+    AND ${untracedArrival(alias)}
     AND ${journey}.first_content IS NULL AND ${journey}.first_term IS NULL
-    AND ${journey}.first_ref_code IS NULL AND ${journey}.first_link_id IS NULL
     AND ${journey}.user_id IS NULL AND ${journey}.signed_up_at IS NULL
     AND ${journey}.first_chat_at IS NULL`;
 }
@@ -289,6 +292,51 @@ function distributedDirectArrivals(noLeadChat: SQL): SQL {
       WHERE l.created_at >= burst.start_at
         AND l.created_at < burst.start_at + interval '1 minute'
     ) ELSE false END)`;
+}
+
+function untracedArrival(alias: string): SQL {
+  const journey = sql.raw(alias);
+  return sql`${journey}.first_referrer_host IS NULL AND ${journey}.first_source IS NULL
+    AND ${journey}.first_medium IS NULL AND ${journey}.first_campaign IS NULL
+    AND ${journey}.first_ref_code IS NULL AND ${journey}.first_link_id IS NULL`;
+}
+
+// Scrapers rent addresses by the thousand and open one page from each, so no
+// address stands out. Their browser strings do: people with one browser string
+// act (chat, account, page event) in 30 % or more of direct arrivals, the
+// scraped ones in under 10 %, with little between (prod 2026-12-13 to 12-30:
+// 26 of 1,288 pairs of string and day). A silent direct arrival with a string
+// that nobody uses that day is automation. The whole day is read even when
+// the caller looks at one lead.
+const unattendedAgents = sql`unattended_agents AS MATERIALIZED (
+    SELECT days.day, arrivals.ua
+    FROM (SELECT DISTINCT day FROM fresh_agents WHERE last_engagement_at IS NULL) days
+    -- OFFSET 0 keeps this a read by day over the index of guests: joined freely, it scans every lead.
+    CROSS JOIN LATERAL (
+      SELECT ${leadUserAgentSql("peer")} AS ua,
+        (peer.last_engagement_at IS NOT NULL OR peer.email IS NOT NULL
+          OR peer.signed_up_at IS NOT NULL OR journey.user_id IS NOT NULL
+          OR journey.signed_up_at IS NOT NULL OR journey.first_chat_at IS NOT NULL
+          OR EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = peer.id)) AS acted
+      FROM leads peer LEFT JOIN growth_journeys journey ON journey.lead_id = peer.id
+      WHERE peer.created_at >= days.day AND peer.created_at < days.day + interval '1 day'
+        AND peer.is_bot = false AND peer.converted_user_id IS NULL
+        AND peer.continues_lead_id IS NULL AND ${untracedArrival("journey")}
+      OFFSET 0
+    ) arrivals
+    GROUP BY days.day, arrivals.ua
+    HAVING count(*) >= ${UNATTENDED_MIN_ARRIVALS}
+      AND count(*) FILTER (WHERE arrivals.acted) * ${UNATTENDED_ARRIVALS_PER_ACTION} < count(*)
+  )`;
+
+const unattendedJoin = sql`LEFT JOIN unattended_agents unattended
+  ON unattended.day = date_trunc('day', l.created_at) AND unattended.ua = ident.ua`;
+
+function unattendedArrival(noLeadChat: SQL): SQL {
+  return sql`(unattended.ua IS NOT NULL AND ${burstCandidates("l")}
+    AND l.last_engagement_at IS NULL AND ${untracedArrival("j")}
+    AND j.user_id IS NULL AND j.signed_up_at IS NULL AND j.first_chat_at IS NULL
+    AND ${noLeadChat})`;
 }
 
 /**
@@ -349,13 +397,13 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
       SELECT chat.lead_id, min(chat.created_at) AS first_at
       FROM lead_agents agents JOIN chat_threads chat ON chat.lead_id = agents.id
       GROUP BY chat.lead_id
-    ), ${browserIdentityBursts}, ${busyVisitors}, ${distributedArrivalBursts}`;
+    ), ${browserIdentityBursts}, ${busyVisitors}, ${distributedArrivalBursts}, ${unattendedAgents}`;
   const noLeadChat = sql`chatted_leads.lead_id IS NULL`;
   const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${browserWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
     noLeadChat,
     sql`agent_families.mac_chrome_agent IS TRUE`,
   )} OR ${browserIdentityBurst(noLeadChat)} OR ${parallelDirectArrivals(noLeadChat)}
-    OR ${distributedDirectArrivals(noLeadChat)})`;
+    OR ${distributedDirectArrivals(noLeadChat)} OR ${unattendedArrival(noLeadChat)})`;
   const family = sql`(CASE
         WHEN l.is_bot AND agent_families.family IS NULL THEN ${BotFamily.OTHER_BOT}
         WHEN agent_families.family <> ${BotFamily.HUMAN} THEN agent_families.family
@@ -372,6 +420,7 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
     LEFT JOIN agent_families ON agent_families.ua = ident.ua
     LEFT JOIN chatted_leads ON chatted_leads.lead_id = l.id
     ${burstJoin}
+    ${unattendedJoin}
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
   `;
 }
@@ -438,14 +487,6 @@ export function leadFactsSql(
       GROUP BY payment.user_id
     ) pay ON pay.user_id = u.id
     ${lockReferences ? sql`FOR KEY SHARE OF l` : sql.empty()}
-  `;
-}
-
-/** Lead creation events for the unsegmented human headline. */
-export function humanLeadCreationsSql(leadCondition: SQL): SQL {
-  return sql`
-    SELECT t.created_at FROM (${leadTrafficSql(leadCondition)}) t
-    WHERE t.bot_family = ${BotFamily.HUMAN}
   `;
 }
 

@@ -21,7 +21,10 @@ import { fillGaps } from "next-vibe/dataflow/shared/range";
 import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
-import { humanLeadCreationsSql } from "@/leads/analytics/segment-sql";
+import {
+  humanLeadCreationsSql,
+  visitorFactsSettledAt,
+} from "@/leads/analytics/visitor-facts/repository";
 
 export class QueryLeadsCreatedRepository {
   static async queryLeadsCreated(data: {
@@ -35,14 +38,19 @@ export class QueryLeadsCreatedRepository {
     }>
   > {
     const { resolution, range, lookback } = data;
+    const settledAt = await visitorFactsSettledAt();
     const { rows } = await db.execute<
       QueryResultRow & { bucket: string; cnt: number }
     >(sql`
       SELECT ${resolutionBucketExpr(resolution, sql`t.created_at`)} AS bucket,
         count(*)::int AS cnt
-      FROM (${humanLeadCreationsSql(sql`
+      FROM (${humanLeadCreationsSql(
+        settledAt,
+        range.to,
+        sql`
         l.created_at >= ${utcSql(range.from)} AND l.created_at <= ${utcSql(range.to)}
-      `)}) t
+      `,
+      )}) t
       GROUP BY 1 ORDER BY 1
     `);
 
