@@ -131,6 +131,16 @@ export function senseSourceRequestFields<TST extends AnyScoped>(
   };
 }
 
+interface DashboardResponseField<TSchema extends z.ZodType> {
+  type: WidgetType.TEXT;
+  hidden: true;
+  schema: TSchema;
+  usage: { request?: never; response: true };
+  schemaType: "primitive";
+}
+
+const optionalDashboardViewSchema = dashboardViewSchema.optional();
+
 /** Everything a dashboard endpoint needs besides its company field. */
 export function dashboardFields<TST extends AnyScoped>(
   st: TST,
@@ -138,13 +148,7 @@ export function dashboardFields<TST extends AnyScoped>(
 ): {
   period: AskField<TST, FieldDataType.TEXT, typeof periodSchema>;
   editing: AskField<TST, FieldDataType.BOOLEAN, typeof editingSchema>;
-  view: {
-    type: WidgetType.TEXT;
-    hidden: true;
-    schema: typeof dashboardViewSchema;
-    usage: { request?: never; response: true };
-    schemaType: "primitive";
-  };
+  view: DashboardResponseField<typeof dashboardViewSchema>;
 } {
   return {
     period: requestField(st, {
@@ -169,5 +173,29 @@ export function dashboardFields<TST extends AnyScoped>(
       hidden: true,
       schema: dashboardViewSchema,
     }),
+  };
+}
+
+/** One shared Sense summary above a collection and its original record actions. */
+export function collectionSummaryFields<TST extends AnyScoped>(
+  st: TST,
+  label: TST["ScopedTranslationKey"],
+): Omit<ReturnType<typeof dashboardFields<TST>>, "view"> &
+  ReturnType<typeof senseSourceRequestFields<TST>> & {
+    inheritCollection: AskField<
+      TST,
+      FieldDataType.BOOLEAN,
+      typeof editingSchema
+    >;
+    dashboardView: DashboardResponseField<typeof optionalDashboardViewSchema>;
+    collectionSummary: ReturnType<typeof senseFigureField<TST, "records">>;
+  } {
+  const { view, ...dashboard } = dashboardFields(st, { period: label });
+  return {
+    ...dashboard,
+    inheritCollection: dashboard.editing,
+    ...senseSourceRequestFields(st, { range: label, figures: label }),
+    dashboardView: { ...view, schema: optionalDashboardViewSchema },
+    collectionSummary: senseFigureField(st, "records", { label }),
   };
 }

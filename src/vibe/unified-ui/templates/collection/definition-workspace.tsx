@@ -29,6 +29,8 @@ import {
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import type { WidgetData } from "../../../core/utils/json";
+import { dashboardViewSchema } from "../../../dataflow/dashboard/schema";
+import { SenseDashboardWidget } from "../../../dataflow/dashboard/widget/dashboard";
 import { senseTableCsv } from "../../../dataflow/views/table/csv";
 import { Platform } from "../../../platforms/platforms";
 import { cn } from "../../_shared/cn";
@@ -292,6 +294,11 @@ export function DefinitionWorkspace({
   const ownerT = (key: string): string => ownerTranslator.t(key);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
   const result = readResourceRecord(data);
+  const senseSummary =
+    "children" in endpoint.fields &&
+    !!endpoint.fields.children &&
+    Object.hasOwn(endpoint.fields.children, "collectionSummary") &&
+    dashboardViewSchema.safeParse(result?.dashboardView).success;
   const records = readResourceRows(data, view.rows, view.identity) ?? [];
   const page = resourcePage(view.paging, read.request, result, records.length);
   const viewId = [endpoint.method, ...endpoint.path].join("/");
@@ -822,7 +829,9 @@ export function DefinitionWorkspace({
           );
         }),
       tag: field.type === WidgetType.BADGE,
-      total: sum ? { server, selectionOnly: sum.selectionOnly } : undefined,
+      total: sum
+        ? { server, selectionOnly: senseSummary ? true : sum.selectionOnly }
+        : undefined,
     };
   });
   const customListColumns =
@@ -1658,11 +1667,12 @@ export function DefinitionWorkspace({
       </Div>
     ) : undefined;
 
-  const totals = view.totals
-    ? z
-        .array(collectionAmountSchema)
-        .safeParse(readResourceField(result, view.totals))
-    : undefined;
+  const totals =
+    !senseSummary && view.totals
+      ? z
+          .array(collectionAmountSchema)
+          .safeParse(readResourceField(result, view.totals))
+      : undefined;
   // The list footer already shows these totals under their column.
   const totalsInFooter =
     mode === "list" &&
@@ -1815,11 +1825,12 @@ export function DefinitionWorkspace({
   const hasSearch =
     typeof requestSearch === "string" && requestSearch.trim() !== "";
   const searchResultsFirst = hasSearch && slots.searchResultsFirst;
-  const listControls = (tabs || slots.header) && (
+  const listControls = (tabs || slots.header || senseSummary) && (
     <Div
       className={searchResultsFirst ? "mt-3 empty:hidden" : "mb-3 empty:hidden"}
     >
       {tabs}
+      {senseSummary && <SenseDashboardWidget inline filters={<></>} />}
       {slots.header}
     </Div>
   );
