@@ -51,7 +51,13 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async (data) => {
         const { refreshAttachments } = await import("../../shared/cache");
-        await refreshAttachments(data.logger);
+        const { deletedRecordType, deletedRecordId } = data.responseData;
+        await refreshAttachments(
+          data.logger,
+          deletedRecordType && deletedRecordId
+            ? { recordType: deletedRecordType, recordId: deletedRecordId }
+            : undefined,
+        );
       },
     },
   },
@@ -84,6 +90,18 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.filename" as const,
         schema: z.string(),
+      }),
+      deletedRecordType: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.recordType",
+        schema: z.string().optional(),
+        hidden: true,
+      }),
+      deletedRecordId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.recordId",
+        schema: z.uuid().optional(),
+        hidden: true,
       }),
       deletedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -70,7 +70,10 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async (data) => {
         const { refreshAttachments } = await import("../shared/cache");
-        await refreshAttachments(data.logger);
+        await refreshAttachments(data.logger, {
+          recordType: data.responseData.savedRecordType,
+          recordId: data.responseData.savedRecordId,
+        });
       },
     },
   },

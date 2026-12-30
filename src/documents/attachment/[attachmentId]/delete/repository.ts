@@ -124,6 +124,8 @@ export class AttachmentDeleteRepository {
         id: attachment.id,
         filename: attachment.filename,
         deletedAt: row.deletedAt,
+        deletedRecordType: attachment.recordType,
+        deletedRecordId: attachment.recordId,
       });
     } catch (error) {
       logger.error("Attachment delete failed", parseError(error));
