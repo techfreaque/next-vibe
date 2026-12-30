@@ -535,7 +535,7 @@ interface CallDiagnostics {
   alreadyLogged?: boolean;
   /** Non-JSON response held until its retry settles. */
   deferredNonJsonDetails?: Record<string, LoggerMetadata>;
-  unattributedWebVitalsNotFound?: boolean;
+  unattributedWebVitalsRefusal?: boolean;
   /**
    * The non-JSON answer was a foreign proxy's 504 page (never reached our
    * edge): for a read that is no HTTP response from us.
@@ -1517,7 +1517,7 @@ function reportApiFailure(
   const unconfirmedWebVitals =
     endpointPath === "analytics/web-vitals" &&
     endpoint.method === Methods.POST &&
-    (diag.unattributedWebVitalsNotFound === true ||
+    (diag.unattributedWebVitalsRefusal === true ||
       isUnattributedEmptyJsonResponse(receiptEvidence));
   // A browser can omit request-start timing for a send the edge received.
   const unconfirmedStreamDispatch =
@@ -2870,7 +2870,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       retryOf === undefined &&
       !signal?.aborted &&
       isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
-    // An empty 200 or an unmarked plain-text 404 can arrive without app receipt.
+    // An empty 200 or a plain-text refusal can come from something in front of
+    // our edge, which marks every answer it sends (prod RCwcbI_pk47qH5Vm).
     // Vitals are append-only samples, so send the small batch once more even
     // while hidden. Keep the original error with the retry result.
     const retryableWebVitalsReceipt =
@@ -2878,7 +2879,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.keepalive === true &&
       retryOf === undefined &&
       !signal?.aborted &&
-      (diag.unattributedWebVitalsNotFound === true ||
+      (diag.unattributedWebVitalsRefusal === true ||
         isUnattributedEmptyJsonResponse(getResponseReceipt(diag)));
     const canRetryTransport =
       retryableReadFailure ||
@@ -3816,11 +3817,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       }
       const deferRetryableGetNonJson =
         endpoint.method === Methods.GET && diag.unexpectedHttpError;
-      const unattributedWebVitalsNotFound =
+      const unattributedWebVitalsRefusal =
         isWebVitalsPost &&
         platform.isBrowser &&
         urlOrigin === getCurrentOrigin() &&
-        response.status === 404 &&
+        [404, 502, 503, 504].includes(response.status) &&
         response.type === "basic" &&
         !response.redirected &&
         nonJsonDetails.responseUrl === "requested-path" &&
@@ -3882,10 +3883,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       ) {
         logger.info(OperationalOutcome.WEB_VITALS_REQUEUED, nonJsonDetails);
         diag.alreadyLogged = true;
-      } else if (deferRetryableGetNonJson || unattributedWebVitalsNotFound) {
+      } else if (deferRetryableGetNonJson || unattributedWebVitalsRefusal) {
         diag.deferredNonJsonDetails = nonJsonDetails;
-        if (unattributedWebVitalsNotFound) {
-          diag.unattributedWebVitalsNotFound = true;
+        if (unattributedWebVitalsRefusal) {
+          diag.unattributedWebVitalsRefusal = true;
         }
         diag.foreignProxyGatewayTimeout =
           !body.networkFilter &&

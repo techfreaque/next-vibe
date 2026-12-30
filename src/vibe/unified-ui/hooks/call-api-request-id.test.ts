@@ -5266,7 +5266,12 @@ describe("request id propagation", () => {
     }
   });
 
-  it.each([false, true])("resends a plain-text web vitals 404 only without an edge receipt (edge receipt: %s)", async (edgeReceipt) => {
+  it.each([
+    [404, false],
+    [404, true],
+    [503, false],
+    [503, true],
+  ])("resends a plain-text web vitals %i only without an edge receipt (edge receipt: %s)", async (status, edgeReceipt) => {
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");
     const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
@@ -5284,8 +5289,8 @@ describe("request id propagation", () => {
     platform.isBrowser = true;
     const rows: LogRow[] = [];
     const before = sentHeaders.length;
-    const response = new Response("Not found", {
-      status: 404,
+    const response = new Response("refused", {
+      status,
       headers: {
         "content-type": "text/plain",
         ...(edgeReceipt && { "server-timing": 'vibe-edge;desc="s2"' }),
@@ -5321,7 +5326,7 @@ describe("request id propagation", () => {
         message: "callApi: non-JSON response",
         metadata: expect.arrayContaining([
           expect.objectContaining({
-            status: 404,
+            status,
             responseUrl: "requested-path",
             ...(edgeReceipt
               ? { edgeTimingNode: "s2" }
