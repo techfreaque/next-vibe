@@ -621,6 +621,53 @@ it("reports once when no scheduled task starts for five minutes", async () => {
   }
 });
 
+it("pairs a schedule read timeout with one recovery on the next successful check", async () => {
+  const recoveredAt = new Date(startedAt.getTime() + 60_000);
+  const laterCheckAt = new Date(recoveredAt.getTime() + 60_000);
+  await pg.query("INSERT INTO cron_tasks VALUES (true, $1, 'scheduled')", [
+    startedAt.toISOString().replace("Z", ""),
+  ]);
+  const read = spyOn(pg, "query").mockRejectedValueOnce(
+    new Error("Query read timeout"),
+  );
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const receipts = spyOn(logger, "info").mockImplementation(() => undefined);
+  try {
+    await checkScheduledTaskSilence(logger, startedAt);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenCalledWith(
+      "Scheduled task silence check failed",
+      expect.objectContaining({
+        driverFailure: "Query read timeout",
+        failedCheckAt: startedAt.toISOString(),
+        stage: "read-schedule",
+      }),
+    );
+    expect(receipts).not.toHaveBeenCalled();
+
+    await checkScheduledTaskSilence(logger, recoveredAt);
+    await checkScheduledTaskSilence(logger, laterCheckAt);
+    expect(receipts.mock.calls).toEqual([
+      [
+        "Scheduled task silence check read recovered",
+        {
+          failedCheckAt: startedAt.toISOString(),
+          checkAt: recoveredAt.toISOString(),
+          latestTaskStateStart: startedAt.toISOString(),
+          latestMainHistoryStart: null,
+        },
+      ],
+    ]);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(sendEmail).not.toHaveBeenCalled();
+  } finally {
+    read.mockRestore();
+    errors.mockRestore();
+    receipts.mockRestore();
+    await pg.exec("DELETE FROM cron_tasks");
+  }
+});
+
 it("replays weighted outcomes in their original hour after checkout failure and lost acknowledgement", async () => {
   const hour = new Date("2026-11-29T08:00:00Z");
   const outcome = OperationalOutcome.CHUNK_RELOAD;

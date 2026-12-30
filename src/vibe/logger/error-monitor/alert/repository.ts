@@ -25,6 +25,7 @@ import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
 import { cronTaskExecutions, cronTasks } from "../../../tasks/cron/db";
 import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import {
@@ -212,7 +213,7 @@ export async function checkErrorLogAlert(
   }
 }
 
-async function sendOperationalAlert(
+export async function sendOperationalAlert(
   alertId: string,
   now: Date,
   subject: string,
@@ -544,6 +545,7 @@ const TASK_SILENCE_ID = "scheduled-task-silence";
 /** Several tasks are due every minute, so five minutes without one is a stop. */
 export const TASK_SILENCE_MS = 5 * 60 * 1000;
 const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
+let lastTaskSilenceReadFailure: Date | undefined;
 
 /**
  * Error row and mail when no scheduled task started for five minutes. It runs
@@ -556,6 +558,8 @@ export async function checkScheduledTaskSilence(
   logger: EndpointLogger,
   now = new Date(),
 ): Promise<void> {
+  const pendingReadFailure = lastTaskSilenceReadFailure;
+  let scheduleReadComplete = false;
   try {
     const sinceYesterday = gte(
       cronTaskExecutions.startedAt,
@@ -590,6 +594,20 @@ export async function checkScheduledTaskSilence(
           and(eq(cronTaskExecutions.triggeredBy, "pulse"), sinceYesterday),
         ),
     ]);
+    scheduleReadComplete = true;
+    if (
+      pendingReadFailure !== undefined &&
+      pendingReadFailure === lastTaskSilenceReadFailure &&
+      now > pendingReadFailure
+    ) {
+      lastTaskSilenceReadFailure = undefined;
+      logger.info("Scheduled task silence check read recovered", {
+        failedCheckAt: pendingReadFailure.toISOString(),
+        checkAt: now.toISOString(),
+        latestTaskStateStart: task?.lastStart?.toISOString() ?? null,
+        latestMainHistoryStart: execution?.lastStart?.toISOString() ?? null,
+      });
+    }
     const lastStart = [task?.lastStart, execution?.lastStart]
       .filter((start) => start instanceof Date)
       .toSorted((a, b) => b.getTime() - a.getTime())[0];
@@ -667,6 +685,19 @@ export async function checkScheduledTaskSilence(
       locale,
     );
   } catch (error) {
-    logger.error("Scheduled task silence check failed", parseError(error));
+    if (scheduleReadComplete) {
+      logger.error("Scheduled task silence check failed", parseError(error));
+      return;
+    }
+    if (!lastTaskSilenceReadFailure || now > lastTaskSilenceReadFailure) {
+      lastTaskSilenceReadFailure = now;
+    }
+    logger.error("Scheduled task silence check failed", {
+      ...databaseFailureDiagnostics(
+        error instanceof Error ? error : parseError(error),
+      ),
+      failedCheckAt: now.toISOString(),
+      stage: "read-schedule",
+    });
   }
 }
