@@ -152,6 +152,7 @@ it("renders marked public documents without a lead or optional database reads", 
   expect(await loadIndex({ params: Promise.resolve({ locale }) })).toEqual({
     locale,
     leaderboard: null,
+    dataset: null,
   });
   const modelId = ChatModelId.CLAUDE_OPUS_5_5;
   const slug = toModelSlug(modelId);
@@ -240,6 +241,12 @@ it("shares provider retirement reads and retains them across independent availab
   const persist = spyOn(logPersistence, "persistErrorLog").mockImplementation(
     (): void => undefined,
   );
+  // Other background reads fail on the mocked database and report too.
+  const retirementReports = (): typeof persist.mock.calls =>
+    persist.mock.calls.filter(
+      ([, message]) =>
+        message === "[Model routes] Could not read provider retirements",
+    );
   const previousLogTarget = process.env["VIBE_LOG_TARGET"];
   process.env["VIBE_LOG_TARGET"] = "db";
   const retirementError = new Error("Retirement read unavailable");
@@ -263,8 +270,8 @@ it("shares provider retirement reads and retains them across independent availab
       expect(availability.endedRoutes).toBeUndefined();
     }
     expect(retirements).toHaveBeenCalledTimes(1);
-    expect(persist).toHaveBeenCalledTimes(1);
-    expect(persist.mock.calls[0]?.slice(0, 3)).toEqual([
+    expect(retirementReports()).toHaveLength(1);
+    expect(retirementReports()[0]?.slice(0, 3)).toEqual([
       "error",
       "[Model routes] Could not read provider retirements",
       retirementError,
@@ -304,7 +311,7 @@ it("shares provider retirement reads and retains them across independent availab
       endedRoutes: [retiredRoute],
     });
     await Bun.sleep(0);
-    expect(persist).toHaveBeenCalledTimes(2);
+    expect(retirementReports()).toHaveLength(2);
     expect((await getEnvAvailability()).endedRoutes).toEqual([retiredRoute]);
 
     now += 5_000;
