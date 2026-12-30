@@ -216,16 +216,23 @@ describe("Payment risk in API Keys on Atlas", () => {
       ]);
       const path = `/${API_KEYS_PAGE_PATH}`;
       const status = page.getByTestId("api-unlock-locked");
-      const verify = page.getByTestId("api-unlock-verify");
+      const verify = status.getByRole("button", {
+        name: t("status.widget.paymentRiskVerify"),
+        exact: true,
+      });
       const support = status.getByRole("link", {
         name: t("status.widget.paymentRiskSupport"),
       });
       await gotoReady(path, () => verify.or(support).waitFor(), locale);
       expect(
-        await status.getByText(t("status.widget.paymentRiskTitle")).isVisible(),
+        await status
+          .getByText(t("status.widget.lockedTitle"), { exact: true })
+          .isVisible(),
       ).toBe(true);
       expect(
-        await status.getByText(t("status.widget.paymentRiskWhy")).isVisible(),
+        await status
+          .getByText(t("status.widget.paymentRiskWhy"), { exact: true })
+          .isVisible(),
       ).toBe(true);
       expect(await status.getByRole("progressbar").count()).toBe(0);
       expect(
