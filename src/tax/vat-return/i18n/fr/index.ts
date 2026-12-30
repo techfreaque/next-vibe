@@ -10,6 +10,33 @@ export const translations: typeof enTranslations = {
     label: "Entreprise",
     description: "L'entreprise concernée par la déclaration",
   },
+  workflow: {
+    documents: "Voir les factures et justificatifs",
+    adviser: "Pour votre comptable",
+    overview: "Vue d’ensemble",
+    detail: "Déclaration et dépôt",
+    scope:
+      "Voici les justificatifs enregistrés pour cette période. La taxe sur certains achats est calculée séparément. Les montants écartés sont signalés.",
+    empty: "Aucun justificatif correspondant.",
+    search: "Recherchez un numéro de pièce",
+    more: "Afficher plus de justificatifs",
+    file: "Télécharger le tableau pour votre comptable",
+    saved:
+      "Le tableau est prêt au téléchargement. Transmettez-le à votre comptable avec les pièces originales et vérifiez les points signalés. La déclaration reste à déposer.",
+    draft: "Brouillon · vérifiez le montant avant paiement",
+    source: "Type de pièce",
+    date: "Date prise en compte",
+    tax: "Montant de la taxe",
+    excluded: "Écarté du brouillon",
+    separate: "Taxe calculée séparément",
+    fileTooLarge:
+      "Le tableau est trop volumineux. Téléchargez le tableau de la déclaration et examinez les pièces séparément.",
+    reference: "Numéro de pièce",
+    taxBase: "Montant hors taxe",
+    period: "Mois ou trimestre",
+    noPayment: "Rien à payer",
+    periodError: "Choisissez une période valide.",
+  },
   period: {
     label: "Période",
     description:

@@ -9,6 +9,33 @@ export const translations: typeof enTranslations = {
     label: "Azienda",
     description: "L'azienda per cui preparare la dichiarazione",
   },
+  workflow: {
+    documents: "Vedi fatture e documenti",
+    adviser: "Per il commercialista",
+    overview: "Riepilogo",
+    detail: "Dichiarazione e invio",
+    scope:
+      "Qui vedi i documenti registrati nel periodo. Per alcuni acquisti l’imposta è calcolata a parte. Gli importi esclusi sono contrassegnati.",
+    empty: "Nessun documento corrispondente.",
+    search: "Cerca per numero di documento",
+    more: "Mostra altri documenti",
+    file: "Scarica la tabella per il commercialista",
+    saved:
+      "La tabella è pronta da scaricare. Consegnala al commercialista con i documenti originali e chiarisci le voci segnalate. La dichiarazione è ancora da inviare.",
+    draft: "Bozza · controlla l’importo prima di pagare",
+    source: "Tipo di documento",
+    date: "Data di conteggio",
+    tax: "Importo dell’imposta",
+    excluded: "Escluso dalla bozza",
+    separate: "Imposta calcolata a parte",
+    fileTooLarge:
+      "La tabella è troppo grande. Scarica la tabella della dichiarazione e controlla i documenti separatamente.",
+    reference: "Numero di documento",
+    taxBase: "Importo al netto dell’imposta",
+    period: "Mese o trimestre",
+    noPayment: "Nulla da pagare",
+    periodError: "Scegli un periodo valido.",
+  },
   period: {
     label: "Periodo",
     description:

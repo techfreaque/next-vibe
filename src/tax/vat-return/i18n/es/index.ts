@@ -10,6 +10,33 @@ export const translations: typeof enTranslations = {
     label: "Empresa",
     description: "La empresa para la que se prepara la declaración",
   },
+  workflow: {
+    documents: "Ver facturas y justificantes",
+    adviser: "Para tu asesor fiscal",
+    overview: "Resumen",
+    detail: "Declaración y presentación",
+    scope:
+      "Estos son los justificantes registrados en el período. El impuesto de algunas compras se calcula aparte. Los importes excluidos están señalados.",
+    empty: "No hay justificantes que coincidan.",
+    search: "Busca por número de justificante",
+    more: "Ver más justificantes",
+    file: "Descargar tabla para tu asesor fiscal",
+    saved:
+      "La tabla está lista para descargar. Entrégasela a tu asesor fiscal con los justificantes originales y revisa los puntos señalados. Aún queda por presentar la declaración.",
+    draft: "Borrador · revisa el importe antes de pagar",
+    source: "Tipo de justificante",
+    date: "Fecha de cómputo",
+    tax: "Importe del impuesto",
+    excluded: "Excluido del borrador",
+    separate: "Impuesto calculado aparte",
+    fileTooLarge:
+      "La tabla es demasiado grande. Descarga la tabla de la declaración y revisa los justificantes por separado.",
+    reference: "Número de justificante",
+    taxBase: "Importe antes de impuestos",
+    period: "Mes o trimestre",
+    noPayment: "No hay nada que pagar",
+    periodError: "Elige un período válido.",
+  },
   period: {
     label: "Periodo",
     description:

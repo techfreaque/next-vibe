@@ -195,6 +195,7 @@ export class VatReturnRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    includeDocuments = false,
   ): Promise<ResponseType<VatReturnResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -423,6 +424,7 @@ export class VatReturnRepository {
           currency: reportCurrency,
           dateFrom: start,
           dateTo: lastDay,
+          includeDocuments,
         },
         userId,
         logger,
@@ -440,6 +442,25 @@ export class VatReturnRepository {
         })),
         ...(isGerman ? [] : bankCharges.rows),
       ];
+
+      const sourceDocuments = (
+        unmapped: readonly VatReportRow[] = [],
+      ): VatReturnResponseOutput["documents"] =>
+        report.data.documents?.map((sourceRow) => {
+          const direction = DIRECTIONS[sourceRow.direction];
+          const treatment =
+            direction === "reverseCharge"
+              ? "separate"
+              : direction === "nonDeductible" ||
+                  unmapped.some(
+                    (row) =>
+                      row.direction === direction &&
+                      row.rate === sourceRow.rate,
+                  )
+                ? "excluded"
+                : "included";
+          return { ...sourceRow, treatment };
+        });
 
       // ---- Issued documents (for zero-rated classification & SK KV) ----
       const documentDate = sql<Date>`coalesce(${journalEntries.date}, ${paymentInvoices.createdAt})`;
@@ -574,6 +595,7 @@ export class VatReturnRepository {
           periodFrom,
           periodTo,
           headline: summarizeVatRows(ustvaRows, ustva.unmapped),
+          documents: sourceDocuments(ustva.unmapped),
           lines: ustva.lines,
           sections: [],
           warnings,
@@ -622,6 +644,7 @@ export class VatReturnRepository {
           periodFrom,
           periodTo,
           headline: summarizeVatRows(rows, uva.unmapped),
+          documents: sourceDocuments(uva.unmapped),
           lines: uva.lines,
           sections: [],
           warnings,
@@ -655,6 +678,7 @@ export class VatReturnRepository {
           periodFrom,
           periodTo,
           headline: summarizeVatRows(rows),
+          documents: sourceDocuments(),
           lines: generic.lines,
           sections: [],
           warnings: [],
@@ -934,6 +958,7 @@ export class VatReturnRepository {
         filingFormat: "SK_DPH",
         smallBusinessExempt: false,
         headline: summarizeVatRows(rows, dph.unmapped),
+        documents: sourceDocuments(dph.unmapped),
         returnPeriod: data.period,
         periodFrom,
         periodTo,

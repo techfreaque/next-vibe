@@ -381,6 +381,7 @@ export const translations: typeof enTranslations = {
     byRate: "Imposta registrata per tipo e aliquota",
   },
   report: {
+    documents: { title: "Documenti di origine" },
     title: "Imposte per aliquota",
     titleShort: "Imposte per aliquota",
     description:

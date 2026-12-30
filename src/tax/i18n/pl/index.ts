@@ -361,6 +361,7 @@ export const translations: typeof enTranslations = {
     byRate: "Zapisany podatek według rodzaju i stawki",
   },
   report: {
+    documents: { title: "Dokumenty źródłowe" },
     title: "Podatek według stawki",
     titleShort: "Podatek według stawki",
     description:

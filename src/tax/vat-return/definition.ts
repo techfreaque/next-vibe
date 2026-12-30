@@ -26,6 +26,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { taxReportDocumentSchema } from "../report/document-schema";
 import { VatXmlValidation } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { VAT_FILING_LINE_KEYS } from "./line-keys";
@@ -286,6 +287,17 @@ const { GET } = createEndpoint({
             inputVat: z.number(),
             netDue: z.number(),
           })
+          .optional(),
+      }),
+      documents: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "workflow.documents",
+        schema: z
+          .array(
+            taxReportDocumentSchema.extend({
+              treatment: z.enum(["included", "excluded", "separate"]),
+            }),
+          )
           .optional(),
       }),
       reconciliation: responseField(scopedTranslation, {

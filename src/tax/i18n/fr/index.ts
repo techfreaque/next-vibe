@@ -376,6 +376,7 @@ export const translations: typeof enTranslations = {
     byRate: "Taxe enregistrée par type et par taux",
   },
   report: {
+    documents: { title: "Justificatifs d’origine" },
     title: "Taxes par taux",
     titleShort: "Taxes par taux",
     description:

@@ -10,6 +10,33 @@ export const translations: typeof enTranslations = {
     label: "Firma",
     description: "Firma, pre ktorú pripravujete priznanie",
   },
+  workflow: {
+    documents: "Zobraziť faktúry a doklady",
+    adviser: "Pre účtovníka",
+    overview: "Prehľad",
+    detail: "Priznanie a podanie",
+    scope:
+      "Toto sú doklady za vybrané obdobie. Daň z niektorých nákupov sa počíta samostatne. Sumy vynechané v návrhu sú označené.",
+    empty: "Nenašli sa zodpovedajúce doklady.",
+    search: "Vyhľadajte doklad podľa čísla",
+    more: "Zobraziť ďalšie doklady",
+    file: "Stiahnuť tabuľku pre účtovníka",
+    saved:
+      "Tabuľka je pripravená na stiahnutie. Pošlite ju účtovníkovi s originálmi dokladov a prejdite označené položky. Priznanie ešte treba podať.",
+    draft: "Návrh · pred platbou skontrolujte sumu",
+    source: "Druh dokladu",
+    date: "Dátum započítania",
+    tax: "Suma dane",
+    excluded: "Vynechané v návrhu",
+    separate: "Daň sa počíta samostatne",
+    fileTooLarge:
+      "Tabuľka je príliš veľká. Stiahnite si tabuľku k priznaniu a doklady skontrolujte samostatne.",
+    reference: "Číslo dokladu",
+    taxBase: "Suma bez dane",
+    period: "Mesiac alebo štvrťrok",
+    noPayment: "Nič netreba platiť",
+    periodError: "Vyberte platné obdobie.",
+  },
   period: {
     label: "Zdaňovacie obdobie",
     description:

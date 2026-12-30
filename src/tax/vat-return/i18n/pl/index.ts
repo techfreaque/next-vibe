@@ -10,6 +10,33 @@ export const translations: typeof enTranslations = {
     label: "Firma",
     description: "Firma, dla której przygotowujesz deklarację",
   },
+  workflow: {
+    documents: "Zobacz dokumenty",
+    adviser: "Dla biura rachunkowego",
+    overview: "Podsumowanie",
+    detail: "Deklaracja i wysyłka",
+    scope:
+      "Tu znajdziesz kwoty z dokumentów za ten okres. Podatek od niektórych zakupów liczy się osobno. Oznaczyliśmy kwoty pominięte w projekcie.",
+    empty: "Brak pasujących dokumentów.",
+    search: "Znajdź dokument po numerze",
+    more: "Pokaż więcej dokumentów",
+    file: "Pobierz tabelę dla biura rachunkowego",
+    saved:
+      "Tabela jest gotowa do pobrania. Przekaż ją z oryginałami dokumentów do biura rachunkowego i wyjaśnij oznaczone pozycje. Deklaracja wciąż czeka na wysłanie.",
+    draft: "Projekt · sprawdź przed zapłatą",
+    source: "Rodzaj dokumentu",
+    date: "Data rozliczenia",
+    tax: "Kwota podatku",
+    excluded: "Pominięto w projekcie",
+    separate: "Podatek liczony osobno",
+    fileTooLarge:
+      "Tabela jest za duża. Pobierz zestawienie do deklaracji i sprawdź dokumenty osobno.",
+    reference: "Numer dokumentu",
+    taxBase: "Kwota bez podatku",
+    period: "Miesiąc lub kwartał",
+    noPayment: "Brak podatku do zapłaty",
+    periodError: "Wybierz prawidłowy okres.",
+  },
   period: {
     label: "Okres",
     description:

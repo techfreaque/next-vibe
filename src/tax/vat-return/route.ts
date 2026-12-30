@@ -10,6 +10,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definition,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      VatReturnRepository.prepare(data, user.id, logger, locale),
+      VatReturnRepository.prepare(data, user.id, logger, locale, true),
   },
 });

@@ -366,6 +366,7 @@ export const translations: typeof enTranslations = {
     byRate: "Zaznamenaná daň podľa druhu a sadzby",
   },
   report: {
+    documents: { title: "Podkladové doklady" },
     title: "Daň podľa sadzby",
     titleShort: "Daň podľa sadzby",
     description:

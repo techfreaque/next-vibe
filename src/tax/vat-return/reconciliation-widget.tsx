@@ -19,6 +19,7 @@ import { type JSX, useState } from "react";
 
 import type definition from "./definition";
 import type { VatFinding, VatReconciliation } from "./reconciliation-schema";
+import { openTaxDocument } from "./widget/open-document";
 
 /** Says only that the check had nothing to go by, not that a sum is wrong. */
 const UNCHECKED_REASONS: ReadonlySet<VatFinding["reason"]> = new Set([
@@ -83,51 +84,6 @@ export function VatReconciliationWidget({
   const showUnchecked =
     !interactive || (opened ?? unchecked.length <= SHORT_LIST);
 
-  const documentOpener = (finding: VatFinding): (() => void) | undefined => {
-    const { source, sourceId } = finding;
-    if (!sourceId) {
-      return undefined;
-    }
-    if (source === "invoice" || source === "creditNote") {
-      return (): void => {
-        void import("@/payment/invoice/[invoiceId]/get/definition").then(
-          ({ default: routes }) =>
-            navigation.push(routes.GET, {
-              urlPathParams: { invoiceId: sourceId },
-            }),
-        );
-      };
-    }
-    if (source === "bill") {
-      return (): void => {
-        void import("@/payment/bill/[billId]/get/definition").then(
-          ({ default: routes }) =>
-            navigation.push(routes.GET, {
-              urlPathParams: { billId: sourceId },
-            }),
-        );
-      };
-    }
-    if (source === "expenseReport") {
-      return (): void => {
-        void import("@/expenses/report/[reportId]/get/definition").then(
-          ({ default: routes }) =>
-            navigation.push(routes.GET, {
-              urlPathParams: { reportId: sourceId },
-            }),
-        );
-      };
-    }
-    return (): void => {
-      void import("@/payment/vendor-credit/[creditNoteId]/get/definition").then(
-        ({ default: routes }) =>
-          navigation.push(routes.GET, {
-            urlPathParams: { creditNoteId: sourceId },
-          }),
-      );
-    };
-  };
-
   const findingLine = (finding: VatFinding, index: number): JSX.Element => {
     const { expected, actual, currency } = finding;
     const line = [
@@ -159,7 +115,11 @@ export function VatReconciliationWidget({
 
   const documentRow = ({ key, findings: own }: VatDocument): JSX.Element => {
     const [first] = own;
-    const open = documentOpener(first);
+    const sourceId = first.sourceId;
+    const kind = first.source === "creditNote" ? "invoice" : first.source;
+    const open = sourceId
+      ? (): void => void openTaxDocument(navigation, kind, sourceId)
+      : undefined;
     const entryId = first.journalEntryId;
     return (
       <Div
@@ -227,7 +187,6 @@ export function VatReconciliationWidget({
           key={total.currency}
           className="flex flex-wrap gap-x-4 gap-y-1 border-t px-3 py-2 text-sm"
         >
-          <Span className="font-medium">{total.currency}</Span>
           <Span>
             {t("reconciliation.sourceDelta", {
               amount: money(total.source, total.currency),

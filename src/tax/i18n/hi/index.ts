@@ -359,6 +359,7 @@ export const translations: typeof enTranslations = {
     byRate: "प्रकार और दर के हिसाब से दर्ज टैक्स",
   },
   report: {
+    documents: { title: "मूल दस्तावेज़" },
     title: "दर के हिसाब से टैक्स",
     titleShort: "दर के हिसाब से टैक्स",
     description:

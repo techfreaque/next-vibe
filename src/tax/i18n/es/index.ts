@@ -385,6 +385,7 @@ export const translations: typeof enTranslations = {
     byRate: "Impuesto contabilizado por tipo de impuesto y porcentaje",
   },
   report: {
+    documents: { title: "Justificantes de origen" },
     title: "Impuestos por tipo impositivo",
     titleShort: "Impuestos por tipo impositivo",
     description:

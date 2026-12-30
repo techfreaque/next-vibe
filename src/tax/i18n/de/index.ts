@@ -384,6 +384,7 @@ export const translations: typeof enTranslations = {
     byRate: "Erfasste Steuer je Art und Satz",
   },
   report: {
+    documents: { title: "Zugehörige Belege" },
     title: "Steuern nach Satz",
     titleShort: "Steuern nach Satz",
     description:

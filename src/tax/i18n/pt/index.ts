@@ -374,6 +374,7 @@ export const translations: typeof enTranslations = {
     byRate: "Imposto registrado por tipo e alíquota",
   },
   report: {
+    documents: { title: "Comprovantes de origem" },
     title: "Tributos por alíquota",
     titleShort: "Tributos por alíquota",
     description:

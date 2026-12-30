@@ -26,6 +26,7 @@ import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { taxAllowedRoles } from "@/tax/allowed-roles";
 
 import { scopedTranslation } from "../i18n";
+import { taxReportDocumentSchema } from "./document-schema";
 import { TaxReportDirection, TaxReportDirectionDB } from "./enum";
 
 const TaxReportWidgetLazy = lazyWidget(() =>
@@ -95,6 +96,17 @@ const { GET } = createEndpoint({
         schema: accountingDateSchema.optional(),
       }),
 
+      includeDocuments: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "report.documents.title",
+        schema: z.boolean().optional(),
+      }),
+      documents: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "report.documents.title",
+        schema: z.array(taxReportDocumentSchema).optional(),
+      }),
       reportCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "report.companyId.label",
@@ -295,3 +307,7 @@ export type TaxReportResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET } as const;
 export default definitions;
+
+export type TaxReportDocument = NonNullable<
+  TaxReportResponseOutput["documents"]
+>[number];

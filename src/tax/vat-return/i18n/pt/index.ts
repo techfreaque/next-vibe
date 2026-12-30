@@ -10,6 +10,33 @@ export const translations: typeof enTranslations = {
     label: "Empresa",
     description: "Empresa para a qual você quer preparar a declaração",
   },
+  workflow: {
+    documents: "Ver notas e comprovantes",
+    adviser: "Para sua contabilidade",
+    overview: "Resumo",
+    detail: "Declaração e envio",
+    scope:
+      "Veja os comprovantes registrados no período. O imposto de algumas compras é calculado à parte. Os valores excluídos estão sinalizados.",
+    empty: "Nenhum comprovante encontrado.",
+    search: "Buscar pelo número do comprovante",
+    more: "Mostrar mais comprovantes",
+    file: "Baixar planilha para sua contabilidade",
+    saved:
+      "A planilha está disponível para baixar. Envie-a à contabilidade com os comprovantes originais e esclareça os pontos marcados. A declaração ainda precisa ser entregue.",
+    draft: "Rascunho · confira o valor antes de pagar",
+    source: "Tipo de comprovante",
+    date: "Data considerada",
+    tax: "Valor do imposto",
+    excluded: "Excluído do rascunho",
+    separate: "Imposto calculado à parte",
+    fileTooLarge:
+      "A planilha é grande demais. Baixe a tabela da declaração e confira os comprovantes separadamente.",
+    reference: "Número do comprovante",
+    taxBase: "Valor sem imposto",
+    period: "Mês ou trimestre",
+    noPayment: "Nada a pagar",
+    periodError: "Escolha um período válido.",
+  },
   period: {
     label: "Período",
     description:

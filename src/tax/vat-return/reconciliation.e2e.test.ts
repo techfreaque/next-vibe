@@ -239,6 +239,10 @@ describe("A03 VAT return reconciliation", () => {
         data: {
           returnCompanyId: companyId,
           returnPeriod: month,
+          documents: expect.arrayContaining([
+            expect.objectContaining({ id: balanced.id, reference: "VAT-BALANCED", taxAmount: 23 }),
+            expect.objectContaining({ id: inconsistent.id, reference: "VAT-REVIEW", taxAmount: 20 }),
+          ]),
           reconciliation: {
             checked: 2,
             affected: 1,
@@ -295,6 +299,10 @@ describe("A03 VAT return reconciliation", () => {
           exact: true,
         },
       );
+      const sourceButton = page.getByRole("button", {
+        name: t("workflow.documents"),
+        exact: true,
+      });
       const args = new URLSearchParams({
         "arg.companyId": companyId,
         "arg.period": month,
@@ -304,11 +312,15 @@ describe("A03 VAT return reconciliation", () => {
       const [current] = await Promise.all([
         waitForReturn(month),
         fixtures.gotoReady(`/tools/${VAT_RETURN_ALIAS}?${args}`, () =>
-          summary.waitFor(),
+          sourceButton.waitFor(),
         ),
       ]);
       expect(current.ok()).toBe(true);
       expect(await current.json()).toMatchObject(expectedReturn);
+      await sourceButton.click();
+      await summary.waitFor();
+      await page.getByRole("button", { name: "VAT-BALANCED", exact: true }).waitFor();
+
       const monthName = new Intl.DateTimeFormat(toIntlLocale(E2E_LOCALE), {
         month: "long",
         timeZone: "UTC",

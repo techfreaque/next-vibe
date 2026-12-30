@@ -148,6 +148,14 @@ beforeAll(async () => {
   `);
   // The VAT return also reads posted supplier credit notes.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
+  await pg.exec(`
+    ALTER TABLE payment_invoices ADD COLUMN invoice_number text;
+    ALTER TABLE payment_bills ADD COLUMN bill_number text, ADD COLUMN supplier_name text;
+    ALTER TABLE pos_orders ADD COLUMN order_number text;
+    ALTER TABLE pos_refunds ADD COLUMN refund_number text;
+    ALTER TABLE vendor_credit_notes ADD COLUMN IF NOT EXISTS credit_note_number text;
+    UPDATE pos_orders SET order_number = 'Sale 61' WHERE id = '${id(61)}';
+  `);
 });
 
 test("counts completed till lines once in the selected currency and UTC range", async () => {
@@ -193,6 +201,38 @@ test("counts completed till lines once in the selected currency and UTC range", 
     taxableAmount: 41.1116,
     taxAmount: 5.2223,
   });
+  const evidenced = await TaxReportRepository.getReport(
+    { ...filters, includeDocuments: true },
+    userId,
+    logger,
+    defaultLocale,
+  );
+  expect(evidenced.success).toBe(true);
+  if (evidenced.success) {
+    expect(evidenced.data.rows).toEqual(euro.data.rows);
+    expect(evidenced.data.totals).toEqual(euro.data.totals);
+    expect(evidenced.data.documents).toHaveLength(3);
+    expect(evidenced.data.documents).toContainEqual({
+      kind: "tillSale",
+      id: id(61),
+      reference: "Sale 61",
+      date: "2026-04-30",
+      rate: 0.2,
+      direction: TaxReportDirection.POS_SALES,
+      taxableAmount: 11.1116,
+      taxAmount: 2.2223,
+    });
+    expect(evidenced.data.documents).toContainEqual({
+      kind: "invoice",
+      id: id(73),
+      reference: "INV-73",
+      date: "2026-04-30",
+      rate: 0.2,
+      direction: TaxReportDirection.SALES,
+      taxableAmount: 100,
+      taxAmount: 20,
+    });
+  }
   const fixture = process.env.ERP_POS_TAX_FIXTURE;
   if (fixture) {
     await Bun.write(fixture, JSON.stringify(euro.data));

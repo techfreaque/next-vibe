@@ -7,6 +7,33 @@ export const translations = {
     label: "Company",
     description: "The company to prepare the filing for",
   },
+  workflow: {
+    documents: "See source documents",
+    adviser: "For your tax adviser",
+    overview: "Overview",
+    detail: "Tax form and submission",
+    scope:
+      "These are the recorded amounts for this period. Some purchases are calculated separately and the draft can exclude some amounts.",
+    empty: "No source documents match.",
+    search: "Find a document by number",
+    more: "Show more documents",
+    file: "Download adviser spreadsheet",
+    saved:
+      "The spreadsheet is ready. Send it to your tax adviser with the original documents and clarify any items marked for review. The return has yet to be submitted.",
+    draft: "Draft · check before paying",
+    source: "Document type",
+    date: "Date counted",
+    tax: "Tax amount",
+    excluded: "Excluded from the draft",
+    separate: "Tax calculated separately",
+    fileTooLarge:
+      "The spreadsheet is too large. Download the return table and review the source documents separately.",
+    reference: "Document number",
+    taxBase: "Amount before tax",
+    period: "Month or quarter",
+    noPayment: "Nothing to pay",
+    periodError: "Choose a valid period.",
+  },
   period: {
     label: "Period",
     description:

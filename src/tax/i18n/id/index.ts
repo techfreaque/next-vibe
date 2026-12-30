@@ -376,6 +376,7 @@ export const translations: typeof enTranslations = {
     byRate: "Pajak tercatat per jenis dan tarif",
   },
   report: {
+    documents: { title: "Bukti transaksi" },
     title: "Pajak menurut tarif",
     titleShort: "Pajak menurut tarif",
     description:

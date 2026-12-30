@@ -11,7 +11,9 @@ import {
   ne,
   notExists,
   or,
+  type SQL,
   sql,
+  type SQLWrapper,
 } from "drizzle-orm";
 import {
   type CountryLanguage,
@@ -69,6 +71,7 @@ import { scopedTranslation } from "../i18n";
 import { companyTaxRegimes } from "../regime/db";
 import { CompanyTaxRegime } from "../regime/enum";
 import type {
+  TaxReportDocument,
   TaxReportRequestOutput,
   TaxReportResponseOutput,
 } from "./definition";
@@ -177,12 +180,49 @@ export class TaxReportRepository {
       const invoiceBase = sql`(${paymentInvoiceLines.lineTotal} - ${paymentInvoiceLines.taxAmount})`;
       const savedRate = paymentInvoiceLines.taxRate;
 
+      const documentFields = (
+        kind: TaxReportDocument["kind"],
+        id: SQLWrapper,
+        reference: SQLWrapper,
+        date: SQLWrapper,
+      ): {
+        documentKind: SQL.Aliased<TaxReportDocument["kind"] | null>;
+        documentId: SQL.Aliased<string | null>;
+        documentReference: SQL.Aliased<string | null>;
+        documentDate: SQL.Aliased<string | null>;
+      } => ({
+        documentKind: sql<
+          TaxReportDocument["kind"] | null
+        >`${data.includeDocuments ? sql`${kind}::text` : sql`null::text`}`.as(
+          "document_kind",
+        ),
+        documentId: sql<
+          string | null
+        >`${data.includeDocuments ? id : sql`null::uuid`}`.as("document_id"),
+        documentReference: sql<
+          string | null
+        >`${data.includeDocuments ? reference : sql`null::text`}`.as(
+          "document_reference",
+        ),
+        documentDate: sql<
+          string | null
+        >`${data.includeDocuments ? sql`to_char(${date}, 'YYYY-MM-DD')` : sql`null::text`}`.as(
+          "document_date",
+        ),
+      });
+
       // Full credits copy fractional rates. Partial credits store percentage
       // points. Compare both interpretations against the persisted line tax.
       const fractionDifference = sql`abs(${invoiceBase} * ${savedRate} - ${paymentInvoiceLines.taxAmount})`;
       const percentDifference = sql`abs(${invoiceBase} * ${savedRate} / 100 - ${paymentInvoiceLines.taxAmount})`;
       const invoiceLines = db
         .select({
+          ...documentFields(
+            "invoice",
+            paymentInvoices.id,
+            sql`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId})`,
+            documentDate,
+          ),
           direction: sql<typeof TaxReportDirectionValue>`case when ${creditNote}
             then ${TaxReportDirection.CREDIT_NOTES} else ${TaxReportDirection.SALES}
           end`.as("direction"),
@@ -236,6 +276,12 @@ export class TaxReportRepository {
       )`;
       const billLines = db
         .select({
+          ...documentFields(
+            "bill",
+            paymentBills.id,
+            sql`coalesce(${paymentBills.billNumber}, ${paymentBills.supplierName})`,
+            paymentBills.billDate,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`case when coalesce((${paymentBills.metadata}->>'inputVatDeductible') = 'false', ${pendingExemption})
@@ -270,6 +316,12 @@ export class TaxReportRepository {
 
       const reverseChargeLines = db
         .select({
+          ...documentFields(
+            "bill",
+            paymentBills.id,
+            sql`coalesce(${paymentBills.billNumber}, ${paymentBills.supplierName})`,
+            paymentBills.billDate,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.REVERSE_CHARGE}::text`.as("direction"),
@@ -314,6 +366,12 @@ export class TaxReportRepository {
       );
       const vendorCreditLines = db
         .select({
+          ...documentFields(
+            "supplierCreditNote",
+            vendorCreditNotes.id,
+            vendorCreditNotes.creditNoteNumber,
+            vendorCreditNotes.issueDate,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`case when (${vendorCreditNotes.metadata}->>'inputVatDeductible') = 'false'
@@ -337,6 +395,12 @@ export class TaxReportRepository {
         .where(vendorCreditScope);
       const vendorCreditReverseCharge = db
         .select({
+          ...documentFields(
+            "supplierCreditNote",
+            vendorCreditNotes.id,
+            vendorCreditNotes.creditNoteNumber,
+            vendorCreditNotes.issueDate,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.REVERSE_CHARGE}::text`.as("direction"),
@@ -367,6 +431,12 @@ export class TaxReportRepository {
       // percentage points.
       const expenseRows = db
         .select({
+          ...documentFields(
+            "expenseReport",
+            expenseReports.id,
+            expenseReports.reportNumber,
+            journalEntries.date,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`case when ${expenseInputVatDeducted}
@@ -392,6 +462,12 @@ export class TaxReportRepository {
       const correctedTax = sql`- ${settlementVatCorrection} * ${paymentInvoiceLines.taxAmount} / ${invoiceVatTotal}`;
       const settlementRows = db
         .select({
+          ...documentFields(
+            "invoice",
+            paymentInvoices.id,
+            sql`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId})`,
+            journalEntries.date,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.SALES}::text`.as("direction"),
@@ -420,6 +496,12 @@ export class TaxReportRepository {
       const billCorrectedTax = sql`- ${billSettlementVatCorrection} * ${paymentBillLines.taxAmount} / ${billVatTotal}`;
       const billSettlementRows = db
         .select({
+          ...documentFields(
+            "bill",
+            paymentBills.id,
+            sql`coalesce(${paymentBills.billNumber}, ${paymentBills.supplierName})`,
+            journalEntries.date,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.PURCHASES}::text`.as("direction"),
@@ -457,6 +539,12 @@ export class TaxReportRepository {
         );
       const posLines = db
         .select({
+          ...documentFields(
+            "tillSale",
+            posOrders.id,
+            posOrders.orderNumber,
+            posOrders.updatedAt,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.POS_SALES}::text`.as("direction"),
@@ -491,6 +579,12 @@ export class TaxReportRepository {
       // the rate of the refunded sale line.
       const posRefundRows = db
         .select({
+          ...documentFields(
+            "tillSale",
+            posOrders.id,
+            posRefunds.refundNumber,
+            posRefunds.createdAt,
+          ),
           direction: sql<
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.POS_SALES}::text`.as("direction"),
@@ -534,28 +628,45 @@ export class TaxReportRepository {
         .unionAll(posLines)
         .unionAll(posRefundRows)
         .as("document_lines");
+      const documentGroup = sql`${lines.documentKind}, ${lines.documentId}, ${lines.documentReference}, ${lines.documentDate}`;
+      const grouping = data.includeDocuments
+        ? sql`grouping sets ((${lines.direction}, ${lines.rate}), (${lines.direction}, ${lines.rate}, ${documentGroup}))`
+        : sql`${lines.direction}, ${lines.rate}, ${documentGroup}`;
+      const partition = data.includeDocuments
+        ? sql`${lines.direction}, grouping(${lines.documentId})`
+        : lines.direction;
       const grouped = await db
         .select({
+          documentKind: lines.documentKind,
+          documentId: lines.documentId,
+          documentReference: lines.documentReference,
+          documentDate: lines.documentDate,
           direction: lines.direction,
           rate: lines.rate,
           taxableAmount: sql`sum(${lines.taxableAmount})`.mapWith(Number),
           taxAmount: sql`sum(${lines.taxAmount})`.mapWith(Number),
           directionTax:
-            sql`sum(sum(${lines.taxAmount})) over (partition by ${lines.direction})`.mapWith(
+            sql`sum(sum(${lines.taxAmount})) over (partition by ${partition})`.mapWith(
               Number,
             ),
           directionBase:
-            sql`sum(sum(${lines.taxableAmount})) over (partition by ${lines.direction})`.mapWith(
+            sql`sum(sum(${lines.taxableAmount})) over (partition by ${partition})`.mapWith(
               Number,
             ),
         })
         .from(lines)
-        .groupBy(lines.direction, lines.rate)
-        .orderBy(lines.direction, lines.rate);
+        .groupBy(grouping)
+        .orderBy(
+          sql`${lines.documentDate} desc nulls first`,
+          lines.direction,
+          lines.rate,
+          lines.documentId,
+        );
+      const summary = grouped.filter((row) => row.documentId === null);
 
       const totals = [
         ...new Map(
-          grouped.map((row) => [
+          summary.map((row) => [
             row.direction,
             {
               direction: row.direction,
@@ -565,7 +676,7 @@ export class TaxReportRepository {
           ]),
         ).values(),
       ];
-      const rows = grouped.map(
+      const rows = summary.map(
         ({ direction, rate, taxableAmount, taxAmount }) => ({
           direction,
           rate,
@@ -573,6 +684,25 @@ export class TaxReportRepository {
           taxAmount,
         }),
       );
+
+      const documents = data.includeDocuments
+        ? grouped.flatMap<TaxReportDocument>((row) =>
+            row.documentId && row.documentKind && row.documentDate
+              ? [
+                  {
+                    kind: row.documentKind,
+                    id: row.documentId,
+                    reference: row.documentReference,
+                    date: row.documentDate,
+                    direction: row.direction,
+                    rate: row.rate,
+                    taxAmount: row.taxAmount,
+                    taxableAmount: row.taxableAmount,
+                  },
+                ]
+              : [],
+          )
+        : undefined;
 
       return success({
         reportCompanyId: company.id,
@@ -582,6 +712,7 @@ export class TaxReportRepository {
         reportDateTo: lastDay.toISOString().slice(0, 10),
         rows,
         totals,
+        ...(documents && { documents }),
       });
     } catch (error) {
       logger.error("Failed to generate tax report", parseError(error));

@@ -9,6 +9,33 @@ export const translations: typeof enTranslations = {
     label: "Perusahaan",
     description: "Perusahaan yang akan dilaporkan",
   },
+  workflow: {
+    documents: "Lihat faktur dan bukti transaksi",
+    adviser: "Untuk konsultan pajak",
+    overview: "Ringkasan",
+    detail: "SPT dan pelaporan",
+    scope:
+      "Ini bukti transaksi yang dicatat untuk periode ini. Pajak beberapa pembelian dihitung terpisah. Nilai yang tidak masuk draf sudah ditandai.",
+    empty: "Tidak ada bukti transaksi yang cocok.",
+    search: "Cari berdasarkan nomor bukti transaksi",
+    more: "Lihat bukti lainnya",
+    file: "Unduh tabel untuk konsultan pajak",
+    saved:
+      "Tabel siap diunduh. Berikan kepada konsultan pajak bersama dokumen asli dan bahas bagian yang ditandai. SPT masih perlu dilaporkan.",
+    draft: "Draf · periksa jumlahnya sebelum membayar",
+    source: "Jenis dokumen",
+    date: "Tanggal yang dihitung",
+    tax: "Jumlah pajak",
+    excluded: "Tidak masuk draf",
+    separate: "Pajak dihitung terpisah",
+    fileTooLarge:
+      "Tabel terlalu besar. Unduh tabel SPT dan periksa bukti transaksi secara terpisah.",
+    reference: "Nomor dokumen",
+    taxBase: "Jumlah sebelum pajak",
+    period: "Bulan atau triwulan",
+    noPayment: "Tidak ada yang harus dibayar",
+    periodError: "Pilih periode yang valid.",
+  },
   period: {
     label: "Periode",
     description:

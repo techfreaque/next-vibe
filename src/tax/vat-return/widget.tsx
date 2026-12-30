@@ -2,15 +2,15 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Label } from "next-vibe/ui/components/label";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { Pre } from "next-vibe/ui/components/pre";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
@@ -21,19 +21,11 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "next-vibe/ui/components/table";
-import { P } from "next-vibe/ui/components/typography";
+import { Summary } from "next-vibe/ui/components/summary";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
-  formatDocDate,
   formatMoney,
   formatPercent,
 } from "next-vibe/unified-ui/_shared/format-money";
@@ -48,7 +40,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import {
   ReportCompanyPicker,
@@ -61,6 +53,8 @@ import type { VatReturnResponseOutput } from "./definition";
 import { VatXmlValidation } from "./enum";
 import { recentVatPeriods } from "./period";
 import { VatReconciliationWidget } from "./reconciliation-widget";
+import { VatAdviser } from "./widget/adviser";
+import { VatDocuments } from "./widget/documents";
 
 type VatReturnLine = NonNullable<VatReturnResponseOutput["lines"]>[number];
 
@@ -97,6 +91,11 @@ export function VatReturnWidget(): JSX.Element {
   const companyId = form.watch("companyId");
   const period = form.watch("period");
   const [periodReference] = useState(() => new Date());
+  const [view, setView] = useState<"overview" | "documents" | "adviser">(
+    "overview",
+  );
+  const periodId = useId();
+  const periodError = Boolean(form.formState.errors.period);
   const [showXml, setShowXml] = useState(false);
 
   const companyResult =
@@ -191,6 +190,26 @@ export function VatReturnWidget(): JSX.Element {
       ? t(`lines.form.${line.key}`, { rate: line.rate ?? 0 })
       : (line.label ?? line.line);
   const portal = taxPortalByFormat[formatKey];
+  const headline = prepared?.headline;
+  const balanceLabel =
+    headline &&
+    t(
+      headline.netDue < 0
+        ? "headline.refund"
+        : headline.netDue === 0
+          ? "workflow.noPayment"
+          : "headline.netDue",
+    );
+  const selectedPeriod = period ?? prepared?.returnPeriod;
+  const periodTitle = selectedPeriod ? periodLabel(selectedPeriod) : "";
+  const visibleView = !interactive
+    ? "overview"
+    : view === "documents" && !prepared?.documents
+      ? "overview"
+      : view;
+  const formatWarning = (
+    warning: VatReturnResponseOutput["warnings"][number],
+  ): string => t(warning.code, { count: warning.count ?? 0 });
   const hasBaseColumn =
     prepared?.lines.some((line) => line.base !== undefined) ?? false;
   const visibleLines = (prepared?.lines ?? []).filter(
@@ -248,15 +267,22 @@ export function VatReturnWidget(): JSX.Element {
             }
           />
           <Div className="flex flex-col gap-1.5">
-            <Span className="text-sm font-medium">{t("period.label")}</Span>
+            <Label htmlFor={periodId} className="text-sm font-medium">
+              {t("workflow.period")}
+            </Label>
             <Select
-              value={period}
+              value={selectedPeriod}
               onValueChange={(value: string) =>
                 form.setValue("period", value, { shouldDirty: true })
               }
             >
-              <SelectTrigger className="w-full @xl:w-64">
-                <SelectValue>{period ? periodLabel(period) : null}</SelectValue>
+              <SelectTrigger
+                id={periodId}
+                aria-invalid={periodError}
+                aria-describedby={periodError ? `${periodId}-error` : undefined}
+                className="w-full @xl:w-64"
+              >
+                <SelectValue>{periodTitle}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {periods.map((value) => (
@@ -266,6 +292,11 @@ export function VatReturnWidget(): JSX.Element {
                 ))}
               </SelectContent>
             </Select>
+            {periodError && (
+              <P id={`${periodId}-error`} className="text-sm text-destructive">
+                {t("workflow.periodError")}
+              </P>
+            )}
           </Div>
         </Div>
       )}
@@ -286,341 +317,403 @@ export function VatReturnWidget(): JSX.Element {
               : "flex flex-col gap-4"
           }
         >
-          <Div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Span className="text-sm font-medium">
-              {t("summary", {
-                company: prepared.returnCompanyName,
-                from: formatDocDate(prepared.periodFrom, locale),
-                to: formatDocDate(prepared.periodTo, locale),
-              })}
-            </Span>
-            {(!prepared.headline || prepared.smallBusinessExempt) && (
-              <Span className="text-xs text-muted-foreground">
-                {t(`dueByFormat.${formatKey}`)}
-              </Span>
+          <Div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+            <P className="text-sm font-medium">
+              {`${periodTitle} · ${prepared.returnCompanyName}`}
+            </P>
+            {headline && balanceLabel && (
+              <Div className="flex flex-col gap-1">
+                <H2 className="text-sm font-medium">{balanceLabel}</H2>
+                <Span className="text-3xl font-semibold tabular-nums">
+                  {money(Math.abs(headline.netDue))}
+                </Span>
+                <P className="text-sm text-muted-foreground">
+                  {t("workflow.draft")}
+                </P>
+              </Div>
+            )}
+            {interactive && (
+              <Div className="flex flex-wrap gap-2">
+                {visibleView !== "overview" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setView("overview")}
+                  >
+                    {t("workflow.overview")}
+                  </Button>
+                )}
+                {visibleView !== "documents" && prepared.documents && (
+                  <Button
+                    type="button"
+                    variant={visibleView === "overview" ? "default" : "outline"}
+                    onClick={() => setView("documents")}
+                  >
+                    {t("workflow.documents")}
+                  </Button>
+                )}
+                {visibleView !== "adviser" && (
+                  <Button
+                    type="button"
+                    variant={
+                      visibleView === "documents" || !prepared.documents
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => setView("adviser")}
+                  >
+                    {t("workflow.adviser")}
+                  </Button>
+                )}
+              </Div>
             )}
           </Div>
 
-          {prepared.headline && !prepared.smallBusinessExempt && (
-            <MetricGrid columns={3}>
-              <MetricCard
-                label={t("headline.outputVat")}
-                value={money(prepared.headline.outputVat)}
-                description={t("headline.outputVatHint")}
+          {visibleView === "documents" && prepared.documents && (
+            <>
+              <VatDocuments
+                key={`${prepared.returnCompanyId}-${prepared.returnPeriod}`}
+                documents={prepared.documents}
+                currency={prepared.currency}
               />
-              <MetricCard
-                label={t("headline.inputVat")}
-                value={money(prepared.headline.inputVat)}
-                description={t("headline.inputVatHint")}
+              <VatReconciliationWidget
+                reconciliation={prepared.reconciliation}
               />
-              <MetricCard
-                label={t(
-                  prepared.headline.netDue < 0
-                    ? "headline.refund"
-                    : "headline.netDue",
-                )}
-                value={money(Math.abs(prepared.headline.netDue))}
-                description={t(`dueByFormat.${formatKey}`)}
-                variant={
-                  prepared.headline.netDue < 0
-                    ? "success"
-                    : prepared.headline.netDue > 0
-                      ? "warning"
-                      : "default"
-                }
-                colored
-              />
-            </MetricGrid>
+            </>
           )}
-
-          {prepared.smallBusinessExempt && (
-            <ResultBanner
-              variant="info"
-              title={t("smallBusiness.title")}
-              message={t(`smallBusiness.body.${formatKey}`)}
+          {visibleView === "adviser" && (
+            <VatAdviser
+              prepared={prepared}
+              period={periodTitle}
+              lineMeaning={lineMeaning}
             />
           )}
-
-          {prepared.warnings.map((warning) => {
-            const isCompanyConfigWarning =
-              warning.code === "warnings.noTaxId" ||
-              warning.code === "warnings.noVatId";
-            return (
-              <Div
-                key={warning.code}
-                className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 @md:flex-row @md:items-center @md:justify-between"
-              >
-                <Div className="flex items-start gap-2">
-                  <AlertTriangle
-                    className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
-                    aria-hidden
-                  />
-                  <Div className="flex min-w-0 flex-col gap-1">
-                    <P className="text-sm">
-                      {t(warning.code, { count: warning.count ?? 0 })}
-                    </P>
-                    {warning.rows?.map((row) => (
-                      <P
-                        key={`${row.direction}-${row.rate}`}
-                        className="text-sm tabular-nums"
-                      >
-                        {`${t(`warnings.direction.${row.direction}`)}, ${row.rate === null ? t("warnings.noRate") : formatPercent(row.rate, locale)}: ${t(
-                          "warnings.rowAmounts",
-                          {
-                            net: money(row.taxableAmount),
-                            tax: money(row.taxAmount),
-                          },
-                        )}`}
-                      </P>
-                    ))}
+          {visibleView === "overview" && (
+            <>
+              <Div className="flex flex-col gap-2">
+                <P className="text-sm text-muted-foreground">
+                  {t(`dueByFormat.${formatKey}`)}
+                </P>
+                {headline && !prepared.smallBusinessExempt && (
+                  <Div className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-3">
+                    <Div className="flex min-w-0 flex-col gap-1">
+                      <Span className="text-sm">{t("headline.outputVat")}</Span>
+                      <Span className="font-semibold tabular-nums">
+                        {money(headline.outputVat)}
+                      </Span>
+                      <Span className="text-xs text-muted-foreground">
+                        {t("headline.outputVatHint")}
+                      </Span>
+                    </Div>
+                    <Div className="flex min-w-0 flex-col gap-1">
+                      <Span className="text-sm">{t("headline.inputVat")}</Span>
+                      <Span className="font-semibold tabular-nums">
+                        {money(headline.inputVat)}
+                      </Span>
+                      <Span className="text-xs text-muted-foreground">
+                        {t("headline.inputVatHint")}
+                      </Span>
+                    </Div>
                   </Div>
-                </Div>
-                {interactive && warning.rows && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="self-start shrink-0 @md:self-center"
-                    onClick={openLedgerVat}
-                  >
-                    {t("actions.openLedgerVat")}
-                  </Button>
-                )}
-                {interactive && isCompanyConfigWarning && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="self-start shrink-0 @md:self-center"
-                    onClick={() => {
-                      void import("@/companies/[companyId]/update/definition").then(
-                        ({ default: updateDef }) =>
-                          navigation.push(updateDef.PATCH, {
-                            urlPathParams: {
-                              companyId: prepared.returnCompanyId,
-                            },
-                            popNavigationOnSuccess: 1,
-                          }),
-                      );
-                    }}
-                  >
-                    {t("actions.openCompanySettings")}
-                  </Button>
                 )}
               </Div>
-            );
-          })}
-
-          <Div className="rounded-lg border bg-card">
-            <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
-              <Span className="text-sm font-semibold">
-                {t(`formats.${formatKey}`)}
-              </Span>
-              {prepared.eurCsv && prepared.eurFileName && (
-                <DocumentTextExportButton
-                  variant="outline"
-                  filename={prepared.eurFileName}
-                  content={prepared.eurCsv}
-                  mimeType="text/csv"
-                  downloadLabel={t("actions.downloadEur")}
-                  copyLabel={t("actions.copy")}
-                  copiedLabel={t("actions.copied")}
-                  copyErrorLabel={t("actions.copyError")}
+              {prepared.smallBusinessExempt && (
+                <ResultBanner
+                  variant="info"
+                  title={t("smallBusiness.title")}
+                  message={t(`smallBusiness.body.${formatKey}`)}
                 />
               )}
-              <DocumentTextExportButton
-                variant={hasXmlExport ? "outline" : "default"}
-                filename={prepared.exportCsvFileName}
-                content={prepared.exportCsv}
-                mimeType="text/csv"
-                downloadLabel={t("actions.downloadCsv")}
-                copyLabel={t("actions.copy")}
-                copiedLabel={t("actions.copied")}
-                copyErrorLabel={t("actions.copyError")}
-              />
-            </Div>
-            {prepared.worksheetOutOfPeriod && (
-              <P className="p-3 text-sm text-muted-foreground">
-                {t("xmlValidation.worksheetOutOfPeriod")}
-              </P>
-            )}
-            {allZero ? (
-              <EmptyBlock
-                size="compact"
-                title={t("empty")}
-                action={
-                  interactive
-                    ? {
-                        label: t("actions.openLedgerVat"),
-                        onClick: openLedgerVat,
-                        variant: "outline",
-                      }
-                    : undefined
-                }
-                secondaryAction={
-                  interactive
-                    ? {
-                        label: t("actions.openJournal"),
-                        onClick: openJournal,
-                        variant: "outline",
-                      }
-                    : undefined
-                }
-              />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-24">{t("lines.line")}</TableHead>
-                    <TableHead>{t("lines.meaning")}</TableHead>
-                    {hasBaseColumn && (
-                      <TableHead className="text-right">
-                        {t("lines.base")}
-                      </TableHead>
-                    )}
-                    <TableHead className="text-right">
-                      {t("lines.amount")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleLines.map((line) => {
-                    const total = Boolean(line.isTotal);
-                    return (
-                      <TableRow key={`${line.line}-${line.label ?? ""}`}>
-                        <TableCell className="font-mono text-xs whitespace-nowrap">
-                          {formatKey === "SK_DPH" && line.line.startsWith("r")
-                            ? line.line.slice(1)
-                            : line.line}
-                        </TableCell>
-                        <TableCell
-                          className={total ? "font-semibold" : undefined}
-                        >
-                          {lineMeaning(line)}
-                          {officialForm && line.key && line.label && (
-                            <Span className="block text-xs font-normal text-muted-foreground">
-                              {line.label}
-                            </Span>
-                          )}
-                        </TableCell>
-                        {hasBaseColumn && (
-                          <TableCell className="text-right tabular-nums">
-                            {line.base !== undefined ? money(line.base) : ""}
-                          </TableCell>
-                        )}
-                        <TableCell
-                          className={
-                            total
-                              ? "text-right font-semibold tabular-nums"
-                              : "text-right tabular-nums"
-                          }
-                        >
-                          {money(line.amount)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </Div>
 
-          <VatReconciliationWidget reconciliation={prepared.reconciliation} />
-
-          <Div className="rounded-lg border bg-card">
-            <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
-              <Span className="text-sm font-semibold">
-                {formatKey === "SK_DPH" ||
-                formatKey === "DE_USTVA" ||
-                formatKey === "AT_UVA"
-                  ? t(`xmlSection.${formatKey}`)
-                  : t("xmlValidation.title")}
-              </Span>
-              {hasXmlExport && (
-                <Div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setShowXml((open) => !open)}
-                  >
-                    {showXml ? t("actions.hideXml") : t("actions.showXml")}
-                  </Button>
-                  <DocumentTextExportButton
-                    filename={prepared.kvFileName}
-                    content={prepared.kvXml}
-                    mimeType="application/xml"
-                    variant={xmlValidated ? "default" : "outline"}
-                    downloadLabel={t(
-                      xmlValidated
-                        ? "actions.downloadValidatedXml"
-                        : "actions.downloadDraftXml",
-                    )}
-                    copyLabel={t(
-                      xmlValidated
-                        ? "actions.copyValidatedXml"
-                        : "actions.copyDraftXml",
-                    )}
-                    copiedLabel={t("actions.copied")}
-                    copyErrorLabel={t("actions.copyError")}
-                  />
-                </Div>
-              )}
-            </Div>
-            <Div className="space-y-1 p-3 text-sm">
-              {prepared.xmlSchemaVersion && (
-                <P className="text-muted-foreground">
-                  {t("xmlValidation.schema")} {prepared.xmlSchemaVersion}
-                </P>
-              )}
-              <P>{t(prepared.xmlValidation)}</P>
-            </Div>
-            {prepared.sections.length > 0 && (
-              <Div className="grid gap-x-6 gap-y-1 px-3 pb-3 @md:grid-cols-2">
-                {prepared.sections.map((section) => (
+              {prepared.warnings.map((warning) => {
+                const isCompanyConfigWarning =
+                  warning.code === "warnings.noTaxId" ||
+                  warning.code === "warnings.noVatId";
+                return (
                   <Div
-                    key={section.section}
-                    className="flex items-center justify-between gap-3 py-1 text-sm"
+                    key={warning.code}
+                    className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 @md:flex-row @md:items-center @md:justify-between"
                   >
-                    <Span
-                      className={
-                        section.count === 0
-                          ? "text-muted-foreground"
+                    <Div className="flex items-start gap-2">
+                      <AlertTriangle
+                        className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                        aria-hidden
+                      />
+                      <Div className="flex min-w-0 flex-col gap-1">
+                        <P className="text-sm">{formatWarning(warning)}</P>
+                        {warning.rows?.map((row) => (
+                          <P
+                            key={`${row.direction}-${row.rate}`}
+                            className="text-sm tabular-nums"
+                          >
+                            {`${t(`warnings.direction.${row.direction}`)}, ${row.rate === null ? t("warnings.noRate") : formatPercent(row.rate, locale)}: ${t(
+                              "warnings.rowAmounts",
+                              {
+                                net: money(row.taxableAmount),
+                                tax: money(row.taxAmount),
+                              },
+                            )}`}
+                          </P>
+                        ))}
+                      </Div>
+                    </Div>
+                    {interactive && warning.rows && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="self-start shrink-0 @md:self-center"
+                        onClick={openLedgerVat}
+                      >
+                        {t("actions.openLedgerVat")}
+                      </Button>
+                    )}
+                    {interactive && isCompanyConfigWarning && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="self-start shrink-0 @md:self-center"
+                        onClick={() => {
+                          void import("@/companies/[companyId]/update/definition").then(
+                            ({ default: updateDef }) =>
+                              navigation.push(updateDef.PATCH, {
+                                urlPathParams: {
+                                  companyId: prepared.returnCompanyId,
+                                },
+                                popNavigationOnSuccess: 1,
+                              }),
+                          );
+                        }}
+                      >
+                        {t("actions.openCompanySettings")}
+                      </Button>
+                    )}
+                  </Div>
+                );
+              })}
+            </>
+          )}
+          {visibleView !== "documents" && (
+            <Details
+              className="rounded-lg border bg-card"
+              open={!interactive || undefined}
+            >
+              <Summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+                {t("workflow.detail")}
+              </Summary>
+              <Div className="flex flex-col gap-3 border-t p-3">
+                <Div className="rounded-lg border bg-card">
+                  <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
+                    <Span className="text-sm font-semibold">
+                      {t(`formats.${formatKey}`)}
+                    </Span>
+                    {prepared.eurCsv && prepared.eurFileName && (
+                      <DocumentTextExportButton
+                        variant="outline"
+                        filename={prepared.eurFileName}
+                        content={prepared.eurCsv}
+                        mimeType="text/csv"
+                        downloadLabel={t("actions.downloadEur")}
+                        copyLabel={t("actions.copy")}
+                        copiedLabel={t("actions.copied")}
+                        copyErrorLabel={t("actions.copyError")}
+                      />
+                    )}
+                    <DocumentTextExportButton
+                      variant={hasXmlExport ? "outline" : "default"}
+                      filename={prepared.exportCsvFileName}
+                      content={prepared.exportCsv}
+                      mimeType="text/csv"
+                      downloadLabel={t("actions.downloadCsv")}
+                      copyLabel={t("actions.copy")}
+                      copiedLabel={t("actions.copied")}
+                      copyErrorLabel={t("actions.copyError")}
+                    />
+                  </Div>
+                  {prepared.worksheetOutOfPeriod && (
+                    <P className="p-3 text-sm text-muted-foreground">
+                      {t("xmlValidation.worksheetOutOfPeriod")}
+                    </P>
+                  )}
+                  {allZero ? (
+                    <EmptyBlock
+                      size="compact"
+                      title={t("empty")}
+                      action={
+                        interactive
+                          ? {
+                              label: t("actions.openLedgerVat"),
+                              onClick: openLedgerVat,
+                              variant: "outline",
+                            }
                           : undefined
                       }
-                    >
-                      {t(`sections.${section.section}`)}
-                    </Span>
-                    <Span className="tabular-nums">{section.count}</Span>
-                  </Div>
-                ))}
-              </Div>
-            )}
-            {hasXmlExport && showXml && (
-              <Pre className="max-h-96 overflow-auto border-t p-3 text-xs">
-                {prepared.kvXml}
-              </Pre>
-            )}
-          </Div>
+                      secondaryAction={
+                        interactive
+                          ? {
+                              label: t("actions.openJournal"),
+                              onClick: openJournal,
+                              variant: "outline",
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <Div className="divide-y">
+                      {visibleLines.map((line) => (
+                        <Div
+                          key={`${line.line}-${line.label ?? ""}`}
+                          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 p-3 text-sm"
+                        >
+                          <Div className="flex min-w-0 flex-col">
+                            <Span
+                              className={
+                                line.isTotal ? "font-semibold" : undefined
+                              }
+                            >
+                              {lineMeaning(line)}
+                            </Span>
+                            <Span className="text-xs text-muted-foreground">
+                              {line.line}
+                            </Span>
+                            {officialForm && line.key && line.label && (
+                              <Span className="text-xs text-muted-foreground">
+                                {line.label}
+                              </Span>
+                            )}
+                          </Div>
+                          <Div className="flex flex-col items-end gap-1 tabular-nums">
+                            <Span
+                              className={
+                                line.isTotal ? "font-semibold" : undefined
+                              }
+                            >
+                              {money(line.amount)}
+                            </Span>
+                            {hasBaseColumn && line.base !== undefined && (
+                              <Span className="text-end text-xs text-muted-foreground">
+                                {t("workflow.taxBase")} {money(line.base)}
+                              </Span>
+                            )}
+                          </Div>
+                        </Div>
+                      ))}
+                    </Div>
+                  )}
+                </Div>
 
-          <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
-            <P className="text-sm text-muted-foreground">{t("disclaimer")}</P>
-            {interactive && !read?.isFetching && (
-              <Button type="button" variant="outline" onClick={openFilings}>
-                {t("actions.openFilings")}
-              </Button>
-            )}
-            {portal && !read?.isFetching && (
-              <ExternalLink
-                href={portal.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
-              >
-                {t("actions.openPortal", { portal: portal.name })}
-              </ExternalLink>
-            )}
-          </Div>
+                {!prepared.documents && (
+                  <VatReconciliationWidget
+                    reconciliation={prepared.reconciliation}
+                  />
+                )}
+
+                <Div className="rounded-lg border bg-card">
+                  <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
+                    <Span className="text-sm font-semibold">
+                      {formatKey === "SK_DPH" ||
+                      formatKey === "DE_USTVA" ||
+                      formatKey === "AT_UVA"
+                        ? t(`xmlSection.${formatKey}`)
+                        : t("xmlValidation.title")}
+                    </Span>
+                    {hasXmlExport && (
+                      <Div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setShowXml((open) => !open)}
+                        >
+                          {showXml
+                            ? t("actions.hideXml")
+                            : t("actions.showXml")}
+                        </Button>
+                        <DocumentTextExportButton
+                          filename={prepared.kvFileName}
+                          content={prepared.kvXml}
+                          mimeType="application/xml"
+                          variant={xmlValidated ? "default" : "outline"}
+                          downloadLabel={t(
+                            xmlValidated
+                              ? "actions.downloadValidatedXml"
+                              : "actions.downloadDraftXml",
+                          )}
+                          copyLabel={t(
+                            xmlValidated
+                              ? "actions.copyValidatedXml"
+                              : "actions.copyDraftXml",
+                          )}
+                          copiedLabel={t("actions.copied")}
+                          copyErrorLabel={t("actions.copyError")}
+                        />
+                      </Div>
+                    )}
+                  </Div>
+                  <Div className="space-y-1 p-3 text-sm">
+                    {prepared.xmlSchemaVersion && (
+                      <P className="text-muted-foreground">
+                        {t("xmlValidation.schema")} {prepared.xmlSchemaVersion}
+                      </P>
+                    )}
+                    <P>{t(prepared.xmlValidation)}</P>
+                  </Div>
+                  {prepared.sections.length > 0 && (
+                    <Div className="grid gap-x-6 gap-y-1 px-3 pb-3 @md:grid-cols-2">
+                      {prepared.sections.map((section) => (
+                        <Div
+                          key={section.section}
+                          className="flex items-center justify-between gap-3 py-1 text-sm"
+                        >
+                          <Span
+                            className={
+                              section.count === 0
+                                ? "text-muted-foreground"
+                                : undefined
+                            }
+                          >
+                            {t(`sections.${section.section}`)}
+                          </Span>
+                          <Span className="tabular-nums">{section.count}</Span>
+                        </Div>
+                      ))}
+                    </Div>
+                  )}
+                  {hasXmlExport && showXml && (
+                    <Pre className="max-h-96 overflow-auto border-t p-3 text-xs">
+                      {prepared.kvXml}
+                    </Pre>
+                  )}
+                </Div>
+
+                <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
+                  <P className="text-sm text-muted-foreground">
+                    {t("disclaimer")}
+                  </P>
+                  {interactive && !read?.isFetching && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={openFilings}
+                    >
+                      {t("actions.openFilings")}
+                    </Button>
+                  )}
+                  {portal && !read?.isFetching && (
+                    <ExternalLink
+                      href={portal.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                      {t("actions.openPortal", { portal: portal.name })}
+                    </ExternalLink>
+                  )}
+                </Div>
+              </Div>
+            </Details>
+          )}
         </Div>
       ) : response?.success === false ? null : (
         <LoadingBlock message={t("loading")} />

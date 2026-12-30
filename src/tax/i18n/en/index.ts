@@ -358,6 +358,7 @@ export const translations = {
     byRate: "Recorded tax per kind and rate",
   },
   report: {
+    documents: { title: "Source documents" },
     title: "Tax by rate",
     titleShort: "Tax by rate",
     description:
