@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Um definition.ts.",
     titleAccent: "Todas as superfícies.",
     subtitle:
-      "Compartilhe campos, validação e permissões entre web, CLI, MCP e IA. Ponha a lógica de negócio em um handler TypeScript. O {{appName}} roda no next-vibe.",
+      "next-vibe é o framework TypeScript do {{appName}}. Reuse campos, validação e permissões na web, CLI, MCP e IA. Ponha a lógica de negócio em um handler.",
     stats: {
       endpoints: "endpoints tipados em todo o repo",
       languages: "idiomas integrados",

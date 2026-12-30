@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Eine definition.ts.",
     titleAccent: "Für alle Oberflächen.",
     subtitle:
-      "Felder, Validierung und Rechte gelten für Web, CLI, MCP und KI. Die Geschäftslogik liegt im TypeScript-Handler. {{appName}} läuft mit next-vibe.",
+      "next-vibe ist das TypeScript-Framework hinter {{appName}}. Felder, Validierung und Rechte gelten für Web, CLI, MCP und KI. Die Geschäftslogik liegt im Handler.",
     stats: {
       endpoints: "typisierte Endpoints im gesamten Repo",
       languages: "Sprachen eingebaut",

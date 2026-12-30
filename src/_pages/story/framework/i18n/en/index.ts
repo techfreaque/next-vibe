@@ -13,7 +13,7 @@ export const translations = {
     title: "One definition.ts.",
     titleAccent: "Every surface.",
     subtitle:
-      "Share fields, validation and permissions across web, CLI, MCP and AI. Put business logic in a TypeScript handler. {{appName}} runs on next-vibe.",
+      "next-vibe is the TypeScript framework behind {{appName}}. Reuse fields, validation and permissions across web, CLI, MCP and AI. Keep business logic in a handler.",
     stats: {
       endpoints: "typed endpoints across the repo",
       languages: "languages built in",

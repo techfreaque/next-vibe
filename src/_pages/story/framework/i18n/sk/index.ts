@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Jeden súbor definition.ts.",
     titleAccent: "Všetky rozhrania.",
     subtitle:
-      "Zdieľaj polia, validáciu a oprávnenia medzi webom, CLI, MCP a AI. Logiku vlož do obsluhy v TypeScripte. {{appName}} beží na next-vibe.",
+      "next-vibe je TypeScriptový framework, na ktorom beží {{appName}}. Zdieľaj polia, validáciu a oprávnenia medzi webom, CLI, MCP a AI. Logiku vlož do obsluhy.",
     stats: {
       endpoints: "typovaných koncových bodov v celom repozitári",
       languages: "dostupné jazyky",

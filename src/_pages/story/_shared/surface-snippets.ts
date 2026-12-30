@@ -339,14 +339,17 @@ vibe my-feature --help`;
 const CONTACT_NAME_VALIDATOR = `name: requestField(scopedTranslation, {
   schema: z.string().min(2),`;
 
+const CONTACT_NAME_LABEL = '  label: "form.fields.name.label",';
+
 export const HERO_FIELD_PREVIEW = `${CONTACT_NAME_VALIDATOR}
+${CONTACT_NAME_LABEL}
   // …
 }),`;
 
 export const HERO_DEFINITION = `${CONTACT_NAME_VALIDATOR}
   type: WidgetType.FORM_FIELD,
   fieldType: FieldDataType.TEXT,
-  label: "form.fields.name.label",
+${CONTACT_NAME_LABEL}
   description: "form.fields.name.description",
   placeholder: "form.fields.name.placeholder",
   columns: 12,

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Satu definition.ts.",
     titleAccent: "Semua tampilan.",
     subtitle:
-      "Bagikan kolom, validasi, dan izin antara web, CLI, MCP, dan AI. Tulis logika bisnis di handler TypeScript. {{appName}} berjalan di next-vibe.",
+      "next-vibe adalah framework TypeScript di balik {{appName}}. Bagikan kolom, validasi, dan izin di web, CLI, MCP, dan AI. Tulis logika bisnis di handler.",
     stats: {
       endpoints: "endpoint bertipe di seluruh repo",
       languages: "bahasa bawaan",

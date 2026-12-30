@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "एक definition.ts।",
     titleAccent: "हर सरफ़ेस।",
     subtitle:
-      "वेब, CLI, MCP और AI में फ़ील्ड, वैलिडेशन और अनुमतियाँ साझा करें। काम की लॉजिक TypeScript हैंडलर में रखें। {{appName}} next-vibe पर चलता है।",
+      "next-vibe वह TypeScript फ़्रेमवर्क है जिस पर {{appName}} चलता है। वेब, CLI, MCP और AI में फ़ील्ड, वैलिडेशन और अनुमतियाँ साझा करें। लॉजिक हैंडलर में रखें।",
     stats: {
       endpoints: "टाइप्ड endpoints, पूरे repo में",
       languages: "भाषाएँ पहले से शामिल",

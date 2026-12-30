@@ -697,7 +697,7 @@ export function TanstackPage({
                 {t("hero.title")}{" "}
                 <Span className="text-primary">{t("hero.titleAccent")}</Span>
               </H1>
-              <P className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
+              <P className="mt-4 max-w-xl text-lg sm:mt-5 leading-relaxed text-pretty text-muted-foreground">
                 {t("hero.subtitle", { appName })}
               </P>
               <CtaRow className="mt-6">
@@ -1295,10 +1295,13 @@ export function TanstackPage({
                 ))}
               </Div>
               <Div className="mt-2 flex flex-wrap gap-x-5">
-                <CardLink
-                  href={`${docsHref}#coding-tools`}
-                  label={t("quickstart.agents.link")}
-                />
+                <ExternalLink
+                  href={`/${locale}/story/blog/unbottled-api-in-coding-tools`}
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {t("quickstart.agents.link")}
+                  <ArrowRight className="size-4 shrink-0" />
+                </ExternalLink>
                 <CardLink href={docsHref} label={t("quickstart.reference")} />
               </Div>
             </Div>
