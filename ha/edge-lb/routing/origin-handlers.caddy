@@ -134,6 +134,10 @@ reverse_proxy @unchecked 127.0.0.1:19381 {
 	transport http {
 		dial_timeout 500ms
 		response_header_timeout 2s
+		# One reused connection answered this check with a foreign redirect for
+		# minutes while its neighbours were fine (S2 2026-12-30 11:25, 662
+		# requests). A fresh connection can spoil one request at most.
+		keepalive off
 	}
 	@admitted status 2xx
 	handle_response @admitted {

@@ -22,6 +22,26 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
+class SpoiledConnections(BaseHTTPRequestHandler):
+    """Admits the first check of a connection and redirects every later one."""
+
+    protocol_version = "HTTP/1.1"
+    used = False
+
+    def do_GET(self):
+        self.send_response(308 if self.used else 200)
+        if self.used:
+            self.send_header("Location", "https://fixture.example/_ha/admit")
+        else:
+            self.send_header("X-HA-Upstream", "fixture")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        self.used = True
+
+    def log_message(self, *args):
+        pass
+
+
 class App(BaseHTTPRequestHandler):
     def do_GET(self):
         self.respond()
@@ -330,6 +350,19 @@ def run(caddy, work):
         (foreign / source.name).write_text(
             source.read_text().replace(str(work), str(foreign)).replace(address(origin), address(stub_port))
         )
+    # An origin whose admission connections go bad after their first answer.
+    spoiled = work / "spoiled"
+    spoiled.mkdir()
+    spoiled_origin = free_port()
+    spoiled_listener = ThreadingHTTPServer(("127.0.0.1", 0), SpoiledConnections)
+    spoiled_listener.daemon_threads = True
+    threading.Thread(target=spoiled_listener.serve_forever, daemon=True).start()
+    for source in work.glob("*.caddy"):
+        (spoiled / source.name).write_text(
+            source.read_text().replace(str(work), str(spoiled)).replace(
+                address(origin), address(spoiled_listener.server_port),
+            )
+        )
     config = work / "Caddyfile"
     config.write_text(f"""{{ 
     admin off
@@ -340,6 +373,9 @@ http://:{origin} {{
 }}
 http://:{foreign_origin} {{
     import {foreign}/origin.caddy {local_app} {local_app} {local_app} fixture-warm
+}}
+http://:{spoiled_origin} {{
+    import {spoiled}/origin.caddy {local_app} {local_app} {local_app} fixture-warm
 }}
 http://:{stub_port} {{
     bind 127.0.0.1
@@ -949,6 +985,11 @@ https://:{h2_ingress} {{
                 assert response.status == 503 and not own.calls
                 assert response.getheader("X-HA-Readiness-Detail") == detail, response.getheaders()
                 assert response.getheader("Location") is None
+            for attempt in range(4):
+                own.calls.clear()
+                response, body = request("/api/en-US/spoiled", "POST", "sent-once", port=spoiled_origin)
+                assert response.status == 200 and json.loads(body)[2] == "sent-once", (attempt, response.getheaders())
+                assert own.calls == [("POST", "/api/en-US/spoiled")], (attempt, own.calls)
             # The check and its proof belong to the edges, not to visitors.
             checks = peer.dispatch_checks
             response, _ = request("/_ha/dispatch")
