@@ -20,6 +20,7 @@ import {
   onlyChatMediaName,
 } from "../../agent/chat/storage/chat-media-names";
 import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
+import { THREAD_MESSAGE_SEARCH_TOOL } from "../../agent/chat/threads/[threadId]/messages/constants";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
 import { AUDIO_CONCAT_ALIAS } from "../../agent/media/audio-concat/constants";
 import { AUDIO_TRIM_ALIAS } from "../../agent/media/audio-trim/constants";
@@ -738,6 +739,20 @@ export async function withChatFolder(
     .where(eq(chatThreads.id, chat.threadId))
     .limit(1);
   return thread ? { ...input, rootFolderId: thread.rootFolderId } : input;
+}
+
+/** A message search that names no chat means the one it is asked in. */
+export function withCurrentChat(
+  toolName: string,
+  input: WidgetData,
+  threadId: string | undefined,
+): WidgetData {
+  return toolName === THREAD_MESSAGE_SEARCH_TOOL &&
+    threadId &&
+    isFields(input) &&
+    (input["threadId"] ?? "") === ""
+    ? { ...input, threadId }
+    : input;
 }
 
 /** The caller's own files of the chat this turn runs in. */

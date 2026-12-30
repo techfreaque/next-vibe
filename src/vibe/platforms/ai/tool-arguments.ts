@@ -214,16 +214,19 @@ export function withPaginationLimit(
   input: WidgetData,
   getProperties: () => JSONSchema7["properties"],
 ): WidgetData {
-  if (
-    !isRecord(input) ||
-    !Object.hasOwn(input, "limit") ||
-    typeof input["limit"] !== "number"
-  ) {
+  // web-search calls the same count maxResults, and models carry that name over.
+  const field = ["limit", "maxResults"].find(
+    (name) => isRecord(input) && Object.hasOwn(input, name),
+  );
+  if (!isRecord(input) || field === undefined) {
     return input;
   }
-  const { limit, ...rest } = input;
+  const { [field]: limit, ...rest } = input;
+  if (typeof limit !== "number") {
+    return input;
+  }
   const properties = getProperties();
-  if (!properties || Object.hasOwn(properties, "limit")) {
+  if (!properties || Object.hasOwn(properties, field)) {
     return input;
   }
   const fields = nestedPaginationFields(properties);

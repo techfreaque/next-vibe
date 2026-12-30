@@ -151,6 +151,7 @@ import {
   chatMediaLister,
   resolveChatMedia,
   withChatFolder,
+  withCurrentChat,
   withoutAbsentFiles,
   withoutBlankFieldAnnotations,
   withoutEmptyUnknownFields,
@@ -1763,7 +1764,14 @@ async function completeTargetInput(
         },
         withoutBlankFieldAnnotations(
           knownFields,
-          withPaginationLimit(childInput, () => schema().properties),
+          withPaginationLimit(
+            withCurrentChat(
+              name,
+              childInput,
+              context.toolExecutionContext.threadId,
+            ),
+            () => schema().properties,
+          ),
         ),
       ),
     ),

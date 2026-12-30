@@ -62,6 +62,7 @@ import {
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
+  completeNamedTargetInput,
   loadTools,
   modelTargetFieldEvidence,
   modelTargetIssues,
@@ -225,6 +226,42 @@ describe("model tool arguments", () => {
     expect(
       await dispatchSchema.validate?.(search({ ...query, limit: 10, pagination: { limit: 5 } })),
     ).toMatchObject({ success: false });
+  });
+
+  it("searches the chat it is asked in when a call names none", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const threadId = crypto.randomUUID();
+    const context = {
+      user,
+      logger: createEndpointLogger(false, defaultLocale),
+      toolExecutionContext: { ...rootlessToolExecutionContext(), threadId },
+    };
+    const complete = (
+      input: Record<string, string | number>,
+      caller: Parameters<typeof completeNamedTargetInput>[2] = context,
+    ) => completeNamedTargetInput(THREAD_MESSAGE_SEARCH_TOOL, input, caller);
+
+    expect(await complete({ query: "fixture", maxResults: 3 })).toEqual({
+      input: { query: "fixture", threadId, pagination: { limit: 3 } },
+      issues: [],
+    });
+    const other = crypto.randomUUID();
+    expect(await complete({ query: "fixture", threadId: other })).toEqual({
+      input: { query: "fixture", threadId: other },
+      issues: [],
+    });
+    // Outside a chat there is no chat to assume.
+    expect(
+      await complete({ query: "fixture" }, {
+        ...context,
+        toolExecutionContext: rootlessToolExecutionContext(),
+      }),
+    ).toEqual({ input: { query: "fixture" }, issues: [] });
   });
 
   it("points wrapped skill creation at the actual variant model selection field", async () => {
