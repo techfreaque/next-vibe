@@ -10831,7 +10831,7 @@ const chunk0: EndpointMeta[] = [
           { field: "monthlyAmount", currency: "currency" },
           { field: "totalValue", currency: "currency" },
         ],
-        company: { request: "companyId" },
+        company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["kind", "status", "needsAction"],
         presets: [
           {
@@ -10878,6 +10878,7 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           canManage: true,
           active: 1,
           actNow: 1,
@@ -14909,17 +14910,18 @@ const chunk1: EndpointMeta[] = [
       view: {
         rows: "reports",
         identity: "id",
-        title: "reportNumber",
+        title: "title",
         presentation: {
-          heading: "employeeName",
-          reference: "reportNumber",
-          priority: ["title", "status", "total"],
+          heading: "title",
+          wrapTitle: true,
+          priority: ["employeeName", "status", "openAmount", "total"],
         },
         columns: [
-          "reportNumber",
-          "employeeName",
           "title",
+          "employeeName",
+          "openAmount",
           "total",
+          "reportNumber",
           "firstExpenseDate",
           "status",
         ],
@@ -14933,6 +14935,7 @@ const chunk1: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         group: { field: "status", filter: "status" },
+        sums: [{ field: "openAmount", currency: "currency" }],
         money: [{ field: "total", currency: "currency" }],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["scope", "status", "employeeId"],
@@ -14941,6 +14944,11 @@ const chunk1: EndpointMeta[] = [
             id: "to-approve",
             title: "enums.reportScope.toApprove",
             request: { scope: "enums.reportScope.toApprove" },
+          },
+          {
+            id: "open-repayments",
+            title: "enums.reportScope.openRepayments",
+            request: { scope: "enums.reportScope.openRepayments" },
           },
           {
             id: "to-post",
@@ -14970,6 +14978,7 @@ const chunk1: EndpointMeta[] = [
             path: ["expenses", "report", "[reportId]", "approve"],
             bind: { urlPathParams: { reportId: "id" } },
             placement: "button",
+            showOnPhone: true,
             openForm: true,
             when: { field: "canDecide", in: [true] },
           },
@@ -14985,6 +14994,7 @@ const chunk1: EndpointMeta[] = [
             path: ["expenses", "report", "[reportId]", "post"],
             bind: { urlPathParams: { reportId: "id" } },
             placement: "button",
+            showOnPhone: true,
             openForm: true,
             when: { field: "canPost", in: [true] },
           },
@@ -14993,6 +15003,7 @@ const chunk1: EndpointMeta[] = [
             path: ["expenses", "report", "[reportId]", "reimburse"],
             bind: { urlPathParams: { reportId: "id" } },
             placement: "button",
+            showOnPhone: true,
             openForm: true,
             when: { field: "canReimburse", in: [true] },
           },
@@ -15043,6 +15054,7 @@ const chunk1: EndpointMeta[] = [
               firstExpenseDate: "2026-03-10",
               total: 172.5,
               reimbursableTotal: 119,
+              openAmount: null,
               currency: "EUR",
               status: "enums.reportStatus.submitted",
               canDecide: true,
@@ -18403,8 +18415,8 @@ const chunk1: EndpointMeta[] = [
     titleShort: "Detalhes",
     description: "Traga a folha do mês e contabilize em um único lançamento.",
     icon: "users",
-    category: "finance",
-    subCategory: "Monitoring",
+    category: "payroll",
+    subCategory: "",
     tags: ["finanças", "folha de pagamento", "importação", "conciliação"],
     examples: {
       inputs: { default: { batchId: "33333333-3333-4333-8333-333333333333" } },
@@ -18441,6 +18453,18 @@ const chunk1: EndpointMeta[] = [
           createdAt: "2026-02-01T09:00:00.000Z",
           postedAt: null,
           reversedAt: null,
+          people: [
+            {
+              employeeRef: "Alex Meyer",
+              employerCostCents: 400000,
+              netPayableCents: 210000,
+            },
+            {
+              employeeRef: "Robin Weber",
+              employerCostCents: 343600,
+              netPayableCents: 188000,
+            },
+          ],
           discrepantLines: [],
           glPreview: [
             {
@@ -18471,8 +18495,8 @@ const chunk1: EndpointMeta[] = [
     titleShort: "Contabilizar folha",
     description: "Um único lançamento para toda a folha. Dá para desfazer.",
     icon: "check-circle",
-    category: "finance",
-    subCategory: "Monitoring",
+    category: "payroll",
+    subCategory: "",
     tags: ["finanças", "folha de pagamento", "importação", "conciliação"],
     examples: {
       inputs: {
@@ -18535,8 +18559,8 @@ const chunk1: EndpointMeta[] = [
     description:
       "Envie o arquivo do seu programa de folha ou digite os valores dos holerites. Nada é contabilizado ainda.",
     icon: "upload",
-    category: "finance",
-    subCategory: "Monitoring",
+    category: "payroll",
+    subCategory: "",
     tags: ["finanças", "folha de pagamento", "importação", "conciliação"],
     examples: {
       inputs: {
@@ -18596,14 +18620,14 @@ const chunk1: EndpointMeta[] = [
       view: {
         rows: "batches",
         identity: "id",
-        title: "batchNumber",
+        title: "payrollPeriod",
         presentation: {
-          reference: "payrollPeriod",
+          reference: "sourceFileName",
           priority: ["totalNetPayable", "status", "payDate"],
         },
         columns: [
-          "batchNumber",
           "payrollPeriod",
+          "batchNumber",
           "payDate",
           "sourceFileName",
           "employeeCount",
@@ -18647,8 +18671,8 @@ const chunk1: EndpointMeta[] = [
     titleShort: "Folha",
     description: "Traga a folha do mês e contabilize em um único lançamento.",
     icon: "users",
-    category: "finance",
-    subCategory: "Monitoring",
+    category: "payroll",
+    subCategory: "",
     tags: ["finanças", "folha de pagamento", "importação", "conciliação"],
     examples: {
       inputs: {
@@ -18719,8 +18743,8 @@ const chunk1: EndpointMeta[] = [
     titleShort: "Contas da folha",
     description: "Escolha uma vez a conta de cada parte da folha.",
     icon: "settings",
-    category: "finance",
-    subCategory: "Monitoring",
+    category: "payroll",
+    subCategory: "",
     tags: ["finanças", "folha de pagamento", "importação", "conciliação"],
     examples: {
       inputs: {
@@ -46830,6 +46854,18 @@ const chunk4: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "sales-commissions",
+            title: "Sales commission",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           reportCompanyName: "Example s.r.o.",
           fromResponse: "2026-11-01",
           toResponse: "2026-11-30",
