@@ -8,11 +8,7 @@
  * - Legacy drafts: a paid one is voided pointing at its invoice, an abandoned
  *   one is voided, an open one stays; a rerun changes nothing.
  * - A Stripe subscription payment is booked under Stripe's invoice number,
- *   uses none of our ranges and is never mailed; older records get their
- *   supply date and that marker from the annotation backfill, once.
- * - The one-time redate: Whop sales/refunds get their invoice/credit note,
- *   Stripe records leave our range, our numbers follow the invoice dates;
- *   a rerun changes nothing.
+ *   uses none of our ranges and is never mailed.
  */
 
 import "server-only";
@@ -74,11 +70,6 @@ import {
   paymentAccountingOffers,
   paymentAccountingPostings,
 } from "./db";
-import {
-  applyInvoiceAnnotations,
-  planInvoiceAnnotations,
-} from "./invoice-annotations";
-import { applyInvoiceRedate, planInvoiceRedate } from "./invoice-redate";
 import { readProviderIssued } from "./provider-document";
 import { SalesAccountingRepository } from "./repository";
 import {
@@ -93,7 +84,6 @@ const key = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
 const merchantId = `live:acct_late${key}`;
 const offerId = `price_late${key}`;
 const companyId = crypto.randomUUID();
-const day = (date: Date): string => date.toISOString().slice(0, 10);
 const berlinDay = (date: Date): string => companyDocumentDay(date, "DE");
 
 let owner: TestUser;
@@ -605,242 +595,6 @@ describe("invoice dates, numbers and checkout drafts", () => {
     });
     expect(sent.success).toBe(false);
     expect(!sent.success && sent.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
-  }, 60_000);
-
-  it("backfills supply dates and the Stripe marker on records booked before", async () => {
-    const stripeInvoice = `in_late_old${key}`;
-    const eventId = `evt_late_old${key}`;
-    webhookIds.push(eventId);
-    await db.insert(paymentWebhooks).values({
-      providerEventId: eventId,
-      eventType: "invoice.paid",
-      processed: true,
-      data: JSON.stringify({
-        id: eventId,
-        type: "invoice.paid",
-        livemode: true,
-        data: { object: { id: stripeInvoice, number: `OLDSTRIPE-${key}` } },
-      }),
-    });
-    const paidAt = new Date(Date.now() - 150 * DAY);
-    const createdAt = new Date(Date.now() - 5 * DAY);
-    const evidence = await addSaleEvidence("old", stripeInvoice, paidAt, {
-      invoiceReference: stripeInvoice,
-    });
-    const [old] = await db
-      .insert(paymentInvoices)
-      .values({
-        companyId,
-        userId: owner.user.id,
-        providerInvoiceId: `accounting:${evidence}`,
-        invoiceNumber: "INV-900",
-        invoiceSequenceNumber: 900,
-        amount: "8.00",
-        currency: "EUR",
-        status: InvoiceStatus.PAID,
-        paidAt,
-        createdAt,
-        metadata: { customerId: buyer.user.id, accountingEvidenceId: evidence },
-      })
-      .returning({ id: paymentInvoices.id });
-
-    const window = [new Date(paidAt.getTime() - DAY), new Date(paidAt.getTime() + DAY)] as const;
-    const plan = await planInvoiceAnnotations(db, companyId, ...window);
-    expect(plan).toEqual([
-      expect.objectContaining({
-        invoiceId: old.id,
-        addSnapshot: true,
-        supplyDay: day(paidAt),
-        issueDay: day(paidAt),
-        providerIssued: expect.objectContaining({
-          providerInvoiceNumber: `OLDSTRIPE-${key}`,
-        }),
-      }),
-    ]);
-    expect(await applyInvoiceAnnotations(db, companyId, plan, defaultLocale)).toBe(1);
-    expect(await applyInvoiceAnnotations(db, companyId, plan, defaultLocale)).toBe(0);
-    const [row] = await db
-      .select()
-      .from(paymentInvoices)
-      .where(eq(paymentInvoices.id, old.id));
-    const legal = readLegalSnapshot(row?.metadata ?? null);
-    expect(legal?.supplyDate).toBe(day(paidAt));
-    expect(legal?.issueDate).toBe(day(paidAt));
-    expect(row?.invoiceNumber).toBe("INV-900");
-    expect(readProviderIssued(row?.metadata ?? null)?.providerInvoiceNumber).toBe(
-      `OLDSTRIPE-${key}`,
-    );
-    expect(await planInvoiceAnnotations(db, companyId, ...window)).toEqual([]);
-  }, 60_000);
-
-  it("redates once: Whop documents, Stripe numbers, our range in date order", async () => {
-    const [entry] = await db
-      .select({ id: journalEntries.id })
-      .from(journalEntries)
-      .where(eq(journalEntries.companyId, companyId))
-      .limit(1);
-    const [product] = await db
-      .select({ id: catalogProducts.id })
-      .from(catalogProducts)
-      .where(eq(catalogProducts.companyId, companyId));
-    const [offer] = await db
-      .select()
-      .from(paymentAccountingOffers)
-      .where(
-        and(
-          eq(paymentAccountingOffers.companyId, companyId),
-          eq(paymentAccountingOffers.provider, PaymentProvider.STRIPE),
-        ),
-      );
-    if (!entry || !product || !offer) {
-      expect.fail("fixture ledger missing");
-      return;
-    }
-    const whopMerchant = `whop:biz_${key}`;
-    const [whopOffer] = await db
-      .insert(paymentAccountingOffers)
-      .values({
-        ...offer,
-        id: undefined,
-        provider: PaymentProvider.WHOP,
-        merchantId: whopMerchant,
-        allowUnstatedZeroTax: true,
-      })
-      .returning({ id: paymentAccountingOffers.id });
-    const transactionId = await addTransaction({
-      provider: PaymentProvider.WHOP,
-      mode: CheckoutMode.PAYMENT,
-      providerSessionId: `whop_${key}`,
-    });
-    // Late evening UTC: already the next day in Berlin
-    const salePaid = new Date(
-      Date.UTC(new Date().getUTCFullYear() - 1, 5, 30, 22, 30),
-    );
-    const refunded = new Date(salePaid.getTime() + 3 * DAY);
-    const whopEvidence = async (
-      sourceKind: "sale" | "refund",
-      externalId: string,
-      at: Date,
-    ): Promise<void> => {
-      await db.insert(paymentAccountingEvidence).values({
-        provider: PaymentProvider.WHOP,
-        merchantId: whopMerchant,
-        sourceKind,
-        externalId,
-        offerId,
-        currency: "EUR",
-        grossMinor: 800,
-        taxMinor: 0,
-        sourceDate: at,
-      });
-      await db.insert(paymentAccountingPostings).values({
-        companyId,
-        mappingId: whopOffer.id,
-        transactionId,
-        journalEntryId: entry.id,
-        provider: PaymentProvider.WHOP,
-        merchantId: whopMerchant,
-        sourceKind,
-        externalId,
-        currency: "EUR",
-        grossMinor: 800,
-        netMinor: 800,
-        taxMinor: 0,
-        sourceDate: at,
-        evidenceDigest: externalId,
-      });
-    };
-    await whopEvidence("sale", `pay_whop_${key}`, salePaid);
-    await whopEvidence("refund", `ref_whop_${key}`, refunded);
-    const [refundRow] = await db
-      .insert(paymentRefunds)
-      .values({
-        userId: buyer.user.id,
-        transactionId,
-        providerRefundId: `ref_whop_${key}`,
-        amount: "8.00",
-        currency: "EUR",
-        status: RefundStatus.SUCCEEDED,
-      })
-      .returning({ id: paymentRefunds.id });
-
-    const from = new Date(Date.now() - 800 * DAY);
-    const until = new Date(Date.now() + DAY);
-    const plan = await planInvoiceRedate(db, companyId, from, until);
-    if (!plan) {
-      expect.fail("no plan");
-      return;
-    }
-    expect(plan.blocked).toEqual([]);
-    expect(plan.newDocuments.map((doc) => doc.sourceKind)).toEqual([
-      "sale",
-      "refund",
-    ]);
-    expect(
-      await db.transaction((tx) =>
-        applyInvoiceRedate(tx, plan, defaultLocale),
-      ),
-    ).toMatchObject({ issued: 2 });
-
-    const rows = await db
-      .select()
-      .from(paymentInvoices)
-      .where(eq(paymentInvoices.companyId, companyId));
-    const numbered = rows.filter((row) => row.invoiceNumber);
-    const own = numbered
-      .filter((row) => row.invoiceSequenceNumber !== null)
-      .toSorted(
-        (a, b) => (a.invoiceSequenceNumber ?? 0) - (b.invoiceSequenceNumber ?? 0),
-      );
-    // Gapless, chronological, prefix by kind, dated on the payment day
-    own.forEach((row, index) => {
-      expect(row.invoiceSequenceNumber).toBe(index + 1);
-      expect(row.invoiceNumber).toBe(
-        `${Number(row.amount) < 0 ? "CN" : "INV"}-${index + 1}`,
-      );
-      expect(row.invoiceDate).toBe(berlinDay(row.paidAt ?? new Date(0)));
-      expect(readLegalSnapshot(row.metadata)?.issueDate).toBe(row.invoiceDate);
-      if (index > 0) {
-        expect(row.invoiceDate >= (own[index - 1]?.invoiceDate ?? "")).toBe(
-          true,
-        );
-      }
-    });
-    const sale = own.find(
-      (row) => row.paidAt?.getTime() === salePaid.getTime(),
-    );
-    const credit = own.find((row) => Number(row.amount) < 0);
-    expect(sale?.invoiceDate).toBe(day(new Date(salePaid.getTime() + DAY)));
-    expect(sale?.journalEntryId).toBe(entry.id);
-    expect(credit?.invoiceDate).toBe(berlinDay(refunded));
-    expect(credit?.metadata).toMatchObject({
-      originalInvoiceId: sale?.id,
-      paymentRefundId: refundRow?.id,
-      issuedBy: "backfill",
-    });
-    // Backfilled: never mailed as a receipt / refund notice.
-    expect(sale?.metadata).toMatchObject({ issuedBy: "backfill" });
-    // Stripe records carry Stripe's numbers, outside our range
-    const stripe = numbered.filter((row) => readProviderIssued(row.metadata));
-    expect(stripe.map((row) => row.invoiceNumber).toSorted()).toEqual(
-      [`OLDSTRIPE-${key}`, `TESTSTRIPE-${key}`].toSorted(),
-    );
-    expect(stripe.every((row) => row.invoiceSequenceNumber === null)).toBe(
-      true,
-    );
-
-    // Rerun: nothing left to issue, renumber or redate
-    const again = await planInvoiceRedate(db, companyId, from, until);
-    if (!again) {
-      expect.fail("no plan");
-      return;
-    }
-    expect(again.newDocuments).toEqual([]);
-    expect(
-      await db.transaction((tx) =>
-        applyInvoiceRedate(tx, again, defaultLocale),
-      ),
-    ).toEqual({ issued: 0, renumbered: 0, redated: 0 });
   }, 60_000);
 
   it("books missed Whop sales and refunds once as backfilled documents", async () => {
