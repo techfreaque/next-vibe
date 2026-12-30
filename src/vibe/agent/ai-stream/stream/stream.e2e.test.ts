@@ -19,7 +19,6 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
-import { ProductIds } from "@/products/repository-client";
 
 import { STORAGE_KEYS } from "../../chat/constants";
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -206,7 +205,7 @@ describe("E2E: chat stream", () => {
     expect(streamCalls).toEqual([]);
   });
 
-  e2e.it("locks the composer the moment the balance runs out and never calls the AI", async ({ page, goto, context, loginAs, cleanup }) => {
+  e2e.it("keeps the draft when the balance runs out and never calls the AI", async ({ page, goto, context, loginAs, cleanup }) => {
     const buyer = await createE2ECreditUser("chat-broke", 5);
     cleanup(buyer.remove);
     await pickModel(buyer.user);
@@ -225,25 +224,15 @@ describe("E2E: chat stream", () => {
     // Spent elsewhere (another tab, a background task) while the draft is open
     await drainCredits(buyer.user);
 
-    // The open page picks the new balance up on its own: the out-of-credits
-    // card replaces the textarea and puts the real offers one tap away (a
-    // fresh signup leads with "confirm your email", the offers stay below).
-    // No plan yet, so the two cheapest plans show; packs need a plan.
-    const card = page.getByTestId("out-of-credits-card").first();
+    // The open page picks the new balance up on its own: one card says so and
+    // links to the plans, and the draft stays where it was written.
+    const card = page.getByTestId("out-of-credits-card");
     await card.waitFor({ state: "visible" });
-    await composer.waitFor({ state: "detached" });
     await card
-      .getByTestId(`credit-offer-tier-${ProductIds.SUBSCRIPTION}`)
+      .locator(`a[href^="/${defaultLocale}/subscription/buy"]`)
       .waitFor({ state: "visible" });
-    await card
-      .getByTestId(`credit-offer-tier-${ProductIds.SUBSCRIPTION_PLUS}`)
-      .waitFor({ state: "visible" });
-    expect(await card.getByTestId("credit-offer-pack").count()).toBe(0);
-    expect(
-      await card
-        .locator(`a[href="/${defaultLocale}/subscription/buy"]`)
-        .count(),
-    ).toBe(1);
+    expect(await card.count()).toBe(1);
+    expect(await composer.inputValue()).toBe(PROMPT);
     // Send-time guard: a send with an empty balance never reaches the AI
     const send = page.getByRole("button", {
       name: t("actions.sendMessage"),
