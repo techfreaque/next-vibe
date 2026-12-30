@@ -39,6 +39,7 @@ const receiptSchema = z.object({
 export const NANO_GPT_RECEIPT_WINDOW_MS = 24 * 60 * 60_000;
 export const NANO_GPT_RECEIPT_LATE_BACKOFF_MS = 6 * 60 * 60_000;
 export const NANO_GPT_RECEIPT_TRANSPORT_ERROR = "receipt-transport-error";
+export const NANO_GPT_RECEIPT_FORBIDDEN = "HTTP 403";
 // Leave room for a 15-minute claim lease to expire and the 10-minute
 // settlement cron to pick up the receipt before the supplier stops serving it.
 export const NANO_GPT_FINAL_LOOKUP_AGE_MS =
@@ -384,8 +385,12 @@ export async function lookupNanoGptReceipt(
     }
     // Headers already establish the HTTP result, even if the body is reset.
     await response.body?.cancel().catch(() => undefined);
-    const reason = `HTTP ${response.status}`;
-    if ([404, 429, 503].includes(response.status)) {
+    const reason =
+      response.status === 403
+        ? NANO_GPT_RECEIPT_FORBIDDEN
+        : `HTTP ${response.status}`;
+    // The request-usage endpoint can lose access while the key still serves completions.
+    if ([403, 404, 429, 503].includes(response.status)) {
       const retryAfter = response.headers.get("retry-after") ?? "";
       const seconds = Number.parseFloat(retryAfter);
       const retryAt = /^\d+$/.test(retryAfter)

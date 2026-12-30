@@ -81,6 +81,7 @@ import {
 import {
   lookupNanoGptReceipt,
   NANO_GPT_FINAL_LOOKUP_AGE_MS,
+  NANO_GPT_RECEIPT_FORBIDDEN,
   NANO_GPT_RECEIPT_LATE_BACKOFF_MS,
   NANO_GPT_RECEIPT_TRANSPORT_ERROR,
   NANO_GPT_RECEIPT_WINDOW_MS,
@@ -644,6 +645,7 @@ export class ProviderCostsRepository {
       if (
         row.costSource !== "estimate" &&
         row.lastLookupFailure !== NANO_GPT_RECEIPT_TRANSPORT_ERROR &&
+        row.lastLookupFailure !== NANO_GPT_RECEIPT_FORBIDDEN &&
         !awaitsNanoGptDayTotal(row.lastLookupFailure)
       ) {
         continue;
@@ -921,34 +923,42 @@ export class ProviderCostsRepository {
         and(
           eq(attempts.lookupState, "failed"),
           eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
-          inArray(attempts.lastLookupFailure, [
-            "HTTP 404",
-            NANO_GPT_RECEIPT_TRANSPORT_ERROR,
-          ]),
           isNull(attempts.providerCostUsd),
           isNotNull(attempts.generationId),
           gt(attempts.startedAt, receiptWindowStart),
           or(
             and(
-              eq(
-                attempts.lookupAttempts,
-                PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length,
-              ),
-              lte(
-                attempts.settledAt,
-                new Date(now.getTime() - NANO_GPT_RECEIPT_LATE_BACKOFF_MS),
-              ),
+              eq(attempts.lastLookupFailure, NANO_GPT_RECEIPT_FORBIDDEN),
+              lt(attempts.settledAt, finalLookupAt),
             ),
             and(
-              gt(
-                attempts.lookupAttempts,
-                PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length,
+              inArray(attempts.lastLookupFailure, [
+                "HTTP 404",
+                NANO_GPT_RECEIPT_TRANSPORT_ERROR,
+              ]),
+              or(
+                and(
+                  eq(
+                    attempts.lookupAttempts,
+                    PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length,
+                  ),
+                  lte(
+                    attempts.settledAt,
+                    new Date(now.getTime() - NANO_GPT_RECEIPT_LATE_BACKOFF_MS),
+                  ),
+                ),
+                and(
+                  gt(
+                    attempts.lookupAttempts,
+                    PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length,
+                  ),
+                  lte(
+                    attempts.startedAt,
+                    new Date(now.getTime() - NANO_GPT_FINAL_LOOKUP_AGE_MS),
+                  ),
+                  lt(attempts.settledAt, finalLookupAt),
+                ),
               ),
-              lte(
-                attempts.startedAt,
-                new Date(now.getTime() - NANO_GPT_FINAL_LOOKUP_AGE_MS),
-              ),
-              lt(attempts.settledAt, finalLookupAt),
             ),
           ),
         ),

@@ -116,11 +116,11 @@ describe("ProviderCostsRepository.settle", () => {
       3,
       ApiProvider.NANO_GPT,
     );
-    for (const [id, ageHours, hoursSinceFailure, lookupAttempts] of [
-      [recoverable, 20, 8, 4],
-      [expired, 25, 8, 4],
-      [finalAttemptDone, 23.75, 0.1, 7],
-      [lateRecoverable, 23.75, 2, 5],
+    for (const [id, ageHours, hoursSinceFailure, lookupAttempts, lastLookupFailure] of [
+      [recoverable, 20, 1, 1, "HTTP 403"],
+      [expired, 25, 8, 4, "HTTP 403"],
+      [finalAttemptDone, 23.75, 0.1, 7, "HTTP 403"],
+      [lateRecoverable, 23.75, 2, 5, "HTTP 404"],
     ] as const) {
       await db
         .update(providerGenerationAttempts)
@@ -130,7 +130,7 @@ describe("ProviderCostsRepository.settle", () => {
           settledAt: new Date(now - hoursSinceFailure * hourMs),
           lookupAttempts,
           lookupState: "failed",
-          lastLookupFailure: "HTTP 404",
+          lastLookupFailure,
         })
         .where(eq(providerGenerationAttempts.id, id));
     }
@@ -162,7 +162,7 @@ describe("ProviderCostsRepository.settle", () => {
         .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, recoverable));
       expect(row).toMatchObject({
-        lookupAttempts: 5,
+        lookupAttempts: 2,
         lookupState: "settled",
         providerCostUsd: 0.02,
       });

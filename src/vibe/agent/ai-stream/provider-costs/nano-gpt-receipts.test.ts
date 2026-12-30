@@ -53,13 +53,13 @@ describe("NanoGPT receipt lookup", () => {
     });
   });
 
-  it("leaves a 404 unpriced and honors Retry-After within the receipt window", async () => {
+  it.each([403, 404])("leaves a %i unpriced and honors Retry-After within the receipt window", async (status) => {
     const now = new Date();
     const result = await lookupNanoGptReceipt(requestId, {
       apiKey: "test-key",
       fetchImpl: fakeFetch(
         new Response(null, {
-          status: 404,
+          status,
           headers: {
             "Retry-After": "7200",
             "X-Request-Id": "fixture-lookup-receipt",
@@ -79,7 +79,7 @@ describe("NanoGPT receipt lookup", () => {
     expect(result.lookupReceipt).toMatchObject({
       elapsedMs: expect.any(Number),
       retryAfterAt: new Date(result.retryAt).toISOString(),
-      status: 404,
+      status,
       requestId: "fixture-lookup-receipt",
       edgeRequestId: "fixture-edge",
       providerResponseDate: "2026-12-16T22:55:27.000Z",
