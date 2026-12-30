@@ -1658,21 +1658,13 @@ export function startWebSocketServer(
     port,
     hostname,
     reusePort: options.reusePort ?? true,
-    // Use max value (255s) instead of 0 - Bun 1.3.x ignores idleTimeout: 0
-    // and falls back to the 10s uWS default, killing slow SSR cold-starts.
-    // 255s covers even the slowest first-load (full dep pre-bundle ~30-60s).
+    // Bun applies this default to each HTTP request, including reused sockets.
     idleTimeout: 255,
     // Bun's default is 128 MB and counts chunked bodies too (answers 413).
     // The app's own limit (MAX_REQUEST_BODY_BYTES) only sees what gets past.
     maxRequestBodySize: MAX_SERVER_REQUEST_BODY_BYTES,
 
     async fetch(req, bunServer): Promise<Response> {
-      // 255 s (the uWS max) keeps slow SSR cold-starts and long-running SSE
-      // streams alive. Early Bun 1.3.x ignored timeout(req, 0); 1.3.14 and
-      // 1.4.4 honour it, which suspendIdleTimeout below relies on. The idle
-      // timer ignores inbound body bytes, so body reads switch it off.
-      bunServer.timeout(req, 255);
-
       const url = new URL(req.url);
 
       // ── Internal broadcast endpoint - called by Next.js to emit WS events ──
