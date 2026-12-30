@@ -11,7 +11,7 @@ export const { GET, POST, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      CreditControlLimitsRepository.listLimits(user.id, data, logger, locale),
+      CreditControlLimitsRepository.openDashboard(data, user, logger, locale),
   },
   [Methods.POST]: {
     email: undefined,

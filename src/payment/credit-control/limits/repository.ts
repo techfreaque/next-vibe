@@ -10,6 +10,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryDays,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -39,6 +46,7 @@ import type {
   CreditLimitsPostRequest,
   CreditLimitsPostResponse,
 } from "./definition";
+import summaryDefinition from "./definition";
 
 const CURRENCY_REGEX = /^[A-Z]{3}$/u;
 
@@ -58,6 +66,76 @@ interface ExposureAccumulator {
 }
 
 export class CreditControlLimitsRepository {
+  static async openDashboard(
+    data: CreditLimitsGetRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CreditLimitsGetResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const actor = { user, locale };
+    const range = data.asOfDate ? undefined : collectionSummaryPeriod(data);
+
+    return await openCollectionSummary({
+      read: () =>
+        CreditControlLimitsRepository.listLimits(
+          user.id,
+          {
+            ...data,
+            ...(range ? { asOfDate: collectionSummaryDays(range).to } : {}),
+          },
+          logger,
+          locale,
+        ),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: "credit-control-limits",
+      title: t("limits.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId,
+      sourceParams: {
+        ...(data.currency === undefined ? {} : { currency: data.currency }),
+        ...(data.onlyAlerts === undefined
+          ? {}
+          : { onlyAlerts: data.onlyAlerts }),
+        ...(data.asOfDate === undefined ? {} : { asOfDate: data.asOfDate }),
+        ...(data.page === undefined ? {} : { page: data.page }),
+        ...(data.pageSize === undefined ? {} : { pageSize: data.pageSize }),
+      },
+      logger,
+      result: ({ summary }) =>
+        collectionSummaryResult({
+          locale,
+          range,
+          counts: [
+            {
+              key: "totalCustomers",
+              label: t("limits.summaryTotal"),
+              value: summary.totalCustomers,
+            },
+            {
+              key: "breachedCount",
+              label: t("limits.summaryBreached"),
+              value: summary.breachedCount,
+              tone: summary.breachedCount > 0 ? "critical" : undefined,
+            },
+            {
+              key: "warningCount",
+              label: t("limits.summaryWarning"),
+              value: summary.warningCount,
+              tone: summary.warningCount > 0 ? "warning" : undefined,
+            },
+            {
+              key: "onHoldCount",
+              label: t("limits.summaryOnHold"),
+              value: summary.onHoldCount,
+              tone: summary.onHoldCount > 0 ? "critical" : undefined,
+            },
+          ],
+        }),
+    });
+  }
+
   static async listLimits(
     userId: string,
     data: CreditLimitsGetRequest,

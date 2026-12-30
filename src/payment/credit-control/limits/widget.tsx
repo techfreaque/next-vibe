@@ -1,10 +1,8 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Shield } from "next-vibe/ui/components/icons/Shield";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -94,33 +92,6 @@ export function CreditLimitControls({
     );
   };
 
-  const header = matchedData && (
-    <MetricGrid columns={4} className="grid-cols-2">
-      <MetricCard
-        label={t("limits.summaryTotal")}
-        value={matchedData.summary.totalCustomers}
-        icon={<Shield className="h-4 w-4" />}
-      />
-      <MetricCard
-        label={t("limits.summaryBreached")}
-        value={matchedData.summary.breachedCount}
-        variant={matchedData.summary.breachedCount > 0 ? "danger" : "default"}
-        colored={matchedData.summary.breachedCount > 0}
-      />
-      <MetricCard
-        label={t("limits.summaryWarning")}
-        value={matchedData.summary.warningCount}
-        variant={matchedData.summary.warningCount > 0 ? "warning" : "default"}
-        colored={matchedData.summary.warningCount > 0}
-      />
-      <MetricCard
-        label={t("limits.summaryOnHold")}
-        value={matchedData.summary.onHoldCount}
-        variant={matchedData.summary.onHoldCount > 0 ? "danger" : "default"}
-        colored={matchedData.summary.onHoldCount > 0}
-      />
-    </MetricGrid>
-  );
   const rows = new Map(data?.items.map((item) => [item.id, item]));
   return (
     <CollectionButtons
@@ -138,7 +109,6 @@ export function CreditLimitControls({
           everybody: true,
         },
       ]}
-      header={header}
       renderCell={(...[column, , { id }]) => {
         const item = typeof id === "string" ? rows.get(id) : undefined;
         if (!item) {
@@ -172,6 +142,9 @@ export function CreditLimitsGetWidget(): JSX.Element {
       title={t("limits.title")}
       description={t("limits.description")}
       empty={t("limits.empty")}
+      toolbar={
+        data?.dashboardView && <SenseDashboardWidget inline filters={<></>} />
+      }
       emptyHint={t("limits.description")}
       rows={(data?.items ?? []).map((item) => ({
         id: item.id,
