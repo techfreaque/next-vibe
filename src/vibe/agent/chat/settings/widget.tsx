@@ -139,6 +139,7 @@ import {
   generateRandomAutopilotSchedule,
   generateRandomDreamerSchedule,
   MAMA_DEFAULT_SCHEDULE,
+  PULSE_MIN_INTERVAL_MINUTES,
 } from "./pulse/constants";
 
 /**
@@ -1034,6 +1035,7 @@ function PulseSectionDreaming({
         <ScheduleAutocomplete
           value={schedule}
           onChange={onScheduleChange}
+          minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
           disabled={!enabled}
           locale={locale}
         />
@@ -1174,6 +1176,7 @@ function PulseSectionAutopilot({
         <ScheduleAutocomplete
           value={schedule}
           onChange={onScheduleChange}
+          minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
           disabled={!enabled}
           locale={locale}
         />
@@ -1290,6 +1293,7 @@ function PulseSectionMama({
         <ScheduleAutocomplete
           value={schedule}
           onChange={onScheduleChange}
+          minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
           disabled={!enabled}
           locale={locale}
         />
