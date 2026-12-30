@@ -1,15 +1,11 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import {
-  formatDocDate,
-  formatDocMonth,
-} from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -84,57 +80,6 @@ function PerformancePeriod(): JSX.Element | null {
   );
 }
 
-function PerformanceTrend(): JSX.Element | null {
-  const data = useWidgetValue<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const { number, percent } = usePerformanceFormats();
-  if (!data?.series.length) {
-    return null;
-  }
-  const metrics = [
-    { id: "deliveries", label: t("fields.deliveries"), format: number },
-    { id: "onTimeRate", label: t("fields.onTimeRate"), format: percent },
-    { id: "fillRate", label: t("fields.fillRate"), format: percent },
-    { id: "score", label: t("fields.score"), format: number },
-  ] as const;
-  return (
-    <SectionGroup title={t("fields.series")}>
-      <RecordTable
-        label={t("fields.series")}
-        compact={
-          <DetailGrid columns={2}>
-            {data.series.map((point) => (
-              <DetailField
-                key={point.month}
-                label={formatDocMonth(point.month, locale)}
-                value={metrics
-                  .map(
-                    ({ id, label, format }) => `${label} ${format(point[id])}`,
-                  )
-                  .join(" · ")}
-              />
-            ))}
-          </DetailGrid>
-        }
-        columns={[
-          { id: "month", label: t("fields.month") },
-          ...metrics.map(({ id, label }) => ({ id, label, numeric: true })),
-        ]}
-        rows={data.series.map((point) => ({
-          id: point.month,
-          cells: {
-            month: formatDocMonth(point.month, locale),
-            ...Object.fromEntries(
-              metrics.map(({ id, format }) => [id, format(point[id])]),
-            ),
-          },
-        }))}
-      />
-    </SectionGroup>
-  );
-}
-
 function useRulesAction(): { label: string; onClick: () => void } {
   const data = useWidgetValue<typeof definition.GET>();
   const companyId = useWidgetForm<typeof definition.GET>()?.watch("companyId");
@@ -178,7 +123,7 @@ export function VendorPerformanceControls({
       main={action}
       filterFields={{ vendorId: vendorFilter }}
       header={<PerformancePeriod />}
-      footer={<PerformanceTrend />}
+      footer={<SenseDashboardWidget inline />}
       renderCell={(id, value, row) => {
         if (Object.hasOwn(rateLabels, id) && typeof value === "number") {
           return percent(value);
@@ -271,7 +216,7 @@ export function VendorPerformanceWidget(): JSX.Element {
             : undefined,
         }))}
       />
-      <PerformanceTrend />
+      <SenseDashboardWidget inline />
     </>
   );
 }

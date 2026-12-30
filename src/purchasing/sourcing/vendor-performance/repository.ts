@@ -9,6 +9,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -17,9 +19,11 @@ import { scopedTranslation } from "../i18n";
 import { loadVendorPerformance } from "../performance";
 import { scoreRulesFor, sourcingCompany, todayIso } from "../server";
 import type {
+  VendorPerformanceDashboardResponse,
   VendorPerformanceRequest,
   VendorPerformanceResponse,
 } from "./definition";
+import { vendorPerformanceDashboard } from "./layout";
 
 /** Default window: the last twelve months up to today. */
 function yearAgo(today: string): string {
@@ -30,6 +34,38 @@ function yearAgo(today: string): string {
 }
 
 export class VendorPerformanceRepository {
+  static async openDashboard(
+    data: VendorPerformanceRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<VendorPerformanceDashboardResponse>> {
+    const report = await this.evaluate(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: vendorPerformanceDashboard,
+      title: scopedTranslation.scopedT(locale).t("performance.title"),
+      companyId: data.companyId,
+      canShare: report.data.canEditRules,
+      defaultRange: {
+        from: new Date(report.data.fromOut),
+        to: new Date(Date.parse(report.data.toOut) + 86_400_000),
+      },
+      sourceParams: data.vendorId
+        ? { supplierPerformanceVendor: data.vendorId }
+        : undefined,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async evaluate(
     data: VendorPerformanceRequest,
     userId: string,

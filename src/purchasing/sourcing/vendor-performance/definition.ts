@@ -6,6 +6,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -34,6 +35,7 @@ import {
   vendorPerformanceSchema,
 } from "../fields";
 import { scopedTranslation } from "../i18n";
+import { VENDOR_PERFORMANCE_ALIAS } from "./layout";
 
 const VendorPerformanceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VendorPerformanceWidget })),
@@ -47,6 +49,7 @@ const fields = customWidgetObject({
   render: VendorPerformanceWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboardFields(scopedTranslation, { period: "fields.period" }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -189,7 +192,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["purchasing", "sourcing", "vendor-performance"],
-  aliases: ["purchasing-vendor-performance"],
+  aliases: [VENDOR_PERFORMANCE_ALIAS],
   allowedRoles: sourcingRoles,
   title: "performance.title" as const,
   titleShort: "performance.titleShort" as const,
@@ -254,6 +257,18 @@ const { GET } = createEndpoint({
     requests: { default: { companyId: EXAMPLE_COMPANY_ID } },
     responses: {
       default: {
+        view: {
+          dashboard: VENDOR_PERFORMANCE_ALIAS,
+          title: "Supplier performance",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         fromOut: "2026-01-01",
         toOut: "2026-12-11",
         vendors: [
@@ -299,6 +314,11 @@ const { GET } = createEndpoint({
 });
 
 export type VendorPerformanceRequest = typeof GET.types.RequestOutput;
-export type VendorPerformanceResponse = typeof GET.types.ResponseOutput;
+export type VendorPerformanceDashboardResponse =
+  typeof GET.types.ResponseOutput;
+export type VendorPerformanceResponse = Omit<
+  VendorPerformanceDashboardResponse,
+  "view"
+>;
 
 export default { GET };

@@ -93,6 +93,19 @@ const { GET } = createEndpoint({
       upcomingDeliveries: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.upcomingDeliveries.label",
       }),
+      supplierPerformanceVendor: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.columns.supplier",
+        schema: z.uuid().optional(),
+      }),
+      supplierPerformanceByMonth: senseFigureField(
+        scopedTranslation,
+        "records",
+        {
+          label: "get.figures.supplierPerformanceByMonth",
+        },
+      ),
       supplierReliability: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.supplierReliability.label",
         description: "get.figures.supplierReliability.description",

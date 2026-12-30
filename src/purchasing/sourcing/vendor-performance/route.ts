@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      VendorPerformanceRepository.evaluate(data, user.id, logger, locale),
+      VendorPerformanceRepository.openDashboard(data, user, logger, locale),
   },
 });

@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "आने वाली डिलीवरी",
       },
+      supplierPerformanceByMonth: "महीने के हिसाब से",
       supplierReliability: {
         label: "सप्लायर कितने भरोसेमंद हैं",
         description: "पिछले 12 महीनों की समय पर और पूरी डिलीवरी, सबसे कमज़ोर पहले",

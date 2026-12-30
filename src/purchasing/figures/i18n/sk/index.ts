@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "Najbližšie dodávky",
       },
+      supplierPerformanceByMonth: "Podľa mesiacov",
       supplierReliability: {
         label: "Spoľahlivosť dodávateľov",
         description:

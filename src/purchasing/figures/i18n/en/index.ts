@@ -51,6 +51,7 @@ export const translations = {
       upcomingDeliveries: {
         label: "Upcoming deliveries",
       },
+      supplierPerformanceByMonth: "By month",
       supplierReliability: {
         label: "Supplier reliability",
         description:

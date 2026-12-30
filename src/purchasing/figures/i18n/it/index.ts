@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "Prossime consegne",
       },
+      supplierPerformanceByMonth: "Per mese",
       supplierReliability: {
         label: "Affidabilità dei fornitori",
         description:

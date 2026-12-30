@@ -27,9 +27,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import {
   countFigure,
+  coveredDays,
   dateColumn,
   moneyColumns,
   moneyFigure,
+  numberColumn,
   statusColumn,
   textColumn,
   wantsFigure,
@@ -61,6 +63,7 @@ import { PURCHASING_ORDERS_ALIAS } from "../order/list/constants";
 import { VendorRating } from "../sourcing/enum";
 import { scopedTranslation as sourcingTranslation } from "../sourcing/i18n";
 import type { VendorPerformanceResponse } from "../sourcing/vendor-performance/definition";
+import { VENDOR_PERFORMANCE_ALIAS } from "../sourcing/vendor-performance/layout";
 import { VendorPerformanceRepository } from "../sourcing/vendor-performance/repository";
 import { PURCHASING_VENDORS_ALIAS } from "../vendor/list/constants";
 import { loadVendorSpend, type VendorSpendSummary } from "../vendor/spend";
@@ -150,9 +153,14 @@ export class PurchasingFiguresRepository {
         wants("activeSuppliers") ? readActiveSuppliers(scope) : undefined,
         wants("openOrderValue") ? readOpenOrderValue(scope) : undefined,
         wants("upcomingDeliveries") ? readUpcomingDeliveries(scope) : undefined,
-        wants("supplierReliability")
-          ? readReliability(scope, userId, logger)
-          : success(undefined),
+        wants("supplierReliability", "supplierPerformanceByMonth")
+          ? readSupplierPerformance(scope, userId, logger, {
+              reliability: wants("supplierReliability"),
+              byMonth: wants("supplierPerformanceByMonth"),
+              vendorId: data.supplierPerformanceVendor,
+              range: data.range,
+            })
+          : success({}),
       ]);
       if (!reliability.success) {
         return reliability;
@@ -163,7 +171,7 @@ export class PurchasingFiguresRepository {
         activeSuppliers,
         openOrderValue,
         upcomingDeliveries,
-        supplierReliability: reliability.data,
+        ...reliability.data,
       });
     } catch (error) {
       logger.error("Failed to read purchasing figures", parseError(error));
@@ -506,14 +514,35 @@ async function readUpcomingDeliveries(
   };
 }
 
-/** The supplier rating as a table, the least reliable first. */
-async function readReliability(
-  { companyId, locale, t }: Scope,
+/** Both supplier figures use the measurements from the performance report. */
+async function readSupplierPerformance(
+  scope: Scope,
   userId: string,
   logger: EndpointLogger,
-): Promise<ResponseType<Figures["supplierReliability"]>> {
+  options: {
+    reliability: boolean;
+    byMonth: boolean;
+    vendorId: string | undefined;
+    range: Scope["range"] | undefined;
+  },
+): Promise<
+  ResponseType<
+    Pick<Figures, "supplierReliability" | "supplierPerformanceByMonth">
+  >
+> {
+  const { companyId, locale } = scope;
+  const { range, vendorId } = options;
   const report = await VendorPerformanceRepository.evaluate(
-    { companyId },
+    {
+      companyId,
+      ...(options.byMonth && range
+        ? {
+            from: range.from.toISOString().slice(0, 10),
+            to: new Date(range.to.getTime() - 1).toISOString().slice(0, 10),
+          }
+        : {}),
+      vendorId,
+    },
     userId,
     logger,
     locale,
@@ -521,8 +550,46 @@ async function readReliability(
   if (!report.success) {
     return report;
   }
+  const { t } = sourcingTranslation.scopedT(locale);
+  const monthly = report.data.series;
+  return success({
+    supplierReliability: options.reliability
+      ? supplierReliability(scope, report.data)
+      : undefined,
+    supplierPerformanceByMonth: options.byMonth
+      ? {
+          kind: "records",
+          range: coveredDays({
+            from: new Date(report.data.fromOut),
+            to: new Date(Date.parse(report.data.toOut) + DAY),
+          }),
+          columns: [
+            textColumn("month", t("fields.month")),
+            numberColumn("deliveries", t("fields.deliveries")),
+            numberColumn("onTimeRate", t("fields.onTimeRate"), {
+              kind: "ratio",
+            }),
+            numberColumn("fillRate", t("fields.fillRate"), { kind: "ratio" }),
+            numberColumn("score", t("fields.score")),
+          ],
+          rows: monthly.map((point) => ({
+            key: point.month,
+            cells: { ...point },
+          })),
+          filteredTotal: monthly.length,
+          nextCursor: null,
+        }
+      : undefined,
+  });
+}
+
+/** The least reliable suppliers first. */
+function supplierReliability(
+  { companyId, locale, t }: Scope,
+  report: VendorPerformanceResponse,
+): Figures["supplierReliability"] {
   const { t: sourcingT } = sourcingTranslation.scopedT(locale);
-  const rated = report.data.vendors
+  const rated = report.vendors
     .filter(({ orders }) => orders > 0)
     .toSorted((a, b) => (a.score ?? 0) - (b.score ?? 0));
   const share = (id: "onTimeRate" | "fillRate"): SenseColumn => ({
@@ -532,7 +599,7 @@ async function readReliability(
     label: sourcingT(`fields.${id}`),
     unit: { kind: "ratio" },
   });
-  return success({
+  return {
     kind: "groups",
     columns: [
       textColumn("supplier", t("get.columns.supplier")),
@@ -553,11 +620,11 @@ async function readReliability(
     filteredTotal: rated.length,
     nextCursor: null,
     link: {
-      tool: "purchasing-vendor-performance",
+      tool: VENDOR_PERFORMANCE_ALIAS,
       label: sourcingT("performance.title"),
       data: { companyId },
     },
-  });
+  };
 }
 
 function ratingTone(
