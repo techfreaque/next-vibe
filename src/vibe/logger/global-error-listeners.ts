@@ -3991,6 +3991,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     event.isTrusted && (fromPageDocument || fromNavigationDocument)
       ? executingScriptEvidence()
       : null;
+  const linkedRequestFailure = error && browserRequestFailureEvidence(error);
   const context = {
     source: "window.onerror",
     file,
@@ -4001,6 +4002,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     browserTransportDetail: {
       ...routeRenderTransportEvidence(Date.now()),
       ...(documentExecutingScript && { documentExecutingScript }),
+      ...(linkedRequestFailure && { linkedRequestFailure }),
     },
     // After a client navigation an inline script can still name the initial HTML URL.
     fromPageDocument,

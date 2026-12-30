@@ -2,6 +2,7 @@
 import { expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
+import { recordBrowserRequestFailure } from "./browser-transport-evidence";
 import { CHUNK_RELOAD_KEY } from "./chunk-reload-policy";
 import { installGlobalErrorListeners } from "./global-error-listeners";
 import { recordNavigationStart } from "./navigation-data";
@@ -47,8 +48,8 @@ it("reloads once when a navigation broke off with no boundary to catch it (prod 
     });
   }
   const rows: { message: string; context: LoggerMetadata }[] = [];
-  const record = (message: string, context?: LoggerMetadata): void => {
-    rows.push({ message, context });
+  const record = (message: string, ...metadata: LoggerMetadata[]): void => {
+    rows.push({ message, context: metadata.at(-1) });
   };
   const logger: EndpointLogger = {
     isDebugEnabled: false,
@@ -95,6 +96,34 @@ it("reloads once when a navigation broke off with no boundary to catch it (prod 
         }),
       }),
     );
+
+    // Firefox can surface a response-body failure without a useful stack.
+    const bodyFailure = new TypeError("Error in input stream");
+    const lookalike = new TypeError(bodyFailure.message);
+    bodyFailure.stack = "";
+    lookalike.stack = "";
+    const receipt = {
+      endpoint: "credits/GET",
+      requestId: "failed-response-body",
+      phase: "response-body",
+      responseStatus: 200,
+    };
+    recordBrowserRequestFailure(bodyFailure, receipt);
+    for (const error of [bodyFailure, lookalike]) {
+      page.window.dispatchEvent(
+        new page.window.ErrorEvent("error", { error, message: error.message }),
+      );
+    }
+    const bodyErrors = rows.filter(
+      (row) => row.message === "Uncaught error: Error in input stream",
+    );
+    expect(bodyErrors).toHaveLength(2);
+    expect(bodyErrors[0]?.context).toMatchObject({
+      browserTransportDetail: { linkedRequestFailure: receipt },
+    });
+    expect(bodyErrors[1]?.context).not.toMatchObject({
+      browserTransportDetail: { linkedRequestFailure: receipt },
+    });
   } finally {
     keys.forEach((key, index) => {
       const descriptor = saved[index];
