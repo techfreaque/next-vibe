@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { chatSettings } from "../agent/chat/settings/db";
 import {
@@ -67,37 +68,8 @@ beforeAll(async () => {
       created_at timestamp DEFAULT now() NOT NULL,
       updated_at timestamp DEFAULT now() NOT NULL
     );
-    CREATE TABLE chat_settings (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid NOT NULL UNIQUE,
-      selected_model text,
-      selected_character text,
-      active_favorite_id uuid,
-      tts_autoplay boolean,
-      tts_language text,
-      stt_language text,
-      view_mode text,
-      details_display jsonb,
-      turn_step_limit integer,
-      turn_credit_limit integer,
-      search_provider jsonb,
-      coding_agent jsonb,
-      dreamer_enabled jsonb,
-      dreamer_favorite_id jsonb,
-      dreamer_schedule jsonb,
-      dreamer_prompt jsonb,
-      autopilot_enabled jsonb,
-      autopilot_favorite_id jsonb,
-      autopilot_schedule jsonb,
-      autopilot_prompt jsonb,
-      mama_enabled jsonb,
-      mama_schedule jsonb,
-      mama_prompt jsonb,
-      web_pinned_tools jsonb,
-      tool_preferences jsonb,
-      created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
-    );
+    ${looseTable(chatSettings)}
+    ALTER TABLE chat_settings ADD UNIQUE (user_id);
   `);
 });
 

@@ -7,8 +7,10 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { CreditRevokeReason } from "@/credits/admin-revoke/enum";
+import { creditTransactions } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -30,8 +32,8 @@ import { scopedTranslation } from "./i18n";
 import { isProtectiveRefundCandidate } from "./policy";
 import {
   type ProtectiveRefundProvider,
-  type RefundInspection,
   protectiveRefundProvider,
+  type RefundInspection,
 } from "./providers";
 
 const pg = new PGlite();
@@ -94,12 +96,7 @@ beforeAll(async () => {
       remaining numeric, type text, expires_at timestamp, source text, grant_reason text, metadata jsonb,
       created_at timestamp, updated_at timestamp
     );
-    CREATE TABLE credit_transactions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, amount numeric, balance_after numeric,
-      type text, model_id text, feature text, message_id uuid, assistant_message_id uuid, provider_job_id text, pack_id uuid,
-      free_period_id text, funding_type text, grant_reason text, journal_entry_id uuid,
-      metadata jsonb, created_at timestamp DEFAULT now()
-    );
+    ${looseTable(creditTransactions)}
     CREATE TABLE credit_payment_grants (
       payment_transaction_id uuid PRIMARY KEY, transaction_id uuid, pack_id uuid,
       credits numeric(16, 6) NOT NULL, grant_reason text, created_at timestamp NOT NULL DEFAULT now()
@@ -388,7 +385,7 @@ test("claims before dispatch and reverses only the original payment's remaining 
     [wallet, CreditTransactionType.REFUND],
   );
   expect(debits.rows).toEqual([
-    { amount: "-6", reason: CreditRevokeReason.FRAUD_REFUND },
+    { amount: "-6.000000", reason: CreditRevokeReason.FRAUD_REFUND },
   ]);
   const untouched = await pg.query<{
     balance: string;
@@ -884,6 +881,7 @@ test("Whop authorizes from presentment and reports buyer GBP with the settlement
   const { inspectWhopRefunds } = await import("./providers");
   const payment = {
     id: "pay_test",
+    checkout_configuration_id: null,
     status: "paid",
     total: { amount: "12.30", currency: "USD" },
     payment_totals: { presentment_total: { amount: "10.20", currency: "GBP" } },
@@ -1095,6 +1093,7 @@ test("resuming an ambiguous EUR-settled Whop case reconciles via provider, respe
       return inspectWhopRefunds(
         {
           id: providerPaymentId,
+          checkout_configuration_id: null,
           account_id: "biz_fixture",
           status: "paid",
           substatus: "refunded",

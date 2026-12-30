@@ -23,6 +23,8 @@ import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
 import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { paymentInvoiceReminderHolds } from "@/payment/invoice/reminders/db";
+
 const pg = new PGlite();
 const db = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db }));
@@ -93,6 +95,7 @@ beforeAll(async () => {
       response jsonb, created_at timestamp DEFAULT now(),
       UNIQUE (scope_id, is_company_scope, receipt_key)
     );
+    ${looseTable(paymentInvoiceReminderHolds)}
     CREATE TABLE payment_invoice_reminder_drafts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, company_id uuid,
       prepared_at timestamp DEFAULT now(), due_date date, currency text, amount numeric(10,2), note text

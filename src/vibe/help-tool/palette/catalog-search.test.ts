@@ -141,7 +141,7 @@ const taskQueries = [
     "VAT return",
     "VAT return",
     "Umsatzsteuervoranmeldung",
-    "Umsatzsteuervoranmeldung",
+    "Umsatzsteuer",
   ],
   ["leads-list", "leads", "Leads", "Leads", "Leads"],
   [

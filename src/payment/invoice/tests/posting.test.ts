@@ -25,6 +25,8 @@ import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-dd
 import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { paymentInvoiceReminderHolds } from "@/payment/invoice/reminders/db";
+
 const pg = new PGlite();
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
@@ -80,6 +82,7 @@ beforeAll(async () => {
     CREATE TABLE payment_invoice_receipts (
       invoice_id uuid, scope_id uuid, is_company_scope boolean, receipt_key text, journal_entry_id uuid
     );
+    ${looseTable(paymentInvoiceReminderHolds)}
     CREATE TABLE payment_invoice_reminder_drafts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, company_id uuid,
       prepared_at timestamp DEFAULT now(), due_date date, currency text, amount numeric(10,2), note text

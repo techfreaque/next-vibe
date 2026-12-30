@@ -10,6 +10,7 @@ import { describe, expect, it, mock } from "bun:test";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
+import * as dbPersistence from "../../logger/db-persist";
 import type { LoggerMetadata } from "../../logger/types";
 
 interface PersistCall {
@@ -27,8 +28,10 @@ type PersistArgs = [
   options?: { fingerprintIgnoreKeys?: ReadonlySet<string> },
 ];
 
+const persistence = { ...dbPersistence };
 void mock.module("../../logger/db-persist", () => ({
-  startErrorLogReplay: (): void => {},
+  ...persistence,
+  startErrorLogReplay: (): void => undefined,
   persistErrorLog: (...args: PersistArgs): void => {
     persisted.push({
       extraMeta: args[3],

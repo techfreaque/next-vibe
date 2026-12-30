@@ -12,6 +12,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -93,6 +94,22 @@ beforeAll(async () => {
       ('${vendor}','${seller}','${PartnerKind.COMPANY}','enums.partnerAddressType.contact','Hosting AG','bills@example.com',false,true,null);
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
+  await applyTestMigrationStatements(
+    pg,
+    "20261207192151_loud_hannibal_king",
+    (statement) =>
+      /^\s*CREATE TABLE "sales_(orders|order_lines|order_invoices)"/u.test(
+        statement,
+      ),
+  );
+  await applyTestMigrationStatements(
+    pg,
+    "20261229163611_sales_returns",
+    (statement) =>
+      /^\s*ALTER TABLE "sales_order_lines" ADD COLUMN "quantity_returned"/u.test(
+        statement,
+      ),
+  );
 });
 afterAll(() => pg.close());
 
