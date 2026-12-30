@@ -11,6 +11,7 @@ import {
   desc,
   eq,
   exists,
+  gte,
   ilike,
   inArray,
   lt,
@@ -28,8 +29,17 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  countFigure,
+  coveredDays,
+  currencyTable,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
+import { nextBucket, utcDay } from "next-vibe/unified-ui/analytics/window";
 
 import {
   activeCompanyOperationsMembership,
@@ -52,12 +62,115 @@ import {
   outstandingOrderItems,
   outstandingOrderValue,
 } from "../delivery-value";
+import { isPurchaseDeliveryOverdue } from "../status";
 import type {
   OrderListRequestOutput,
   OrderListResponseOutput,
 } from "./definition";
+import { purchaseOrderDashboard } from "./layout";
 
 export class OrderListRepository {
+  static async openDashboard(
+    data: OrderListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<OrderListResponseOutput>> {
+    const report = await this.listOrders(user.id, data, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const orders = report.data.result ?? [];
+    const {
+      eligibleStatuses,
+      readyToBill,
+      outstanding,
+      overdue,
+      status,
+      vendorId,
+      search,
+      figures,
+      range,
+    } = data;
+    if (figures?.length) {
+      const ready = orders.filter((order) => order.readyToBill);
+      const late = orders.filter(
+        ({ status: orderStatus, expectedDeliveryDate }) =>
+          (orderStatus === PurchaseOrderStatus.CONFIRMED ||
+            orderStatus === PurchaseOrderStatus.PARTIALLY_RECEIVED) &&
+          isPurchaseDeliveryOverdue(expectedDeliveryDate, orderStatus),
+      );
+      const attention = [...new Set([...ready, ...late])];
+      const single = attention.length === 1 ? attention[0] : undefined;
+      const label =
+        single &&
+        t("orderList.get.widget.openAttentionOrder", {
+          reference: single.poNumber,
+        });
+      const extras = { range, better: "lower" as const };
+      return success({
+        ...report.data,
+        ordersNeedingAttention: wantsFigure(figures, "ordersNeedingAttention")
+          ? countFigure(attention.length, {
+              ...extras,
+              note: label,
+              link: single
+                ? {
+                    tool: "purchasing_order_poId_get_GET",
+                    urlPathParams: { poId: single.id },
+                    label,
+                  }
+                : undefined,
+            })
+          : undefined,
+        ordersReadyToBill: wantsFigure(figures, "ordersReadyToBill")
+          ? countFigure(ready.length, extras)
+          : undefined,
+        overdueOrders: wantsFigure(figures, "overdueOrders")
+          ? countFigure(late.length, extras)
+          : undefined,
+        orderTotalsByCurrency: wantsFigure(figures, "orderTotalsByCurrency")
+          ? {
+              ...currencyTable(report.data.totals ?? [], {
+                currency: t("orderList.get.response.currency"),
+                value: t("orderList.get.response.total"),
+              }),
+              range: range && coveredDays(range),
+            }
+          : undefined,
+      });
+    }
+    const first = orders.at(-1)?.createdAt;
+    const last = orders[0]?.createdAt;
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: purchaseOrderDashboard,
+      title: t("orderList.get.title"),
+      companyId: report.data.selectedCompanyId ?? null,
+      canShare: false,
+      defaultRange:
+        first && last
+          ? { from: utcDay(first), to: nextBucket(utcDay(last), "day") }
+          : undefined,
+      sourceParams: {
+        ...(eligibleStatuses ? { eligibleStatuses } : {}),
+        ...(readyToBill ? { readyToBill } : {}),
+        ...(outstanding ? { outstanding } : {}),
+        ...(overdue ? { overdue } : {}),
+        ...(status ? { status } : {}),
+        ...(vendorId ? { vendorId } : {}),
+        ...(search ? { search } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listOrders(
     userId: string,
     data: OrderListRequestOutput,
@@ -112,6 +225,12 @@ export class OrderListRepository {
       }
 
       const conditions = [inArray(purchaseOrders.companyId, companyIds)];
+      if (data.range) {
+        conditions.push(
+          gte(purchaseOrders.createdAt, data.range.from),
+          lt(purchaseOrders.createdAt, data.range.to),
+        );
+      }
       if (data.eligibleStatuses) {
         conditions.push(inArray(purchaseOrders.status, data.eligibleStatuses));
       }

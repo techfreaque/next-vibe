@@ -869,7 +869,7 @@ export const translations: typeof enTranslations = {
         overdue: "po termíne",
         readyToBill: "Prijaté a pripravené na fakturáciu",
         openAttentionOrder: "Otvoriť objednávku {{reference}}",
-        attentionCount: "Objednávky vyžadujúce pozornosť: {{count}}",
+        attentionTitle: "Objednávky vyžadujúce pozornosť",
         actionNeeded: "na vybavenie",
         back: "Späť",
         loading: "Načítava sa…",

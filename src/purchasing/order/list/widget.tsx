@@ -1,6 +1,6 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -35,15 +35,29 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
-import { PurchaseOrderStatus, PurchaseOrderStatusDB } from "../../enum";
+import { PurchaseOrderStatusDB } from "../../enum";
 import { isPurchaseDeliveryOverdue, purchaseOrderStatus } from "../status";
 import type definition from "./definition";
 import type { OrderListResponseOutput } from "./definition";
 
 type Order = NonNullable<OrderListResponseOutput["result"]>[number];
+
+export function OrderListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const view = useWidgetValue<typeof definition.GET>()?.view;
+  return (
+    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function OrderListWidget({
   field,
@@ -144,17 +158,6 @@ export function OrderListWidget({
   const title = t("orderList.get.title");
   const filterLabel = t("orderList.get.widget.statusAll");
   const ready = data !== undefined && !read?.isLoadingFresh;
-  const readyToBill = orders.filter((order) => order.readyToBill);
-  const overdueOrders = orders.filter(
-    (order) =>
-      (order.status === PurchaseOrderStatus.CONFIRMED ||
-        order.status === PurchaseOrderStatus.PARTIALLY_RECEIVED) &&
-      isPurchaseDeliveryOverdue(order.expectedDeliveryDate, order.status),
-  );
-  const attentionOrders = [...new Set([...readyToBill, ...overdueOrders])];
-  const attention = attentionOrders.length;
-  const attentionOrder = attention === 1 ? attentionOrders[0] : undefined;
-  const counts = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <WidgetShell layout={onPick ? "compact" : "page"}>
       {!onPick && (
@@ -238,6 +241,7 @@ export function OrderListWidget({
           </Div>
         </>
       )}
+      {!onPick && data?.view && <SenseDashboardWidget inline />}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}
@@ -266,42 +270,6 @@ export function OrderListWidget({
         />
       ) : (
         <>
-          {!onPick && attention > 0 && (
-            <Div className="flex flex-col gap-1 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm">
-              <Span className="font-semibold">
-                {t("orderList.get.widget.attentionCount", { count: attention })}
-              </Span>
-              {readyToBill.length > 0 && (
-                <Div className="flex items-start gap-2">
-                  <Span className="tabular-nums">
-                    {counts.format(readyToBill.length)}
-                  </Span>
-                  <Span>{t("orderList.get.widget.readyToBill")}</Span>
-                </Div>
-              )}
-              {overdueOrders.length > 0 && (
-                <Div className="flex items-start gap-2">
-                  <Span className="tabular-nums">
-                    {counts.format(overdueOrders.length)}
-                  </Span>
-                  <Span>{t("orderList.get.lateDeliveries")}</Span>
-                </Div>
-              )}
-              {interactive && attentionOrder && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-1 h-auto min-h-9 self-start whitespace-normal text-start dark:text-blue-300"
-                  onClick={() => open(attentionOrder)}
-                >
-                  {t("orderList.get.widget.openAttentionOrder", {
-                    reference: attentionOrder.poNumber,
-                  })}
-                </Button>
-              )}
-            </Div>
-          )}
           <RecordTable
             label={title}
             columns={[

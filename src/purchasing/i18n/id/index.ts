@@ -861,7 +861,7 @@ export const translations: typeof enTranslations = {
         overdue: "terlambat",
         readyToBill: "Barang diterima, siap ditagih",
         openAttentionOrder: "Buka pesanan {{reference}}",
-        attentionCount: "Pesanan yang perlu ditinjau: {{count}}",
+        attentionTitle: "Pesanan yang perlu ditinjau",
         actionNeeded: "pesanan pembelian perlu ditinjau",
         back: "Kembali",
         loading: "Memuat…",

@@ -863,7 +863,7 @@ export const translations: typeof enTranslations = {
         overdue: "em atraso",
         readyToBill: "Recebido, pronto para gerar a conta a pagar",
         openAttentionOrder: "Abrir pedido {{reference}}",
-        attentionCount: "Pedidos que precisam de atenção: {{count}}",
+        attentionTitle: "Pedidos que precisam de atenção",
         actionNeeded: "pedidos de compra precisam de atenção",
         back: "Voltar",
         loading: "Carregando…",

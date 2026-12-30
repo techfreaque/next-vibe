@@ -12,6 +12,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -39,10 +45,36 @@ const OrderListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.OrderListWidget })),
 );
 
+const OrderListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.OrderListControls })),
+);
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "orderList.get.response.createdAt",
+});
+
 const fields = customWidgetObject({
   render: OrderListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "orderList.get.response.createdAt",
+      figures: "orderList.get.response.total",
+    }),
+    ordersNeedingAttention: senseFigureField(scopedTranslation, "scalar", {
+      label: "orderList.get.widget.attentionTitle",
+    }),
+    ordersReadyToBill: senseFigureField(scopedTranslation, "scalar", {
+      label: "orderList.get.widget.readyToBill",
+    }),
+    overdueOrders: senseFigureField(scopedTranslation, "scalar", {
+      label: "orderList.get.lateDeliveries",
+    }),
+    orderTotalsByCurrency: senseFigureField(scopedTranslation, "records", {
+      label: "orderList.get.response.total",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -230,6 +262,7 @@ const { GET } = createEndpoint({
     recordOf: "purchase-order",
     scope: "company",
     view: {
+      controls: OrderListControlsLazy,
       rows: "result" as const,
       identity: "id",
       title: "poNumber",
@@ -260,8 +293,7 @@ const { GET } = createEndpoint({
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status", counts: "statusCounts" },
-      // Cancelled orders stay out of the totals unless that status is picked.
-      sums: [{ field: "total", currency: "currency", total: "totals" }],
+      sums: [{ field: "total", currency: "currency", selectionOnly: true }],
       money: [{ field: "outstandingValue", currency: "currency" }],
       calendar: { field: "expectedDeliveryDate", basis: "date" },
       savable: ["status", "outstanding", "overdue", "readyToBill"],

@@ -837,7 +837,7 @@ export const translations = {
         overdue: "overdue",
         readyToBill: "Received, ready for billing",
         openAttentionOrder: "Open order {{reference}}",
-        attentionCount: "Orders needing attention: {{count}}",
+        attentionTitle: "Orders needing attention",
         actionNeeded: "purchase orders need attention",
         back: "Back",
         loading: "Loading…",

@@ -838,7 +838,7 @@ export const translations: typeof enTranslations = {
         overdue: "देर हो चुकी",
         readyToBill: "प्राप्त, बिलिंग के लिए तैयार",
         openAttentionOrder: "ऑर्डर {{reference}} खोलें",
-        attentionCount: "ध्यान चाहने वाले ऑर्डर: {{count}}",
+        attentionTitle: "ध्यान चाहने वाले ऑर्डर",
         actionNeeded: "परचेज़ ऑर्डर पर ध्यान चाहिए",
         back: "वापस",
         loading: "लोड हो रहा है…",
