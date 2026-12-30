@@ -636,6 +636,8 @@ export const OperationalOutcome = {
     "[GapFill] Bridge stopped when a newer run replaced its parent",
   GAP_FILL_BRIDGE_REFUSAL_FALLBACK_RECOVERED:
     "[GapFill] Bridge recovered from provider content refusal via fallback",
+  GAP_FILL_BRIDGE_PROVIDER_FALLBACK_RECOVERED:
+    "[GapFill] Bridge recovered via fallback after a recorded provider failure",
   GAP_FILL_BRIDGE_CONTENT_REFUSED:
     "[GapFill] Bridge refused by all tried providers under content policy",
   API_LOCKED_ALLOWANCE_INSUFFICIENT:

@@ -86,6 +86,7 @@ import {
   recordRouteStall,
   routeStallRequester,
 } from "../../providers/routing/route-stall-breaker";
+import { isProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import {
   type AudioVisionModelId,
@@ -396,6 +397,7 @@ export interface BridgeAttemptRecord {
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
   upstreamRequestId?: string;
+  providerFailureLogged?: boolean;
   requestStartedAt?: string;
   providerResponseDate?: string;
   edgeRequestId?: string;
@@ -995,6 +997,12 @@ export async function attemptBridgeModel(params: {
       const finalError = sdkRetryError?.lastError ?? attemptErr;
       const apiError = APICallError.isInstance(finalError) ? finalError : null;
       const localError = apiError ? null : parseError(finalError);
+      const providerFailureLogged = sdkRetryError
+        ? sdkRetryError.errors.length > 0 &&
+          sdkRetryError.errors.every(
+            (error) => error instanceof Error && isProviderFailureLogged(error),
+          )
+        : finalError instanceof Error && isProviderFailureLogged(finalError);
       // Keep package and source locations. Stack messages can contain
       // provider data, and URLs or absolute paths are unnecessary here.
       const localStackFrames = localError?.stack
@@ -1017,6 +1025,7 @@ export async function attemptBridgeModel(params: {
         ...mediaResponseReceipt(apiError?.responseHeaders),
         endedBy,
         ...(apiError && bridgeHttpFailureReceipt(apiError)),
+        ...(providerFailureLogged && { providerFailureLogged }),
         upstreamRetryable: apiError?.isRetryable,
         upstreamResponse: apiError
           ? describeBridgeResponse(apiError)
@@ -1198,9 +1207,8 @@ function attemptStages(attempts: readonly BridgeAttemptRecord[]): string[] {
 /**
  * Run the bridge model chain: the resolved model first, then other routes
  * of that SAME model (never another model, vision-fallback.ts) until one
- * describes the media or no route is left. Exactly ONE warn/error row per bridge that did not
- * succeed on its first call (recovered, failed or aborted), carrying every
- * attempt. Returns the winning outcome and model, or a failure reason.
+ * describes the media or no route is left. The bridge outcome carries every
+ * attempt and records recovered failures that have no provider error receipt.
  */
 export async function runBridgeChain(params: {
   model: BridgeModelOption;
@@ -1410,7 +1418,20 @@ export async function runBridgeChain(params: {
             ),
           ];
           const message = `[GapFill] ${errorLabel} bridge recovered after failed attempts`;
-          if (failedProviders.length > 0) {
+          if (
+            failedProviders.length > 0 &&
+            priorAttempts.every(
+              (attempt) =>
+                isExplicitContentRefusalStage(attempt.stage) ||
+                (attempt.stage === "request-error" &&
+                  attempt.providerFailureLogged),
+            )
+          ) {
+            logger.info(
+              OperationalOutcome.GAP_FILL_BRIDGE_PROVIDER_FALLBACK_RECOVERED,
+              { ...recoveredMeta, failedProviders },
+            );
+          } else if (failedProviders.length > 0) {
             logger.error(`${message} at ${failedProviders.join(", ")}`, {
               ...recoveredMeta,
               failedProviders,

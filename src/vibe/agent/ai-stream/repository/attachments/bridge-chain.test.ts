@@ -38,6 +38,7 @@ import {
   recordProviderAccountHold,
   recordRouteStall,
 } from "../../providers/routing/route-stall-breaker";
+import { PROVIDER_FAILURE_LOGGED_HEADER } from "../../providers/wire/provider-failure-receipt";
 import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import {
   audioVisionModelOptions,
@@ -854,6 +855,89 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     data: "SUQzBAAAAAAA",
     mediaType: "audio/mpeg",
   };
+
+  test.each([true, false])(
+    "keeps a recovered bridge error only when its failed provider attempt has no receipt (%s)",
+    async (providerFailureLogged) => {
+      const { logger, info, error } = loggerSpies();
+      const primary = { ...gemini, apiProvider: ApiProvider.NANO_GPT };
+      const requestId = "fixture-refused";
+      const provider = spyOn(ProviderFactory, "getProviderForModel")
+        .mockImplementation(() => ({
+          chat: () =>
+            new MockLanguageModelV4({
+              doGenerate: () =>
+                Promise.reject(new APICallError({
+                  message: "Provider refused the request",
+                  url: "https://example.test/",
+                  requestBodyValues: {},
+                  statusCode: 403,
+                  isRetryable: false,
+                  responseHeaders: {
+                    "x-request-id": requestId,
+                    ...(providerFailureLogged && { [PROVIDER_FAILURE_LOGGED_HEADER]: "1" }),
+                  },
+                })),
+            }),
+        }));
+      try {
+        const outcome = await runBridgeChain({
+          ...base,
+          logger,
+          model: primary,
+          resolveFallback: () => mimo,
+          attempt: async (candidate, attempts) => {
+            if (candidate === primary) {
+              return attemptBridgeModel({
+                model: candidate,
+                toolExecutionContext: rootlessToolExecutionContext(),
+                contentPart: audioPart,
+                promptText: "Describe this audio.",
+                abortSignal: new AbortController().signal,
+                logger,
+                errorLabel: base.errorLabel,
+                attempts,
+                settleWireCharge: async () => undefined,
+              });
+            }
+            attempts.push({
+              modelId: candidate.id,
+              apiProvider: candidate.apiProvider,
+              attempt: 1,
+              stage: "ok",
+              durationMs: 1,
+            });
+            return okOutcome();
+          },
+        });
+        expect(outcome).toMatchObject({ kind: "ok", model: mimo });
+        const evidence = expect.objectContaining({
+          outcome: "recovered",
+          failedProviders: [ApiProvider.NANO_GPT],
+          visionAttempt: expect.objectContaining({
+            attempts: [
+              expect.objectContaining({ upstreamRequestId: requestId }),
+              expect.objectContaining({ stage: "ok" }),
+            ],
+          }),
+        });
+        if (providerFailureLogged) {
+          expect(error).not.toHaveBeenCalled();
+          expect(info).toHaveBeenCalledWith(
+            OperationalOutcome.GAP_FILL_BRIDGE_PROVIDER_FALLBACK_RECOVERED,
+            evidence,
+          );
+        } else {
+          expect(error).toHaveBeenCalledWith(
+            "[GapFill] Video vision bridge recovered after failed attempts at nano-gpt",
+            evidence,
+          );
+        }
+      } finally {
+        provider.mockRestore();
+      }
+    },
+  );
 
   test("requests Qwen video descriptions with thinking disabled", async () => {
     const calls: LanguageModelV4CallOptions[] = [];
