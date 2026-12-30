@@ -54,7 +54,6 @@ import type definition from "./definition";
 
 interface AccountOption {
   id: string;
-  code: string;
   name: string;
 }
 
@@ -81,7 +80,7 @@ function AccountSelector({
         <SelectContent>
           {accounts.map((acc) => (
             <SelectItem key={acc.id} value={acc.id}>
-              {`${acc.code} · ${acc.name}`}
+              {acc.name}
             </SelectItem>
           ))}
         </SelectContent>
@@ -172,13 +171,12 @@ export function AssetLifecyclePostWidget({
     () =>
       (contextData?.accounts ?? []).map((acc) => ({
         id: acc.id,
-        code: acc.code,
         name: acc.name,
       })),
     [contextData],
   );
   const accountLabelById = useMemo(
-    () => new Map(accounts.map((acc) => [acc.id, `${acc.code} · ${acc.name}`])),
+    () => new Map(accounts.map((acc) => [acc.id, acc.name])),
     [accounts],
   );
 
@@ -262,7 +260,7 @@ export function AssetLifecyclePostWidget({
     return {
       id: `${line.accountId}-${idx}`,
       cells: {
-        account: `${line.accountCode} · ${line.accountName}`,
+        account: line.accountName,
         side: sideCell,
         amount: formatMoney(line.amountCents / 100, line.currency, locale),
       },
@@ -282,7 +280,7 @@ export function AssetLifecyclePostWidget({
       id: `${line.role}-${idx}`,
       cells: {
         role: t(`lineRole.${line.role}`),
-        account: accountLabelById.get(line.accountId) ?? line.accountId,
+        account: accountLabelById.get(line.accountId) ?? "",
         side: sideCell,
         amount: currency
           ? formatMoney(line.amountCents / 100, currency, locale)

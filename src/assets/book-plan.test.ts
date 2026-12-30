@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ledgerDecimalUnits } from "@/finance/monthly-profit/amount";
 
-import { type BookPlanInput, buildBookPlan } from "./book-plan";
+import { type BookPlanInput, bookValueAtYearEnd, buildBookPlan } from "./book-plan";
 import { TaxVerification } from "./enum";
 import {
   acquisitionCostSchema,
@@ -65,6 +65,24 @@ describe("book depreciation", () => {
     });
   });
 
+  test("reads the December value through the same schedule as the monthly detail", () => {
+    const acquiredOn = "2026-12-30";
+    const acquisitionCost = "1200.0000";
+    const plan = buildBookPlan({
+      acquisitionCost,
+      residualValue: "0",
+      depreciationStartOn: acquiredOn,
+      usefulLifeMonths: 36,
+      fiscalStartMonth: 4,
+      retiredOn: null,
+    });
+    expect(bookValueAtYearEnd(acquisitionCost, acquiredOn, plan.periods, 2025)).toBeUndefined();
+    expect(bookValueAtYearEnd(acquisitionCost, acquiredOn, plan.periods, 2027)).toBe("798.1752");
+    expect(bookValueAtYearEnd(acquisitionCost, acquiredOn, plan.periods, 2031)).toBe("0.0000");
+    const laterStart = plan.periods.slice(1);
+    expect(bookValueAtYearEnd(acquisitionCost, acquiredOn, laterStart, 2026)).toBe(acquisitionCost);
+  });
+
   test("crosses year-end, apportions a single unit and allows a zero base", () => {
     const small = buildBookPlan({
       ...input,
@@ -114,12 +132,13 @@ test("dispatches supported and generic country profiles without a tax amount", (
     countryProfile: "SK",
     taxVerification: TaxVerification.NEEDS_VERIFICATION,
   });
-  for (const [country, profile] of [
+  const cases: [string | null, ReturnType<typeof getAssetTaxVerification>["countryProfile"]][] = [
     ["AT", "AT"],
     ["DE", "DE"],
     ["ID", "XX"],
     [null, "XX"],
-  ]) {
+  ];
+  for (const [country, profile] of cases) {
     expect(getAssetTaxVerification(country ?? null)).toEqual({
       countryProfile: profile,
       taxVerification: TaxVerification.UNAVAILABLE,

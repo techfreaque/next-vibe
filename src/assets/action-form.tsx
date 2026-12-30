@@ -42,15 +42,20 @@ export function AssetActionForm({
   description,
   companyId,
   savedId,
-  next,
+  receipt,
   children,
 }: {
   title: ActionTitle;
   description: ActionDescription;
   companyId?: string;
   savedId?: string;
-  /** What still has to happen after saving. */
-  next?: { message: string; action: ReactNode };
+  receipt?: {
+    title?: string;
+    message?: string;
+    summary?: ReactNode;
+    primary?: ReactNode;
+    secondary?: ReactNode;
+  };
   children: ReactNode;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof detail.GET>();
@@ -60,21 +65,26 @@ export function AssetActionForm({
   const showActions = interactive && !responseOnly;
   return (
     <WidgetShell layout="page">
-      <WidgetHeader size="page" title={t(title)} subtitle={t(description)} />
+      <WidgetHeader
+        size="page"
+        title={t(title)}
+        subtitle={savedId ? undefined : t(description)}
+      />
       <FormAlertWidget field={{}} />
       {savedId ? (
         <>
           <ResultBanner
             variant="success"
-            title={t("feedback.done")}
-            message={showActions ? next?.message : savedId}
+            title={(showActions && receipt?.title) || t("feedback.done")}
+            message={showActions ? receipt?.message : savedId}
           />
+          {showActions && receipt?.summary}
           {showActions && companyId && (
             <Div className="flex flex-wrap gap-2">
-              {next?.action}
+              {receipt?.primary}
               <Button
                 type="button"
-                variant="outline"
+                variant={receipt?.primary ? "outline" : "default"}
                 onClick={() =>
                   navigation.push(detail.GET, {
                     data: { companyId },
@@ -82,8 +92,9 @@ export function AssetActionForm({
                   })
                 }
               >
-                {t("detail.title")}
+                {t("workflow.view")}
               </Button>
+              {receipt?.secondary}
             </Div>
           )}
         </>

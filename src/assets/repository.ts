@@ -449,7 +449,11 @@ export class AssetRepository {
     return writeAsset(actor, input.companyId, async (tx) => {
       const [asset] = await tx
         .insert(fixedAssets)
-        .values(input)
+        .values({
+          ...input,
+          location: input.location ?? "",
+          responsiblePerson: input.responsiblePerson ?? "",
+        })
         .onConflictDoNothing()
         .returning({ id: fixedAssets.id });
       return asset ? success(asset) : duplicateAsset(actor.locale);

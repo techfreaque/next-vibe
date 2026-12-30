@@ -423,3 +423,17 @@ test("protects the book plan across invalid transitions, corrections, commission
     ),
   ).toMatchObject(conflict);
 });
+
+test("creates a purchase without requiring an invented location or custodian", async () => {
+  const { companyId, accountant } = await company();
+  const created = await AssetRepository.create(
+    { ...acquisition(companyId), location: undefined, responsiblePerson: undefined },
+    accountant,
+  );
+  expect(created.success).toBe(true);
+  if (!created.success) {
+    return;
+  }
+  expect(await AssetRepository.detail(companyId, created.data.id, accountant))
+    .toMatchObject({ success: true, data: { location: "", responsiblePerson: "" } });
+});

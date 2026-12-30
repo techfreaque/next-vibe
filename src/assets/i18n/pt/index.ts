@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     description:
       "Registre o que a empresa comprou para usar por anos: preço, local, responsável e, depois, a depreciação.",
     submit: "Adicionar ativo",
-    next: "O ativo está na sua lista. A compra ainda não foi contabilizada.",
     book: "Contabilizar a compra",
   },
   edit: {
@@ -115,6 +114,33 @@ export const translations: typeof enTranslations = {
     error: "O registro não conseguiu concluir a solicitação.",
     network: "Confira a conexão e tente novamente.",
     unsaved: "Há alterações pendentes.",
+  },
+  workflow: {
+    options: "Mais informações",
+    view: "Ver o bem",
+    amountError:
+      "Digite um preço maior que zero com até quatro casas decimais.",
+    purchaseSaved: "{{name}} salvo por {{amount}}",
+    purchaseNext:
+      "Informe por quanto tempo vai usar o bem para ver seu valor futuro. Ainda falta registrar a compra na contabilidade.",
+    plan: "Planejar o valor",
+    durationHelp:
+      "Por quanto tempo você vai usar o bem? Digite o número de meses, por exemplo, 36 para três anos.",
+    showValue: "Salvar e ver o valor",
+    planSaved: "Plano de valor salvo",
+    planNext:
+      "O bem está em uso. Abra o cadastro para ver a evolução completa do valor.",
+    yearEnd: "Valor contábil estimado em {{date}}",
+    yearEndHelp:
+      "É o valor nos seus registros após a redução prevista pelo uso. O preço de venda pode ser diferente.",
+    recordSale: "Anotar a venda",
+    sold: "Vendido",
+    endSaved: "Fim do uso registrado",
+    endNext: "Você pode lançar a operação na contabilidade separadamente.",
+    bookSale: "Lançar a venda na contabilidade",
+    purchaseDetails: "Dados da compra",
+    monthByMonth: "Valor mês a mês",
+    useFrom: "Em uso desde {{date}}",
   },
   navigation: {
     previous: "Página anterior",

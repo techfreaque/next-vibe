@@ -27,6 +27,23 @@ interface BookPlan {
   periods: BookPlanPeriod[];
 }
 
+/** Calendar year-end value from the same monthly schedule shown in the record. */
+export function bookValueAtYearEnd(
+  acquisitionCost: string,
+  acquiredOn: string,
+  periods: readonly Pick<BookPlanPeriod, "periodEnd" | "netBookValue">[],
+  year: number,
+): string | undefined {
+  const end = `${year}-12-31`;
+  if (end < acquiredOn) {
+    return undefined;
+  }
+  return (
+    periods.findLast(({ periodEnd }) => periodEnd <= end)?.netBookValue ??
+    acquisitionCost
+  );
+}
+
 const MS_PER_DAY = 86_400_000;
 
 function startOfMonth(day: Date, plusMonths: number): Date {

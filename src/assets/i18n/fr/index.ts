@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     description:
       "Gardez la trace de ce que votre entreprise a acheté pour des années : prix, lieu, responsable, puis l'amortissement.",
     submit: "Ajouter le bien",
-    next: "Le bien figure dans votre liste. L'achat n'est pas encore comptabilisé.",
     book: "Comptabiliser l'achat",
   },
   edit: {
@@ -117,6 +116,33 @@ export const translations: typeof enTranslations = {
     error: "Le registre n’a pas pu traiter la demande.",
     network: "Vérifiez la connexion et réessayez.",
     unsaved: "Des modifications restent à enregistrer.",
+  },
+  workflow: {
+    options: "Autres renseignements",
+    view: "Voir le bien",
+    amountError:
+      "Saisis un prix supérieur à zéro, avec quatre décimales au maximum.",
+    purchaseSaved: "{{name}} enregistré pour {{amount}}",
+    purchaseNext:
+      "Indique combien de temps tu comptes l’utiliser pour connaître sa valeur future. Il reste à enregistrer l’achat dans ta comptabilité.",
+    plan: "Estimer sa valeur",
+    durationHelp:
+      "Combien de temps comptes-tu l’utiliser ? Indique le nombre de mois, par exemple 36 pour trois ans.",
+    showValue: "Enregistrer et voir la valeur",
+    planSaved: "Estimation enregistrée",
+    planNext:
+      "Le bien est en service. Ouvre sa fiche pour suivre sa valeur mois par mois.",
+    yearEnd: "Valeur comptable estimée au {{date}}",
+    yearEndHelp:
+      "C’est la valeur dans tes comptes après la baisse prévue liée à l’usage. Le prix de vente peut être différent.",
+    recordSale: "Noter une vente",
+    sold: "Vendu",
+    endSaved: "Fin d’utilisation enregistrée",
+    endNext: "Tu peux enregistrer l’opération séparément dans ta comptabilité.",
+    bookSale: "Enregistrer la vente en comptabilité",
+    purchaseDetails: "Détails de l’achat",
+    monthByMonth: "Valeur mois par mois",
+    useFrom: "En service depuis le {{date}}",
   },
   navigation: {
     previous: "Page précédente",

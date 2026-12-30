@@ -15,7 +15,6 @@ export const translations = {
     description:
       "Keep track of something your company bought and uses for years: price, place, person, and later its write-off.",
     submit: "Add asset",
-    next: "The asset is on your list. The purchase is not in your books yet.",
     book: "Enter the purchase in the books",
   },
   edit: {
@@ -111,6 +110,32 @@ export const translations = {
     error: "The asset register could not complete the request.",
     network: "Check the connection and try again.",
     unsaved: "You have unsaved changes.",
+  },
+  workflow: {
+    options: "More details",
+    view: "View asset",
+    amountError:
+      "Enter a price greater than zero with up to four decimal places.",
+    purchaseSaved: "Saved {{name}} for {{amount}}",
+    purchaseNext:
+      "Set how long you’ll use it to see its future value. The purchase still needs to go in your books.",
+    plan: "Plan its value",
+    durationHelp:
+      "How long will you use it? Enter months, for example 36 for three years.",
+    showValue: "Save and see value",
+    planSaved: "Value plan saved",
+    planNext: "The asset is now in use. Open it for the full schedule.",
+    yearEnd: "Estimated book value on {{date}}",
+    yearEndHelp:
+      "Value in your records after the planned reduction for use. A sale price may differ.",
+    recordSale: "Record a sale",
+    sold: "Sold",
+    endSaved: "End of use recorded",
+    endNext: "You can enter the transaction in your books separately.",
+    bookSale: "Book the sale",
+    purchaseDetails: "Purchase details",
+    monthByMonth: "Value month by month",
+    useFrom: "Ready to use from {{date}}",
   },
   navigation: {
     previous: "Previous page",

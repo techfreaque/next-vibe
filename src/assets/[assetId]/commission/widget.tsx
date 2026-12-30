@@ -1,12 +1,16 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { isoDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/text-field/iso-date";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
@@ -20,6 +24,7 @@ import {
 } from "../../action-form";
 import { AssetAmountField } from "../../amount-field";
 import { AssetStatus } from "../../enum";
+import { AssetYearEndValue } from "../book-schedule";
 import type definitions from "./definition";
 
 export function AssetCommissionWidget({
@@ -30,6 +35,8 @@ export function AssetCommissionWidget({
   const data = useWidgetValue<typeof definitions.POST>();
   const form = useWidgetForm<typeof definitions.POST>();
   const t = useWidgetTranslation<typeof definitions.POST>();
+  const locale = useWidgetLocale();
+  const commissionedOn = form.watch("commissionedOn");
   const companyId = form.watch("companyId");
   const assetId = form.watch("assetId");
   const revision = form.watch("revision");
@@ -43,7 +50,7 @@ export function AssetCommissionWidget({
     if (!detail) {
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = isoDayFromPickerDate(new Date()) ?? detail.acquiredOn;
     const start = today < detail.acquiredOn ? detail.acquiredOn : today;
     for (const name of ["commissionedOn", "depreciationStartOn"] as const) {
       if (!form.getValues(name)) {
@@ -65,6 +72,11 @@ export function AssetCommissionWidget({
       description="commission.description"
       companyId={companyId}
       savedId={data?.id}
+      receipt={{
+        title: t("workflow.planSaved"),
+        message: t("workflow.planNext"),
+        summary: detail ? <AssetYearEndValue asset={detail} /> : undefined,
+      }}
     >
       <AssetRecordPickers companyId={companyId} />
       <AssetActionAvailability
@@ -76,32 +88,56 @@ export function AssetCommissionWidget({
       />
       {allowed && !stale && revision && (
         <>
-          <Div className="grid gap-4 @sm:grid-cols-2">
-            <TextFieldWidget
-              fieldName="commissionedOn"
-              field={children.commissionedOn}
-            />
-            <TextFieldWidget
-              fieldName="depreciationStartOn"
-              field={children.depreciationStartOn}
-            />
-            <NumberFieldWidget
-              fieldName="usefulLifeMonths"
-              presentation="quantity"
-              field={children.usefulLifeMonths}
-            />
-            <AssetAmountField
-              label={t("fields.residualValue")}
-              value={form.watch("residualValue")}
-              currency={detail?.currency}
-              invalid={Boolean(form.formState.errors.residualValue)}
-              onChange={(value) =>
-                form.setValue("residualValue", value, { shouldDirty: true })
-              }
-            />
-          </Div>
+          <NumberFieldWidget
+            fieldName="usefulLifeMonths"
+            presentation="quantity"
+            field={{
+              ...children.usefulLifeMonths,
+              description: "workflow.durationHelp",
+            }}
+          />
+          <SectionGroup
+            title={t("workflow.options")}
+            subtitle={
+              commissionedOn
+                ? t("workflow.useFrom", {
+                    date: formatDocDate(commissionedOn, locale),
+                  })
+                : undefined
+            }
+            collapsible={
+              !form.formState.errors.commissionedOn &&
+              !form.formState.errors.depreciationStartOn &&
+              !form.formState.errors.residualValue
+            }
+            defaultOpen={false}
+          >
+            <Div className="grid gap-4 @sm:grid-cols-2">
+              <TextFieldWidget
+                fieldName="commissionedOn"
+                field={children.commissionedOn}
+              />
+              <TextFieldWidget
+                fieldName="depreciationStartOn"
+                field={children.depreciationStartOn}
+              />
+              <AssetAmountField
+                label={t("fields.residualValue")}
+                value={form.watch("residualValue")}
+                currency={detail?.currency}
+                invalid={Boolean(form.formState.errors.residualValue)}
+                errorMessage={t("feedback.residual")}
+                onChange={(value) =>
+                  form.setValue("residualValue", value, {
+                    shouldDirty: true,
+                    shouldValidate: form.formState.isSubmitted,
+                  })
+                }
+              />
+            </Div>
+          </SectionGroup>
           <SubmitButtonWidget<typeof definitions.POST>
-            field={{ text: "commission.title", className: "self-start" }}
+            field={{ text: "workflow.showValue", className: "self-start" }}
           />
         </>
       )}

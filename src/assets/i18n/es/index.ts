@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     description:
       "Registra los bienes que tu empresa compra para usarlos durante años. Indica el precio, la ubicación y la persona responsable. Podrás añadir la amortización más adelante.",
     submit: "Añadir activo",
-    next: "El activo ya está en tu lista. La compra aún no está contabilizada.",
     book: "Contabilizar la compra",
   },
   edit: {
@@ -116,6 +115,32 @@ export const translations: typeof enTranslations = {
     error: "El registro no pudo completar la solicitud.",
     network: "Comprueba la conexión e inténtalo de nuevo.",
     unsaved: "Tienes cambios sin guardar.",
+  },
+  workflow: {
+    options: "Más datos",
+    view: "Ver el bien",
+    amountError:
+      "Introduce un precio mayor que cero con hasta cuatro decimales.",
+    purchaseSaved: "{{name}} guardado por {{amount}}",
+    purchaseNext:
+      "Indica cuánto tiempo lo usarás para ver su valor futuro. Aún queda registrar la compra en la contabilidad.",
+    plan: "Prever su valor",
+    durationHelp:
+      "¿Cuánto tiempo lo usarás? Indica los meses. Por ejemplo, 36 para tres años.",
+    showValue: "Guardar y ver el valor",
+    planSaved: "Previsión de valor guardada",
+    planNext: "El bien ya está en uso. Ábrelo para ver toda la evolución.",
+    yearEnd: "Valor contable estimado a {{date}}",
+    yearEndHelp:
+      "Es el valor en tu contabilidad tras la reducción prevista por el uso. El precio de venta puede ser distinto.",
+    recordSale: "Anotar una venta",
+    sold: "Vendido",
+    endSaved: "Fin de uso registrado",
+    endNext: "Puedes registrar la operación en la contabilidad por separado.",
+    bookSale: "Contabilizar la venta",
+    purchaseDetails: "Datos de la compra",
+    monthByMonth: "Valor mes a mes",
+    useFrom: "En uso desde el {{date}}",
   },
   navigation: {
     previous: "Página anterior",

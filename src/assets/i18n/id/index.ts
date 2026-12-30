@@ -17,7 +17,6 @@ export const translations: typeof enTranslations = {
     description:
       "Catat barang yang dibeli perusahaan untuk dipakai bertahun-tahun: harga, lokasi, penanggung jawab, lalu penyusutannya.",
     submit: "Tambah aset",
-    next: "Aset sudah ada di daftar Anda. Pembeliannya belum dibukukan.",
     book: "Bukukan pembelian",
   },
   edit: {
@@ -115,6 +114,33 @@ export const translations: typeof enTranslations = {
     error: "Register gagal menyelesaikan permintaan.",
     network: "Periksa koneksi dan coba lagi.",
     unsaved: "Ada perubahan yang belum disimpan.",
+  },
+  workflow: {
+    options: "Rincian lain",
+    view: "Lihat aset",
+    amountError:
+      "Masukkan harga di atas nol dengan paling banyak empat angka desimal.",
+    purchaseSaved: "{{name}} seharga {{amount}} tersimpan",
+    purchaseNext:
+      "Tentukan lama pemakaian untuk melihat nilainya nanti. Pembelian masih perlu dicatat di pembukuan.",
+    plan: "Perkirakan nilai aset",
+    durationHelp:
+      "Berapa lama aset akan dipakai? Masukkan jumlah bulan, misalnya 36 untuk tiga tahun.",
+    showValue: "Simpan dan lihat nilai",
+    planSaved: "Perkiraan nilai tersimpan",
+    planNext:
+      "Aset sekarang digunakan. Buka aset untuk melihat perubahan nilainya.",
+    yearEnd: "Perkiraan nilai buku pada {{date}}",
+    yearEndHelp:
+      "Ini adalah nilai di pembukuan setelah pengurangan yang diperkirakan karena pemakaian. Harga jual bisa berbeda.",
+    recordSale: "Catat penjualan",
+    sold: "Terjual",
+    endSaved: "Akhir pemakaian tercatat",
+    endNext: "Anda bisa mencatat transaksi ini di pembukuan secara terpisah.",
+    bookSale: "Bukukan penjualan",
+    purchaseDetails: "Rincian pembelian",
+    monthByMonth: "Nilai per bulan",
+    useFrom: "Mulai dipakai pada {{date}}",
   },
   navigation: {
     previous: "Halaman sebelumnya",

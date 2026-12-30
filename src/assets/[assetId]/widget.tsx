@@ -1,5 +1,6 @@
 "use client";
 
+import { countryName } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -8,7 +9,10 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -35,7 +39,7 @@ import { AssetAmountField } from "../amount-field";
 import { AssetStatus } from "../enum";
 import bookPosting from "../post-depreciation/definition";
 import { scopedTranslation as postingTranslation } from "../post-depreciation/i18n";
-import { AssetBookSchedule } from "./book-schedule";
+import { AssetBookSchedule, AssetYearEndValue } from "./book-schedule";
 import commission from "./commission/definition";
 import definitions from "./definition";
 import retire from "./retire/definition";
@@ -77,7 +81,7 @@ export function AssetDetailWidget(): JSX.Element {
       <WidgetHeader
         size="page"
         title={asset.name}
-        subtitle={`${asset.inventoryNumber} · ${t(asset.status)}`}
+        subtitle={`${formatMoney(asset.acquisitionCost, asset.currency, locale)} · ${t(asset.status)}`}
         actions={
           interactive &&
           !responseOnly &&
@@ -115,68 +119,99 @@ export function AssetDetailWidget(): JSX.Element {
               ) : (
                 <Button
                   type="button"
-                  variant="outline"
-                  onClick={() => navigation.push(retire.POST, actionArgs)}
+                  onClick={() =>
+                    navigation.push(retire.POST, {
+                      ...actionArgs,
+                      data: {
+                        ...actionArgs.data,
+                        retirementReason: t("workflow.sold"),
+                      },
+                    })
+                  }
                 >
-                  {t("retire.title")}
+                  {t("workflow.recordSale")}
                 </Button>
               )}
             </>
           )
         }
       />
-      <DetailGrid columns={3}>
-        <DetailField label={t("fields.id")} value={asset.id} mono />
-        <DetailField
-          label={t("fields.acquisitionCost")}
-          value={`${asset.acquisitionCost} ${asset.currency}`}
-        />
-        <DetailField
-          label={t("fields.acquiredOn")}
-          value={formatDocDate(asset.acquiredOn, locale)}
-        />
-        <DetailField label={t("fields.location")} value={asset.location} />
-        <DetailField
-          label={t("fields.responsiblePerson")}
-          value={asset.responsiblePerson}
-        />
-        {asset.commissionedOn && (
+      <AssetYearEndValue asset={asset} />
+      {asset.retiredOn && (
+        <SectionGroup title={t("workflow.endSaved")}>
+          <DetailGrid>
+            <DetailField
+              label={t("fields.retiredOn")}
+              value={formatDocDate(asset.retiredOn, locale)}
+            />
+            <DetailField
+              label={t("fields.retirementReason")}
+              value={asset.retirementReason}
+            />
+          </DetailGrid>
+        </SectionGroup>
+      )}
+      <SectionGroup
+        title={t("workflow.purchaseDetails")}
+        collapsible={interactive && !responseOnly}
+        defaultOpen={!interactive || responseOnly}
+      >
+        <DetailGrid columns={3}>
+          <DetailField label={t("fields.id")} value={asset.id} mono />
           <DetailField
-            label={t("fields.commissionedOn")}
-            value={formatDocDate(asset.commissionedOn, locale)}
+            label={t("fields.inventoryNumber")}
+            value={asset.inventoryNumber}
           />
-        )}
-        {asset.depreciationStartOn && (
           <DetailField
-            label={t("fields.depreciationStartOn")}
-            value={formatDocDate(asset.depreciationStartOn, locale)}
+            label={t("fields.acquisitionCost")}
+            value={formatMoney(
+              asset.acquisitionCost,
+              asset.currency,
+              locale,
+              4,
+            )}
           />
-        )}
-        {asset.usefulLifeMonths && (
           <DetailField
-            label={t("fields.usefulLifeMonths")}
-            value={asset.usefulLifeMonths}
+            label={t("fields.acquiredOn")}
+            value={formatDocDate(asset.acquiredOn, locale)}
           />
-        )}
-        {asset.residualValue && (
+          <DetailField label={t("fields.location")} value={asset.location} />
           <DetailField
-            label={t("fields.residualValue")}
-            value={`${asset.residualValue} ${asset.currency}`}
+            label={t("fields.responsiblePerson")}
+            value={asset.responsiblePerson}
           />
-        )}
-        {asset.retiredOn && (
-          <DetailField
-            label={t("fields.retiredOn")}
-            value={formatDocDate(asset.retiredOn, locale)}
-          />
-        )}
-        {asset.retirementReason && (
-          <DetailField
-            label={t("fields.retirementReason")}
-            value={asset.retirementReason}
-          />
-        )}
-      </DetailGrid>
+          {asset.commissionedOn && (
+            <DetailField
+              label={t("fields.commissionedOn")}
+              value={formatDocDate(asset.commissionedOn, locale)}
+            />
+          )}
+          {asset.depreciationStartOn && (
+            <DetailField
+              label={t("fields.depreciationStartOn")}
+              value={formatDocDate(asset.depreciationStartOn, locale)}
+            />
+          )}
+          {asset.usefulLifeMonths && (
+            <DetailField
+              label={t("fields.usefulLifeMonths")}
+              value={asset.usefulLifeMonths}
+            />
+          )}
+          {asset.residualValue && (
+            <DetailField
+              label={t("fields.residualValue")}
+              value={formatMoney(
+                asset.residualValue,
+                asset.currency,
+                locale,
+                4,
+              )}
+            />
+          )}
+        </DetailGrid>
+      </SectionGroup>
+      <AssetBookSchedule key={asset.id} asset={asset} />
       {interactive && !responseOnly && asset.canManage && asset.bookPolicy && (
         <Button
           type="button"
@@ -191,14 +226,18 @@ export function AssetDetailWidget(): JSX.Element {
           {postingTranslation.scopedT(locale).t("title")}
         </Button>
       )}
-      <AssetBookSchedule key={asset.id} asset={asset} />
       <SectionGroup
         title={t("fields.taxVerification")}
-        subtitle={t(asset.taxVerification)}
+        collapsible={interactive && !responseOnly}
+        defaultOpen={!interactive || responseOnly}
       >
         <DetailField
           label={t("fields.countryProfile")}
-          value={asset.countryProfile}
+          value={countryName(asset.countryProfile, locale)}
+        />
+        <DetailField
+          label={t("fields.status")}
+          value={t(asset.taxVerification)}
         />
       </SectionGroup>
     </WidgetShell>
@@ -282,6 +321,7 @@ export function AssetEditWidget({
                   value={form.watch("acquisitionCost")}
                   currency={form.watch("currency")}
                   invalid={Boolean(form.formState.errors.acquisitionCost)}
+                  errorMessage={t("workflow.amountError")}
                   onChange={(value) =>
                     form.setValue("acquisitionCost", value, {
                       shouldDirty: true,

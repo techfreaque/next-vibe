@@ -2,9 +2,12 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
@@ -15,6 +18,7 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { isoDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/text-field/iso-date";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
@@ -35,11 +39,15 @@ export function AssetCreateWidget({
   const t = useWidgetTranslation<typeof definitions.POST>();
   const form = useWidgetForm<typeof definitions.POST>();
   const navigation = useWidgetNavigation();
+  const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const editing = interactive && !responseOnly && !data?.id;
   const companyId = form.watch("companyId");
   const currency = form.watch("currency");
+  const name = form.watch("name");
+  const acquisitionCost = form.watch("acquisitionCost");
+  const inventoryNumber = form.watch("inventoryNumber");
   const companyCurrency = useWorkspaceCompany()?.companies.find(
     ({ id }) => id === companyId,
   )?.currency;
@@ -49,8 +57,9 @@ export function AssetCreateWidget({
     if (!editing) {
       return;
     }
-    if (!form.getValues("acquiredOn")) {
-      form.setValue("acquiredOn", new Date().toISOString().slice(0, 10), {
+    const today = isoDayFromPickerDate(new Date());
+    if (today && !form.getValues("acquiredOn")) {
+      form.setValue("acquiredOn", today, {
         shouldDirty: false,
       });
     }
@@ -65,6 +74,7 @@ export function AssetCreateWidget({
   const bookButton = (
     <Button
       type="button"
+      variant="ghost"
       onClick={() =>
         void import("../lifecycle/post/definition").then((mod) =>
           navigation.push(mod.default.POST, {
@@ -77,47 +87,84 @@ export function AssetCreateWidget({
     </Button>
   );
 
+  const planButton = (
+    <Button
+      type="button"
+      onClick={() => {
+        if (!data?.id) {
+          return;
+        }
+        const assetId = data.id;
+        void import("../[assetId]/commission/definition").then((mod) =>
+          navigation.push(mod.default.POST, {
+            data: { companyId },
+            urlPathParams: { assetId },
+          }),
+        );
+      }}
+    >
+      {t("workflow.plan")}
+    </Button>
+  );
+
   return (
     <AssetActionForm
       title="create.title"
       description="create.description"
       companyId={companyId}
       savedId={data?.id}
-      next={{
-        message: t("create.next"),
-        action: bookButton,
+      receipt={{
+        title: t("workflow.purchaseSaved", {
+          name,
+          amount: formatMoney(acquisitionCost, currency, locale),
+        }),
+        message: t("workflow.purchaseNext"),
+        primary: planButton,
+        secondary: bookButton,
       }}
     >
       <EntityPickerFieldWidget
         fieldName="companyId"
         field={children.companyId}
       />
-      <Div className="grid gap-4 @sm:grid-cols-2">
-        <TextFieldWidget fieldName="name" field={children.name} />
-        <TextFieldWidget
-          fieldName="inventoryNumber"
-          field={children.inventoryNumber}
-        />
+      <TextFieldWidget fieldName="name" field={children.name} />
+      <Div className="grid grid-cols-2 items-start gap-3 @sm:gap-4">
         <AssetAmountField
           label={t("fields.acquisitionCost")}
-          value={form.watch("acquisitionCost")}
+          value={acquisitionCost}
           currency={currency}
           invalid={Boolean(form.formState.errors.acquisitionCost)}
+          errorMessage={t("workflow.amountError")}
           onChange={(value) =>
-            form.setValue("acquisitionCost", value, { shouldDirty: true })
+            form.setValue("acquisitionCost", value, {
+              shouldDirty: true,
+              shouldValidate: form.formState.isSubmitted,
+            })
           }
         />
-        <CurrencySelectFieldWidget
-          fieldName="currency"
-          field={children.currency}
-        />
         <TextFieldWidget fieldName="acquiredOn" field={children.acquiredOn} />
-        <TextFieldWidget fieldName="location" field={children.location} />
-        <TextFieldWidget
-          fieldName="responsiblePerson"
-          field={children.responsiblePerson}
-        />
       </Div>
+      <SectionGroup
+        title={t("workflow.options")}
+        collapsible={Boolean(inventoryNumber && currency)}
+        defaultOpen={false}
+      >
+        <Div className="grid gap-4 @sm:grid-cols-2">
+          <TextFieldWidget
+            fieldName="inventoryNumber"
+            field={children.inventoryNumber}
+          />
+          <CurrencySelectFieldWidget
+            fieldName="currency"
+            field={children.currency}
+          />
+          <TextFieldWidget fieldName="location" field={children.location} />
+          <TextFieldWidget
+            fieldName="responsiblePerson"
+            field={children.responsiblePerson}
+          />
+        </Div>
+      </SectionGroup>
       <SubmitButtonWidget<typeof definitions.POST>
         field={{ text: "create.submit", className: "self-start" }}
       />

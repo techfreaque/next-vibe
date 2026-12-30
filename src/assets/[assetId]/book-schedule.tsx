@@ -6,7 +6,10 @@ import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -14,6 +17,8 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useState } from "react";
 
+import { bookValueAtYearEnd } from "../book-plan";
+import { AssetStatus } from "../enum";
 import type definitions from "./definition";
 import type { AssetDetailResponse } from "./definition";
 
@@ -26,6 +31,48 @@ const columns = [
   "accumulatedDepreciation",
   "netBookValue",
 ] as const;
+
+export function AssetYearEndValue({
+  asset,
+}: {
+  asset: AssetDetailResponse;
+}): JSX.Element | null {
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const locale = useWidgetLocale();
+  const [year] = useState(() => new Date().getFullYear() + 1);
+  const amount = bookValueAtYearEnd(
+    asset.acquisitionCost,
+    asset.acquiredOn,
+    asset.periods,
+    year,
+  );
+
+  if (
+    !asset.bookPolicy ||
+    asset.status !== AssetStatus.COMMISSIONED ||
+    amount === undefined
+  ) {
+    return null;
+  }
+
+  return (
+    <SectionGroup
+      title={t("workflow.yearEnd", {
+        date: formatDocDate(`${year}-12-31`, locale),
+      })}
+      wrapTitle
+    >
+      <Div className="flex flex-col gap-1">
+        <Span className="text-2xl font-semibold tabular-nums">
+          {formatMoney(amount, asset.currency, locale)}
+        </Span>
+        <Span className="text-sm text-muted-foreground">
+          {t("workflow.yearEndHelp")}
+        </Span>
+      </Div>
+    </SectionGroup>
+  );
+}
 
 export function AssetBookSchedule({
   asset,
@@ -57,23 +104,45 @@ export function AssetBookSchedule({
       periodStart: formatDocDate(period.periodStart, locale),
       periodEnd: formatDocDate(period.periodEnd, locale),
       fiscalYearStartOn: formatDocDate(period.fiscalYearStartOn, locale),
-      depreciation: period.depreciation,
-      accumulatedDepreciation: period.accumulatedDepreciation,
-      netBookValue: period.netBookValue,
+      depreciation: formatMoney(period.depreciation, asset.currency, locale, 4),
+      accumulatedDepreciation: formatMoney(
+        period.accumulatedDepreciation,
+        asset.currency,
+        locale,
+        4,
+      ),
+      netBookValue: formatMoney(period.netBookValue, asset.currency, locale, 4),
     },
   }));
 
   return (
-    <SectionGroup title={t("book.title")} subtitle={t("book.policy")}>
+    <SectionGroup
+      title={t("workflow.monthByMonth")}
+      collapsible={interactive}
+      defaultOpen={!interactive}
+    >
       <Div className="flex flex-col gap-4">
+        <Span className="text-sm text-muted-foreground">
+          {t("book.policy")}
+        </Span>
         <DetailGrid>
           <DetailField
             label={t("fields.depreciableBase")}
-            value={`${asset.depreciableBase} ${asset.currency}`}
+            value={formatMoney(
+              asset.depreciableBase ?? "",
+              asset.currency,
+              locale,
+              4,
+            )}
           />
           <DetailField
             label={t("fields.terminalNetBookValue")}
-            value={`${asset.terminalNetBookValue} ${asset.currency}`}
+            value={formatMoney(
+              asset.terminalNetBookValue ?? "",
+              asset.currency,
+              locale,
+              4,
+            )}
           />
         </DetailGrid>
         {rows.length > 0 && (

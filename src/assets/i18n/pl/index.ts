@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     description:
       "Zapisz, co firma kupiła na lata: cenę, miejsce, osobę odpowiedzialną, a później amortyzację.",
     submit: "Dodaj środek trwały",
-    next: "Środek trwały jest na liście. Zakup nie jest jeszcze zaksięgowany.",
     book: "Zaksięguj zakup",
   },
   edit: {
@@ -117,6 +116,33 @@ export const translations: typeof enTranslations = {
     error: "Nie udało się wykonać operacji w ewidencji.",
     network: "Sprawdź połączenie i spróbuj ponownie.",
     unsaved: "Masz niezapisane zmiany.",
+  },
+  workflow: {
+    options: "Więcej danych",
+    view: "Otwórz składnik majątku",
+    amountError:
+      "Podaj cenę większą od zera, z maksymalnie czterema miejscami po przecinku.",
+    purchaseSaved: "Zapisano {{name}} za {{amount}}",
+    purchaseNext:
+      "Podaj przewidywany czas używania, aby zobaczyć przyszłą wartość. Zakup trzeba jeszcze ująć w księgach.",
+    plan: "Zaplanuj przyszłą wartość",
+    durationHelp:
+      "Jak długo będziesz tego używać? Podaj liczbę miesięcy, np. 36, jeśli planujesz trzy lata.",
+    showValue: "Zapisz i sprawdź wartość",
+    planSaved: "Zapisano plan wartości",
+    planNext:
+      "Składnik jest już w użyciu. Otwórz go, aby zobaczyć cały przebieg zmian wartości.",
+    yearEnd: "Przewidywana wartość księgowa na {{date}}",
+    yearEndHelp:
+      "To wartość w księgach po uwzględnieniu planowanego zużycia. Cena sprzedaży może być inna.",
+    recordSale: "Odnotuj sprzedaż",
+    sold: "Sprzedano",
+    endSaved: "Zapisano koniec użytkowania",
+    endNext: "Możesz osobno ująć tę operację w swoich księgach.",
+    bookSale: "Ujmij sprzedaż w księgach",
+    purchaseDetails: "Dane zakupu",
+    monthByMonth: "Wartość w kolejnych miesiącach",
+    useFrom: "W użyciu od {{date}}",
   },
   navigation: {
     previous: "Poprzednia strona",

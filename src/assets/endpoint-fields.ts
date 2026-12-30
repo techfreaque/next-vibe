@@ -24,7 +24,6 @@ import {
   assetIdSchema,
   assetNameSchema,
   assetRevisionSchema,
-  assignmentSchema,
   inventoryNumberSchema,
 } from "./schema";
 
@@ -122,10 +121,13 @@ export const revisionField = requestField(scopedTranslation, {
 
 export const assignmentFields = {
   name: assetTextInput("fields.name", assetNameSchema),
-  location: assetTextInput("fields.location", assignmentSchema),
+  location: assetTextInput(
+    "fields.location",
+    z.string().trim().max(160).optional(),
+  ),
   responsiblePerson: assetTextInput(
     "fields.responsiblePerson",
-    assignmentSchema,
+    z.string().trim().max(160).optional(),
   ),
 };
 

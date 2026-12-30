@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     description:
       "Zaznamenajte, čo firma kúpila na roky: cenu, miesto, zodpovednú osobu a neskôr odpisy.",
     submit: "Pridať majetok",
-    next: "Majetok je vo vašom zozname. Kúpa ešte nie je zaúčtovaná.",
     book: "Zaúčtovať kúpu",
   },
   edit: {
@@ -114,6 +113,32 @@ export const translations: typeof enTranslations = {
     error: "Operáciu v registri majetku sa nepodarilo dokončiť.",
     network: "Skontrolujte pripojenie a skúste to znova.",
     unsaved: "Máte neuložené zmeny.",
+  },
+  workflow: {
+    options: "Ďalšie údaje",
+    view: "Zobraziť majetok",
+    amountError:
+      "Zadaj cenu vyššiu ako nula, najviac so štyrmi desatinnými miestami.",
+    purchaseSaved: "{{name}} za {{amount}} je uložený",
+    purchaseNext:
+      "Zadaj, ako dlho budeš majetok používať, aby si videl jeho budúcu hodnotu. Nákup ešte treba zaúčtovať.",
+    plan: "Naplánovať budúcu hodnotu",
+    durationHelp:
+      "Ako dlho ho budeš používať? Zadaj počet mesiacov, napríklad 36 pri troch rokoch.",
+    showValue: "Uložiť a zobraziť hodnotu",
+    planSaved: "Plán hodnoty je uložený",
+    planNext: "Majetok sa už používa. Otvor ho a pozri si celý vývoj hodnoty.",
+    yearEnd: "Odhad účtovnej hodnoty k {{date}}",
+    yearEndHelp:
+      "Je to hodnota v tvojom účtovníctve po plánovanom znížení za používanie. Predajná cena môže byť iná.",
+    recordSale: "Zaznamenať predaj",
+    sold: "Predané",
+    endSaved: "Koniec používania je zaznamenaný",
+    endNext: "Operáciu môžeš samostatne zapísať do účtovníctva.",
+    bookSale: "Zaúčtovať predaj",
+    purchaseDetails: "Údaje o nákupe",
+    monthByMonth: "Hodnota po mesiacoch",
+    useFrom: "V používaní od {{date}}",
   },
   navigation: {
     previous: "Predchádzajúca strana",

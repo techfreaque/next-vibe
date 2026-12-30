@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     description:
       "Registra i beni che la tua azienda acquista per usarli per anni. Indica il prezzo, dove si trovano e chi ne è responsabile. L’ammortamento verrà aggiunto più avanti.",
     submit: "Aggiungi cespite",
-    next: "Il cespite è nell'elenco. L'acquisto non è ancora in contabilità.",
     book: "Registra l'acquisto in contabilità",
   },
   edit: {
@@ -115,6 +114,33 @@ export const translations: typeof enTranslations = {
     error: "Il registro non è riuscito a completare la richiesta.",
     network: "Controlla la connessione e riprova.",
     unsaved: "Ci sono modifiche da salvare.",
+  },
+  workflow: {
+    options: "Altri dati",
+    view: "Vedi il bene",
+    amountError:
+      "Inserisci un prezzo maggiore di zero con al massimo quattro decimali.",
+    purchaseSaved: "{{name}} salvato per {{amount}}",
+    purchaseNext:
+      "Indica per quanto tempo userai il bene per vederne il valore futuro. Devi ancora registrare l’acquisto in contabilità.",
+    plan: "Prevedi il valore",
+    durationHelp:
+      "Per quanto tempo lo userai? Inserisci i mesi, ad esempio 36 per tre anni.",
+    showValue: "Salva e vedi il valore",
+    planSaved: "Previsione salvata",
+    planNext:
+      "Il bene è in uso. Apri la scheda per vedere come cambia il valore.",
+    yearEnd: "Valore contabile stimato al {{date}}",
+    yearEndHelp:
+      "È il valore nei tuoi conti dopo la riduzione prevista per l’uso. Il prezzo di vendita può essere diverso.",
+    recordSale: "Annota la vendita",
+    sold: "Venduto",
+    endSaved: "Fine utilizzo registrata",
+    endNext: "Puoi registrare l’operazione in contabilità separatamente.",
+    bookSale: "Registra la vendita in contabilità",
+    purchaseDetails: "Dati dell’acquisto",
+    monthByMonth: "Valore mese per mese",
+    useFrom: "In uso dal {{date}}",
   },
   navigation: {
     previous: "Pagina precedente",
