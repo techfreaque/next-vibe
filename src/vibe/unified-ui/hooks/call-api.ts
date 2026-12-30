@@ -559,6 +559,7 @@ interface CallDiagnostics {
   cancelledByBrowser?: boolean;
   fetchDispatchEvidence?: BrowserFetchDispatchEvidence;
   serviceWorkerAtDispatch?: ReturnType<typeof serviceWorkerControl>;
+  serviceWorkerAtFailure?: ReturnType<typeof serviceWorkerControl>;
   headersReceivedAt?: number;
   recordDeadlineState?: "active" | "expired";
   bodyReadEvidence?: Record<string, LoggerMetadata>;
@@ -630,7 +631,8 @@ interface CallDiagnostics {
     outcome: "succeeded" | "failed" | "pending" | "caller-aborted";
     status: number | null;
     serverTiming: string | null;
-    resourceTiming?: ReturnType<typeof resourceTiming>;
+    resourceTiming?: ReturnType<typeof resourceTiming> &
+      ReturnType<typeof fetchDispatchContext>;
     pendingProgress?: Record<string, LoggerMetadata>;
     failureProgress?: Record<string, LoggerMetadata>;
     transportAttempt?: Record<string, LoggerMetadata>;
@@ -1071,11 +1073,11 @@ function serviceWorkerControl(): "controlled" | "uncontrolled" | "unavailable" {
   }
 }
 
-interface BrowserFetchDispatchEvidence {
+type BrowserFetchDispatchEvidence = {
   overlappingSameResourceFetch: boolean;
   keepaliveBodyBytes?: number;
   otherPendingKeepaliveBodyBytes?: number;
-}
+};
 
 // Resource Timing has no request ID or HTTP method. Track overlapping calls
 // for the same URL so a timing candidate can be read with that limitation.
@@ -1197,6 +1199,9 @@ function captureTransportAttempt(
 ): Record<string, LoggerMetadata> {
   const timing = fetchResourceTiming(diag, true);
   diag.transportTiming = timing;
+  if (diag.serviceWorkerAtDispatch !== undefined) {
+    diag.serviceWorkerAtFailure = serviceWorkerControl();
+  }
   return {
     phase: diag.phase ?? null,
     status: diag.status ?? null,
@@ -1212,6 +1217,24 @@ function captureTransportAttempt(
     timingCandidates: timing.resourceTimingCandidateCount,
     timingCorrelation: timing.fetchTimingCorrelation ?? null,
     timingStatus: timing.responseStatus,
+  };
+}
+
+function fetchDispatchContext(diag: CallDiagnostics): {
+  dispatch?: BrowserFetchDispatchEvidence;
+  serviceWorkerAtDispatch?: ReturnType<typeof serviceWorkerControl>;
+  serviceWorkerAtFailure?: ReturnType<typeof serviceWorkerControl>;
+} {
+  return {
+    ...(diag.fetchDispatchEvidence
+      ? { dispatch: { ...diag.fetchDispatchEvidence } }
+      : {}),
+    ...(diag.serviceWorkerAtDispatch === undefined
+      ? {}
+      : {
+          serviceWorkerAtDispatch: diag.serviceWorkerAtDispatch,
+          serviceWorkerAtFailure: diag.serviceWorkerAtFailure,
+        }),
   };
 }
 
@@ -1293,15 +1316,7 @@ function networkFailureContext(
     ),
     fetchTimingCandidate: {
       ...timing,
-      ...(diag.fetchDispatchEvidence
-        ? { dispatch: { ...diag.fetchDispatchEvidence } }
-        : {}),
-      ...(diag.serviceWorkerAtDispatch === undefined
-        ? {}
-        : {
-            serviceWorkerAtDispatch: diag.serviceWorkerAtDispatch,
-            serviceWorkerAtFailure: serviceWorkerControl(),
-          }),
+      ...fetchDispatchContext(diag),
     },
     visibilityAtStart: diag.visibilityAtStart ?? null,
     visibilityAtFailure,
@@ -2485,12 +2500,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       pendingReported = true;
       removePageHide?.();
       removePageHide = undefined;
+      const timing = lateFetchTiming(diag) ?? diag.transportTiming;
       previous.diag.retryOutcome = {
         requestId,
         outcome,
         status: diag.status ?? null,
         serverTiming: diag.responseServerTiming ?? null,
-        resourceTiming: lateFetchTiming(diag) ?? diag.transportTiming,
+        resourceTiming: timing && { ...timing, ...fetchDispatchContext(diag) },
         ...(outcome === "pending"
           ? {
               pendingProgress: {
@@ -2522,6 +2538,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
                   : null,
             visibilityAtFailure: currentVisibility(),
             onlineAtFailure: browserOnline(),
+            ...(diag.malformedResponseShape && {
+              malformedResponseShape: diag.malformedResponseShape,
+            }),
             ...pageLifecycle().lifecycleEvidence({
               startedAt: diag.startedAt,
               failedAt: diag.failedAt ?? Date.now(),

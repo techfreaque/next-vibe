@@ -2688,6 +2688,13 @@ describe("request id propagation", () => {
   });
 
   it("reports and retries interrupted reads and unstructured HTTP failures once", async () => {
+    const previousBrowser = platform.isBrowser;
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-GLOBAL/threads/incognito/new",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
       "document",
@@ -2696,6 +2703,18 @@ describe("request id propagation", () => {
       navigator,
       "onLine",
     );
+    const workerDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "serviceWorker",
+    );
+    const controller = { state: "activated" };
+    const worker: { controller: typeof controller | null } = {
+      controller: null,
+    };
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: worker,
+    });
     Object.defineProperty(globalThis, "document", {
       configurable: true,
       value: { visibilityState: "visible" },
@@ -2722,7 +2741,17 @@ describe("request id propagation", () => {
       });
       const rows: LogRow[] = [];
       const before = sentHeaders.length;
-      fetchFailures = 2;
+      platform.isBrowser = true;
+      queuedResponses.push(
+        () => {
+          worker.controller = controller;
+          return Promise.reject(new TypeError("Failed to fetch"));
+        },
+        () => {
+          worker.controller = null;
+          return Promise.reject(new TypeError("Failed to fetch"));
+        },
+      );
       const result = await callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         recordingLogger(rows),
@@ -2735,6 +2764,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
+      platform.isBrowser = previousBrowser;
       expect(result.success).toBe(false);
       const ids = sentHeaders
         .slice(before)
@@ -2755,6 +2785,15 @@ describe("request id propagation", () => {
           retryRequestId: ids[1],
           retryOutcome: "failed",
           retryStatus: null,
+          fetchTimingCandidate: expect.objectContaining({
+            serviceWorkerAtDispatch: "uncontrolled",
+            serviceWorkerAtFailure: "controlled",
+          }),
+          retryFetchTiming: expect.objectContaining({
+            dispatch: { overlappingSameResourceFetch: false },
+            serviceWorkerAtDispatch: "controlled",
+            serviceWorkerAtFailure: "uncontrolled",
+          }),
           retryFailureProgress: expect.objectContaining({
             phase: "fetch",
             callerAborted: false,
@@ -3039,6 +3078,14 @@ describe("request id propagation", () => {
         "onLine",
         navigatorDescriptor ?? { configurable: true, value: undefined },
       );
+      if (workerDescriptor) {
+        Object.defineProperty(navigator, "serviceWorker", workerDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "serviceWorker");
+      }
+      platform.isBrowser = previousBrowser;
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
     }
   });
 
@@ -5214,7 +5261,7 @@ describe("request id propagation", () => {
     }
   });
 
-  it("resends an unattributed empty web vitals receipt while hidden and keeps the failed receipt", async () => {
+  it.each([true, false])("resends an unattributed empty web vitals receipt while hidden and keeps the failed receipt (retry succeeds: %s)", async (recovered) => {
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");
     const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
@@ -5231,12 +5278,16 @@ describe("request id propagation", () => {
     platform.isBrowser = true;
     const rows: LogRow[] = [];
     const before = sentHeaders.length;
+    const emptyReceipt = (): Response =>
+      Response.json({}, { headers: { "content-length": "2" } });
     queuedResponses.push(
-      Response.json({}, { headers: { "content-length": "2" } }),
-      Response.json({
-        success: true,
-        data: webVitalsDefinition.POST.examples.responses?.default,
-      }),
+      emptyReceipt(),
+      recovered
+        ? Response.json({
+            success: true,
+            data: webVitalsDefinition.POST.examples.responses?.default,
+          })
+        : emptyReceipt(),
     );
     try {
       const result = await callApi<CreateApiEndpointAny>(
@@ -5251,18 +5302,32 @@ describe("request id propagation", () => {
         webVitalsDefinition.POST.examples.requests?.default,
         undefined,
       );
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(recovered);
       expect(sentHeaders.length - before).toBe(2);
       expect(sentBodies[before]).toBe(sentBodies[before + 1]);
       expect(sentKeepalive.slice(before)).toEqual([true, true]);
-      expect(rows.filter((row) => row.level === "error")).toEqual([
+      const errors = rows.filter((row) => row.level === "error");
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toEqual(
         expect.objectContaining({
           message: "Endpoint call failed: analytics/web-vitals/POST",
           metadata: expect.arrayContaining([
-            expect.objectContaining({ retryOutcome: "succeeded" }),
+            expect.objectContaining({
+              retryOutcome: recovered ? "succeeded" : "failed",
+              ...(!recovered && {
+                retryFailureProgress: expect.objectContaining({
+                  malformedResponseShape: expect.objectContaining({
+                    bodyFieldCount: 0,
+                    declaredLengthBytes: 2,
+                    hasAppCors: false,
+                    hasHaUpstream: false,
+                  }),
+                }),
+              }),
+            }),
           ]),
         }),
-      ]);
+      );
     } finally {
       visibility.mockRestore();
       online.mockRestore();
