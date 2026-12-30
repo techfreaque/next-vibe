@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Tool nicht gefunden: {{toolName}}",
       executionFailed: "Ausführung fehlgeschlagen",
       executionFailedDetail: "Ausführung fehlgeschlagen: {{error}}",
+      unreadableData:
+        "--data ist leer oder kein JSON-Objekt. Es wurde nichts gesendet. Prüfen Sie den Befehl, der den Wert erzeugt.",
       unknownArgs:
         "Unbekannte Option(en): {{args}}. Es wurde nichts gesendet. Die Feldnamen stehen in der Tool-Hilfe.",
       confirmationRequired:

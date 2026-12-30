@@ -397,28 +397,16 @@ export class RouteDelegationHandler {
         );
         if (unknownArgs.length > 0) {
           const { t } = cliScopedTranslation.scopedT(options.locale);
-          const result: RouteExecutionResult = {
-            success: false,
+          return RouteDelegationHandler.refusedResult({
+            toolName: resolvedCommand,
             error: t("vibe.errors.unknownArgs", {
               args: unknownArgs.map((arg) => `--${arg}`).join(", "),
             }),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            metadata: {
-              executionTime: Date.now() - startTime,
-              endpointPath: resolvedCommand,
-              method: endpoint.method,
-              resolvedCommand,
-            },
+            options,
+            startTime,
             endpointLoadMs,
-          };
-          return {
-            ...result,
-            formattedOutput: CliErrorFormatter.formatErrorResult(
-              result,
-              options.locale,
-              options.verbose ?? false,
-            ),
-          };
+          });
         }
       }
 
@@ -694,19 +682,39 @@ export class RouteDelegationHandler {
     startTime: number;
     endpointLoadMs: number;
   }): RouteExecutionResult {
-    const { toolName, instanceId, options, startTime, endpointLoadMs } = params;
-    const { t } = cliScopedTranslation.scopedT(options.locale);
+    const { instanceId, ...refused } = params;
+    const { t } = cliScopedTranslation.scopedT(params.options.locale);
+    return RouteDelegationHandler.refusedResult({
+      ...refused,
+      error: t("vibe.errors.confirmationRequired", {
+        toolName: params.toolName,
+        instanceId,
+      }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+
+  /** The CLI's own refusal of a command: the tool was not called. */
+  static refusedResult(params: {
+    toolName: string;
+    error: TranslatedKeyType;
+    errorType: ErrorResponseType["errorType"];
+    options: Pick<CliExecutionOptions, "locale" | "verbose">;
+    startTime: number;
+    endpointLoadMs?: number;
+  }): RouteExecutionResult {
+    const { toolName, options } = params;
     const result: RouteExecutionResult = {
       success: false,
-      error: t("vibe.errors.confirmationRequired", { toolName, instanceId }),
-      errorType: ErrorResponseTypes.FORBIDDEN,
+      error: params.error,
+      errorType: params.errorType,
       metadata: {
-        executionTime: Date.now() - startTime,
+        executionTime: Date.now() - params.startTime,
         endpointPath: toolName,
         method: "",
         resolvedCommand: toolName,
       },
-      endpointLoadMs,
+      endpointLoadMs: params.endpointLoadMs,
     };
     return {
       ...result,

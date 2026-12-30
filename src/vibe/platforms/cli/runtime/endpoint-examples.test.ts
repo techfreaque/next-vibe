@@ -120,6 +120,10 @@ test("every endpoint example matches its schemas after CLI rendering", async () 
     const input = CliInputParser.parseJsonData(
       args[0]?.slice("--data=".length) ?? "{}",
     );
+    if (!input) {
+      failures.push(`${label}: --data is no JSON object`);
+      continue;
+    }
     check(`${label}/input`, endpoint.formSchema, input);
     if (request) {
       const renderedRequest = Object.fromEntries(

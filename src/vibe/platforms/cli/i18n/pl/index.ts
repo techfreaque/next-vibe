@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Narzędzie nie znalezione: {{toolName}}",
       executionFailed: "Wykonanie nie powiodło się",
       executionFailedDetail: "Wykonanie nie powiodło się: {{error}}",
+      unreadableData:
+        "--data jest puste albo nie jest obiektem JSON. Nic nie zostało wysłane. Sprawdź polecenie, które tworzy tę wartość.",
       unknownArgs:
         "Nieznane opcje: {{args}}. Nic nie zostało wysłane. Nazwy pól znajdziesz w pomocy narzędzia.",
       confirmationRequired:

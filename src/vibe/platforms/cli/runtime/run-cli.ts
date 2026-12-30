@@ -25,6 +25,7 @@ import {
   DefinitionsRegistry,
   type IDefinitionsRegistry,
 } from "../../../core/route/definitions-registry";
+import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../../identity/auth/types";
@@ -326,9 +327,13 @@ export function runCli({
               : args || [];
 
           performanceMonitor.mark("parseStart");
-          if (options.data) {
-            baseRouteOptions.data = CliInputParser.parseJsonData(options.data);
-          }
+          // "$(broken command)" leaves an empty value. Without its input the
+          // tool would run on everything its optional fields leave open.
+          const givenData =
+            options.data === undefined
+              ? undefined
+              : CliInputParser.parseJsonData(options.data);
+          baseRouteOptions.data = givenData ?? undefined;
           performanceMonitor.mark("parseEnd");
 
           // For the MCP command in a package context, bypass the route executor and
@@ -359,21 +364,29 @@ export function runCli({
 
           logger.debug("[CLI] routeStart");
           performanceMonitor.mark("routeStart");
-          const result = await RouteDelegationHandler.executeRoute(
-            command ?? "",
-            {
-              ...baseRouteOptions,
-              cliArgs: {
-                positionalArgs: parsedArgs.positionalArgs,
-                namedArgs: parsedArgs.namedArgs,
-                rawTokens,
-              },
-            },
-            logger,
-            loader,
-          ).finally(() => {
-            process.off("SIGINT", sigintHandler);
-          });
+          const result =
+            givenData === null
+              ? RouteDelegationHandler.refusedResult({
+                  toolName: command ?? "",
+                  error: t("vibe.errors.unreadableData"),
+                  errorType: ErrorResponseTypes.VALIDATION_ERROR,
+                  options: baseRouteOptions,
+                  startTime: Date.now(),
+                })
+              : await RouteDelegationHandler.executeRoute(
+                  command ?? "",
+                  {
+                    ...baseRouteOptions,
+                    cliArgs: {
+                      positionalArgs: parsedArgs.positionalArgs,
+                      namedArgs: parsedArgs.namedArgs,
+                      rawTokens,
+                    },
+                  },
+                  logger,
+                  loader,
+                );
+          process.off("SIGINT", sigintHandler);
           performanceMonitor.mark("routeEnd");
 
           // If aborted (Ctrl+C), skip rendering and exit cleanly with no output

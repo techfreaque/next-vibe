@@ -268,6 +268,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "टूल नहीं मिला: {{toolName}}",
       executionFailed: "एक्ज़ीक्यूशन फ़ेल हुआ",
       executionFailedDetail: "एक्ज़ीक्यूशन फ़ेल: {{error}}",
+      unreadableData:
+        "--data खाली है या JSON ऑब्जेक्ट नहीं है। कुछ भी नहीं भेजा गया। वह कमांड जाँचें जो यह मान बनाता है।",
       unknownArgs:
         "अज्ञात विकल्प: {{args}}। कुछ भी नहीं भेजा गया। फ़ील्ड के नाम टूल की मदद में देखें।",
       confirmationRequired:

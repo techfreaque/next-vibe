@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Nástroj sa nenašiel: {{toolName}}",
       executionFailed: "Vykonanie zlyhalo",
       executionFailedDetail: "Vykonanie zlyhalo: {{error}}",
+      unreadableData:
+        "--data je prázdne alebo to nie je objekt JSON. Nič sa neodoslalo. Skontrolujte príkaz, ktorý hodnotu vytvára.",
       unknownArgs:
         "Neznáme voľby: {{args}}. Nič sa neodoslalo. Názvy polí nájdete v pomocníkovi nástroja.",
       confirmationRequired:

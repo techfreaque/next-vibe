@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Alat tidak ditemukan: {{toolName}}",
       executionFailed: "Eksekusi gagal",
       executionFailedDetail: "Eksekusi gagal: {{error}}",
+      unreadableData:
+        "--data kosong atau bukan objek JSON. Belum ada yang dikirim. Periksa perintah yang membuat nilainya.",
       unknownArgs:
         "Opsi tidak dikenal: {{args}}. Belum ada yang dikirim. Nama kolom ada di bantuan alat.",
       confirmationRequired:

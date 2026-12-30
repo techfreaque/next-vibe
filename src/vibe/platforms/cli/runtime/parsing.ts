@@ -58,14 +58,15 @@ function readZodObject(
 }
 
 export class CliInputParser {
-  static parseJsonData(value: string): Record<string, WidgetData> {
+  /** The fields given with --data, or null when it is no JSON object. */
+  static parseJsonData(value: string): Record<string, WidgetData> | null {
     try {
       const parsed = z
         .record(z.string(), WidgetDataSchema)
         .safeParse(JSON.parse(value));
-      return parsed.success ? parsed.data : {};
+      return parsed.success ? parsed.data : null;
     } catch {
-      return {};
+      return null;
     }
   }
 

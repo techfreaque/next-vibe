@@ -267,6 +267,8 @@ export const translations = {
       routeNotFound: "Tool not found: {{toolName}}",
       executionFailed: "Execution failed",
       executionFailedDetail: "Execution failed: {{error}}",
+      unreadableData:
+        "--data is empty or not a JSON object. Nothing was sent. Check the command that builds it.",
       unknownArgs:
         "Unknown option(s): {{args}}. Nothing was sent. Check the field names with the tool help.",
       confirmationRequired:
