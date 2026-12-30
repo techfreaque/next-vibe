@@ -4,6 +4,7 @@
  */
 import "server-only";
 
+import { repairBlankOptionalFields } from "../../../core/route/blank-optional-repair";
 import { repairEnumShorthands } from "../../../core/route/enum-shorthand-repair";
 import { normalizeToolRequestData } from "../../../core/route/tool-request-normalization";
 import type { WidgetData } from "../../../core/utils/json";
@@ -162,6 +163,18 @@ export async function normalizeCallerToolInput(params: {
         toolName,
         fields: repairedFields.join(", "),
       },
+    );
+  }
+  // The peer refuses a blank optional field that the same call may send here.
+  const blankRepair = repairBlankOptionalFields(
+    current,
+    endpoint.requestSchema,
+  );
+  if (blankRepair.removed.length > 0 && isWireRecord(blankRepair.data)) {
+    current = blankRepair.data;
+    ctx.logger.debug(
+      "[RouteExecute] Dropped blank optional fields for remote dispatch",
+      { toolName, fields: blankRepair.removed.join(", ") },
     );
   }
   return current;

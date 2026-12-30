@@ -10,6 +10,7 @@ import type { z } from "zod";
 import supportTickets from "@/contact/tickets/admin/list/definition";
 import { ContactStatus } from "@/contact/enum";
 import creditsHistory from "@/credits/history/definition";
+import bankPrivacy from "@/finance/bank-connections/privacy/definition";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 import messengerSend from "@/messenger/send/definition";
 import systemMailSend from "@/messenger/system-mailbox/send-markdown/definition";
@@ -241,6 +242,33 @@ describe("CliInputParser.collectCliRequestData", () => {
         input,
       }),
     ).toEqual({ status: [ContactStatus.NEW] });
+  });
+
+  it("drops a blank optional id before the call leaves for a peer", async () => {
+    const { data } = await collect(
+      ["--connectionId=", "--reviewThrough=2026-12-20"],
+      bankPrivacy.GET,
+    );
+    expect(data).toMatchObject({ connectionId: "" });
+    const send = (
+      platform: Platform,
+      toolName: string,
+    ): ReturnType<typeof normalizeCallerToolInput> =>
+      normalizeCallerToolInput({
+        ctx: { logger: createEndpointLogger(false, defaultLocale), platform },
+        toolName,
+        input: data ?? null,
+      });
+    expect(await send(Platform.CLI, "bank-privacy")).toEqual({
+      reviewThrough: "2026-12-20",
+    });
+    // A required id stays blank, so that the peer names it.
+    expect(await send(Platform.CLI, "bank-privacy-decide")).toMatchObject({
+      connectionId: "",
+    });
+    expect(await send(Platform.NEXT_API, "bank-privacy")).toMatchObject({
+      connectionId: "",
+    });
   });
 
   it("accepts single, repeated and JSON status flags through the tool validator", async () => {
