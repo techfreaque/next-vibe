@@ -9764,10 +9764,13 @@ const chunk0: EndpointMeta[] = [
         rows: "partners",
         identity: "id",
         title: "name",
-        presentation: { priority: ["openBalance", "email", "city", "kind"] },
+        presentation: {
+          priority: ["openBalance", "toBill", "email", "city", "kind"],
+        },
         columns: [
           "name",
           "openBalance",
+          "toBill",
           "parentName",
           "email",
           "phone",
@@ -14128,6 +14131,7 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "filename",
         presentation: {
+          wrapTitle: true,
           priority: [
             "folder",
             "recordLabel",
@@ -14135,6 +14139,7 @@ const chunk1: EndpointMeta[] = [
             "recordType",
             "length",
           ],
+          defaultHidden: ["length", "uploadedBy", "note"],
         },
         columns: [
           "filename",

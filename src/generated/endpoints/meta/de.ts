@@ -8034,7 +8034,7 @@ const chunk0: EndpointMeta[] = [
     title: "Buchhaltung einrichten",
     titleShort: "Buchhaltung einrichten",
     description:
-      "Richte den Kontenrahmen ein und bereite Kassen- und Bankkonten für Buchungen vor.",
+      "Bereite Bank, Kasse und Steuern vor, damit du Geld und Rechnungen erfassen kannst.",
     icon: "building",
     category: "companies",
     subCategory: "Company Management",
@@ -9784,10 +9784,13 @@ const chunk0: EndpointMeta[] = [
         rows: "partners",
         identity: "id",
         title: "name",
-        presentation: { priority: ["openBalance", "email", "city", "kind"] },
+        presentation: {
+          priority: ["openBalance", "toBill", "email", "city", "kind"],
+        },
         columns: [
           "name",
           "openBalance",
+          "toBill",
           "parentName",
           "email",
           "phone",
@@ -9881,7 +9884,7 @@ const chunk0: EndpointMeta[] = [
     title: "Kontakte",
     titleShort: "Kontakte",
     description:
-      "Alle Kunden und Lieferanten deines Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder USt-IdNr.",
+      "Alle Kunden und Lieferanten deines Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder EU-Umsatzsteuernummer",
     icon: "list",
     category: "contacts",
     subCategory: "Contacts: Partners",
@@ -14156,6 +14159,7 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "filename",
         presentation: {
+          wrapTitle: true,
           priority: [
             "folder",
             "recordLabel",
@@ -14163,6 +14167,7 @@ const chunk1: EndpointMeta[] = [
             "recordType",
             "length",
           ],
+          defaultHidden: ["length", "uploadedBy", "note"],
         },
         columns: [
           "filename",
@@ -18249,7 +18254,7 @@ const chunk1: EndpointMeta[] = [
     icon: "rotate-ccw",
     category: "finance",
     subCategory: "",
-    tags: ["Eröffnungsbilanz"],
+    tags: ["Eröffnungsbilanz (bisherige Kontostände)"],
     examples: {
       inputs: {
         default: {
@@ -18290,7 +18295,7 @@ const chunk1: EndpointMeta[] = [
     icon: "check-circle",
     category: "finance",
     subCategory: "",
-    tags: ["Eröffnungsbilanz"],
+    tags: ["Eröffnungsbilanz (bisherige Kontostände)"],
     examples: {
       inputs: {
         default: {
@@ -18330,14 +18335,14 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Eröffnungsbilanz",
-    titleShort: "Eröffnungsbilanz",
+    title: "Eröffnungsbilanz (bisherige Kontostände)",
+    titleShort: "Eröffnungsbilanz (bisherige Kontostände)",
     description:
       "Übernimm Salden und offene Posten aus deinem bisherigen System. Du erhältst eine Eröffnungsbuchung zum Stichtag und kannst offene Rechnungen sofort bezahlen.",
     icon: "upload",
     category: "finance",
     subCategory: "",
-    tags: ["Eröffnungsbilanz"],
+    tags: ["Eröffnungsbilanz (bisherige Kontostände)"],
     examples: {
       inputs: {
         default: { companyId: "00000000-0000-4000-8000-000000000001" },
@@ -18383,7 +18388,7 @@ const chunk1: EndpointMeta[] = [
     icon: "search",
     category: "finance",
     subCategory: "",
-    tags: ["Eröffnungsbilanz"],
+    tags: ["Eröffnungsbilanz (bisherige Kontostände)"],
     examples: {
       inputs: {
         default: {
