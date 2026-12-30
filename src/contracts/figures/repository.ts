@@ -21,13 +21,13 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { contracts } from "../db";
 import { ContractKind, ContractStatus } from "../enum";
+import { scopedTranslation } from "../i18n";
 import { isoToday } from "../shared/logic";
 import { contractCompany, contractFail } from "../shared/server";
 import type {
   ContractFiguresRequest,
   ContractFiguresResponse,
 } from "./definition";
-import { scopedTranslation } from "./localization";
 
 export class ContractFiguresRepository {
   static async read(

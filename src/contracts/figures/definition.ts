@@ -15,6 +15,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
 import {
   companyPickerEndpoint,
   contractErrorTypes,
@@ -22,7 +23,6 @@ import {
   EXAMPLE_COMPANY_ID,
 } from "../shared/endpoint-basics";
 import { CONTRACT_FIGURES_ALIAS } from "./constants";
-import { scopedTranslation } from "./localization";
 
 const { GET } = createEndpoint({
   scopedTranslation,

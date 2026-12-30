@@ -714,21 +714,6 @@ export const category: CategoryDefinition = {
           }),
         },
         {
-          alias: "coa-receivables-aging",
-          label: menuLabel({
-            en: "Unpaid customer invoices",
-            de: "Offene Kundenrechnungen",
-            pl: "Niezapłacone faktury klientów",
-            fr: "Factures clients impayées",
-            it: "Fatture clienti non pagate",
-            es: "Facturas de clientes pendientes",
-            sk: "Neuhradené faktúry zákazníkov",
-            hi: "बकाया ग्राहक इनवॉइस",
-            pt: "Faturas de clientes em aberto",
-            id: "Faktur pelanggan belum dibayar",
-          }),
-        },
-        {
           alias: "coa-payables-aging",
           label: menuLabel({
             en: "Unpaid supplier bills",

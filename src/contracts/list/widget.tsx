@@ -22,7 +22,6 @@ import { type JSX, type ReactNode, useMemo } from "react";
 
 import { CONTRACT_FIGURES_ALIAS } from "../figures/constants";
 import contractFigures from "../figures/definition";
-import { scopedTranslation as figuresTranslation } from "../figures/localization";
 import { isoToday } from "../shared/logic";
 import { cellPill, statusVariant } from "../shared/widget-parts";
 import type definition from "./definition";
@@ -36,8 +35,7 @@ function MonthlyContractCosts({
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const contractsT = useWidgetTranslation<typeof definition.GET>();
-  const { t } = figuresTranslation.scopedT(locale);
+  const t = useWidgetTranslation<typeof definition.GET>();
   const options = useMemo(
     () => ({
       read: { initialState: { companyId, figures: ["monthlyOutgoingCosts"] } },
@@ -65,7 +63,7 @@ function MonthlyContractCosts({
         result: result
           ? {
               ...result,
-              note: [contractsT("list.monthlyScope"), result.note]
+              note: [t("list.monthlyScope"), result.note]
                 .filter(Boolean)
                 .join(" "),
             }
