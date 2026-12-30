@@ -123,7 +123,6 @@ export function accountOptions(
     return {
       value: account.id,
       label: everydayLabel ?? label,
-      selectedLabel: everydayLabel ? name : undefined,
       category: !presentation && type.success ? t(type.data) : undefined,
       description: everydayLabel
         ? name

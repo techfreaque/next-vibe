@@ -75,7 +75,7 @@ export const translations = {
       itemsHint: "Add the goods or services on this bill.",
       item: "Description",
       quantity: "Quantity",
-      unitPrice: "Unit price",
+      unitPrice: "Price per item before tax",
       category: "What was it for?",
       categoryPlaceholder: "Choose a category (optional)",
       manualTaxRate: "Other rate",

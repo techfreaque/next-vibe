@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "Aggiungi i beni o servizi fatturati.",
       item: "Descrizione",
       quantity: "Quantità",
-      unitPrice: "Prezzo unitario",
+      unitPrice: "Prezzo per unità senza imposte",
       category: "A cosa serviva questa spesa?",
       categoryPlaceholder: "Scegli una categoria (facoltativo)",
       manualTaxRate: "Altra aliquota",

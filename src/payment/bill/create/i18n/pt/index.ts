@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "Adicione os produtos ou serviços desta fatura.",
       item: "Descrição",
       quantity: "Quantidade",
-      unitPrice: "Preço unitário",
+      unitPrice: "Preço por unidade sem imposto",
       category: "Para que foi esta despesa?",
       categoryPlaceholder: "Escolhe uma categoria (opcional)",
       manualTaxRate: "Outra alíquota",

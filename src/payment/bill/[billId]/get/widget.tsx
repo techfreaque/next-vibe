@@ -961,27 +961,21 @@ export function BillGetWidget({
                       key={entry.id}
                       className="flex min-w-0 flex-col items-start gap-0.5"
                     >
-                      <Span className="text-sm text-muted-foreground">
-                        {label}
-                      </Span>
                       {isInteractive ? (
                         <Button
                           type="button"
                           variant="link"
                           className="h-auto min-h-11 max-w-full gap-1.5 whitespace-normal p-0 text-left tabular-nums"
-                          aria-label={`${label} ${entry.number}`}
                           onClick={() => handleViewJournalEntry(entry.id)}
                         >
-                          {entry.number}
+                          {label}
                           <ExternalLink
                             className="size-3.5 shrink-0"
                             aria-hidden="true"
                           />
                         </Button>
                       ) : (
-                        <Span className="text-sm tabular-nums">
-                          {entry.number}
-                        </Span>
+                        <Span className="text-sm tabular-nums">{label}</Span>
                       )}
                     </Div>
                   ),

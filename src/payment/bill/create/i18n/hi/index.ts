@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "इस बिल की वस्तुएँ या सेवाएँ जोड़ें।",
       item: "विवरण",
       quantity: "मात्रा",
-      unitPrice: "यूनिट कीमत",
+      unitPrice: "कर से पहले प्रति इकाई कीमत",
       category: "यह खर्च किस लिए था?",
       categoryPlaceholder: "श्रेणी चुनें (वैकल्पिक)",
       manualTaxRate: "दूसरी दर",

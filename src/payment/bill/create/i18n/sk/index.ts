@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "Pridajte tovar alebo služby uvedené na faktúre.",
       item: "Opis",
       quantity: "Množstvo",
-      unitPrice: "Jednotková cena",
+      unitPrice: "Cena za kus bez dane",
       category: "Na čo bol tento výdavok?",
       categoryPlaceholder: "Vyber kategóriu (nepovinné)",
       manualTaxRate: "Iná sadzba",

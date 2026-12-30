@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "Füge die berechneten Waren oder Leistungen hinzu.",
       item: "Beschreibung",
       quantity: "Menge",
-      unitPrice: "Einzelpreis",
+      unitPrice: "Stückpreis ohne Steuer",
       category: "Wofür war das?",
       categoryPlaceholder: "Kategorie wählen (optional)",
       manualTaxRate: "Anderer Satz",

@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "Tambahkan barang atau jasa yang tercantum pada tagihan ini.",
       item: "Deskripsi",
       quantity: "Jumlah",
-      unitPrice: "Harga satuan",
+      unitPrice: "Harga per unit sebelum pajak",
       category: "Pengeluaran ini untuk apa?",
       categoryPlaceholder: "Pilih kategori (opsional)",
       manualTaxRate: "Tarif lain",

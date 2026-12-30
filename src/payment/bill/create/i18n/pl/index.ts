@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       itemsHint: "Dodaj towary lub usługi z tej faktury.",
       item: "Opis",
       quantity: "Ilość",
-      unitPrice: "Cena jednostkowa",
+      unitPrice: "Cena za sztukę bez podatku",
       category: "Czego dotyczył wydatek?",
       categoryPlaceholder: "Wybierz kategorię (opcjonalnie)",
       manualTaxRate: "Inna stawka",
