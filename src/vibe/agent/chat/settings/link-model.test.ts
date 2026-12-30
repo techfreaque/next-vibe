@@ -9,11 +9,15 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import * as chunkReload from "next-vibe/logger/chunk-reload";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
-import { ChatModelId } from "../../ai-stream/models";
+import { ChatModelId, isChatModelId } from "../../ai-stream/models";
 import { buildPrefillUrl } from "../../ai-stream/stream/hooks/use-query-prefill";
-import { applyLinkedChatModel } from "./link-model";
+import { envAvailability } from "../../availability/env-availability";
+import { STORAGE_KEYS } from "../constants";
+import { adoptGuestLinkedModel, applyLinkedChatModel } from "./link-model";
+import { ChatSettingsRepositoryClient } from "./repository-client";
 
 // oxlint-disable-next-line restricted/restricted-syntax -- test fixture text
 const chunkFailMessage = "Failed to save settings — Loading chunk 111787 failed." as TranslatedKeyType;
@@ -25,6 +29,10 @@ const testUser: JwtPayloadType = {
   leadId: "00000000-0000-4000-8000-000000000002",
   roles: [],
 };
+
+function chatModelIn(value: string | undefined): ChatModelId | null {
+  return value !== undefined && isChatModelId(value) ? value : null;
+}
 
 function makeLogger(): {
   logger: EndpointLogger;
@@ -125,7 +133,7 @@ describe("applyLinkedChatModel & buildPrefillUrl", () => {
     expect(refetchSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("returns applied and re-seeds cache when settings save succeeds", async () => {
+  it("returns applied and reads the settings again when the save succeeds", async () => {
     const { logger, error } = makeLogger();
     const updateSpy = spyOn(apiClient, "updateEndpointData").mockImplementation(
       () => undefined,
@@ -133,7 +141,10 @@ describe("applyLinkedChatModel & buildPrefillUrl", () => {
     const mutateSpy = spyOn(apiClient, "mutate").mockResolvedValue(
       success({}),
     );
-    spies.push(updateSpy, mutateSpy);
+    const refetchSpy = spyOn(apiClient, "refetchEndpoint").mockResolvedValue(
+      undefined,
+    );
+    spies.push(updateSpy, mutateSpy, refetchSpy);
 
     const outcome = await applyLinkedChatModel({
       modelId: ChatModelId.GPT_5_MINI,
@@ -145,7 +156,102 @@ describe("applyLinkedChatModel & buildPrefillUrl", () => {
 
     expect(outcome).toBe("applied");
     expect(error).not.toHaveBeenCalled();
-    expect(updateSpy).toHaveBeenCalledTimes(2);
+    expect(refetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a guest who signs in after opening a link", () => {
+    const account: JwtPayloadType = {
+      isPublic: false,
+      id: "00000000-0000-4000-8000-000000000001",
+      leadId: testUser.leadId,
+      roles: [],
+    };
+    const linked = ChatModelId.GPT_5_MINI;
+
+    async function signInWith(
+      stored: Record<string, string>,
+      saved = true,
+    ): Promise<{
+      sent: string[];
+      stored: Map<string, string>;
+    }> {
+      const { logger } = makeLogger();
+      const items = new Map(Object.entries(stored));
+      const sent: string[] = [];
+      spies.push(
+        spyOn(storage, "getItem").mockImplementation(async (key) =>
+          items.get(key) ?? null,
+        ),
+        spyOn(storage, "setItem").mockImplementation(async (key, value) => {
+          items.set(key, value);
+        }),
+        spyOn(storage, "removeItem").mockImplementation(async (key) => {
+          items.delete(key);
+        }),
+        spyOn(
+          ChatSettingsRepositoryClient,
+          "loadLocalSettings",
+        ).mockImplementation(async (user, availability) => ({
+          ...ChatSettingsRepositoryClient.getDefaults(user, availability),
+          selectedModel: chatModelIn(items.get("guest-model")),
+        })),
+        spyOn(apiClient, "updateEndpointData").mockReturnValue(undefined),
+        spyOn(apiClient, "refetchEndpoint").mockResolvedValue(undefined),
+        spyOn(apiClient, "mutate").mockImplementation(
+          async (endpoint, log, user, data) => {
+            sent.push(JSON.stringify(data));
+            return saved
+              ? success({})
+              : fail({
+                  message: serverFailMessage,
+                  errorType: ErrorResponseTypes.INTERNAL_ERROR,
+                });
+          },
+        ),
+      );
+      const params = {
+        fallbackSettings: null,
+        user: account,
+        logger,
+        locale: "en-GLOBAL" as const,
+        availability: { ...envAvailability, openRouter: true },
+      };
+      await adoptGuestLinkedModel(params);
+      if (saved) {
+        await adoptGuestLinkedModel(params);
+      }
+      return { sent, stored: items };
+    }
+
+    it("keeps the linked model, once", async () => {
+      const { sent, stored } = await signInWith({
+        [STORAGE_KEYS.GUEST_LINKED_MODEL]: linked,
+        "guest-model": linked,
+      });
+      expect(sent).toEqual([
+        JSON.stringify({ activeFavoriteId: null, selectedModel: linked }),
+      ]);
+      expect(stored.has(STORAGE_KEYS.GUEST_LINKED_MODEL)).toBe(false);
+    });
+
+    it("leaves the account alone when the guest picked another model after it", async () => {
+      const { sent } = await signInWith({
+        [STORAGE_KEYS.GUEST_LINKED_MODEL]: linked,
+        "guest-model": ChatModelId.KIMI_K3,
+      });
+      expect(sent).toEqual([]);
+    });
+
+    it("tries again on the next chat when the save failed", async () => {
+      const { stored } = await signInWith(
+        {
+          [STORAGE_KEYS.GUEST_LINKED_MODEL]: linked,
+          "guest-model": linked,
+        },
+        false,
+      );
+      expect(stored.get(STORAGE_KEYS.GUEST_LINKED_MODEL)).toBe(linked);
+    });
   });
 
   it("preserves ?model= while stripping other prefill params when preserveModel is true", () => {

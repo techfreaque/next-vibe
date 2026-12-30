@@ -22,12 +22,13 @@ import {
   useSilentHistory,
 } from "next-vibe/ui/hooks/use-navigation";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { NEW_MESSAGE_ID } from "../../../chat/enum";
 import type { ChatSettingsGetResponseOutput } from "../../../chat/settings/definition";
 import {
+  adoptGuestLinkedModel,
   applyLinkedChatModel,
   resolveLinkedChatModel,
 } from "../../../chat/settings/link-model";
@@ -136,6 +137,24 @@ export function useQueryPrefill({
     search: string;
     modelId: typeof modelId;
   } | null>(null);
+
+  // A link in the address is newer than the one opened before signing in.
+  const adoptsGuestLink =
+    !user.isPublic &&
+    isNewThread &&
+    linkedModel === null &&
+    linkedSkill === null;
+  useEffect(() => {
+    if (adoptsGuestLink) {
+      void adoptGuestLinkedModel({
+        fallbackSettings: initialSettings,
+        user,
+        logger,
+        locale,
+        availability,
+      });
+    }
+  }, [adoptsGuestLink, initialSettings, user, logger, locale, availability]);
 
   useLayoutEffect(() => {
     const previous = consumedRef.current;

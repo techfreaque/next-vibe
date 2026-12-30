@@ -12,6 +12,7 @@ import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { isChunkReloadPending } from "next-vibe/logger/chunk-reload";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import {
@@ -24,9 +25,11 @@ import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { isRouteProviderPaused } from "../../availability/route-availability";
 import { resolveRequestedModel } from "../../models/selection/requested-model";
 import { ModelSelectionType } from "../../skills/enum";
+import { STORAGE_KEYS } from "../constants";
 import settingsDefinition, {
   type ChatSettingsGetResponseOutput,
 } from "./definition";
+import { ChatSettingsRepositoryClient } from "./repository-client";
 
 const chatCatalog = new Map<string, (typeof chatModelDefinitions)[ChatModelId]>(
   Object.entries(chatModelDefinitions),
@@ -122,7 +125,51 @@ export async function applyLinkedChatModel(params: {
     await apiClient.refetchEndpoint(settingsDefinition.GET, logger);
     return "failed";
   }
-  // A settings fetch that raced the write may have restored the old model
-  seedCache();
+  // A guest and an incognito chat have no settings from the server, so there was
+  // nothing to seed, and a read that began before the save holds the old model.
+  await apiClient.refetchEndpoint(settingsDefinition.GET, logger);
+  if (user.isPublic) {
+    await storage.setItem(STORAGE_KEYS.GUEST_LINKED_MODEL, modelId, logger);
+  } else {
+    await storage.removeItem(STORAGE_KEYS.GUEST_LINKED_MODEL, logger);
+  }
   return "applied";
+}
+
+/**
+ * Guest settings stay in the browser when somebody signs up or logs in. The
+ * model a link chose moves to the account once, unless the guest picked
+ * another one after it.
+ */
+export async function adoptGuestLinkedModel(
+  params: Omit<Parameters<typeof applyLinkedChatModel>[0], "modelId"> & {
+    availability: AgentEnvAvailability;
+  },
+): Promise<void> {
+  const { user, logger, availability } = params;
+  const linked = await storage.getItem(STORAGE_KEYS.GUEST_LINKED_MODEL, logger);
+  if (user.isPublic || linked === null) {
+    return;
+  }
+  // Removed before the save, so a second run finds nothing to adopt.
+  await storage.removeItem(STORAGE_KEYS.GUEST_LINKED_MODEL, logger);
+  const guest = await ChatSettingsRepositoryClient.loadLocalSettings(
+    user,
+    availability,
+    logger,
+  );
+  const selection = resolveLinkedChatModel(linked, user, availability);
+  if (
+    selection.status !== "ready" ||
+    guest.selectedModel !== selection.model.id
+  ) {
+    return;
+  }
+  const outcome = await applyLinkedChatModel({
+    ...params,
+    modelId: selection.model.id,
+  });
+  if (outcome !== "applied") {
+    await storage.setItem(STORAGE_KEYS.GUEST_LINKED_MODEL, linked, logger);
+  }
 }

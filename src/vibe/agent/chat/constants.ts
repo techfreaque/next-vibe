@@ -40,6 +40,8 @@ export const STORAGE_KEYS = {
   SELECTOR_ONBOARDING_SHOWN: "chat-selector-onboarding-v3",
   /** Last UUID skillId that a public user favorited - used for signup attribution */
   LAST_ATTRIBUTED_SKILL: "chat-last-attributed-skill",
+  /** Model a guest opened from a link, handed to their account at sign-in */
+  GUEST_LINKED_MODEL: "chat-guest-linked-model",
 } as const;
 
 /** Same char/token ratio the server's token estimator uses (token-estimator.ts). */

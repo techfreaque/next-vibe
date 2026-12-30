@@ -1,4 +1,4 @@
-import type { QueryKey } from "@tanstack/react-query";
+import type { Query, QueryKey } from "@tanstack/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { create } from "zustand";
@@ -617,15 +617,17 @@ export const apiClient = {
       logger,
       options?.requestData,
     );
-    await queryClient.invalidateQueries(
+    const inScope = ({ queryKey: [candidate] }: Query): boolean =>
       endpoint.ui?.kind === "collection"
-        ? {
-            predicate: ({ queryKey: [candidate] }): boolean =>
-              typeof candidate === "string" &&
-              matchesCollectionQueryScope(candidate, builtKey),
-          }
-        : { queryKey: [builtKey] },
-    );
+        ? typeof candidate === "string" &&
+          matchesCollectionQueryScope(candidate, builtKey)
+        : candidate === builtKey;
+    // TanStack joins a first read still under way instead of reading again,
+    // and that read may have started before the save this refetch follows.
+    await queryClient.cancelQueries({
+      predicate: (query) => query.state.data === undefined && inScope(query),
+    });
+    await queryClient.invalidateQueries({ predicate: inScope });
   },
 
   /** Refresh each cached request for an endpoint after changing its records. */

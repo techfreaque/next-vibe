@@ -45,7 +45,9 @@ import { STORAGE_KEYS } from "../../../../../chat/constants";
 import {
   ComposerSelectionContext,
   ModelChoiceContext,
+  useChatSettings,
 } from "../../../../../chat/settings/hooks";
+import { ChatSettingsRepositoryClient } from "../../../../../chat/settings/repository-client";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "../../../../../skills/config";
 import { useChatFavorites } from "../../../../../skills/favorites/hooks/hooks";
 import { scopedTranslation as skillsScopedTranslation } from "../../../../../skills/i18n";
@@ -133,6 +135,15 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
   const selectFavorite = useContext(ComposerSelectionContext)?.selectFavorite;
   const modelChoice = useContext(ModelChoiceContext);
   const { favorites } = useChatFavorites(logger, { activeFavoriteId: null });
+  const { settings, updateSettings } = useChatSettings(user, logger);
+  // A link such as `?model=` chose this model before the setup, which only
+  // asks for a companion.
+  const chosenModel =
+    settings?.activeFavoriteId === null &&
+    settings.selectedModel !==
+      ChatSettingsRepositoryClient.getDefaults(user, availability).selectedModel
+      ? settings.selectedModel
+      : null;
   const pendingSkillId = useArrivalStore((s) => s.pendingSkillId);
   const setPendingSkillId = useArrivalStore((s) => s.setPendingSkillId);
 
@@ -258,9 +269,18 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
         specialistIds.filter((id) => id !== arrivalSkill?.baseId),
         deps,
       );
-      if (!arrivalFavorite && !(await activateFavorite(companion, deps))) {
-        setSeedFailed(true);
-        return;
+      if (!arrivalFavorite) {
+        const activated = chosenModel
+          ? (await updateSettings({
+              activeFavoriteId: null,
+              selectedSkill: companionId,
+              selectedModel: chosenModel,
+            })) === null
+          : await activateFavorite(companion, deps);
+        if (!activated) {
+          setSeedFailed(true);
+          return;
+        }
       }
 
       setLocalItem(STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN, "true", logger);
@@ -288,6 +308,8 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
     }
   }, [
     companionId,
+    chosenModel,
+    updateSettings,
     isSaving,
     deps,
     user.roles,
