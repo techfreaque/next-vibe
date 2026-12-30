@@ -736,6 +736,7 @@ export function expensesDemo({
     total: reports.length,
     selectedCompanyId: company.companyId,
     canWrite: false,
+    canMarkPaid: false,
     canCreate: false,
     canFileForSelf: false,
     canFileForOthers: false,
