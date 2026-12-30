@@ -376,6 +376,28 @@ it("lets the favorite set the defaults, the chat remember and the run decide", a
   });
 });
 
+it("lists an agent whose name is shaped like a chat ID", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const name = crypto.randomUUID();
+  const threadId = await agent(name);
+  expect(
+    await AgentListRepository.list({ ...verb(), data: { name, lines: 0 } }),
+  ).toMatchObject({ success: true, data: { agents: [{ name, threadId }] } });
+
+  await db.insert(chatThreads).values({
+    id: name,
+    userId: admin.id,
+    rootFolderId: DefaultFolderId.BACKGROUND,
+    title: "Chat with the matching ID",
+  });
+  expect(
+    await AgentListRepository.list({ ...verb(), data: { name, lines: 0 } }),
+  ).toMatchObject({
+    success: true,
+    data: { agents: [{ name, threadId: name }] },
+  });
+});
+
 it("lists and follows agents without a name by their chat", async () => {
   const { AgentListRepository } = await import("./list/repository");
   const { AgentFollowRepository } = await import("./follow/repository");

@@ -31,7 +31,9 @@ The loop itself is in `../repository/`, the CLIs in `../providers/native-agent/`
 
 ## Names
 
-Rerunning a name continues its chat with the saved subscription, model, folder, access and effort. `--fresh` starts a new chat and leaves the old one readable by its id. A name that is running refuses a second start: send it a message.
+Rerunning a name continues its chat with the saved subscription, model, folder, access and effort. `--fresh` starts a new chat and leaves the old one readable by its ID. If you omit the model, skill, favorite and provider, the new chat uses the saved model. A name that is running refuses a second start. Use `agent-say` to send it a message.
+
+The four controls accept a name or chat ID. If both match, the chat ID takes precedence. Without a target, list and follow show named chats and chats in the Subagents folder. Use a chat ID to control an unnamed run in another folder.
 
 ## Own subscriptions
 
@@ -40,7 +42,7 @@ Rerunning a name continues its chat with the saved subscription, model, folder, 
 - `cwd` is the project folder. The terminal and MCP use the folder of the command. Credential and system folders are refused.
 - `sandbox` is `read-only`, `workspace-write` or `danger-full-access`. `effort` is checked against the model.
 - A run follows the `AGENTS.md` and `AGENTS.local.md` of its folder. `project-rules.ts` in `native-agent` adds what a CLI does not read itself.
-- OpenCode opens in a terminal only. A terminal session belongs to the person: nothing of it is recorded here, and a tracked one reports through `complete-task`.
+- Managed OpenCode runs provide inference only. An interactive terminal session belongs to the person. A tracked terminal session reports its result through `complete-task`.
 
 ## Message and stop
 
@@ -48,4 +50,4 @@ A running agent reads a message after its current tool call. An idle one finds i
 
 ## Follow
 
-In the terminal `agent-follow` prints JSON lines: first a checkpoint `{"cursor":"..."}`, then `start`, `message`, `tool`, `completed`, `failed` and `interrupted`. Pass the last cursor as `--since` to continue. The app, MCP and `--poll` return up to 100 events with `nextCursor` and `hasMore`.
+In the terminal `agent-follow` prints JSON lines: first a checkpoint `{"cursor":"..."}`, then `start`, `message`, `tool`, `completed`, `failed` and `interrupted`. Pass the last cursor as `--since` to continue. A live follow stays with the chat it opened. If `--fresh` gives the name a new chat, start a new follow. The app, MCP and `--poll` return up to 100 events with `nextCursor` and `hasMore`.

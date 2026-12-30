@@ -34,9 +34,10 @@ export class AgentStopRepository {
       if (thread.streamingState === ThreadStreamingState.IDLE) {
         return success({ interrupted: false });
       }
+      const runId = thread.streamingRunId ?? undefined;
       const deadline = Date.now() + STOP_WAIT_MS;
       const cancelled = await cancelRepository.cancelStream(
-        { threadId: thread.id },
+        { threadId: thread.id, runId },
         user,
         cancelTranslation.scopedT(locale).t,
         logger,
@@ -46,9 +47,16 @@ export class AgentStopRepository {
       if (!cancelled.success) {
         return cancelled;
       }
+      if (!cancelled.data.cancelled) {
+        return success({ interrupted: false });
+      }
       while (Date.now() < deadline) {
         const current = await findAgentThread(user.id, thread.id);
-        if (!current || current.streamingState === ThreadStreamingState.IDLE) {
+        if (
+          current?.id !== thread.id ||
+          current.streamingState === ThreadStreamingState.IDLE ||
+          (runId && current.streamingRunId !== runId)
+        ) {
           return success({ interrupted: true });
         }
         await setTimeout(STOP_POLL_MS);

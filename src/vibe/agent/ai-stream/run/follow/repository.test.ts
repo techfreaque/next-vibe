@@ -80,6 +80,7 @@ it("reads existing targets and keeps the unnamed feed available", async () => {
     rootFolderId: DefaultFolderId.BACKGROUND,
     folderId: null,
     streamingState: ThreadStreamingState.IDLE,
+    streamingRunId: null,
     defaultModel: null,
     defaultSkill: null,
     nativeOptions: null,

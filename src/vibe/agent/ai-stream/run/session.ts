@@ -4,7 +4,7 @@
  */
 import "server-only";
 
-import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
@@ -93,26 +93,31 @@ function isPrompt(message: SQL): SQL {
 }
 
 /**
- * The chats a reference means, over the aliases `t` (chat) and `n` (name).
+ * A resolved chat ID, over the aliases `t` (chat) and `n` (name).
  * Without one: everything a person's agents started, named or not. Chats of a
  * schedule have their own folders and are no agents.
  */
-export function isAgentChat(reference: string | undefined): SQL {
-  if (reference === undefined) {
+export function isAgentChat(threadId: string | undefined): SQL {
+  if (threadId === undefined) {
     return sql`(n.name IS NOT NULL OR EXISTS (
       SELECT 1 FROM ${chatFolders} f
       WHERE f.id = t.folder_id AND f.standard_kind = 'subagents'
     ))`;
   }
-  return isUuid(reference)
-    ? sql`t.id = ${reference}`
-    : sql`n.name = ${reference}`;
+  return sql`t.id = ${threadId}`;
 }
 
 export async function readAgentSessions(
   ownerId: string,
   reference?: string,
 ): Promise<AgentSession[]> {
+  const thread =
+    reference === undefined
+      ? undefined
+      : await findAgentThread(ownerId, reference);
+  if (reference !== undefined && !thread) {
+    return [];
+  }
   const isRunning = sql`t.streaming_state <> ${ThreadStreamingState.IDLE}`;
   const { rows } = await db.execute<SessionRow>(sql`
     WITH picked AS (
@@ -120,7 +125,7 @@ export async function readAgentSessions(
         t.native_options, n.name
       FROM ${chatThreads} t
       LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
-      WHERE t.user_id = ${ownerId} AND ${isAgentChat(reference)}
+      WHERE t.user_id = ${ownerId} AND ${isAgentChat(thread?.id)}
       ORDER BY ${isRunning} DESC, t.updated_at DESC
       LIMIT ${LIST_LIMIT}
     )
@@ -259,18 +264,22 @@ export async function findAgentThread(
       | "rootFolderId"
       | "folderId"
       | "streamingState"
+      | "streamingRunId"
       | "defaultModel"
       | "defaultSkill"
       | "nativeOptions"
     >
   | undefined
 > {
+  const id = isUuid(reference) ? eq(chatThreads.id, reference) : undefined;
+  const name = eq(aiRunNames.name, reference);
   const [thread] = await db
     .select({
       id: chatThreads.id,
       rootFolderId: chatThreads.rootFolderId,
       folderId: chatThreads.folderId,
       streamingState: chatThreads.streamingState,
+      streamingRunId: chatThreads.streamingRunId,
       defaultModel: chatThreads.defaultModel,
       defaultSkill: chatThreads.defaultSkill,
       nativeOptions: chatThreads.nativeOptions,
@@ -283,14 +292,8 @@ export async function findAgentThread(
         eq(aiRunNames.ownerId, ownerId),
       ),
     )
-    .where(
-      and(
-        eq(chatThreads.userId, ownerId),
-        isUuid(reference)
-          ? or(eq(chatThreads.id, reference), eq(aiRunNames.name, reference))
-          : eq(aiRunNames.name, reference),
-      ),
-    )
+    .where(and(eq(chatThreads.userId, ownerId), id ? or(id, name) : name))
+    .orderBy(...(id ? [desc(id)] : []))
     .limit(1);
   return thread;
 }
