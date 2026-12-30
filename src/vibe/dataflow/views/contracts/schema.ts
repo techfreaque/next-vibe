@@ -66,6 +66,7 @@ export const senseQuerySchema = z.object({
 export const senseUnitSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("count") }),
   z.object({ kind: z.literal("credits") }),
+  z.object({ kind: z.literal("bytes") }),
   z.object({ kind: z.literal("ratio") }),
   z.object({ kind: z.literal("duration"), scale: z.enum(["ms", "s"]) }),
   z.object({

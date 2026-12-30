@@ -31,6 +31,8 @@ export function unitFormat(unit: SenseUnit | undefined): {
       };
     case "credits":
       return { format: "credits" };
+    case "bytes":
+      return { format: "bytes" };
     case "ratio":
       return { format: "percent" };
     case "duration":

@@ -58,6 +58,12 @@ it("keeps one decimal of a percentage", () => {
   expect(formatUnit(0.75, { kind: "ratio" }, "en-US")).toBe("75%");
 });
 
+it("keeps storage values in binary units on figures and tables", () => {
+  expect(formatUnit(512, { kind: "bytes" }, "en-US")).toBe("512 B");
+  expect(formatUnit(1536, { kind: "bytes" }, "en-US")).toBe("1.5 KiB");
+  expect(formatUnit(1536, { kind: "bytes" }, "de-DE")).toBe("1,5 KiB");
+});
+
 it("keeps sub-cent money in the precision declared by a figure", () => {
   expect(formatUnit(0.0123, {
     kind: "money",

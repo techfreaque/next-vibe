@@ -13,6 +13,7 @@ import type { AnalyticsBucket } from "./enum";
 
 /** Below one credit the ledger's six decimals are the amount, above only noise. */
 const CREDIT_CENTS_FROM = 1;
+const STORAGE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
 
 export type AnalyticsValueFormat =
   | "number"
@@ -20,6 +21,7 @@ export type AnalyticsValueFormat =
   | "percent"
   | "currency"
   | "credits"
+  | "bytes"
   | "decimal"
   /** Milliseconds, rendered as ms / s / min / h. */
   | "duration"
@@ -70,6 +72,17 @@ export function formatAnalyticsValue(
         maximumFractionDigits:
           Math.abs(value) < CREDIT_CENTS_FROM ? CREDIT_DECIMAL_PLACES : 2,
       }).format(value);
+    case "bytes": {
+      let size = value;
+      let unit = 0;
+      while (Math.abs(size) >= 1024 && unit < STORAGE_UNITS.length - 1) {
+        size /= 1024;
+        unit += 1;
+      }
+      return `${new Intl.NumberFormat(loc, {
+        maximumFractionDigits: unit === 0 ? 0 : 1,
+      }).format(size)} ${STORAGE_UNITS[unit]}`;
+    }
     case "decimal":
       return new Intl.NumberFormat(loc, { maximumFractionDigits: 2 }).format(
         value,
@@ -118,7 +131,11 @@ export function formatAxisValue(
   value: number,
   options: AnalyticsFormatOptions,
 ): string {
-  if (options.format === "percent" || options.format === "duration") {
+  if (
+    options.format === "percent" ||
+    options.format === "duration" ||
+    options.format === "bytes"
+  ) {
     return formatAnalyticsValue(value, options);
   }
   if (options.format === "currency") {
