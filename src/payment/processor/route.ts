@@ -10,7 +10,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, t }) =>
-      PaymentProcessorRepository.list(data, logger, t),
+    handler: ({ data, user, logger, locale, t }) =>
+      PaymentProcessorRepository.openDashboard(data, user, logger, locale, t),
   },
 });

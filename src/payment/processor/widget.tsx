@@ -6,6 +6,7 @@ import {
   formatCurrency,
   formatDate,
 } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -537,56 +538,21 @@ export function ProcessorInteractiveWidget({
       {!data && response?.success !== false && (
         <LoadingBlock message={t("widget.loading")} />
       )}
-      {data && !isWebhooks && data.total > 0 && (
-        <Div className="flex min-w-0 flex-col gap-2">
-          {status && (
-            <Span className="text-xs text-muted-foreground">
-              {t("widget.matching")} {numbers.format(data.total)}
-            </Span>
-          )}
-          {(!status ||
-            status === PaymentStatus.SUCCEEDED ||
-            status === PaymentStatus.REFUNDED) &&
-            data.totals.length > 0 && (
-              <Div className="flex min-w-0 flex-col gap-1.5 @md:flex-row @md:flex-wrap">
-                {data.totals.map((total) => (
-                  <Button
-                    key={total.currency}
-                    type="button"
-                    variant="outline"
-                    disabled={
-                      !canFilter || currency === total.currency || isFetching
-                    }
-                    className="flex h-auto min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 whitespace-normal px-3 py-2 text-start font-normal disabled:opacity-100 @md:flex-col @md:items-start"
-                    onClick={() => setCurrency(total.currency)}
-                  >
-                    <Span className="text-xs text-muted-foreground">
-                      {t("widget.collected", { currency: total.currency })}
-                    </Span>
-                    <Span className="text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
-                      {formatCurrency(total.gross, total.currency, locale)}
-                    </Span>
-                    {total.refundedAmount > 0 && (
-                      <Span className="text-xs text-muted-foreground">
-                        {t("widget.netLine", {
-                          refunded: formatCurrency(
-                            total.refundedAmount,
-                            total.currency,
-                            locale,
-                          ),
-                          net: formatCurrency(
-                            total.collected,
-                            total.currency,
-                            locale,
-                          ),
-                        })}
-                      </Span>
-                    )}
-                  </Button>
-                ))}
-              </Div>
-            )}
-        </Div>
+      {data?.dashboardView && (
+        <SenseDashboardWidget
+          inline
+          filters={<></>}
+          onOpenLink={(link) => {
+            const picked = CurrenciesArr.find(
+              (code) => code === link.data?.currency,
+            );
+            if (link.tool === "payment-processor" && picked) {
+              setCurrency(picked);
+              return true;
+            }
+            return false;
+          }}
+        />
       )}
       {data && rows.length === 0 && (
         <EmptyBlock
@@ -828,81 +794,74 @@ export function PaymentProcessorWidget({
   }
   const webhooks = data?.resultView === ProcessorView.WEBHOOKS;
   return (
-    <CollectionResult
-      title={t(webhooks ? ProcessorView.WEBHOOKS : "short")}
-      description={[
-        t("widget.pagination", {
-          page: data?.currentPage ?? 1,
-          pages: Math.max(data?.pageCount ?? 0, 1),
-          total: data?.total ?? 0,
-        }),
-        ...(data?.totals ?? []).map((total) =>
-          [
-            t("widget.collected", { currency: total.currency }),
-            formatCurrency(total.gross, total.currency, locale),
-            t("widget.netLine", {
-              refunded: formatCurrency(
-                total.refundedAmount,
-                total.currency,
-                locale,
-              ),
-              net: formatCurrency(total.collected, total.currency, locale),
-            }),
-          ].join(" · "),
-        ),
-      ].join(" • ")}
-      empty={t(webhooks ? "widget.emptyWebhooks" : "widget.emptyTransactions")}
-      emptyHint={t("widget.emptyFiltered")}
-      rows={
-        webhooks
-          ? (data?.webhooks ?? []).map((row) => {
-              const badges = (
-                <StatusPill
-                  status={t(
-                    row.processed
-                      ? WebhookProcessing.PROCESSED
-                      : WebhookProcessing.UNPROCESSED,
-                  )}
-                  variant={row.processed ? "success" : "warning"}
-                />
-              );
-              return {
-                id: row.id,
-                title: row.eventType,
-                facts: [
-                  row.providerEventId,
-                  row.provider ? t(row.provider) : t("widget.unknownProvider"),
-                  formatUtc(row.createdAt, locale),
-                  row.processedAt && formatUtc(row.processedAt, locale),
-                ],
-                badges,
-              };
-            })
-          : (data?.transactions ?? []).map((row) => {
-              const badges = (
-                <StatusPill
-                  status={t(row.status)}
-                  variant={paymentStatusVariants[row.status]}
-                />
-              );
-              return {
-                id: row.id,
-                title: row.userEmail,
-                facts: [
-                  formatCurrency(row.amount, row.currency, locale),
-                  row.kind ? t(row.kind) : t("widget.setup"),
-                  t(row.provider),
-                  formatUtc(row.createdAt, locale),
-                  row.refundedAmount !== null
-                    ? `${t("response.refundedAmount")} ${formatCurrency(row.refundedAmount, row.currency, locale)}`
-                    : null,
-                  row.refundedAt && formatUtc(row.refundedAt, locale, "PP"),
-                  row.id,
-                ],
-                badges,
-              };
-            })
-      }
-    />
+    <>
+      {data?.dashboardView && <SenseDashboardWidget inline />}
+      <CollectionResult
+        title={t(webhooks ? ProcessorView.WEBHOOKS : "short")}
+        description={[
+          t("widget.pagination", {
+            page: data?.currentPage ?? 1,
+            pages: Math.max(data?.pageCount ?? 0, 1),
+            total: data?.total ?? 0,
+          }),
+        ].join(" • ")}
+        empty={t(
+          webhooks ? "widget.emptyWebhooks" : "widget.emptyTransactions",
+        )}
+        emptyHint={t("widget.emptyFiltered")}
+        rows={
+          webhooks
+            ? (data?.webhooks ?? []).map((row) => {
+                const badges = (
+                  <StatusPill
+                    status={t(
+                      row.processed
+                        ? WebhookProcessing.PROCESSED
+                        : WebhookProcessing.UNPROCESSED,
+                    )}
+                    variant={row.processed ? "success" : "warning"}
+                  />
+                );
+                return {
+                  id: row.id,
+                  title: row.eventType,
+                  facts: [
+                    row.providerEventId,
+                    row.provider
+                      ? t(row.provider)
+                      : t("widget.unknownProvider"),
+                    formatUtc(row.createdAt, locale),
+                    row.processedAt && formatUtc(row.processedAt, locale),
+                  ],
+                  badges,
+                };
+              })
+            : (data?.transactions ?? []).map((row) => {
+                const badges = (
+                  <StatusPill
+                    status={t(row.status)}
+                    variant={paymentStatusVariants[row.status]}
+                  />
+                );
+                return {
+                  id: row.id,
+                  title: row.userEmail,
+                  facts: [
+                    formatCurrency(row.amount, row.currency, locale),
+                    row.kind ? t(row.kind) : t("widget.setup"),
+                    t(row.provider),
+                    formatUtc(row.createdAt, locale),
+                    row.refundedAmount !== null
+                      ? `${t("response.refundedAmount")} ${formatCurrency(row.refundedAmount, row.currency, locale)}`
+                      : null,
+                    row.refundedAt && formatUtc(row.refundedAt, locale, "PP"),
+                    row.id,
+                  ],
+                  badges,
+                };
+              })
+        }
+      />
+    </>
   );
 }

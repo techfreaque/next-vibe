@@ -7,6 +7,7 @@ import {
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -69,6 +70,7 @@ const fields = customWidgetObject({
   usage: { request: "data", response: true },
   render: PaymentProcessorWidget,
   children: {
+    ...collectionSummaryFields(scopedTranslation, "response.totals"),
     backButton: backButton(scopedTranslation, { usage: { response: true } }),
     view: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

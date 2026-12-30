@@ -12,6 +12,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -20,6 +21,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryDays,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
@@ -46,6 +54,7 @@ import type {
   PaymentProcessorRequest,
   PaymentProcessorResponse,
 } from "./definition";
+import summaryDefinition from "./definition";
 import {
   ProcessorKind,
   type ProcessorKindValue,
@@ -204,6 +213,100 @@ function toTransaction(
 }
 
 export class PaymentProcessorRepository {
+  static async openDashboard(
+    data: PaymentProcessorRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    t: PaymentProcessorT,
+  ): Promise<ResponseType<PaymentProcessorResponse>> {
+    const range = collectionSummaryPeriod(data);
+    const days = range && collectionSummaryDays(range);
+    const request = days ? { ...data, ...days } : data;
+    if (
+      data.view === ProcessorView.WEBHOOKS ||
+      data.transactionId ||
+      data.collection?.export
+    ) {
+      return await PaymentProcessorRepository.list(request, logger, t);
+    }
+    const actor = { user, locale };
+    const { currency, from, to, kind, page, provider, query, status, userId } =
+      request;
+    const sourceParams = {
+      ...(from ? { from } : {}),
+      ...(to ? { to } : {}),
+      ...(kind ? { kind } : {}),
+      ...(provider ? { provider } : {}),
+      ...(currency ? { currency } : {}),
+      ...(query ? { query } : {}),
+      ...(userId ? { userId } : {}),
+      ...(status ? { status } : {}),
+    };
+    return await openCollectionSummary({
+      read: () => PaymentProcessorRepository.list(request, logger, t),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: "payment-processor",
+      title: t("title"),
+      actor,
+      companyId: () => null,
+      sourceParams: { ...sourceParams, page },
+      logger,
+      result: ({ total, totals }) =>
+        collectionSummaryResult({
+          locale,
+          range,
+          labels: {
+            gross: t("response.gross"),
+            refunds: t("response.refundedAmount"),
+            net: t("response.collected"),
+          },
+          counts: [
+            { key: "matching", label: t("widget.matching"), value: total },
+          ],
+          currencyLink: (code) =>
+            currency === code
+              ? undefined
+              : {
+                  tool: "payment-processor",
+                  data: { ...sourceParams, currency: code, page: 1 },
+                },
+          amounts:
+            !status ||
+            status === PaymentStatus.SUCCEEDED ||
+            status === PaymentStatus.REFUNDED
+              ? {
+                  scope: "all",
+                  cells: {
+                    gross: {
+                      scope: "all",
+                      sums: totals.map((row) => ({
+                        currency: row.currency,
+                        amount: String(row.gross),
+                      })),
+                    },
+                    refunds: {
+                      scope: "all",
+                      sums: totals.map((row) => ({
+                        currency: row.currency,
+                        amount: String(row.refundedAmount),
+                      })),
+                    },
+                    net: {
+                      scope: "all",
+                      sums: totals.map((row) => ({
+                        currency: row.currency,
+                        amount: String(row.collected),
+                      })),
+                    },
+                  },
+                }
+              : undefined,
+        }),
+    });
+  }
+
   static async getTransaction(
     transactionId: string,
     customerId: string,
