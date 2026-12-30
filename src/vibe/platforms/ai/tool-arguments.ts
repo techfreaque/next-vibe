@@ -187,6 +187,64 @@ function isRecord(value: WidgetData): value is Record<string, WidgetData> {
   );
 }
 
+function takesPageSize(properties: JSONSchema7["properties"]): boolean {
+  return (
+    properties !== undefined &&
+    Object.hasOwn(properties, "page") &&
+    Object.hasOwn(properties, "pageSize") &&
+    !Object.hasOwn(properties, "limit")
+  );
+}
+
+function nestedPaginationFields(
+  properties: JSONSchema7["properties"],
+): JSONSchema7["properties"] {
+  const pagination = properties?.["pagination"];
+  const branch =
+    typeof pagination === "object"
+      ? [pagination, ...(pagination.anyOf ?? [])].find(
+          (field) => typeof field === "object" && field.type === "object",
+        )
+      : undefined;
+  return typeof branch === "object" ? branch.properties : undefined;
+}
+
+/** Preserve an unambiguous result limit before validating the target input. */
+export function withPaginationLimit(
+  input: WidgetData,
+  getProperties: () => JSONSchema7["properties"],
+): WidgetData {
+  if (
+    !isRecord(input) ||
+    !Object.hasOwn(input, "limit") ||
+    typeof input["limit"] !== "number"
+  ) {
+    return input;
+  }
+  const { limit, ...rest } = input;
+  const properties = getProperties();
+  if (!properties || Object.hasOwn(properties, "limit")) {
+    return input;
+  }
+  const fields = nestedPaginationFields(properties);
+  if (fields && Object.hasOwn(fields, "limit")) {
+    const pagination = Object.hasOwn(rest, "pagination")
+      ? rest["pagination"]
+      : {};
+    return isRecord(pagination) &&
+      (!Object.hasOwn(pagination, "limit") || pagination["limit"] === limit)
+      ? { ...rest, pagination: { ...pagination, limit } }
+      : input;
+  }
+  if (
+    !takesPageSize(properties) ||
+    (Object.hasOwn(rest, "pageSize") && rest["pageSize"] !== limit)
+  ) {
+    return input;
+  }
+  return { ...rest, pageSize: limit };
+}
+
 /** Record field names from the offered schema and types from the submitted input. */
 export function toolFieldEvidence(
   schema: JSONSchema7,
@@ -526,17 +584,7 @@ export function unknownToolFields(
   // keys got it three times (prod 2026-11-26, uncensored-lm style/resolution/nsfw).
   const unknown: string[] = [];
   const hints: string[] = [];
-  const pagination = properties?.["pagination"];
-  const paginationObject =
-    typeof pagination === "object"
-      ? [pagination, ...(pagination.anyOf ?? [])].find(
-          (field) => typeof field === "object" && field.type === "object",
-        )
-      : undefined;
-  const paginationFields =
-    typeof paginationObject === "object"
-      ? paginationObject.properties
-      : undefined;
+  const paginationFields = nestedPaginationFields(properties);
   const speechFields =
     schema.properties &&
     Object.hasOwn(schema.properties, "text") &&
@@ -763,12 +811,7 @@ export function unknownToolFields(
         Object.hasOwn(paginationFields, key)
       ) {
         hints.push(`Set pagination.${key} and remove the outer ${key}`);
-      } else if (
-        key === "limit" &&
-        properties &&
-        Object.hasOwn(properties, "page") &&
-        Object.hasOwn(properties, "pageSize")
-      ) {
+      } else if (key === "limit" && takesPageSize(properties)) {
         hints.push(
           Object.hasOwn(value, "pageSize")
             ? "Keep pageSize and remove limit"

@@ -183,6 +183,7 @@ import {
   toolFieldEvidence,
   toolSchemaSummary,
   unknownToolFields,
+  withPaginationLimit,
 } from "./tool-arguments";
 import { generateInputSchema } from "./tool-input-schema";
 import { dropEnumValues, toolInputToJsonSchema } from "./tool-json-schema";
@@ -1751,7 +1752,10 @@ async function completeTargetInput(
           const { properties } = schema();
           return properties && Object.keys(properties);
         },
-        withoutBlankFieldAnnotations(knownFields, childInput),
+        withoutBlankFieldAnnotations(
+          knownFields,
+          withPaginationLimit(childInput, () => schema().properties),
+        ),
       ),
     ),
     chatMediaLister(context),

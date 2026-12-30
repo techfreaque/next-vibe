@@ -165,6 +165,66 @@ describe("model tool arguments", () => {
     ).toEqual([]);
   });
 
+  it("uses the declared pagination field for an unambiguous numeric limit", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const options = {
+      requestedTools: [FAVORITES_LIST_ALIAS, THREAD_MESSAGE_SEARCH_TOOL],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    };
+    const [wrapped, native] = await Promise.all([
+      loadTools(options),
+      loadTools({ ...options, nativeToolAliases: [FAVORITES_LIST_ALIAS] }),
+    ]).finally(() => readInferenceState.mockRestore());
+    const dispatchSchema = asSchema(wrapped.tools?.["execute-tool"]?.inputSchema);
+    const nativeSchema = asSchema(native.tools?.[FAVORITES_LIST_ALIAS]?.inputSchema);
+    const call = (input: Record<string, string | number>) => ({
+      toolName: FAVORITES_LIST_ALIAS,
+      input,
+    });
+
+    expect(await dispatchSchema.validate?.(call({ limit: 10 }))).toMatchObject({
+      success: true,
+      value: call({ pageSize: 10 }),
+    });
+    expect(
+      await nativeSchema.validate?.({ query: "fixture", page: 2, limit: 10, pageSize: 10 }),
+    ).toMatchObject({ success: true, value: { query: "fixture", page: 2, pageSize: 10 } });
+    expect(
+      await dispatchSchema.validate?.(call({ limit: 10, pageSize: 5 })),
+    ).toMatchObject({ success: false });
+    expect(await nativeSchema.validate?.({ limit: 501 })).toMatchObject({
+      success: false,
+    });
+
+    const search = (input: Record<string, string | number | { page?: number; limit?: number }>) => ({
+      toolName: THREAD_MESSAGE_SEARCH_TOOL,
+      input,
+    });
+    const query = { threadId: crypto.randomUUID(), query: "fixture" };
+    expect(
+      await dispatchSchema.validate?.(search({ ...query, limit: 10, pagination: { page: 2 } })),
+    ).toMatchObject({
+      success: true,
+      value: search({ ...query, pagination: { page: 2, limit: 10 } }),
+    });
+    expect(
+      await dispatchSchema.validate?.(search({ ...query, limit: 10, pagination: { limit: 5 } })),
+    ).toMatchObject({ success: false });
+  });
+
   it("points wrapped skill creation at the actual variant model selection field", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
