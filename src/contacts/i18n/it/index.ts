@@ -425,6 +425,8 @@ export const translations: typeof enTranslations = {
     noInvoices: "Non ci sono ancora fatture",
     orders: "Ordini",
     relationship: "Panoramica",
+    supplierRelationship:
+      "Trovi le fatture di questo fornitore nella sezione Documenti.",
     noRelationship: "Nessuna vendita collegata",
     reviewInvoice: "Controlla la fattura scaduta",
     documentMail: "Storico delle e-mail di fatturazione",
@@ -463,6 +465,9 @@ export const translations: typeof enTranslations = {
     select: "Apri",
     sectionIdentity: "Anagrafica",
     sectionContact: "Recapiti",
+    mainAddress: "Indirizzo principale",
+    mainAddressHint:
+      "Le fatture per il cliente riportano questo indirizzo, salvo che tu ne indichi uno di fatturazione diverso.",
     sectionAddress: "Indirizzo",
     sectionTax: "Dati fiscali e registro imprese",
     sectionTerms: "Condizioni di pagamento e coordinate bancarie",

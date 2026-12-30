@@ -420,6 +420,7 @@ export const translations: typeof enTranslations = {
     noInvoices: "Belum ada tagihan",
     orders: "Pesanan",
     relationship: "Ringkasan",
+    supplierRelationship: "Tagihan dari pemasok ini ada di bagian Dokumen.",
     noRelationship: "Belum ada penjualan terkait",
     reviewInvoice: "Tinjau faktur terlambat",
     documentMail: "Email dokumen",
@@ -458,6 +459,9 @@ export const translations: typeof enTranslations = {
     select: "Buka",
     sectionIdentity: "Identitas",
     sectionContact: "Narahubung",
+    mainAddress: "Alamat utama",
+    mainAddressHint:
+      "Faktur pelanggan memakai alamat ini kecuali kamu menambahkan alamat penagihan terpisah.",
     sectionAddress: "Alamat",
     sectionTax: "Pajak dan registrasi",
     sectionTerms: "Pembayaran dan bank",

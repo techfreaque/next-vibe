@@ -45,12 +45,12 @@ export const {
   Value: PartnerRoleFilterValue,
 } = createEnumOptions(scopedTranslation, {
   CUSTOMER: "enums.partnerRoleFilter.customer",
+  VENDOR: "enums.partnerRoleFilter.vendor",
   /**
    * Registered platform users who never paid, and contacts that neither buy
    * nor sell.
    */
   USER: "enums.partnerRoleFilter.user",
-  VENDOR: "enums.partnerRoleFilter.vendor",
   ALL: "enums.partnerRoleFilter.all",
 });
 

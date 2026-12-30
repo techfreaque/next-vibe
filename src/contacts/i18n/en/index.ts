@@ -409,6 +409,7 @@ export const translations = {
     noInvoices: "No invoices yet",
     orders: "Orders",
     relationship: "Overview",
+    supplierRelationship: "Find this supplier’s bills under Documents.",
     noRelationship: "No related sales yet",
     reviewInvoice: "Review overdue invoice",
     documentMail: "Document emails",
@@ -446,6 +447,9 @@ export const translations = {
     select: "Open",
     sectionIdentity: "Identity",
     sectionContact: "Reach",
+    mainAddress: "Main address",
+    mainAddressHint:
+      "Customer invoices use this address unless you add a separate billing address.",
     sectionAddress: "Address",
     sectionTax: "Tax and register",
     sectionTerms: "Terms and bank",

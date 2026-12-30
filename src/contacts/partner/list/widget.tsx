@@ -59,7 +59,8 @@ export function PartnerCollectionControls({
           ? t("list.customers")
           : undefined
       }
-      compactLabels={["openBalance", "toBill"]}
+      groupTabs={{ wrap: true, reset: ["search"] }}
+      compactLabels={["phone", "openBalance", "toBill"]}
       renderCell={(key, value) =>
         key === "country" && typeof value === "string"
           ? formatCountryDisplayName(value, locale)
@@ -276,9 +277,13 @@ export function PartnerListWidget(
                 className="min-h-10 shrink-0 @2xl:min-h-9"
                 aria-pressed={role === value}
                 variant={role === value ? "default" : "outline"}
-                onClick={() =>
-                  form?.setValue("role", value, { shouldDirty: true })
-                }
+                onClick={() => {
+                  if (form && role !== value) {
+                    form.setValue("search", undefined, { shouldDirty: true });
+                    form.setValue("page", 1, { shouldDirty: true });
+                    form.setValue("role", value, { shouldDirty: true });
+                  }
+                }}
               >
                 {t(value)}
               </Button>

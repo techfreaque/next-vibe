@@ -422,6 +422,8 @@ export const translations: typeof enTranslations = {
     noInvoices: "Ainda não há faturas",
     orders: "Pedidos",
     relationship: "Visão geral",
+    supplierRelationship:
+      "As faturas deste fornecedor ficam na seção Documentos.",
     noRelationship: "Ainda não há vendas vinculadas",
     reviewInvoice: "Revisar fatura vencida",
     documentMail: "E-mails de documentos",
@@ -459,6 +461,9 @@ export const translations: typeof enTranslations = {
     select: "Abrir",
     sectionIdentity: "Identificação",
     sectionContact: "Como falar",
+    mainAddress: "Endereço principal",
+    mainAddressHint:
+      "As faturas para este cliente usam este endereço, a menos que você informe outro endereço de faturamento.",
     sectionAddress: "Endereço",
     sectionTax: "Dados fiscais e registro",
     sectionTerms: "Prazos e banco",

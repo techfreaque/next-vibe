@@ -1,6 +1,7 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
+import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
@@ -21,6 +22,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import type { JSX, ReactNode } from "react";
 
+import { PartnerAddressType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type createDefinition from "../create/definition";
 import type { partnerEditableFields } from "./fields";
@@ -72,6 +74,11 @@ export function PartnerFormFields({
   const isChild = Boolean(form.watch("parentId"));
   const isCustomer = form.watch("isCustomer") === true;
   const isVendor = form.watch("isVendor") === true;
+  const addressTitle = !isChild
+    ? t("widget.mainAddress")
+    : form.watch("addressType") === PartnerAddressType.INVOICE
+      ? t(PartnerAddressType.INVOICE)
+      : t("widget.sectionAddress");
   const { errors } = form.formState;
   const ofCompany = companyId ? { companyId } : undefined;
   // Only the terms that can apply; with no role chosen yet, both.
@@ -80,6 +87,11 @@ export function PartnerFormFields({
 
   const address = (
     <>
+      {!isChild && isCustomer && (
+        <P className="col-span-full text-sm text-muted-foreground">
+          {t("widget.mainAddressHint")}
+        </P>
+      )}
       <TextFieldWidget
         fieldName="addressLine1"
         field={withValue(fields.addressLine1, undefined, null)}
@@ -159,7 +171,7 @@ export function PartnerFormFields({
 
       {compact ? (
         <AdminFormMore
-          title={t("widget.sectionAddress")}
+          title={addressTitle}
           expanded={Boolean(
             errors.addressLine1 ||
             errors.addressLine2 ||
@@ -172,7 +184,7 @@ export function PartnerFormFields({
           {address}
         </AdminFormMore>
       ) : (
-        <AdminFormSection title={t("widget.sectionAddress")} columns={2}>
+        <AdminFormSection title={addressTitle} columns={2}>
           {address}
         </AdminFormSection>
       )}

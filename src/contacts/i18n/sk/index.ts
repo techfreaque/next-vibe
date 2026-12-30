@@ -417,6 +417,7 @@ export const translations: typeof enTranslations = {
     noInvoices: "Zatiaľ žiadne faktúry",
     orders: "Objednávky",
     relationship: "Prehľad",
+    supplierRelationship: "Faktúry od tohto dodávateľa nájdeš v časti Doklady.",
     noRelationship: "Zatiaľ bez súvisiaceho predaja",
     reviewInvoice: "Skontrolovať faktúru po splatnosti",
     documentMail: "E-maily s dokladmi",
@@ -454,6 +455,9 @@ export const translations: typeof enTranslations = {
     select: "Otvoriť",
     sectionIdentity: "Základné údaje",
     sectionContact: "Spojenie",
+    mainAddress: "Hlavná adresa",
+    mainAddressHint:
+      "Túto adresu použijeme na faktúrach pre odberateľa, ak nezadáš samostatnú fakturačnú adresu.",
     sectionAddress: "Adresa",
     sectionTax: "Daňové a registračné údaje",
     sectionTerms: "Podmienky a banka",

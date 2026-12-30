@@ -404,7 +404,7 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "name",
       presentation: {
-        priority: ["openBalance", "toBill", "email", "city", "kind"],
+        priority: ["phone", "email", "openBalance", "toBill", "city", "kind"],
       },
       columns: [
         "name",

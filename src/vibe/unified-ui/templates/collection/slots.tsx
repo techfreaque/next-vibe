@@ -46,6 +46,11 @@ export interface CollectionSlotsProps {
   ) => ReactNode;
   /** Domain-specific display labels for group tabs and headings. */
   groupLabel?: (value: WidgetData) => string | undefined;
+  groupTabs?: {
+    wrap?: true;
+    /** Request fields to clear when choosing a different group. */
+    reset?: readonly string[];
+  };
   rowTitle?: (row: Record<string, WidgetData>) => string | undefined;
   rowDetail?: (row: Record<string, WidgetData>) => string | undefined;
   customEdit?: (

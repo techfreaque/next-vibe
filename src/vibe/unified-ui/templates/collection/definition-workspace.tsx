@@ -719,8 +719,10 @@ export function DefinitionWorkspace({
       ? ownerT(field.placeholder)
       : undefined;
   })();
+  const [searchReset, setSearchReset] = useState(0);
   const search = (
     <ControlPanelSearch
+      key={searchReset}
       locale={locale}
       value={typeof requestSearch === "string" ? requestSearch : ""}
       onSearch={(value) => {
@@ -1272,14 +1274,24 @@ export function DefinitionWorkspace({
   const tabValue = tabsFilter
     ? JSON.stringify(readResourceField(read.request, tabsFilter))
     : undefined;
+  const groupTabReset = slots.groupTabs?.reset ?? [];
+  const groupTabCountsApply = !groupTabReset.some((key) =>
+    hasValue(readResourceField(read.request, key)),
+  );
   const groupTabs = tabsFilter ? (
     <Div
       role="tablist"
-      className="flex gap-1 overflow-x-auto overflow-y-hidden border-b px-3 @3xl:px-4"
+      className={cn(
+        "flex gap-1 border-b px-3 @3xl:px-4",
+        slots.groupTabs?.wrap
+          ? "flex-wrap gap-y-0"
+          : "overflow-x-auto overflow-y-hidden",
+      )}
     >
       {readOptions(fieldAt(tabsFilter)).map((option) => {
         const active = JSON.stringify(option.value) === tabValue;
-        const count = groupCount(option.value);
+        const count =
+          active || groupTabCountsApply ? groupCount(option.value) : undefined;
         return (
           <Button
             key={String(option.value)}
@@ -1291,11 +1303,23 @@ export function DefinitionWorkspace({
             disabled={loading}
             className={cn(
               "-mb-px h-10 shrink-0 gap-1.5 rounded-none border-b-2 px-3 text-sm",
+              slots.groupTabs?.wrap &&
+                "max-w-full @max-2xl/rw:h-11 @max-2xl/rw:px-2",
               active
                 ? "border-primary font-semibold text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
-            onClick={() => apply({ [tabsFilter]: option.value })}
+            onClick={() => {
+              const reset = active ? [] : groupTabReset;
+              if (searchKey && reset.includes(searchKey)) {
+                // Discard the debounced draft as well as the applied search.
+                setSearchReset((current) => current + 1);
+              }
+              apply({
+                ...Object.fromEntries(reset.map((key) => [key, undefined])),
+                [tabsFilter]: option.value,
+              });
+            }}
           >
             {slots.groupLabel?.(option.value) ?? ownerT(option.label)}
             {count === undefined ? null : (

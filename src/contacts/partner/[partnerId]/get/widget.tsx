@@ -67,6 +67,7 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invoiceId]/get/i18n";
 import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
+import { PartnerAddressType } from "../../../enum";
 import { formatPartnerCurrencyAmounts } from "../../shared/balance";
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
@@ -419,7 +420,13 @@ export function PartnerGetWidget({
         },
         {
           key: "address",
-          label: t("widget.address"),
+          label: t(
+            !result.parentId
+              ? "widget.mainAddress"
+              : result.addressType === PartnerAddressType.INVOICE
+                ? PartnerAddressType.INVOICE
+                : "widget.address",
+          ),
           value: address || undefined,
           className: "@sm:col-span-2",
         },
@@ -759,8 +766,8 @@ export function PartnerGetWidget({
           />
         ) : undefined
       }
+      secondaryActions={editAction ? [editAction] : undefined}
       moreActions={[
-        ...(editAction ? [editAction] : []),
         ...contactActions,
         ...(interactive && result?.canEdit && archive
           ? [
@@ -862,7 +869,13 @@ export function PartnerGetWidget({
                     {workspace.orders.length === 0 &&
                       workspace.invoices.length === 0 &&
                       workspace.requests.length === 0 && (
-                        <EmptyLine text={t("widget.noRelationship")} />
+                        <EmptyLine
+                          text={t(
+                            result.isVendor && !result.isCustomer
+                              ? "widget.supplierRelationship"
+                              : "widget.noRelationship",
+                          )}
+                        />
                       )}
                   </Div>
                 </SectionGroup>

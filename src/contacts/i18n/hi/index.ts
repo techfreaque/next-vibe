@@ -407,6 +407,7 @@ export const translations: typeof enTranslations = {
     noInvoices: "अभी कोई बिल नहीं है",
     orders: "ऑर्डर",
     relationship: "झलक",
+    supplierRelationship: "इस आपूर्तिकर्ता के बिल दस्तावेज़ अनुभाग में मिलेंगे।",
     noRelationship: "अभी कोई बिक्री जुड़ी नहीं है",
     reviewInvoice: "अतिदेय इनवॉइस देखें",
     documentMail: "दस्तावेज़ों के ईमेल",
@@ -443,6 +444,9 @@ export const translations: typeof enTranslations = {
     select: "खोलें",
     sectionIdentity: "पहचान",
     sectionContact: "संपर्क के तरीके",
+    mainAddress: "मुख्य पता",
+    mainAddressHint:
+      "अगर आप अलग बिलिंग पता नहीं जोड़ते हैं, तो ग्राहक के चालानों पर यही पता इस्तेमाल होगा।",
     sectionAddress: "पता",
     sectionTax: "टैक्स और रजिस्ट्रेशन",
     sectionTerms: "टर्म्स और बैंक",

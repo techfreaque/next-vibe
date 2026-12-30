@@ -430,6 +430,8 @@ export const translations: typeof enTranslations = {
     noInvoices: "Noch keine Rechnungen",
     orders: "Aufträge",
     relationship: "Übersicht",
+    supplierRelationship:
+      "Die Eingangsrechnungen dieses Lieferanten findest du unter Belege.",
     noRelationship: "Noch keine zugehörigen Verkäufe",
     reviewInvoice: "Überfällige Rechnung prüfen",
     documentMail: "Dokument-E-Mails",
@@ -468,6 +470,9 @@ export const translations: typeof enTranslations = {
     select: "Öffnen",
     sectionIdentity: "Stammdaten",
     sectionContact: "Kommunikation",
+    mainAddress: "Hauptadresse",
+    mainAddressHint:
+      "Diese Adresse steht auf deinen Kundenrechnungen, wenn du keine eigene Rechnungsadresse hinterlegst.",
     sectionAddress: "Adresse",
     sectionTax: "Steuer und Register",
     sectionTerms: "Zahlungsfristen und Bankdaten",

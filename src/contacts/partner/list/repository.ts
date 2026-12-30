@@ -354,8 +354,8 @@ export class PartnerListRepository {
         .select()
         .from(rowsUnion)
         .where(where)
-        // Customers first, then users and suppliers (the tab order); within
-        // a role companies by name, their people and addresses right after.
+        // In the combined list, customers come first. Within each role,
+        // group people and addresses under their company name.
         .orderBy(
           sql`case ${rowsUnion.role} when ${PartnerRole.CUSTOMER}::text then 0 when ${PartnerRole.USER}::text then 1 else 2 end`,
           asc(sql`lower(coalesce(${rowsUnion.parentName}, ${rowsUnion.name}))`),

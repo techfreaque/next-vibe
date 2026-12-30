@@ -418,6 +418,8 @@ export const translations: typeof enTranslations = {
     noInvoices: "Nie ma jeszcze faktur",
     orders: "Zamówienia",
     relationship: "Przegląd",
+    supplierRelationship:
+      "Faktury od tego dostawcy znajdziesz w sekcji Dokumenty.",
     noRelationship: "Brak powiązanej sprzedaży",
     reviewInvoice: "Sprawdź zaległą fakturę",
     documentMail: "E-maile z dokumentami",
@@ -455,6 +457,9 @@ export const translations: typeof enTranslations = {
     select: "Otwórz",
     sectionIdentity: "Dane podstawowe",
     sectionContact: "Kontakt",
+    mainAddress: "Adres główny",
+    mainAddressHint:
+      "Ten adres trafi na faktury dla klienta, chyba że podasz osobny adres do faktury.",
     sectionAddress: "Adres",
     sectionTax: "Dane podatkowe i rejestrowe",
     sectionTerms: "Warunki i rachunek",
