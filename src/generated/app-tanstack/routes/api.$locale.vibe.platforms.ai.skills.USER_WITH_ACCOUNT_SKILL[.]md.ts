@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
 
 export const Route = createFileRoute(
-  "/api/$locale/vibe/platforms/ai/skills/USER_WITH_ACCOUNT_SKILL/md",
+  "/api/$locale/vibe/platforms/ai/skills/USER_WITH_ACCOUNT_SKILL.md",
 )({
   server: {
     handlers: wrapNextApiRoute(

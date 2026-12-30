@@ -15260,6 +15260,13 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          vehicles: [
+            {
+              id: "00000000-0000-4000-8000-000000000004",
+              name: "Škoda Octavia",
+              plate: "BA-123AB",
+            },
+          ],
           vehicleName: "Škoda Octavia",
           plate: "BA-123AB",
           currency: "EUR",
@@ -15445,6 +15452,8 @@ const chunk1: EndpointMeta[] = [
           canDecide: true,
           canSettle: false,
           companyId: "00000000-0000-4000-8000-000000000001",
+          vehicleAssetId: null,
+          loggedDistanceKm: null,
           decisionNote: null,
         },
       },
@@ -15606,9 +15615,9 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "orderNumber",
         presentation: {
-          heading: "employeeName",
+          heading: "destination",
           reference: "orderNumber",
-          priority: ["destination", "departAt", "status", "total"],
+          priority: ["purpose", "departAt", "status", "total", "employeeName"],
         },
         columns: [
           "orderNumber",
@@ -31560,7 +31569,7 @@ const chunk2: EndpointMeta[] = [
     ui: { kind: "record", recordOf: "notification", scope: "self" },
     title: "Oznámenie",
     titleShort: "Oznámenie",
-    description: "Prečítaj si správu a otvor výsledok.",
+    description: "Prečítaj si oznámenie a otvor prepojenú položku.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -31599,9 +31608,12 @@ const chunk2: EndpointMeta[] = [
         rows: "notifications",
         identity: "id",
         title: "title",
-        presentation: { priority: ["createdAt", "read", "body"] },
-        columns: ["title", "body", "createdAt", "read"],
-        filters: ["search", "status"],
+        presentation: {
+          wrapTitle: true,
+          priority: ["read", "type", "createdAt", "body"],
+        },
+        columns: ["title", "body", "createdAt", "read", "type"],
+        filters: ["search", "status", "group"],
         paging: {
           kind: "page",
           page: "paginationInfo.page",
@@ -31611,7 +31623,21 @@ const chunk2: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         create: false,
-        savable: ["status"],
+        savable: ["status", "group"],
+        presets: [
+          {
+            id: "team-unread",
+            title: "list.get.teamUnread",
+            request: { group: "team", status: "unread" },
+            default: true,
+          },
+          { id: "team", title: "list.get.team", request: { group: "team" } },
+          {
+            id: "technical",
+            title: "list.get.technical",
+            request: { group: "technical" },
+          },
+        ],
         empty: { title: "list.get.emptyTitle", hint: "list.get.emptyHint" },
         open: {
           method: "GET",
@@ -31633,8 +31659,7 @@ const chunk2: EndpointMeta[] = [
     },
     title: "Oznámenia",
     titleShort: "Oznámenia",
-    description:
-      "Čo sa dokončilo počas tvojej neprítomnosti. Neprečítané oznámenia sú navrchu.",
+    description: "Oznámenia o práci a účte. Najnovšie neprečítané sú navrchu.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -42202,10 +42227,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     ui: { kind: "action", recordOf: "project", scope: "company" },
-    title: "Vyfakturovať projekt",
-    titleShort: "Fakturovať",
+    title: "Vytvoriť koncept faktúry",
+    titleShort: "Koncept faktúry",
     description:
-      "Zlúčiť fakturovateľné hodiny do jedného konceptu faktúry pre zákazníka alebo vyfakturovať míľnik za pevnú cenu.",
+      "Pripravte pre zákazníka koncept z hodín projektu alebo z míľnika za pevnú cenu.",
     icon: "receipt",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -43054,6 +43079,11 @@ const chunk4: EndpointMeta[] = [
             request: { period: "enums.period.thisWeek" },
           },
           {
+            id: "last-week",
+            title: "enums.period.lastWeek",
+            request: { period: "enums.period.lastWeek" },
+          },
+          {
             id: "my-time",
             title: "widget.myTime",
             request: { scope: "enums.scope.mine" },
@@ -43138,6 +43168,8 @@ const chunk4: EndpointMeta[] = [
           canWrite: true,
           totalHours: 3,
           periodStart: "2026-12-07",
+          periodEnd: "2026-12-13",
+          billingProjectId: null,
           entries: [
             {
               id: "423e4567-e89b-12d3-a456-426614174000",
@@ -43153,6 +43185,7 @@ const chunk4: EndpointMeta[] = [
               billable: true,
               hourlyRate: null,
               billingState: "enums.billingState.toInvoice",
+              inDraft: false,
               invoiceId: null,
               invoiceNumber: null,
               canChange: true,
@@ -60948,7 +60981,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytvoriť obrázok",
     titleShort: "Vytvoriť obrázok",
     description:
-      "Vytvor obrázok podľa textového zadania. V nástroji models s parametrom modelType=image nájdeš dostupné modely a ich možnosti. Parameter inputMediaUrl použi iba s modelom, ktorý prijíma obrázky. Ak predvolený model prijíma iba text, pred odoslaním predlohy si nechaj schváliť model s obrazovým vstupom. Formát výstupu nastav parametrom aspectRatio. Výsledok obsahuje imageUrl a skutočné hodnoty width, height a outputAspectRatio. Cestu skopíruj presne z hodnoty imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal. Identifikátor súboru nikdy neskladaj z pamäti.",
+      "Vytvor nový obrázok z opisu, uprav jeden dodaný obrázok vhodným modelom alebo orež nahratý obrázok pomocou crop_image.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -61404,7 +61437,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytvoriť hudbu",
     titleShort: "Vytvoriť hudbu",
     description:
-      "Vytvorí hudbu podľa textového zadania. Dostupné modely nájdeš v nástroji models s parametrom modelType=audio. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Ak chceš preniesť štýl z inej nahrávky, zadaj jej adresu do inputMediaUrl. Výsledok obsahuje audioUrl a durationSeconds. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Vytvor novú hudbu z opisu alebo zostrihaj a spoj nahraté nahrávky pomocou trim_audio a concat_audio.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -61444,7 +61477,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytvoriť zvukový efekt",
     titleShort: "Zvukový efekt",
     description:
-      "Vytvorí krátky zvukový efekt z textového opisu: kroky, dážď, buchnutie dverí, kliknutie v rozhraní, výbuch, atmosféru. Nie na hudbu ani reč (na to slúži generate_music alebo prevod textu na reč). Zadaj durationSeconds (1-30, predvolene 5) a voliteľne model a loop. Vráti audioUrl, durationSeconds a creditCost.",
+      "Vytvor nový zvukový efekt z opisu alebo zostrihaj a spoj nahraté zvukové súbory pomocou trim_audio a concat_audio.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61569,7 +61602,7 @@ const chunk6: EndpointMeta[] = [
     title: "Prevod textu na reč",
     titleShort: "Text na reč",
     description:
-      "Preveďte text na reč. Ak vynecháte voiceId, použije sa nastavený hlas. Dostupné hlasy a ceny za znak nájdete v nástroji models (modelType=audio). Odkaz na nahrávku dostanete v audioUrl.",
+      "Vytvor novú hlasovú nahrávku z textu alebo zostrihaj a spoj nahraté nahrávky pomocou trim_audio a concat_audio.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61919,7 +61952,7 @@ const chunk6: EndpointMeta[] = [
     title: "Vytvoriť video",
     titleShort: "Vytvoriť video",
     description:
-      "Použi presné id z výstupu models (modelType=video). Ak model vynecháš, použije sa uložený predvolený model. Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Vytvor nové video z opisu alebo predlohy, prípadne zostrihaj a spoj nahraté klipy pomocou trim_video a concat_video.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

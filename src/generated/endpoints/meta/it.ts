@@ -15286,6 +15286,13 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          vehicles: [
+            {
+              id: "00000000-0000-4000-8000-000000000004",
+              name: "Škoda Octavia",
+              plate: "BA-123AB",
+            },
+          ],
           vehicleName: "Škoda Octavia",
           plate: "BA-123AB",
           currency: "EUR",
@@ -15471,6 +15478,8 @@ const chunk1: EndpointMeta[] = [
           canDecide: true,
           canSettle: false,
           companyId: "00000000-0000-4000-8000-000000000001",
+          vehicleAssetId: null,
+          loggedDistanceKm: null,
           decisionNote: null,
         },
       },
@@ -15632,9 +15641,9 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "orderNumber",
         presentation: {
-          heading: "employeeName",
+          heading: "destination",
           reference: "orderNumber",
-          priority: ["destination", "departAt", "status", "total"],
+          priority: ["purpose", "departAt", "status", "total", "employeeName"],
         },
         columns: [
           "orderNumber",
@@ -31617,7 +31626,7 @@ const chunk2: EndpointMeta[] = [
     ui: { kind: "record", recordOf: "notification", scope: "self" },
     title: "Notifica",
     titleShort: "Notifica",
-    description: "Leggi il messaggio e apri il risultato.",
+    description: "Leggi l’avviso e apri l’elemento collegato.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -31656,9 +31665,12 @@ const chunk2: EndpointMeta[] = [
         rows: "notifications",
         identity: "id",
         title: "title",
-        presentation: { priority: ["createdAt", "read", "body"] },
-        columns: ["title", "body", "createdAt", "read"],
-        filters: ["search", "status"],
+        presentation: {
+          wrapTitle: true,
+          priority: ["read", "type", "createdAt", "body"],
+        },
+        columns: ["title", "body", "createdAt", "read", "type"],
+        filters: ["search", "status", "group"],
         paging: {
           kind: "page",
           page: "paginationInfo.page",
@@ -31668,7 +31680,21 @@ const chunk2: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         create: false,
-        savable: ["status"],
+        savable: ["status", "group"],
+        presets: [
+          {
+            id: "team-unread",
+            title: "list.get.teamUnread",
+            request: { group: "team", status: "unread" },
+            default: true,
+          },
+          { id: "team", title: "list.get.team", request: { group: "team" } },
+          {
+            id: "technical",
+            title: "list.get.technical",
+            request: { group: "technical" },
+          },
+        ],
         empty: { title: "list.get.emptyTitle", hint: "list.get.emptyHint" },
         open: {
           method: "GET",
@@ -31691,7 +31717,7 @@ const chunk2: EndpointMeta[] = [
     title: "Notifiche",
     titleShort: "Notifiche",
     description:
-      "Tutto ciò che si è concluso mentre eri via. Prima quelle non lette.",
+      "Avvisi sul tuo lavoro e sul tuo account. In cima trovi i più recenti tra quelli da leggere.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -42303,10 +42329,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     ui: { kind: "action", recordOf: "project", scope: "company" },
-    title: "Fattura progetto",
-    titleShort: "Fattura",
+    title: "Crea bozza di fattura",
+    titleShort: "Bozza di fattura",
     description:
-      "Riunisci le ore fatturabili in una sola bozza di fattura per il cliente, oppure fattura uno stato di avanzamento a corpo.",
+      "Prepara una bozza per il cliente a partire dalle ore del progetto o da un traguardo a prezzo fisso.",
     icon: "receipt",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -43158,6 +43184,11 @@ const chunk4: EndpointMeta[] = [
             request: { period: "enums.period.thisWeek" },
           },
           {
+            id: "last-week",
+            title: "enums.period.lastWeek",
+            request: { period: "enums.period.lastWeek" },
+          },
+          {
             id: "my-time",
             title: "widget.myTime",
             request: { scope: "enums.scope.mine" },
@@ -43242,6 +43273,8 @@ const chunk4: EndpointMeta[] = [
           canWrite: true,
           totalHours: 3,
           periodStart: "2026-12-07",
+          periodEnd: "2026-12-13",
+          billingProjectId: null,
           entries: [
             {
               id: "423e4567-e89b-12d3-a456-426614174000",
@@ -43257,6 +43290,7 @@ const chunk4: EndpointMeta[] = [
               billable: true,
               hourlyRate: null,
               billingState: "enums.billingState.toInvoice",
+              inDraft: false,
               invoiceId: null,
               invoiceNumber: null,
               canChange: true,
@@ -61073,7 +61107,7 @@ const chunk5: EndpointMeta[] = [
     title: "Genera immagine",
     titleShort: "Genera immagine",
     description:
-      "Genera un'immagine a partire da una descrizione. Usa lo strumento models con modelType=image per vedere i modelli disponibili e le loro capacità. Usa inputMediaUrl solo con un modello che accetta immagini in ingresso. Se il modello predefinito accetta solo testo, chiedi all'utente di approvare un modello compatibile prima di inviare un riferimento. Usa aspectRatio per impostare il formato. Il risultato include imageUrl e i valori effettivi di width, height e outputAspectRatio. Copia il percorso esatto da un valore imageUrl, videoUrl, audioUrl o fileUrl ricevuto. Non ricostruire mai l'ID del file.",
+      "Genera una nuova immagine da una descrizione, modifica un’immagine fornita con un modello compatibile oppure ritaglia un’immagine caricata con crop_image.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -61529,7 +61563,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generare musica",
     titleShort: "Generare musica",
     description:
-      "Generare musica da un messaggio di testo. Utilizzare lo strumento dei modelli con modelType = audio per vedere i modelli musicali disponibili. Passare il modello id per selezionare un modello specifico, o lasciare vuoto per il default dell'utente. Facoltativamente passare inputMediaUrl per il trasferimento in stile audio-to-audio. Restituisce audioUrl e durationSeconds. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
+      "Genera nuova musica da una descrizione oppure taglia e unisci le registrazioni caricate con trim_audio e concat_audio.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -61569,7 +61603,7 @@ const chunk5: EndpointMeta[] = [
     title: "Genera effetto sonoro",
     titleShort: "Effetto sonoro",
     description:
-      "Genera un breve effetto sonoro da una descrizione testuale: passi, pioggia, una porta sbattuta, un clic dell'interfaccia, un'esplosione, un'atmosfera. Non per musica o parlato (usa generate_music o la sintesi vocale). Passa durationSeconds (1-30, predefinito 5) e, se vuoi, model e loop. Restituisce audioUrl, durationSeconds e creditCost.",
+      "Genera un nuovo effetto sonoro da una descrizione oppure taglia e unisci i file audio caricati con trim_audio e concat_audio.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61695,7 +61729,7 @@ const chunk6: EndpointMeta[] = [
     title: "Testo a Discorso",
     titleShort: "Testo a Discorso",
     description:
-      "Trasforma il testo in audio. Se ometti voiceId, verrà usata la voce che hai impostato. Trovi le voci disponibili e il costo per carattere nello strumento models (modelType=audio). Il link all’audio è in audioUrl.",
+      "Crea una nuova registrazione vocale da un testo oppure taglia e unisci le registrazioni caricate con trim_audio e concat_audio.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -62045,7 +62079,7 @@ const chunk6: EndpointMeta[] = [
     title: "Generare video",
     titleShort: "Generare video",
     description:
-      'Usa l’id esatto restituito da models (modelType=video). Ometti model per usare il modello predefinito salvato. Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo "primo" indica la cornice di apertura e il ruolo "ultimo" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo "riferimento" (o nessun ruolo) alimenta un\'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.',
+      "Genera un nuovo video da una descrizione o da un riferimento, oppure taglia e unisci i clip caricati con trim_video e concat_video.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

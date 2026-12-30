@@ -15259,6 +15259,13 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          vehicles: [
+            {
+              id: "00000000-0000-4000-8000-000000000004",
+              name: "Škoda Octavia",
+              plate: "BA-123AB",
+            },
+          ],
           vehicleName: "Škoda Octavia",
           plate: "BA-123AB",
           currency: "EUR",
@@ -15444,6 +15451,8 @@ const chunk1: EndpointMeta[] = [
           canDecide: true,
           canSettle: false,
           companyId: "00000000-0000-4000-8000-000000000001",
+          vehicleAssetId: null,
+          loggedDistanceKm: null,
           decisionNote: null,
         },
       },
@@ -15605,9 +15614,9 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "orderNumber",
         presentation: {
-          heading: "employeeName",
+          heading: "destination",
           reference: "orderNumber",
-          priority: ["destination", "departAt", "status", "total"],
+          priority: ["purpose", "departAt", "status", "total", "employeeName"],
         },
         columns: [
           "orderNumber",
@@ -31564,7 +31573,7 @@ const chunk2: EndpointMeta[] = [
     ui: { kind: "record", recordOf: "notification", scope: "self" },
     title: "Notifikasi",
     titleShort: "Notifikasi",
-    description: "Baca pesan dan buka hasilnya.",
+    description: "Baca pemberitahuan dan buka item terkait.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -31603,9 +31612,12 @@ const chunk2: EndpointMeta[] = [
         rows: "notifications",
         identity: "id",
         title: "title",
-        presentation: { priority: ["createdAt", "read", "body"] },
-        columns: ["title", "body", "createdAt", "read"],
-        filters: ["search", "status"],
+        presentation: {
+          wrapTitle: true,
+          priority: ["read", "type", "createdAt", "body"],
+        },
+        columns: ["title", "body", "createdAt", "read", "type"],
+        filters: ["search", "status", "group"],
         paging: {
           kind: "page",
           page: "paginationInfo.page",
@@ -31615,7 +31627,21 @@ const chunk2: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         create: false,
-        savable: ["status"],
+        savable: ["status", "group"],
+        presets: [
+          {
+            id: "team-unread",
+            title: "list.get.teamUnread",
+            request: { group: "team", status: "unread" },
+            default: true,
+          },
+          { id: "team", title: "list.get.team", request: { group: "team" } },
+          {
+            id: "technical",
+            title: "list.get.technical",
+            request: { group: "technical" },
+          },
+        ],
         empty: { title: "list.get.emptyTitle", hint: "list.get.emptyHint" },
         open: {
           method: "GET",
@@ -31638,7 +31664,7 @@ const chunk2: EndpointMeta[] = [
     title: "Notifikasi",
     titleShort: "Notifikasi",
     description:
-      "Lihat yang selesai selama Anda pergi. Yang belum dibaca tampil paling atas.",
+      "Pemberitahuan tentang pekerjaan dan akunmu. Yang terbaru dan belum dibaca ada di atas.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -42201,10 +42227,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     ui: { kind: "action", recordOf: "project", scope: "company" },
-    title: "Tagih proyek",
-    titleShort: "Tagih",
+    title: "Buat draf faktur",
+    titleShort: "Draf faktur",
     description:
-      "Ubah jam yang bisa ditagih menjadi satu draf faktur untuk pelanggan, atau tagih termin harga tetap.",
+      "Siapkan satu draf untuk pelanggan dari jam proyek atau termin harga tetap.",
     icon: "receipt",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -43054,6 +43080,11 @@ const chunk4: EndpointMeta[] = [
             request: { period: "enums.period.thisWeek" },
           },
           {
+            id: "last-week",
+            title: "enums.period.lastWeek",
+            request: { period: "enums.period.lastWeek" },
+          },
+          {
             id: "my-time",
             title: "widget.myTime",
             request: { scope: "enums.scope.mine" },
@@ -43138,6 +43169,8 @@ const chunk4: EndpointMeta[] = [
           canWrite: true,
           totalHours: 3,
           periodStart: "2026-12-07",
+          periodEnd: "2026-12-13",
+          billingProjectId: null,
           entries: [
             {
               id: "423e4567-e89b-12d3-a456-426614174000",
@@ -43153,6 +43186,7 @@ const chunk4: EndpointMeta[] = [
               billable: true,
               hourlyRate: null,
               billingState: "enums.billingState.toInvoice",
+              inDraft: false,
               invoiceId: null,
               invoiceNumber: null,
               canChange: true,
@@ -60955,7 +60989,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat gambar",
     titleShort: "Buat gambar",
     description:
-      "Buat gambar dari deskripsi teks. Gunakan alat models dengan modelType=image untuk melihat pilihan model dan kemampuannya. Gunakan inputMediaUrl hanya jika model menerima gambar sebagai masukan. Jika model bawaan hanya menerima teks, minta persetujuan pengguna untuk memakai model yang menerima gambar sebelum mengirim acuan. Atur bentuk gambar dengan aspectRatio. Hasilnya mencakup imageUrl serta nilai width, height, dan outputAspectRatio yang sebenarnya. Salin path persis dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan. Jangan menyusun ulang ID file.",
+      "Buat gambar baru dari deskripsi, edit satu gambar yang disediakan dengan model yang sesuai, atau potong gambar unggahan dengan crop_image.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -61411,7 +61445,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat musik",
     titleShort: "Buat musik",
     description:
-      "Buat musik dari prompt teks. Gunakan alat models dengan modelType=audio untuk melihat model musik yang tersedia. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai model bawaan pengguna. Tambahkan inputMediaUrl jika ingin menerapkan gaya pada audio. Mengembalikan audioUrl dan durationSeconds. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Buat musik baru dari deskripsi atau gunakan trim_audio dan concat_audio untuk memotong dan menggabungkan rekaman yang sudah diunggah.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -61451,7 +61485,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat Efek Suara",
     titleShort: "Efek Suara",
     description:
-      "Membuat efek suara pendek dari deskripsi teks: langkah kaki, hujan, pintu dibanting, klik UI, ledakan, suasana. Bukan untuk musik atau ucapan (pakai generate_music atau teks ke suara). Kirim durationSeconds (1-30, bawaan 5) dan opsional model serta loop. Mengembalikan audioUrl, durationSeconds, dan creditCost.",
+      "Buat efek suara baru dari deskripsi atau gunakan trim_audio dan concat_audio untuk memotong dan menggabungkan audio yang sudah diunggah.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61577,7 +61611,7 @@ const chunk6: EndpointMeta[] = [
     title: "Ubah teks jadi suara",
     titleShort: "Ubah teks jadi suara",
     description:
-      "Ubah teks menjadi suara. Lewati voiceId untuk memakai suara yang sudah diatur. Lihat ID suara dan tarif per karakter di alat models (modelType=audio). Hasilnya dikembalikan sebagai audioUrl.",
+      "Buat rekaman suara baru dari teks atau gunakan trim_audio dan concat_audio untuk memotong dan menggabungkan rekaman yang sudah diunggah.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61927,7 +61961,7 @@ const chunk6: EndpointMeta[] = [
     title: "Buat video",
     titleShort: "Buat video",
     description:
-      "Gunakan id persis seperti yang dikembalikan models (modelType=video). Kosongkan model untuk memakai model bawaan yang tersimpan. Buat video dari prompt teks. Buka alat models (modelType=video) untuk melihat pilihan model, supportedDurations (durasi klip dalam detik), supportedAspectRatios, dan supportedFrameImages (first_frame/last_frame menandakan dukungan gambar ke video). Gunakan frameReferences untuk mengarahkan hasil. Peran 'first' menetapkan bingkai pembuka dan 'last' menetapkan bingkai penutup. Keduanya wajib berupa URL gambar. Bingkai penutup hanya tersedia pada model yang mendukung last_frame. Peran 'reference' atau peran kosong menjadikan gambar, audio, atau video sebagai acuan. Kirim negativePrompt pada model yang mendukungnya. Hasilnya memuat videoUrl. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Buat video baru dari deskripsi atau referensi, atau gunakan trim_video dan concat_video untuk memotong dan menggabungkan klip yang sudah diunggah.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

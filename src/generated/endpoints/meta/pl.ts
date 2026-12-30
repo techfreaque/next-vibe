@@ -15259,6 +15259,13 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          vehicles: [
+            {
+              id: "00000000-0000-4000-8000-000000000004",
+              name: "Škoda Octavia",
+              plate: "BA-123AB",
+            },
+          ],
           vehicleName: "Škoda Octavia",
           plate: "BA-123AB",
           currency: "EUR",
@@ -15444,6 +15451,8 @@ const chunk1: EndpointMeta[] = [
           canDecide: true,
           canSettle: false,
           companyId: "00000000-0000-4000-8000-000000000001",
+          vehicleAssetId: null,
+          loggedDistanceKm: null,
           decisionNote: null,
         },
       },
@@ -15605,9 +15614,9 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "orderNumber",
         presentation: {
-          heading: "employeeName",
+          heading: "destination",
           reference: "orderNumber",
-          priority: ["destination", "departAt", "status", "total"],
+          priority: ["purpose", "departAt", "status", "total", "employeeName"],
         },
         columns: [
           "orderNumber",
@@ -31532,7 +31541,7 @@ const chunk2: EndpointMeta[] = [
     ui: { kind: "record", recordOf: "notification", scope: "self" },
     title: "Powiadomienie",
     titleShort: "Powiadomienie",
-    description: "Przeczytaj wiadomość i otwórz wynik.",
+    description: "Przeczytaj powiadomienie i otwórz powiązaną sprawę.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -31571,9 +31580,12 @@ const chunk2: EndpointMeta[] = [
         rows: "notifications",
         identity: "id",
         title: "title",
-        presentation: { priority: ["createdAt", "read", "body"] },
-        columns: ["title", "body", "createdAt", "read"],
-        filters: ["search", "status"],
+        presentation: {
+          wrapTitle: true,
+          priority: ["read", "type", "createdAt", "body"],
+        },
+        columns: ["title", "body", "createdAt", "read", "type"],
+        filters: ["search", "status", "group"],
         paging: {
           kind: "page",
           page: "paginationInfo.page",
@@ -31583,7 +31595,21 @@ const chunk2: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         create: false,
-        savable: ["status"],
+        savable: ["status", "group"],
+        presets: [
+          {
+            id: "team-unread",
+            title: "list.get.teamUnread",
+            request: { group: "team", status: "unread" },
+            default: true,
+          },
+          { id: "team", title: "list.get.team", request: { group: "team" } },
+          {
+            id: "technical",
+            title: "list.get.technical",
+            request: { group: "technical" },
+          },
+        ],
         empty: { title: "list.get.emptyTitle", hint: "list.get.emptyHint" },
         open: {
           method: "GET",
@@ -31606,7 +31632,7 @@ const chunk2: EndpointMeta[] = [
     title: "Powiadomienia",
     titleShort: "Powiadomienia",
     description:
-      "Wszystko, co skończyło się pod Twoją nieobecność. Nieprzeczytane na górze.",
+      "Powiadomienia o pracy i koncie. Na górze znajdziesz najnowsze nieprzeczytane.",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -42187,10 +42213,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     ui: { kind: "action", recordOf: "project", scope: "company" },
-    title: "Zafakturuj projekt",
-    titleShort: "Zafakturuj",
+    title: "Utwórz szkic faktury",
+    titleShort: "Szkic faktury",
     description:
-      "Zamień godziny do fakturowania w jeden szkic faktury dla klienta albo zafakturuj etap w cenie ryczałtowej.",
+      "Przygotuj dla klienta szkic z godzin projektu albo etapu rozliczanego ryczałtem.",
     icon: "receipt",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -43040,6 +43066,11 @@ const chunk4: EndpointMeta[] = [
             request: { period: "enums.period.thisWeek" },
           },
           {
+            id: "last-week",
+            title: "enums.period.lastWeek",
+            request: { period: "enums.period.lastWeek" },
+          },
+          {
             id: "my-time",
             title: "widget.myTime",
             request: { scope: "enums.scope.mine" },
@@ -43124,6 +43155,8 @@ const chunk4: EndpointMeta[] = [
           canWrite: true,
           totalHours: 3,
           periodStart: "2026-12-07",
+          periodEnd: "2026-12-13",
+          billingProjectId: null,
           entries: [
             {
               id: "423e4567-e89b-12d3-a456-426614174000",
@@ -43139,6 +43172,7 @@ const chunk4: EndpointMeta[] = [
               billable: true,
               hourlyRate: null,
               billingState: "enums.billingState.toInvoice",
+              inDraft: false,
               invoiceId: null,
               invoiceNumber: null,
               canChange: true,
@@ -60930,7 +60964,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generuj obraz",
     titleShort: "Generuj obraz",
     description:
-      "Wygeneruj obraz na podstawie opisu. Użyj parametru modelType=image w narzędziu models, aby sprawdzić dostępne modele i ich możliwości. Podaj inputMediaUrl tylko wtedy, gdy wybrany model przyjmuje obraz. Jeśli domyślny model przyjmuje wyłącznie tekst, przed wywołaniem uzyskaj zgodę użytkownika na model obsługujący obrazy. Skopiuj ścieżkę dokładnie z otrzymanego pola imageUrl, videoUrl, audioUrl lub fileUrl. Nie odtwarzaj identyfikatora pliku.",
+      "Wygeneruj nowy obraz z opisu, edytuj jeden dostarczony obraz przy użyciu zgodnego modelu albo wykadruj przesłany obraz za pomocą crop_image.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -61386,7 +61420,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generuj muzykę",
     titleShort: "Generuj muzykę",
     description:
-      "Wygeneruj muzykę z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Wygeneruj nową muzykę z opisu albo przytnij i połącz przesłane nagrania za pomocą trim_audio i concat_audio.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -61426,7 +61460,7 @@ const chunk5: EndpointMeta[] = [
     title: "Utwórz efekt dźwiękowy",
     titleShort: "Efekt dźwiękowy",
     description:
-      "Tworzy krótki efekt dźwiękowy z opisu tekstowego: kroki, deszcz, trzaśnięcie drzwiami, kliknięcie w interfejsie, wybuch, tło. Nie do muzyki ani mowy (do tego służą generate_music i zamiana tekstu na mowę). Podaj durationSeconds (1-30, domyślnie 5) i opcjonalnie model oraz loop. Zwraca audioUrl, durationSeconds i creditCost.",
+      "Wygeneruj nowy efekt dźwiękowy z opisu albo przytnij i połącz przesłane pliki audio za pomocą trim_audio i concat_audio.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61552,7 +61586,7 @@ const chunk6: EndpointMeta[] = [
     title: "Tekst na mowę",
     titleShort: "Tekst na mowę",
     description:
-      "Zamień tekst na mowę. Jeśli pominiesz voiceId, usłyszysz głos wybrany w ustawieniach. Listę głosów i stawki za znak znajdziesz w narzędziu models (modelType=audio). Link do nagrania otrzymasz w audioUrl.",
+      "Utwórz nowe nagranie głosowe z tekstu albo przytnij i połącz przesłane nagrania za pomocą trim_audio i concat_audio.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61902,7 +61936,7 @@ const chunk6: EndpointMeta[] = [
     title: "Generuj wideo",
     titleShort: "Generuj wideo",
     description:
-      "Użyj dokładnego id zwróconego przez models (modelType=video). Pomiń model, aby użyć zapisanego modelu domyślnego. Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Wygeneruj nowy film z opisu lub materiału referencyjnego albo przytnij i połącz przesłane klipy za pomocą trim_video i concat_video.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

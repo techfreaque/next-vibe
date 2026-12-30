@@ -15241,6 +15241,13 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          vehicles: [
+            {
+              id: "00000000-0000-4000-8000-000000000004",
+              name: "Škoda Octavia",
+              plate: "BA-123AB",
+            },
+          ],
           vehicleName: "Škoda Octavia",
           plate: "BA-123AB",
           currency: "EUR",
@@ -15426,6 +15433,8 @@ const chunk1: EndpointMeta[] = [
           canDecide: true,
           canSettle: false,
           companyId: "00000000-0000-4000-8000-000000000001",
+          vehicleAssetId: null,
+          loggedDistanceKm: null,
           decisionNote: null,
         },
       },
@@ -15587,9 +15596,9 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "orderNumber",
         presentation: {
-          heading: "employeeName",
+          heading: "destination",
           reference: "orderNumber",
-          priority: ["destination", "departAt", "status", "total"],
+          priority: ["purpose", "departAt", "status", "total", "employeeName"],
         },
         columns: [
           "orderNumber",
@@ -31527,7 +31536,7 @@ const chunk2: EndpointMeta[] = [
     ui: { kind: "record", recordOf: "notification", scope: "self" },
     title: "नोटिफ़िकेशन",
     titleShort: "नोटिफ़िकेशन",
-    description: "संदेश पढ़ें और उसका नतीजा खोलें।",
+    description: "सूचना पढ़ें और उससे जुड़ा काम खोलें।",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -31566,9 +31575,12 @@ const chunk2: EndpointMeta[] = [
         rows: "notifications",
         identity: "id",
         title: "title",
-        presentation: { priority: ["createdAt", "read", "body"] },
-        columns: ["title", "body", "createdAt", "read"],
-        filters: ["search", "status"],
+        presentation: {
+          wrapTitle: true,
+          priority: ["read", "type", "createdAt", "body"],
+        },
+        columns: ["title", "body", "createdAt", "read", "type"],
+        filters: ["search", "status", "group"],
         paging: {
           kind: "page",
           page: "paginationInfo.page",
@@ -31578,7 +31590,21 @@ const chunk2: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         create: false,
-        savable: ["status"],
+        savable: ["status", "group"],
+        presets: [
+          {
+            id: "team-unread",
+            title: "list.get.teamUnread",
+            request: { group: "team", status: "unread" },
+            default: true,
+          },
+          { id: "team", title: "list.get.team", request: { group: "team" } },
+          {
+            id: "technical",
+            title: "list.get.technical",
+            request: { group: "technical" },
+          },
+        ],
         empty: { title: "list.get.emptyTitle", hint: "list.get.emptyHint" },
         open: {
           method: "GET",
@@ -31600,7 +31626,8 @@ const chunk2: EndpointMeta[] = [
     },
     title: "नोटिफ़िकेशन",
     titleShort: "नोटिफ़िकेशन",
-    description: "आपके पीछे जो भी पूरा हुआ, सब यहाँ। अनपढ़े पहले।",
+    description:
+      "अपने काम और खाते की सूचनाएँ देखें। सबसे नई अपठित सूचनाएँ ऊपर हैं।",
     icon: "bell",
     category: "notifications",
     subCategory: "",
@@ -42151,10 +42178,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     ui: { kind: "action", recordOf: "project", scope: "company" },
-    title: "प्रोजेक्ट का इनवॉइस बनाएं",
-    titleShort: "इनवॉइस",
+    title: "ड्राफ़्ट इनवॉइस बनाएं",
+    titleShort: "ड्राफ़्ट इनवॉइस",
     description:
-      "बिल होने वाले घंटों से ग्राहक के लिए एक ड्राफ़्ट इनवॉइस बनाएं, या तय कीमत के माइलस्टोन का बिल बनाएं।",
+      "प्रोजेक्ट के घंटों या तय कीमत के माइलस्टोन से ग्राहक के लिए एक ड्राफ़्ट बनाएं।",
     icon: "receipt",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -43003,6 +43030,11 @@ const chunk4: EndpointMeta[] = [
             request: { period: "enums.period.thisWeek" },
           },
           {
+            id: "last-week",
+            title: "enums.period.lastWeek",
+            request: { period: "enums.period.lastWeek" },
+          },
+          {
             id: "my-time",
             title: "widget.myTime",
             request: { scope: "enums.scope.mine" },
@@ -43087,6 +43119,8 @@ const chunk4: EndpointMeta[] = [
           canWrite: true,
           totalHours: 3,
           periodStart: "2026-12-07",
+          periodEnd: "2026-12-13",
+          billingProjectId: null,
           entries: [
             {
               id: "423e4567-e89b-12d3-a456-426614174000",
@@ -43102,6 +43136,7 @@ const chunk4: EndpointMeta[] = [
               billable: true,
               hourlyRate: null,
               billingState: "enums.billingState.toInvoice",
+              inDraft: false,
               invoiceId: null,
               invoiceNumber: null,
               canChange: true,
@@ -60881,7 +60916,7 @@ const chunk5: EndpointMeta[] = [
     title: "इमेज बनाएँ",
     titleShort: "इमेज बनाएँ",
     description:
-      "टेक्स्ट में दिए गए विवरण से इमेज बनाएँ। उपलब्ध मॉडल और उनकी क्षमताएँ देखने के लिए models टूल को modelType=image के साथ चलाएँ। inputMediaUrl तभी दें जब चुना गया मॉडल इमेज इनपुट स्वीकार करता हो। अगर डिफ़ॉल्ट मॉडल सिर्फ़ टेक्स्ट लेता है, तो रेफ़रेंस भेजने से पहले इमेज लेने वाले मॉडल के लिए यूज़र की सहमति लें। आउटपुट का आकार aspectRatio से तय करें। नतीजे में imageUrl के साथ असली width, height और outputAspectRatio मिलते हैं। दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से फ़ाइल पाथ ठीक वैसे ही कॉपी करें। फ़ाइल ID कभी खुद न बनाएँ।",
+      "विवरण से नई इमेज बनाएँ, उपयुक्त मॉडल से दी गई एक इमेज एडिट करें, या अपलोड की गई इमेज क्रॉप करने के लिए crop_image इस्तेमाल करें।",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -61337,7 +61372,7 @@ const chunk5: EndpointMeta[] = [
     title: "म्यूज़िक बनाएँ",
     titleShort: "म्यूज़िक बनाएँ",
     description:
-      "टेक्स्ट प्रॉम्प्ट से म्यूज़िक बनाएँ। उपलब्ध म्यूज़िक मॉडल देखने के लिए models टूल को modelType=audio के साथ चलाएँ। खास मॉडल चुनने के लिए मॉडल id दें, या यूज़र का डिफ़ॉल्ट इस्तेमाल करने के लिए खाली छोड़ें। ऑडियो-टू-ऑडियो स्टाइल ट्रांसफ़र के लिए वैकल्पिक रूप से inputMediaUrl दें। audioUrl और durationSeconds लौटाता है। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+      "विवरण से नया संगीत बनाएँ, या अपलोड की गई रिकॉर्डिंग काटने और जोड़ने के लिए trim_audio और concat_audio इस्तेमाल करें।",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -61377,7 +61412,7 @@ const chunk5: EndpointMeta[] = [
     title: "साउंड इफ़ेक्ट बनाएँ",
     titleShort: "साउंड इफ़ेक्ट",
     description:
-      "टेक्स्ट विवरण से छोटा साउंड इफ़ेक्ट बनाता है: क़दमों की आहट, बारिश, दरवाज़े का धड़ाम से बंद होना, UI क्लिक, धमाका, बैकग्राउंड साउंड। म्यूज़िक या स्पीच के लिए नहीं (उसके लिए generate_music या टेक्स्ट टू स्पीच इस्तेमाल करें)। durationSeconds (1-30, डिफ़ॉल्ट 5) दें, और चाहें तो model और loop भी। audioUrl, durationSeconds और creditCost लौटाता है।",
+      "विवरण से नया साउंड इफ़ेक्ट बनाएँ, या अपलोड किया गया ऑडियो काटने और जोड़ने के लिए trim_audio और concat_audio इस्तेमाल करें।",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61503,7 +61538,7 @@ const chunk6: EndpointMeta[] = [
     title: "टेक्स्ट से स्पीच",
     titleShort: "टेक्स्ट से स्पीच",
     description:
-      "लिखे हुए टेक्स्ट को आवाज़ में सुनें। voiceId खाली छोड़ने पर सेटिंग में चुनी हुई आवाज़ इस्तेमाल होगी। उपलब्ध आवाज़ें और हर अक्षर की कीमत models टूल (modelType=audio) में देखें। ऑडियो का लिंक audioUrl में मिलता है।",
+      "टेक्स्ट से नई आवाज़ की रिकॉर्डिंग बनाएँ, या अपलोड की गई रिकॉर्डिंग काटने और जोड़ने के लिए trim_audio और concat_audio इस्तेमाल करें।",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -61853,7 +61888,7 @@ const chunk6: EndpointMeta[] = [
     title: "वीडियो बनाएँ",
     titleShort: "वीडियो बनाएँ",
     description:
-      "models (modelType=video) से मिला id ज्यों का त्यों इस्तेमाल करें। अपना सहेजा हुआ डिफ़ॉल्ट मॉडल इस्तेमाल करने के लिए model खाली छोड़ें। टेक्स्ट प्रॉम्प्ट से वीडियो बनाएँ। सभी वीडियो मॉडल और उनकी क्षमताएँ देखने के लिए models टूल (modelType=video) इस्तेमाल करें: supportedDurations (क्लिप की मान्य लंबाई, सेकंड में), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = इमेज-टू-वीडियो सपोर्ट)। वीडियो को दिशा देने के लिए frameReferences दें: role 'first' शुरुआती फ़्रेम तय करता है और role 'last' आख़िरी फ़्रेम। दोनों इमेज URL ही होने चाहिए (सिर्फ़ last_frame सपोर्ट वाले मॉडल पर)। role 'reference' (या कोई role नहीं) गाइड करने वाली इमेज, ऑडियो या वीडियो देता है। जो मॉडल सपोर्ट करते हैं उन पर negativePrompt दें। videoUrl लौटाता है। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+      "विवरण या संदर्भ से नया वीडियो बनाएँ, या अपलोड की गई क्लिप काटने और जोड़ने के लिए trim_video और concat_video इस्तेमाल करें।",
     icon: "video",
     category: "ai",
     subCategory: "Generation",
