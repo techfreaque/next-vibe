@@ -24,6 +24,21 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    allMessages: "Tutti i messaggi",
+    onlyUnread: "Solo non letti",
+    writeReply: "Scrivi una risposta",
+    sendReply: "Invia risposta",
+    shortReply: "Scrivi almeno due caratteri.",
+    replyStored: "La risposta è salvata qui. Non è stata inviata alcuna email.",
+    findAgain: "Ritrova la conversazione cercando il cliente o l’oggetto.",
+    linkNext: "Scegli il cliente per ritrovare facilmente la conversazione.",
+    linkCustomer: "Collega un cliente",
+    customerLinked: "Cliente collegato",
+    customerUnlinked: "Collegamento al cliente rimosso",
+    readSaved: "Segnato come letto",
+    unreadSaved: "Segnato come non letto",
+    moved: "Messaggio spostato",
+    noUnread: "Nessun messaggio non letto",
     page: "Pagina",
     allAccounts: "Tutti gli account",
     search: "Cerca nella posta",
@@ -72,6 +87,7 @@ export const translations: typeof enTranslations = {
       description: "Accesso richiesto",
     },
     server: {
+      linkCustomer: "Impossibile collegare il cliente. Riprova.",
       title: "Errore del server",
       description: "Errore interno del server",
       detail: "Impossibile caricare la posta in arrivo: {{error}}",
@@ -80,6 +96,9 @@ export const translations: typeof enTranslations = {
     forbidden: { title: "Accesso negato", description: "Accesso negato" },
     network: { title: "Errore di rete", description: "Errore di rete" },
     notFound: {
+      customer: "Questo cliente non è disponibile. Scegline un altro.",
+      message:
+        "Questo messaggio non è disponibile. Riaprilo dalla posta in arrivo.",
       title: "Account non trovato",
       description: "Account di messaggistica non trovato",
     },

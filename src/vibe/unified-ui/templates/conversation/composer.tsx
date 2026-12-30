@@ -9,7 +9,14 @@ import {
   Textarea,
   type TextareaRefObject,
 } from "next-vibe/ui/components/textarea";
-import { type JSX, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 /** Text box with a send button; `onSend` resolves to an error text or null. */
 export function ConversationComposer({
@@ -21,6 +28,7 @@ export function ConversationComposer({
   maxLength,
   shortMessageError,
   validate,
+  focusOnOpen = false,
 }: {
   placeholder: string;
   sendLabel: string;
@@ -30,12 +38,18 @@ export function ConversationComposer({
   maxLength: number;
   shortMessageError?: string;
   validate?: () => boolean;
+  focusOnOpen?: boolean;
 }): JSX.Element {
   const errorId = useId();
   const input = useRef<TextareaRefObject>(null);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (focusOnOpen) {
+      input.current?.focus();
+    }
+  }, [focusOnOpen]);
   const trimmed = body.trim();
   const send = (): void => {
     if (sending) {

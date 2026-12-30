@@ -23,6 +23,21 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    allMessages: "Semua pesan",
+    onlyUnread: "Hanya yang belum dibaca",
+    writeReply: "Tulis balasan",
+    sendReply: "Kirim balasan",
+    shortReply: "Tulis minimal dua karakter.",
+    replyStored: "Balasan tersimpan di sini. Tidak ada surel yang dikirim.",
+    findAgain: "Temukan lagi percakapan lewat nama pelanggan atau subjek.",
+    linkNext: "Pilih pelanggan agar percakapan mudah ditemukan kembali.",
+    linkCustomer: "Tautkan pelanggan",
+    customerLinked: "Pelanggan ditautkan",
+    customerUnlinked: "Tautan pelanggan dihapus",
+    readSaved: "Ditandai sudah dibaca",
+    unreadSaved: "Ditandai belum dibaca",
+    moved: "Pesan dipindahkan",
+    noUnread: "Tidak ada pesan yang belum dibaca",
     page: "Halaman",
     allAccounts: "Semua akun",
     search: "Cari email",
@@ -71,6 +86,7 @@ export const translations: typeof enTranslations = {
       description: "Perlu masuk",
     },
     server: {
+      linkCustomer: "Pelanggan tidak dapat ditautkan. Coba lagi.",
       title: "Kesalahan server",
       description: "Kesalahan server internal",
       detail: "Gagal memuat kotak masuk: {{error}}",
@@ -82,6 +98,8 @@ export const translations: typeof enTranslations = {
     forbidden: { title: "Akses ditolak", description: "Akses ditolak" },
     network: { title: "Gangguan jaringan", description: "Gangguan jaringan" },
     notFound: {
+      customer: "Pelanggan ini sudah tidak tersedia. Pilih pelanggan lain.",
+      message: "Pesan ini sudah tidak tersedia. Buka kembali dari kotak masuk.",
       title: "Akun tidak ditemukan",
       description: "Akun messenger tidak ditemukan",
     },

@@ -185,6 +185,11 @@ const { POST } = createEndpoint({
             text: "response.provider.label",
             schema: z.string(),
           }),
+          storedLocally: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            schema: z.boolean().optional(),
+            hidden: true,
+          }),
           sentAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "response.sentAt.label",

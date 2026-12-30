@@ -1,7 +1,6 @@
 "use client";
 
 import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
-import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -18,9 +17,7 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { downloadBinaryFile } from "next-vibe/ui/lib/download";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetEndpointMutations,
@@ -28,331 +25,21 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { Conversation } from "next-vibe/unified-ui/templates/conversation";
-import { ConversationComposer } from "next-vibe/unified-ui/templates/conversation/composer";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import sendDefinition from "../../send/definition";
-import foldersDefinition, {
-  type InboxFoldersResponseOutput,
-} from "../folders/definition";
-import markReadDefinition from "../mark-read/definition";
-import moveDefinition from "../move/definition";
-import definition, { type InboxListResponseOutput } from "./definition";
-
-type Folder = InboxFoldersResponseOutput["folders"][number];
+import foldersDefinition from "../folders/definition";
+import type definition from "./definition";
+import type { InboxListResponseOutput } from "./definition";
+import { MailConversation } from "./mail-conversation";
 type Message = InboxListResponseOutput["messages"][number];
-
-function MailAttachments({ message }: { message: Message }): JSX.Element {
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const locale = useWidgetLocale();
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-  const attachments = useApiQuery({
-    endpoint: definition.GET,
-    requestData: {
-      accountId: message.accountId,
-      attachmentOf: message.messageId,
-    },
-    options: { enabled: open },
-    logger,
-    user,
-  });
-  const download = async (attachmentPart: string): Promise<void> => {
-    setPending(true);
-    setError(undefined);
-    try {
-      const result = await apiClient.fetch(
-        definition.GET,
-        logger,
-        user,
-        {
-          accountId: message.accountId,
-          attachmentOf: message.messageId,
-          attachmentPart,
-        },
-        undefined,
-        locale,
-      );
-      if (!result.success) {
-        setError(result.message);
-        return;
-      }
-      const file = result.data.attachments?.[0];
-      if (file?.base64 !== undefined) {
-        downloadBinaryFile(
-          file.filename || file.partId,
-          Uint8Array.from(atob(file.base64), (byte) => byte.charCodeAt(0)),
-          file.mimeType,
-        );
-      }
-    } finally {
-      setPending(false);
-    }
-  };
-  return (
-    <Div className="flex flex-col items-start gap-1">
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {t("widget.attachments")}
-      </Button>
-      {open && attachments.isLoading && <LoadingBlock />}
-      {open &&
-        attachments.data?.attachments?.map((file) => (
-          <Button
-            key={file.partId}
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            className="h-auto whitespace-normal text-start"
-            onClick={() => void download(file.partId)}
-          >
-            {`${t("widget.download")} · ${file.filename || file.partId}`}
-          </Button>
-        ))}
-      {open && (attachments.error || error) && (
-        <Span role="alert" className="text-sm text-destructive">
-          {error ?? attachments.error?.message}
-        </Span>
-      )}
-    </Div>
-  );
-}
-
-function MailConversation({
-  message,
-  folders,
-  previous,
-  next,
-  back,
-  refresh,
-}: {
-  message: Message;
-  folders: Folder[];
-  previous?: () => void;
-  next?: () => void;
-  back?: () => void;
-  refresh?: () => Promise<void>;
-}): JSX.Element {
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const platform = useWidgetPlatform();
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-  const [readState, setReadState] = useState<boolean>();
-  const isRead = readState ?? message.isRead;
-  const [replySent, setReplySent] = useState(false);
-  const [composing, setComposing] = useState(false);
-  const accountId = message.accountId;
-  const folderPath = message.folderPath;
-  const canChange = Boolean(
-    refresh && accountId && folderPath && message.uid > 0,
-  );
-  const thread = useApiQuery({
-    endpoint: definition.GET,
-    requestData: { accountId, conversationOf: message.messageId },
-    options: { enabled: Boolean(refresh && accountId) },
-    logger,
-    user,
-  });
-
-  const update = async (target?: string): Promise<void> => {
-    if (!accountId || !folderPath || pending) {
-      return;
-    }
-    setPending(true);
-    setError(undefined);
-    try {
-      const result = target
-        ? await apiClient.mutate(
-            moveDefinition.POST,
-            logger,
-            user,
-            {
-              accountId,
-              uid: message.uid,
-              fromFolder: folderPath,
-              toFolder: target,
-            },
-            undefined,
-            locale,
-          )
-        : await apiClient.mutate(
-            markReadDefinition.POST,
-            logger,
-            user,
-            {
-              accountId,
-              uid: message.uid,
-              folderPath,
-              isRead: !isRead,
-            },
-            undefined,
-            locale,
-          );
-      if (!result.success) {
-        setError(result.message);
-        return;
-      }
-      if (target) {
-        back?.();
-      } else {
-        setReadState(!isRead);
-      }
-      await refresh?.();
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const reply = async (text: string): Promise<string | null> => {
-    if (!accountId) {
-      return t("errors.notFound.title");
-    }
-    const result = await apiClient.mutate(
-      sendDefinition.POST,
-      logger,
-      user,
-      { accountId, to: message.from, replyMessageId: message.messageId, text },
-      undefined,
-      locale,
-    );
-    if (!result.success) {
-      return result.message;
-    }
-    setComposing(false);
-    setReplySent(true);
-    await thread.refetch();
-    return null;
-  };
-  const entries = thread.data?.messages.toReversed() ?? [message];
-  const destinations = folders.filter((folder) => folder.path !== folderPath);
-
-  return (
-    <Div className="flex min-w-0 flex-col gap-3">
-      <Div
-        className="flex flex-wrap items-center gap-2"
-        onKeyDown={(event) => {
-          if (event.key === "ArrowLeft" && previous) {
-            event.preventDefault();
-            previous();
-          } else if (event.key === "ArrowRight" && next) {
-            event.preventDefault();
-            next();
-          }
-        }}
-      >
-        {back && (
-          <Button type="button" variant="ghost" size="sm" onClick={back}>
-            {t("widget.back")}
-          </Button>
-        )}
-        {previous && (
-          <Button type="button" variant="ghost" size="sm" onClick={previous}>
-            {t("widget.previousMessage")}
-          </Button>
-        )}
-        {next && (
-          <Button type="button" variant="ghost" size="sm" onClick={next}>
-            {t("widget.nextMessage")}
-          </Button>
-        )}
-      </Div>
-      <WidgetHeader title={message.subject || t("widget.noSubject")} />
-      <Div className="flex flex-wrap gap-2">
-        {message.canReply && refresh && !composing && (
-          <Button type="button" size="sm" onClick={() => setComposing(true)}>
-            {t("widget.reply")}
-          </Button>
-        )}
-        {canChange && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            onClick={() => void update()}
-          >
-            {t(isRead ? "widget.markUnread" : "widget.markRead")}
-          </Button>
-        )}
-        {canChange && destinations.length > 0 && (
-          <Select
-            value=""
-            disabled={pending}
-            onValueChange={(target) => void update(target)}
-          >
-            <SelectTrigger aria-label={t("widget.moveTo")} className="w-auto">
-              <SelectValue placeholder={t("widget.moveTo")} />
-            </SelectTrigger>
-            <SelectContent>
-              {destinations.map((folder) => (
-                <SelectItem key={folder.path} value={folder.path}>
-                  {folder.displayName || folder.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Div>
-      {(error || thread.error) && (
-        <Span role="alert" className="text-sm text-destructive">
-          {error ?? thread.error?.message}
-        </Span>
-      )}
-      <Conversation
-        locale={locale}
-        compact={isCliPlatform(platform)}
-        messages={entries.map((entry) => ({
-          id: entry.messageId,
-          author: entry.from,
-          recipient: entry.to
-            ? `${t("messages.to.label")} ${entry.to}`
-            : undefined,
-          date: entry.date,
-          body: entry.bodyText,
-          tone: entry.outgoing ? "outgoing" : "incoming",
-          footer:
-            entry.hasAttachments &&
-            refresh &&
-            platform === Platform.NEXT_PAGE ? (
-              <MailAttachments message={entry} />
-            ) : undefined,
-        }))}
-      />
-      {replySent && <Span className="text-sm">{t("widget.replySent")}</Span>}
-      {composing && (
-        <ConversationComposer
-          placeholder={t("widget.replyPlaceholder")}
-          sendLabel={t("widget.reply")}
-          onSend={reply}
-          maxLength={100_000}
-        />
-      )}
-    </Div>
-  );
-}
 
 export function InboxWidget({
   field,
@@ -382,6 +69,7 @@ export function InboxWidget({
     search,
     page,
   ]);
+  const [moved, setMoved] = useState(false);
   const [selection, setSelection] = useState<{
     scope: string;
     message: Message;
@@ -435,13 +123,21 @@ export function InboxWidget({
 
   return (
     <WidgetShell layout="page" className="min-w-0">
+      {!selected && moved && (
+        <Span
+          aria-live="polite"
+          className="rounded-lg border px-3 py-2 text-sm"
+        >
+          {t("widget.moved")}
+        </Span>
+      )}
       <Div
         className={cn(
           "flex min-w-0 flex-col gap-3",
           selected && "hidden @3xl:flex",
         )}
       >
-        <Div className="grid items-end gap-3 @2xl:grid-cols-[minmax(12rem,2fr)_minmax(10rem,1fr)_auto]">
+        <Div className="grid items-end gap-3 @2xl:grid-cols-[minmax(12rem,2fr)_minmax(10rem,1fr)]">
           <Div className="flex flex-col gap-1">
             <Label htmlFor={searchId}>{t("widget.search")}</Label>
             <Input
@@ -458,30 +154,36 @@ export function InboxWidget({
             fieldName="accountId"
             field={field.children.accountId}
           />
-          <Div className="flex flex-wrap gap-2">
-            {accountId && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() =>
-                  form.setValue("accountId", undefined, { shouldDirty: true })
-                }
-              >
-                {t("widget.allAccounts")}
-              </Button>
-            )}
+        </Div>
+        <Div className="flex flex-wrap items-center gap-2">
+          {accountId && (
             <Button
               type="button"
-              variant={unreadOnly ? "secondary" : "outline"}
-              aria-pressed={unreadOnly}
+              variant="ghost"
+              onClick={() =>
+                form.setValue("accountId", undefined, { shouldDirty: true })
+              }
+            >
+              {t("widget.allAccounts")}
+            </Button>
+          )}
+          {[false, true].map((unread) => (
+            <Button
+              key={String(unread)}
+              type="button"
+              variant={
+                unread ? "default" : unreadOnly ? "outline" : "secondary"
+              }
+              aria-pressed={unreadOnly === unread}
               onClick={() => {
+                setMoved(false);
                 form.setValue("page", 1, { shouldDirty: true });
-                form.setValue("unreadOnly", !unreadOnly, { shouldDirty: true });
+                form.setValue("unreadOnly", unread, { shouldDirty: true });
               }}
             >
-              {t("widget.unread")}
+              {t(unread ? "widget.onlyUnread" : "widget.allMessages")}
             </Button>
-          </Div>
+          ))}
         </Div>
         {accountId && (
           <Select
@@ -528,7 +230,13 @@ export function InboxWidget({
           {read?.isLoading && !value && <LoadingBlock />}
           {value && rows.length === 0 && (
             <EmptyBlock
-              title={t(search ? "widget.noMatches" : "widget.empty")}
+              title={t(
+                search
+                  ? "widget.noMatches"
+                  : unreadOnly
+                    ? "widget.noUnread"
+                    : "widget.empty",
+              )}
             />
           )}
           {rows.length > 0 && (
@@ -551,7 +259,11 @@ export function InboxWidget({
                     className="rounded-none border-0"
                     selected={message.messageId === selected?.messageId}
                     title={message.subject || t("widget.noSubject")}
-                    subtitle={message.from}
+                    subtitle={
+                      message.customer?.name ??
+                      message.senderName ??
+                      message.from
+                    }
                     meta={[
                       message.accountName,
                       formatTimestamp(message.date, locale),
@@ -563,11 +275,14 @@ export function InboxWidget({
                         <StatusPill
                           status="unread"
                           label={t("widget.unread")}
-                          variant="info"
+                          variant="muted"
                         />
                       ) : undefined
                     }
-                    onClick={() => setSelected(message)}
+                    onClick={() => {
+                      setMoved(false);
+                      setSelected(message);
+                    }}
                   />
                 </Div>
               ))}
@@ -617,6 +332,7 @@ export function InboxWidget({
             }
             back={() => setSelected(undefined)}
             refresh={read?.refetch}
+            onMoved={() => setMoved(true)}
           />
         ) : (
           <Div className="hidden @3xl:block">

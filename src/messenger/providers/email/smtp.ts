@@ -274,6 +274,17 @@ export class SmtpMessengerProvider extends LocalStateProvider {
         });
       }
 
+      if (!rawAccount.imapHost) {
+        return super.moveMessage(
+          accountId,
+          uid,
+          fromFolder,
+          toFolder,
+          logger,
+          locale,
+        );
+      }
+
       const account = toImapShape(rawAccount);
 
       await new Promise<void>((resolve, reject) => {
@@ -352,6 +363,17 @@ export class SmtpMessengerProvider extends LocalStateProvider {
           message: t("providers.errors.smtpAccountNotFound"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      if (!rawAccount.imapHost) {
+        return super.markRead(
+          accountId,
+          uid,
+          folderPath,
+          isRead,
+          logger,
+          locale,
+        );
       }
 
       const account = toImapShape(rawAccount);

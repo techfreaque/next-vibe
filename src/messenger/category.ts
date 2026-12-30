@@ -30,7 +30,7 @@ export const category: CategoryDefinition = {
     "en-US": "Manage connected mailboxes and read incoming messages.",
     "en-GLOBAL": "Manage connected mailboxes and read incoming messages.",
     "de-DE":
-      "Verwalten Sie verbundene Postfächer und lesen Sie eingehende Nachrichten.",
+      "Lies und beantworte Nachrichten aus deinen verbundenen Postfächern.",
     "pl-PL": "Zarządzaj połączonymi skrzynkami i czytaj odebrane wiadomości.",
     "fr-FR":
       "Gérez les boîtes mail connectées et consultez les messages reçus.",
@@ -67,7 +67,7 @@ export const category: CategoryDefinition = {
       "system-mail-inbox": {
         "en-US": "Mail sent to the platform address, newest first.",
         "en-GLOBAL": "Mail sent to the platform address, newest first.",
-        "de-DE": "Post an die Plattform-Adresse, neueste zuerst.",
+        "de-DE": "Hier liest du die Post an die Adresse der Plattform.",
         "pl-PL": "Poczta na adres platformy, od najnowszej.",
         "fr-FR":
           "Courrier reçu à l’adresse de la plateforme, le plus récent d’abord.",
@@ -85,7 +85,7 @@ export const category: CategoryDefinition = {
       "messenger-inbox": {
         "en-US": "Read mail in your connected mailboxes.",
         "en-GLOBAL": "Read mail in your connected mailboxes.",
-        "de-DE": "Post in verbundenen Postfächern lesen.",
+        "de-DE": "Hier liest und beantwortest du die Post deiner Firma.",
         "pl-PL": "Czytaj pocztę w podłączonych skrzynkach.",
         "fr-FR": "Lisez le courrier de vos boîtes connectées.",
         "it-IT": "Legga la posta delle caselle collegate.",
@@ -98,7 +98,8 @@ export const category: CategoryDefinition = {
       "messenger-messages": {
         "en-US": "Every email the platform sent, searchable and filtered.",
         "en-GLOBAL": "Every email the platform sent, searchable and filtered.",
-        "de-DE": "Jede versendete E-Mail, durchsuchbar und filterbar.",
+        "de-DE":
+          "Suche nach Nachrichten, die du oder das Programm verschickt hast.",
         "pl-PL": "Każdy wysłany e-mail z wyszukiwaniem i filtrami.",
         "fr-FR": "Chaque e-mail envoyé, avec recherche et filtres.",
         "it-IT": "Ogni email inviata, con ricerca e filtri.",
@@ -113,7 +114,8 @@ export const category: CategoryDefinition = {
       "email-stats": {
         "en-US": "Sends, opens, clicks and bounces over time.",
         "en-GLOBAL": "Sends, opens, clicks and bounces over time.",
-        "de-DE": "Versand, Öffnungen, Klicks und Bounces im Verlauf.",
+        "de-DE":
+          "Sieh nach, wie viele Nachrichten ankamen, geöffnet oder zurückgewiesen wurden.",
         "pl-PL": "Wysyłki, otwarcia, kliknięcia i odbicia w czasie.",
         "fr-FR": "Envois, ouvertures, clics et rebonds dans le temps.",
         "it-IT": "Invii, aperture, clic e rimbalzi nel tempo.",
@@ -128,7 +130,7 @@ export const category: CategoryDefinition = {
         "en-US": "The accounts the platform sends from, on every channel.",
         "en-GLOBAL": "The accounts the platform sends from, on every channel.",
         "de-DE":
-          "Die Konten, über die die Plattform sendet, auf allen Kanälen.",
+          "Hier richtest du die Postfächer und andere Wege für deine Nachrichten ein.",
         "pl-PL": "Konta, z których wysyła platforma, na wszystkich kanałach.",
         "fr-FR": "Les comptes d’envoi de la plateforme, sur tous les canaux.",
         "it-IT": "Gli account da cui invia la piattaforma, su ogni canale.",
@@ -183,28 +185,28 @@ export const category: CategoryDefinition = {
       }),
       items: ["notifications"],
     },
+    appMenuSent: {
+      icon: "send",
+      order: 1,
+      label: menuLabel({
+        en: "Sent messages",
+        de: "Versendet",
+        pl: "Wysłane",
+        fr: "Messages envoyés",
+        it: "Messaggi inviati",
+        es: "Mensajes enviados",
+        sk: "Odoslané správy",
+        hi: "भेजे गए संदेश",
+        pt: "Mensagens enviadas",
+        id: "Pesan terkirim",
+      }),
+      items: ["messenger-messages"],
+    },
     appMenuReports: {
       icon: "bar-chart-2",
       order: 3,
       label: appMenuWords.reports,
-      items: [
-        {
-          alias: "messenger-messages",
-          label: menuLabel({
-            en: "Sent emails",
-            de: "Gesendete E-Mails",
-            pl: "Wysłane e-maile",
-            fr: "E-mails envoyés",
-            it: "E-mail inviate",
-            es: "Correos enviados",
-            sk: "Odoslané e-maily",
-            hi: "भेजे गए ईमेल",
-            pt: "E-mails enviados",
-            id: "Email terkirim",
-          }),
-        },
-        "email-stats",
-      ],
+      items: ["email-stats"],
     },
     appMenuSettings: {
       icon: "settings",

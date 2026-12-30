@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Emails",
+  category: "E-Mails",
   tags: {
-    emails: "Emails",
+    emails: "E-Mails",
   },
   title: "E-Mail-Details",
   titleShort: "E-Mail-Details",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       deliveredAt: "Zugestellt am",
       openedAt: "Geöffnet am",
       clickedAt: "Geklickt am",
-      retryCount: "Wiederholungsanzahl",
+      retryCount: "Erneute Versandversuche",
       error: "Fehlermeldung",
       userId: "Benutzer-ID",
       leadId: "Lead-ID",
@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description:
-          "Sie müssen authentifiziert sein, um E-Mail-Details einzusehen",
+        description: "Melde dich an, um diese Nachricht zu sehen.",
       },
       not_found: {
         title: "E-Mail nicht gefunden",
@@ -63,7 +62,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Verboten",
-        description: "Sie haben keine Berechtigung, diese E-Mail anzuzeigen",
+        description: "Du hast keinen Zugriff auf diese Nachricht.",
       },
       server: {
         title: "Serverfehler",
@@ -83,8 +82,7 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Nicht autorisiert",
-      description:
-        "Sie müssen authentifiziert sein, um E-Mail-Details einzusehen",
+      description: "Melde dich an, um diese Nachricht zu sehen.",
     },
     notFound: {
       title: "E-Mail nicht gefunden",
@@ -92,7 +90,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Verboten",
-      description: "Sie haben keine Berechtigung, diese E-Mail anzuzeigen",
+      description: "Du hast keinen Zugriff auf diese Nachricht.",
     },
     server: {
       title: "Serverfehler",
@@ -125,7 +123,7 @@ export const translations: typeof enTranslations = {
     parties: "Beteiligte",
     to: "An",
     from: "Von",
-    timestamps: "Zeitstempel",
+    timestamps: "Versand und Zustellung",
     sentAt: "Gesendet am",
     deliveredAt: "Zugestellt am",
     openedAt: "Geöffnet am",
@@ -134,10 +132,10 @@ export const translations: typeof enTranslations = {
     template: "Vorlage",
     provider: "Anbieter",
     externalId: "Externe ID",
-    retryCount: "Wiederholungsanzahl",
+    retryCount: "Erneute Versandversuche",
     error: "Fehler",
     associations: "Verknüpfungen",
-    lead: "Lead",
+    lead: "Interessent",
     user: "Benutzer",
     notFound: "E-Mail nicht gefunden",
   },
@@ -153,12 +151,12 @@ export const translations: typeof enTranslations = {
       unsubscribed: "Abgemeldet",
     },
     type: {
-      transactional: "Transaktional",
-      marketing: "Marketing",
+      transactional: "Automatisch zu einem Vorgang",
+      marketing: "Werbung",
       notification: "Benachrichtigung",
       system: "System",
-      leadCampaign: "Lead-Kampagne",
-      userCommunication: "Benutzerkommunikation",
+      leadCampaign: "Werbung für Interessenten",
+      userCommunication: "Persönliche Nachricht",
     },
     provider: {
       resend: "Resend",

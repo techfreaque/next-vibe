@@ -24,6 +24,21 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    allMessages: "Tous les messages",
+    onlyUnread: "Non lus seulement",
+    writeReply: "Écrire une réponse",
+    sendReply: "Envoyer la réponse",
+    shortReply: "Saisissez au moins deux caractères.",
+    replyStored: "La réponse est conservée ici. Aucun courriel n’a été envoyé.",
+    findAgain: "Retrouvez cet échange par le nom du client ou l’objet.",
+    linkNext: "Choisissez le client pour retrouver facilement cet échange.",
+    linkCustomer: "Associer un client",
+    customerLinked: "Client associé",
+    customerUnlinked: "Association au client supprimée",
+    readSaved: "Marqué comme lu",
+    unreadSaved: "Marqué comme non lu",
+    moved: "Message déplacé",
+    noUnread: "Aucun message non lu",
     page: "Page",
     allAccounts: "Tous les comptes",
     search: "Rechercher dans les e-mails",
@@ -69,6 +84,7 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: { title: "Non autorisé", description: "Connexion requise" },
     server: {
+      linkCustomer: "Impossible d’associer le client. Réessayez.",
       title: "Erreur serveur",
       description: "Erreur interne du serveur",
       detail: "Impossible de charger la boîte de réception : {{error}}",
@@ -77,6 +93,9 @@ export const translations: typeof enTranslations = {
     forbidden: { title: "Interdit", description: "Accès refusé" },
     network: { title: "Erreur réseau", description: "Erreur réseau" },
     notFound: {
+      customer: "Ce client est indisponible. Choisissez un autre client.",
+      message:
+        "Ce message est indisponible. Rouvrez-le depuis la boîte de réception.",
       title: "Compte introuvable",
       description: "Compte de messagerie introuvable",
     },

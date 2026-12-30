@@ -21,6 +21,21 @@ export const translations = {
   },
 
   widget: {
+    allMessages: "All messages",
+    onlyUnread: "Unread only",
+    writeReply: "Write a reply",
+    sendReply: "Send reply",
+    shortReply: "Write at least two characters.",
+    replyStored: "Reply stored here. No email was sent.",
+    findAgain: "Find the conversation later by customer name or subject.",
+    linkNext: "Choose the customer to keep this conversation easy to find.",
+    linkCustomer: "Link a customer",
+    customerLinked: "Customer linked",
+    customerUnlinked: "Customer link removed",
+    readSaved: "Read",
+    unreadSaved: "Unread",
+    moved: "Message moved",
+    noUnread: "No unread messages",
     page: "Page",
     allAccounts: "All accounts",
     search: "Search mail",
@@ -63,6 +78,7 @@ export const translations = {
     validation: { title: "Validation Error", description: "Check your input" },
     unauthorized: { title: "Unauthorized", description: "Login required" },
     server: {
+      linkCustomer: "Could not save the customer link. Try again.",
       title: "Server Error",
       description: "Internal server error",
       detail: "Couldn't load the inbox: {{error}}",
@@ -71,6 +87,10 @@ export const translations = {
     forbidden: { title: "Forbidden", description: "Access denied" },
     network: { title: "Network Error", description: "Network error" },
     notFound: {
+      customer:
+        "This customer is no longer available. Choose another customer.",
+      message:
+        "This message is no longer available. Open it again from the inbox.",
       title: "Account Not Found",
       description: "Messenger account not found",
     },

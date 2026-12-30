@@ -12,20 +12,37 @@ export const translations: typeof enTranslations = {
   },
 
   accountId: {
-    label: "Konto",
-    description: "Messenger-Konto, dessen Posteingang abgerufen werden soll",
-    placeholder: "Konto-UUID",
+    label: "Postfach",
+    description: "Wähle das Postfach, dessen Nachrichten du sehen willst",
+    placeholder: "Postfach auswählen",
   },
   folderPath: {
     label: "Ordner",
-    description: "Ordnerpfad (Standard: INBOX)",
-    placeholder: "INBOX",
+    description: "Wähle den Ordner, dessen Nachrichten du sehen willst",
+    placeholder: "Ordner auswählen",
   },
 
   widget: {
+    allMessages: "Alle Nachrichten",
+    onlyUnread: "Nur ungelesene",
+    writeReply: "Antwort schreiben",
+    sendReply: "Antwort senden",
+    shortReply: "Schreib mindestens zwei Zeichen.",
+    replyStored:
+      "Deine Antwort ist hier gespeichert. Sie wurde nicht verschickt.",
+    findAgain:
+      "Du findest den Verlauf über den Kundennamen oder den Betreff wieder.",
+    linkNext: "Wähle den Kunden, damit du den Verlauf leichter wiederfindest.",
+    linkCustomer: "Kunden zuordnen",
+    customerLinked: "Kunde zugeordnet",
+    customerUnlinked: "Kundenzuordnung entfernt",
+    readSaved: "Als gelesen markiert",
+    unreadSaved: "Als ungelesen markiert",
+    moved: "Nachricht verschoben",
+    noUnread: "Keine ungelesenen Nachrichten",
     page: "Seite",
-    allAccounts: "Alle Konten",
-    search: "E-Mails suchen",
+    allAccounts: "Alle Postfächer",
+    search: "Betreff, Kunde oder Adresse suchen",
     back: "Zurück zum Posteingang",
     previousMessage: "Vorherige Nachricht",
     nextMessage: "Nächste Nachricht",
@@ -64,13 +81,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Bitte Eingaben prüfen",
+      description: "Prüf deine Eingaben",
     },
     unauthorized: {
       title: "Nicht angemeldet",
       description: "Anmeldung erforderlich",
     },
     server: {
+      linkCustomer:
+        "Die Zuordnung konnte nicht gespeichert werden. Versuch es erneut.",
       title: "Serverfehler",
       description: "Interner Serverfehler",
       detail: "Posteingang konnte nicht geladen werden: {{error}}",
@@ -85,8 +104,12 @@ export const translations: typeof enTranslations = {
       description: "Netzwerkfehler aufgetreten",
     },
     notFound: {
+      customer:
+        "Dieser Kunde ist nicht mehr verfügbar. Wähle einen anderen Kunden.",
+      message:
+        "Diese Nachricht ist nicht mehr verfügbar. Öffne sie erneut im Posteingang.",
       title: "Konto nicht gefunden",
-      description: "Messenger-Konto nicht gefunden",
+      description: "Das Postfach wurde nicht gefunden",
     },
     conflict: {
       title: "Konflikt",
@@ -94,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen",
+      description: "Du hast ungespeicherte Änderungen",
     },
   },
 

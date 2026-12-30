@@ -1,18 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Emails",
+  category: "E-Mails",
   tags: {
-    emails: "Emails",
+    emails: "E-Mails",
   },
-  title: "E-Mail-Liste",
-  titleShort: "E-Mail-Protokoll",
-  description:
-    "Eine paginierte Liste von E-Mails mit Filterung und Paginierung abrufen",
+  title: "Versendete Nachrichten",
+  titleShort: "Versendete Nachrichten",
+  description: "Finde versendete Nachrichten nach Betreff oder E-Mail-Adresse.",
   container: {
-    title: "E-Mail-Liste",
-    description:
-      "E-Mail-Listen-Parameter konfigurieren und Ergebnisse anzeigen",
+    title: "Versendete Nachrichten",
+    description: "Suche und filtere deine versendeten Nachrichten.",
   },
   filters: {
     title: "Filter",
@@ -80,7 +78,7 @@ export const translations: typeof enTranslations = {
       title: "E-Mails",
       emptyState: {
         title: "Keine E-Mails gefunden",
-        description: "Keine E-Mails entsprechen Ihren aktuellen Filtern",
+        description: "Zu deinen Filtern gibt es keine Nachrichten.",
       },
       item: {
         title: "E-Mail",
@@ -101,7 +99,7 @@ export const translations: typeof enTranslations = {
         deliveredAt: "Zugestellt am",
         openedAt: "Geöffnet am",
         clickedAt: "Geklickt am",
-        retryCount: "Wiederholungsanzahl",
+        retryCount: "Erneute Versandversuche",
         error: "Fehler",
         userId: "Benutzer-ID",
         leadId: "Lead-ID",
@@ -117,7 +115,7 @@ export const translations: typeof enTranslations = {
           title: "Metadaten",
         },
         emailEngagement: {
-          title: "Engagement-Tracking",
+          title: "Öffnungen und Klicks",
         },
         technicalDetails: {
           title: "Technische Details",
@@ -126,7 +124,7 @@ export const translations: typeof enTranslations = {
           title: "Zugehörige IDs",
         },
         timestamps: {
-          title: "Zeitstempel",
+          title: "Versand und Zustellung",
         },
       },
     },
@@ -155,13 +153,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Nicht autorisiert",
-      description:
-        "Sie müssen authentifiziert sein, um auf diese Ressource zuzugreifen",
+      description: "Melde dich an, um diese Nachrichten zu sehen.",
     },
     forbidden: {
       title: "Verboten",
-      description:
-        "Sie haben keine Berechtigung, auf diese Ressource zuzugreifen",
+      description: "Du hast keinen Zugriff auf diese Nachrichten.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -180,7 +176,7 @@ export const translations: typeof enTranslations = {
     },
     unsaved: {
       title: "Nicht gespeicherte Änderungen",
-      description: "Sie haben nicht gespeicherte Änderungen",
+      description: "Du hast Änderungen noch nicht gespeichert.",
     },
     conflict: {
       title: "Konflikt",
@@ -210,12 +206,12 @@ export const translations: typeof enTranslations = {
       any: "Alle Status",
     },
     type: {
-      transactional: "Transaktional",
-      marketing: "Marketing",
+      transactional: "Automatisch zu einem Vorgang",
+      marketing: "Werbung",
       notification: "Benachrichtigung",
       system: "System",
-      leadCampaign: "Lead-Kampagne",
-      userCommunication: "Benutzerkommunikation",
+      leadCampaign: "Werbung für Interessenten",
+      userCommunication: "Persönliche Nachricht",
     },
     typeFilter: {
       any: "Alle Typen",
@@ -249,12 +245,12 @@ export const translations: typeof enTranslations = {
     opened: "Geöffnet",
     clicked: "Geklickt",
     stats: "Statistiken",
-    graphs: "Graphen",
+    graphs: "Datenquellen",
     refresh: "Aktualisieren",
     searchPlaceholder: "E-Mails suchen...",
     clearSearch: "Löschen",
     emptyState: "Keine E-Mails gefunden",
-    emptyFiltered: "Keine E-Mails entsprechen Ihren Filtern",
+    emptyFiltered: "Zu deinen Filtern gibt es keine Nachrichten.",
     page: "Seite",
     previousPage: "Vorherige Seite",
     nextPage: "Nächste Seite",

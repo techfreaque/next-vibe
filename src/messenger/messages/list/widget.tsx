@@ -19,6 +19,7 @@ import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -305,66 +306,70 @@ export function EmailsListContainer({
         })}
       </Div>
 
-      {/* Type filter chips - scrollable */}
-      <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-        {MessageTypeFilterOptions.map((tab) => {
-          const isActive = activeType === tab.value;
-          return (
-            <Button
-              key={tab.value}
-              type="button"
-              variant="ghost"
-              aria-pressed={isActive}
-              size="sm"
-              onClick={() => handleTypeFilter(tab.value)}
-              className={cn(
-                "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
-                isActive
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-transparent text-muted-foreground border-border hover:bg-accent",
-              )}
-            >
-              {messagesT(tab.label)}
-            </Button>
-          );
-        })}
-      </Div>
+      <SectionGroup title={t("filters.title")} collapsible defaultOpen={false}>
+        <Div className="flex min-w-0 flex-col gap-2">
+          {/* Type filter chips - scrollable */}
+          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+            {MessageTypeFilterOptions.map((tab) => {
+              const isActive = activeType === tab.value;
+              return (
+                <Button
+                  key={tab.value}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={isActive}
+                  size="sm"
+                  onClick={() => handleTypeFilter(tab.value)}
+                  className={cn(
+                    "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
+                    isActive
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-transparent text-muted-foreground border-border hover:bg-accent",
+                  )}
+                >
+                  {messagesT(tab.label)}
+                </Button>
+              );
+            })}
+          </Div>
 
-      {/* Channel filter chips - scrollable */}
-      <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-        {MessengerChannelFilterOptions.map((tab) => {
-          const isActive = activeChannel === tab.value;
-          return (
-            <Button
-              key={tab.value}
-              type="button"
-              variant="ghost"
-              aria-pressed={isActive}
-              size="sm"
-              onClick={() => handleChannelFilter(tab.value)}
-              className={cn(
-                "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
-                isActive
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-transparent text-muted-foreground border-border hover:bg-accent",
-              )}
-            >
-              {t(tab.label)}
-            </Button>
-          );
-        })}
-      </Div>
+          {/* Channel filter chips - scrollable */}
+          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+            {MessengerChannelFilterOptions.map((tab) => {
+              const isActive = activeChannel === tab.value;
+              return (
+                <Button
+                  key={tab.value}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={isActive}
+                  size="sm"
+                  onClick={() => handleChannelFilter(tab.value)}
+                  className={cn(
+                    "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
+                    isActive
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-transparent text-muted-foreground border-border hover:bg-accent",
+                  )}
+                >
+                  {t(tab.label)}
+                </Button>
+              );
+            })}
+          </Div>
 
-      <Div className="grid gap-2 @sm:grid-cols-2">
-        <SelectFieldWidget
-          fieldName="displayOptions.sortBy"
-          field={field.children.displayOptions.children.sortBy}
-        />
-        <SelectFieldWidget
-          fieldName="displayOptions.sortOrder"
-          field={field.children.displayOptions.children.sortOrder}
-        />
-      </Div>
+          <Div className="grid gap-2 @sm:grid-cols-2">
+            <SelectFieldWidget
+              fieldName="displayOptions.sortBy"
+              field={field.children.displayOptions.children.sortBy}
+            />
+            <SelectFieldWidget
+              fieldName="displayOptions.sortOrder"
+              field={field.children.displayOptions.children.sortOrder}
+            />
+          </Div>
+        </Div>
+      </SectionGroup>
     </Div>
   );
   const filtered =
@@ -398,11 +403,14 @@ export function EmailsListContainer({
         capabilities={{ sort: false, columns: false, export: false }}
         rows={emails.map((email) => {
           const { id, subject, status, channel } = email.emailCore;
-          const { recipientEmail } = email.emailParties.recipient;
+          const { recipientEmail, recipientName } =
+            email.emailParties.recipient;
           const { type } = email.emailMetadata;
+          const { sentAt } = email.emailEngagement;
+          const sentDate = sentAt ? formatSimpleDate(sentAt, locale) : null;
           const cells = {
             subject,
-            recipient: recipientEmail,
+            recipient: recipientName ?? recipientEmail,
             status: messagesT(status),
             channel: t(channel ?? MessageChannel.EMAIL),
             type: type ? messagesT(type) : null,
@@ -418,9 +426,16 @@ export function EmailsListContainer({
           return {
             record: { id, recordOf: "outgoing-message" },
             title: subject,
-            detail: recipientEmail,
+            detail: [recipientName ?? recipientEmail, sentDate]
+              .filter(Boolean)
+              .join(" · "),
             compactSummary: statusBadge,
             facts: [
+              {
+                label: t("response.emails.item.recipientEmail"),
+                value: recipientEmail,
+              },
+              { label: t("response.emails.item.sentAt"), value: sentDate },
               { label: t("response.emails.item.status"), value: cells.status },
               {
                 label: t("response.emails.item.channel"),

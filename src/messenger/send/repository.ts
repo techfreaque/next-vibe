@@ -151,6 +151,9 @@ export class MessengerSendRepository {
 
       return success({
         response: {
+          storedLocally:
+            sendResult.data.providerResponse?.startsWith("250 mail-sink ") ??
+            false,
           messageId: sendResult.data.messageId,
           accountName: sendResult.data.accountName,
           channel: provider.channel,

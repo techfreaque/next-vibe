@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
     analytics: "Analysen",
   },
   id: {
-    category: "Emails",
+    category: "E-Mails",
     tags: {
-      emails: "Emails",
+      emails: "E-Mails",
     },
     title: "E-Mail-Details",
     description:
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
         deliveredAt: "Zugestellt am",
         openedAt: "Geöffnet am",
         clickedAt: "Geklickt am",
-        retryCount: "Wiederholungsanzahl",
+        retryCount: "Erneute Versandversuche",
         error: "Fehlermeldung",
         userId: "Benutzer-ID",
         leadId: "Lead-ID",
@@ -61,8 +61,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht autorisiert",
-          description:
-            "Sie müssen authentifiziert sein, um E-Mail-Details einzusehen",
+          description: "Melde dich an, um diese Nachricht zu sehen.",
         },
         not_found: {
           title: "E-Mail nicht gefunden",
@@ -70,7 +69,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Verboten",
-          description: "Sie haben keine Berechtigung, diese E-Mail anzuzeigen",
+          description: "Du hast keinen Zugriff auf diese Nachricht.",
         },
         server: {
           title: "Serverfehler",
@@ -90,8 +89,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description:
-          "Sie müssen authentifiziert sein, um E-Mail-Details einzusehen",
+        description: "Melde dich an, um diese Nachricht zu sehen.",
       },
       notFound: {
         title: "E-Mail nicht gefunden",
@@ -99,7 +97,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Verboten",
-        description: "Sie haben keine Berechtigung, diese E-Mail anzuzeigen",
+        description: "Du hast keinen Zugriff auf diese Nachricht.",
       },
       server: {
         title: "Serverfehler",
@@ -133,7 +131,7 @@ export const translations: typeof enTranslations = {
       parties: "Beteiligte",
       to: "An",
       from: "Von",
-      timestamps: "Zeitstempel",
+      timestamps: "Versand und Zustellung",
       sentAt: "Gesendet am",
       deliveredAt: "Zugestellt am",
       openedAt: "Geöffnet am",
@@ -142,10 +140,10 @@ export const translations: typeof enTranslations = {
       template: "Vorlage",
       provider: "Anbieter",
       externalId: "Externe ID",
-      retryCount: "Wiederholungsanzahl",
+      retryCount: "Erneute Versandversuche",
       error: "Fehler",
       associations: "Verknüpfungen",
-      lead: "Lead",
+      lead: "Interessent",
       user: "Benutzer",
       notFound: "E-Mail nicht gefunden",
     },
@@ -161,12 +159,12 @@ export const translations: typeof enTranslations = {
         unsubscribed: "Abgemeldet",
       },
       type: {
-        transactional: "Transaktional",
-        marketing: "Marketing",
+        transactional: "Automatisch zu einem Vorgang",
+        marketing: "Werbung",
         notification: "Benachrichtigung",
         system: "System",
-        leadCampaign: "Lead-Kampagne",
-        userCommunication: "Benutzerkommunikation",
+        leadCampaign: "Werbung für Interessenten",
+        userCommunication: "Persönliche Nachricht",
       },
       provider: {
         resend: "Resend",
@@ -181,17 +179,16 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
-    category: "Emails",
+    category: "E-Mails",
     tags: {
-      emails: "Emails",
+      emails: "E-Mails",
     },
-    title: "E-Mail-Liste",
+    title: "Versendete Nachrichten",
     description:
-      "Eine paginierte Liste von E-Mails mit Filterung und Paginierung abrufen",
+      "Finde versendete Nachrichten nach Betreff oder E-Mail-Adresse.",
     container: {
-      title: "E-Mail-Liste",
-      description:
-        "E-Mail-Listen-Parameter konfigurieren und Ergebnisse anzeigen",
+      title: "Versendete Nachrichten",
+      description: "Suche und filtere deine versendeten Nachrichten.",
     },
     filters: {
       title: "Filter",
@@ -259,7 +256,7 @@ export const translations: typeof enTranslations = {
         title: "E-Mails",
         emptyState: {
           title: "Keine E-Mails gefunden",
-          description: "Keine E-Mails entsprechen Ihren aktuellen Filtern",
+          description: "Zu deinen Filtern gibt es keine Nachrichten.",
         },
         item: {
           title: "E-Mail",
@@ -279,7 +276,7 @@ export const translations: typeof enTranslations = {
           deliveredAt: "Zugestellt am",
           openedAt: "Geöffnet am",
           clickedAt: "Geklickt am",
-          retryCount: "Wiederholungsanzahl",
+          retryCount: "Erneute Versandversuche",
           error: "Fehler",
           userId: "Benutzer-ID",
           leadId: "Lead-ID",
@@ -295,7 +292,7 @@ export const translations: typeof enTranslations = {
             title: "Metadaten",
           },
           emailEngagement: {
-            title: "Engagement-Tracking",
+            title: "Öffnungen und Klicks",
           },
           technicalDetails: {
             title: "Technische Details",
@@ -304,7 +301,7 @@ export const translations: typeof enTranslations = {
             title: "Zugehörige IDs",
           },
           timestamps: {
-            title: "Zeitstempel",
+            title: "Versand und Zustellung",
           },
         },
       },
@@ -333,13 +330,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description:
-          "Sie müssen authentifiziert sein, um auf diese Ressource zuzugreifen",
+        description: "Melde dich an, um diese Nachrichten zu sehen.",
       },
       forbidden: {
         title: "Verboten",
-        description:
-          "Sie haben keine Berechtigung, auf diese Ressource zuzugreifen",
+        description: "Du hast keinen Zugriff auf diese Nachrichten.",
       },
       notFound: {
         title: "Nicht gefunden",
@@ -355,7 +350,7 @@ export const translations: typeof enTranslations = {
       },
       unsaved: {
         title: "Nicht gespeicherte Änderungen",
-        description: "Sie haben nicht gespeicherte Änderungen",
+        description: "Du hast Änderungen noch nicht gespeichert.",
       },
       conflict: {
         title: "Konflikt",
@@ -372,12 +367,12 @@ export const translations: typeof enTranslations = {
     },
     enums: {
       type: {
-        transactional: "Transaktional",
-        marketing: "Marketing",
+        transactional: "Automatisch zu einem Vorgang",
+        marketing: "Werbung",
         notification: "Benachrichtigung",
         system: "System",
-        leadCampaign: "Lead-Kampagne",
-        userCommunication: "Benutzerkommunikation",
+        leadCampaign: "Werbung für Interessenten",
+        userCommunication: "Persönliche Nachricht",
       },
       typeFilter: {
         any: "Alle Typen",
@@ -411,12 +406,12 @@ export const translations: typeof enTranslations = {
       opened: "Geöffnet",
       clicked: "Geklickt",
       stats: "Statistiken",
-      graphs: "Graphen",
+      graphs: "Datenquellen",
       refresh: "Aktualisieren",
       searchPlaceholder: "E-Mails suchen...",
       clearSearch: "Löschen",
       emptyState: "Keine E-Mails gefunden",
-      emptyFiltered: "Keine E-Mails entsprechen Ihren Filtern",
+      emptyFiltered: "Zu deinen Filtern gibt es keine Nachrichten.",
       page: "Seite",
       tabs: {
         all: "Alle",
@@ -429,7 +424,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stats: {
-    category: "Emails",
+    category: "E-Mails",
     tags: {
       stats: "Statistics",
       analytics: "Analytics",
@@ -699,12 +694,12 @@ export const translations: typeof enTranslations = {
         any: "Alle Status",
       },
       type: {
-        transactional: "Transaktional",
-        marketing: "Marketing",
+        transactional: "Automatisch zu einem Vorgang",
+        marketing: "Werbung",
         notification: "Benachrichtigung",
         system: "System",
-        leadCampaign: "Lead-Kampagne",
-        userCommunication: "Benutzerkommunikation",
+        leadCampaign: "Werbung für Interessenten",
+        userCommunication: "Persönliche Nachricht",
       },
       typeFilter: {
         any: "Alle Typen",
@@ -739,12 +734,12 @@ export const translations: typeof enTranslations = {
       any: "Alle Status",
     },
     type: {
-      transactional: "Transaktional",
-      marketing: "Marketing",
+      transactional: "Automatisch zu einem Vorgang",
+      marketing: "Werbung",
       notification: "Benachrichtigung",
       system: "System",
-      leadCampaign: "Lead-Kampagne",
-      userCommunication: "Benutzerkommunikation",
+      leadCampaign: "Werbung für Interessenten",
+      userCommunication: "Persönliche Nachricht",
     },
     typeFilter: {
       any: "Alle Typen",

@@ -205,6 +205,16 @@ const { GET } = createEndpoint({
               label: "messages.from.label",
               schema: z.string(),
             }),
+            senderName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.string().optional(),
+              hidden: true,
+            }),
+            customer: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.object({ id: z.uuid(), name: z.string() }).optional(),
+              hidden: true,
+            }),
             to: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "messages.to.label",

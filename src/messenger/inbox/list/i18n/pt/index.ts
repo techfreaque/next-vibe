@@ -23,6 +23,21 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    allMessages: "Todas as mensagens",
+    onlyUnread: "Apenas não lidas",
+    writeReply: "Escreva uma resposta",
+    sendReply: "Enviar resposta",
+    shortReply: "Escreva pelo menos dois caracteres.",
+    replyStored: "A resposta foi guardada aqui. Nenhum e-mail foi enviado.",
+    findAgain: "Encontre a conversa pelo nome do cliente ou pelo assunto.",
+    linkNext: "Escolha o cliente para encontrar a conversa com facilidade.",
+    linkCustomer: "Vincular cliente",
+    customerLinked: "Cliente vinculado",
+    customerUnlinked: "Vínculo com o cliente removido",
+    readSaved: "Marcada como lida",
+    unreadSaved: "Marcada como não lida",
+    moved: "Mensagem movida",
+    noUnread: "Nenhuma mensagem não lida",
     page: "Página",
     allAccounts: "Todas as contas",
     search: "Buscar nos e-mails",
@@ -71,6 +86,7 @@ export const translations: typeof enTranslations = {
       description: "É necessário entrar na conta",
     },
     server: {
+      linkCustomer: "Não foi possível vincular o cliente. Tente novamente.",
       title: "Erro no servidor",
       description: "Erro interno no servidor",
       detail: "Não foi possível carregar a caixa de entrada: {{error}}",
@@ -79,6 +95,9 @@ export const translations: typeof enTranslations = {
     forbidden: { title: "Acesso negado", description: "Acesso negado" },
     network: { title: "Erro de rede", description: "Erro de rede" },
     notFound: {
+      customer: "Este cliente não está disponível. Escolha outro.",
+      message:
+        "Esta mensagem não está disponível. Abra-a novamente na caixa de entrada.",
       title: "Conta não encontrada",
       description: "Conta de mensageiro não encontrada",
     },

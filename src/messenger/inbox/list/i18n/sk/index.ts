@@ -24,6 +24,21 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    allMessages: "Všetky správy",
+    onlyUnread: "Len neprečítané",
+    writeReply: "Napíš odpoveď",
+    sendReply: "Odoslať odpoveď",
+    shortReply: "Napíš aspoň dva znaky.",
+    replyStored: "Odpoveď sa uložila tu. Žiadny e-mail sa neodoslal.",
+    findAgain: "Rozhovor nájdeš podľa mena zákazníka alebo predmetu.",
+    linkNext: "Vyber zákazníka, aby si rozhovor neskôr ľahko našiel.",
+    linkCustomer: "Priradiť zákazníka",
+    customerLinked: "Zákazník priradený",
+    customerUnlinked: "Priradenie zákazníka odstránené",
+    readSaved: "Označené ako prečítané",
+    unreadSaved: "Označené ako neprečítané",
+    moved: "Správa presunutá",
+    noUnread: "Žiadne neprečítané správy",
     page: "Strana",
     allAccounts: "Všetky účty",
     search: "Hľadať v pošte",
@@ -72,6 +87,7 @@ export const translations: typeof enTranslations = {
       description: "Vyžaduje sa prihlásenie",
     },
     server: {
+      linkCustomer: "Zákazníka sa nepodarilo priradiť. Skús to znova.",
       title: "Chyba servera",
       description: "Interná chyba servera",
       detail: "Doručenú poštu sa nepodarilo načítať: {{error}}",
@@ -83,6 +99,9 @@ export const translations: typeof enTranslations = {
     },
     network: { title: "Chyba siete", description: "Chyba siete" },
     notFound: {
+      customer: "Tento zákazník už nie je dostupný. Vyber iného.",
+      message:
+        "Táto správa už nie je dostupná. Otvor ju znova v doručenej pošte.",
       title: "Účet sa nenašiel",
       description: "Účet na odosielanie správ sa nenašiel",
     },

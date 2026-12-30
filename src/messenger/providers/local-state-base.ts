@@ -32,6 +32,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { contactPartners } from "@/contacts/db";
+
 import { messengerAccounts } from "../accounts/db";
 import type { MessageChannelValue } from "../accounts/enum";
 import {
@@ -39,6 +41,7 @@ import {
   MessengerProvider as ProviderKind,
 } from "../accounts/enum";
 import { scopedTranslation as providerScopedTranslation } from "../i18n";
+import { availableMailCustomer } from "../inbox/link-customer/repository";
 import { emails, messengerFolders } from "../messages/db";
 import { SpecialFolderType } from "../messages/enum";
 import type {
@@ -57,6 +60,9 @@ interface LocalInboxRow {
   internetMessageId: string | null;
   subject: string;
   from: string;
+  senderName: string | null;
+  customerId: string | null;
+  customerName: string | null;
   to: string;
   date: Date;
   folderId: string | null;
@@ -82,6 +88,7 @@ export async function listLocalInbox({
   page,
   limit,
   conversationOf,
+  contactUserId,
 }: {
   accountId?: string;
   folderPath?: string;
@@ -90,6 +97,7 @@ export async function listLocalInbox({
   page: number;
   limit: number;
   conversationOf?: string;
+  contactUserId?: string;
 }): Promise<LocalInboxRow[]> {
   const [selected] =
     conversationOf && accountId
@@ -134,6 +142,9 @@ export async function listLocalInbox({
       internetMessageId: emails.messageId,
       subject: emails.subject,
       from: emails.senderEmail,
+      senderName: emails.senderName,
+      customerId: contactPartners.id,
+      customerName: contactPartners.name,
       to: emails.recipientEmail,
       date: sql<Date>`${date}`.mapWith(emails.createdAt),
       folderPath: messengerFolders.path,
@@ -165,6 +176,15 @@ export async function listLocalInbox({
         eq(messengerFolders.accountId, messengerAccounts.id),
       ),
     )
+    .leftJoin(
+      contactPartners,
+      contactUserId
+        ? and(
+            sql`${contactPartners.id}::text = ${emails.metadata}->>'inboxCustomerId'`,
+            availableMailCustomer(contactUserId),
+          )
+        : sql`false`,
+    )
     .where(
       and(
         accountId ? eq(messengerAccounts.id, accountId) : undefined,
@@ -190,11 +210,15 @@ export async function listLocalInbox({
               accountId && folderPath
                 ? eq(messengerFolders.path, folderPath)
                 : undefined,
-              unreadOnly ? sql`${emails.isRead} is not true` : undefined,
+              unreadOnly
+                ? and(sql`${emails.isRead} is not true`, sql`not (${outgoing})`)
+                : undefined,
               pattern
                 ? or(
                     ilike(emails.subject, pattern),
                     ilike(emails.senderEmail, pattern),
+                    ilike(emails.senderName, pattern),
+                    ilike(contactPartners.name, pattern),
                     ilike(emails.recipientEmail, pattern),
                     ilike(emails.bodyText, pattern),
                   )

@@ -39,6 +39,7 @@ export class InboxListRepository {
     t: InboxListT,
     locale: CountryLanguage,
     platform: Platform,
+    contactUserId?: string,
   ): Promise<ResponseType<InboxListResponseOutput>> {
     try {
       if (data.accountId) {
@@ -64,6 +65,7 @@ export class InboxListRepository {
         ...data,
         page: data.page ?? 1,
         limit,
+        contactUserId,
       });
       const selectedIdentity = rows.find(
         (row) => row.messageId === data.conversationOf,
@@ -93,6 +95,11 @@ export class InboxListRepository {
           messageId: row.messageId,
           subject: row.subject,
           from: row.from,
+          senderName: row.senderName ?? undefined,
+          customer:
+            row.customerId && row.customerName
+              ? { id: row.customerId, name: row.customerName }
+              : undefined,
           to: row.to,
           date: row.date,
           hasAttachments: row.hasAttachments ?? false,

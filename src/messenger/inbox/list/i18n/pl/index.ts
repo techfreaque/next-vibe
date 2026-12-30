@@ -22,6 +22,21 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    allMessages: "Wszystkie wiadomości",
+    onlyUnread: "Tylko nieprzeczytane",
+    writeReply: "Napisz odpowiedź",
+    sendReply: "Wyślij odpowiedź",
+    shortReply: "Wpisz co najmniej dwa znaki.",
+    replyStored: "Odpowiedź jest zapisana tutaj. Nie wysłano wiadomości.",
+    findAgain: "Wątek znajdziesz po nazwie klienta lub temacie.",
+    linkNext: "Wybierz klienta, żeby łatwiej znaleźć ten wątek.",
+    linkCustomer: "Przypisz klienta",
+    customerLinked: "Przypisano klienta",
+    customerUnlinked: "Usunięto przypisanie klienta",
+    readSaved: "Oznaczono jako przeczytaną",
+    unreadSaved: "Oznaczono jako nieprzeczytaną",
+    moved: "Przeniesiono wiadomość",
+    noUnread: "Brak nieprzeczytanych wiadomości",
     page: "Strona",
     allAccounts: "Wszystkie konta",
     search: "Szukaj w poczcie",
@@ -64,6 +79,7 @@ export const translations: typeof enTranslations = {
     validation: { title: "Validation Error", description: "Check your input" },
     unauthorized: { title: "Unauthorized", description: "Login required" },
     server: {
+      linkCustomer: "Nie udało się przypisać klienta. Spróbuj ponownie.",
       title: "Server Error",
       description: "Internal server error",
       detail: "Nie udało się wczytać skrzynki: {{error}}",
@@ -72,6 +88,8 @@ export const translations: typeof enTranslations = {
     forbidden: { title: "Forbidden", description: "Access denied" },
     network: { title: "Network Error", description: "Network error" },
     notFound: {
+      customer: "Ten klient jest niedostępny. Wybierz innego klienta.",
+      message: "Ta wiadomość jest niedostępna. Otwórz ją ponownie ze skrzynki.",
       title: "Account Not Found",
       description: "Messenger account not found",
     },

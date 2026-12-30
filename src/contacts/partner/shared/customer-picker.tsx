@@ -51,6 +51,9 @@ export function CustomerPicker({
   companyId,
   selected,
   partnerRole = "customer",
+  searchAcrossCompanies = false,
+  suggestSearch = "",
+  placeholder,
   invalid = false,
   disabled = false,
   onSelect,
@@ -60,6 +63,9 @@ export function CustomerPicker({
   selected: { name: string; email: string | null } | undefined;
   /** A supplier for bills, a customer for quotes and invoices. */
   partnerRole?: "customer" | "supplier";
+  searchAcrossCompanies?: boolean;
+  suggestSearch?: string;
+  placeholder?: string;
   invalid?: boolean;
   disabled?: boolean;
   onSelect: (customer: PickedCustomer) => void;
@@ -85,20 +91,21 @@ export function CustomerPicker({
       search: search || undefined,
       // Without a search the customers come first to mind; a search finds
       // every contact, and the document makes them a customer.
-      role: search
-        ? PartnerRoleFilter.ALL
-        : partnerRole === "supplier"
-          ? PartnerRoleFilter.VENDOR
-          : PartnerRoleFilter.CUSTOMER,
+      role:
+        search && !searchAcrossCompanies
+          ? PartnerRoleFilter.ALL
+          : partnerRole === "supplier"
+            ? PartnerRoleFilter.VENDOR
+            : PartnerRoleFilter.CUSTOMER,
       status: PartnerStatusFilter.ACTIVE,
       recordsOnly: true,
       page: 1,
       pageSize: 8,
     },
     options: {
-      enabled: open && Boolean(companyId),
+      enabled: open && (Boolean(companyId) || searchAcrossCompanies),
       // One result per search, apart from the contact list's own page.
-      queryKey: `${partnerRole}-picker:${companyId ?? ""}:${search}`,
+      queryKey: `${partnerRole}-picker:${companyId ?? ""}:${searchAcrossCompanies}:${search}`,
     },
     logger,
     user,
@@ -156,7 +163,16 @@ export function CustomerPicker({
   );
 
   const picker = (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next && suggestSearch) {
+          setText(suggestSearch);
+          setSearch(suggestSearch);
+        }
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -185,11 +201,12 @@ export function CustomerPicker({
             <>
               <Search className="size-4 shrink-0 text-muted-foreground" />
               <Span className="truncate text-muted-foreground">
-                {t(
-                  partnerRole === "supplier"
-                    ? "widget.pickSupplier"
-                    : "widget.pickCustomer",
-                )}
+                {placeholder ??
+                  t(
+                    partnerRole === "supplier"
+                      ? "widget.pickSupplier"
+                      : "widget.pickCustomer",
+                  )}
               </Span>
             </>
           )}
@@ -206,7 +223,7 @@ export function CustomerPicker({
             placeholder={t("widget.pickSearch")}
           />
           <CommandList>
-            {!typedName && createOption}
+            {companyId && !typedName && createOption}
             {waitingForSearch ? (
               <Span
                 className="block px-3 py-2 text-sm text-muted-foreground"
@@ -241,7 +258,7 @@ export function CustomerPicker({
                 ))}
               </CommandGroup>
             )}
-            {typedName && !waitingForSearch && createOption}
+            {companyId && typedName && !waitingForSearch && createOption}
             {!waitingForSearch && onClear && selected && (
               <CommandGroup>
                 <CommandItem
