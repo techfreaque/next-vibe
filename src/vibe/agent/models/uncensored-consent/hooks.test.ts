@@ -15,6 +15,7 @@ import { ChatModelId } from "../../ai-stream/models";
 import uncensoredConsentEndpoints from "./definition";
 import {
   canSendWithModel,
+  checkUncensoredConsentBeforeSend,
   markUncensoredConsentMissing,
   submitUncensoredConsent,
   useUncensoredConsentGate,
@@ -188,5 +189,42 @@ describe("canSendWithModel", () => {
     const allowed = canSendWithModel(DEFAULT_CHAT_MODEL_ID, logger);
     expect(allowed).toBe(true);
     expect(useUncensoredConsentGate.getState().open).toBe(false);
+  });
+});
+
+describe("checkUncensoredConsentBeforeSend", () => {
+  const user = {
+    isPublic: true,
+    leadId: "00000000-0000-4000-8000-000000000001",
+    roles: [UserPermissionRole.PUBLIC],
+  } satisfies Parameters<typeof checkUncensoredConsentBeforeSend>[1];
+  const declined = { consented: false, consentedAt: null, version: null };
+  const accepted = {
+    consented: true,
+    consentedAt: new Date("2026-01-01T00:00:00Z"),
+    version: 1,
+  };
+
+  it.each([
+    { cached: accepted, current: declined },
+    { cached: declined, current: accepted },
+  ])("reads the current visitor's consent after identity invalidation %#", async ({
+    cached,
+    current,
+  }) => {
+    apiClient.updateEndpointData(uncensoredConsentEndpoints.GET, logger, () =>
+      success(cached),
+    );
+    await apiClient.refetchEndpointVariants(uncensoredConsentEndpoints.GET, logger);
+    const fetch = vi.spyOn(apiClient, "fetch").mockResolvedValue(success(current));
+
+    expect(await checkUncensoredConsentBeforeSend(
+      ChatModelId.UNCENSORED_LM_V1_2,
+      user,
+      logger,
+      defaultLocale,
+    )).toBe(current.consented);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(useUncensoredConsentGate.getState().resendOnAgree).toBe(!current.consented);
   });
 });

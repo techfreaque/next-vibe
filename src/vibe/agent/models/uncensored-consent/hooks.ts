@@ -5,6 +5,7 @@
  * widget (chat composer gate, chat settings, API keys page).
  */
 
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -15,7 +16,8 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isOnline } from "next-vibe/ui/lib/media";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
+import { apiClient, queryClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useCallback, useMemo, useState } from "react";
 import { create } from "zustand";
@@ -40,15 +42,22 @@ function writeStatusCache(
 
 /**
  * Consent as the client last saw it: true / false, or null when the status was
- * never loaded (callers then let the server decide).
+ * never loaded or was invalidated (callers then let the server decide).
  */
 export function getCachedUncensoredConsent(
   logger: EndpointLogger,
 ): boolean | null {
-  const cached = apiClient.getEndpointData(
+  const key = buildKey<CreateApiEndpointAny>(
+    "query",
     uncensoredConsentEndpoints.GET,
+    undefined,
     logger,
   );
+  // Identity refresh invalidates queries while their old data is still present.
+  const query = queryClient.getQueryState<
+    ResponseType<UncensoredConsentStatus>
+  >([key]);
+  const cached = query?.isInvalidated ? undefined : query?.data;
   return cached?.success ? cached.data.consented : null;
 }
 
