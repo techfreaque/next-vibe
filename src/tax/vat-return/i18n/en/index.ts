@@ -8,6 +8,10 @@ export const translations = {
     description: "The company to prepare the filing for",
   },
   workflow: {
+    filingDue: "File the return by {{date}} under the standard deadline.",
+    excludedNotice:
+      "{{amount}} of tax is missing from this draft. Check the marked documents.",
+    openOriginals: "Open original documents",
     documents: "See source documents",
     adviser: "For your tax adviser",
     overview: "Overview",

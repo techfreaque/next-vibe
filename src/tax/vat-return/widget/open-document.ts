@@ -11,31 +11,46 @@ export async function openTaxDocument(
     case "invoice": {
       const { default: routes } =
         await import("@/payment/invoice/[invoiceId]/get/definition");
-      navigation.push(routes.GET, { urlPathParams: { invoiceId: id } });
+      navigation.push(routes.GET, {
+        renderInModal: true,
+        urlPathParams: { invoiceId: id },
+      });
       break;
     }
     case "bill": {
       const { default: routes } =
         await import("@/payment/bill/[billId]/get/definition");
-      navigation.push(routes.GET, { urlPathParams: { billId: id } });
+      navigation.push(routes.GET, {
+        renderInModal: true,
+        urlPathParams: { billId: id },
+      });
       break;
     }
     case "supplierCreditNote": {
       const { default: routes } =
         await import("@/payment/vendor-credit/[creditNoteId]/get/definition");
-      navigation.push(routes.GET, { urlPathParams: { creditNoteId: id } });
+      navigation.push(routes.GET, {
+        renderInModal: true,
+        urlPathParams: { creditNoteId: id },
+      });
       break;
     }
     case "expenseReport": {
       const { default: routes } =
         await import("@/expenses/report/[reportId]/get/definition");
-      navigation.push(routes.GET, { urlPathParams: { reportId: id } });
+      navigation.push(routes.GET, {
+        renderInModal: true,
+        urlPathParams: { reportId: id },
+      });
       break;
     }
     case "tillSale": {
       const { default: routes } =
         await import("@/pos/order/[orderId]/get/definition");
-      navigation.push(routes.GET, { urlPathParams: { orderId: id } });
+      navigation.push(routes.GET, {
+        renderInModal: true,
+        urlPathParams: { orderId: id },
+      });
       break;
     }
   }

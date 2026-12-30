@@ -26,6 +26,7 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
+  formatDocDate,
   formatMoney,
   formatPercent,
 } from "next-vibe/unified-ui/_shared/format-money";
@@ -207,6 +208,11 @@ export function VatReturnWidget(): JSX.Element {
     : view === "documents" && !prepared?.documents
       ? "overview"
       : view;
+  const omittedRows = prepared?.warnings.find(
+    ({ code }) => code === "warnings.unmappedRates",
+  )?.rows;
+  const omittedTax =
+    omittedRows?.reduce((total, row) => total + row.taxAmount, 0) ?? 0;
   const formatWarning = (
     warning: VatReturnResponseOutput["warnings"][number],
   ): string => t(warning.code, { count: warning.count ?? 0 });
@@ -232,7 +238,7 @@ export function VatReturnWidget(): JSX.Element {
       <WidgetHeader
         size="page"
         title={t("title")}
-        subtitle={t("description")}
+        subtitle={visibleView === "overview" ? t("description") : undefined}
         backButton={
           interactive && navigation.canGoBack ? (
             <Button
@@ -318,10 +324,12 @@ export function VatReturnWidget(): JSX.Element {
           }
         >
           <Div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-            <P className="text-sm font-medium">
-              {`${periodTitle} · ${prepared.returnCompanyName}`}
-            </P>
-            {headline && balanceLabel && (
+            {visibleView === "overview" && (
+              <P className="text-sm font-medium">
+                {`${periodTitle} · ${prepared.returnCompanyName}`}
+              </P>
+            )}
+            {visibleView === "overview" && headline && balanceLabel && (
               <Div className="flex flex-col gap-1">
                 <H2 className="text-sm font-medium">{balanceLabel}</H2>
                 <Span className="text-3xl font-semibold tabular-nums">
@@ -330,6 +338,13 @@ export function VatReturnWidget(): JSX.Element {
                 <P className="text-sm text-muted-foreground">
                   {t("workflow.draft")}
                 </P>
+                {omittedTax !== 0 && (
+                  <P className="text-sm font-medium">
+                    {t("workflow.excludedNotice", {
+                      amount: money(omittedTax),
+                    })}
+                  </P>
+                )}
               </Div>
             )}
             {interactive && (
@@ -343,10 +358,10 @@ export function VatReturnWidget(): JSX.Element {
                     {t("workflow.overview")}
                   </Button>
                 )}
-                {visibleView !== "documents" && prepared.documents && (
+                {visibleView === "overview" && prepared.documents && (
                   <Button
                     type="button"
-                    variant={visibleView === "overview" ? "default" : "outline"}
+                    variant="default"
                     onClick={() => setView("documents")}
                   >
                     {t("workflow.documents")}
@@ -386,13 +401,22 @@ export function VatReturnWidget(): JSX.Element {
               prepared={prepared}
               period={periodTitle}
               lineMeaning={lineMeaning}
+              onOpenOriginals={
+                prepared.documents && interactive
+                  ? () => setView("documents")
+                  : undefined
+              }
             />
           )}
           {visibleView === "overview" && (
             <>
               <Div className="flex flex-col gap-2">
                 <P className="text-sm text-muted-foreground">
-                  {t(`dueByFormat.${formatKey}`)}
+                  {prepared.filingDueDate
+                    ? t("workflow.filingDue", {
+                        date: formatDocDate(prepared.filingDueDate, locale),
+                      })
+                    : t(`dueByFormat.${formatKey}`)}
                 </P>
                 {headline && !prepared.smallBusinessExempt && (
                   <Div className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-3">

@@ -11,6 +11,11 @@ export const translations: typeof enTranslations = {
     description: "L'entreprise concernée par la déclaration",
   },
   workflow: {
+    filingDue:
+      "Déposez la déclaration au plus tard le {{date}}, selon le délai habituel.",
+    excludedNotice:
+      "Il manque {{amount}} de taxe dans le brouillon. Vérifiez les justificatifs signalés.",
+    openOriginals: "Ouvrir les justificatifs originaux",
     documents: "Voir les factures et justificatifs",
     adviser: "Pour votre comptable",
     overview: "Vue d’ensemble",

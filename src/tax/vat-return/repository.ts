@@ -43,6 +43,7 @@ import {
 } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
+import { vatPeriodDeadline } from "../calendar/model";
 import { VatTreatment } from "../compliance/enum";
 import { normalizeIdentifier, vatIdCountry } from "../compliance/identifiers";
 import { readLegalSnapshot } from "../compliance/legal-snapshot";
@@ -591,6 +592,7 @@ export class VatReturnRepository {
           currency,
           filingFormat: "DE_USTVA",
           smallBusinessExempt: false,
+          filingDueDate: vatPeriodDeadline("DE", periodTo),
           returnPeriod: data.period,
           periodFrom,
           periodTo,
@@ -640,6 +642,7 @@ export class VatReturnRepository {
           currency,
           filingFormat: "AT_UVA",
           smallBusinessExempt: false,
+          filingDueDate: vatPeriodDeadline("AT", periodTo),
           returnPeriod: data.period,
           periodFrom,
           periodTo,
@@ -957,6 +960,7 @@ export class VatReturnRepository {
         currency: "EUR",
         filingFormat: "SK_DPH",
         smallBusinessExempt: false,
+        filingDueDate: vatPeriodDeadline("SK", periodTo),
         headline: summarizeVatRows(rows, dph.unmapped),
         documents: sourceDocuments(dph.unmapped),
         returnPeriod: data.period,

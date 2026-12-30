@@ -168,6 +168,11 @@ const { GET } = createEndpoint({
         label: "period.label",
         schema: z.iso.date(),
       }),
+      filingDueDate: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "workflow.filingDue",
+        schema: z.iso.date().optional(),
+      }),
       worksheetOutOfPeriod: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "xmlValidation.worksheetOutOfPeriod",

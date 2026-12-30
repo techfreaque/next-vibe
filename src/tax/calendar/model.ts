@@ -250,6 +250,16 @@ function vatDueDateForMonth(
   };
 }
 
+/** Standard filing deadline for a month or quarter ending on this day. */
+export function vatPeriodDeadline(
+  country: ProfileCountry,
+  periodTo: string,
+): string {
+  const { year, month } = parseIsoDate(periodTo);
+  const { statutoryDate } = vatDueDateForMonth(country, year, month);
+  return shiftWeekendToMonday(statutoryDate).dueDate;
+}
+
 function ecSalesDueDateForMonth(
   country: ProfileCountry,
   year: number,
@@ -563,12 +573,10 @@ export function getNextVatDueDate(params: {
   const start = addMonthsToYearMonth(year, month, -3);
   for (let offset = 0; offset < 18; offset++) {
     const ym = addMonthsToYearMonth(start.year, start.month, offset);
-    const { statutoryDate } = vatDueDateForMonth(
+    const dueDate = vatPeriodDeadline(
       profile.country,
-      ym.year,
-      ym.month,
+      formatIsoDate(ym.year, ym.month, 1),
     );
-    const { dueDate } = shiftWeekendToMonday(statutoryDate);
     if (dueDate >= params.asOfDate) {
       return dueDate;
     }

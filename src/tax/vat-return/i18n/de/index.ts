@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
     description: "Das Unternehmen für die Meldung",
   },
   workflow: {
+    filingDue: "Reiche die Meldung bis {{date}} ein (reguläre Frist).",
+    excludedNotice:
+      "Im Entwurf fehlen {{amount}} Steuer. Schau dir die markierten Belege an.",
+    openOriginals: "Originalbelege öffnen",
     documents: "Rechnungen ansehen",
     adviser: "Für deine Steuerberatung",
     overview: "Übersicht",
@@ -22,7 +26,7 @@ export const translations: typeof enTranslations = {
     more: "Mehr Belege anzeigen",
     file: "Tabelle für deine Steuerberatung laden",
     saved:
-      "Die Tabelle wurde zum Herunterladen bereitgestellt. Gib sie mit den Originalbelegen an deine Steuerberatung weiter und klär die offenen Punkte. Die Meldung ist noch nicht abgegeben.",
+      "Deine Tabelle wird heruntergeladen. Gib sie mit den Originalbelegen an deine Steuerberatung weiter und klär die offenen Punkte. Die Meldung ist noch nicht abgegeben.",
     draft: "Entwurf · prüfe den Betrag vor der Zahlung",
     source: "Art des Belegs",
     date: "Gezählt am",

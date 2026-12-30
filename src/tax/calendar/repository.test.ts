@@ -23,6 +23,7 @@ import {
   buildTaxCalendarCsv,
   getNextVatDueDate,
   shiftWeekendToMonday,
+  vatPeriodDeadline,
 } from "./model";
 
 const pg = new PGlite();
@@ -176,6 +177,13 @@ async function seedCompany(params: {
   }
   return companyId;
 }
+
+test("shows the standard filing date for the selected VAT period", () => {
+  expect(vatPeriodDeadline("DE", "2026-11-30")).toBe("2026-12-10");
+  expect(vatPeriodDeadline("DE", "2026-04-30")).toBe("2026-05-11");
+  expect(vatPeriodDeadline("AT", "2026-03-31")).toBe("2026-05-15");
+  expect(vatPeriodDeadline("SK", "2026-03-31")).toBe("2026-04-27");
+});
 
 test("weekend shift moves Saturday (+2d) and Sunday (+1d) deadlines to Monday", () => {
   // 2026-04-25 is Saturday -> 2026-04-27 (Monday)

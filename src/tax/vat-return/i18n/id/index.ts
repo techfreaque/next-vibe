@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
     description: "Perusahaan yang akan dilaporkan",
   },
   workflow: {
+    filingDue: "Laporkan SPT paling lambat {{date}} sesuai tenggat umum.",
+    excludedNotice:
+      "Pajak sebesar {{amount}} belum masuk draf. Periksa dokumen yang ditandai.",
+    openOriginals: "Buka dokumen asli",
     documents: "Lihat faktur dan bukti transaksi",
     adviser: "Untuk konsultan pajak",
     overview: "Ringkasan",

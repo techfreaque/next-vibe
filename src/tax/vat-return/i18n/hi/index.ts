@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
     description: "वो कंपनी जिसकी फ़ाइलिंग तैयार करनी है",
   },
   workflow: {
+    filingDue: "सामान्य समय-सीमा के अनुसार {{date}} तक कर विवरण जमा करें।",
+    excludedNotice: "मसौदे में {{amount}} कर शामिल नहीं है। चिह्नित दस्तावेज़ देखें।",
+    openOriginals: "मूल दस्तावेज़ खोलें",
     documents: "बिल और रसीदें देखें",
     adviser: "आपके कर सलाहकार के लिए",
     overview: "सारांश",

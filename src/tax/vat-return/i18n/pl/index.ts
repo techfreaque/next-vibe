@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
     description: "Firma, dla której przygotowujesz deklarację",
   },
   workflow: {
+    filingDue: "Złóż deklarację do {{date}} w standardowym terminie.",
+    excludedNotice:
+      "W projekcie brakuje podatku w kwocie {{amount}}. Sprawdź oznaczone dokumenty.",
+    openOriginals: "Otwórz oryginały dokumentów",
     documents: "Zobacz dokumenty",
     adviser: "Dla biura rachunkowego",
     overview: "Podsumowanie",

@@ -11,6 +11,11 @@ export const translations: typeof enTranslations = {
     description: "La empresa para la que se prepara la declaración",
   },
   workflow: {
+    filingDue:
+      "Presenta la declaración a más tardar el {{date}} (plazo habitual).",
+    excludedNotice:
+      "Faltan {{amount}} de impuesto en el borrador. Revisa los justificantes señalados.",
+    openOriginals: "Abrir justificantes originales",
     documents: "Ver facturas y justificantes",
     adviser: "Para tu asesor fiscal",
     overview: "Resumen",

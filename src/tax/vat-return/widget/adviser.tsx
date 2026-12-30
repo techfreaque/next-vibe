@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { H2, P } from "next-vibe/ui/components/typography";
 import {
@@ -30,9 +31,11 @@ export function VatAdviser({
   prepared,
   period,
   lineMeaning,
+  onOpenOriginals,
 }: {
   prepared: VatReturnResponseOutput;
   period: string;
+  onOpenOriginals?: () => void;
   lineMeaning: (line: VatReturnResponseOutput["lines"][number]) => string;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -146,11 +149,6 @@ export function VatAdviser({
           ? ""
           : ` · ${balanceLabel} ${formatMoney(Math.abs(taxBalance), prepared.currency, locale)}`}
       </P>
-      {prepared.warnings.map((item) => (
-        <P key={item.code} className="text-sm">
-          {t(item.code, { count: item.count ?? 0 })}
-        </P>
-      ))}
       {worksheet !== null ? (
         <DocumentTextExportButton
           filename={`${t("titleShort")}-${prepared.returnPeriod}.csv`}
@@ -167,6 +165,21 @@ export function VatAdviser({
           {worksheet === null ? t("workflow.fileTooLarge") : t("disclaimer")}
         </P>
       )}
+      {onOpenOriginals && (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          onClick={onOpenOriginals}
+        >
+          {t("workflow.openOriginals")}
+        </Button>
+      )}
+      {prepared.warnings.map((item) => (
+        <P key={item.code} className="text-sm">
+          {t(item.code, { count: item.count ?? 0 })}
+        </P>
+      ))}
     </Div>
   );
 }

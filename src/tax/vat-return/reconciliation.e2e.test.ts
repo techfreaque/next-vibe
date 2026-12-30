@@ -319,7 +319,22 @@ describe("A03 VAT return reconciliation", () => {
       expect(await current.json()).toMatchObject(expectedReturn);
       await sourceButton.click();
       await summary.waitFor();
-      await page.getByRole("button", { name: "VAT-BALANCED", exact: true }).waitFor();
+      const sourceSearch = page.getByRole("textbox", {
+        name: t("workflow.search"),
+      });
+      const balancedSource = page.getByRole("button", {
+        name: "VAT-BALANCED",
+        exact: true,
+      });
+      await sourceSearch.fill("VAT-BALANCED");
+      await balancedSource.click();
+      const originalDocument = page.getByRole("dialog");
+      await originalDocument.waitFor();
+      await page.keyboard.press("Escape");
+      await originalDocument.waitFor({ state: "hidden" });
+      expect(await sourceSearch.inputValue()).toBe("VAT-BALANCED");
+      await balancedSource.waitFor();
+      await sourceSearch.clear();
 
       const monthName = new Intl.DateTimeFormat(toIntlLocale(E2E_LOCALE), {
         month: "long",
