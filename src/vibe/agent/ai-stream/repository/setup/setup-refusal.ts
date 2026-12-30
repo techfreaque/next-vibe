@@ -15,6 +15,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
   httpFailureSource,
+  markHttpRefusalReported,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -235,12 +236,18 @@ export async function settleSetupRefusal({
         : undefined,
     });
   }
-  return isCreditRefusal && creditRefusal
-    ? withRouteFailureSource(
-        refusal,
-        "handler-result",
-        `ai-stream-credit-${creditRefusal.gate}`,
-        { ...creditRefusal },
-      )
-    : refusal;
+  if (!isCreditRefusal || !creditRefusal) {
+    return refusal;
+  }
+  const reportedRefusal = withRouteFailureSource(
+    refusal,
+    "handler-result",
+    `ai-stream-credit-${creditRefusal.gate}`,
+    { ...creditRefusal },
+  );
+  // The headless setup receipt already records the rejected quote and available credits.
+  if (isHeadlessCreditRefusal) {
+    markHttpRefusalReported(reportedRefusal);
+  }
+  return reportedRefusal;
 }

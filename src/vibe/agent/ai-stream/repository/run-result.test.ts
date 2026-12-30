@@ -5,6 +5,7 @@ import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
+import { wrapErrorResponse } from "next-vibe/core/route/next-response";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -603,6 +604,14 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
         userKind: "public",
       }),
     );
+    if (!creditRefused.success) {
+      const response = wrapErrorResponse(creditRefused, runLogger, "en-US");
+      expect(response.status).toBe(402);
+      expect(await response.json()).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      });
+    }
     expect(warn).not.toHaveBeenCalled();
 
     setupSpy.mockResolvedValueOnce(
