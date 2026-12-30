@@ -8,6 +8,7 @@
  *  - scopedEndpointsMetaPlugin - stubs endpoints-meta to only the manifest tools
  *  - createWidgetStubPlugin    - replaces widget.tsx with CLI overrides or no-ops
  *  - headlessPackagePlugin    - removes lazy widget and event delivery code
+ *  - standalonePackagePlugin   - route handlers without database or storage
  *  - nativeStubPlugin          - stubs native-binary modules (ssh2, playwright, …)
  */
 
@@ -258,6 +259,40 @@ const headlessPackagePlugin: BunPlugin = {
   },
 };
 
+/**
+ * A tool that runs on the person's own machine needs none of the app around
+ * it. Its route file gets the standalone handler; the database and the file
+ * storage it may use inside the app say that they are absent, which the tools
+ * already handle (a screenshot then comes back inline).
+ */
+const standalonePackagePlugin: BunPlugin = {
+  // eslint-disable-next-line i18next/no-literal-string
+  name: "standalone-package",
+  setup(build) {
+    const namespace = "standalone-package";
+    build.onResolve({ filter: /\/core\/route\/multi$/ }, () => ({
+      path: resolve(import.meta.dir, "../../../../core/route/standalone.ts"),
+    }));
+    build.onResolve(
+      {
+        filter: /^next-vibe\/(database|agent\/chat\/(db|storage\/index))$/,
+      },
+      ({ path }) => ({ path, namespace }),
+    );
+    build.onLoad({ filter: /.*/, namespace }, () => ({
+      contents: [
+        "const absent = () => {",
+        '  throw new Error("This package runs without a database and file storage");',
+        "};",
+        "export const db = { select: absent, insert: absent, update: absent, delete: absent };",
+        "export const chatThreads = {};",
+        "export const getStorageAdapter = () => ({ uploadFile: async () => absent() });",
+      ].join("\n"),
+      loader: "js",
+    }));
+  },
+};
+
 // ============================================================================
 // Convenience factory
 // ============================================================================
@@ -275,6 +310,7 @@ export function createPackagePlugins(
     createScopedEndpointsMetaPlugin(manifest, generatedDir),
     createWidgetStubPlugin(manifest.headless ?? false),
     ...(manifest.headless ? [headlessPackagePlugin] : []),
+    ...(manifest.standalone ? [standalonePackagePlugin] : []),
     nativeStubPlugin,
   ];
 }

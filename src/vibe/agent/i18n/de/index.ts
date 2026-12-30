@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Der Link führt zu keinem Bild. Lade das Bild hoch oder gib einen Link direkt zur Bilddatei an.",
+    priceAboveAccepted:
+      "Dieser Aufruf kostet etwa {{credits}} Credits, freigegeben sind {{accepted}}. Es wurde nichts berechnet. Frag die Person und ruf das Tool dann mit einem höheren Limit erneut auf.",
     remoteBlocked:
       "Diese Website lässt nur Browser durch und sperrt automatische Downloads, der Link lässt sich also nicht laden. Bitte den Nutzer, die Datei hochzuladen, oder nimm einen direkten Dateilink von einer Seite, die Downloads erlaubt.",
     remoteAccessDenied:

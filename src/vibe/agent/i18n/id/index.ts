@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Gambar tidak ditemukan di tautan itu. Unggah gambarnya atau berikan tautan langsung ke file gambar.",
+    priceAboveAccepted:
+      "Panggilan ini butuh sekitar {{credits}} kredit, lebih dari {{accepted}} kredit yang disetujui. Tidak ada yang ditagih. Tanyakan dulu ke orangnya, lalu panggil lagi dengan batas lebih tinggi.",
     remoteBlocked:
       "Situs itu hanya meloloskan browser dan memblokir unduhan otomatis, jadi tautan ini tidak bisa dimuat. Minta pengguna mengunggah file-nya, atau pakai tautan langsung ke file dari situs yang mengizinkan unduhan.",
     remoteAccessDenied:

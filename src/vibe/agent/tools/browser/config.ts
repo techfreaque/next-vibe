@@ -96,7 +96,11 @@ export const chromeMCPConfig: ChromeMCPConfig = {
     // by default. Allow the project dir too; the temp dir always stays allowed.
     `--workspace=${process.cwd()}`,
   ],
-  env: {},
+  // It reports usage to Google and looks for updates unless told not to.
+  env: {
+    CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: "true",
+    CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS: "true",
+  },
   timeout: 120000,
   debug: false,
 };

@@ -52,6 +52,8 @@ export interface V1Error {
   param: string | null;
   headers: Record<string, string>;
   inferenceAccess?: InferenceAccessRefusal;
+  /** Price of a call refused above the caller's max_credits. */
+  credits?: number;
 }
 
 export function v1Error(

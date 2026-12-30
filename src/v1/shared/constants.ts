@@ -19,6 +19,11 @@ export const V1_MUSIC_JOB_ALIAS = "v1-music-job" as const;
 export const V1_MUSIC_CONTENT_ALIAS = "v1-music-content" as const;
 export const V1_MEDIA_FILE_ALIAS = "v1-media-file" as const;
 export const V1_EMBEDDINGS_ALIAS = "v1-embeddings" as const;
+export const V1_TOOLS_ALIAS = "v1-tools" as const;
+export const V1_TOOL_CALL_ALIAS = "v1-tool-call" as const;
+
+/** Error code of a call that costs more than its `max_credits`. */
+export const PRICE_CONFIRMATION_REQUIRED = "price_confirmation_required";
 
 /** Images per /v1/images call (each one is generated and billed). */
 export const V1_MAX_IMAGES_PER_CALL = 4;

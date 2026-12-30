@@ -78,6 +78,7 @@ export function openAiErrorResponse(error: V1Error): StreamingResponse {
         ...(error.inferenceAccess
           ? { inferenceAccess: error.inferenceAccess }
           : {}),
+        ...(error.credits === undefined ? {} : { credits: error.credits }),
       },
     },
     error.status,

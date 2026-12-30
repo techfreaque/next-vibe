@@ -29,6 +29,7 @@ import { recordServerConsentEvent } from "@/leads/tracking/wall-events";
 
 import { scopedTranslation as banTranslation } from "../../chat/moderation/public-ban/i18n";
 import type { ContentLevelValue } from "../../skills/enum";
+import { isApiKeyCall } from "../../usage-meter/policy";
 import type { ModelUtilityValue } from "../enum";
 import {
   arePublicRulesCurrent,
@@ -318,10 +319,14 @@ export class UncensoredConsentRepository {
     user: JwtPayloadType;
     locale: CountryLanguage;
     logger: EndpointLogger;
-    /** "api" = /v1 key callers: point at the API keys page, not the chat. */
+    /**
+     * "api" = /v1 key callers: point at the API keys page, not the chat.
+     * Default: what the call is billed as.
+     */
     surface?: "chat" | "api";
   }): Promise<ResponseType<void>> {
-    const { content, modelName, user, locale, logger, surface } = params;
+    const { content, modelName, user, locale, logger } = params;
+    const surface = params.surface ?? (isApiKeyCall() ? "api" : "chat");
     if (!requiresModelConsent(content, params.utilities)) {
       return success();
     }
@@ -353,7 +358,7 @@ export class UncensoredConsentRepository {
       ownerKind: owner.kind,
       storedVersion: status.version,
       requiredVersion: UNCENSORED_CONSENT_VERSION,
-      surface: surface ?? "chat",
+      surface,
     };
     logger.info("Uncensored model consent gate refused admission", {
       denialCode,

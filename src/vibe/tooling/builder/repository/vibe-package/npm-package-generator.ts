@@ -15,7 +15,7 @@ import type { scopedTranslation } from "../../i18n";
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 
 import type {
-  NpmPackageConfig,
+  NpmPackageBuildConfig,
   PackageExportCondition,
 } from "../../definition";
 import { ROOT_DIR } from "../constants";
@@ -43,6 +43,10 @@ interface GeneratedPackageJson {
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   peerDependenciesMeta?: Record<string, { optional?: boolean }>;
+  bundledDependencies?: string[];
+  engines?: Record<string, string>;
+  mcpName?: string;
+  homepage?: string;
 }
 
 // ============================================================================
@@ -54,7 +58,7 @@ interface INpmPackageGenerator {
    * Generate package.json for npm distribution
    */
   generate(
-    config: NpmPackageConfig,
+    config: NpmPackageBuildConfig,
     output: string[],
     filesCopied: string[],
     logger: EndpointLogger,
@@ -74,7 +78,7 @@ interface INpmPackageGenerator {
 
 class NpmPackageGenerator implements INpmPackageGenerator {
   async generate(
-    config: NpmPackageConfig,
+    config: NpmPackageBuildConfig,
     output: string[],
     filesCopied: string[],
     logger: EndpointLogger,
@@ -119,6 +123,12 @@ class NpmPackageGenerator implements INpmPackageGenerator {
         Object.keys(config.peerDependenciesMeta).length > 0 && {
           peerDependenciesMeta: config.peerDependenciesMeta,
         }),
+      ...(config.bundledDependencies && {
+        bundledDependencies: config.bundledDependencies,
+      }),
+      ...(config.engines && { engines: config.engines }),
+      ...(config.mcpName && { mcpName: config.mcpName }),
+      ...(config.homepage && { homepage: config.homepage }),
     };
 
     const packageJsonContent = JSON.stringify(packageJson, null, 2);

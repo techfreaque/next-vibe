@@ -2,6 +2,8 @@ export const translations = {
   media: {
     remoteImageMissing:
       "There’s no image at that link. Upload the image or provide a direct link to the image file.",
+    priceAboveAccepted:
+      "This call costs about {{credits}} credits, more than the {{accepted}} credits accepted for it. Nothing was charged. Ask the person, then call again with a higher limit.",
     remoteBlocked:
       "That site lets only browsers through and blocks automated downloads, so this link can’t be loaded. Ask the user to upload the file, or use a direct file link from a site that allows downloads.",
     remoteAccessDenied:

@@ -27,7 +27,8 @@ import {
 } from "../../ai-stream/providers/native-agent/supervision/process-identity";
 
 /** One folder per debugging port: target ids are only valid in one browser. */
-const TABS_ROOT = join(process.cwd(), ".tmp", "browser-tabs");
+const TABS_ROOT =
+  process.env["CHROME_TABS_DIR"] ?? join(process.cwd(), ".tmp", "browser-tabs");
 
 /** Owner of the tabs a person opens from a plain terminal. It never ends. */
 export const TERMINAL_OWNER = "terminal";

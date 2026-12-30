@@ -6,19 +6,32 @@ import {
   DefaultFolderId,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   CREDIT_USAGE_NATIVE_HEADER,
   Platform,
 } from "next-vibe/platforms/platforms";
+
+import { formatCreditAmount } from "@/products/credit-money";
 
 import {
   type CreditUsageAttribution,
   CreditUsageChannel,
 } from "./usage-channel";
 
+/** What one API request may spend on a paid media call, and what it spent. */
+export interface CallBudget {
+  readonly maxCredits: number;
+  /** Set when a call was refused because it costs more. */
+  refusedCredits?: number;
+  /** Everything the ledger debited inside the request, nested calls too. */
+  chargedCredits: number;
+}
+
 export interface LedgerUsageContext {
   attribution?: CreditUsageAttribution;
   incognitoThreadId?: string;
+  callBudget?: CallBudget;
 }
 
 declare global {
@@ -42,6 +55,31 @@ export function currentIncognitoThreadId(): string | undefined {
   return storage().getStore()?.incognitoThreadId;
 }
 
+export function currentCallBudget(): CallBudget | undefined {
+  return storage().getStore()?.callBudget;
+}
+
+/** Notes and names the two amounts when a call costs more than accepted. */
+export function refuseAboveCallBudget(
+  credits: number,
+  locale: CountryLanguage,
+): { credits: string; accepted: string } | undefined {
+  const budget = currentCallBudget();
+  if (!budget || credits <= budget.maxCredits) {
+    return undefined;
+  }
+  budget.refusedCredits = credits;
+  return {
+    credits: formatCreditAmount(credits, locale),
+    accepted: formatCreditAmount(budget.maxCredits, locale),
+  };
+}
+
+/** Paid media calls inside `run` stop before the provider above this price. */
+export function runWithCallBudget<T>(callBudget: CallBudget, run: () => T): T {
+  return storage().run({ ...currentLedgerUsage(), callBudget }, run);
+}
+
 /** The whole context of the current charge, to restore it for a later debit. */
 export function currentLedgerUsage(): LedgerUsageContext {
   return storage().getStore() ?? {};
@@ -60,7 +98,11 @@ export function runWithCreditUsageChannel<T>(
 ): T {
   return attribution
     ? storage().run(
-        { attribution, incognitoThreadId: currentIncognitoThreadId() },
+        {
+          attribution,
+          incognitoThreadId: currentIncognitoThreadId(),
+          callBudget: currentCallBudget(),
+        },
         run,
       )
     : run();
@@ -91,6 +133,7 @@ export function runWithChatCreditUsage<T>(
             ? undefined
             : attribution,
       incognitoThreadId: incognito ? threadId : undefined,
+      callBudget: currentCallBudget(),
     },
     run,
   );

@@ -3,7 +3,7 @@
  *
  * Generates scoped endpoint.ts + alias-map.ts for a standalone package.
  * Filters the full endpoint set to only those declared in the PackageManifest,
- * plus the help endpoint (always injected automatically).
+ * plus the help endpoint unless the package brings its own.
  *
  * Output files are written to the given outputDir, mirroring the structure of
  * src/generated/ but containing only the package subset.
@@ -177,7 +177,24 @@ export class PackageEndpointGeneratorRepository {
   private static async fileMatchesManifest(
     defFile: string,
     manifestAliases: Set<string>,
+    subCategories: ReadonlySet<string>,
   ): Promise<boolean> {
+    if (subCategories.size > 0) {
+      const definitions =
+        await PackageEndpointGeneratorRepository.loadDefinitionDefault(
+          defFile,
+          true,
+        );
+      if (
+        definitions &&
+        HTTP_METHODS.some((method) => {
+          const subCategory = definitions[method]?.subCategory;
+          return subCategory !== undefined && subCategories.has(subCategory);
+        })
+      ) {
+        return true;
+      }
+    }
     const identifiers =
       await PackageEndpointGeneratorRepository.extractEndpointIdentifiers(
         defFile,
@@ -460,11 +477,12 @@ ${routeCases.join("\n")}
   ): Promise<PackageEndpointGeneratorResult> {
     const { manifest, outputDir, dryRun = false } = input;
 
-    // Build set of all declared aliases/tool names including auto-injected help
+    // Help is injected unless the package brings its own (`pinned`).
     const manifestAliases = new Set([
       ...manifest.endpoints,
-      TOOL_HELP_ALIAS, // always include help
+      ...(manifest.pinned ? [] : [TOOL_HELP_ALIAS]),
     ]);
+    const subCategories = new Set<string>(manifest.subCategories);
 
     // Discover all definition files in the codebase
     const allDefinitionFiles = findFilesRecursively(
@@ -486,6 +504,7 @@ ${routeCases.join("\n")}
         await PackageEndpointGeneratorRepository.fileMatchesManifest(
           defFile,
           manifestAliases,
+          subCategories,
         );
       if (matches) {
         filteredDefinitionFiles.push(defFile);

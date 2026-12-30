@@ -37,6 +37,23 @@ export const {
       "Custom Chrome user-data directory. Defaults to ~/.cache/chrome-devtools-mcp/chrome-profile.",
     commented: true,
   },
+  CHROME_TABS_DIR: {
+    schema: z.string().optional(),
+    example: "/tmp/browser-tabs",
+    comment:
+      "Folder that records which agent owns which tab. Defaults to .tmp/browser-tabs in the working folder.",
+    commented: true,
+  },
+  CHROME_SANDBOX: {
+    schema: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((v) => v === "true"),
+    example: "true",
+    comment:
+      "Keep the Chrome sandbox and site isolation on. A container often cannot start Chrome that way. Default: false.",
+    commented: true,
+  },
   CHROME_HEADLESS: {
     schema: z
       .enum(["true", "false"])

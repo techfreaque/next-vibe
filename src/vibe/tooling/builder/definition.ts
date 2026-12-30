@@ -1509,6 +1509,16 @@ export type CopyConfig = NonNullable<
 /** NPM package config type inferred from API definition */
 export type NpmPackageConfig = NonNullable<ApiConfigObject["npmPackage"]>;
 
+/** package.json fields only a build.config.ts sets, not the endpoint. */
+export type NpmPackageBuildConfig = NpmPackageConfig & {
+  /** Packages shipped inside the tarball, e.g. one this repository patches. */
+  bundledDependencies?: string[];
+  engines?: Record<string, string>;
+  /** Name in the official MCP registry; it must match server.json. */
+  mcpName?: string;
+  homepage?: string;
+};
+
 /** Bun build options type inferred from API definition, extended with runtime-only fields */
 type BunBuildOptions = NonNullable<FileToCompile["bunOptions"]> & {
   /** Bun build plugins - programmatic only, not serializable via API */
@@ -1576,7 +1586,7 @@ export interface BuildConfig extends Omit<
   foldersToClean?: string[];
   filesToCompile?: FileToCompileWithPlugins[];
   filesOrFoldersToCopy?: CopyConfig[];
-  npmPackage?: NpmPackageConfig | null;
+  npmPackage?: NpmPackageBuildConfig | null;
   hooks?: {
     preBuild?: BuildHook;
     postBuild?: BuildHook;

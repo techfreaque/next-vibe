@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Odkaz nevedie na obrázok. Nahraj obrázok alebo zadaj priamy odkaz na súbor.",
+    priceAboveAccepted:
+      "Toto volanie stojí približne {{credits}} kreditov, schválených je {{accepted}}. Nič sa neúčtovalo. Opýtaj sa používateľa a zavolaj nástroj znova s vyšším limitom.",
     remoteBlocked:
       "Táto stránka púšťa len prehliadače a blokuje automatické sťahovanie, takže tento odkaz sa nedá načítať. Požiadaj používateľa, aby súbor nahral, alebo použi priamy odkaz na súbor zo stránky, ktorá sťahovanie povoľuje.",
     remoteAccessDenied:

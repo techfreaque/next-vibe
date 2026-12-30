@@ -280,6 +280,7 @@ import {
 } from "./public-cap/repository";
 import { CreditUsageChannel, usesInferenceCreditPolicy } from "./usage-channel";
 import {
+  currentCallBudget,
   currentCreditUsageChannel,
   currentIncognitoThreadId,
 } from "./usage-channel-context";
@@ -5608,6 +5609,12 @@ export class CreditRepository {
       }
       if (result.data.replayed || amount === 0) {
         return result;
+      }
+      const budget = currentCallBudget();
+      if (budget) {
+        budget.chargedCredits = roundHoldCredits(
+          budget.chargedCredits + result.data.charged,
+        );
       }
 
       const paidModelProvider =

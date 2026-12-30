@@ -41,6 +41,7 @@ const McpInputSchemaValidator = z.custom<MCPTool["inputSchema"]>(
 function generateInputSchema(
   endpoint: CreateApiEndpointAny,
   userRoles: readonly (typeof UserPermissionRoleValue)[],
+  platform: Platform,
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
   if (!endpoint.fields) {
     return z.object({});
@@ -48,19 +49,19 @@ function generateInputSchema(
 
   try {
     // Combine request data and URL params
-    // Pass Platform.MCP so fields with hiddenForPlatforms including MCP are excluded
+    // The platform leaves out the fields hidden on it
     const requestDataSchema: z.ZodTypeAny = generateSchemaForUsage(
       endpoint.fields,
       FieldUsage.RequestData,
       userRoles,
-      Platform.MCP,
+      platform,
     );
 
     const urlPathParamsSchema: z.ZodTypeAny = generateSchemaForUsage(
       endpoint.fields,
       FieldUsage.RequestUrlParams,
       userRoles,
-      Platform.MCP,
+      platform,
     );
 
     const combinedShape: { [key: string]: z.ZodTypeAny } = {};
@@ -92,6 +93,8 @@ export function endpointToMCPTool(
   userRoles: readonly (typeof UserPermissionRoleValue)[],
   /** Model / voice ids no configured provider can serve: left out of enums. */
   unavailableModelIds: ReadonlySet<string>,
+  /** Whose fields the schema shows: an API caller sees more than an agent. */
+  platform: Platform = Platform.MCP,
 ): MCPTool {
   const toolName = getPreferredToolName(endpoint);
 
@@ -110,7 +113,7 @@ export function endpointToMCPTool(
   const description = (translatedDescription || toolName) + creditSuffix;
 
   // Generate Zod schema from endpoint fields
-  const zodSchema = generateInputSchema(endpoint, userRoles);
+  const zodSchema = generateInputSchema(endpoint, userRoles, platform);
 
   // Convert to JSON Schema using shared utility
   // z.toJSONSchema handles transforms; field descriptions are added below

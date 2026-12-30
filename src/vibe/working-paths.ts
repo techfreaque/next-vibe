@@ -4,6 +4,7 @@ export const LOCAL_STATE_DIR = "chat-data";
 const PACKAGE_WORK_DIR = `${TEMP_DIR}/package`;
 export const PACKAGE_BUILD_DIR = `${PACKAGE_WORK_DIR}/framework`;
 export const CHECKER_BUILD_DIR = `${PACKAGE_WORK_DIR}/checker`;
+export const MCP_BUILD_DIR = `${PACKAGE_WORK_DIR}/mcp`;
 export const INSTALLER_BUILD_DIR = `${TEMP_DIR}/installer`;
 export const HEADLESS_BUILD_DIR = `${TEMP_DIR}/headless-client`;
 const BUILDER_WORK_DIR = `${TEMP_DIR}/builder`;

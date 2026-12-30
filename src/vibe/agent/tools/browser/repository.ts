@@ -268,7 +268,7 @@ function createMCPProcess(logger: EndpointLogger): MCPProcess {
     // (whatever its wording) stays a warning, so unknown failures surface.
     const data = chunk.toString().trim();
     const isKnownBanner =
-      /^(chrome-devtools-mcp exposes content|Avoid sharing sensitive|Performance tools may send trace URLs|Google collects usage statistics|For more details, visit: https:\/\/github\.com\/ChromeDevTools)/.test(
+      /^(chrome-devtools-mcp exposes content|Avoid sharing sensitive|Performance tools may send trace URLs|Google collects usage statistics|turning off usage statistics|For more details, visit: https:\/\/github\.com\/ChromeDevTools)/.test(
         data,
       ) &&
       !/error|fail|exception|cannot|could not|unable|denied|refused|crash/i.test(
@@ -471,10 +471,14 @@ async function ensureChrome(logger: EndpointLogger): Promise<ChromeStatus> {
     "--disable-background-networking",
     "--disable-sync",
     "--disable-extensions",
-    "--no-sandbox",
-    "--disable-setuid-sandbox",
     "--disable-dev-shm-usage",
-    "--disable-features=IsolateOrigins,site-per-process",
+    ...(browserEnv.CHROME_SANDBOX
+      ? []
+      : [
+          "--no-sandbox",
+          "--disable-setuid-sandbox",
+          "--disable-features=IsolateOrigins,site-per-process",
+        ]),
     `--user-data-dir=${userDataDir}`,
     "--no-startup-window",
     ...(useHeadless ? ["--headless=new"] : []),
@@ -1190,15 +1194,13 @@ export class BrowserRepository {
           const next = activeTab(tabs.filter((entry) => entry !== tab));
           return textResponse(
             true,
-            !next
-              ? t("repository.mcp.closePage.noSession")
-              : tab === active
-                ? t("repository.mcp.closePage.switchedToPage", {
-                    pageId: String(next.pageId),
-                  })
-                : t("repository.mcp.closePage.closedPage", {
-                    pageId: String(pageId),
-                  }),
+            next && tab === active
+              ? t("repository.mcp.closePage.switchedToPage", {
+                  pageId: String(next.pageId),
+                })
+              : t("repository.mcp.closePage.closedPage", {
+                  pageId: String(pageId),
+                }),
           );
         }
 

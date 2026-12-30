@@ -20,3 +20,8 @@ export function isOwnerMetered(
     user.roles.includes(UserPermissionRole.ADMIN)
   );
 }
+
+/** The caller holds an API key and has no chat in front of them. */
+export function isApiKeyCall(): boolean {
+  return currentCreditUsageChannel()?.channel === CreditUsageChannel.API;
+}

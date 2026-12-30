@@ -1,6 +1,7 @@
-name: Release vibe check to npm
+name: Release packages to npm
 
-# Publishes @next-vibe/checker (the standalone `vibe-check` CLI) to npm.
+# Publishes @next-vibe/checker (the standalone `vibe-check` CLI) or, with an
+# `mcp-v` tag, @next-vibe/mcp to npm and to the official MCP registry.
 # Nothing here builds images or deploys servers: prod deploys run locally via
 # `vibe image-push`.
 #
@@ -12,8 +13,14 @@ on:
     tags:
       - "v[0-9]*"
       - "checker-v[0-9]*"
+      - "mcp-v[0-9]*"
   workflow_dispatch:
     inputs:
+      package:
+        description: "Package"
+        type: choice
+        options: [checker, mcp]
+        default: checker
       publish:
         description: "Publish to npm (unchecked = build, smoke test and npm publish --dry-run only)"
         type: boolean
@@ -27,6 +34,8 @@ permissions:
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: "1"
   GIT_HTTP_LOW_SPEED_TIME: "60"
+
+  PACKAGE: ${{ startsWith(github.ref_name, 'mcp-v') && 'mcp' || inputs.package || 'checker' }}
 
 jobs:
   check:
@@ -65,10 +74,12 @@ jobs:
       - name: Setup environment
         run: cp .env.example .env
 
-      - name: Build @next-vibe/checker
+      - name: Build the package
         run: |
-          echo "PACKAGE_DIR=$(bun --no-env-file -e 'import { CHECKER_BUILD_DIR } from "./src/vibe/working-paths"; console.log(CHECKER_BUILD_DIR)')" >> "$GITHUB_ENV"
-          bun scripts/check-working-tree.ts bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts --output=json
+          if [[ "$PACKAGE" == mcp ]]; then source_dir=src/v1/mcp; else source_dir=src/vibe/tooling/check; fi
+          echo "SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
+          echo "PACKAGE_DIR=$(bun --no-env-file -e 'import { CHECKER_BUILD_DIR, MCP_BUILD_DIR } from "./src/vibe/working-paths"; console.log(process.env.PACKAGE === "mcp" ? MCP_BUILD_DIR : CHECKER_BUILD_DIR)')" >> "$GITHUB_ENV"
+          bun scripts/check-working-tree.ts bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath="$source_dir/build.config.ts" --output=json
 
       - name: Read package version
         id: pkg
@@ -86,6 +97,7 @@ jobs:
           VERSION: ${{ steps.pkg.outputs.version }}
         run: |
           tag_version="${TAG#checker-}"
+          tag_version="${tag_version#mcp-}"
           tag_version="${tag_version#v}"
           if [[ "$tag_version" != "$VERSION" ]]; then
             echo "::error::Tag $TAG does not match package version $VERSION"
@@ -95,22 +107,24 @@ jobs:
       - name: Smoke test the packed package
         env:
           CHECKER_PACKAGE_DIR: ${{ env.PACKAGE_DIR }}
-          CHECKER_TARBALL_DIR: ${{ runner.temp }}/checker-package
-        run: bun test --bail --isolate src/vibe/tooling/check/package.test.ts
+          CHECKER_TARBALL_DIR: ${{ runner.temp }}/npm-package
+          MCP_PACKAGE_DIR: ${{ env.PACKAGE_DIR }}
+          MCP_TARBALL_DIR: ${{ runner.temp }}/npm-package
+        run: bun test --bail --isolate "$SOURCE_DIR/package.test.ts"
 
       - name: npm publish (dry run)
         if: github.event_name == 'workflow_dispatch' && !inputs.publish
-        run: npm publish "$RUNNER_TEMP"/checker-package/*.tgz --access public --dry-run
+        run: npm publish "$RUNNER_TEMP"/npm-package/*.tgz --access public --dry-run
 
       - name: Upload verified tarball
         if: github.event_name == 'push' || inputs.publish
         uses: actions/upload-artifact@v4
         with:
-          name: checker-package
-          path: ${{ runner.temp }}/checker-package/*.tgz
+          name: npm-package
+          path: ${{ runner.temp }}/npm-package/*
           if-no-files-found: error
 
-  release-checker:
+  release:
     needs: check
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
@@ -118,12 +132,12 @@ jobs:
 
     # Both tag kinds can target the same version. Check npm inside the queue.
     concurrency:
-      group: npm-release-checker
+      group: npm-release-${{ startsWith(github.ref_name, 'mcp-v') && 'mcp' || inputs.package || 'checker' }}
       cancel-in-progress: false
 
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # npm provenance, and the login of the MCP registry
 
     steps:
       - name: Set up Node.js (npm publish with provenance)
@@ -146,16 +160,25 @@ jobs:
           fi
 
       - name: Download verified tarball
-        if: steps.published.outputs.already != 'true'
+        if: env.PACKAGE == 'mcp' || steps.published.outputs.already != 'true'
         uses: actions/download-artifact@v4
         with:
-          name: checker-package
-          path: checker-package
+          name: npm-package
+          path: npm-package
 
       - name: npm publish
         if: steps.published.outputs.already != 'true'
-        # "./" matters: without it npm parses checker-package/<file>.tgz as a
+        # "./" matters: without it npm parses npm-package/<file>.tgz as a
         # GitHub shorthand (git repo) spec instead of a local tarball.
-        run: npm publish ./checker-package/*.tgz --access public --provenance
+        run: npm publish ./npm-package/*.tgz --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Also when npm has the version already: a rerun after a failure here ends the release.
+      - name: Publish to the MCP registry
+        if: env.PACKAGE == 'mcp'
+        working-directory: npm-package
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

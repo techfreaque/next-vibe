@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "L’immagine non è disponibile a questo indirizzo. Caricala o inserisci un link diretto al file.",
+    priceAboveAccepted:
+      "Questa chiamata costa circa {{credits}} crediti, più dei {{accepted}} accettati. Non è stato addebitato nulla. Chiedi alla persona, poi richiama con un limite più alto.",
     remoteBlocked:
       "Quel sito fa passare solo i browser e blocca i download automatici, quindi questo link non si può caricare. Chiedi all’utente di caricare il file o usa un link diretto al file da un sito che ne consente il download.",
     remoteAccessDenied:

@@ -60,6 +60,20 @@ export interface PackageManifest {
   endpoints: string[];
 
   /**
+   * Whole families of endpoints, by the `subCategory` of their definitions
+   * (e.g. "Browser"). A tool added to the family joins the package by itself.
+   */
+  subCategories?: string[];
+
+  /**
+   * The only tools the package's MCP server lists. A client loads the schema
+   * of every listed tool into each conversation, so a package with many tools
+   * lists its own help and execute tools and reaches the others through them.
+   * The help endpoint of the app is then not injected.
+   */
+  pinned?: string[];
+
+  /**
    * Default endpoint invoked when the binary is called with no command.
    * Must be one of the entries in `endpoints` (alias or tool name).
    * If omitted, bare invocation shows the scoped help/command list.
@@ -89,6 +103,12 @@ export interface PackageManifest {
 
   /** The package renders output itself and does not mount widgets or publish app events. */
   headless?: boolean;
+
+  /**
+   * The package runs on a machine without the app: its endpoints get no
+   * database, file storage, session or credits (`core/route/standalone.ts`).
+   */
+  standalone?: boolean;
 
   /**
    * CLI binary name installed by npm.
