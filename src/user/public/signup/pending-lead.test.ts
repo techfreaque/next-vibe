@@ -91,7 +91,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
       bounced bool, delivery_failed bool
     );
     CREATE TABLE lifecycle_sends (email text, delivery_failed_at timestamptz);
-    CREATE TABLE newsletter_subscriptions (email text, status text);
+    CREATE TABLE newsletter_subscriptions (email text, status text, company_id uuid);
     CREATE TABLE emails (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
       message_id text, channel text, uid int, sent_at timestamp, delivered_at timestamp, bounced_at timestamp,

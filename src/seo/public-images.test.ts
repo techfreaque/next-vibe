@@ -34,6 +34,13 @@ const DRAFTS = "images/home-drafts/";
  */
 const INLINED_ORIGINALS = new Set(["images/providers/freedomgpt-logo.png"]);
 
+/** Retained at their stable URLs for restored self-host setup pages. */
+const SELF_HOST_SETUP_IMAGES = ["de", "en"].flatMap((language) =>
+  ["dark", "light"].map(
+    (theme) => `images/self-host/setup-wizard-${language}-${theme}.jpg`,
+  ),
+);
+
 /** `/images/x.png` after a quote, a bracket or a base URL, not `/v1/images/`. */
 const REFERENCE =
   /(?<=["'`(}])\/(?:images\/[\w./-]*(?:\$\{|\.(?:png|jpe?g|webp|svg|gif|avif))|(?:og-image|logo|favicon)\.\w+)/g;
@@ -136,10 +143,15 @@ describe("public pictures", () => {
       pictures.filter(
         (name) =>
           !INLINED_ORIGINALS.has(name) &&
+          !SELF_HOST_SETUP_IMAGES.includes(name) &&
           !allText.includes(name.slice(name.lastIndexOf("/") + 1)) &&
           !prefixes.some((prefix) => name.startsWith(prefix)),
       ),
     ).toEqual([]);
+  });
+
+  test("restored self-host setup pages keep their setup pictures", () => {
+    expect(SELF_HOST_SETUP_IMAGES.every((name) => pictures.includes(name))).toBe(true);
   });
 
   test("removed previews redirect old shares to the general picture", async () => {
