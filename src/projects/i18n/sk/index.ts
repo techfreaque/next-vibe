@@ -301,7 +301,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "Vykonaná práca",
-      description: "Čo sa urobilo. Zákazník tento text uvidí na faktúre.",
+      description:
+        "Pri zoskupení podľa úlohy sa pri záznamoch bez úlohy na faktúre zobrazí opis činnosti.",
       placeholder: "Drôtené modely úvodnej stránky",
     },
     billable: {
@@ -327,10 +328,10 @@ export const translations: typeof enTranslations = {
       description:
         "Vykázané hodiny pri projektoch fakturovaných podľa hodín, míľnik pri projektoch za pevnú cenu.",
     },
+    fromDate: { label: "Hodiny od" },
     upToDate: {
       label: "Hodiny do",
-      description:
-        "Vyfakturovať hodiny vykázané do tohto dňa vrátane. Prázdne pole znamená všetky.",
+      description: "Zahŕňa záznamy do tohto dátumu vrátane.",
     },
     entryIds: {
       label: "Vybrané hodiny",
@@ -343,8 +344,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Sadzba DPH",
       description:
-        "Ako desatinné číslo, 0.23 pre 23 %. Prázdne pole použije základnú sadzbu vašej krajiny alebo 0, ak nie ste platiteľ DPH.",
-      placeholder: "0.23",
+        "Zadajte sadzbu v percentách, napríklad 19 pre 19 %. Pri prázdnom poli sa použije predvolená sadzba firmy.",
+      placeholder: "napr. 19",
     },
     milestoneAmount: {
       label: "Suma",
@@ -544,18 +545,24 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Vyfakturovať projekt",
-    titleShort: "Fakturovať",
+    title: "Vytvoriť koncept faktúry",
+    titleShort: "Koncept faktúry",
     description:
-      "Zlúčiť fakturovateľné hodiny do jedného konceptu faktúry pre zákazníka alebo vyfakturovať míľnik za pevnú cenu.",
+      "Pripravte pre zákazníka koncept z hodín projektu alebo z míľnika za pevnú cenu.",
     success: {
       title: "Koncept faktúry vytvorený",
       description:
-        "Skontrolujte koncept a potom ho odošlite. Po jeho stornovaní budú hodiny znova na fakturáciu.",
+        "Koncept je uložený. Otvorte ho a skontrolujte sumy a položky. Hodiny zostanú v koncepte až do vystavenia alebo stornovania faktúry.",
     },
     widget: {
+      openDraft: "Otvoriť koncept",
+      eligibleHours: "Hodiny do tohto konceptu",
+      sample:
+        "Zobrazuje sa prvých {{entries}} záznamov. Súčet zahŕňa všetky hodiny, ktoré možno za toto obdobie fakturovať.",
+      previewError: "Hodiny sa nepodarilo načítať. Otvorte formulár znova.",
+      invalidPeriod: "Dátum konca nesmie byť skorší ako dátum začiatku.",
       hoursHint:
-        "Všetky ešte nevyfakturované fakturovateľné hodiny prejdú do jedného konceptu, so sadzbou hodín alebo projektu. Potom sa označia ako vyfakturované.",
+        "Do konceptu sa zahrnú iba hodiny, ktoré ešte možno vyfakturovať. Prázdny dátum znamená, že obdobie z tej strany nie je obmedzené.",
       milestoneHint:
         "Vytvorí koncept faktúry s jednou položkou za míľnik. Vykázané hodiny zostanú bez zmeny.",
     },
@@ -697,7 +704,11 @@ export const translations: typeof enTranslations = {
     newProject: "Nový projekt",
     newTask: "Nová úloha",
     logTime: "Vykázať čas",
-    createInvoice: "Vystaviť faktúru",
+    createInvoice: "Vytvoriť koncept faktúry",
+    preparePeriodDraft: "Koncept za toto obdobie",
+    inInvoiceDraft: "V koncepte faktúry",
+    includedAmount: "V konceptoch a faktúrach",
+    includedHours: "Hodiny v konceptoch alebo faktúrach",
     closeProject: "Uzavrieť projekt",
     cancelTask: "Zrušiť úlohu",
     reopen: "Znova otvoriť",

@@ -302,7 +302,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "Wykonana praca",
-      description: "Co zostało zrobione. Klient zobaczy ten opis na fakturze.",
+      description:
+        "Przy grupowaniu według zadań opis pracy pojawi się na fakturze dla wpisów bez przypisanego zadania.",
       placeholder: "Makiety strony głównej",
     },
     billable: {
@@ -328,10 +329,10 @@ export const translations: typeof enTranslations = {
       description:
         "Zarejestrowane godziny przy projektach rozliczanych za godziny, etap przy projektach z ceną ryczałtową.",
     },
+    fromDate: { label: "Godziny od" },
     upToDate: {
       label: "Godziny do dnia",
-      description:
-        "Zafakturuj godziny zarejestrowane do tego dnia włącznie. Puste pole oznacza wszystkie.",
+      description: "Obejmuje wpisy do tej daty włącznie.",
     },
     entryIds: {
       label: "Wybrane godziny",
@@ -344,8 +345,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Stawka VAT",
       description:
-        "Jako ułamek dziesiętny, 0.23 dla 23 %. Puste pole oznacza stawkę podstawową w Twoim kraju albo 0 przy zwolnieniu z VAT.",
-      placeholder: "0.23",
+        "Wpisz stawkę w procentach, np. 19 dla 19%. Puste pole oznacza domyślną stawkę firmy.",
+      placeholder: "np. 19",
     },
     milestoneAmount: {
       label: "Kwota",
@@ -546,18 +547,25 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Zafakturuj projekt",
-    titleShort: "Zafakturuj",
+    title: "Utwórz szkic faktury",
+    titleShort: "Szkic faktury",
     description:
-      "Zamień godziny do fakturowania w jeden szkic faktury dla klienta albo zafakturuj etap w cenie ryczałtowej.",
+      "Przygotuj dla klienta szkic z godzin projektu albo etapu rozliczanego ryczałtem.",
     success: {
       title: "Szkic faktury utworzony",
       description:
-        "Sprawdź szkic, a potem go wyślij. Anulowanie szkicu sprawia, że godziny znów są do zafakturowania.",
+        "Szkic jest zapisany. Otwórz go, aby sprawdzić kwoty i pozycje. Godziny pozostają w szkicu do wystawienia lub anulowania faktury.",
     },
     widget: {
+      openDraft: "Otwórz szkic",
+      eligibleHours: "Godziny do ujęcia w tym szkicu",
+      sample:
+        "Widać pierwsze {{entries}} wpisów. Suma obejmuje wszystkie wpisy do zafakturowania w tym okresie.",
+      previewError: "Nie udało się wczytać godzin. Otwórz formularz ponownie.",
+      invalidPeriod:
+        "Data końcowa musi przypadać w dniu rozpoczęcia lub później.",
       hoursHint:
-        "Wszystkie niezafakturowane godziny do fakturowania trafiają na jeden szkic, według stawki godzin lub stawki projektu. Potem są oznaczane jako zafakturowane.",
+        "Do szkicu trafią tylko godziny, które nadal można zafakturować. Pusta data oznacza brak ograniczenia z tej strony.",
       milestoneHint:
         "Tworzy szkic faktury z jedną pozycją za etap. Zarejestrowane godziny pozostają bez zmian.",
     },
@@ -700,7 +708,11 @@ export const translations: typeof enTranslations = {
     newProject: "Nowy projekt",
     newTask: "Nowe zadanie",
     logTime: "Zarejestruj czas",
-    createInvoice: "Wystaw fakturę",
+    createInvoice: "Utwórz szkic faktury",
+    preparePeriodDraft: "Szkic za ten okres",
+    inInvoiceDraft: "W szkicu faktury",
+    includedAmount: "W szkicach i fakturach",
+    includedHours: "Godziny w szkicach lub fakturach",
     closeProject: "Zamknij projekt",
     cancelTask: "Anuluj zadanie",
     reopen: "Otwórz ponownie",

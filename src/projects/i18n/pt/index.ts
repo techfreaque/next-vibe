@@ -301,7 +301,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "O que foi feito",
-      description: "Descrição do trabalho. O cliente vê isso na fatura.",
+      description:
+        "Ao agrupar por tarefa, a atividade dos registros sem tarefa aparece na fatura.",
       placeholder: "Wireframes da página inicial",
     },
     billable: {
@@ -327,10 +328,10 @@ export const translations: typeof enTranslations = {
       description:
         "Horas apontadas para projetos por hora, uma etapa para projetos de preço fechado.",
     },
+    fromDate: { label: "Horas a partir de" },
     upToDate: {
       label: "Horas até",
-      description:
-        "Faturar as horas apontadas até este dia, inclusive. Vazio fatura todas.",
+      description: "Inclui os registros até esta data, inclusive.",
     },
     entryIds: {
       label: "Horas selecionadas",
@@ -343,8 +344,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Alíquota de imposto",
       description:
-        "Em fração, 0.19 para 19 %. Vazio usa a alíquota padrão do seu país, ou 0 para pequenas empresas isentas.",
-      placeholder: "0.19",
+        "Digite a alíquota em porcentagem, por exemplo, 19 para 19%. Em branco, vale a alíquota padrão da empresa.",
+      placeholder: "ex.: 19",
     },
     milestoneAmount: {
       label: "Valor",
@@ -544,18 +545,25 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Faturar projeto",
-    titleShort: "Faturar",
+    title: "Criar rascunho de fatura",
+    titleShort: "Rascunho de fatura",
     description:
-      "Transforme as horas faturáveis em um rascunho de fatura para o cliente, ou fature uma etapa de preço fechado.",
+      "Prepare um rascunho para o cliente com horas do projeto ou uma etapa de preço fechado.",
     success: {
       title: "Rascunho de fatura criado",
       description:
-        "Confira o rascunho e depois envie. Se ele for cancelado, as horas voltam a ficar faturáveis.",
+        "O rascunho foi salvo. Abra para conferir valores e itens. As horas ficam reservadas no rascunho até a emissão ou o cancelamento.",
     },
     widget: {
+      openDraft: "Abrir rascunho",
+      eligibleHours: "Horas que podem entrar neste rascunho",
+      sample:
+        "Veja os primeiros {{entries}} registros. O total inclui todos os registros que podem ser faturados no período.",
+      previewError:
+        "Não foi possível carregar as horas. Abra o formulário de novo para tentar novamente.",
+      invalidPeriod: "A data final deve ser igual ou posterior à inicial.",
       hoursHint:
-        "Todas as horas faturáveis ainda sem fatura entram em um só rascunho, pelo valor-hora delas ou do projeto. Depois ficam marcadas como faturadas.",
+        "O rascunho inclui apenas horas que ainda podem ser faturadas. Deixe uma data em branco para remover esse limite.",
       milestoneHint:
         "Cria um rascunho de fatura com uma linha para a etapa. As horas apontadas ficam como estão.",
     },
@@ -698,7 +706,11 @@ export const translations: typeof enTranslations = {
     newProject: "Novo projeto",
     newTask: "Nova tarefa",
     logTime: "Apontar horas",
-    createInvoice: "Gerar fatura",
+    createInvoice: "Criar rascunho de fatura",
+    preparePeriodDraft: "Rascunho para este período",
+    inInvoiceDraft: "No rascunho de fatura",
+    includedAmount: "Em rascunhos e faturas",
+    includedHours: "Horas em rascunhos ou faturas",
     closeProject: "Encerrar projeto",
     cancelTask: "Cancelar tarefa",
     reopen: "Reabrir",

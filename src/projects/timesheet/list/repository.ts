@@ -39,9 +39,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 import { paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 
 import { projects, projectTasks, timesheetEntries } from "../../db";
 import {
+  ProjectBillingMode,
   ProjectsScope,
   TimesheetBillingState,
   type TimesheetBillingStateValue,
@@ -50,6 +52,7 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
+  canInvoice,
   canWriteProjects,
   isProjectsAdmin,
   linkedEmployeeId,
@@ -121,6 +124,9 @@ export class TimesheetListRepository {
     logger: EndpointLogger,
   ): Promise<ResponseType<TimesheetListResponseOutput>> {
     const { user, locale } = actor;
+    if (data.fromDate || data.upToDate) {
+      return this.listEntries(data, user.id, logger, locale);
+    }
     const { t } = scopedTranslation.scopedT(locale);
     const request = { ...data, period: undefined };
     return await openCollectionSummary({
@@ -196,6 +202,8 @@ export class TimesheetListRepository {
           canWrite: false,
           totalHours: 0,
           periodStart: range?.from ?? null,
+          periodEnd: range?.to ?? null,
+          billingProjectId: null,
           entries: [],
         });
       }
@@ -205,6 +213,8 @@ export class TimesheetListRepository {
       const pattern = data.search
         ? documentSearchPattern(data.search)
         : undefined;
+      const from = data.fromDate ? isoDay(data.fromDate) : range?.from;
+      const to = data.upToDate ? isoDay(data.upToDate) : range?.to;
       const where = and(
         eq(timesheetEntries.companyId, companyId),
         data.scope === ProjectsScope.MINE
@@ -212,12 +222,8 @@ export class TimesheetListRepository {
             ? eq(timesheetEntries.employeeId, own)
             : sql`false`
           : undefined,
-        range
-          ? and(
-              gte(timesheetEntries.entryDate, range.from),
-              lte(timesheetEntries.entryDate, range.to),
-            )
-          : undefined,
+        from ? gte(timesheetEntries.entryDate, from) : undefined,
+        to ? lte(timesheetEntries.entryDate, to) : undefined,
         data.billingState === TimesheetBillingState.TO_INVOICE
           ? and(
               eq(timesheetEntries.billable, true),
@@ -272,6 +278,7 @@ export class TimesheetListRepository {
           billable: timesheetEntries.billable,
           hourlyRate: timesheetEntries.hourlyRate,
           invoiceId: timesheetEntries.invoiceId,
+          invoiceStatus: paymentInvoices.status,
           invoiceNumber: sql<
             string | null
           >`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId})`,
@@ -294,6 +301,24 @@ export class TimesheetListRepository {
         .offset((pagination.currentPage - 1) * data.pageSize);
       const admin = isProjectsAdmin(member.role);
       const writer = canWriteProjects(member.role);
+      const [billingProject] =
+        data.projectId && canInvoice(member.role) && from && to
+          ? await db
+              .select({ id: projects.id })
+              .from(projects)
+              .where(
+                and(
+                  eq(projects.id, data.projectId),
+                  eq(projects.companyId, companyId),
+                  eq(
+                    projects.billingMode,
+                    ProjectBillingMode.TIME_AND_MATERIALS,
+                  ),
+                  isNotNull(projects.partnerId),
+                ),
+              )
+              .limit(1)
+          : [];
 
       return success({
         total,
@@ -301,8 +326,11 @@ export class TimesheetListRepository {
         selectedCompanyId: companyId,
         canWrite: writer,
         totalHours: hoursOf(Number(totals?.hours ?? 0)),
-        periodStart: range?.from ?? null,
-        entries: rows.map(({ projectStatus, ...row }) => ({
+        periodStart: from ?? null,
+        periodEnd: to ?? null,
+        billingProjectId: billingProject?.id ?? null,
+        entries: rows.map(({ projectStatus, invoiceStatus, ...row }) => ({
+          inDraft: invoiceStatus === InvoiceStatus.DRAFT,
           ...row,
           hours: Number(row.hours),
           hourlyRate: numberOrNull(row.hourlyRate),

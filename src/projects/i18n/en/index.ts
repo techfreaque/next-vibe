@@ -297,7 +297,8 @@ export const translations = {
     },
     entryDescription: {
       label: "Work done",
-      description: "What was done. The customer can see this on the invoice.",
+      description:
+        "The activity appears on the invoice when you group by task and the entry has no task.",
       placeholder: "Wireframes for the start page",
     },
     billable: {
@@ -323,10 +324,10 @@ export const translations = {
       description:
         "Logged hours for projects billed by the hour, a milestone for fixed price projects.",
     },
+    fromDate: { label: "Hours from" },
     upToDate: {
       label: "Hours up to",
-      description:
-        "Bill hours logged up to and including this day. Empty means all.",
+      description: "Includes entries through this date.",
     },
     entryIds: {
       label: "Selected hours",
@@ -339,8 +340,8 @@ export const translations = {
     taxRate: {
       label: "VAT rate",
       description:
-        "As a fraction, 0.19 for 19 %. Empty uses your country's standard rate, or 0 for small businesses exempt from VAT.",
-      placeholder: "0.19",
+        "Enter a percentage, for example 19 for 19%. Leave blank to use the company’s default.",
+      placeholder: "e.g. 19",
     },
     milestoneAmount: {
       label: "Amount",
@@ -537,18 +538,24 @@ export const translations = {
     },
   },
   projectInvoice: {
-    title: "Invoice project",
-    titleShort: "Invoice",
+    title: "Create invoice draft",
+    titleShort: "Invoice draft",
     description:
-      "Turn billable hours into one draft invoice for the customer, or bill a fixed price milestone.",
+      "Prepare one draft for the customer from project hours or a fixed-price milestone.",
     success: {
       title: "Draft invoice created",
       description:
-        "Check the draft, then send it. Voiding it makes the hours billable again.",
+        "The draft is saved. Open it to check the amounts and invoice lines. The hours are reserved in this draft until it is issued or voided.",
     },
     widget: {
+      openDraft: "Open draft",
+      eligibleHours: "Hours eligible for this draft",
+      sample:
+        "Showing the first {{entries}} entries. The total includes all eligible entries.",
+      previewError: "Could not load the hours. Reopen this form to try again.",
+      invalidPeriod: "The end date must be on or after the start date.",
       hoursHint:
-        "All billable hours not yet invoiced go on one draft, at the hours' rate or the project rate. They are then marked as invoiced.",
+        "Only billable hours that are still open are included. Leaving a date blank removes that limit.",
       milestoneHint:
         "Creates a draft invoice with one line for the milestone. Logged hours stay as they are.",
     },
@@ -689,7 +696,11 @@ export const translations = {
     newProject: "New project",
     newTask: "New task",
     logTime: "Log time",
-    createInvoice: "Create invoice",
+    createInvoice: "Create invoice draft",
+    preparePeriodDraft: "Draft for this period",
+    inInvoiceDraft: "In invoice draft",
+    includedAmount: "Drafts and invoices",
+    includedHours: "Hours in drafts or invoices",
     closeProject: "Close project",
     cancelTask: "Cancel task",
     reopen: "Reopen",

@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
     entryDescription: {
       label: "Tätigkeit",
       description:
-        "Schreib kurz, was du gemacht hast. Wenn du die Stunden berechnest, erscheint der Text auf der Rechnung.",
+        "Wenn du nach Aufgaben gruppierst, steht bei Einträgen ohne Aufgabe die Tätigkeit auf der Rechnung.",
       placeholder: "Preisschilder geschrieben",
     },
     billable: {
@@ -331,10 +331,10 @@ export const translations: typeof enTranslations = {
       description:
         "Erfasste Stunden bei Projekten nach Aufwand, ein Meilenstein bei Festpreisprojekten.",
     },
+    fromDate: { label: "Stunden ab" },
     upToDate: {
       label: "Stunden bis",
-      description:
-        "Stunden abrechnen, die bis einschließlich diesem Tag erfasst wurden. Leer bedeutet alle.",
+      description: "Einträge bis einschließlich zu diesem Datum.",
     },
     entryIds: {
       label: "Ausgewählte Stunden",
@@ -347,8 +347,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "USt-Satz",
       description:
-        "Als Dezimalwert, 0.19 für 19 %. Leer verwendet den Regelsteuersatz deines Landes oder 0 bei Kleinunternehmern.",
-      placeholder: "0.19",
+        "Gib den Steuersatz in Prozent ein, zum Beispiel 19 für 19 %. Lässt du das Feld leer, gilt der Standardsatz deines Unternehmens.",
+      placeholder: "z. B. 19",
     },
     milestoneAmount: {
       label: "Betrag",
@@ -554,18 +554,25 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Projekt abrechnen",
-    titleShort: "Abrechnen",
+    title: "Rechnungsentwurf erstellen",
+    titleShort: "Rechnungsentwurf",
     description:
-      "Abrechenbare Stunden in einen Rechnungsentwurf für den Kunden übernehmen oder einen Festpreis-Meilenstein abrechnen.",
+      "Bereite einen Entwurf für den Kunden aus Projektstunden oder einem Festpreis-Meilenstein vor.",
     success: {
       title: "Rechnungsentwurf erstellt",
       description:
-        "Prüf den Entwurf und versende ihn dann. Wird er storniert, sind die Stunden wieder abrechenbar.",
+        "Dein Entwurf ist gespeichert. Öffne ihn und prüf Beträge und Positionen. Bis zur Ausstellung oder Stornierung bleiben die Stunden in diesem Entwurf.",
     },
     widget: {
+      openDraft: "Entwurf öffnen",
+      eligibleHours: "Abrechenbare Stunden für diesen Entwurf",
+      sample:
+        "Du siehst die ersten {{entries}} Einträge. Die Summe enthält alle abrechenbaren Einträge im Zeitraum.",
+      previewError:
+        "Die Stunden konnten nicht geladen werden. Öffne das Formular erneut.",
+      invalidPeriod: "Das Enddatum muss am oder nach dem Startdatum liegen.",
       hoursHint:
-        "Alle noch nicht abgerechneten abrechenbaren Stunden kommen auf einen Entwurf, zum Satz der Stunden oder zum Projektsatz. Danach gelten sie als abgerechnet.",
+        "Nur offene, abrechenbare Stunden kommen in den Entwurf. Lässt du ein Datum leer, ist der Zeitraum auf dieser Seite offen.",
       milestoneHint:
         "Erstellt einen Rechnungsentwurf mit einer Position für den Meilenstein. Die erfassten Stunden bleiben unverändert.",
     },
@@ -713,7 +720,11 @@ export const translations: typeof enTranslations = {
     newProject: "Neues Projekt",
     newTask: "Neue Aufgabe",
     logTime: "Zeit erfassen",
-    createInvoice: "Rechnung erstellen",
+    createInvoice: "Rechnungsentwurf erstellen",
+    preparePeriodDraft: "Entwurf für diesen Zeitraum",
+    inInvoiceDraft: "Im Rechnungsentwurf",
+    includedAmount: "In Entwürfen und Rechnungen",
+    includedHours: "Stunden in Entwürfen oder Rechnungen",
     closeProject: "Projekt abschließen",
     cancelTask: "Aufgabe abbrechen",
     reopen: "Wieder öffnen",

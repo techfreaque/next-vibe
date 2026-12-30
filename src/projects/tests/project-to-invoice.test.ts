@@ -13,6 +13,7 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 
 import { contactPartners } from "@/contacts/db";
 import { paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 import employeeCreate from "@/hr/employee/create/definition";
 import invoiceGet from "@/payment/invoice/[invoiceId]/get/definition";
 
@@ -20,12 +21,16 @@ import {
   InvoiceGrouping,
   ProjectBillingMode,
   ProjectInvoiceMode,
+  ProjectsScope,
+  TimesheetBillingState,
+  TimesheetPeriod,
 } from "../enum";
 import projectGet from "../project/[projectId]/get/definition";
 import projectInvoice from "../project/[projectId]/invoice/definition";
 import projectCreate from "../project/create/definition";
 import taskCreate from "../task/create/definition";
 import timesheetCreate from "../timesheet/create/definition";
+import timesheetList from "../timesheet/list/definition";
 import { createProjectsCompany, deleteProjectsCompany } from "./fixture";
 
 const TIMEOUT = 60_000;
@@ -195,6 +200,131 @@ describe("project to invoice", () => {
     },
     TIMEOUT,
   );
+  it(
+    "previews and drafts only eligible hours in the reviewed period",
+    async () => {
+      const employee = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeCreate.POST,
+        data: { companyId, name: "Time Reviewer" },
+        user: owner,
+      });
+      const project = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectCreate.POST,
+        data: {
+          companyId,
+          name: "Review week",
+          partnerId,
+          billingMode: ProjectBillingMode.TIME_AND_MATERIALS,
+          hourlyRate: 80,
+        },
+        user: owner,
+      });
+      expect(employee.success && project.success).toBe(true);
+      if (!employee.success || !project.success) {
+        return;
+      }
+
+      const projectId = project.data.project.id;
+      const records = [
+        { day: "2026-12-20", description: "Older work", hours: 2, billable: true },
+        { day: "2026-12-21", description: "Customer layout", hours: 1.5, billable: true },
+        { day: "2026-12-27", description: "Customer review", hours: 0.5, billable: true },
+        { day: "2026-12-23", description: "Internal notes", hours: 1, billable: false },
+        { day: "2026-12-28", description: "Later work", hours: 2, billable: true },
+      ];
+      for (const record of records) {
+        const created = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: timesheetCreate.POST,
+          data: {
+            projectId,
+            employeeId: employee.data.employee.id,
+            entryDate: new Date(record.day),
+            description: record.description,
+            hours: record.hours,
+            billable: record.billable,
+          },
+          user: owner,
+        });
+        expect(created.success).toBe(true);
+      }
+      const dates = {
+        fromDate: new Date("2026-12-21"),
+        upToDate: new Date("2026-12-27"),
+      };
+      const list = (billingState?: typeof TimesheetBillingState.TO_INVOICE) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: timesheetList.GET,
+          data: {
+            companyId,
+            projectId,
+            scope: ProjectsScope.ALL,
+            period: TimesheetPeriod.ALL,
+            page: 1,
+            pageSize: 10,
+            billingState,
+            ...dates,
+          },
+          user: owner,
+        });
+      const preview = await list(TimesheetBillingState.TO_INVOICE);
+      expect(preview.success && preview.data).toMatchObject({
+        totalHours: 2,
+        periodStart: "2026-12-21",
+        periodEnd: "2026-12-27",
+        billingProjectId: projectId,
+        entries: [
+          { description: "Customer review", inDraft: false },
+          { description: "Customer layout", inDraft: false },
+        ],
+      });
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectInvoice.POST,
+        urlPathParams: { projectId },
+        data: {
+          ...dates,
+          mode: ProjectInvoiceMode.HOURS,
+          grouping: InvoiceGrouping.PER_TASK,
+          taxRate: 0.19,
+        },
+        user: owner,
+      });
+      expect(result.success && result.data.invoice).toMatchObject({
+        hours: 2, entryCount: 2, lineCount: 2, netAmount: 160, taxAmount: 30.4, total: 190.4,
+      });
+      if (!result.success) {
+        return;
+      }
+      const invoiceId = result.data.invoice.invoiceId;
+      const draft = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: invoiceGet.GET,
+        urlPathParams: { invoiceId },
+        user: owner,
+      });
+      expect(draft.success && draft.data).toMatchObject({
+        status: InvoiceStatus.DRAFT,
+        lines: [
+          { description: "Review week: Customer layout" },
+          { description: "Review week: Customer review" },
+        ],
+      });
+      const recheck = await list();
+      expect(recheck.success && recheck.data.entries).toMatchObject([
+        { description: "Customer review", inDraft: true, invoiceId },
+        { description: "Internal notes", inDraft: false, invoiceId: null },
+        { description: "Customer layout", inDraft: true, invoiceId },
+      ]);
+      const remaining = await list(TimesheetBillingState.TO_INVOICE);
+      expect(remaining.success && remaining.data.entries).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
   it(
     "parallel billing runs leave one invoice and no discarded drafts",
     async () => {

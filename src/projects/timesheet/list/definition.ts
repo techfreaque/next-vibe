@@ -37,6 +37,7 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import projectDetail from "../../project/[projectId]/get/definition";
+import { billingPeriodFields } from "../../shared/billing-period";
 import {
   PROJECTS_EXAMPLE_IDS,
   projectsAllowedRoles,
@@ -96,6 +97,7 @@ const fields = customWidgetObject({
     projectId: projectFilterField,
     employeeId: employeeFilterField,
     ...projectsPagingFields,
+    ...billingPeriodFields,
 
     ...projectsListResponseFields,
     totalHours: responseField(scopedTranslation, {
@@ -108,6 +110,18 @@ const fields = customWidgetObject({
       label: "response.periodStart" as const,
       hidden: true,
       schema: z.string().nullable(),
+    }),
+    periodEnd: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.upToDate.label" as const,
+      hidden: true,
+      schema: z.string().nullable(),
+    }),
+    billingProjectId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.projectId.label" as const,
+      hidden: true,
+      schema: z.uuid().nullable(),
     }),
     entries: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -190,6 +204,12 @@ const fields = customWidgetObject({
             text: "fields.billingState.label" as const,
             options: TimesheetBillingStateOptions,
             schema: z.enum(TimesheetBillingStateDB),
+          }),
+          inDraft: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.invoiceStatus" as const,
+            hidden: true,
+            schema: z.boolean(),
           }),
           invoiceId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -315,6 +335,11 @@ const { GET } = createEndpoint({
           request: { period: TimesheetPeriod.THIS_WEEK },
         },
         {
+          id: "last-week",
+          title: "enums.period.lastWeek",
+          request: { period: TimesheetPeriod.LAST_WEEK },
+        },
+        {
           id: "my-time",
           title: "widget.myTime",
           request: { scope: ProjectsScope.MINE },
@@ -359,6 +384,8 @@ const { GET } = createEndpoint({
         canWrite: true,
         totalHours: 3,
         periodStart: "2026-12-07",
+        periodEnd: "2026-12-13",
+        billingProjectId: null,
         entries: [
           {
             id: PROJECTS_EXAMPLE_IDS.entry,
@@ -374,6 +401,7 @@ const { GET } = createEndpoint({
             billable: true,
             hourlyRate: null,
             billingState: TimesheetBillingState.TO_INVOICE,
+            inDraft: false,
             invoiceId: null,
             invoiceNumber: null,
             canChange: true,

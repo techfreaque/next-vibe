@@ -304,7 +304,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "Pekerjaan",
-      description: "Apa yang dikerjakan. Pelanggan bisa melihat ini di faktur.",
+      description:
+        "Jika dikelompokkan menurut tugas, aktivitas untuk catatan tanpa tugas akan muncul di faktur.",
       placeholder: "Wireframe halaman beranda",
     },
     billable: {
@@ -330,10 +331,10 @@ export const translations: typeof enTranslations = {
       description:
         "Jam yang dicatat untuk proyek per jam, termin untuk proyek harga tetap.",
     },
+    fromDate: { label: "Jam mulai tanggal" },
     upToDate: {
       label: "Jam sampai",
-      description:
-        "Tagih jam yang dicatat sampai dan termasuk hari ini. Kosong berarti semua.",
+      description: "Mencakup catatan hingga tanggal ini.",
     },
     entryIds: {
       label: "Jam yang dipilih",
@@ -346,8 +347,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Tarif PPN",
       description:
-        "Dalam bentuk pecahan, 0.19 untuk 19 %. Kosong berarti tarif standar negara Anda, atau 0 untuk usaha kecil yang bebas PPN.",
-      placeholder: "0.19",
+        "Masukkan tarif dalam persen, misalnya 19 untuk 19%. Jika kosong, tarif baku perusahaan akan dipakai.",
+      placeholder: "mis. 19",
     },
     milestoneAmount: {
       label: "Jumlah",
@@ -545,18 +546,26 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Tagih proyek",
-    titleShort: "Tagih",
+    title: "Buat draf faktur",
+    titleShort: "Draf faktur",
     description:
-      "Ubah jam yang bisa ditagih menjadi satu draf faktur untuk pelanggan, atau tagih termin harga tetap.",
+      "Siapkan satu draf untuk pelanggan dari jam proyek atau termin harga tetap.",
     success: {
       title: "Draf faktur dibuat",
       description:
-        "Periksa drafnya, lalu kirim. Jika dibatalkan, jamnya bisa ditagih lagi.",
+        "Draf sudah disimpan. Buka untuk memeriksa jumlah dan rincian faktur. Jamnya dicadangkan sampai faktur diterbitkan atau dibatalkan.",
     },
     widget: {
+      openDraft: "Buka draf",
+      eligibleHours: "Jam yang dapat dimasukkan ke draf ini",
+      sample:
+        "Menampilkan {{entries}} catatan pertama. Total mencakup semua catatan yang dapat ditagih.",
+      previewError:
+        "Jam tidak dapat dimuat. Buka ulang formulir ini untuk mencoba lagi.",
+      invalidPeriod:
+        "Tanggal akhir harus sama dengan atau setelah tanggal mulai.",
       hoursHint:
-        "Semua jam yang bisa ditagih dan belum difakturkan masuk ke satu draf, dengan tarif jam tersebut atau tarif proyek. Setelah itu jam ditandai sudah ditagih.",
+        "Hanya jam yang masih dapat ditagih yang dimasukkan. Kosongkan tanggal untuk menghapus batas tersebut.",
       milestoneHint:
         "Membuat draf faktur dengan satu baris untuk termin. Jam yang dicatat tetap seperti semula.",
     },
@@ -702,7 +711,11 @@ export const translations: typeof enTranslations = {
     newProject: "Proyek baru",
     newTask: "Tugas baru",
     logTime: "Catat waktu",
-    createInvoice: "Buat faktur",
+    createInvoice: "Buat draf faktur",
+    preparePeriodDraft: "Draf untuk periode ini",
+    inInvoiceDraft: "Dalam draf faktur",
+    includedAmount: "Dalam draf dan faktur",
+    includedHours: "Jam dalam draf atau faktur",
     closeProject: "Tutup proyek",
     cancelTask: "Batalkan tugas",
     reopen: "Buka kembali",

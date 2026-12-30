@@ -25,9 +25,14 @@ import type { JSX } from "react";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 import { RecordCustomFieldsPanel } from "@/companies/custom-fields/values/widget";
+import { InvoiceStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 
-import { ProjectBillingMode, ProjectStatus } from "../../../enum";
+import {
+  ProjectBillingMode,
+  ProjectInvoiceMode,
+  ProjectStatus,
+} from "../../../enum";
 import {
   ProjectsBackButton,
   useHoursLabel,
@@ -83,7 +88,15 @@ export function ProjectGetWidget(): JSX.Element {
   };
   const invoice = (): void => {
     void import("../invoice/definition").then((def) =>
-      navigation.push(def.default.POST, { urlPathParams: { projectId } }),
+      navigation.push(def.default.POST, {
+        urlPathParams: { projectId },
+        data: {
+          mode:
+            data.billingMode === ProjectBillingMode.FIXED_PRICE
+              ? ProjectInvoiceMode.MILESTONE
+              : ProjectInvoiceMode.HOURS,
+        },
+      }),
     );
   };
   const tasks = (): void => {
@@ -114,6 +127,7 @@ export function ProjectGetWidget(): JSX.Element {
   const billable = data.billingMode !== ProjectBillingMode.NON_BILLABLE;
   const canBill =
     data.canInvoice &&
+    data.partnerId !== null &&
     ((data.billingMode === ProjectBillingMode.TIME_AND_MATERIALS &&
       data.toInvoiceHours > 0) ||
       data.billingMode === ProjectBillingMode.FIXED_PRICE);
@@ -208,7 +222,7 @@ export function ProjectGetWidget(): JSX.Element {
         ) : null}
         {billable ? (
           <MetricCard
-            label={t("response.invoicedAmount")}
+            label={t("widget.includedAmount")}
             value={money(data.invoicedAmount)}
           />
         ) : null}
@@ -263,7 +277,7 @@ export function ProjectGetWidget(): JSX.Element {
                 value={hours(data.billableHours)}
               />
               <DetailField
-                label={t("response.invoicedHours")}
+                label={t("widget.includedHours")}
                 value={hours(data.invoicedHours)}
               />
             </DetailGrid>
@@ -290,7 +304,8 @@ export function ProjectGetWidget(): JSX.Element {
                   id: row.invoiceId,
                   onOpen: () => openInvoice(row.invoiceId),
                   cells: {
-                    number: row.number,
+                    number:
+                      row.status === InvoiceStatus.DRAFT ? "" : row.number,
                     status: payment(row.status),
                     date: formatDocDate(row.createdAt, locale),
                     hours: hours(row.hours),
@@ -307,7 +322,9 @@ export function ProjectGetWidget(): JSX.Element {
                         onClick={() => openInvoice(row.invoiceId)}
                       >
                         <Span>
-                          {[row.number, payment(row.status)].join(" · ")}
+                          {row.status === InvoiceStatus.DRAFT
+                            ? payment(row.status)
+                            : [row.number, payment(row.status)].join(" · ")}
                         </Span>
                         <Span className="tabular-nums text-muted-foreground">
                           {hours(row.hours)}

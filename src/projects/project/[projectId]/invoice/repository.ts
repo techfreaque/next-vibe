@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -143,6 +143,14 @@ export class ProjectInvoiceRepository {
         return projectsConflict(t("errors.fixedPriceUseMilestone"));
       }
 
+      if (
+        data.fromDate &&
+        data.upToDate &&
+        isoDay(data.fromDate) > isoDay(data.upToDate)
+      ) {
+        return projectsInvalid(t("projectInvoice.widget.invalidPeriod"));
+      }
+
       await releaseVoidedEntries(db, project.companyId);
       const entries = await db
         .select({
@@ -150,6 +158,7 @@ export class ProjectInvoiceRepository {
           hours: timesheetEntries.hours,
           hourlyRate: timesheetEntries.hourlyRate,
           entryDate: timesheetEntries.entryDate,
+          description: timesheetEntries.description,
           taskId: timesheetEntries.taskId,
           taskTitle: projectTasks.title,
           employeeId: timesheetEntries.employeeId,
@@ -163,6 +172,9 @@ export class ProjectInvoiceRepository {
             eq(timesheetEntries.projectId, project.id),
             eq(timesheetEntries.billable, true),
             isNull(timesheetEntries.invoiceId),
+            data.fromDate
+              ? gte(timesheetEntries.entryDate, isoDay(data.fromDate))
+              : undefined,
             data.upToDate
               ? lte(timesheetEntries.entryDate, isoDay(data.upToDate))
               : undefined,
@@ -200,8 +212,12 @@ export class ProjectInvoiceRepository {
         const byEmployee = data.grouping === InvoiceGrouping.PER_EMPLOYEE;
         const subject = byEmployee
           ? entry.employeeName
-          : (entry.taskTitle ?? t("widget.noTask"));
-        const key = `${byEmployee ? entry.employeeId : (entry.taskId ?? "-")}|${rate}`;
+          : (entry.taskTitle ?? entry.description);
+        const key = JSON.stringify([
+          byEmployee ? "employee" : entry.taskId ? "task" : "activity",
+          byEmployee ? entry.employeeId : (entry.taskId ?? entry.description),
+          rate,
+        ]);
         const line = lines.get(key) ?? {
           description: `${project.name}: ${subject}`,
           quantity: 0,
@@ -279,6 +295,11 @@ export class ProjectInvoiceRepository {
             hours: timesheetEntries.hours,
             hourlyRate: timesheetEntries.hourlyRate,
             billable: timesheetEntries.billable,
+            projectId: timesheetEntries.projectId,
+            entryDate: timesheetEntries.entryDate,
+            description: timesheetEntries.description,
+            taskId: timesheetEntries.taskId,
+            employeeId: timesheetEntries.employeeId,
           })
           .from(timesheetEntries)
           .where(
@@ -293,6 +314,11 @@ export class ProjectInvoiceRepository {
           return (
             read !== undefined &&
             row.billable &&
+            row.projectId === project.id &&
+            row.entryDate === read.entryDate &&
+            row.description === read.description &&
+            row.taskId === read.taskId &&
+            row.employeeId === read.employeeId &&
             Number(row.hours) === Number(read.hours) &&
             (row.hourlyRate === null ? null : Number(row.hourlyRate)) ===
               (read.hourlyRate === null ? null : Number(read.hourlyRate))

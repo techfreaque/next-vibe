@@ -303,7 +303,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "Trabajo realizado",
-      description: "Qué se hizo. El cliente lo ve en la factura.",
+      description:
+        "Si agrupas por tarea, en las entradas sin tarea se muestra la actividad en la factura.",
       placeholder: "Wireframes de la página de inicio",
     },
     billable: {
@@ -329,10 +330,10 @@ export const translations: typeof enTranslations = {
       description:
         "Las horas registradas en proyectos por horas, un hito en proyectos de precio cerrado.",
     },
+    fromDate: { label: "Horas desde" },
     upToDate: {
       label: "Horas hasta",
-      description:
-        "Facturar las horas registradas hasta este día, incluido. Si se deja vacío, todas.",
+      description: "Incluye las entradas hasta esta fecha, inclusive.",
     },
     entryIds: {
       label: "Horas seleccionadas",
@@ -345,8 +346,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Tipo de IVA",
       description:
-        "En decimales, 0.21 para el 21 %. Si lo dejas vacío, se aplica el tipo general de tu país, o 0 si tu actividad está exenta de IVA.",
-      placeholder: "0.21",
+        "Escribe el tipo en porcentaje, por ejemplo, 19 para el 19 %. Si lo dejas vacío, se aplica el tipo habitual de tu empresa.",
+      placeholder: "p. ej., 19",
     },
     milestoneAmount: {
       label: "Importe",
@@ -548,18 +549,26 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Facturar proyecto",
-    titleShort: "Facturar",
+    title: "Crear borrador de factura",
+    titleShort: "Borrador de factura",
     description:
-      "Crea un borrador de factura para el cliente con las horas facturables o factura un hito de precio cerrado.",
+      "Prepara un borrador para el cliente con las horas del proyecto o un hito de precio cerrado.",
     success: {
       title: "Borrador de factura creado",
       description:
-        "Revisa el borrador y envíalo. Si lo anulas, podrás volver a facturar las horas.",
+        "El borrador está guardado. Ábrelo para revisar los importes y las líneas. Las horas quedan reservadas hasta que emitas o anules la factura.",
     },
     widget: {
+      openDraft: "Abrir borrador",
+      eligibleHours: "Horas facturables para este borrador",
+      sample:
+        "Se muestran las primeras {{entries}} entradas. El total incluye todas las entradas elegibles.",
+      previewError:
+        "No se pudieron cargar las horas. Vuelve a abrir el formulario.",
+      invalidPeriod:
+        "La fecha final debe coincidir con la inicial o ser posterior.",
       hoursHint:
-        "Todas las horas facturables pendientes van a un único borrador, a la tarifa de las horas o a la del proyecto. Después quedan marcadas como facturadas.",
+        "El borrador incluye las horas facturables pendientes. Si dejas una fecha en blanco, el periodo queda abierto por ese extremo.",
       milestoneHint:
         "Crea un borrador de factura con una sola línea para el hito. Las horas registradas no cambian.",
     },
@@ -703,7 +712,11 @@ export const translations: typeof enTranslations = {
     newProject: "Nuevo proyecto",
     newTask: "Nueva tarea",
     logTime: "Registrar horas",
-    createInvoice: "Crear factura",
+    createInvoice: "Crear borrador de factura",
+    preparePeriodDraft: "Borrador para este periodo",
+    inInvoiceDraft: "En un borrador de factura",
+    includedAmount: "En borradores y facturas",
+    includedHours: "Horas en borradores o facturas",
     closeProject: "Cerrar proyecto",
     cancelTask: "Cancelar tarea",
     reopen: "Reabrir",

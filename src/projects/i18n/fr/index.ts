@@ -305,7 +305,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "Travail réalisé",
-      description: "Ce qui a été fait. Le client le voit sur la facture.",
+      description:
+        "Si vous regroupez par tâche, l’activité figure sur la facture pour les entrées sans tâche.",
       placeholder: "Maquettes de la page d'accueil",
     },
     billable: {
@@ -331,10 +332,10 @@ export const translations: typeof enTranslations = {
       description:
         "Les heures saisies pour les projets en régie, une échéance pour les projets au forfait.",
     },
+    fromDate: { label: "Heures à partir du" },
     upToDate: {
       label: "Heures jusqu'au",
-      description:
-        "Facturer les heures saisies jusqu'à ce jour inclus. Vide signifie toutes.",
+      description: "Inclut les entrées jusqu’à cette date comprise.",
     },
     entryIds: {
       label: "Heures sélectionnées",
@@ -347,8 +348,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Taux de TVA",
       description:
-        "En décimal, 0.19 pour 19 %. Vide applique le taux normal de votre pays, ou 0 en franchise en base de TVA.",
-      placeholder: "0.19",
+        "Saisissez le taux en pourcentage, par exemple 19 pour 19 %. Si le champ est vide, le taux habituel de votre entreprise s’applique.",
+      placeholder: "p. ex. 19",
     },
     milestoneAmount: {
       label: "Montant",
@@ -551,18 +552,26 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Facturer le projet",
-    titleShort: "Facturer",
+    title: "Créer un brouillon de facture",
+    titleShort: "Brouillon de facture",
     description:
-      "Regroupez les heures facturables dans un brouillon de facture pour le client, ou facturez une échéance du forfait.",
+      "Préparez un brouillon pour le client à partir des heures du projet ou d’une échéance du forfait.",
     success: {
       title: "Brouillon de facture créé",
       description:
-        "Vérifiez le brouillon, puis envoyez-le. En l'annulant, les heures redeviennent facturables.",
+        "Le brouillon est enregistré. Ouvrez-le pour vérifier les montants et les lignes. Les heures y sont réservées jusqu’à l’émission ou l’annulation de la facture.",
     },
     widget: {
+      openDraft: "Ouvrir le brouillon",
+      eligibleHours: "Heures facturables pour ce brouillon",
+      sample:
+        "Les {{entries}} premières entrées sont affichées. Le total inclut toutes les entrées facturables de la période.",
+      previewError:
+        "Impossible de charger les heures. Rouvrez ce formulaire pour réessayer.",
+      invalidPeriod:
+        "La date de fin doit être égale ou postérieure à la date de début.",
       hoursHint:
-        "Toutes les heures facturables pas encore facturées passent sur un seul brouillon, au taux des heures ou à celui du projet. Elles sont ensuite marquées comme facturées.",
+        "Seules les heures facturables encore disponibles entrent dans le brouillon. Une date vide laisse la période ouverte de ce côté.",
       milestoneHint:
         "Crée un brouillon de facture avec une seule ligne pour l'échéance. Les heures saisies restent inchangées.",
     },
@@ -708,7 +717,11 @@ export const translations: typeof enTranslations = {
     newProject: "Nouveau projet",
     newTask: "Nouvelle tâche",
     logTime: "Saisir du temps",
-    createInvoice: "Créer la facture",
+    createInvoice: "Créer un brouillon de facture",
+    preparePeriodDraft: "Brouillon pour cette période",
+    inInvoiceDraft: "Dans un brouillon de facture",
+    includedAmount: "Dans les brouillons et factures",
+    includedHours: "Heures dans les brouillons ou factures",
     closeProject: "Clôturer le projet",
     cancelTask: "Annuler la tâche",
     reopen: "Rouvrir",

@@ -6,7 +6,10 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatDocDate,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -19,7 +22,12 @@ import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots
 import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
 import { type JSX, type ReactNode, useState } from "react";
 
-import { TimesheetPeriod, TimesheetPeriodDB } from "../../enum";
+import {
+  ProjectInvoiceMode,
+  TimesheetBillingState,
+  TimesheetPeriod,
+  TimesheetPeriodDB,
+} from "../../enum";
 import {
   ProjectsFilterChips,
   ProjectsListShell,
@@ -48,9 +56,52 @@ export function TimesheetCollectionControls({
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
   const projectId = form?.watch("projectId");
+  const period = form?.watch("period");
+  const ready = data?.billingProjectId && projectId === data.billingProjectId;
+  const from = data?.periodStart;
+  const to = data?.periodEnd;
+  const openDraft = (): void => {
+    if (!projectId || !from || !to) {
+      return;
+    }
+    void import("../../project/[projectId]/invoice/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.POST, {
+          urlPathParams: { projectId },
+          data: {
+            mode: ProjectInvoiceMode.HOURS,
+            fromDate: new Date(from),
+            upToDate: new Date(to),
+          },
+        }),
+    );
+  };
 
   return (
     <CollectionSlots
+      wrapPresetTabs
+      renderCell={(columnId, value, row) =>
+        columnId === "billingState" &&
+        value === TimesheetBillingState.INVOICED &&
+        row.inDraft === true
+          ? t("widget.inInvoiceDraft")
+          : undefined
+      }
+      header={
+        interactive && ready && from && to && period !== TimesheetPeriod.ALL ? (
+          <Div className="flex flex-wrap items-center justify-between gap-2">
+            <Span className="text-sm text-muted-foreground">
+              {documentDateFormatter(locale, { timeZone: "UTC" }).formatRange(
+                new Date(from),
+                new Date(to),
+              )}
+            </Span>
+            <Button type="button" onClick={openDraft}>
+              {t("widget.preparePeriodDraft")}
+            </Button>
+          </Div>
+        ) : undefined
+      }
       buttons={
         interactive && data?.canWrite ? (
           <ControlPanelNewButton
@@ -211,9 +262,11 @@ export function TimesheetListWidget(): JSX.Element {
         : entry.projectName,
       description: entry.description,
       hours: hours(entry.hours),
-      state: entry.invoiceNumber
-        ? t("widget.billedOn", { invoice: entry.invoiceNumber })
-        : t(entry.billingState),
+      state: entry.inDraft
+        ? t("widget.inInvoiceDraft")
+        : entry.invoiceNumber
+          ? t("widget.billedOn", { invoice: entry.invoiceNumber })
+          : t(entry.billingState),
     },
   }));
 

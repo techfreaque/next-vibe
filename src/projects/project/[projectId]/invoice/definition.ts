@@ -14,6 +14,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -33,10 +34,10 @@ import {
   ProjectInvoiceModeOptions,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { billingPeriodFields } from "../../../shared/billing-period";
 import {
   PROJECTS_EXAMPLE_IDS,
   projectsAllowedRoles,
-  projectsDateSchema,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
 import { projectViewMutationOptions } from "../../../shared/refresh";
@@ -59,7 +60,19 @@ const { POST } = createEndpoint({
   tags: ["tags.projects" as const, "tags.invoicing" as const],
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project", scope: "company" },
-  options: { mutationOptions: projectViewMutationOptions },
+  options: {
+    mutationOptions: {
+      onSuccess: ({ logger }) => {
+        // Show the saved draft as soon as the write succeeds.
+        void projectViewMutationOptions.onSuccess({ logger }).catch((error) => {
+          logger.error(
+            "Could not refresh project views after saving a draft",
+            parseError(error),
+          );
+        });
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: ProjectInvoiceWidgetLazy,
@@ -85,14 +98,7 @@ const { POST } = createEndpoint({
         options: ProjectInvoiceModeOptions,
         schema: z.enum(ProjectInvoiceModeDB).default(ProjectInvoiceMode.HOURS),
       }),
-      upToDate: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.DATE,
-        label: "fields.upToDate.label" as const,
-        description: "fields.upToDate.description" as const,
-        columns: 6,
-        schema: projectsDateSchema.optional(),
-      }),
+      ...billingPeriodFields,
       entryIds: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

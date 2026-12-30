@@ -305,7 +305,8 @@ export const translations: typeof enTranslations = {
     },
     entryDescription: {
       label: "Lavoro svolto",
-      description: "Cosa è stato fatto. Il cliente lo vede in fattura.",
+      description:
+        "Se raggruppi per attività, la descrizione delle registrazioni senza attività assegnata compare in fattura.",
       placeholder: "Wireframe della home page",
     },
     billable: {
@@ -331,10 +332,10 @@ export const translations: typeof enTranslations = {
       description:
         "Le ore registrate per i progetti a consuntivo, uno stato di avanzamento per i progetti a corpo.",
     },
+    fromDate: { label: "Ore a partire dal" },
     upToDate: {
       label: "Ore fino al",
-      description:
-        "Fattura le ore registrate fino a questo giorno compreso. Se vuoto, tutte.",
+      description: "Include le registrazioni fino a questa data compresa.",
     },
     entryIds: {
       label: "Ore selezionate",
@@ -347,8 +348,8 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Aliquota IVA",
       description:
-        "In decimali, 0.19 per il 19 %. Se lasci il campo vuoto, si applica l’aliquota ordinaria del tuo paese, oppure 0 per i regimi esenti da IVA come il forfettario.",
-      placeholder: "0.19",
+        "Inserisci l’aliquota in percentuale, ad esempio 19 per il 19%. Se lasci il campo vuoto, si applica l’aliquota predefinita dell’azienda.",
+      placeholder: "es. 19",
     },
     milestoneAmount: {
       label: "Importo",
@@ -552,18 +553,26 @@ export const translations: typeof enTranslations = {
     },
   },
   projectInvoice: {
-    title: "Fattura progetto",
-    titleShort: "Fattura",
+    title: "Crea bozza di fattura",
+    titleShort: "Bozza di fattura",
     description:
-      "Riunisci le ore fatturabili in una sola bozza di fattura per il cliente, oppure fattura uno stato di avanzamento a corpo.",
+      "Prepara una bozza per il cliente a partire dalle ore del progetto o da un traguardo a prezzo fisso.",
     success: {
       title: "Bozza di fattura creata",
       description:
-        "Controlla la bozza e inviala. Se la annulli, puoi fatturare di nuovo le ore.",
+        "La bozza è salvata. Aprila per controllare importi e voci. Le ore restano nella bozza fino all’emissione o all’annullamento.",
     },
     widget: {
+      openDraft: "Apri bozza",
+      eligibleHours: "Ore da includere in questa bozza",
+      sample:
+        "Sono visibili le prime {{entries}} registrazioni. Il totale comprende tutte le ore fatturabili del periodo.",
+      previewError:
+        "Impossibile caricare le ore. Riapri il modulo per riprovare.",
+      invalidPeriod:
+        "La data di fine deve coincidere con quella di inizio o essere successiva.",
       hoursHint:
-        "Tutte le ore fatturabili non ancora fatturate confluiscono in un'unica bozza, alla tariffa delle ore o a quella del progetto. Vengono poi segnate come fatturate.",
+        "La bozza include solo le ore ancora da fatturare. Lascia vuota una data per rimuovere quel limite.",
       milestoneHint:
         "Crea una bozza di fattura con una sola riga per lo stato di avanzamento. Le ore registrate restano invariate.",
     },
@@ -707,7 +716,11 @@ export const translations: typeof enTranslations = {
     newProject: "Nuovo progetto",
     newTask: "Nuova attività",
     logTime: "Registra ore",
-    createInvoice: "Crea fattura",
+    createInvoice: "Crea bozza di fattura",
+    preparePeriodDraft: "Bozza per questo periodo",
+    inInvoiceDraft: "Nella bozza di fattura",
+    includedAmount: "In bozze e fatture",
+    includedHours: "Ore in bozze o fatture",
     closeProject: "Chiudi progetto",
     cancelTask: "Annulla attività",
     reopen: "Riapri",
