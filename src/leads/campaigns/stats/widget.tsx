@@ -427,7 +427,17 @@ export function CampaignStatsWidget({
   const sendingOff =
     engine.dispatcher.state === "missing" ||
     engine.dispatcher.state === "disabled";
-  const dashboard = value.view ? <SenseDashboardWidget inline /> : undefined;
+  const dashboard = value.view ? (
+    <SenseDashboardWidget
+      inline
+      filters={
+        <>
+          {toolbar}
+          {filters}
+        </>
+      }
+    />
+  ) : undefined;
 
   if (isCliPlatform(platform) || platform === Platform.MCP) {
     const status = dispatcherStatus(engine.dispatcher, locale, t);
@@ -452,7 +462,7 @@ export function CampaignStatsWidget({
             ? ` ${t("widget.engine.otherPath")}`
             : ""}
         </Pre>
-        {toolbar}
+        {!dashboard && toolbar}
         {dashboard}
       </Div>
     );
@@ -476,8 +486,8 @@ export function CampaignStatsWidget({
           </Button>
         }
       />
-      {toolbar}
-      {filters}
+      {!dashboard && toolbar}
+      {!dashboard && filters}
       {formAlert}
       {dashboard}
       {kpis.sent.value === 0 && <EmptyBlock title={t("widget.noSends")} />}
