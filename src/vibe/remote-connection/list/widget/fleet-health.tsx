@@ -7,14 +7,9 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
-import {
-  AnalyticsToolbar,
-  BreakdownTable,
-  KpiGrid,
-  KpiTile,
-  TimeSeriesChart,
-} from "next-vibe/ui/components/analytics";
+import { AnalyticsToolbar } from "next-vibe/ui/components/analytics";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -43,13 +38,20 @@ import {
   useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetValue,
 } from "../../../unified-ui/_shared/use-widget-context";
 import { formatPeriod } from "../../../unified-ui/analytics/format";
 import type { ConnectionIssue } from "../../health-types";
-import { FLEET_AUDIT_PAGE_SIZE, FLEET_SEARCH_MAX_LENGTH } from "../constants";
+import {
+  FLEET_AUDIT_PAGE_SIZE,
+  FLEET_SEARCH_MAX_LENGTH,
+  REMOTE_CONNECTIONS_ALIAS,
+} from "../constants";
 import type endpoints from "../definition";
 import type { RemoteConnectionsListResponseOutput } from "../definition";
 import { FleetStatusFilter, type FleetStatusFilterValue } from "../enum";
+import { isFleetAuditFigure } from "../fleet-figures";
+import { actionLabel, reasonText } from "../fleet-labels";
 
 type FleetStatusValue = typeof FleetStatusFilterValue;
 
@@ -58,7 +60,6 @@ type FleetRow = Fleet["rows"][number];
 type FleetT = ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 type Health = FleetRow["status"];
 type Transport = FleetRow["transportMode"];
-type AuditAction = Fleet["audit"]["recent"][number]["action"];
 
 const STATUS_VARIANT: Record<Health, StatusPillVariant> = {
   critical: "danger",
@@ -214,64 +215,6 @@ function issueText(
   }
   return t(`fleet.issue.${issue}`);
 }
-
-function actionLabel(action: AuditAction, t: FleetT): string {
-  return t(`fleet.action.${action}`);
-}
-
-const REASON_PARTS = {
-  register: "fleet.reasonPart.register",
-  bridge: "fleet.reasonPart.bridge",
-  sync: "fleet.reasonPart.sync",
-  notPaid: "fleet.reasonPart.notPaid",
-  noConnection: "fleet.reasonPart.noConnection",
-  connectionLimit: "fleet.reasonPart.connectionLimit",
-} as const;
-
-function isReasonPart(part: string): part is keyof typeof REASON_PARTS {
-  return part in REASON_PARTS;
-}
-
-/** Machine reason parts ("sync", "notPaid") in the viewer's words. */
-function reasonPartLabel(part: string, t: FleetT): string {
-  return isReasonPart(part) ? t(REASON_PARTS[part]) : part;
-}
-
-/** "purpose:reason" for display; "rateLimited" repeats the action, drop it. */
-function reasonText(reason: string, t: FleetT): string {
-  return reason
-    .split(":")
-    .reduce<string[]>(
-      (out, part) =>
-        part === "rateLimited" ? out : [...out, reasonPartLabel(part, t)],
-      [],
-    )
-    .join(" · ");
-}
-
-function reasonLabel(key: string | null, t: FleetT): string {
-  if (!key) {
-    return "";
-  }
-  // key = action[:purpose:reason]; "rateLimited" repeats the action, drop it.
-  const [action, ...rest] = key.split(":");
-  const match = AUDIT_ACTIONS.find((a) => a === action);
-  const head = match ? actionLabel(match, t) : (action ?? "");
-  const tail = rest.reduce<string[]>(
-    (out, part) =>
-      part === "rateLimited" ? out : [...out, reasonPartLabel(part, t)],
-    [],
-  );
-  return tail.length > 0 ? `${head} · ${tail.join(" · ")}` : head;
-}
-
-const AUDIT_ACTIONS: readonly AuditAction[] = [
-  "registered",
-  "reregistered",
-  "disconnected",
-  "denied",
-  "rate_limited",
-];
 
 const SCOPE_KEYS = [
   "memories",
@@ -1034,9 +977,16 @@ export function FleetHealthReport({
   const onSubmit = useWidgetOnSubmit();
   const reportStart = useRef<DivRefObject>(null);
   const auditConnection = form?.watch("auditConnection");
+  const view = useWidgetValue<typeof endpoints.GET>()?.view;
+  const chosenRange = form?.watch("range");
 
   if (isCliPlatform(platform) || platform === Platform.MCP) {
-    return <Pre>{renderFleetText(fleet, t, locale)}</Pre>;
+    return (
+      <Div className="flex flex-col">
+        {view && isCliPlatform(platform) && <SenseDashboardWidget inline />}
+        <Pre>{renderFleetText(fleet, t, locale)}</Pre>
+      </Div>
+    );
   }
 
   const activeFilter = form?.watch("fleetStatus");
@@ -1099,43 +1049,29 @@ export function FleetHealthReport({
           {t("fleet.subtitle")}
         </P>
       )}
-      <KpiGrid columns={2}>
-        <KpiTile
-          label={t("fleet.kpi.attention")}
-          value={c.unhealthy}
-          locale={locale}
-          tone={
-            c.critical > 0 ? "negative" : c.warning > 0 ? "warning" : "muted"
+      {view && (
+        <SenseDashboardWidget
+          inline
+          visibleBlock={({ source }) =>
+            !isFleetAuditFigure(source.figure) || showAudit
           }
-          hint={t("fleet.kpi.unhealthyHint", {
-            critical: c.critical,
-            warning: c.warning,
-          })}
-          onClick={
-            clickable
-              ? () => {
-                  showConnections();
-                  setFilter(FleetStatusFilter.UNHEALTHY);
-                }
-              : undefined
-          }
+          onOpenLink={({ data, tool }) => {
+            if (tool !== REMOTE_CONNECTIONS_ALIAS) {
+              return false;
+            }
+            const status = data?.fleetStatus;
+            if (
+              status !== FleetStatusFilter.UNHEALTHY &&
+              status !== FleetStatusFilter.HEALTHY
+            ) {
+              return false;
+            }
+            showConnections();
+            setFilter(status);
+            return true;
+          }}
         />
-        <KpiTile
-          label={t("fleet.kpi.healthy")}
-          value={c.healthy}
-          locale={locale}
-          tone="positive"
-          hint={t("fleet.kpi.healthyHint")}
-          onClick={
-            clickable
-              ? () => {
-                  showConnections();
-                  setFilter(FleetStatusFilter.HEALTHY);
-                }
-              : undefined
-          }
-        />
-      </KpiGrid>
+      )}
 
       {clickable && (
         <Div className="flex flex-wrap gap-2">
@@ -1317,7 +1253,8 @@ export function FleetHealthReport({
               isLoading={isLoading}
               onRefresh={onRefresh}
               value={{
-                range: form.watch("range"),
+                range:
+                  typeof chosenRange === "string" ? chosenRange : undefined,
                 granularity: form.watch("granularity"),
                 from: form.watch("from"),
                 to: form.watch("to"),
@@ -1342,25 +1279,6 @@ export function FleetHealthReport({
               }}
             />
           )}
-          <KpiGrid columns={2}>
-            <KpiTile
-              label={t("fleet.audit.events")}
-              value={a.events.value}
-              locale={locale}
-              sparkline={a.trend.series.reduce<number[]>(
-                (sum, s) => s.values.map((v, i) => v + (sum[i] ?? 0)),
-                [],
-              )}
-            />
-            <KpiTile
-              label={t("fleet.audit.failures")}
-              value={a.failures.value}
-              previous={a.failures.previous}
-              locale={locale}
-              invertDelta
-              tone={a.failures.value > 0 ? "negative" : "default"}
-            />
-          </KpiGrid>
           {a.events.value === 0 ? (
             <Div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
               {t("fleet.audit.empty")}
@@ -1441,41 +1359,6 @@ export function FleetHealthReport({
                     </Button>
                   </Div>
                 )}
-              <TimeSeriesChart
-                title={t("fleet.audit.trend")}
-                buckets={a.trend.buckets}
-                bucket={fleet.window.bucket}
-                variant="stacked-bar"
-                locale={locale}
-                series={a.trend.series.map((s) => {
-                  const match = AUDIT_ACTIONS.find((x) => x === s.key);
-                  return {
-                    key: s.key,
-                    label: match ? actionLabel(match, t) : s.key,
-                    values: s.values,
-                    color:
-                      s.key === "denied"
-                        ? "negative"
-                        : s.key === "rate_limited"
-                          ? "warning"
-                          : s.key === "disconnected"
-                            ? "muted"
-                            : undefined,
-                  };
-                })}
-              />
-              <BreakdownTable
-                title={t("fleet.audit.byReason")}
-                dimensionLabel={t("fleet.audit.reason")}
-                columns={[{ key: "events", label: t("fleet.audit.count") }]}
-                shareKey="events"
-                rows={a.byReason.map((r) => ({
-                  id: r.key ?? "none",
-                  label: reasonLabel(r.key, t),
-                  values: r.metrics,
-                }))}
-                locale={locale}
-              />
             </>
           )}
         </Div>

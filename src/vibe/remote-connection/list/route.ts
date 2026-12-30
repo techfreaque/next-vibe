@@ -13,7 +13,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ user, data, logger }) =>
-      RemoteConnectionListRepository.listRemoteConnections(user, logger, data),
+    handler: ({ user, data, locale, t, logger }) =>
+      RemoteConnectionListRepository.open(user, logger, data, locale, t),
   },
 });

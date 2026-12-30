@@ -13,6 +13,12 @@ import {
   Methods,
   WidgetType,
 } from "../../core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "../../dataflow/dashboard/fields";
+import { dashboardViewSchema } from "../../dataflow/dashboard/schema";
 import { UserRole } from "../../identity/roles/enum";
 import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../unified-ui/_shared/utils";
@@ -132,6 +138,12 @@ const fleetSchema = z
   })
   .nullable();
 
+const dashboard = dashboardFields(scopedTranslation, { period: "fleet.title" });
+const source = senseSourceRequestFields(scopedTranslation, {
+  range: "analytics.range.label",
+  figures: "analytics.source.figures",
+});
+
 const RemoteConnectionsListContainer = lazyWidget(() =>
   import("./widget").then((m) => ({
     default: m.RemoteConnectionsListContainer,
@@ -175,11 +187,36 @@ export const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
       ...analyticsWindowFields,
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      figures: source.figures,
+      connectionsNeedingAttention: senseFigureField(
+        scopedTranslation,
+        "scalar",
+        { label: "fleet.kpi.attention" },
+      ),
+      healthyConnections: senseFigureField(scopedTranslation, "scalar", {
+        label: "fleet.kpi.healthy",
+      }),
+      auditEvents: senseFigureField(scopedTranslation, "scalar", {
+        label: "fleet.audit.events",
+      }),
+      auditFailures: senseFigureField(scopedTranslation, "scalar", {
+        label: "fleet.audit.failures",
+      }),
+      auditTrend: senseFigureField(scopedTranslation, "series", {
+        label: "fleet.audit.trend",
+      }),
+      auditReasons: senseFigureField(scopedTranslation, "groups", {
+        label: "fleet.audit.byReason",
+      }),
       // Existing callers may omit the analytics fields and use their defaults
       // server-side without appending admin-only query params to customer GETs.
       range: {
         ...analyticsWindowFields.range,
-        schema: z.enum(AnalyticsRange).optional(),
+        schema: z
+          .union([z.enum(AnalyticsRange), source.range.schema])
+          .optional(),
       },
       granularity: {
         ...analyticsWindowFields.granularity,
