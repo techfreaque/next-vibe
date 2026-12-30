@@ -196,7 +196,7 @@ const NANO_GPT_WIRE_ERROR_FINISH =
 const PROVIDER_ERROR_PART = "[AI Stream] Provider emitted error part";
 const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
 const AIML_API_ERROR = "[AI/ML API] API Error";
-const PROVIDER_API_ERROR = /^\[[\w. -]+\] API Error$/;
+const PROVIDER_API_ERROR = /^\[[\w. /-]+\] API Error$/;
 
 /** The `code` an OpenAI-style error body names (`{"error":{"code":"..."}}`). */
 function bodyErrorCode(body: LoggerMetadata): string | undefined {
@@ -1677,24 +1677,30 @@ function getEvidence(
       : [429, responseKind, errorCode, field("model")];
   }
 
-  if (message === NANO_GPT_API_ERROR || message === OPENUNCENSORED_API_ERROR) {
-    // Provider (message) + route (model) + failure kind. Recovered or not is
-    // in the row (recovered, retryEvidence), not the group (owner 2026-12-11:
-    // a recovered vendor failure is still an error for the vendor report).
-    const status = field("status");
-    if (message === NANO_GPT_API_ERROR && status === 502) {
+  const providerApiStatus = PROVIDER_API_ERROR.test(message)
+    ? field("status")
+    : null;
+  if (typeof providerApiStatus === "number" && providerApiStatus >= 500) {
+    if (message === NANO_GPT_API_ERROR && providerApiStatus === 502) {
       const code = field("upstreamErrorCode");
-      if (code === "empty_response") {
-        return ["empty-response", field("model")];
-      }
-      if (code === "malformed_tool_call") {
-        return ["malformed-tool-call", field("model")];
+      if (code === "empty_response" || code === "malformed_tool_call") {
+        return [code];
       }
     }
+    const failure = upstreamHttpFailureClass(providerApiStatus);
+    if (failure) {
+      // The provider (in the message) returned this status before streaming.
+      // Model, request and retry outcome belong to the occurrence, just as
+      // after a successful recovery from the same supplier failure.
+      return [failure, providerApiStatus];
+    }
+  }
+  if (message === NANO_GPT_API_ERROR || message === OPENUNCENSORED_API_ERROR) {
     // A coded request rejection (4xx) is one cause per route: the body also
     // carries the per-request id and counts, which split every occurrence
     // into its own group (prod 2026-12-18: six one-hit groups of NanoGPT 400
     // image_input_limit_exceeded on one Kimi route).
+    const status = providerApiStatus;
     if (typeof status === "number" && status >= 400 && status < 500) {
       const code =
         field("upstreamErrorCode") ?? bodyErrorCode(fields.get("body"));
@@ -2529,6 +2535,11 @@ export function fingerprintFromEvidence(
       evidence[0] === "malformed_tool_call"
         ? NANO_GPT_WIRE_MALFORMED
         : PROVIDER_ERROR_PART;
+  } else if (
+    message === NANO_GPT_API_ERROR &&
+    evidence[0] === "malformed_tool_call"
+  ) {
+    groupMessage = NANO_GPT_WIRE_MALFORMED;
   } else if (message === ROUTE_EMPTY_WITHOUT_ALTERNATE) {
     // The existing group already distinguishes no-other-route by its ending.
     // Keep that identity when the emitted message names the actual outcome.

@@ -1274,7 +1274,7 @@ it("groups a coded NanoGPT request rejection by route, not by request id or coun
 });
 
 it.each(["empty_response", "malformed_tool_call"])(
-  "groups NanoGPT %s by route and keeps other 502s distinct",
+  "groups NanoGPT %s across models and keeps other 502s distinct",
   (code) => {
     const message = "[NanoGPT] API Error";
     const sample = {
@@ -1293,7 +1293,7 @@ it.each(["empty_response", "malformed_tool_call"])(
       fingerprintFromEvidence("error", null, message, [
         { ...sample, model: "other" },
       ]),
-    ).not.toBe(key);
+    ).toBe(key);
     expect(
       fingerprintFromEvidence("error", null, message, [
         { status: 502, model: sample.model },
@@ -1312,6 +1312,54 @@ it.each(["empty_response", "malformed_tool_call"])(
     ).not.toBe(key);
   },
 );
+
+it("groups the same NanoGPT malformed-call failure before and during a stream", () => {
+  const key = fingerprintFromEvidence("error", null, "[NanoGPT] API Error", [
+    { status: 502, upstreamErrorCode: "malformed_tool_call", model: "first" },
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[NanoGPT] Upstream reported a malformed tool call",
+      [
+        {
+          model: "second",
+          upstreamFailureKind: "malformed-tool-call",
+          upstreamErrorCode: "malformed_tool_call",
+          upstreamReason: "errors.malformedToolCall",
+        },
+      ],
+    ),
+  ).toBe(key);
+});
+
+it("groups supplier HTTP failures by provider and status across serving models", () => {
+  const message = "[NanoGPT] API Error";
+  const key = fingerprintFromEvidence("error", null, message, [
+    { status: 503, model: "deepseek", upstreamErrorCode: "all_fallbacks_failed" },
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { status: 503, model: "glm", recovered: true },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [{ status: 502 }]),
+  ).not.toBe(key);
+  const venice = fingerprintFromEvidence("error", null, "[Venice.ai] API Error", [
+    { status: 503, model: "deepseek" },
+  ]);
+  expect(venice).toBeDefined();
+  expect(venice).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, "[Venice.ai] API Error", [
+      { status: 503, model: "glm", recovered: true },
+    ]),
+  ).toBe(venice);
+});
 
 it("keeps a leadless WebSocket retry in the first attempt group", () => {
   const message = "[WS] Rejected upgrade - no lead id (cookie or query)";
