@@ -23,7 +23,10 @@ const client = Object.assign(new Client(), {
   },
 });
 const db = drizzle(client);
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(read: () => Promise<T>): Promise<T> => read(),
+}));
 
 test("NOWPayments records a failed configured load and whether its local fallback recovered", async () => {
   const { defaultFinanceDeps, FinanceRepository } =
