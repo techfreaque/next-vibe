@@ -23,6 +23,20 @@ export const translations = {
     sample: "Sample data · Read-only",
   },
   features: {
+    contracts: {
+      title: "See notice dates before they pass",
+      subline:
+        "Customer and supplier contracts with end dates, notice periods and monthly costs.",
+      body: "Open the agreement from the list when it is time to renew or cancel.",
+      cta: "See the contract list",
+    },
+    payroll: {
+      title: "See what payroll still owes",
+      subline:
+        "Imported payroll statements show net pay and the amount still open.",
+      body: "Review each statement and record payments as they go out.",
+      cta: "See the payroll statements",
+    },
     invoices: {
       title: "See who still owes you",
       subline: "Send customer invoices and see which payments are outstanding.",

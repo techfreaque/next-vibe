@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Dane przykładowe · Tylko do odczytu",
   },
   features: {
+    contracts: {
+      title: "Pilnuj terminów wypowiedzenia",
+      subline:
+        "Umowy z klientami i dostawcami, z datą zakończenia, terminem wypowiedzenia i miesięcznymi kosztami.",
+      body: "Otwórz umowę z listy, gdy trzeba ją przedłużyć lub wypowiedzieć.",
+      cta: "Zobacz umowy",
+    },
+    payroll: {
+      title: "Sprawdź, ile zostało do wypłaty",
+      subline:
+        "Zaimportowane listy płac pokazują kwotę netto i pozostałe saldo.",
+      body: "Sprawdź listę płac i zapisuj wypłaty w miarę ich realizacji.",
+      cta: "Zobacz listy płac",
+    },
     invoices: {
       title: "Sprawdź, kto jeszcze zalega",
       subline:

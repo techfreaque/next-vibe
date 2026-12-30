@@ -137,6 +137,7 @@ export const payrollDemo: PayrollImportListResponseOutput = {
       employeeCount: 2,
       totalGross: "3600.00",
       totalNetPayable: "2670.00",
+      totalOpen: "2670.00",
       isBalanced: true,
       status: "RECONCILED",
     },

@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Datos de ejemplo · Solo lectura",
   },
   features: {
+    contracts: {
+      title: "No pierdas un plazo de preaviso",
+      subline:
+        "Contratos con clientes y proveedores, con fecha de vencimiento, plazo de preaviso y coste mensual.",
+      body: "Abre el contrato desde la lista cuando toque renovarlo o cancelarlo.",
+      cta: "Ver los contratos",
+    },
+    payroll: {
+      title: "Consulta las nóminas pendientes de pago",
+      subline:
+        "Las nóminas importadas muestran el importe neto y el saldo pendiente.",
+      body: "Revisa cada nómina y registra los pagos a medida que se efectúan.",
+      cta: "Ver las nóminas",
+    },
     invoices: {
       title: "Identifica los cobros pendientes",
       subline:

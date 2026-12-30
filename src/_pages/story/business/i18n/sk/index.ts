@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Ukážkové údaje · Len na čítanie",
   },
   features: {
+    contracts: {
+      title: "Sledujte termíny na výpoveď",
+      subline:
+        "Zmluvy so zákazníkmi a dodávateľmi s dátumom ukončenia, výpovednou lehotou a mesačnými nákladmi.",
+      body: "Keď treba zmluvu predĺžiť alebo vypovedať, otvorte ju zo zoznamu.",
+      cta: "Zobraziť zmluvy",
+    },
+    payroll: {
+      title: "Zistite, koľko ešte treba vyplatiť",
+      subline:
+        "Importované mzdové výkazy zobrazujú čistú mzdu a zostávajúcu sumu.",
+      body: "Skontrolujte každý výkaz a zaevidujte platby po ich odoslaní.",
+      cta: "Zobraziť mzdové výkazy",
+    },
     invoices: {
       title: "Zistite, kto ešte nezaplatil",
       subline: "Vystavte faktúru a zistite, ktoré platby ešte neprišli.",

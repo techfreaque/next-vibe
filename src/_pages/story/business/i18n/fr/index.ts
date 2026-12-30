@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Données fictives · Lecture seule",
   },
   features: {
+    contracts: {
+      title: "Repérez les préavis à temps",
+      subline:
+        "Retrouvez les contrats clients et fournisseurs, leur échéance, leur préavis et leur coût mensuel.",
+      body: "Ouvrez un contrat depuis la liste quand il faut le renouveler ou le résilier.",
+      cta: "Voir les contrats",
+    },
+    payroll: {
+      title: "Voyez les salaires restant à payer",
+      subline:
+        "Les relevés de paie importés indiquent le montant net et le solde restant.",
+      body: "Vérifiez chaque relevé et enregistrez les règlements au fur et à mesure.",
+      cta: "Voir les relevés de paie",
+    },
     invoices: {
       title: "Repérez les factures à encaisser",
       subline:

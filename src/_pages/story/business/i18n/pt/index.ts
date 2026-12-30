@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Dados de exemplo · Somente leitura",
   },
   features: {
+    contracts: {
+      title: "Acompanhe os prazos de aviso",
+      subline:
+        "Contratos com clientes e fornecedores, com vencimento, prazo de aviso e custo mensal.",
+      body: "Abra o contrato na lista quando for hora de renovar ou encerrar.",
+      cta: "Ver os contratos",
+    },
+    payroll: {
+      title: "Veja quanto falta pagar na folha",
+      subline:
+        "As folhas importadas mostram o valor líquido e o saldo em aberto.",
+      body: "Confira cada folha e registre os pagamentos à medida que forem feitos.",
+      cta: "Ver as folhas de pagamento",
+    },
     invoices: {
       title: "Veja quem ainda deve",
       subline:

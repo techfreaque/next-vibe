@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Data contoh · Hanya baca",
   },
   features: {
+    contracts: {
+      title: "Pantau batas waktu pemberitahuan",
+      subline:
+        "Kontrak pelanggan dan pemasok dengan tanggal berakhir, periode pemberitahuan, dan biaya bulanan.",
+      body: "Buka kontrak dari daftar saat perlu memperpanjang atau mengakhirinya.",
+      cta: "Lihat daftar kontrak",
+    },
+    payroll: {
+      title: "Lihat gaji yang belum dibayar",
+      subline:
+        "Rekap penggajian yang diimpor menampilkan gaji bersih dan sisa pembayaran.",
+      body: "Periksa setiap rekap dan catat pembayaran setelah dilakukan.",
+      cta: "Lihat rekap penggajian",
+    },
     invoices: {
       title: "Cek siapa belum bayar",
       subline:

@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Dati di esempio · Sola lettura",
   },
   features: {
+    contracts: {
+      title: "Controlla le scadenze di preavviso",
+      subline:
+        "Contratti con clienti e fornitori, con scadenza, preavviso e costi mensili.",
+      body: "Apri il contratto dall’elenco quando devi rinnovarlo o disdirlo.",
+      cta: "Vedi i contratti",
+    },
+    payroll: {
+      title: "Controlla gli stipendi ancora da pagare",
+      subline:
+        "I prospetti paga importati mostrano l’importo netto e il saldo da pagare.",
+      body: "Controlla ogni prospetto e registra i pagamenti man mano che li effettui.",
+      cta: "Vedi i prospetti paga",
+    },
     invoices: {
       title: "Scopri chi deve ancora pagare",
       subline: "Emetti fatture e controlla i pagamenti ancora in sospeso.",

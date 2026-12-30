@@ -25,6 +25,20 @@ export const translations: typeof enTranslations = {
     sample: "Beispieldaten · Nur zur Ansicht",
   },
   features: {
+    contracts: {
+      title: "Kündigungsfristen im Blick behalten",
+      subline:
+        "Kunden- und Lieferantenverträge mit Laufzeit, Kündigungsfrist und monatlichen Kosten.",
+      body: "Öffne den Vertrag aus der Liste, wenn du ihn verlängern oder kündigen willst.",
+      cta: "Verträge ansehen",
+    },
+    payroll: {
+      title: "Offene Lohnzahlungen im Blick",
+      subline:
+        "Importierte Lohnabrechnungen zeigen den Nettolohn und den offenen Betrag.",
+      body: "Prüfe die Abrechnung und erfasse die Zahlungen, sobald sie rausgehen.",
+      cta: "Lohnabrechnungen ansehen",
+    },
     invoices: {
       title: "Offene Kundenrechnungen im Blick",
       subline:
