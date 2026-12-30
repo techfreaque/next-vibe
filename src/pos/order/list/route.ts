@@ -13,6 +13,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      PosOrderListRepository.listOrders(data, user.id, logger, locale),
+      PosOrderListRepository.openDashboard(data, user, logger, locale),
   },
 });

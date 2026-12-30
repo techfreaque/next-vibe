@@ -12,6 +12,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -44,6 +45,27 @@ const fields = customWidgetObject({
   render: PosOrderListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(
+      scopedTranslation,
+      "orderList.get.response.total",
+    ),
+    summarySessionId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "orderList.get.sessionId.label",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
+    summaryStatus: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "orderList.get.status.label",
+      options: PosOrderStatusOptions,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.enum(PosOrderStatusDB).optional(),
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,

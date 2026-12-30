@@ -3,6 +3,8 @@
  * Lists orders for a session with optional status filter and pagination
  */
 
+import "server-only";
+
 import {
   and,
   count,
@@ -24,6 +26,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { inWindowSql } from "next-vibe/unified-ui/analytics/window-sql";
 import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/model";
@@ -44,12 +52,82 @@ import {
 } from "../../db";
 import { PosOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { orderTotalsByCurrency } from "../shared/display-totals";
+import { POS_ORDER_LIST_ALIAS } from "./constants";
 import type {
   PosOrderListRequestOutput,
   PosOrderListResponseOutput,
 } from "./definition";
+import summaryDefinition from "./definition";
 
 export class PosOrderListRepository {
+  static async openDashboard(
+    data: PosOrderListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PosOrderListResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const actor = { user, locale };
+    const range = collectionSummaryPeriod(data);
+    const input = {
+      status: data.input?.status ?? data.summaryStatus,
+      sessionId: data.input?.sessionId ?? data.summarySessionId,
+    };
+
+    return await openCollectionSummary({
+      read: () =>
+        this.listOrders({ ...data, input, range }, user.id, logger, locale),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: POS_ORDER_LIST_ALIAS,
+      title: t("orderList.get.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId ?? null,
+      sourceParams: {
+        ...(input.sessionId ? { summarySessionId: input.sessionId } : {}),
+        ...(input.status ? { summaryStatus: input.status } : {}),
+        ...(data.receiptNumber ? { receiptNumber: data.receiptNumber } : {}),
+        ...(data.completedOn ? { completedOn: data.completedOn } : {}),
+        ...(data.page ? { page: data.page } : {}),
+        ...(data.pageSize ? { pageSize: data.pageSize } : {}),
+      },
+      logger,
+      result: ({ count: orderCount, totals, orders }) =>
+        collectionSummaryResult({
+          locale,
+          range,
+          currencyPrecision: 4,
+          labels: {
+            total: t("orderList.get.response.total"),
+            page: t("orderList.get.response.total"),
+          },
+          counts: [
+            {
+              key: "orders",
+              label: t("orderList.get.response.count"),
+              value: orderCount,
+            },
+          ],
+          amounts: {
+            scope: "mixed",
+            cells: {
+              total: { scope: "all", sums: totals ?? [] },
+              page: {
+                scope: "page",
+                sums: orderTotalsByCurrency(orders).map(
+                  ({ currency, amount }) => ({
+                    currency,
+                    amount: String(amount),
+                  }),
+                ),
+              },
+            },
+          },
+        }),
+    });
+  }
+
   static async listOrders(
     data: PosOrderListRequestOutput,
     userId: string,
@@ -147,6 +225,10 @@ export class PosOrderListRepository {
             to: new Date(from.getTime() + 86_400_000),
           }),
         );
+      }
+
+      if (data.range) {
+        conditions.push(inWindowSql(posOrders.createdAt, data.range));
       }
 
       // Status counts ignore the status filter, so every group keeps its count.

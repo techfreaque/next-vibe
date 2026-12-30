@@ -1,6 +1,7 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -35,7 +36,6 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { type JSX, useId } from "react";
 
 import { PosOrderStatus, PosOrderStatusDB } from "../../enum";
-import { orderTotalsByCurrency } from "../shared/display-totals";
 import { formatPosSettlement } from "../shared/format-settlement";
 import type definition from "./definition";
 import type {
@@ -83,7 +83,6 @@ export function PosOrderListWidget(
   const canAct = isInteractive && !responseOnly;
   const isFetching = useWidgetContext().endpointMutations?.read?.isFetching;
   const failed = useWidgetResponse()?.success === false;
-  const numbers = new Intl.NumberFormat(intlLocale);
 
   const sessionId = form?.watch("input.sessionId");
   const status = form?.watch("input.status");
@@ -154,7 +153,6 @@ export function PosOrderListWidget(
     ) : undefined;
 
   const orders = data?.orders ?? [];
-  const totals = orderTotalsByCurrency(orders);
   const total = data?.count ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
 
@@ -246,6 +244,7 @@ export function PosOrderListWidget(
         </Div>
       )}
 
+      {data?.dashboardView && <SenseDashboardWidget inline filters={<></>} />}
       {failed ? null : !data || isFetching ? (
         <LoadingBlock />
       ) : orders.length === 0 ? (
@@ -370,23 +369,6 @@ export function PosOrderListWidget(
                 </Div>
               );
             })}
-          </Div>
-          <Div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3 text-sm">
-            <Span className="text-muted-foreground">
-              {t("orderList.get.widget.count", {
-                count: numbers.format(total),
-              })}
-            </Span>
-            <Span className="font-semibold tabular-nums">
-              {totals.length > 0 &&
-                t("orderList.get.widget.pageTotal", {
-                  amount: totals
-                    .map((row) =>
-                      formatPosSettlement(row.amount, row.currency, intlLocale),
-                    )
-                    .join(" · "),
-                })}
-            </Span>
           </Div>
         </Div>
       )}
