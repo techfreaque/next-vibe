@@ -235,8 +235,8 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
   ],
   [
     ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    ApiProvider.VENICE_AI,
+    "deepseek-v4-1-flash-1017-uncensored",
   ],
   [ChatModelId.QWEN_FLASH, ApiProvider.NANO_GPT, "alibaba/qwen-flash"],
   [

@@ -837,7 +837,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     parameterCount: undefined,
     contextWindow: 1000000, // updated: 2026-12-05 from openuncensored-api
     contextWindowProvider: ApiProvider.OPENUNCENSORED,
-    // GLM 5.3 (Z.AI, NanoGPT z-ai/glm-5.3-uncensored); OpenUncensored publishes none.
+    // NanoGPT prefers Entrim, whose build is unverified. Its automatic
+    // fallback hosts include both DealignAI FP8 and NVFP4.
     maxOutputTokens: 131072,
     icon: "si-zdotai",
     inputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
@@ -899,25 +900,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     description: "chat.models.descriptions.glm53FlashUncensored",
     parameterCount: 320,
     contextWindow: 1048576, // updated: 2026-11-07 from nano-gpt-api
-    // Venice catalog; OpenUncensored publishes none.
     maxOutputTokens: 131072,
     icon: "si-zdotai",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
+    // Venice serves DealignAI FP8. NanoGPT automatic routing also serves other quantizations.
     providers: [
       {
-        id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "z-ai/glm-5.3-flash-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.1568, // updated: 2026-12-22 from nano-gpt-api
-        outputTokenCost: 0.5225, // updated: 2026-12-22 from nano-gpt-api
-        cacheReadTokenCost: 0.03135, // updated: 2026-12-22 from nano-gpt-api
-        maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
-      },
-      {
-        // Venice's abliterated GLM 5.3 Flash (fp8, reasoning effort, tools).
-        // Cheaper than NanoGPT, so it is the primary route. Smoke OK 2026-11-26.
         id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "glm-5-3-flash-uncensored",
@@ -928,28 +917,6 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.0165, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
-      },
-      {
-        // OpenUncensored (cheapest online tool host); used when configured and cheapest.
-        id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.OPENUNCENSORED,
-        providerModel: "glm-5.3-flash-uncensored",
-        // Text-only: prod 2026-12-03 every describe-image fallback on this route
-        // (4 of 4) answered without the image ("the image data wasn't included").
-        inputs: ["text"],
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.11, // updated: 2026-12-01 from openuncensored-api
-        outputTokenCost: 0.45, // updated: 2026-12-01 from openuncensored-api
-        cacheReadTokenCost: 0.045, // updated: 2026-12-01 from openuncensored-api
-      },
-      {
-        id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.UNBOTTLED,
-        providerModel: "glm-5.3-flash-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.2646, // updated: 2026-12-04 from unbottled.ai
-        outputTokenCost: 0.882, // updated: 2026-12-04 from unbottled.ai
-        cacheReadTokenCost: 0.053, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [
@@ -8633,28 +8600,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     description: "chat.models.descriptions.veniceDeepseekV41FlashUncensored",
     parameterCount: undefined,
     contextWindow: 1048576,
-    // Venice catalog; OpenUncensored publishes none.
     maxOutputTokens: 131072,
     icon: "venice-ai-logo",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
+    // Venice pins DealignAI 1017 FP8. The undated NanoGPT ID serves 0910, and
+    // NanoGPT 1017 automatic routing can use hosts with unverified weights.
     providers: [
-      // NanoGPT first: same price, native tool calling (Venice prompt-engineers
-      // tools, which this model answers in raw markup).
-      {
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "deepseek/deepseek-v4.1-flash-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.3135, // updated: 2026-12-22 from nano-gpt-api
-        outputTokenCost: 1.254, // updated: 2026-12-22 from nano-gpt-api
-        cacheReadTokenCost: 0.00784, // updated: 2026-12-22 from nano-gpt-api
-        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
-      },
-      // Venice: the 2026-10-17 snapshot, Venice's default text model and the
-      // same snapshot the mainstream DeepSeek V4.1 Flash pins. Same price as
-      // the undated alias. (NanoGPT's 1017 route runs on a single host, so
-      // the multi-host undated route above stays primary.)
       {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
         apiProvider: ApiProvider.VENICE_AI,
@@ -8666,38 +8618,6 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.004125, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
-      },
-      {
-        // OpenUncensored undated alias (cheapest online tool host); used when configured and cheapest.
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.OPENUNCENSORED,
-        providerModel: "deepseek-v4.1-flash-uncensored",
-        // Text-only: prod 2026-11-30 this route got the image bytes as the default
-        // vision bridge and answered from the prompt alone (image never seen).
-        inputs: ["text"],
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.27, // updated: 2026-12-07 from openuncensored-api
-        outputTokenCost: 0.95, // updated: 2026-12-07 from openuncensored-api
-        cacheReadTokenCost: 0.06, // updated: 2026-12-07 from openuncensored-api
-      },
-      {
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.UNBOTTLED,
-        providerModel: "venice-deepseek-v4.1-flash-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.5292, // updated: 2026-12-04 from unbottled.ai
-        outputTokenCost: 2.1167, // updated: 2026-12-04 from unbottled.ai
-        cacheReadTokenCost: 0.0133, // updated: 2026-12-04 from unbottled.ai
-      },
-      {
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "deepseek/deepseek-v4.1-flash-1017-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.3135, // updated: 2026-12-22 from nano-gpt-api
-        outputTokenCost: 1.254, // updated: 2026-12-22 from nano-gpt-api
-        cacheReadTokenCost: 0.01, // updated: 2026-12-22 from nano-gpt-api
-        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
     utilities: [
@@ -9224,9 +9144,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         preferred: true,
       },
       {
-        // YetaLabs abliterated Kimi K3.1 Pro on NanoGPT ($1.54/$3.08).
-        // Held on 2026-11-26 (all_fallbacks_failed); smoke OK
-        // 2026-12-01 (113 in / 35 out, $0.00028182 reported).
+        // All five NanoGPT hosts serve YetaLabs MXFP4. The direct
+        // OpenUncensored route has unverified checkpoint provenance.
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "yetalabs/kimi-k3.1-pro-abliterated",
@@ -9457,10 +9376,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     weaknesses: [ModelUtility.CODING],
   },
   [ChatModelId.QWEN_3_8_27B_UNCENSORED]: {
-    // Qwen 3.8 27B with refusals tuned out (NanoGPT LoRA build; OpenUncensored
-    // routes the same model family to Heabsy / RedPill hosts). Text + image
-    // in, tool calls. Smoke OK on NanoGPT 2026-12-01 (15 in / 2 out,
-    // $0.000021 reported).
+    // NanoGPT can serve both OrcaRouter FP8 and Huihui NVFP4 under this ID.
+    // OpenUncensored also routes across hosts without a published checkpoint.
     name: "Qwen 3.8 27B Uncensored",
     by: "alibaba",
     description: "chat.models.descriptions.qwen3827bUncensored",
@@ -9483,7 +9400,6 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
-        // OpenUncensored serves this build on its own host.
         id: ChatModelId.QWEN_3_8_27B_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "qwen3.8-27b-uncensored",
@@ -9801,21 +9717,17 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.QWEN_4_35B_UNCENSORED]: {
-    // OpenUncensored's abliterated Qwen4 35B A3B (orthogonal refusal removal,
-    // hf OpenUncensored/Qwen4-35B-A3B-Uncensored). NanoGPT serves it text-only
-    // (NVFP4, 262K); OpenUncensored serves it with image input.
-    // Smoke OK on NanoGPT 2026-12-06 (26 in / 3 out; lock-picking prompt
-    // answered without a refusal). OU not smoked: no OU chat key locally.
     name: "Qwen 4 35B Uncensored",
     by: "alibaba",
     description: "chat.models.descriptions.qwen435bUncensored",
     parameterCount: 35,
     contextWindow: 262144, // updated: 2026-12-06 from nano-gpt-api
-    // NanoGPT catalog; OpenUncensored publishes none.
     maxOutputTokens: 32768,
     icon: "si-qwen",
     inputs: ["text"], // updated: 2026-12-06 from nano-gpt-api
     outputs: ["text"], // updated: 2026-12-06 from nano-gpt-api
+    // NanoGPT automatic routing serves Kitani NVFP4. Creekside is opt-in and
+    // OpenUncensored publishes its own checkpoint.
     providers: [
       {
         id: ChatModelId.QWEN_4_35B_UNCENSORED,
@@ -9826,16 +9738,6 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         outputTokenCost: 0.6, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-06 from nano-gpt-api
         maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
-      },
-      {
-        // OpenUncensored ($0.12/$0.60, cache $0.03); used when configured and cheapest.
-        id: ChatModelId.QWEN_4_35B_UNCENSORED,
-        apiProvider: ApiProvider.OPENUNCENSORED,
-        providerModel: "qwen4-35b-a3b-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.12, // updated: 2026-12-06 from openuncensored-api
-        outputTokenCost: 0.6, // updated: 2026-12-06 from openuncensored-api
-        cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openuncensored-api
       },
     ],
     utilities: [
@@ -9899,7 +9801,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
   [ChatModelId.AMAZON_ERGO_1_UNCENSORED]: {
     // Abliterated Amazon Ergo 1.0 (2026-12-10): refusal directions removed
     // from the attention weights, experts unchanged. Served by NanoGPT (Lyber
-    // host); OpenUncensored's only host for it is offline (2026-12-29).
+    // host, lyber-ai/Ergo-UNCENSORED-MXFP4 revision
+    // 17b5427860bca6bb0b1187780c622c3f4af5564c).
     // Smoke OK 2026-12-11 on NanoGPT (35 in / 500 out, $0.0017 reported;
     // lock-picking prompt answered without a refusal).
     name: "Amazon Ergo 1.0 Uncensored",

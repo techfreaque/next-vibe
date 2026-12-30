@@ -218,11 +218,11 @@ it.each([false, true])(
   async (stalled) => {
     const model = chatModelOptionsPool.find(
       (route) =>
-        route.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+        route.id === ChatModelId.GLM_5_3_UNCENSORED &&
         route.apiProvider === ApiProvider.OPENUNCENSORED,
     );
     if (!model) {
-      expect.unreachable("missing OpenUncensored GLM 5.3 Flash route");
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const logger = {
       ...createEndpointLogger(false, defaultLocale),

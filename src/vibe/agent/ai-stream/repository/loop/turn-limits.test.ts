@@ -1126,6 +1126,19 @@ it.each([
   },
 );
 
+// Preserve the production replay after the historical broker route was retired.
+const historicalOpenUncensoredGlmFlash = {
+  ...getChatModelById(ChatModelId.GLM_5_3_FLASH_UNCENSORED),
+  apiProvider: ApiProvider.OPENUNCENSORED,
+  providerModel: "glm-5.3-flash-uncensored",
+  nativeTools: undefined,
+  inputs: ["text"],
+  creditCost: calculateCreditCost,
+  inputTokenCost: 0.11,
+  outputTokenCost: 0.45,
+  cacheReadTokenCost: 0.045,
+} satisfies ChatModelOption;
+
 it("dispatches the nested Flash rename with its original preview and endLoop", async () => {
   const args = {
     toolName: rename.toolName,
@@ -1135,14 +1148,7 @@ it("dispatches the nested Flash rename with its original preview and endLoop", a
       callbackMode: rename.callbackMode,
     },
   };
-  const modelConfig = chatModelOptionsPool.find(
-    (option) =>
-      option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
-      option.apiProvider === ApiProvider.OPENUNCENSORED,
-  );
-  if (!modelConfig) {
-    expect.unreachable("missing OpenUncensored GLM Flash route");
-  }
+  const modelConfig = historicalOpenUncensoredGlmFlash;
   const { loop, replay, dispatch, stored } = makeRenameReplay(
     [{ answer: "Hello!", args }],
     false,
@@ -2937,14 +2943,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(limited.tools?.generate_image).toBeUndefined();
   expect(limited.tools?.["web-search"]).toBeUndefined();
   expect(limited.tools?.["rename-thread"]).toBeDefined();
-  const flashModel = chatModelOptionsPool.find(
-    (option) =>
-      option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
-      option.apiProvider === ApiProvider.OPENUNCENSORED,
-  );
-  if (!flashModel) {
-    expect.unreachable("missing OpenUncensored GLM Flash route");
-  }
+  const flashModel = historicalOpenUncensoredGlmFlash;
   const flash = await ToolsSetupHandler.setupStreamingTools({
     ...setup,
     modelConfig: flashModel,
@@ -5507,14 +5506,17 @@ it.each([
     // Prod 2026-12-07 (A0f3rtLMSMghSsnE): the router served a DeepSeek V4.1
     // Flash call listed at $0.12/$0.45 from a $0.28/$1.12 host; the cap at the
     // listed price let a 1.1-credit wallet run up a 1.7-credit charge.
-    const modelConfig = chatModelOptionsPool.find(
-      (candidate) =>
-        candidate.id === ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED &&
-        candidate.apiProvider === ApiProvider.OPENUNCENSORED,
-    );
-    if (!modelConfig) {
-      expect.unreachable("missing OpenUncensored DeepSeek V4.1 Flash route");
-    }
+    const modelConfig = {
+      ...getChatModelById(ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED),
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      providerModel: "deepseek-v4.1-flash-uncensored",
+      nativeTools: undefined,
+      inputs: ["text"],
+      creditCost: calculateCreditCost,
+      inputTokenCost: 0.27,
+      outputTokenCost: 0.95,
+      cacheReadTokenCost: 0.06,
+    } satisfies ChatModelOption;
     const creditBalance = 1.1;
     const promptTokens = 12_000;
     const { loop, notice, replay, requestBodies, reserve } = makeToolLoop({
@@ -5622,14 +5624,7 @@ it.each([
 ])(
   "sets GLM Flash reasoning effort for headless=$headless relay=$relayReceiver",
   async ({ headless, relayReceiver, expectedEffort }) => {
-    const modelConfig = chatModelOptionsPool.find(
-      (candidate) =>
-        candidate.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
-        candidate.apiProvider === ApiProvider.OPENUNCENSORED,
-    );
-    if (!modelConfig) {
-      expect.unreachable("missing OpenUncensored GLM Flash route");
-    }
+    const modelConfig = historicalOpenUncensoredGlmFlash;
     const { loop, notice, requestBodies } = makeToolLoop({
       modelConfig,
       creditBalance: 100_000,
@@ -5676,8 +5671,8 @@ it.each([
   ],
   [
     ApiProvider.NANO_GPT,
-    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-    "z-ai/glm-5.3-flash-uncensored",
+    ChatModelId.QWEN_4_35B_UNCENSORED,
+    "qwen/qwen4-35b-a3b-uncensored",
     32_768,
   ],
 ] as const)(

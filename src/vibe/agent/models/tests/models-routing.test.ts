@@ -34,6 +34,7 @@ import {
   FULL_LENGTH_OUTPUT_TOKENS,
   hasReducedOutputLimit,
   getChatModelForUser,
+  findChatModelRouteForUser,
   getOwnerChatPriceRoute,
   getEffectiveRoutePrice,
   getProviderSettlementFactor,
@@ -144,15 +145,40 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("prefers Venice's lower tariff for GLM 5.3 Flash and DeepSeek V4.1 Flash when configured", () => {
-    for (const id of [
-      ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-    ]) {
-      expect(
-        getChatModelForUser(id, publicUser, withOpenUncensored).apiProvider,
-      ).toBe(ApiProvider.VENICE_AI);
-    }
+  it.each([
+    {
+      id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+      provider: ApiProvider.VENICE_AI,
+      wireId: "glm-5-3-flash-uncensored",
+    },
+    {
+      id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      provider: ApiProvider.VENICE_AI,
+      wireId: "deepseek-v4-1-flash-1017-uncensored",
+    },
+    {
+      id: ChatModelId.QWEN_4_35B_UNCENSORED,
+      provider: ApiProvider.NANO_GPT,
+      wireId: "qwen/qwen4-35b-a3b-uncensored",
+    },
+  ])("keeps $id on its confirmed build when other providers are configured", ({
+    id,
+    provider,
+    wireId,
+  }) => {
+    const availability = { ...withOpenUncensored, unbottledSystem: true };
+    expect(getChatModelForUser(id, publicUser, availability)).toMatchObject({
+      apiProvider: provider,
+      providerModel: wireId,
+    });
+    expect(
+      findChatModelRouteForUser(
+        id,
+        publicUser,
+        availability,
+        (route) => route.apiProvider === provider,
+      ),
+    ).toBeUndefined();
   });
 
   it("serves GLM 5.3 Uncensored on OpenUncensored first", () => {
@@ -708,31 +734,19 @@ describe("output limits per route", () => {
     }
   });
 
-  it("a catalog route keeps its own limit", () => {
-    expect(routeMaxOutputTokens(flash, find(flash, ApiProvider.NANO_GPT))).toBe(
-      32_768,
-    );
-    expect(
-      routeMaxOutputTokens(flash, find(flash, ApiProvider.VENICE_AI)),
-    ).toBe(131_072);
-  });
-
-  it("a route below full length only serves when no full-length route is configured", () => {
-    const nano = find(flash, ApiProvider.NANO_GPT);
-    expect(hasReducedOutputLimit(flash, nano)).toBe(true);
-    expect(
-      hasReducedOutputLimit(flash, find(flash, ApiProvider.VENICE_AI)),
-    ).toBe(false);
-    expect(
-      [...flash.providers].toSorted(compareRoutesForModel(flash)).at(-1),
-    ).toBe(nano);
-    const nanoOnly = getChatModelForUser(
-      ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-      publicUser,
-      { ...directOnly, veniceAI: false },
-    );
-    expect(nanoOnly.apiProvider).toBe(ApiProvider.NANO_GPT);
-    expect(nanoOnly.maxOutputTokens).toBe(32_768);
+  it("ranks a route with a reduced output limit after the full-length route", () => {
+    const full = find(flash, ApiProvider.VENICE_AI);
+    const reduced = {
+      ...route(ApiProvider.NANO_GPT, 0.01, 0.02),
+      maxOutputTokens: 32_768,
+    };
+    expect(routeMaxOutputTokens(flash, reduced)).toBe(32_768);
+    expect(routeMaxOutputTokens(flash, full)).toBe(131_072);
+    expect(hasReducedOutputLimit(flash, reduced)).toBe(true);
+    expect([reduced, full].toSorted(compareRoutesForModel(flash))).toEqual([
+      full,
+      reduced,
+    ]);
   });
 
   it("above full length a cheaper route keeps winning on price", () => {

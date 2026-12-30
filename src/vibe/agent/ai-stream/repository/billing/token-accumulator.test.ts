@@ -593,7 +593,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     // finished both steps and its wire receipts supplied the separate debits.
     const model = chatModelOptionsPool.find(
       (option) =>
-        option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+        option.id === ChatModelId.GLM_5_3_UNCENSORED &&
         option.apiProvider === ApiProvider.OPENUNCENSORED,
     );
     expect(model).toBeDefined();

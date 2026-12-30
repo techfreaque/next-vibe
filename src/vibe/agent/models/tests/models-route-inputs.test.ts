@@ -1,12 +1,9 @@
 /**
  * Per-route input modalities.
  *
- * Prod 2026-11-30: the default vision bridge (DeepSeek V4.1 Flash
- * Uncensored) ran on its OpenUncensored route, which drops image parts. The
- * describe_image tool got the stored file as bytes, the route never passed it
- * on, and the model answered from the prompt alone. A route that cannot take
- * images declares `inputs: ["text"]`: chat turns on it gap-fill, and the
- * vision bridge never picks it. Pure catalogue tests, no network.
+ * A route that cannot take images declares `inputs: ["text"]`. Chat turns
+ * bridge images on that route, and the vision bridge never picks it.
+ * Pure catalogue tests, no network.
  */
 
 import type { FilePart } from "ai";
@@ -99,21 +96,21 @@ const textOnlyRoute: AgentEnvAvailability = {
   ...directOnly,
   veniceAI: false,
   nanoGPT: false,
-  openUncensored: true,
+  computeCheap: true,
 };
 
-const TEXT_ONLY_ROUTES = new Set<ApiProvider>([ApiProvider.OPENUNCENSORED]);
+const textOnlyProvider = ApiProvider.COMPUTE_CHEAP;
 
 const png = { mimeType: "image/png" };
 
 describe("route-level input modalities", () => {
-  const modelId = ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED;
+  const modelId = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 
   it("keeps the model-level inputs on routes without an override", () => {
     const routes = chatModelOptionsPool.filter((o) => o.id === modelId);
     expect(routes.length).toBeGreaterThan(2);
     for (const option of routes) {
-      const expected = TEXT_ONLY_ROUTES.has(option.apiProvider)
+      const expected = option.apiProvider === textOnlyProvider
         ? ["text"]
         : chatModelDefinitions[modelId].inputs;
       expect(`${option.apiProvider} ${option.inputs.join(",")}`).toBe(
@@ -128,14 +125,14 @@ describe("route-level input modalities", () => {
       publicUser,
       textOnlyRoute,
     );
-    expect(TEXT_ONLY_ROUTES.has(picked.apiProvider)).toBe(true);
+    expect(picked.apiProvider).toBe(textOnlyProvider);
     expect(supportsAttachmentNatively(png, picked)).toBe(false);
   });
 
   it("the vision bridge pool never holds an image-dropping route", () => {
     for (const option of imageVisionModelOptions) {
       expect(
-        TEXT_ONLY_ROUTES.has(option.apiProvider) &&
+        option.apiProvider === textOnlyProvider &&
           String(option.id) === String(modelId),
       ).toBe(false);
       expect(option.inputs).toContain("image");
@@ -171,31 +168,6 @@ describe("route-level input modalities", () => {
     expect(vision?.id).toBe(ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED);
     expect(vision?.apiProvider).toBe(ApiProvider.VENICE_AI);
     expect(vision?.inputs).toContain("image");
-  });
-});
-
-describe("GLM 5.3 Flash Uncensored on OpenUncensored", () => {
-  // Prod 2026-12-03: as the describe-image fallback this route answered 4 of 4
-  // times without the image ("the image data wasn't included").
-  const modelId = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
-
-  it("is text-only and stays out of the vision bridge pool", () => {
-    const route = chatModelOptionsPool.find(
-      (o) => o.id === modelId && o.apiProvider === ApiProvider.OPENUNCENSORED,
-    );
-    expect(route?.inputs).toEqual(["text"]);
-    expect(
-      imageVisionModelOptions.some(
-        (option) =>
-          String(option.id) === String(modelId) &&
-          option.apiProvider === ApiProvider.OPENUNCENSORED,
-      ),
-    ).toBe(false);
-    expect(
-      imageVisionModelOptions.some(
-        (option) => String(option.id) === String(modelId),
-      ),
-    ).toBe(true);
   });
 });
 
