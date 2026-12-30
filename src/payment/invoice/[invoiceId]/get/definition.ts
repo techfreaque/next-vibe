@@ -36,6 +36,7 @@ import {
   InvoiceStatus,
   InvoiceStatusDB,
   InvoiceStatusOptions,
+  PaymentProviderDB,
 } from "../../../enum";
 import { scopedTranslation } from "./i18n";
 
@@ -334,6 +335,11 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "widget.receiptReference",
               schema: z.string().nullable(),
+            }),
+            provider: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.enum(PaymentProviderDB).optional(),
             }),
             date: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

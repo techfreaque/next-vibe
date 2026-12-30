@@ -43,6 +43,7 @@ import { documentLineContext } from "@/finance/document-action-confirm";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { documentStatusVariant } from "@/finance/document-status";
 import { InvoiceStatus } from "@/payment/enum";
+import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import invoiceAdvanceDefinitions from "@/payment/invoice/[invoiceId]/apply-advance/definition";
 import invoiceCheckoutDefinitions from "@/payment/invoice/[invoiceId]/checkout/definition";
 import invoiceDeliverDefinitions from "@/payment/invoice/[invoiceId]/deliver/definition";
@@ -92,6 +93,7 @@ export function InvoiceGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { t: unifiedT } = unifiedTranslation.scopedT(locale);
+  const { t: paymentT } = paymentTranslation.scopedT(locale);
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
 
@@ -977,7 +979,13 @@ export function InvoiceGetWidget({
                           {receipt.reference &&
                             !z.uuid().safeParse(receipt.reference).success && (
                               <Span className="text-xs text-muted-foreground">
-                                {receipt.reference}
+                                {[
+                                  receipt.provider &&
+                                    paymentT(receipt.provider),
+                                  receipt.reference,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </Span>
                             )}
                         </Div>
@@ -1002,6 +1010,7 @@ export function InvoiceGetWidget({
                         </Span>
                         {isInteractive &&
                           data.canCreateCreditNote &&
+                          !receipt.provider &&
                           !receipt.reversed &&
                           (data.status === InvoiceStatus.OPEN ||
                             data.status === InvoiceStatus.PAID) && (

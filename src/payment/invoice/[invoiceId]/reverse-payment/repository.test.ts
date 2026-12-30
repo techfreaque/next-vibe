@@ -17,9 +17,14 @@ import {
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import {
+  paymentAccountingEvidence,
+  paymentAccountingPostings,
+} from "@/payment/accounting/db";
+import { accountingDocumentId } from "@/payment/accounting/sale-document";
 
 import { documentEmailDeliveries, paymentInvoiceReceipts, paymentInvoices } from "../../../db";
-import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
+import { InvoiceStatus, ManualPaymentMethod, PaymentProvider } from "../../../enum";
 import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
@@ -75,6 +80,8 @@ beforeAll(async () => {
       created_at timestamp, updated_at timestamp
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(paymentAccountingEvidence)}
+    ${looseTable(paymentAccountingPostings)}
     ${looseTable(documentEmailDeliveries)}
     ${looseTable(emails)}
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, vendor_id uuid, purchase_order_id uuid);
@@ -144,6 +151,111 @@ beforeAll(async () => {
   `);
 });
 afterAll(() => pg.close());
+
+test("a verified processor sale appears in payment history without a manual reversal", async () => {
+  const { InvoiceGetRepository } = await import("../get/repository");
+  const { InvoiceReversePaymentRepository } = await import("./repository");
+  const providerInvoiceId = id(101);
+  const evidenceId = id(102);
+  const journalEntryId = id(103);
+  const provider = PaymentProvider.WHOP;
+  const externalId = "pay_verified_test";
+  const sale = {
+    provider,
+    merchantId: "test",
+    sourceKind: "sale" as const,
+    externalId,
+    currency: "EUR",
+    grossMinor: 1250,
+    sourceDate: new Date(oldDay),
+  };
+  await db.insert(paymentAccountingEvidence).values({ id: evidenceId, ...sale });
+  await db.insert(journalEntries).values({
+    id: journalEntryId,
+    companyId: company,
+    periodId: oldPeriod,
+    entryNumber: "JE-PROCESSOR-0001",
+    date: sale.sourceDate,
+    description: "Processor clearing",
+    status: JournalEntryStatus.POSTED,
+    sourceType: JournalSourceType.AR_PAYMENT,
+    sourceId: evidenceId,
+  });
+  await db.insert(journalEntryLines).values([
+    {
+      journalEntryId,
+      accountId: bank,
+      amount: 12.5,
+      currency: "EUR",
+      type: LineType.DEBIT,
+    },
+    {
+      journalEntryId,
+      accountId: sales,
+      amount: 12.5,
+      currency: "EUR",
+      type: LineType.CREDIT,
+    },
+  ]);
+  await db.insert(paymentAccountingPostings).values({
+    ...sale,
+    companyId: company,
+    mappingId: id(104),
+    netMinor: sale.grossMinor,
+    taxMinor: 0,
+    evidenceDigest: "test",
+    journalEntryId,
+  });
+  await db.insert(paymentInvoices).values({
+    id: providerInvoiceId,
+    companyId: company,
+    providerInvoiceId: accountingDocumentId(evidenceId),
+    amount: "12.50",
+    currency: "EUR",
+    status: InvoiceStatus.PAID,
+    paidAt: sale.sourceDate,
+    journalEntryId,
+    metadata: { accountingEvidenceId: evidenceId },
+  });
+
+  const read = () =>
+    InvoiceGetRepository.getInvoice(
+      accountant,
+      { invoiceId: providerInvoiceId },
+      logger,
+      defaultLocale,
+    );
+  const result = await read();
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      amountPaid: 12.5,
+      receipts: [{
+        entryId: journalEntryId,
+        provider,
+        date: sale.sourceDate,
+        reference: externalId,
+        amount: 12.5,
+        reversed: false,
+      }],
+    },
+  });
+  expect(
+    await InvoiceReversePaymentRepository.reversePayment(
+      providerInvoiceId,
+      { paymentEntryId: journalEntryId, reason: "Attempt a manual reversal." },
+      accountant,
+      logger,
+      defaultLocale,
+    ),
+  ).toMatchObject({ success: false });
+
+  await db
+    .update(paymentInvoices)
+    .set({ providerInvoiceId: accountingDocumentId(id(105)) })
+    .where(eq(paymentInvoices.id, providerInvoiceId));
+  expect(await read()).toMatchObject({ success: true, data: { receipts: [] } });
+});
 
 test("a receipt reverses exactly once, reopens the invoice, and its old key cannot rebook it", async () => {
   const { InvoiceRecordPaymentRepository } =

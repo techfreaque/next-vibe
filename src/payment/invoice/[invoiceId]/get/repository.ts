@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -46,6 +46,11 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
+import {
+  paymentAccountingEvidence,
+  paymentAccountingPostings,
+} from "../../../accounting/db";
+import { accountingDocumentId } from "../../../accounting/sale-document";
 import {
   documentEmailDeliveries,
   paymentEstimates,
@@ -233,11 +238,10 @@ export class InvoiceGetRepository {
         );
       };
       const receipts = invoice.companyId
-        ? await InvoiceGetRepository.listJournalReceipts(
-            invoice.id,
-            invoice.companyId,
-            invoice.currency,
-          )
+        ? await InvoiceGetRepository.listJournalReceipts({
+            ...invoice,
+            companyId: invoice.companyId,
+          })
         : [];
       const voidReversal =
         invoice.status === InvoiceStatus.VOID &&
@@ -604,10 +608,61 @@ export class InvoiceGetRepository {
   }
 
   private static async listJournalReceipts(
-    invoiceId: string,
-    companyId: string,
-    currency: string,
+    invoice: typeof paymentInvoices.$inferSelect & { companyId: string },
   ): Promise<InvoiceGetResponseOutput["receipts"]> {
+    const { id: invoiceId, companyId, currency, journalEntryId } = invoice;
+    const evidence = z
+      .object({ accountingEvidenceId: z.uuid() })
+      .safeParse(invoice.metadata);
+    // Direct processor sales debit clearing without a separate AR receipt.
+    const [directReceipt] =
+      journalEntryId &&
+      evidence.success &&
+      invoice.providerInvoiceId ===
+        accountingDocumentId(evidence.data.accountingEvidenceId)
+        ? await db
+            .select({
+              id: paymentAccountingPostings.journalEntryId,
+              provider: paymentAccountingPostings.provider,
+              reference: paymentAccountingPostings.externalId,
+              grossMinor: paymentAccountingPostings.grossMinor,
+            })
+            .from(paymentAccountingEvidence)
+            .innerJoin(
+              paymentAccountingPostings,
+              and(
+                eq(
+                  paymentAccountingPostings.provider,
+                  paymentAccountingEvidence.provider,
+                ),
+                eq(
+                  paymentAccountingPostings.merchantId,
+                  paymentAccountingEvidence.merchantId,
+                ),
+                eq(
+                  paymentAccountingPostings.externalId,
+                  paymentAccountingEvidence.externalId,
+                ),
+                eq(
+                  paymentAccountingPostings.sourceKind,
+                  paymentAccountingEvidence.sourceKind,
+                ),
+              ),
+            )
+            .where(
+              and(
+                eq(
+                  paymentAccountingEvidence.id,
+                  evidence.data.accountingEvidenceId,
+                ),
+                eq(paymentAccountingPostings.sourceKind, "sale"),
+                eq(paymentAccountingPostings.companyId, companyId),
+                eq(paymentAccountingPostings.journalEntryId, journalEntryId),
+                eq(paymentAccountingPostings.currency, currency),
+                isNull(paymentAccountingPostings.receiptEntryId),
+              ),
+            )
+        : [];
     const reversal = alias(journalEntries, "receipt_reversal");
     const rows = await db
       .select({
@@ -646,19 +701,29 @@ export class InvoiceGetRepository {
         and(
           eq(journalEntries.companyId, companyId),
           eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
-          eq(journalEntries.sourceId, invoiceId),
           inArray(journalEntries.status, ledgerEntryStatuses),
           isNull(journalEntries.reversalOfId),
-          eq(journalEntryLines.type, LineType.CREDIT),
           eq(journalEntryLines.currency, currency),
           eq(accountNodes.companyId, companyId),
-          eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
+          or(
+            and(
+              eq(journalEntries.sourceId, invoiceId),
+              eq(journalEntryLines.type, LineType.CREDIT),
+              eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
+            ),
+            directReceipt && eq(journalEntries.id, directReceipt.id),
+          ),
         ),
       )
       .groupBy(journalEntries.id, reversal.id)
       .orderBy(desc(journalEntries.date), desc(journalEntries.id));
     return rows.map(({ status, ...row }) => ({
       ...row,
+      ...(directReceipt?.id === row.entryId && {
+        amount: directReceipt.grossMinor / 100,
+        provider: directReceipt.provider,
+        reference: directReceipt.reference,
+      }),
       reversed:
         status === JournalEntryStatus.REVERSED ||
         row.reversalEntryNumber !== null,
