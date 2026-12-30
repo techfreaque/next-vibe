@@ -29,6 +29,7 @@ export function ToolsAppLauncher({
   hrefOf,
   onOpen,
   attention,
+  companySetup,
   hiddenApps,
   onSaveApps,
   savingApps,
@@ -40,6 +41,7 @@ export function ToolsAppLauncher({
   onOpen: (app: ToolsApp) => void;
   /** The "needs attention" panel for the active workspace. */
   attention?: ReactNode;
+  companySetup?: ReactNode;
   hiddenApps?: Readonly<Record<string, boolean>>;
   onSaveApps?: (
     changes: readonly { key: string; hidden: boolean }[],
@@ -84,16 +86,22 @@ export function ToolsAppLauncher({
           <H1 className="m-0 text-xl">
             {t(choices ? "appSelection.title" : "apps")}
           </H1>
-          {onSaveApps && !choices && (
-            <Button
-              type="button"
-              onClick={() => {
-                setChoices(new Set(shownApps.map(({ key }) => key)));
-                setSaveResult(undefined);
-              }}
-            >
-              {t("appSelection.title")}
-            </Button>
+          {!choices && (
+            <Div className="flex flex-wrap gap-2">
+              {companySetup}
+              {onSaveApps && (
+                <Button
+                  type="button"
+                  variant={companySetup ? "outline" : "default"}
+                  onClick={() => {
+                    setChoices(new Set(shownApps.map(({ key }) => key)));
+                    setSaveResult(undefined);
+                  }}
+                >
+                  {t("appSelection.title")}
+                </Button>
+              )}
+            </Div>
           )}
         </Div>
         {choices && (

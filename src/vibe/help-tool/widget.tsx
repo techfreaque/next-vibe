@@ -3851,6 +3851,15 @@ export function HelpToolsWidget(): JSX.Element {
               apps={apps}
               hrefOf={appHref}
               onOpen={openApp}
+              companySetup={
+                hasLocalWorkspace && companyCreateRoute ? (
+                  <Button asChild>
+                    <Link href={toolHref(companyCreateRoute)}>
+                      {t("erp.createCompany")}
+                    </Link>
+                  </Button>
+                ) : undefined
+              }
               hiddenApps={
                 settingsState.read?.data?.toolPreferences?.webAppHidden
               }

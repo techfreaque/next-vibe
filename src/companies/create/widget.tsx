@@ -184,7 +184,10 @@ export function CompanyCreateContainer({
             <SelectFieldWidget
               fieldName="details.type"
               field={withValue(
-                field.children.details.children.type,
+                {
+                  ...field.children.details.children.type,
+                  theme: { style: "badge", descriptionStyle: "inline" },
+                },
                 undefined,
                 null,
               )}
