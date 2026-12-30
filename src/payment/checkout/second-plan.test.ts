@@ -6,6 +6,7 @@
 
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { wrapErrorResponse } from "next-vibe/core/route/next-response";
 import {
   ErrorResponseTypes,
   fail,
@@ -120,6 +121,7 @@ describe("a second plan", () => {
       expect(result.success ? null : result.message).toBe(
         t("post.errors.planUnknown"),
       );
+      expect(result.success ? null : result.expected).toBeUndefined();
       expect(opened).toEqual([]);
     });
 
@@ -139,11 +141,22 @@ describe("a second plan", () => {
           currentPeriodStart: new Date(),
           currentPeriodEnd: new Date(Date.now() + 20 * 86_400_000),
         });
+        const warn = vi.spyOn(logger, "warn");
         const result = await buy(provider);
         await db
           .delete(subscriptions)
           .where(eq(subscriptions.userId, user.user.id));
-        expect(result.success).toBe(false);
+        if (result.success) {
+          warn.mockRestore();
+          return expect.fail("Unexpected second checkout");
+        }
+        const response = wrapErrorResponse(result, logger, defaultLocale);
+        const warnings = warn.mock.calls.slice();
+        warn.mockRestore();
+        expect(result.message).toBe(t("post.errors.alreadySubscribed.description"));
+        expect(response.status).toBe(400);
+        expect(await response.json()).not.toHaveProperty("expected");
+        expect(warnings).toEqual([]);
         expect(opened).toEqual([]);
       });
     }

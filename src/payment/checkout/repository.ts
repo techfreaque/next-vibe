@@ -123,7 +123,7 @@ export class SubscriptionCheckoutRepository {
             existingSubscription.data.status === SubscriptionStatus.TRIALING) &&
           !paysAgain
         ) {
-          logger.warn("User already has active subscription", {
+          logger.debug("Checkout refused a second subscription", {
             userId: user.id,
             subscriptionId: existingSubscription.data.id,
             currentPlan: existingSubscription.data.plan,
@@ -141,6 +141,7 @@ export class SubscriptionCheckoutRepository {
           return fail({
             message: t("post.errors.alreadySubscribed.description"),
             errorType: ErrorResponseTypes.BAD_REQUEST,
+            expected: true,
           });
         }
       }
