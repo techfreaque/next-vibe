@@ -14,6 +14,8 @@
 import { FINANCE_CONFIG } from "@/finance/config";
 import { decimalToMinor } from "@/payment/money";
 
+import { REFERRAL_CONFIG } from "./config";
+
 /**
  * Convert an amount in the currency's minor unit (cents, groszy) to USD cents.
  * Uses the same static FX table the finance monitor uses. A currency missing
@@ -32,6 +34,11 @@ export function paidMinorToUsdCents(
     0,
     code === "usd" ? amountMinor : Math.round(amountMinor * rate),
   );
+}
+
+/** What the direct referrer earns on a payment, in USD cents. */
+export function directCommissionCents(revenueUsdCents: number): number {
+  return Math.floor(revenueUsdCents * REFERRAL_CONFIG.DIRECT_PERCENTAGE);
 }
 
 /**

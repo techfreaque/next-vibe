@@ -36,7 +36,10 @@ import { CreditRepository } from "@/credits/repository";
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
 
-import { withTransaction } from "../vibe/database/utils/repository-helpers";
+import {
+  type DbTransaction,
+  withTransaction,
+} from "../vibe/database/utils/repository-helpers";
 import type {
   ManualPayoutRequest,
   ManualPayoutResponse,
@@ -46,7 +49,7 @@ import type {
   CodesListGetResponseOutput,
   ReferralCode,
 } from "./codes/list/definition";
-import { commissionAfterReversal } from "./commission";
+import { commissionAfterReversal, directCommissionCents } from "./commission";
 import { REFERRAL_CONFIG, referralSubscriptionBonusKey } from "./config";
 import {
   leadReferrals,
@@ -690,6 +693,8 @@ export class ReferralRepository {
    * Commission is computed on the revenue the payment actually brought in
    * (amount paid, converted to USD cents), not on the credits it granted.
    * Earned commission is credited at 1 credit = 1 USD cent.
+   * With `tx` the chain is read and the earnings are written in the caller's
+   * transaction.
    */
   static async applyReferralPayoutOnPayment(
     transactionId: string,
@@ -699,6 +704,7 @@ export class ReferralRepository {
     locale: CountryLanguage,
     grantedCredits: number | null = null,
     paidAt?: Date,
+    tx?: DbTransaction,
   ): Promise<ResponseType<void>> {
     try {
       logger.debug("Applying referral payout", {
@@ -716,7 +722,11 @@ export class ReferralRepository {
       }
 
       // Get referral chain for the user
-      const chain = await ReferralRepository.getReferralChain(userId, logger);
+      const chain = await ReferralRepository.getReferralChain(
+        userId,
+        logger,
+        tx,
+      );
 
       if (chain.length === 0) {
         logger.debug("No referral chain found for user", { userId });
@@ -732,7 +742,7 @@ export class ReferralRepository {
       // refund window (REFERRAL_CONFIG.EARNING_HOLD_DAYS) has passed without a
       // refund/dispute. confirmMaturedEarnings() grants the credits afterwards.
       for (const share of shares) {
-        await db
+        await (tx ?? db)
           .insert(referralEarnings)
           .values({
             earnerUserId: share.earnerUserId,
@@ -1158,12 +1168,14 @@ export class ReferralRepository {
   private static async getReferralChain(
     userId: string,
     logger: EndpointLogger,
+    tx?: DbTransaction,
   ): Promise<string[]> {
+    const reader = tx ?? db;
     const chain: string[] = [];
     const seen = new Set<string>();
 
     // Get the direct referral for this user (Level 0)
-    const [directReferral] = await db
+    const [directReferral] = await reader
       .select()
       .from(userReferrals)
       .where(eq(userReferrals.referredUserId, userId))
@@ -1192,7 +1204,7 @@ export class ReferralRepository {
     // Levels 2+: walk upline from currentUserId (up to MAX_UPLINE_LEVELS total upline slots)
     const maxUpline = REFERRAL_CONFIG.MAX_UPLINE_LEVELS;
     for (let i = chain.length - 1; i < maxUpline; i++) {
-      const [referral] = await db
+      const [referral] = await reader
         .select()
         .from(userReferrals)
         .where(eq(userReferrals.referredUserId, currentUserId))
@@ -1235,7 +1247,7 @@ export class ReferralRepository {
     const shares: CommissionShare[] = [];
 
     // --- Level 0: flat direct commission ---
-    const directCents = Math.floor(amountCents * cfg.DIRECT_PERCENTAGE);
+    const directCents = directCommissionCents(amountCents);
     shares.push({
       earnerUserId: chain[0],
       level: 0,

@@ -11,6 +11,7 @@ import mailSendDefinitions from "@/messenger/system-mailbox/send/definition";
 import mailSendMarkdownDefinitions from "@/messenger/system-mailbox/send-markdown/definition";
 import codeBonusDefinitions from "@/referral/admin/code-bonus/definition";
 import codeReassignDefinitions from "@/referral/admin/code-reassign/definition";
+import pageTransferDefinitions from "@/referral/admin/page-transfer/definition";
 import payoutsDefinitions from "@/referral/admin/payouts/definition";
 import manualPayoutDefinitions from "@/referral/admin/payouts/manual/definition";
 import yearlyBackfillDefinitions from "@/subscription/yearly-credits/backfill/definition";
@@ -24,6 +25,10 @@ const cases = [
   [
     "referral/admin/code-reassign POST",
     codeReassignDefinitions.POST.allowedRoles,
+  ],
+  [
+    "referral/admin/page-transfer POST",
+    pageTransferDefinitions.POST.allowedRoles,
   ],
   ["referral/admin/payouts POST", payoutsDefinitions.POST.allowedRoles],
   [
