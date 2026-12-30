@@ -55,6 +55,24 @@ describe("classifyErrorBubbleLog", () => {
       }).level,
     ).toBe("error");
   });
+  it("counts a reported setup failure on a card no database row holds (prod YkOmWHqYZcksq6vy)", () => {
+    const local = { isCreditRefusal: false, isLocalOnly: true };
+    expect(
+      classifyErrorBubbleLog({
+        ...local,
+        errorType: "500",
+        serverSetupReport: { requestId: "request-123", status: 500 },
+      }),
+    ).toMatchObject({
+      level: "info",
+      message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+      reported: true,
+    });
+    expect(classifyErrorBubbleLog({ ...local, errorType: "500" }).level).toBe(
+      "error",
+    );
+  });
+
   it("counts server-persisted CONTENT_FILTERED bubbles as a client operational outcome", () => {
     expect(
       classifyErrorBubbleLog({

@@ -111,9 +111,11 @@ export function canContinueFromError({
  *   provider, each already an error or provider row on the server).
  * - A setup failure with a server report is counted once per presentation.
  *   An HTTP failure can reuse a previous card, so its request must match.
+ *   Only the server writes that report, so it also counts on a card that no
+ *   database row holds: an incognito chat, or a chat that failed before it was
+ *   created (prod YkOmWHqYZcksq6vy, EcCWX6x_t3TQBz8K).
  * - All other errors stay at `error` (or `warn` for a local-only refusal):
- *   local-only bubbles and stream errors without a server cause have no
- *   server row behind them.
+ *   without a server report or cause, no server row is known behind them.
  */
 export function classifyErrorBubbleLog({
   errorType,
@@ -155,7 +157,6 @@ export function classifyErrorBubbleLog({
     };
   }
   if (
-    !isLocalOnly &&
     serverSetupReport &&
     (errorType === "HTTP_ERROR" || clientFailureRequestId !== undefined
       ? clientFailureRequestId === serverSetupReport.requestId
