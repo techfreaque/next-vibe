@@ -72,6 +72,7 @@ export const contracts = pgTable(
     currency: text("currency").notNull(),
     /** Agreed total value for the whole term (optional). */
     totalValue: numeric("total_value", { precision: 14, scale: 2 }),
+    monthlyAmount: numeric("monthly_amount", { precision: 14, scale: 2 }),
     /** Allowed price difference on documents before it is flagged, percent. */
     priceTolerancePercent: numeric("price_tolerance_percent", {
       precision: 6,
@@ -110,6 +111,7 @@ export const contracts = pgTable(
       row.endDate,
     ),
     index("idx_contracts_partner").on(row.partnerId),
+    check("contracts_monthly_amount", sql`${row.monthlyAmount} >= 0`),
     check("contracts_currency", sql`${row.currency} ~ '^[A-Z]{3}$'`),
     check(
       "contracts_dates",
@@ -245,6 +247,7 @@ export interface ContractSnapshot {
   autoRenew: boolean;
   renewalMonths: number | null;
   totalValue: string | null;
+  monthlyAmount?: string | null;
   priceTolerancePercent: string;
   terms: string | null;
   prices: {
