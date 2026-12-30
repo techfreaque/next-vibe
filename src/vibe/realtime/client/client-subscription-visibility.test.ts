@@ -97,6 +97,11 @@ it("pauses the subscription ack window while the page is hidden and resends on r
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
     () => baseDateNow() + clockJump,
   );
+  const baseMonotonicNow = performance.now.bind(performance);
+  let monotonicJump = 0;
+  const monotonicSpy = spyOn(performance, "now").mockImplementation(
+    () => baseMonotonicNow() + monotonicJump,
+  );
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: fakeWindow,
@@ -334,8 +339,27 @@ it("pauses the subscription ack window while the page is hidden and resends on r
         subscriptionLastWakeDetection: "clock-jump",
       },
     });
+
+    beforeSleep?.drop(1006, "");
+    jest.advanceTimersByTime(1_500);
+    const beforeFreeze = FakeSocket.sockets.at(-1);
+    expect(beforeFreeze).not.toBe(beforeSleep);
+    beforeFreeze?.open();
+    const errorsBeforeFreeze = errors.length;
+    jest.advanceTimersByTime(5_000);
+    // A frozen page: its timers stop, both of its clocks go on.
+    clockJump += 45_000;
+    monotonicJump += 45_000;
+    jest.advanceTimersByTime(10_000);
+    expect(errors).toHaveLength(errorsBeforeFreeze);
+    jest.advanceTimersByTime(20_000);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Reconnected socket did not restore subscriptions",
+      context: { subscriptionLastWakeDetection: "timer-gap" },
+    });
   } finally {
     dateNowSpy.mockRestore();
+    monotonicSpy.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

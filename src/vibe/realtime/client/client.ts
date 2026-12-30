@@ -4827,12 +4827,9 @@ if (typeof document !== "undefined") {
       if (recovery) {
         recovery.lastWakeDetection = sleep.detectedBy;
       }
-      if (
-        sleep.detectedBy === "clock-jump" &&
-        recovery &&
-        recovery.visibleSince !== null
-      ) {
-        // Exclude OS suspension confirmed by the monotonic clock.
+      if (recovery && recovery.visibleSince !== null) {
+        // A page that did not run could not take its answers. iOS freezes a
+        // visible page while both clocks go on (prod 8DF6AKF4W5wllS8J: 45 s).
         recovery.visibleSince += Math.max(
           0,
           sleep.endedAt - Math.max(sleep.startedAt, recovery.visibleSince),
