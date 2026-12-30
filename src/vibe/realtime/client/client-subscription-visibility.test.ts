@@ -56,6 +56,7 @@ const SUBSCRIBE_FRAME = {
   channel: "thread",
   locale: "en-US",
   replay: true,
+  readCheckId: 0,
   browserSubscribeSource: "listener",
 };
 
