@@ -278,6 +278,13 @@ export const translations: typeof enTranslations = {
       exportSha256: "निर्यात SHA-256",
     },
     widget: {
+      currentOpenAmount: "अभी बकाया",
+      balanceComparison: "तैयारी के समय बकाया: {{before}} · अभी बकाया: {{now}}",
+      balanceWarning:
+        "सहेजी गई एक भुगतान राशि मौजूदा बकाये से ज़्यादा है। मंज़ूरी देने से पहले बिल देखें।",
+      exportFormatHint:
+        "निर्यात का डिफ़ॉल्ट फ़ॉर्मैट: {{format}}। फ़ाइल में नीचे सहेजे गए भुगतान विवरण होंगे।",
+      exportAfterApproval: "मंज़ूरी के बाद फ़ाइल बनाई जा सकती है।",
       back: "वापस",
       submit: "दिखाएँ",
       reviewAndApprove: "जाँचें और मंज़ूर करें",
@@ -290,7 +297,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "वर्शन",
       detailsSection: "भुगतान",
       debtorName: "खाताधारक",
-      debtorIban: "किस खाते से",
+      debtorIban: "भुगतान के लिए खाता",
       debtorBic: "BIC",
       preparedBy: "किसने बनाया",
       approvedBy: "किसने मंज़ूर किया",

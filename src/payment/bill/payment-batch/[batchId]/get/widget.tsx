@@ -38,6 +38,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import {
+  defaultPaymentBatchExportFormat,
   paymentBatchStatusLabelKey,
   type PaymentBatchStatusValue,
   paymentBatchStatusVariant,
@@ -111,13 +112,41 @@ export function PaymentBatchGetWidget({
     );
   };
 
+  const exportFormat = defaultPaymentBatchExportFormat(data.currency);
+  const awaitingApproval =
+    data.status === "DRAFT" || data.status === "PENDING_APPROVAL";
+  const exceedsOpenBalance = data.items.some(
+    (item) =>
+      typeof item.currentOpenAmount === "string" &&
+      Number(item.amount) > Number(item.currentOpenAmount),
+  );
+
+  const amountComparison = (
+    item: (typeof data.items)[number],
+  ): JSX.Element | null => {
+    if (
+      typeof item.currentOpenAmount !== "string" ||
+      item.currentOpenAmount === item.billOpenAmountAtPrep
+    ) {
+      return null;
+    }
+    return (
+      <Span className="block text-xs whitespace-normal text-muted-foreground">
+        {t("get.widget.balanceComparison", {
+          before: formatMoney(item.billOpenAmountAtPrep, item.currency, locale),
+          now: formatMoney(item.currentOpenAmount, item.currency, locale),
+        })}
+      </Span>
+    );
+  };
+
   const openExport = (): void => {
     void (async (): Promise<void> => {
       const def = await import("../export/definition");
       push(def.default.POST, {
         urlPathParams: { batchId: data.id },
         data: {
-          format: data.currency === "EUR" ? "sepa_pain001" : "csv",
+          format: exportFormat,
         },
       });
     })();
@@ -193,6 +222,12 @@ export function PaymentBatchGetWidget({
           variant="info"
           title={t("get.widget.selfApprovalNoticeTitle")}
           message={t("get.widget.selfApprovalNoticeBody")}
+        />
+      ) : null}
+      {awaitingApproval && exceedsOpenBalance ? (
+        <ResultBanner
+          variant="warning"
+          title={t("get.widget.balanceWarning")}
         />
       ) : null}
       {data.canExport ? (
@@ -283,6 +318,16 @@ export function PaymentBatchGetWidget({
         <P className="text-base font-semibold">
           {t("get.widget.itemsSection")}
         </P>
+        {data.status !== "CANCELLED" ? (
+          <P className="text-sm text-muted-foreground">
+            {t("get.widget.exportFormatHint", {
+              format: t(`enums.exportFormat.${exportFormat}`),
+            })}
+            {awaitingApproval
+              ? ` ${t("get.widget.exportAfterApproval")}`
+              : null}
+          </P>
+        ) : null}
         <RecordTable
           label={t("get.widget.itemsSection")}
           compact={data.items.map((item) => (
@@ -299,6 +344,7 @@ export function PaymentBatchGetWidget({
                   <Span>{groupedIban(item.creditorIban)}</Span>
                   {item.creditorBic ? <Span>{item.creditorBic}</Span> : null}
                   <Span>{`${item.remittanceInfo} · ${item.endToEndId}`}</Span>
+                  {amountComparison(item)}
                 </>
               }
             />
@@ -310,19 +356,29 @@ export function PaymentBatchGetWidget({
             { id: "reference", label: t("get.widget.remittanceInfo") },
             { id: "amount", label: t("get.widget.amount"), numeric: true },
           ]}
-          rows={data.items.map((item) => ({
-            id: item.id,
-            onOpen: interactive ? (): void => openBill(item.billId) : undefined,
-            cells: {
-              supplier: item.supplierName,
-              bill: item.billNumber,
-              account: [groupedIban(item.creditorIban), item.creditorBic]
-                .filter(Boolean)
-                .join(" · "),
-              reference: `${item.remittanceInfo} · ${item.endToEndId}`,
-              amount: formatMoney(item.amount, item.currency, locale),
-            },
-          }))}
+          rows={data.items.map((item) => {
+            const bill = (
+              <>
+                {item.billNumber}
+                {amountComparison(item)}
+              </>
+            );
+            return {
+              id: item.id,
+              onOpen: interactive
+                ? (): void => openBill(item.billId)
+                : undefined,
+              cells: {
+                supplier: item.supplierName,
+                bill,
+                account: [groupedIban(item.creditorIban), item.creditorBic]
+                  .filter(Boolean)
+                  .join(" · "),
+                reference: `${item.remittanceInfo} · ${item.endToEndId}`,
+                amount: formatMoney(item.amount, item.currency, locale),
+              },
+            };
+          })}
           footer={{
             supplier: t("get.widget.metricTotal"),
             amount: formatMoney(data.controlSum, data.currency, locale),

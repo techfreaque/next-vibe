@@ -24,6 +24,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { paymentBatches, paymentBatchItems } from "../../db";
 import { scopedTranslation } from "../../i18n";
+import { loadBillOpenSnapshots } from "../../model";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
 import type {
   PaymentBatchGetResponseOutput,
@@ -75,6 +76,18 @@ export class PaymentBatchGetRepository {
         .from(paymentBatchItems)
         .where(eq(paymentBatchItems.batchId, batch.id))
         .orderBy(asc(paymentBatchItems.createdAt), asc(paymentBatchItems.id));
+
+      const currentBalances = await db.transaction((tx) =>
+        loadBillOpenSnapshots(
+          tx,
+          batch.companyId,
+          items.map((item) => item.billId),
+        ),
+      );
+      const currentOpenAmount = (billId: string): string | null => {
+        const snapshot = currentBalances.get(billId);
+        return snapshot ? formatCentsDecimal(snapshot.openCents) : null;
+      };
 
       const userIds = [
         batch.preparedByUserId,
@@ -153,6 +166,7 @@ export class PaymentBatchGetRepository {
           endToEndId: item.endToEndId,
           amount: formatCentsDecimal(amountToCents(item.amount)),
           currency: item.currency,
+          currentOpenAmount: currentOpenAmount(item.billId),
           billOpenAmountAtPrep: formatCentsDecimal(
             amountToCents(item.billOpenAmountAtPrep),
           ),

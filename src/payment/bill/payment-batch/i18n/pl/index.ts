@@ -292,6 +292,14 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 eksportu",
     },
     widget: {
+      currentOpenAmount: "Bieżąca kwota do zapłaty",
+      balanceComparison:
+        "Do zapłaty przy tworzeniu: {{before}} · Teraz do zapłaty: {{now}}",
+      balanceWarning:
+        "Zapisana płatność przekracza bieżącą kwotę do zapłaty. Sprawdź fakturę przed zatwierdzeniem paczki.",
+      exportFormatHint:
+        "Domyślny format eksportu: {{format}}. Plik wykorzystuje zapisane poniżej dane płatności.",
+      exportAfterApproval: "Plik możesz wyeksportować po zatwierdzeniu.",
       back: "Wstecz",
       submit: "Pokaż",
       reviewAndApprove: "Sprawdź i zatwierdź",
@@ -304,7 +312,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "Wersja",
       detailsSection: "Płatność",
       debtorName: "Właściciel konta",
-      debtorIban: "Płatne z konta",
+      debtorIban: "Rachunek do obciążenia",
       debtorBic: "BIC",
       preparedBy: "Utworzył(a)",
       approvedBy: "Zatwierdził(a)",

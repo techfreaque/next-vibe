@@ -52,6 +52,12 @@ export const PaymentBatchExportFormatDB = [
 export type PaymentBatchExportFormatValue =
   (typeof PaymentBatchExportFormatDB)[number];
 
+export function defaultPaymentBatchExportFormat(
+  currency: string,
+): PaymentBatchExportFormatValue {
+  return currency.trim().toUpperCase() === "EUR" ? "sepa_pain001" : "csv";
+}
+
 export const {
   enum: PaymentBatchStatusLabel,
   options: PaymentBatchStatusLabelOptions,

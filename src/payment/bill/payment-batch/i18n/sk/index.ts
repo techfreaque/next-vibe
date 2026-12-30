@@ -289,6 +289,14 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 exportu",
     },
     widget: {
+      currentOpenAmount: "Aktuálna neuhradená suma",
+      balanceComparison:
+        "Neuhradené pri príprave: {{before}} · Neuhradené teraz: {{now}}",
+      balanceWarning:
+        "Uložená platba prevyšuje aktuálnu neuhradenú sumu. Pred schválením dávky skontroluj faktúru.",
+      exportFormatHint:
+        "Predvolený formát exportu: {{format}}. Súbor použije uložené platobné údaje nižšie.",
+      exportAfterApproval: "Súbor môžeš exportovať po schválení.",
       back: "Späť",
       submit: "Zobraziť",
       reviewAndApprove: "Skontrolovať a schváliť",
@@ -301,7 +309,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "Verzia",
       detailsSection: "Platba",
       debtorName: "Majiteľ účtu",
-      debtorIban: "Platí sa z účtu",
+      debtorIban: "Účet na úhradu",
       debtorBic: "BIC",
       preparedBy: "Vytvoril(a)",
       approvedBy: "Schválil(a)",

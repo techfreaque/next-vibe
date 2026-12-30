@@ -295,6 +295,14 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 de exportação",
     },
     widget: {
+      currentOpenAmount: "Saldo atual em aberto",
+      balanceComparison:
+        "Em aberto na preparação: {{before}} · Em aberto agora: {{now}}",
+      balanceWarning:
+        "Um pagamento guardado excede o saldo atual em aberto. Confirma a fatura antes de aprovares o lote.",
+      exportFormatHint:
+        "Formato de exportação predefinido: {{format}}. O ficheiro utiliza os dados de pagamento guardados abaixo.",
+      exportAfterApproval: "Podes exportar o ficheiro após a aprovação.",
       back: "Voltar",
       submit: "Mostrar",
       reviewAndApprove: "Conferir e aprovar",
@@ -307,7 +315,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "Versão",
       detailsSection: "Pagamento",
       debtorName: "Titular da conta",
-      debtorIban: "Pago de",
+      debtorIban: "Conta a debitar",
       debtorBic: "BIC",
       preparedBy: "Criado por",
       approvedBy: "Aprovado por",

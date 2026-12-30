@@ -300,6 +300,14 @@ export const translations: typeof enTranslations = {
       exportSha256: "Export-SHA-256",
     },
     widget: {
+      currentOpenAmount: "Jetzt offen",
+      balanceComparison:
+        "Bei Erstellung offen: {{before}} · Jetzt offen: {{now}}",
+      balanceWarning:
+        "Ein gespeicherter Zahlbetrag ist höher als der aktuell offene Betrag. Prüfe die Rechnung vor der Freigabe.",
+      exportFormatHint:
+        "Vorgesehener Dateityp: {{format}}. Die Datei enthält die unten gespeicherten Zahlungsdaten.",
+      exportAfterApproval: "Nach der Freigabe kannst du die Datei erstellen.",
       back: "Zurück",
       submit: "Anzeigen",
       reviewAndApprove: "Prüfen und freigeben",
@@ -312,7 +320,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "Version",
       detailsSection: "Zahlung",
       debtorName: "Kontoinhaber",
-      debtorIban: "Bezahlt von",
+      debtorIban: "Konto für die Zahlung",
       debtorBic: "BIC",
       preparedBy: "Erstellt von",
       approvedBy: "Freigegeben von",

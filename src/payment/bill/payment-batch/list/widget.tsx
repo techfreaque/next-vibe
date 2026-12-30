@@ -47,7 +47,11 @@ export function PaymentBatchListControls({
     </Button>
   ) : null;
   return (
-    <CollectionSlots buttons={create ?? <Div />} emptyAction={create}>
+    <CollectionSlots
+      wrapPresetTabs
+      buttons={create ?? <Div />}
+      emptyAction={create}
+    >
       {children}
     </CollectionSlots>
   );

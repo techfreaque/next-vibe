@@ -299,6 +299,15 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 de exportación",
     },
     widget: {
+      currentOpenAmount: "Saldo pendiente actual",
+      balanceComparison:
+        "Pendiente al preparar: {{before}} · Pendiente ahora: {{now}}",
+      balanceWarning:
+        "Un pago guardado supera el saldo pendiente actual. Revisa la factura antes de aprobar la remesa.",
+      exportFormatHint:
+        "Formato de exportación predeterminado: {{format}}. Usa los datos de pago guardados que ves abajo.",
+      exportAfterApproval:
+        "Puedes exportar el archivo después de la aprobación.",
       back: "Volver",
       submit: "Mostrar",
       reviewAndApprove: "Revisar y aprobar",
@@ -311,7 +320,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "Versión",
       detailsSection: "Pago",
       debtorName: "Titular de la cuenta",
-      debtorIban: "Se paga desde",
+      debtorIban: "Cuenta de cargo",
       debtorBic: "BIC",
       preparedBy: "Creada por",
       approvedBy: "Aprobada por",

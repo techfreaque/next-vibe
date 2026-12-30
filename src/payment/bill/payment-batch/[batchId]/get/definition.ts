@@ -276,6 +276,11 @@ const { GET } = createEndpoint({
               label: "get.response.currency" as const,
               schema: z.string(),
             }),
+            currentOpenAmount: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.widget.currentOpenAmount" as const,
+              schema: z.string().nullable().optional(),
+            }),
             billOpenAmountAtPrep: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.widget.openAtPrep" as const,

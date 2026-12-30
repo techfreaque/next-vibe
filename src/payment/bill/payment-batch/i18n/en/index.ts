@@ -287,6 +287,13 @@ export const translations = {
       exportSha256: "Export SHA-256",
     },
     widget: {
+      currentOpenAmount: "Open balance now",
+      balanceComparison: "Open when prepared: {{before}} · Open now: {{now}}",
+      balanceWarning:
+        "A saved payment exceeds the current open balance. Check the bill before approving the run.",
+      exportFormatHint:
+        "Default export: {{format}}. It uses the saved payment details below.",
+      exportAfterApproval: "Export is available after approval.",
       back: "Back",
       submit: "Show",
       reviewAndApprove: "Check and approve",
@@ -299,7 +306,7 @@ export const translations = {
       metricRevision: "Version",
       detailsSection: "Payment",
       debtorName: "Account holder",
-      debtorIban: "Paid from",
+      debtorIban: "Payer account",
       debtorBic: "BIC",
       preparedBy: "Created by",
       approvedBy: "Approved by",

@@ -29,6 +29,7 @@ import {
   type PaymentBatchExportFormatValue,
   paymentBatchItems,
 } from "../../db";
+import { defaultPaymentBatchExportFormat } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   buildPaymentBatchCsvExport,
@@ -152,7 +153,7 @@ export class PaymentBatchExportRepository {
 
         const currency = batch.currency.trim().toUpperCase();
         const requestedFormat: PaymentBatchExportFormatValue =
-          data.format ?? (currency === "EUR" ? "sepa_pain001" : "csv");
+          data.format ?? defaultPaymentBatchExportFormat(currency);
 
         if (requestedFormat === "sepa_pain001" && currency !== "EUR") {
           return fail({

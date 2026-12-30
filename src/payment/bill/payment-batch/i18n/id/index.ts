@@ -293,6 +293,14 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 ekspor",
     },
     widget: {
+      currentOpenAmount: "Sisa tagihan saat ini",
+      balanceComparison:
+        "Sisa saat disiapkan: {{before}} · Sisa saat ini: {{now}}",
+      balanceWarning:
+        "Ada pembayaran tersimpan yang melebihi sisa tagihan. Periksa tagihannya sebelum menyetujui kelompok pembayaran.",
+      exportFormatHint:
+        "Format ekspor bawaan: {{format}}. Berkasnya memakai rincian pembayaran yang tersimpan di bawah.",
+      exportAfterApproval: "Berkas bisa diekspor setelah disetujui.",
       back: "Kembali",
       submit: "Tampilkan",
       reviewAndApprove: "Periksa dan setujui",
@@ -305,7 +313,7 @@ export const translations: typeof enTranslations = {
       metricRevision: "Versi",
       detailsSection: "Pembayaran",
       debtorName: "Pemilik rekening",
-      debtorIban: "Dibayar dari",
+      debtorIban: "Rekening untuk pembayaran",
       debtorBic: "BIC",
       preparedBy: "Dibuat oleh",
       approvedBy: "Disetujui oleh",

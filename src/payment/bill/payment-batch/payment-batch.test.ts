@@ -1077,7 +1077,8 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     }
   });
 
-  it("refuses approval with 409 CONFLICT if a bill was settled/paid between preparation and approval", async () => {
+  it("reopens the saved amounts next to the live balance and refuses approval after settlement", async () => {
+    const { PaymentBatchGetRepository } = await import("./[batchId]/get/repository");
     const { PaymentBatchCreateRepository } =
       await import("./create/repository");
     const { PaymentBatchApproveRepository } =
@@ -1107,6 +1108,20 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
 
     // Simulate bill being partially paid (or settled) in GL before checker approves
     await postPartialApPayment(billId, 100, "EUR");
+
+    const reopened = await PaymentBatchGetRepository.getBatch(
+      makerAccountantId,
+      { batchId: created.data.id },
+      logger,
+      defaultLocale,
+    );
+    expect(reopened.success && reopened.data.controlSum).toBe("300.00");
+    expect(reopened.success && reopened.data.items[0]).toMatchObject({
+      amount: "300.00",
+      billOpenAmountAtPrep: "300.00",
+      currentOpenAmount: "200.00",
+    });
+    expect(reopened.success && reopened.data.canExport).toBe(false);
 
     const approveAfterPartial = await PaymentBatchApproveRepository.reviewBatch(
       checkerAdminId,
