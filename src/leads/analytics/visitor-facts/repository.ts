@@ -69,25 +69,33 @@ export async function visitorFactsSettledAt(): Promise<SQL> {
 
 /**
  * The facts of every lead created before `until`, as of now. Leads that are
- * new or changed since `settledAt` are worked out right here, the rest comes
- * from the stored rows. `liveCondition` (on `l`) keeps the first part to leads
- * the caller counts. Same columns as `leadFactsSql`, without the personal ones.
+ * new, changed or missing a stored row are worked out here. `liveCondition`
+ * (on `l`) bounds the live calculation. Same columns as `leadFactsSql`,
+ * without the personal ones.
  */
 export function storedLeadFactsSql(
   settledAt: SQL,
   until: Date,
   liveCondition: SQL,
+  { includeUntil = false }: { includeUntil?: boolean } = {},
 ): SQL {
+  const end = utcSql(until);
+  const endBound = includeUntil ? sql`<= ${end}` : sql`< ${end}`;
   return sql`
     WITH live AS MATERIALIZED (
       SELECT id FROM leads WHERE created_at >= ${settledAt}
       UNION ${changedLeads(settledAt)}
+      UNION
+      SELECT l.id FROM leads l
+      WHERE l.created_at < ${settledAt} AND l.created_at ${endBound}
+        AND l.continues_lead_id IS NULL AND (${liveCondition})
+        AND NOT EXISTS (SELECT 1 FROM visitor_facts stored WHERE stored.lead_id = l.id)
     )
     SELECT lead_id AS id, ${list()} FROM visitor_facts
-    WHERE created_at < ${utcSql(until)} AND lead_id NOT IN (SELECT id FROM live)
+    WHERE created_at ${endBound} AND lead_id NOT IN (SELECT id FROM live)
     UNION ALL
     SELECT f.id, ${source} FROM (${leadFactsSql(sql`(${liveCondition})
-      AND l.created_at < ${utcSql(until)} AND l.id IN (SELECT id FROM live)`)}) f
+      AND l.created_at ${endBound} AND l.id IN (SELECT id FROM live)`)}) f
   `;
 }
 

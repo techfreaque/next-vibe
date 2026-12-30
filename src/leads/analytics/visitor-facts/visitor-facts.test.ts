@@ -1,11 +1,14 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { GraphResolution } from "next-vibe/dataflow/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
+
+import { LeadFunnelStage } from "@/leads/data-sources/leads-funnel-stage/enum";
 
 import { LeadDimension } from "../enum";
 import { scopedTranslation } from "./i18n";
@@ -20,6 +23,7 @@ beforeAll(async () => {
   pg = await createTestDatabase();
   void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 }, 60_000);
+
 afterAll(async () => {
   mock.restore();
   await pg.close();
@@ -97,4 +101,79 @@ test("the report shows the same numbers with and without stored facts", async ()
     `UPDATE leads SET continues_lead_id = '${id(1)}' WHERE id = '${id(2)}'`,
   );
   expect((await refresh(false)).removed).toBe(1);
+}, 60_000);
+
+test("the funnel graph keeps the same cohorts with stored facts and shares slow scans", async () => {
+  const { LeadFunnelStageRepository } =
+    await import("@/leads/data-sources/leads-funnel-stage/repository");
+  await pg.exec("DELETE FROM visitor_facts");
+  await addVisitor(4, 110);
+  await addVisitor(5, 100);
+  await addVisitor(6, 105);
+  await pg.exec(`
+    UPDATE leads SET created_at = date_trunc('second', created_at)
+    WHERE id IN ('${id(4)}', '${id(5)}');
+    UPDATE leads SET is_bot = true WHERE id = '${id(6)}';
+    INSERT INTO users (id, created_at, email, private_name, public_name, password, locale, email_verified)
+    SELECT '${id(902)}', created_at, 'buyer@example.com', 'V', 'V', 'x', 'en-GLOBAL', true
+    FROM leads WHERE id = '${id(5)}';
+    UPDATE growth_journeys j
+    SET user_id = u.id, first_chat_at = u.created_at, first_paid_at = u.created_at
+    FROM users u WHERE u.id = '${id(902)}' AND j.lead_id = '${id(5)}';
+  `);
+  const { rows } = await pg.query<{ start_at: string; end_at: string }>(`
+    SELECT min(created_at)::text AS start_at, max(created_at)::text AS end_at
+    FROM leads WHERE id IN ('${id(4)}', '${id(5)}')
+  `);
+  const bounds = rows[0]!;
+  const range = {
+    from: new Date(`${bounds.start_at}Z`),
+    to: new Date(`${bounds.end_at}Z`),
+  };
+  const resolution = GraphResolution.ONE_DAY;
+  const stages = Object.values(LeadFunnelStage);
+  const initial = await Promise.all(
+    stages.map((stage) => LeadFunnelStageRepository.query({ range, resolution, stage })),
+  );
+  expect(
+    initial.map((result) =>
+      result.success && result.data.result.reduce((total, point) => total + point.value, 0),
+    ),
+  ).toEqual([2, 2, 1, 1, 1, 1]);
+  await refresh(true);
+  const { rows: facts } = await pg.query<{ count: number }>(`
+    SELECT count(*)::int AS count FROM visitor_facts
+    WHERE lead_id IN ('${id(4)}', '${id(5)}', '${id(6)}')
+  `);
+  expect(facts[0]?.count).toBe(3);
+  // A past import can introduce a gap behind the latest stored timestamp.
+  await pg.exec(`DELETE FROM visitor_facts WHERE lead_id = '${id(4)}'`);
+
+  const clock = Date.now();
+  const time = spyOn(Date, "now").mockReturnValue(clock + 16_000);
+  const query = spyOn(pg, "query");
+  try {
+    const stored = LeadFunnelStageRepository.query({
+      range,
+      resolution,
+      stage: LeadFunnelStage.LEADS,
+    });
+    time.mockReturnValue(clock + 32_000);
+    const concurrent = LeadFunnelStageRepository.query({
+      range,
+      resolution,
+      stage: LeadFunnelStage.HUMANS,
+    });
+    expect(await stored).toEqual(initial[0]);
+    expect(await concurrent).toEqual(initial[1]);
+    expect(
+      await Promise.all(
+        stages.map((stage) => LeadFunnelStageRepository.query({ range, resolution, stage })),
+      ),
+    ).toEqual(initial);
+    expect(query).toHaveBeenCalledTimes(2);
+  } finally {
+    query.mockRestore();
+    time.mockRestore();
+  }
 }, 60_000);

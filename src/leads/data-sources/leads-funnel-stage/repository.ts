@@ -24,11 +24,16 @@ import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
 import { stepCounts, type StepRow } from "@/leads/analytics/funnel/repository";
-import { leadFactsSql } from "@/leads/analytics/segment-sql";
+import { andAll, hideFlaggedBots } from "@/leads/analytics/segment-sql";
+import {
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "@/leads/analytics/visitor-facts/repository";
 
 import { LeadFunnelStage, type LeadFunnelStageValue } from "./enum";
 
 type BucketRow = QueryResultRow & StepRow & { bucket: string };
+type SharedScan = { completedAt: number | null; rows: Promise<BucketRow[]> };
 
 const STAGE_COLUMN: Record<typeof LeadFunnelStageValue, keyof StepRow> = {
   [LeadFunnelStage.LEADS]: "leads",
@@ -44,7 +49,7 @@ const STAGE_COLUMN: Record<typeof LeadFunnelStageValue, keyof StepRow> = {
  * one scan, so concurrent/consecutive nodes share it for a few seconds.
  */
 const SHARE_MS = 15_000;
-const shared = new Map<string, { at: number; rows: Promise<BucketRow[]> }>();
+const shared = new Map<string, SharedScan>();
 
 function stageRows(
   resolution: Resolution,
@@ -53,7 +58,7 @@ function stageRows(
   const key = `${resolution}|${range.from.toISOString()}|${range.to.toISOString()}`;
   const now = Date.now();
   for (const [k, entry] of shared) {
-    if (now - entry.at > SHARE_MS) {
+    if (entry.completedAt !== null && now - entry.completedAt > SHARE_MS) {
       shared.delete(k);
     }
   }
@@ -61,24 +66,41 @@ function stageRows(
   if (hit) {
     return hit.rows;
   }
-  const rows = db
-    .execute<BucketRow>(
-      // MATERIALIZED: the bot-family regexes run once per lead instead of
-      // once per stage FILTER (32 s -> 6 s for 300 days on prod).
-      sql`WITH s AS MATERIALIZED (${leadFactsSql(
-        sql`NOT l.is_bot AND l.created_at >= ${utcSql(range.from)} AND l.created_at <= ${utcSql(range.to)}`,
-      )})
+  const entry: SharedScan = {
+    completedAt: null,
+    rows: loadStageRows(resolution, range).then((rows) => {
+      entry.completedAt = Date.now();
+      return rows;
+    }),
+  };
+  shared.set(key, entry);
+  void entry.rows.catch(() => shared.delete(key));
+  return entry.rows;
+}
+
+async function loadStageRows(
+  resolution: Resolution,
+  range: TimeRange,
+): Promise<BucketRow[]> {
+  const start = utcSql(range.from);
+  const settledAt = await visitorFactsSettledAt();
+  const { rows } = await db.execute<BucketRow>(
+    sql`WITH s AS MATERIALIZED (
+          SELECT f.* FROM (${storedLeadFactsSql(
+            settledAt,
+            range.to,
+            sql`NOT l.is_bot AND l.created_at >= ${start}`,
+            { includeUntil: true },
+          )}) f
+          WHERE ${andAll([sql`f.created_at >= ${start}`, ...hideFlaggedBots({})])}
+        )
         SELECT f.bucket, ${stepCounts(sql`f.`)}
         FROM (
           SELECT ${resolutionBucketExpr(resolution, sql`s.created_at`)} AS bucket, s.*
           FROM s
         ) f
         GROUP BY 1 ORDER BY 1`,
-    )
-    .then((result) => result.rows);
-  // A failed scan must not be served to the next caller.
-  rows.catch(() => shared.delete(key));
-  shared.set(key, { at: now, rows });
+  );
   return rows;
 }
 
