@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
           "Keď v nastaveniach odstránite svoj účet, ukončíme predplatné a vymažeme profil, chaty, spomienky, adresy, údaje o odporúčaniach aj prihlásenie na odber noviniek. Z prepojených záznamov o návštevách a kontaktných žiadostí odstránime osobné údaje. Nahrané aj vytvorené súbory sa automaticky vymažú do hodiny. Evidenciu kreditov a fakturácie uchovávame pod pseudonymným identifikátorom vrátane platieb, vrátených platieb, predplatného, pridelených kreditov a posúdení platobného rizika. Ak máme pôvodný identifikátor účtu, vieme záznamy dohľadať napríklad pri riešení sporu o platbu.",
         backups: "Zálohy: vymazané údaje zmiznú zo všetkých záloh do 35 dní.",
         guestMedia:
-          "Médiá vytvorené bez účtu: vymažú sa 4 mesiace po vytvorení, ak si účet nikdy nevytvoríte.",
+          "Médiá hostí a z režimu inkognito, na ktoré sa pravidlo vzťahuje, možno vymazať po 4 mesiacoch aj po registrácii.",
         leads:
           "Záznamy o návštevníkoch bez účtu (identifikátor prehliadača, údaje o meraní návštev, jazyk a údaje z kontaktného formulára, ak ste ho použili): lehota na automatické vymazanie zatiaľ nie je stanovená. Ak ich chcete vymazať, napíšte nám e-mail.",
         logs: "Záznamy o chybách, ktoré môžu obsahovať ID vášho účtu: 180 dní. Keď odstránite účet, vaše ID v nich nahradíme náhodným pseudonymom.",
@@ -393,7 +393,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Médiá vytvorené bez účtu",
       description:
-        "Obrázky, zvuk a videá vytvorené bez účtu vrátane režimu inkognito ukladáme na našich serveroch, aby sa dali zobraziť a stiahnuť. Ak si účet nevytvoríte, tieto súbory sa po 4 mesiacoch automaticky odstránia.",
+        "Obrázky, zvuk a videá vytvorené bez účtu vrátane režimu inkognito ukladáme na našich serveroch, aby sa dali zobraziť a stiahnuť. Súbory, na ktoré sa toto pravidlo vzťahuje, automaticky vymažeme po 4 mesiacoch aj po vytvorení účtu.",
     },
     thirdPartySites: {
       title: "Weby tretích strán",

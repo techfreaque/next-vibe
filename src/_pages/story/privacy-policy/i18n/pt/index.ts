@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Backups: os dados excluídos somem de todos os backups em no máximo 35 dias.",
         guestMedia:
-          "Mídia criada sem conta: excluída 4 meses após a criação se você nunca criar uma conta.",
+          "Mídias de visitante e do modo anônimo que se enquadram na regra podem ser excluídas após 4 meses, mesmo com cadastro.",
         leads:
           "Registros de visitantes sem conta (ID do navegador, idioma, dados de entrada da medição de visitas e, se você usou o formulário de contato, as informações enviadas): ainda não há um prazo fixo de exclusão para esses registros. Você pode pedir a exclusão pelo formulário de contato no navegador em questão ou nos informar o endereço de e-mail com que entrou em contato antes.",
         logs: "Logs de erro, que podem conter o ID da sua conta: 180 dias. Quando você exclui sua conta, seu ID neles é substituído por um pseudônimo aleatório.",
@@ -393,7 +393,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Mídia Criada sem Conta",
       description:
-        "Imagens, áudios e vídeos gerados sem conta, inclusive no modo anônimo, ficam armazenados em nossos servidores para que possam ser exibidos e baixados. Se você nunca criar uma conta, esses arquivos são excluídos automaticamente após 4 meses.",
+        "Imagens, áudios e vídeos gerados sem conta, inclusive no modo anônimo, ficam armazenados em nossos servidores para que possam ser exibidos e baixados. Excluímos automaticamente os arquivos sujeitos à regra após 4 meses, mesmo que você crie uma conta.",
     },
     thirdPartySites: {
       title: "Sites de Terceiros",

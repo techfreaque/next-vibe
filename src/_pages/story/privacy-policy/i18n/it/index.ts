@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Backup: i dati cancellati spariscono da tutti i backup entro 35 giorni.",
         guestMedia:
-          "Contenuti multimediali creati senza account: cancellati 4 mesi dopo la creazione se non crei mai un account.",
+          "I file idonei creati come ospite o in incognito possono essere eliminati dopo 4 mesi, anche dopo la registrazione.",
         leads:
           "Dati dei visitatori senza account (identificativo del browser, dati sulla misurazione delle visite, lingua ed eventuali dati inviati con il modulo di contatto): non è ancora previsto un termine di cancellazione automatica. Scrivici via e-mail per chiederne la cancellazione.",
         logs: "Log degli errori, che possono contenere l'ID del tuo account: 180 giorni. Se elimini l'account, il tuo ID al loro interno viene sostituito da uno pseudonimo casuale.",
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Contenuti multimediali creati senza account",
       description:
-        "Conserviamo sui nostri server le immagini, gli audio e i video generati senza account, anche in modalità in incognito, per permetterti di visualizzarli e scaricarli. Se non crei un account, eliminiamo automaticamente questi file dopo 4 mesi.",
+        "Conserviamo sui nostri server le immagini, gli audio e i video generati senza account, anche in modalità in incognito, per permetterti di visualizzarli e scaricarli. Eliminiamo automaticamente i file soggetti a questa regola dopo 4 mesi, anche se crei un account.",
     },
     thirdPartySites: {
       title: "Siti web di terze parti",

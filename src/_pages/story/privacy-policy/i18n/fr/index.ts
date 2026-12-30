@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Sauvegardes : les données supprimées disparaissent de toutes les sauvegardes dans un délai de 35 jours.",
         guestMedia:
-          "Médias créés sans compte : supprimés 4 mois après leur création si vous ne créez jamais de compte.",
+          "Les médias invités ou incognito concernés peuvent être supprimés après 4 mois, même si vous créez un compte.",
         leads:
           "Dossiers des visiteurs sans compte (identifiant du navigateur, données de mesure des visites, langue et renseignements fournis si vous avez utilisé le formulaire de contact) : aucun délai de suppression automatique n’a encore été fixé. Écrivez-nous par e-mail pour demander leur suppression.",
         logs: "Journaux d'erreurs, qui peuvent contenir l'identifiant de votre compte : 180 jours. Quand vous supprimez votre compte, votre identifiant y est remplacé par un pseudonyme aléatoire.",
@@ -397,7 +397,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Médias créés sans compte",
       description:
-        "Les images, fichiers audio et vidéos générés sans compte, y compris en mode incognito, sont stockés sur nos serveurs afin de pouvoir être affichés et téléchargés. Si vous ne créez jamais de compte, ces fichiers sont automatiquement supprimés au bout de 4 mois.",
+        "Les images, fichiers audio et vidéos générés sans compte, y compris en mode incognito, sont stockés sur nos serveurs afin de pouvoir être affichés et téléchargés. Nous supprimons automatiquement les fichiers concernés de plus de 4 mois, même si vous créez un compte.",
     },
     thirdPartySites: {
       title: "Sites web tiers",

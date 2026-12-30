@@ -691,11 +691,11 @@ export const translations: typeof enTranslations = {
   onboarding: {
     signin: {
       title: "Zachowaj swoją konfigurację",
-      subtitle: "Zaloguj się raz. Wszystko, co tu zbudujesz, zostaje z Tobą.",
+      subtitle: "Rozmowy incognito zostają w tej przeglądarce.",
       benefits: {
         sync: {
           title: "Synchronizacja na wszystkich urządzeniach",
-          body: "Twój towarzysz, specjaliści i rozmowy na każdym urządzeniu.",
+          body: "Twój towarzysz, specjaliści i prywatne rozmowy na wszystkich urządzeniach.",
         },
         keep: {
           title: "Nic nie przepada",

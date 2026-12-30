@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Cadangan: data yang dihapus hilang dari semua cadangan paling lambat setelah 35 hari.",
         guestMedia:
-          "Media yang dibuat tanpa akun: dihapus 4 bulan setelah dibuat jika Anda tidak pernah membuat akun.",
+          "Media tamu dan penyamaran yang memenuhi kriteria dapat dihapus setelah 4 bulan, meski Anda mendaftar.",
         leads:
           "Catatan pengunjung untuk orang tanpa akun (ID browser, bahasa, data kedatangan dari pengukuran kunjungan, dan, jika Anda menggunakan formulir kontak, detail yang Anda kirim): belum ada batas waktu penghapusan yang tetap untuk catatan ini. Anda dapat meminta penghapusan melalui formulir kontak di browser yang bersangkutan atau dengan menyebutkan alamat email yang sebelumnya Anda gunakan untuk menghubungi kami.",
         logs: "Log kesalahan, yang dapat berisi ID akun Anda: 180 hari. Saat Anda menghapus akun, ID Anda di dalamnya diganti dengan pseudonim acak.",
@@ -392,7 +392,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Media yang Dibuat Tanpa Akun",
       description:
-        "Gambar, audio, dan video yang dibuat tanpa akun, termasuk dalam mode penyamaran, disimpan di server kami agar dapat ditampilkan dan diunduh. Jika Anda tidak pernah membuat akun, file ini terhapus otomatis setelah 4 bulan.",
+        "Gambar, audio, dan video yang dibuat tanpa akun, termasuk dalam mode penyamaran, disimpan di server kami agar dapat ditampilkan dan diunduh. Kami otomatis menghapus file yang memenuhi kriteria setelah berusia lebih dari 4 bulan, meski Anda mendaftar.",
     },
     thirdPartySites: {
       title: "Situs Web Pihak Ketiga",

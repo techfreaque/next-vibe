@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Copias de seguridad: los datos eliminados desaparecen de todas las copias de seguridad en un plazo de 35 días.",
         guestMedia:
-          "Contenido multimedia creado sin cuenta: se elimina 4 meses después de su creación si nunca creas una cuenta.",
+          "Los archivos sujetos a esta regla, de invitado o de incógnito, pueden borrarse tras 4 meses, aunque te registres.",
         leads:
           "Registros de visitantes sin cuenta (identificador del navegador, datos de medición de visitas, idioma y datos facilitados si usaste el formulario de contacto): todavía no hay un plazo de supresión automática. Escríbenos por correo electrónico si quieres que los borremos.",
         logs: "Registros de errores, que pueden contener el ID de tu cuenta: 180 días. Si eliminas tu cuenta, tu ID en ellos se sustituye por un seudónimo aleatorio.",
@@ -396,7 +396,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Archivos multimedia creados sin cuenta",
       description:
-        "Guardamos en nuestros servidores las imágenes, los audios y los videos que generas sin cuenta, incluso en modo incógnito, para que puedas verlos y descargarlos. Si nunca creas una cuenta, eliminamos automáticamente esos archivos después de 4 meses.",
+        "Guardamos en nuestros servidores las imágenes, los audios y los videos que generas sin cuenta, incluso en modo incógnito, para que puedas verlos y descargarlos. Borramos automáticamente los archivos sujetos a esta regla cuando superan los 4 meses, aunque te registres.",
     },
     thirdPartySites: {
       title: "Sitios web de terceros",

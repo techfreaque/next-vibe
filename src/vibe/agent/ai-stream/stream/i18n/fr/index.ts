@@ -708,12 +708,11 @@ export const translations: typeof enTranslations = {
   onboarding: {
     signin: {
       title: "Gardez votre configuration",
-      subtitle:
-        "Connectez-vous une fois. Tout ce que vous créez ici vous suit.",
+      subtitle: "Vos chats incognito restent dans ce navigateur.",
       benefits: {
         sync: {
           title: "Synchronisé sur tous vos appareils",
-          body: "Votre compagnon, vos spécialistes et vos discussions sur chaque appareil.",
+          body: "Votre compagnon, vos spécialistes et vos chats privés sur tous vos appareils.",
         },
         keep: {
           title: "Ne perdez jamais votre travail",

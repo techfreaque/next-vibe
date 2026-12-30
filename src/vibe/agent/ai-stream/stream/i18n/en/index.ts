@@ -701,11 +701,11 @@ export const translations = {
   onboarding: {
     signin: {
       title: "Keep your setup",
-      subtitle: "Sign in once. Everything you build here follows you.",
+      subtitle: "Incognito chats stay in this browser after sign-in.",
       benefits: {
         sync: {
           title: "Synced across devices",
-          body: "Your companion, specialists, and chats on every device you use.",
+          body: "Your companion, specialists, and Private chats on every device.",
         },
         keep: {
           title: "Never lose your work",

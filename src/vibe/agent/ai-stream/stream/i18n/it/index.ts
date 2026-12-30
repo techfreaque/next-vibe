@@ -718,11 +718,11 @@ export const translations: typeof enTranslations = {
   onboarding: {
     signin: {
       title: "Tieni la tua configurazione",
-      subtitle: "Accedi una volta. Tutto quello che crei qui ti segue.",
+      subtitle: "Le chat in incognito restano in questo browser.",
       benefits: {
         sync: {
           title: "Sincronizzato su ogni dispositivo",
-          body: "Il tuo compagno, gli specialisti e le chat su ogni dispositivo che usi.",
+          body: "Il tuo compagno, gli specialisti e le chat private su tutti i tuoi dispositivi.",
         },
         keep: {
           title: "Non perdi mai il tuo lavoro",

@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Sicherungen: Gelöschte Daten sind spätestens nach 35 Tagen aus allen Sicherungen entfernt.",
         guestMedia:
-          "Ohne Konto erzeugte Medien: werden 4 Monate nach ihrer Erstellung gelöscht, wenn Sie nie ein Konto anlegen.",
+          "Gast- und Inkognito-Medien können nach 4 Monaten auch nach einer Registrierung gelöscht werden.",
         leads:
           "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache, Einstiegsdaten aus der Besuchsmessung und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine feste Löschfrist ist dafür noch nicht festgelegt. Sie können die Löschung über das Kontaktformular im betroffenen Browser anfragen oder uns die E-Mail-Adresse nennen, mit der Sie uns zuvor kontaktiert haben.",
         logs: "Fehlerprotokolle, die Ihre Konto-ID enthalten können: 180 Tage. Löschen Sie Ihr Konto, wird Ihre ID darin durch ein zufälliges Pseudonym ersetzt.",
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Medien ohne Benutzerkonto",
       description:
-        "Bilder, Audio und Videos, die ohne Konto erzeugt werden, auch im Inkognito-Modus, speichern wir auf unseren Servern, damit sie angezeigt und heruntergeladen werden können. Legen Sie nie ein Konto an, löschen wir diese Dateien nach 4 Monaten automatisch.",
+        "Bilder, Audio und Videos, die ohne Konto erzeugt werden, auch im Inkognito-Modus, speichern wir auf unseren Servern, damit sie angezeigt und heruntergeladen werden können. Dateien, die unter diese Regel fallen, löschen wir nach 4 Monaten automatisch, auch wenn Sie ein Konto anlegen.",
     },
     thirdPartySites: {
       title: "Websites Dritter",

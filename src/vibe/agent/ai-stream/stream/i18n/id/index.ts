@@ -709,12 +709,11 @@ export const translations: typeof enTranslations = {
   onboarding: {
     signin: {
       title: "Simpan pengaturan Anda",
-      subtitle:
-        "Cukup masuk sekali. Semua yang Anda siapkan di sini bisa dibuka di perangkat lain.",
+      subtitle: "Chat penyamaran tetap di browser ini setelah Anda masuk.",
       benefits: {
         sync: {
           title: "Sinkron di semua perangkat",
-          body: "Asisten pendamping, spesialis, dan obrolan Anda tersedia di setiap perangkat yang Anda gunakan.",
+          body: "Asisten pendamping, spesialis, dan chat privat Anda di semua perangkat.",
         },
         keep: {
           title: "Simpan hasil kerja Anda",

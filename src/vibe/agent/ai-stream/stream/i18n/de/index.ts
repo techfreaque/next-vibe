@@ -703,11 +703,11 @@ export const translations: typeof enTranslations = {
   onboarding: {
     signin: {
       title: "Sichere dein Setup",
-      subtitle: "Einmal anmelden. Alles, was du hier aufbaust, bleibt dir.",
+      subtitle: "Inkognito-Chats bleiben in diesem Browser.",
       benefits: {
         sync: {
           title: "Geräteübergreifend synchronisiert",
-          body: "Begleiter, Spezialisten und Chats auf jedem deiner Geräte.",
+          body: "Begleiter, Spezialisten und private Chats auf all deinen Geräten.",
         },
         keep: {
           title: "Nichts geht verloren",

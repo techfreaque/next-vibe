@@ -286,7 +286,7 @@ export const translations = {
         backups:
           "Backups: deleted data is gone from all backups within 35 days.",
         guestMedia:
-          "Media created without an account: deleted 4 months after creation if you never create an account.",
+          "Eligible guest and Incognito media can be deleted after 4 months, even after signup.",
         leads:
           "Visitor records for people without an account (browser ID, language, visit measurement data and any details you sent through the contact form): these records have no automatic deletion period yet. Email us to request deletion.",
         logs: "Error logs, which can contain your account ID: 180 days. When you delete your account, your ID in them is replaced by a random pseudonym.",
@@ -391,7 +391,7 @@ export const translations = {
     guestMedia: {
       title: "Media Created Without an Account",
       description:
-        "Images, audio and video generated without an account, including in incognito mode, are stored on our servers so they can be shown and downloaded. If you never create an account, these files are deleted automatically after 4 months.",
+        "Images, audio and video generated without an account, including in incognito mode, are stored on our servers so they can be shown and downloaded. We automatically delete eligible files older than 4 months, even if you sign up.",
     },
     thirdPartySites: {
       title: "Third-Party Websites",

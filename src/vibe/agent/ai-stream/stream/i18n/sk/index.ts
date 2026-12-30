@@ -705,11 +705,11 @@ export const translations: typeof enTranslations = {
   onboarding: {
     signin: {
       title: "Ulož si svoje nastavenia",
-      subtitle: "Stačí sa raz prihlásiť. Všetko, čo tu vytvoríš, ti zostane.",
+      subtitle: "Čety inkognito zostanú v tomto prehliadači aj po prihlásení.",
       benefits: {
         sync: {
           title: "Synchronizované medzi zariadeniami",
-          body: "Tvoj spoločník, špecialisti aj čety na každom tvojom zariadení.",
+          body: "Tvoj spoločník, špecialisti a súkromné čety na všetkých zariadeniach.",
         },
         keep: {
           title: "O svoju prácu neprídeš",

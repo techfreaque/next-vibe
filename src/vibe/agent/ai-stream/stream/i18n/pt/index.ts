@@ -712,11 +712,11 @@ export const translations: typeof enTranslations = {
     signin: {
       title: "Leve suas escolhas com você",
       subtitle:
-        "Entre uma vez para acessar em outros dispositivos tudo o que você configurar aqui.",
+        "Conversas do modo anônimo ficam neste navegador mesmo depois que você entra.",
       benefits: {
         sync: {
           title: "Sincronize seus dispositivos",
-          body: "Seu assistente, seus especialistas e suas conversas em todos os dispositivos que você usa.",
+          body: "Seu assistente, seus especialistas e suas conversas privadas em todos os dispositivos.",
         },
         keep: {
           title: "Guarde o que você criou",

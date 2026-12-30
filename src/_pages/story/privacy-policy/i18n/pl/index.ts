@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
         backups:
           "Kopie zapasowe: usunięte dane znikają ze wszystkich kopii zapasowych w ciągu 35 dni.",
         guestMedia:
-          "Media tworzone bez konta: usuwane 4 miesiące po utworzeniu, jeśli nigdy nie założysz konta.",
+          "Pliki gości i pliki z trybu incognito objęte tą zasadą mogą zostać usunięte po 4 miesiącach, nawet po rejestracji.",
         leads:
           "Dane odwiedzających bez konta (identyfikator przeglądarki, dane o wizytach, język i dane podane ewentualnie w formularzu kontaktowym): nie ustaliliśmy jeszcze terminu automatycznego usuwania. Napisz do nas, jeśli chcesz je usunąć.",
         logs: "Logi błędów, które mogą zawierać ID Twojego konta: 180 dni. Po usunięciu konta Twoje ID zastępujemy w nich losowym pseudonimem.",
@@ -394,7 +394,7 @@ export const translations: typeof enTranslations = {
     guestMedia: {
       title: "Media tworzone bez konta",
       description:
-        "Obrazy, dźwięk i wideo wygenerowane bez konta, także w trybie incognito, przechowujemy na naszych serwerach, żeby można je było wyświetlić i pobrać. Jeśli nigdy nie założysz konta, automatycznie usuwamy te pliki po 4 miesiącach.",
+        "Obrazy, dźwięk i wideo wygenerowane bez konta, także w trybie incognito, przechowujemy na naszych serwerach, żeby można je było wyświetlić i pobrać. Pliki objęte tą zasadą usuwamy automatycznie po 4 miesiącach, nawet jeśli założysz konto.",
     },
     thirdPartySites: {
       title: "Strony trzecie",
