@@ -239,17 +239,18 @@ function checkLocalAdminAuth(
   return { ok: true };
 }
 
+/** The own folder of a chat, kept from turn to turn. */
+export function nativeThreadFolder(root: string, threadId: string): string {
+  return join(root, "threads", segment(threadId));
+}
+
 export function createRunDirs(
   root: string,
   threadId: string | undefined,
   runId: string,
   repository?: string,
 ): NativeRunDirs {
-  const scratch = join(
-    root,
-    "threads",
-    threadId ? segment(threadId) : `run-${segment(runId)}`,
-  );
+  const scratch = nativeThreadFolder(root, threadId ?? `run-${runId}`);
   const runDir = join(root, "runs", segment(runId));
   mkdirSync(scratch, { recursive: true, mode: 0o700 });
   mkdirSync(runDir, { recursive: true, mode: 0o700 });

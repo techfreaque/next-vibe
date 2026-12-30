@@ -13,6 +13,7 @@ import {
 } from "../context/token-budget";
 import { measuredPromptOfHistory } from "../loop/cut-off-prompt";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
+import { cliKeepsHistory } from "./native-turn";
 import type { Turn } from "./turn";
 
 export interface HistorySize {
@@ -76,9 +77,10 @@ export async function measureHistory(
     rootFolderId: data.rootFolderId,
     locale,
     logger,
-    compactTrigger: isRevival
-      ? Number.MAX_SAFE_INTEGER
-      : effectiveCompactTrigger,
+    compactTrigger:
+      isRevival || (await cliKeepsHistory(turn))
+        ? Number.MAX_SAFE_INTEGER
+        : effectiveCompactTrigger,
     continuingExistingTurn,
     toolExecutionContext: toolExecutionContext,
     reportTiming: (decision) => timing.recordCompactionDecision(decision),

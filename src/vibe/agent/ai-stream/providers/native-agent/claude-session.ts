@@ -86,32 +86,40 @@ export function resolveClaudeTranscriptPath(
   return dirname(filePath) === projectDir ? filePath : null;
 }
 
-/** Read the persisted main-chain checkpoint. Session IDs are never used as paths. */
-export function claudeTranscriptMatches(
+/** The last message of a saved conversation. Session IDs are never used as paths. */
+export function claudeTranscriptCursor(
   workspace: string,
   sessionId: string,
-  cursor: string | null,
   configDir?: string,
-): boolean {
-  if (!cursor) {
-    return false;
-  }
+): string | null {
   const path = resolveClaudeTranscriptPath(workspace, sessionId, configDir);
   if (!path) {
-    return false;
+    return null;
   }
   try {
     const lines = readFileSync(path, "utf8").trimEnd().split("\n");
     for (let index = lines.length - 1; index >= 0; index--) {
       const row = cursorSchema.safeParse(JSON.parse(lines[index] ?? "{}"));
       if (row.success && !row.data.isSidechain && !row.data.isMeta) {
-        return row.data.sessionId === sessionId && row.data.uuid === cursor;
+        return row.data.sessionId === sessionId ? row.data.uuid : null;
       }
     }
   } catch {
     // Removed or unreadable local sessions are seeded from the chat history.
   }
-  return false;
+  return null;
+}
+
+export function claudeTranscriptMatches(
+  workspace: string,
+  sessionId: string,
+  cursor: string | null,
+  configDir?: string,
+): boolean {
+  return (
+    cursor !== null &&
+    claudeTranscriptCursor(workspace, sessionId, configDir) === cursor
+  );
 }
 
 function buildClaudeTranscriptJsonl(params: {

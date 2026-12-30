@@ -346,8 +346,12 @@ function handleLine(raw: string): void {
         failPrompt("Invalid ACP prompt parameters");
         break;
       }
+      // The state of the turn precedes what the person wrote.
       const current =
-        prompt.findLast(({ type }) => type === "text")?.text ?? "";
+        prompt
+          .findLast(({ type }) => type === "text")
+          ?.text?.split("</system-reminder>\n\n")
+          .at(-1) ?? "";
       if (current === "GATEWAY_CANCEL_REPLAY") {
         cancelUsageProbe = true;
         emitText("GATEWAY_PARTIAL_ANSWER");

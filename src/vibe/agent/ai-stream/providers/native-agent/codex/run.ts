@@ -326,7 +326,7 @@ export class AgentRun {
               threadReadSchema,
             )
           ).thread.turns?.at(-1);
-    return latest?.id === cursor && latest.status === "completed";
+    return latest?.id === cursor && latest.status !== "inProgress";
   }
 
   private async isolateMcp(

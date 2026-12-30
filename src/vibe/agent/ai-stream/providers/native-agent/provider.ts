@@ -24,7 +24,11 @@ import {
 } from "./billing/native-run-meter";
 import { claudeAccountDir, MAIN_CLAUDE_ACCOUNT } from "./claude/accounts";
 import { StructuredRun } from "./claude/structured-run";
-import { appendClaudeHistory, claudeTranscriptMatches } from "./claude-session";
+import {
+  appendClaudeHistory,
+  claudeTranscriptCursor,
+  claudeTranscriptMatches,
+} from "./claude-session";
 import { createNativeCliRunner } from "./cli-runners";
 import { CodexResumeMismatchError } from "./codex/run";
 import type { NativeEvent } from "./native-events";
@@ -41,6 +45,7 @@ import {
   buildNativeHistory,
   type NativeHistoryTurn,
   nativeSystemPrompt,
+  nativeTurnContext,
 } from "./structured-history";
 import { claudeNativeArgs } from "./supervision/claude-args";
 import {
@@ -278,7 +283,15 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           const sessionId = resumed?.sessionId ?? runId;
           const sourceHistory =
             resumed?.messages ?? nativeRun.session?.fullHistory;
-          const seed = sourceHistory
+          const turnContext = nativeTurnContext(options.prompt);
+          const withTurnContext = (built: {
+            history: NativeHistoryTurn[];
+            prompt: string;
+          }): typeof built => ({
+            ...built,
+            prompt: turnContext + built.prompt,
+          });
+          const chatSeed = sourceHistory
             ? await buildNativeHistory(
                 sourceHistory,
                 storeAttachment,
@@ -301,6 +314,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                   prompt: latestUser?.text ?? "Continue from the last turn.",
                 };
               })();
+          const seed = withTurnContext(chatSeed);
           const chatPrompt = nativeSystemPrompt(options.prompt);
           // Only a run inside a repository, which policy limits to local admins.
           const projectRules =
@@ -342,9 +356,8 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           const onEvent = (
             event: NativeEvent,
             priorCostUsd: number | undefined,
-            observeSession = true,
           ): void => {
-            if (observeSession && !inferenceOnly) {
+            if (!inferenceOnly) {
               nativeRun.session?.observe(event);
             }
             const currentEvent = nativeTurnCostEvent(event, priorCostUsd);
@@ -484,7 +497,6 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 let ended:
                   | Extract<NativeEvent, { type: "turn-end" }>
                   | undefined;
-                let steered = false;
                 const result: Pick<RunResult, "status" | "threadId"> = {
                   status: "failed",
                   threadId: "",
@@ -501,11 +513,9 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                           ? entry.status
                           : "failed";
                       result.threadId = entry.sessionId;
-                    } else if (entry.type === "steered") {
-                      steered = true;
                     } else if (entry.type === "turn-end") {
                       ended = entry;
-                    } else {
+                    } else if (entry.type !== "steered") {
                       observe(entry);
                     }
                   },
@@ -525,10 +535,17 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                     new Error("Native worker journal is unavailable."),
                   );
                 }
-                // A steer can change the CLI's history without changing the branch.
-                // Keep its checkpoint dirty so the next run seeds from the chat.
                 if (ended) {
-                  onEvent(ended, priorCostUsd, !steered);
+                  // The CLI may still write to its transcript after its result.
+                  const cursor =
+                    launch.cli === "claude" && ended.cursor
+                      ? claudeTranscriptCursor(
+                          workspace,
+                          result.threadId,
+                          claudeDir,
+                        )
+                      : null;
+                  onEvent(cursor ? { ...ended, cursor } : ended, priorCostUsd);
                 }
                 return result;
               } finally {
@@ -693,9 +710,11 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 return Promise.reject(error);
               }
               // The app server verified a cursor mismatch before inference started.
-              const fresh = await buildNativeHistory(
-                nativeRun.session.fullHistory,
-                storeAttachment,
+              const fresh = withTurnContext(
+                await buildNativeHistory(
+                  nativeRun.session.fullHistory,
+                  storeAttachment,
+                ),
               );
               return execute(
                 {

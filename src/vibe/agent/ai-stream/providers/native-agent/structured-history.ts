@@ -94,14 +94,35 @@ export async function buildNativeHistory(
   return { history, prompt };
 }
 
+/**
+ * The part of the prompt that stays the same from turn to turn. A CLI puts it
+ * before the whole conversation, so one changed character here makes the
+ * provider read everything after it again without its cache.
+ */
 export function nativeSystemPrompt(prompt: LanguageModelV4Prompt): string {
+  const first = prompt[0];
   return [
-    ...prompt.flatMap((message) =>
-      // A summary is part of the conversation (buildNativeHistory).
-      message.role === "system" && !isPriorSummary(message)
-        ? [message.content]
-        : [],
-    ),
+    // A summary is part of the conversation (buildNativeHistory).
+    ...(first?.role === "system" && !isPriorSummary(first)
+      ? [first.content]
+      : []),
     "You run in a Vibe chat thread. Continue the conversation using the supplied messages.",
   ].join("\n\n");
+}
+
+/** What holds for this turn only (clock, files, thread title), sent with the new message. */
+export function nativeTurnContext(prompt: LanguageModelV4Prompt): string {
+  const answered = prompt.findLastIndex(
+    ({ role }) => role === "assistant" || role === "tool",
+  );
+  const notes = prompt.flatMap((message, index) =>
+    index > Math.max(answered, 0) &&
+    message.role === "system" &&
+    !isPriorSummary(message)
+      ? [message.content]
+      : [],
+  );
+  return notes.length > 0
+    ? `<system-reminder>\n${notes.join("\n\n")}\n</system-reminder>\n\n`
+    : "";
 }

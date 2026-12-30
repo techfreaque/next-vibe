@@ -11,7 +11,8 @@ import { fetchAncestorBranch } from "../../repository/context/tree-walk";
 import { nativeAgentSessions } from "./db";
 import type { NativeGatewayPump } from "./gateway-pump";
 import type { NativeEvent } from "./native-events";
-import { planNativeSync } from "./sync-plan";
+import { quotaRefusal } from "./quota-refusal";
+import { type NativeSyncPlan, planNativeSync } from "./sync-plan";
 import type { NativeCli } from "./tool-name";
 
 interface NativeSessionScope {
@@ -47,11 +48,80 @@ function historyDigest(rows: readonly ChatMessage[]): string {
   return hash.digest("hex");
 }
 
+type SavedSession = typeof nativeAgentSessions.$inferSelect;
+
+interface NativeSessionTarget {
+  cli: NativeCli;
+  model: string;
+  workspace: string;
+}
+
+function planFor(
+  saved: SavedSession | undefined,
+  chain: readonly ChatMessage[],
+  nextMessageIds: readonly string[],
+  target: NativeSessionTarget,
+  compactionGeneration: string | null,
+): NativeSyncPlan {
+  const headIndex = chain.findIndex(
+    (message) => message.id === saved?.headMessageId,
+  );
+  const prefixMatches =
+    headIndex >= 0 &&
+    saved?.historyDigest === historyDigest(chain.slice(0, headIndex + 1));
+  return planNativeSync({
+    row:
+      saved?.headMessageId && saved.sessionId && prefixMatches
+        ? {
+            ...saved,
+            sessionId: saved.sessionId,
+            headMessageId: saved.headMessageId,
+          }
+        : null,
+    chainMessageIds: [...chain.map((message) => message.id), ...nextMessageIds],
+    ...target,
+    compactionGeneration,
+    supportsModelChange: target.cli === "claude",
+  });
+}
+
+/** The saved session a new message after `chain` would continue, if any. */
+export async function resumableNativeSession(params: {
+  threadId: string;
+  instanceId: string;
+  chain: readonly ChatMessage[];
+  target: NativeSessionTarget;
+  compactionGeneration: string | null;
+}): Promise<{ sessionId: string; cursor: string | null } | null> {
+  const { threadId, instanceId, chain, target } = params;
+  const [saved] = await db
+    .select()
+    .from(nativeAgentSessions)
+    .where(
+      and(
+        eq(nativeAgentSessions.threadId, threadId),
+        eq(nativeAgentSessions.instanceId, instanceId),
+        eq(nativeAgentSessions.cli, target.cli),
+      ),
+    );
+  const plan = planFor(
+    saved,
+    chain,
+    ["next"],
+    target,
+    params.compactionGeneration,
+  );
+  return plan.kind === "resume"
+    ? { sessionId: plan.sessionId, cursor: saved?.cursor ?? null }
+    : null;
+}
+
 /** One loop owner's lease on a CLI session. Live producer only; fixtures never acquire it. */
 export class NativeTurnSession {
   gateway?: NativeGatewayPump;
   private cli?: NativeCli;
   private sessionId?: string;
+  private answered = false;
   private checkpoint?: {
     cursor: string | null;
     cumulativeCostUsd: number | null;
@@ -59,11 +129,7 @@ export class NativeTurnSession {
 
   constructor(private readonly scope: NativeSessionScope) {}
 
-  async claim(params: {
-    cli: NativeCli;
-    model: string;
-    workspace: string;
-  }): Promise<NativeSessionInput | null> {
+  async claim(params: NativeSessionTarget): Promise<NativeSessionInput | null> {
     const { threadId, instanceId, runId, compactionGeneration, chain } =
       this.scope;
     const { cli, model, workspace } = params;
@@ -88,29 +154,7 @@ export class NativeTurnSession {
             eq(nativeAgentSessions.cli, cli),
           ),
         );
-      const headIndex = chain.findIndex(
-        (message) => message.id === previous?.headMessageId,
-      );
-      const prefixMatches =
-        headIndex >= 0 &&
-        previous?.historyDigest ===
-          historyDigest(chain.slice(0, headIndex + 1));
-      const plan = planNativeSync({
-        row:
-          previous?.headMessageId && previous.sessionId && prefixMatches
-            ? {
-                ...previous,
-                sessionId: previous.sessionId,
-                headMessageId: previous.headMessageId,
-              }
-            : null,
-        chainMessageIds: chain.map((message) => message.id),
-        cli,
-        model,
-        workspace,
-        compactionGeneration,
-        supportsModelChange: cli === "claude",
-      });
+      const plan = planFor(previous, chain, [], params, compactionGeneration);
 
       // The session may move as soon as the process starts. Until the transcript
       // and the chat writer both finish, every subsequent claimant seeds fresh.
@@ -163,12 +207,31 @@ export class NativeTurnSession {
   observe(event: NativeEvent): void {
     if (event.type === "session") {
       this.sessionId = event.sessionId;
-    } else if (event.type === "turn-end" && event.status === "completed") {
+    } else if (event.type === "usage") {
+      this.answered ||= event.usage.outputTokens > 0;
+    } else if (event.type === "turn-end" && this.keepsConversation(event)) {
       this.checkpoint = {
         cursor: event.cursor ?? null,
         cumulativeCostUsd: event.costUsd ?? null,
       };
     }
+  }
+
+  /**
+   * A turn cut off by a quota or a stop leaves a conversation that can go on.
+   * One that failed without a single answer may fail on that conversation
+   * itself, so the next turn starts a new one.
+   */
+  private keepsConversation(
+    end: Extract<NativeEvent, { type: "turn-end" }>,
+  ): boolean {
+    return (
+      end.status === "completed" ||
+      (end.cursor !== undefined &&
+        (end.status === "interrupted" ||
+          this.answered ||
+          quotaRefusal(end.error ?? "") !== undefined))
+    );
   }
 
   async finalize(

@@ -326,15 +326,12 @@ export class SupervisedClaudeRun implements SupervisedNativeRunner {
         continue;
       }
       const interrupted = this.interruptId !== undefined;
-      this.onEvent(
-        interrupted
-          ? {
-              type: "turn-end",
-              status: "interrupted",
-              finalText: event.finalText,
-            }
-          : event,
-      );
+      this.onEvent({
+        ...event,
+        ...(interrupted ? { status: "interrupted", error: undefined } : {}),
+        // Claude never read a waiting message, so its conversation lacks it.
+        ...(this.unread.size > 0 ? { cursor: undefined } : {}),
+      });
       // After an interrupt or a failure nothing may start another turn.
       if (this.unread.size > 0 || this.background) {
         this.child?.kill("SIGTERM");

@@ -2,7 +2,7 @@
 // @ts-check
 // Fake `claude -p --output-format stream-json --include-partial-messages` for the native agent provider tests.
 // Reads the prompt from stdin, echoes what it got, runs one fake Bash tool and reports usage and cost.
-// Prompt "HOLD" never ends (cancel tests); prompt "FAIL" ends with an error result.
+// Prompt "HOLD" never ends (cancel tests); prompt "FAIL" ends with an error result, "LIMIT" with a used-up quota.
 import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
@@ -111,8 +111,37 @@ const usage = {
   cache_creation: { ephemeral_1h_input_tokens: 20 },
 };
 
+/** @param {string} prompt @param {string} answer */
+const saveTranscript = (prompt, answer) => {
+  if (!process.env.FAKE_CLAUDE_RECORD_SESSION || !transcript) {
+    return;
+  }
+  mkdirSync(dirname(transcript), { recursive: true });
+  const base = { sessionId: session, timestamp: new Date().toISOString() };
+  const user = {
+    ...base,
+    type: "user",
+    uuid: randomUUID(),
+    parentUuid: previous.at(-1)?.uuid ?? null,
+    message: { role: "user", content: prompt },
+  };
+  const assistant = {
+    ...base,
+    type: "assistant",
+    uuid: cursor,
+    parentUuid: user.uuid,
+    message: { role: "assistant", content: answer },
+  };
+  appendFileSync(
+    transcript,
+    `${JSON.stringify(user)}\n${JSON.stringify(assistant)}\n`,
+  );
+};
+
 /** @param {string} prompt */
 const run = (prompt) => {
+  // The state of the turn precedes what the person wrote.
+  const asked = prompt.split("</system-reminder>\n\n").at(-1);
   const systemFile = after("--append-system-prompt-file");
   if (!systemFile) {
     process.stderr.write("The Claude fixture requires a system prompt file.\n");
@@ -149,7 +178,7 @@ const run = (prompt) => {
       usage,
     },
   });
-  if (prompt === "HOLD") {
+  if (asked === "HOLD") {
     setInterval(() => undefined, 500);
   } else {
     write("user", {
@@ -165,7 +194,20 @@ const run = (prompt) => {
         ],
       },
     });
-    if (prompt === "FAIL") {
+    if (asked === "LIMIT") {
+      const refusal = "You've hit your session limit · resets 8pm";
+      saveTranscript(prompt, refusal);
+      write("assistant", {
+        uuid: cursor,
+        message: { id: "m2", content: [{ type: "text", text: refusal }] },
+      });
+      write("result", {
+        subtype: "success",
+        is_error: true,
+        result: refusal,
+        total_cost_usd: 0.25,
+      });
+    } else if (asked === "FAIL") {
       write("result", {
         subtype: "error_max_budget_usd",
         is_error: true,
@@ -185,31 +227,7 @@ const run = (prompt) => {
         delta: { type: "text_delta", text: `Got: ${prompt.length}` },
       });
       streamEvent({ type: "content_block_stop", index: 0 });
-      if (process.env.FAKE_CLAUDE_RECORD_SESSION && transcript) {
-        mkdirSync(dirname(transcript), { recursive: true });
-        const base = {
-          sessionId: session,
-          timestamp: new Date().toISOString(),
-        };
-        const user = {
-          ...base,
-          type: "user",
-          uuid: randomUUID(),
-          parentUuid: previous.at(-1)?.uuid ?? null,
-          message: { role: "user", content: prompt },
-        };
-        const assistant = {
-          ...base,
-          type: "assistant",
-          uuid: cursor,
-          parentUuid: user.uuid,
-          message: { role: "assistant", content: `Got: ${prompt.length}` },
-        };
-        appendFileSync(
-          transcript,
-          `${JSON.stringify(user)}\n${JSON.stringify(assistant)}\n`,
-        );
-      }
+      saveTranscript(prompt, `Got: ${prompt.length}`);
       write("assistant", {
         uuid: cursor,
         message: {

@@ -3,14 +3,97 @@
 import "server-only";
 
 import { RemoteConnectionRepository } from "../../../../remote-connection/repository";
+import type { ChatMessage } from "../../../chat/db";
 import { agentEnv } from "../../../env";
-import { NativeTurnSession } from "../../providers/native-agent/session";
-import { resolveNativeRepository } from "../../providers/native-agent/workspace";
+import { ApiProvider } from "../../../models/models";
+import {
+  claudeAccountDir,
+  MAIN_CLAUDE_ACCOUNT,
+} from "../../providers/native-agent/claude/accounts";
+import { claudeTranscriptMatches } from "../../providers/native-agent/claude-session";
+import { parseNativeModel } from "../../providers/native-agent/provider";
+import {
+  NativeTurnSession,
+  resumableNativeSession,
+} from "../../providers/native-agent/session";
+import {
+  nativeThreadFolder,
+  nativeWorkspaceRoot,
+  resolveNativeRepository,
+} from "../../providers/native-agent/workspace";
 import { fetchAncestorBranch } from "../context/tree-walk";
 import { ProviderFactory } from "../model-choice/infra";
 import { LocalStreamRuns } from "../run-state/local-stream-runs";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
 import type { Turn } from "./turn";
+
+function lastSummaryId(chain: readonly ChatMessage[]): string | null {
+  return (
+    chain.findLast(
+      (message) =>
+        message.metadata?.isCompacting && !message.metadata.compactingFailed,
+    )?.id ?? null
+  );
+}
+
+function repositoryOf({ runOptions, data, ready }: Turn): string | undefined {
+  return runOptions.data?.policy
+    ? runOptions.data.policy.repository
+    : resolveNativeRepository({
+        scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
+        threadId: ready.threadId,
+        skillId: data.skill,
+      });
+}
+
+/**
+ * The CLI still has this conversation and shortens it itself. A summary by us
+ * would replace what the provider has cached and start the CLI over.
+ */
+export async function cliKeepsHistory(turn: Turn): Promise<boolean> {
+  const { modelConfig, threadId, isIncognito, nativeMeter } = turn.ready;
+  const parentId = turn.ready.effectiveParentMessageId;
+  if (
+    isIncognito ||
+    !parentId ||
+    (modelConfig.apiProvider !== ApiProvider.NATIVE_AGENT &&
+      modelConfig.apiProvider !== ApiProvider.CLAUDE_CODE)
+  ) {
+    return false;
+  }
+  const parsed = parseNativeModel(modelConfig.providerModel);
+  if (parsed?.cli !== "claude" && parsed?.cli !== "codex") {
+    return false;
+  }
+  const chain = await fetchAncestorBranch(
+    threadId,
+    parentId,
+    turn.asked.logger,
+  );
+  const workspace =
+    repositoryOf(turn) ??
+    nativeThreadFolder(
+      nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT),
+      threadId,
+    );
+  const saved = await resumableNativeSession({
+    threadId,
+    instanceId: RemoteConnectionRepository.deriveDefaultSelfInstanceId(),
+    chain,
+    target: { ...parsed, workspace },
+    compactionGeneration: lastSummaryId(chain),
+  });
+  return (
+    saved !== null &&
+    (parsed.cli !== "claude" ||
+      claudeTranscriptMatches(
+        workspace,
+        saved.sessionId,
+        saved.cursor,
+        claudeAccountDir(nativeMeter?.claudeAccount ?? MAIN_CLAUDE_ACCOUNT),
+      ))
+  );
+}
 
 export async function openNativeSession(
   turn: Turn,
@@ -48,11 +131,7 @@ export async function openNativeSession(
     instanceId: RemoteConnectionRepository.deriveDefaultSelfInstanceId(),
     runId: streamRunId,
     chain,
-    compactionGeneration:
-      chain.findLast(
-        (message) =>
-          message.metadata?.isCompacting && !message.metadata.compactingFailed,
-      )?.id ?? null,
+    compactionGeneration: lastSummaryId(chain),
   });
 }
 
@@ -60,10 +139,9 @@ export function nativeProvider(
   turn: Turn,
   nativeSession: NativeTurnSession,
 ): ReturnType<typeof ProviderFactory.getProviderForModel> {
-  const { timing, runOptions, data } = turn;
+  const { timing, runOptions } = turn;
   const { logger } = turn.asked;
-  const { threadId, modelConfig, nativeMeter, toolExecutionContext } =
-    turn.ready;
+  const { modelConfig, nativeMeter, toolExecutionContext } = turn.ready;
   return ProviderFactory.getProviderForModel(
     modelConfig,
     logger,
@@ -74,13 +152,7 @@ export function nativeProvider(
     undefined,
     nativeMeter,
     nativeSession,
-    runOptions.data?.policy
-      ? runOptions.data.policy.repository
-      : resolveNativeRepository({
-          scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
-          threadId,
-          skillId: data.skill,
-        }),
+    repositoryOf(turn),
     runOptions.data?.policy,
   );
 }

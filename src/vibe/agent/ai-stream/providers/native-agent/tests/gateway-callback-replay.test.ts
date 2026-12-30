@@ -426,6 +426,8 @@ async function runCase(
   const live = capture && observeGatewayRecording(capture);
   // Keep the paid CLI prompt independent of the installation's persona, paths,
   // and memory. The native provider and the private gateway still run normally.
+  const turnContext =
+    capture && spyOn(nativeHistory, "nativeTurnContext").mockReturnValue("");
   const system =
     capture &&
     spyOn(nativeHistory, "nativeSystemPrompt").mockReturnValue(
@@ -916,6 +918,7 @@ async function runCase(
     mkdir.mockRestore();
     live?.restore();
     system?.mockRestore();
+    turnContext?.mockRestore();
     try {
       for (const cleanup of dispose.toReversed()) {
         await cleanup();
@@ -1197,6 +1200,8 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
     const live =
       capture &&
       observeGatewayRecording(capture, Boolean(parkedMcp), parkedMcp?.promise);
+    const turnContext =
+      capture && spyOn(nativeHistory, "nativeTurnContext").mockReturnValue("");
     const system =
       capture &&
       spyOn(nativeHistory, "nativeSystemPrompt").mockReturnValue(
@@ -1457,6 +1462,7 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         abort?.mockRestore();
         live?.restore();
         system?.mockRestore();
+        turnContext?.mockRestore();
       }
     }
   },

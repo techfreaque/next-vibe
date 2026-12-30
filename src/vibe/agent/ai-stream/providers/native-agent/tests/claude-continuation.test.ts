@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { afterAll, afterEach, expect, it, spyOn } from "bun:test";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -49,7 +49,11 @@ afterAll(async () => {
 
 const callSchema = z.object({
   args: z.array(z.string()),
-  prompt: z.string(),
+  // The state of the turn (clock, files, title) precedes what the person wrote.
+  prompt: z
+    .string()
+    .transform((prompt) => prompt.split("</system-reminder>\n\n").at(-1)),
+  system: z.string(),
   previous: z.array(
     z.object({ message: z.object({ role: z.string(), content: z.json() }) }),
   ),
@@ -77,7 +81,9 @@ async function createThread(prefix?: NativeReplayName) {
       content: string,
       parentMessageId: string | null,
       model: ChatModelId,
+      ending: "answered" | "limit" = "answered",
     ) => {
+      const startedAt = new Date();
       const result = await AiStreamRepository.createAiStream({
         awaitResult: true,
         locale: defaultLocale,
@@ -110,6 +116,21 @@ async function createThread(prefix?: NativeReplayName) {
           executionContext: { mode: "local" },
         },
       });
+      if (ending === "limit") {
+        const [notice] = await db
+          .select({ id: chatMessages.id, content: chatMessages.content })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.threadId, threadId),
+              eq(chatMessages.role, ChatMessageRole.ERROR),
+            ),
+          )
+          .orderBy(desc(chatMessages.createdAt))
+          .limit(1);
+        expect(notice?.content).toContain("session limit");
+        return notice?.id ?? null;
+      }
       if (!result.success) {
         expect(result).toHaveProperty("success", true);
         return null;
@@ -122,6 +143,7 @@ async function createThread(prefix?: NativeReplayName) {
           and(
             eq(chatMessages.threadId, threadId),
             eq(chatMessages.role, ChatMessageRole.ERROR),
+            gte(chatMessages.createdAt, startedAt),
           ),
         )
         .limit(1);
@@ -131,9 +153,10 @@ async function createThread(prefix?: NativeReplayName) {
   };
 }
 
-it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
-  "resumes Claude with only new input, keeps the session across Claude models, and seeds branch turns structurally",
-  async () => {
+/** A fake Claude Code that keeps its transcripts and shows what each start got. */
+async function withFakeClaude(
+  play: (seen: () => z.infer<typeof callSchema>) => Promise<void>,
+): Promise<void> {
     const dir = mkdtempSync(join(tmpdir(), "vibe-claude-continuation-"));
     const stopWorkers = trackNativeTestWorkers(dir);
     stopFakeWorkers = stopWorkers;
@@ -174,6 +197,24 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
     );
     try {
       expect(resolveClaudeExecutable()).toBe(bin);
+      await play(seen);
+    } finally {
+      replay.mockRestore();
+      agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = previousWorkspace;
+      for (const [key, value] of Object.entries(previousEnv)) {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
+      }
+    }
+}
+
+it(
+  "resumes Claude with only new input, keeps the session across Claude models, and seeds branch turns structurally",
+  async () => {
+    await withFakeClaude(async (seen) => {
       const thread = await createThread();
       const first = await thread.send(
         "First user input",
@@ -223,6 +264,11 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
         .where(eq(nativeAgentSessions.threadId, thread.threadId));
       expect(checkpoint?.status).toBe("idle");
 
+      // A continued conversation starts with exactly what the provider cached.
+      expect(resumed.system).toBe(initial.system);
+      expect(seen().system).toBe(initial.system);
+      expect(initial.system).not.toMatch(/Posted:|THREAD TITLE/);
+
       const branched = await thread.send(
         "Branch user input",
         first,
@@ -243,17 +289,42 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
       expect(JSON.stringify(branch.previous)).not.toContain(
         "Second user input",
       );
-    } finally {
-      replay.mockRestore();
-      agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = previousWorkspace;
-      for (const [key, value] of Object.entries(previousEnv)) {
-        if (value === undefined) {
-          delete process.env[key];
-        } else {
-          process.env[key] = value;
-        }
-      }
-    }
+    });
+  },
+  300_000,
+);
+
+it(
+  "goes on in the same conversation after the account's limit, without a summary of a long history",
+  async () => {
+    await withFakeClaude(async (seen) => {
+      const thread = await createThread();
+      const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
+      const first = await thread.send(
+        `Read this. ${"A long file about nothing. ".repeat(40_000)}`,
+        null,
+        model,
+      );
+      const before = seen();
+      const session = before.args[before.args.indexOf("--session-id") + 1];
+      const stopped = await thread.send("LIMIT", first, model, "limit");
+      const cut = seen();
+      await thread.send("Go on where you stopped", stopped, model);
+      const after = seen();
+
+      expect(after.args[after.args.indexOf("--resume") + 1]).toBe(session);
+      expect(after.prompt).toBe("Go on where you stopped");
+      expect(after.system).toBe(before.system);
+      expect(after.previous.slice(0, cut.previous.length)).toEqual(
+        cut.previous,
+      );
+      expect(after.previous.length).toBeGreaterThan(cut.previous.length);
+      const rows = await db
+        .select({ metadata: chatMessages.metadata })
+        .from(chatMessages)
+        .where(eq(chatMessages.threadId, thread.threadId));
+      expect(rows.some((row) => row.metadata?.isCompacting)).toBe(false);
+    });
   },
   300_000,
 );
