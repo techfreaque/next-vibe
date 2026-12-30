@@ -9726,8 +9726,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     icon: "si-qwen",
     inputs: ["text"], // updated: 2026-12-06 from nano-gpt-api
     outputs: ["text"], // updated: 2026-12-06 from nano-gpt-api
-    // NanoGPT automatic routing serves Kitani NVFP4. Creekside is opt-in and
-    // OpenUncensored publishes its own checkpoint.
+    // The NanoGPT adapter pins Kitani NVFP4. Creekside and OpenUncensored
+    // serve other checkpoints.
     providers: [
       {
         id: ChatModelId.QWEN_4_35B_UNCENSORED,

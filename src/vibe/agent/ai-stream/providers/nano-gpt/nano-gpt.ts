@@ -115,15 +115,21 @@ const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
 const NANO_GPT_TERRA_PROVIDER_MODEL = "openai/gpt-6.1-terra";
 const NANO_GPT_MUSE_EMBER_PROVIDER_MODEL = "meta/muse-ember-1.1";
 /**
- * Hosts NanoGPT should try first, per model; it still falls back to others.
- * GLM 5.3 Uncensored on Entrim costs $0.42 / $0.9975 per 1M tokens against
- * $0.55 / $1.40 on automatic routing, and we already know the host through
- * OpenUncensored (https://api.nano-gpt.com/api/models/z-ai%2Fglm-5.3-uncensored/providers,
- * 2026-12-26). `order` without `allow_fallbacks: false` stays a preference:
- * a hard pin would end the turn when that host is down.
+ * NanoGPT routing policy for model aliases that need an explicit host choice.
+ * Qwen's Kitani and Creekside lanes use different checkpoints, so retries
+ * must keep the same hard pin even when Kitani is unavailable.
  */
-const NANO_GPT_PREFERRED_HOSTS: Readonly<Record<string, readonly string[]>> = {
-  "z-ai/glm-5.3-uncensored": ["entrim"],
+const NANO_GPT_HOST_ROUTES: Readonly<
+  Record<
+    string,
+    { order: string[] } | { only: string[]; allow_fallbacks: false }
+  >
+> = {
+  "z-ai/glm-5.3-uncensored": { order: ["entrim"] },
+  "qwen/qwen4-35b-a3b-uncensored": {
+    only: ["kitani"],
+    allow_fallbacks: false,
+  },
 };
 /**
  * Prefer passing a validated public image URL reference instead of base64
@@ -1058,13 +1064,13 @@ export function createNanoGPT(
       );
       const claude55 = isNanoGptClaude55(requestModel);
       const museEmber = requestModel === NANO_GPT_MUSE_EMBER_PROVIDER_MODEL;
-      const preferredHosts = NANO_GPT_PREFERRED_HOSTS[requestModel];
+      const hostRoute = NANO_GPT_HOST_ROUTES[requestModel];
       if (
         typeof init?.body === "string" &&
         (clientCache !== undefined ||
           claude55 ||
           museEmber ||
-          preferredHosts !== undefined ||
+          hostRoute !== undefined ||
           requestModel === NANO_GPT_TERRA_PROVIDER_MODEL)
       ) {
         const parsed = parseJsonValue(init.body);
@@ -1077,8 +1083,11 @@ export function createNanoGPT(
             delete parsed["tools"];
             bodyChanged = true;
           }
-          if (preferredHosts && parsed["provider"] === undefined) {
-            parsed["provider"] = { order: [...preferredHosts] };
+          if (
+            hostRoute &&
+            ("only" in hostRoute || parsed["provider"] === undefined)
+          ) {
+            parsed["provider"] = hostRoute;
             bodyChanged = true;
           }
           if (claude55) {

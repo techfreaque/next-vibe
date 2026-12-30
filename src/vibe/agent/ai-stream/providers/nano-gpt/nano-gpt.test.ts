@@ -62,7 +62,7 @@ function completion(): Response {
 }
 
 it.each(["chat", "route failover"])(
-  "asks for Entrim first on GLM 5.3 Uncensored and keeps the fallback (%s)",
+  "prefers Entrim for GLM and requires Kitani for Qwen (%s)",
   async (path) => {
     const sent = mock(async (_input: RequestInfo | URL, _init?: RequestInit) => completion(),
     );
@@ -98,6 +98,10 @@ it.each(["chat", "route failover"])(
     expect(sentProvider(0)).toEqual({ provider: { order: ["entrim"] } });
     await ask("google/gemini-4-neon");
     expect(sentProvider(1)).toEqual({});
+    await ask("qwen/qwen4-35b-a3b-uncensored");
+    expect(sentProvider(2)).toEqual({
+      provider: { only: ["kitani"], allow_fallbacks: false },
+    });
   },
 );
 
