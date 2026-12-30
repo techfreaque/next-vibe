@@ -11,7 +11,7 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     dbPool: "long-running",
-    handler: ({ data, t, logger }) =>
-      ExperimentsReportRepository.getReport(data, t, logger),
+    handler: ({ data, t, logger, user, locale }) =>
+      ExperimentsReportRepository.openDashboard(data, t, logger, user, locale),
   },
 });

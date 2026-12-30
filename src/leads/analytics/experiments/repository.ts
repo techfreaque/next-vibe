@@ -1,5 +1,6 @@
 import "server-only";
 
+import { type SQL, sql } from "drizzle-orm";
 /**
  * Growth experiments daily & cumulative report repository.
  *
@@ -10,7 +11,7 @@ import "server-only";
  * Backward compatible with exposures recorded before `custom_event` was added:
  * rows with NULL or 'exposure' count as exposures; 'cta_click' rows count clicks.
  */
-import { type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -19,6 +20,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -45,7 +49,9 @@ import type {
   ExperimentsReportResponseOutput,
 } from "./definition";
 import { ExperimentFilterById } from "./enum";
+import { experimentFigures } from "./figures";
 import type { ExperimentsReportT } from "./i18n";
+import { experimentsDashboard } from "./layout";
 import {
   type ArmRevenueMoments,
   emptyArmMetrics,
@@ -74,6 +80,7 @@ function outcomesCte(
   startedIso: string,
   nowIso: string,
   filterId: string,
+  cohortEnd?: Date,
 ): SQL {
   const experimentIdsSql = sql.join(
     GROWTH_EXPERIMENT_IDS.map((id) => sql`${id}`),
@@ -99,6 +106,7 @@ function outcomesCte(
     ),
     exposures AS MATERIALIZED (
       SELECT * FROM raw_events WHERE event_kind = 'exposure'
+        ${cohortEnd ? sql`AND event_at < ${cohortEnd.toISOString()}::timestamptz AT TIME ZONE 'UTC'` : sql``}
     ),
     clicks AS MATERIALIZED (
       SELECT experiment, lead_id, event_at FROM raw_events WHERE event_kind = 'cta_click'
@@ -337,11 +345,65 @@ function toArmMetrics(row: ArmDbRow): {
 }
 
 export class ExperimentsReportRepository {
+  static async openDashboard(
+    data: ExperimentsReportRequestOutput,
+    t: ExperimentsReportT,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ExperimentsReportResponseOutput>> {
+    const chosen =
+      data.range ?? (data.period ? sensePeriodRange(data.period) : null);
+    const startedAt = data.startedAt ?? DEFAULT_EXPERIMENTS_STARTED_AT;
+    const now = new Date();
+    const to = chosen && chosen.to < now ? chosen.to : now;
+    const start = new Date(startedAt);
+    const report = await this.getReport(
+      {
+        ...data,
+        startedAt:
+          chosen && chosen.from > start ? chosen.from.toISOString() : startedAt,
+      },
+      t,
+      logger,
+      now,
+      chosen ? to : undefined,
+    );
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        ...experimentFigures(report.data, new Set(data.figures), t, to, locale),
+      });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: experimentsDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: { from: new Date(report.data.startedAtUsed), to },
+      sourceParams: {
+        startedAt,
+        ...(data.experiment ? { experiment: data.experiment } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: ExperimentsReportRequestOutput,
     t: ExperimentsReportT,
     logger: EndpointLogger,
     now: Date = new Date(),
+    cohortEnd?: Date,
   ): Promise<ResponseType<ExperimentsReportResponseOutput>> {
     try {
       const startedRaw = data.startedAt ?? DEFAULT_EXPERIMENTS_STARTED_AT;
@@ -360,7 +422,7 @@ export class ExperimentsReportRepository {
       const requested = selected ? [selected] : GROWTH_EXPERIMENT_IDS;
       const filterId = selected ?? "all";
 
-      const cte = outcomesCte(startedIso, nowIso, filterId);
+      const cte = outcomesCte(startedIso, nowIso, filterId, cohortEnd);
       const [armResult, dailyResult] = await Promise.all([
         db.execute<ArmDbRow>(sql`
           ${cte}

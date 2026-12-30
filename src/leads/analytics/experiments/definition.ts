@@ -11,6 +11,11 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -183,6 +188,11 @@ const exampleResponse = {
   ],
 };
 
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "get.title" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -208,6 +218,18 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: ExperimentsReportWidget,
     children: {
+      ...dashboardControls,
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "get.title",
+        figures: "get.title",
+      }),
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
+      experimentPrimary: senseFigureField(scopedTranslation, "records", {
+        label: "widget.metric",
+      }),
+      experimentDaily: senseFigureField(scopedTranslation, "records", {
+        label: "widget.dailyTitle",
+      }),
       experiment: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,

@@ -1,6 +1,7 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Div } from "next-vibe/ui/components/div";
 import { FormAlert } from "next-vibe/ui/components/form/form-alert";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
@@ -20,6 +21,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 
 import type definition from "./definition";
+import { EXPERIMENT_DAILY_LIMIT } from "./figures";
 import { DailyResults } from "./widget/daily-results";
 import { ExperimentResult } from "./widget/experiment-result";
 
@@ -87,7 +89,10 @@ export function ExperimentsReportWidget({
               locale={locale}
             />
           ))}
-          <DailyResults rows={value.daily} locale={locale} />
+          {value.view && <SenseDashboardWidget inline />}
+          {(!value.view || value.daily.length > EXPERIMENT_DAILY_LIMIT) && (
+            <DailyResults rows={value.daily} locale={locale} />
+          )}
         </>
       ) : (
         <LoadingBlock message={t("widget.loading")} />
