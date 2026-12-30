@@ -1,8 +1,8 @@
 export const translations = {
   title: "30 / 60 / 90-Day Cash Flow Forecast",
-  titleShort: "Cash Forecast",
+  titleShort: "Cash forecast",
   description:
-    "Deterministic liquidity forecast combining starting GL cash, open receivables with customer payment-delay adjustment, recurring schedules, open supplier bills, and estimated net VAT payable.",
+    "See what cash you expect to have in 30, 60 and 90 days. Follow the invoices, bills and estimated tax payments behind it.",
   companyId: {
     label: "Company",
     description: "Company to build the cash flow forecast for",

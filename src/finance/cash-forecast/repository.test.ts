@@ -35,6 +35,7 @@ import { CompanyTaxRegime } from "@/tax/regime/enum";
 import {
   buildCashForecastCsv,
   computeCustomerPaymentDelays,
+  filterForecastItems,
   roundLedgerUnitsToCents,
 } from "./model";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -670,6 +671,16 @@ test("exact 30/60/90-day cent arithmetic with GL cash, draft exclusion, AR delay
   expect(adjusted.data.horizon30.expectedInflows).toBe(473.75);
   expect(adjusted.data.horizon30.expectedOutflows).toBe(1500);
   expect(adjusted.data.horizon30.netFlow).toBe(-1026.25);
+  const firstMonth = filterForecastItems(adjusted.data.items, "days_0_30");
+  expect(firstMonth.length).toBeGreaterThan(0);
+  expect(firstMonth.every((item) => item.bucket === "days_0_30")).toBe(true);
+  expect(firstMonth.length).toBe(
+    adjusted.data.buckets.find((bucket) => bucket.bucket === "days_0_30")
+      ?.itemCount ?? 0,
+  );
+  expect(filterForecastItems(adjusted.data.items, "all")).toEqual(
+    adjusted.data.items,
+  );
   expect(adjusted.data.horizon30.projectedClosingCash).toBe(4373.5);
   expect(adjusted.data.horizon30.lowCashWarning).toBe(false);
 

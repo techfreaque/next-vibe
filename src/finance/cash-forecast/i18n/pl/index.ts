@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Prognoza Przepływów Pieniężnych 30 / 60 / 90 Dni",
-  titleShort: "Prognoza Gotówki",
+  titleShort: "Prognoza gotówki",
   description:
-    "Deterministyczna prognoza płynności łącząca stan środków GL, otwarte należności z korektą opóźnień płatniczych, harmonogramy cykliczne, otwarte zobowiązania i szacowany VAT do zapłaty.",
+    "Sprawdź, ile pieniędzy możesz mieć za 30, 60 i 90 dni. Otwórz faktury i szacowane płatności podatkowe, z których wynika saldo.",
   companyId: {
     label: "Firma",
     description: "Firma, dla której sporządzana jest prognoza płynności",

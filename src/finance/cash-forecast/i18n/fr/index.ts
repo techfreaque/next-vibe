@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Prévision de Trésorerie à 30 / 60 / 90 Jours",
-  titleShort: "Prévision Trésorerie",
+  titleShort: "Prévision de trésorerie",
   description:
-    "Prévision déterministe de trésorerie combinant solde comptable initial, créances clients ajustées par retard historique, facturation récurrente, factures fournisseurs et TVA nette estimée.",
+    "Estimez vos disponibilités à 30, 60 et 90 jours. Retrouvez les factures et les estimations d’impôts qui expliquent ce montant.",
   companyId: {
     label: "Entreprise",
     description: "Entreprise pour la prévision de trésorerie",

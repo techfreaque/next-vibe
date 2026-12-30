@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Prognóza cash flow na 30 / 60 / 90 dní",
-  titleShort: "Cash flow prognóza",
+  titleShort: "Odhad hotovosti",
   description:
-    "Deterministická prognóza likvidity spájajúca začiatočný účtovný stav peňazí, otvorené pohľadávky s úpravou omeškania zákazníkov, pravidelné faktúry, dodávateľské faktúry a odhadovanú čistú DPH na úhradu.",
+    "Pozri, koľko peňazí môžeš mať o 30, 60 a 90 dní. Otvor faktúry a odhadované platby daní, z ktorých odhad vychádza.",
   companyId: {
     label: "Spoločnosť",
     description: "Spoločnosť, pre ktorú sa zostavuje prognóza cash flow",

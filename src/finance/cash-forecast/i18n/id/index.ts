@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Proyeksi Arus Kas 30 / 60 / 90 Hari",
-  titleShort: "Proyeksi Kas",
+  titleShort: "Perkiraan kas",
   description:
-    "Proyeksi likuiditas deterministik yang menggabungkan saldo kas GL awal, piutang terbuka dengan penyesuaian keterlambatan pelanggan, jadwal tagihan berulang, tagihan pemasok, dan estimasi PPN terutang bersih.",
+    "Lihat perkiraan saldo kas dalam 30, 60, dan 90 hari. Buka tagihan dan perkiraan pembayaran pajak yang mendasarinya.",
   companyId: {
     label: "Perusahaan",
     description: "Perusahaan untuk menyusun proyeksi arus kas",

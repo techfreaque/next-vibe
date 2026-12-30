@@ -17,6 +17,7 @@ import {
   useWidgetLocale,
   useWidgetPlatform,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { scopedTranslation as unifiedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import {
   pickerDateFromUtcDay,
   utcDayFromPickerDate,
@@ -132,27 +133,33 @@ function usePeriodChoice(
   return { now, selection, select };
 }
 
-function ReportDateFilter({
+export function ReportDateFilter({
   label,
   day,
   min,
   max,
+  optional,
   onChange,
 }: {
   label: string;
   day?: string;
   min?: string;
   max?: string;
+  optional?: boolean;
   onChange: (value: Date | undefined) => void;
 }): JSX.Element {
   const id = useId();
   const locale = useWidgetLocale();
+  const { t } = unifiedTranslation.scopedT(locale);
   return (
     <Div className="flex min-w-0 flex-col gap-1.5 @sm:w-44">
       <Label htmlFor={id}>{label}</Label>
       <DatePicker
         id={id}
         locale={locale}
+        placeholder={
+          optional ? t("widgets.formFields.common.selectDate") : undefined
+        }
         value={pickerDateFromUtcDay(day)}
         minDate={pickerDateFromUtcDay(min)}
         maxDate={pickerDateFromUtcDay(max)}

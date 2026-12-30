@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Previsione di Cassa a 30 / 60 / 90 Giorni",
-  titleShort: "Previsione Cassa",
+  titleShort: "Previsione di cassa",
   description:
-    "Previsione deterministica di liquidità che combina cassa contabile iniziale, crediti aperti con ritardo storico clienti, fatture ricorrenti, fatture fornitori e IVA netta stimata.",
+    "Vedi quanto denaro potresti avere tra 30, 60 e 90 giorni. Apri le fatture e le stime delle imposte da cui deriva.",
   companyId: {
     label: "Azienda",
     description: "Azienda per la previsione di cassa",

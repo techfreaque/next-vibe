@@ -3,7 +3,6 @@
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
-import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -30,17 +29,16 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  pickerDateFromUtcDay,
-  utcDayFromPickerDate,
-} from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useState } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { reportDay } from "@/finance/report-period";
-import { ReportAsOfControl } from "@/finance/report-period-control";
+import {
+  ReportAsOfControl,
+  ReportDateFilter,
+} from "@/finance/report-period-control";
 
 import { AccountingRecordsPager } from "../../figures/records-pager";
 import { ReportMenu } from "../balance-sheet/report-controls";
@@ -163,21 +161,20 @@ export function PayablesAgingWidget(): JSX.Element {
               }
             />
           )}
-          <Div className="flex min-w-0 flex-col gap-1.5 @sm:w-44">
-            <Label htmlFor="payables-balances-as-of">{t("asOf.label")}</Label>
-            <DatePicker
-              id="payables-balances-as-of"
-              locale={locale}
-              value={pickerDateFromUtcDay(asOf)}
-              onChange={(picked) => {
-                const day = utcDayFromPickerDate(picked);
-                form.setValue("asOf", day ? reportDay(day) : undefined, {
-                  shouldDirty: true,
-                });
-              }}
-            />
-          </Div>
+          <ReportDateFilter
+            label={t("asOf.label")}
+            day={asOf}
+            optional
+            onChange={(day) =>
+              form.setValue("asOf", day ? reportDay(day) : undefined, {
+                shouldDirty: true,
+              })
+            }
+          />
         </Div>
+      )}
+      {showInputs && (
+        <P className="text-xs text-muted-foreground">{t("asOf.description")}</P>
       )}
       <FormAlertWidget field={{}} />
       {response?.success === false ? null : ready ? (

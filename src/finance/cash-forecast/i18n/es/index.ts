@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Previsión de Tesorería a 30 / 60 / 90 Días",
-  titleShort: "Previsión de Caja",
+  titleShort: "Previsión de efectivo",
   description:
-    "Previsión determinista de liquidez a partir del saldo contable de caja, cuentas por cobrar ajustadas por retraso de pago, facturas recurrentes, facturas de proveedores e IVA neto estimado.",
+    "Consulta cuánto dinero esperas tener en 30, 60 y 90 días. Abre las facturas y las estimaciones de impuestos que explican el saldo.",
   companyId: {
     label: "Empresa",
     description: "Empresa para generar la previsión de tesorería",

@@ -225,6 +225,15 @@ export interface CashForecastItem {
   confidence: CashForecastConfidence;
 }
 
+export function filterForecastItems(
+  items: readonly CashForecastItem[],
+  bucket: CashForecastBucket | "all",
+): readonly CashForecastItem[] {
+  return bucket === "all"
+    ? items
+    : items.filter((item) => item.bucket === bucket);
+}
+
 export interface CashForecastBucketSummary {
   bucket: CashForecastBucket;
   inflows: number;

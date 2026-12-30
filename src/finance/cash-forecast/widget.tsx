@@ -5,8 +5,14 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import {
   StatusPill,
@@ -47,15 +53,19 @@ import {
   ReportReadState,
 } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
+import { reportDay } from "@/finance/report-period";
+import { ReportDateFilter } from "@/finance/report-period-control";
 
 import type definition from "./definition";
 import {
   buildCashForecastCsv,
+  CASH_FORECAST_BUCKETS,
   type CashForecastBucket,
   type CashForecastConfidence,
   type CashForecastDirection,
   type CashForecastItem,
   type CashForecastItemKind,
+  filterForecastItems,
 } from "./model";
 
 interface CashForecastWidgetProps {
@@ -100,8 +110,9 @@ export function CashForecastWidget({
 
   const [directionFilter, setDirectionFilter] =
     useState<DirectionFilter>("all");
-  const dateInputId = useId();
+  const [bucket, setBucket] = useState<CashForecastBucket | "all">("all");
   const delaySwitchId = useId();
+  const bucketFilterId = useId();
 
   const companyId = form.watch("companyId");
   const watchedAsOf = form.watch("asOfDate");
@@ -165,13 +176,18 @@ export function CashForecastWidget({
   );
 
   const allItems = data?.items ?? [];
+  const bucketItems = filterForecastItems(allItems, bucket);
   const filteredItems =
     directionFilter === "all"
-      ? allItems
-      : allItems.filter((item) => item.direction === directionFilter);
+      ? bucketItems
+      : bucketItems.filter((item) => item.direction === directionFilter);
 
-  const inflowCount = allItems.filter((i) => i.direction === "inflow").length;
-  const outflowCount = allItems.filter((i) => i.direction === "outflow").length;
+  const inflowCount = bucketItems.filter(
+    (i) => i.direction === "inflow",
+  ).length;
+  const outflowCount = bucketItems.filter(
+    (i) => i.direction === "outflow",
+  ).length;
 
   const handleOpenSource = (item: CashForecastItem): (() => void) => {
     return (): void => {
@@ -310,24 +326,16 @@ export function CashForecastWidget({
               form.setValue("companyId", id, { shouldDirty: true })
             }
           />
-          <Div className="flex flex-col gap-1.5">
-            <Label htmlFor={dateInputId} className="text-xs">
-              {t("asOfDate.label")}
-            </Label>
-            <Input
-              id={dateInputId}
-              type="date"
-              value={watchedAsOf ?? data?.asOfDateResponse ?? ""}
-              onChange={(event) => {
-                const next = event.target.value;
-                form.setValue("asOfDate", next || undefined, {
-                  shouldDirty: true,
-                });
-              }}
-              className="h-9 w-40"
-            />
-          </Div>
-          <Div className="w-36">
+          <ReportDateFilter
+            label={t("asOfDate.label")}
+            day={watchedAsOf ?? data?.asOfDateResponse}
+            onChange={(day) =>
+              form.setValue("asOfDate", day ? reportDay(day) : undefined, {
+                shouldDirty: true,
+              })
+            }
+          />
+          <Div className="w-full max-w-56">
             <CurrencySelectFieldWidget
               emptyIsCompanyCurrency
               fieldName="currency"
@@ -392,13 +400,41 @@ export function CashForecastWidget({
                 {t("widget.itemsTableTitle")}
               </Span>
               <Div className="flex flex-wrap items-center gap-1.5">
+                <Div className="flex flex-col gap-1">
+                  <Label htmlFor={bucketFilterId} className="text-xs">
+                    {t("widget.colBucket")}
+                  </Label>
+                  <Select
+                    value={bucket}
+                    onValueChange={(value) =>
+                      setBucket(
+                        CASH_FORECAST_BUCKETS.find((item) => item === value) ??
+                          "all",
+                      )
+                    }
+                  >
+                    <SelectTrigger id={bucketFilterId}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">
+                        {t("widget.filterAll", { count: allItems.length })}
+                      </SelectItem>
+                      {CASH_FORECAST_BUCKETS.map((item) => (
+                        <SelectItem key={item} value={item}>
+                          {bucketLabels[item]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Div>
                 <Button
                   type="button"
                   size="sm"
                   variant={directionFilter === "all" ? "default" : "outline"}
                   onClick={() => setDirectionFilter("all")}
                 >
-                  {t("widget.filterAll", { count: data.items.length })}
+                  {t("widget.filterAll", { count: bucketItems.length })}
                 </Button>
                 <Button
                   type="button"
@@ -423,7 +459,7 @@ export function CashForecastWidget({
 
             <Div className="rounded-md border overflow-hidden">
               <Table>
-                <TableHeader>
+                <TableHeader className="hidden @md:table-header-group">
                   <TableRow>
                     <TableHead>{t("widget.colSource")}</TableHead>
                     <TableHead>{t("widget.colReference")}</TableHead>
@@ -449,38 +485,51 @@ export function CashForecastWidget({
                         item.direction === "inflow"
                           ? item.amount
                           : -item.amount;
+                      const reference =
+                        item.kind === "TAX_VAT_ESTIMATE"
+                          ? kindLabels[item.kind]
+                          : item.reference;
                       return (
-                        <TableRow key={item.id} className="hover:bg-muted/20">
-                          <TableCell className="py-2">
+                        <TableRow
+                          key={item.id}
+                          className="grid grid-cols-2 items-start gap-x-2 px-2 py-2 hover:bg-muted/20 @md:table-row"
+                        >
+                          <TableCell className="col-start-1 row-start-2 min-w-0 px-1 py-1 @md:px-2 @md:py-2">
                             <Badge variant="outline">
                               {kindLabels[item.kind]}
                             </Badge>
                           </TableCell>
-                          <TableCell className="py-2">
+                          <TableCell className="col-start-1 row-start-1 min-w-0 px-1 py-1 @md:px-2 @md:py-2">
                             {interactive ? (
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 onClick={handleOpenSource(item)}
-                                className="h-auto p-0 font-mono text-xs hover:underline cursor-pointer"
+                                className="h-auto max-w-full whitespace-normal break-all p-0 text-start text-sm hover:underline"
                               >
-                                {item.reference}
+                                {reference}
                               </Button>
                             ) : (
                               <Span className="font-mono text-xs">
-                                {item.reference}
+                                {reference}
                               </Span>
                             )}
                           </TableCell>
-                          <TableCell className="hidden py-2 text-sm @md:table-cell">
+                          <TableCell className="col-start-1 row-start-3 min-w-0 break-words px-1 py-1 text-sm @md:px-2 @md:py-2">
                             {item.counterparty}
                           </TableCell>
-                          <TableCell className="hidden py-2 text-xs tabular-nums text-muted-foreground @lg:table-cell">
+                          <TableCell className="col-start-2 row-start-3 px-1 py-1 text-end text-xs tabular-nums text-muted-foreground @md:hidden @lg:table-cell @lg:px-2 @lg:py-2 @lg:text-start">
+                            <Span className="block @lg:hidden">
+                              {t("widget.colDueDate")}
+                            </Span>
                             {formatDocDate(item.dueDate, locale)}
                           </TableCell>
-                          <TableCell className="py-2">
-                            <Div className="flex flex-wrap items-center gap-1.5">
+                          <TableCell className="col-start-2 row-start-2 px-1 py-1 text-end @md:px-2 @md:py-2 @md:text-start">
+                            <Span className="block text-xs text-muted-foreground @md:hidden">
+                              {t("widget.colExpectedDate")}
+                            </Span>
+                            <Div className="flex flex-wrap items-center justify-end gap-1.5 @md:justify-start">
                               <Span className="text-xs font-medium tabular-nums">
                                 {formatDocDate(item.expectedDate, locale)}
                               </Span>
@@ -496,7 +545,7 @@ export function CashForecastWidget({
                               )}
                             </Div>
                           </TableCell>
-                          <TableCell className="hidden py-2 @md:table-cell">
+                          <TableCell className="col-span-2 row-start-4 px-1 py-1 @md:px-2 @md:py-2">
                             <StatusPill
                               status={item.confidence}
                               variant={confidenceVariant(item.confidence)}
@@ -504,7 +553,7 @@ export function CashForecastWidget({
                             />
                           </TableCell>
                           <TableCell
-                            className={`py-2 text-right font-medium ${signedClass(signedAmount)}`}
+                            className={`col-start-2 row-start-1 px-1 py-1 text-end font-medium @md:px-2 @md:py-2 ${signedClass(signedAmount)}`}
                           >
                             {formatAmount(signedAmount)}
                           </TableCell>

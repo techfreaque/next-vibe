@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Previsão de Fluxo de Caixa 30 / 60 / 90 Dias",
-  titleShort: "Previsão de Caixa",
+  titleShort: "Previsão de caixa",
   description:
-    "Previsão determinística de liquidez combinando caixa contábil inicial, recebíveis abertos ajustados por atraso histórico, faturas recorrentes, contas a pagar e IVA líquido estimado.",
+    "Veja quanto dinheiro deve sobrar em 30, 60 e 90 dias. Abra as faturas e as estimativas de impostos que compõem a previsão.",
   companyId: {
     label: "Empresa",
     description: "Empresa para gerar a previsão de fluxo de caixa",

@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "30 / 60 / 90-Tage-Liquiditätsprognose",
-  titleShort: "Cash-Prognose",
+  title: "Geldvorschau für 30, 60 und 90 Tage",
+  titleShort: "Geldvorschau",
   description:
-    "Deterministische Liquiditätsvorschau aus gebuchtem Anfangsbestand, offenen Forderungen mit Zahlungsverzug-Anpassung, wiederkehrenden Rechnungen, Lieferantenrechnungen und geschätzter Zahllast-USt.",
+    "Sieh, wie viel Geld in 30, 60 und 90 Tagen voraussichtlich da ist. Öffne die Rechnungen und geschätzten Steuerzahlungen dahinter.",
   companyId: {
     label: "Unternehmen",
     description: "Unternehmen für die Liquiditätsprognose",
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     delayDisabledNote:
       "Vertragliche Fälligkeitsdaten ohne historische Verzugsanpassung.",
     bucketTableTitle: "Cashflow nach Zeitfenster",
-    itemsTableTitle: "Einzelposten der erwarteten Zahlungsflüsse",
+    itemsTableTitle: "Erwartete Zahlungen",
     filterAll: "Alle ({{count}})",
     filterInflows: "Einzahlungen ({{count}})",
     filterOutflows: "Auszahlungen ({{count}})",
