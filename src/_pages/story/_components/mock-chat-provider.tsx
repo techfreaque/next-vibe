@@ -28,8 +28,6 @@ import { useForm } from "react-hook-form";
 
 import { STORY_DEMO_VISITOR } from "./demo-visitor";
 
-export { STORY_DEMO_VISITOR } from "./demo-visitor";
-
 const MOCK_CREDITS: ChatBootValue["initialCredits"] = {
   total: 0,
   expiring: 0,

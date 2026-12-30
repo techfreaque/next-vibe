@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getMaxToolCountAllPlatforms } from "next-vibe/agent/chat/default-tool-counts";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getMaxToolCountAllPlatforms } from "next-vibe/agent/chat/default-tool-counts";
 import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,
@@ -20,9 +20,9 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
 
 import { HomeClient } from "./_components/home-client";
-import { searchTopicCopy } from "./_shared/search-topics/copy";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-dynamic";

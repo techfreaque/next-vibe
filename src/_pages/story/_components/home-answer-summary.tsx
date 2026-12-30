@@ -11,18 +11,18 @@ import { Link } from "next-vibe/ui/components/link";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { API_DOCS_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import {
+  SearchTopicAnswer,
+  SearchTopicLinks,
+} from "@/seo/search-topics/content";
 
 import { ArticleList } from "../_shared/article";
 import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { CardLink, PageSection } from "../_shared/marketing";
-import {
-  SearchTopicAnswer,
-  SearchTopicLinks,
-} from "../_shared/search-topics/content";
 import { TOPIC_HUB_PATHS, UNCENSORED_AI_FAQ_PATH } from "../blog/topics";
 import { scopedTranslation as uncensoredChatTranslation } from "../uncensored-ai/i18n";
 import {

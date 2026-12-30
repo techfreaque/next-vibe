@@ -26,8 +26,9 @@ import type { JSX } from "react";
 import { useState } from "react";
 
 import { mkAssistantMsg, mkUserMsg } from "./demo-messages";
+import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
+import { MockChatProvider } from "./mock-chat-provider";
 
 interface HomeHeroProps {
   locale: CountryLanguage;
