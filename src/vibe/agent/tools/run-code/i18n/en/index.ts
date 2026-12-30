@@ -69,6 +69,17 @@ export const translations = {
         "Not saved (written outside /documents and /memories): {{paths}}. Write files you want to keep under /documents/.",
       discardedIncognito:
         "Not saved (written outside /outputs): {{paths}}. Write files you want to keep under /outputs/.",
+      gap: {
+        process:
+          "The sandbox cannot start other programs, so a retry fails too. Do this step in Python.",
+        thread:
+          "The sandbox cannot start threads, so a retry fails too. Run the work one step after another.",
+        font: "The sandbox has no system fonts. In Pillow use ImageFont.load_default(size=24).",
+        module:
+          "This module is not in the sandbox and pip does not work here. Use a package the tool description names, or put your own code into the script.",
+        network:
+          "The sandbox has no network, so a retry fails too. Load web data with fetch-url first and give it to the script.",
+      },
     },
     widget: {
       code: "Code",

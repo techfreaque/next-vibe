@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Non salvato (scritto fuori da /documents e /memories): {{paths}}. Scrivi i file da conservare sotto /documents/.",
       discardedIncognito:
         "Non salvato (scritto fuori da /outputs): {{paths}}. Scrivi i file da conservare sotto /outputs/.",
+      gap: {
+        process:
+          "La sandbox non può avviare altri programmi, neanche riprovando. Fai questo passaggio in Python.",
+        thread:
+          "La sandbox non può avviare thread, neanche riprovando. Esegui il lavoro un passo alla volta.",
+        font: "La sandbox non ha font di sistema. In Pillow usa ImageFont.load_default(size=24).",
+        module:
+          "Questo modulo non è nella sandbox e qui pip non funziona. Usa un pacchetto citato nella descrizione dello strumento o metti il tuo codice nello script.",
+        network:
+          "La sandbox non ha rete, neanche riprovando. Scarica prima i dati con fetch-url e passali allo script.",
+      },
     },
     widget: {
       code: "Codice",

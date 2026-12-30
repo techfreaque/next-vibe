@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "No guardado (escrito fuera de /documents y /memories): {{paths}}. Escribe los archivos que quieras conservar en /documents/.",
       discardedIncognito:
         "No guardado (escrito fuera de /outputs): {{paths}}. Escribe los archivos que quieras conservar en /outputs/.",
+      gap: {
+        process:
+          "El sandbox no puede iniciar otros programas y repetirlo no cambia nada. Haz este paso en Python.",
+        thread:
+          "El sandbox no puede iniciar hilos y repetirlo no cambia nada. Ejecuta el trabajo paso a paso.",
+        font: "El sandbox no tiene fuentes del sistema. En Pillow usa ImageFont.load_default(size=24).",
+        module:
+          "Este módulo no está en el sandbox y pip no funciona aquí. Usa un paquete de la descripción de la herramienta o pon tu propio código en el script.",
+        network:
+          "El sandbox no tiene red y repetirlo no cambia nada. Descarga antes los datos con fetch-url y pásaselos al script.",
+      },
     },
     widget: {
       code: "Código",

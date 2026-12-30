@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Não salvo (gravado fora de /documents e /memories): {{paths}}. Grave em /documents/ os arquivos que quer manter.",
       discardedIncognito:
         "Não salvo (gravado fora de /outputs): {{paths}}. Grave em /outputs/ os arquivos que quer manter.",
+      gap: {
+        process:
+          "O sandbox não consegue iniciar outros programas, e repetir não muda isso. Faça esta etapa em Python.",
+        thread:
+          "O sandbox não consegue iniciar threads, e repetir não muda isso. Execute o trabalho uma etapa por vez.",
+        font: "O sandbox não tem fontes do sistema. No Pillow, use ImageFont.load_default(size=24).",
+        module:
+          "Este módulo não está no sandbox e o pip não funciona aqui. Use um pacote citado na descrição da ferramenta ou coloque seu próprio código no script.",
+        network:
+          "O sandbox não tem rede, e repetir não muda isso. Baixe antes os dados com fetch-url e entregue ao script.",
+      },
     },
     widget: {
       code: "Código",

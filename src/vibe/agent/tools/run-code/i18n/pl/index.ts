@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Nie zapisano (zapis poza /documents i /memories): {{paths}}. Pliki, które chcesz zachować, zapisuj w /documents/.",
       discardedIncognito:
         "Nie zapisano (zapis poza /outputs): {{paths}}. Pliki, które chcesz zachować, zapisuj w /outputs/.",
+      gap: {
+        process:
+          "Sandbox nie uruchomi innych programów, ponowna próba nic nie da. Zrób ten krok w Pythonie.",
+        thread:
+          "Sandbox nie uruchomi wątków, ponowna próba nic nie da. Wykonaj pracę krok po kroku.",
+        font: "Sandbox nie ma czcionek systemowych. W Pillow użyj ImageFont.load_default(size=24).",
+        module:
+          "Tego modułu nie ma w sandboxie, a pip tu nie działa. Użyj pakietu z opisu narzędzia albo wpisz własny kod prosto do skryptu.",
+        network:
+          "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url i przekaż je skryptowi.",
+      },
     },
     widget: {
       code: "Kod",

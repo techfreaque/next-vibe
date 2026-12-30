@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Neuložené (zapísané mimo /documents a /memories): {{paths}}. Súbory, ktoré chceš zachovať, zapisuj do /documents/.",
       discardedIncognito:
         "Neuložené (zapísané mimo /outputs): {{paths}}. Súbory, ktoré chceš zachovať, zapisuj do /outputs/.",
+      gap: {
+        process:
+          "Sandbox nevie spustiť iné programy, ani na ďalší pokus. Urob tento krok v Pythone.",
+        thread:
+          "Sandbox nevie spustiť vlákna, ani na ďalší pokus. Vykonaj prácu krok za krokom.",
+        font: "Sandbox nemá systémové písma. V Pillow použi ImageFont.load_default(size=24).",
+        module:
+          "Tento modul v sandboxe nie je a pip tu nefunguje. Použi balík z popisu nástroja alebo vlož vlastný kód priamo do skriptu.",
+        network:
+          "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv načítaj cez fetch-url a potom ich daj skriptu.",
+      },
     },
     widget: {
       code: "Kód",

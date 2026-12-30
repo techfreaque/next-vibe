@@ -262,3 +262,32 @@ it.each([true, false])(
     }
   },
 );
+
+it("tells the caller what to do instead when the sandbox lacks something", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  try {
+    const result = await RunCodeRepository.run({
+      code: 'import subprocess\nsubprocess.run(["ls"])',
+      files: undefined,
+      user: {
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        isPublic: false,
+        roles: [UserPermissionRole.ADMIN],
+      },
+      locale: defaultLocale,
+      logger,
+      t,
+      platform: Platform.NEXT_API,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { ok: false, notes: [t("post.notes.gap.process")] },
+    });
+  } finally {
+    error.mockRestore();
+  }
+}, 60_000);

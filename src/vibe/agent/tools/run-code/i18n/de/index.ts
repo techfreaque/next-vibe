@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Nicht gespeichert (außerhalb von /documents und /memories geschrieben): {{paths}}. Schreibe Dateien, die bleiben sollen, unter /documents/.",
       discardedIncognito:
         "Nicht gespeichert (außerhalb von /outputs geschrieben): {{paths}}. Schreibe Dateien, die bleiben sollen, unter /outputs/.",
+      gap: {
+        process:
+          "Die Sandbox kann keine anderen Programme starten, auch nicht beim nächsten Versuch. Erledige diesen Schritt in Python.",
+        thread:
+          "Die Sandbox kann keine Threads starten, auch nicht beim nächsten Versuch. Führe die Arbeit Schritt für Schritt aus.",
+        font: "Die Sandbox hat keine Systemschriften. Nimm in Pillow ImageFont.load_default(size=24).",
+        module:
+          "Dieses Modul fehlt in der Sandbox, und pip funktioniert hier nicht. Nimm ein Paket aus der Beschreibung des Tools oder schreibe deinen eigenen Code direkt ins Skript.",
+        network:
+          "Die Sandbox hat kein Netz, auch nicht beim nächsten Versuch. Lade Daten aus dem Web zuerst mit fetch-url und gib sie dem Skript.",
+      },
     },
     widget: {
       code: "Code",

@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Tidak disimpan (ditulis di luar /documents dan /memories): {{paths}}. Tulis file yang ingin disimpan di /documents/.",
       discardedIncognito:
         "Tidak disimpan (ditulis di luar /outputs): {{paths}}. Tulis file yang ingin disimpan di /outputs/.",
+      gap: {
+        process:
+          "Sandbox tidak bisa menjalankan program lain, diulang pun tetap gagal. Kerjakan langkah ini di Python.",
+        thread:
+          "Sandbox tidak bisa menjalankan thread, diulang pun tetap gagal. Jalankan pekerjaan langkah demi langkah.",
+        font: "Sandbox tidak punya font sistem. Di Pillow gunakan ImageFont.load_default(size=24).",
+        module:
+          "Modul ini tidak ada di sandbox dan pip tidak berfungsi di sini. Pakai paket yang disebut di deskripsi alat, atau tulis kodemu langsung di skrip.",
+        network:
+          "Sandbox tidak punya jaringan, diulang pun tetap gagal. Ambil dulu data web dengan fetch-url, lalu berikan ke skrip.",
+      },
     },
     widget: {
       code: "Kode",

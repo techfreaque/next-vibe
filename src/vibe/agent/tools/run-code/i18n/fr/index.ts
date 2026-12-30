@@ -71,6 +71,17 @@ export const translations: typeof enTranslations = {
         "Non enregistré (écrit hors de /documents et /memories) : {{paths}}. Écrivez les fichiers à conserver sous /documents/.",
       discardedIncognito:
         "Non enregistré (écrit hors de /outputs) : {{paths}}. Écrivez les fichiers à conserver sous /outputs/.",
+      gap: {
+        process:
+          "Le bac à sable ne peut pas lancer d'autres programmes, réessayer n'y change rien. Faites cette étape en Python.",
+        thread:
+          "Le bac à sable ne peut pas lancer de threads, réessayer n'y change rien. Exécutez le travail étape par étape.",
+        font: "Le bac à sable n'a pas de polices système. Dans Pillow, utilisez ImageFont.load_default(size=24).",
+        module:
+          "Ce module n'est pas dans le bac à sable et pip n'y fonctionne pas. Utilisez un paquet cité dans la description de l'outil ou mettez votre propre code dans le script.",
+        network:
+          "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Récupérez d'abord les données avec fetch-url, puis donnez-les au script.",
+      },
     },
     widget: {
       code: "Code",
