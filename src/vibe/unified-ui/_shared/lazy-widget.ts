@@ -32,7 +32,6 @@ type AnyComponent = React.ComponentType<any>;
 export type CliComponent = AnyComponent & {
   cliWidget: true;
   preload: () => Promise<void>;
-  resolved: AnyComponent | null;
 };
 
 /** Code that did not arrive, e.g. without a connection. */
@@ -178,8 +177,7 @@ async function enqueueServerWidgetImport(
  * Call this before SSR render (server side) and before hydrateRoot() (client)
  * so all custom widgets are fully resolved — no Suspense, no hydration flash.
  *
- * Safe to call in drizzle-kit context: each factory guards itself with
- * the import.meta.env check.
+ * Never call it from a drizzle-kit context: plain Node cannot load a .tsx.
  */
 export async function preloadAllLazyWidgets(
   allowStaleFactories = import.meta.env?.DEV,
@@ -209,20 +207,14 @@ export function lazyWidget(
   factory: () => Promise<{ default: AnyComponent }>,
 ): CliComponent {
   const state: {
-    lazy: ReturnType<typeof React.lazy<AnyComponent>>;
     resolved: AnyComponent | null;
     modulePromise: Promise<AnyComponent> | null;
   } = {
-    lazy: React.lazy(factory),
     resolved: null,
     modulePromise: null,
   };
 
-  function getOrCreateModulePromise(): Promise<AnyComponent> | null {
-    // drizzle-kit: plain Node.js ESM, no import.meta.env, can't resolve .tsx
-    if (import.meta.env === undefined) {
-      return null;
-    }
+  function getOrCreateModulePromise(): Promise<AnyComponent> {
     if (state.modulePromise === null) {
       const load = async (): Promise<AnyComponent> => {
         const mod = await loadWidgetModule(factory);
@@ -246,10 +238,6 @@ export function lazyWidget(
   }
 
   const preloadEntry = async (): Promise<void> => {
-    // Skip in drizzle-kit / plain Node contexts without Vite.
-    if (import.meta.env === undefined) {
-      return;
-    }
     await getOrCreateModulePromise();
   };
 
@@ -272,12 +260,6 @@ export function lazyWidget(
 
   const widget = Object.assign(HmrWidget, {
     cliWidget: true as const,
-    get resolved(): AnyComponent | null {
-      return state.resolved;
-    },
-    set resolved(v: AnyComponent | null) {
-      state.resolved = v;
-    },
     preload: async (): Promise<void> => {
       const result = await factory();
       state.resolved = result.default;

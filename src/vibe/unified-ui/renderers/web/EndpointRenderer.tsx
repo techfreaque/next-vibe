@@ -218,20 +218,6 @@ const contentBlocksSchema: z.ZodType<ContentBlock[]> = z.array(
   ]),
 );
 
-function isResolvedLazyWidget(
-  value: React.ElementType | undefined,
-): value is React.ComponentType & {
-  cliWidget: boolean;
-  resolved: React.ComponentType;
-} {
-  return (
-    typeof value === "function" &&
-    "cliWidget" in value &&
-    "resolved" in value &&
-    typeof value.resolved === "function"
-  );
-}
-
 /** Skeleton that matches what the endpoint will render once loaded. */
 function getLoadingSkeleton(
   endpoint: CreateApiEndpointAny,
@@ -399,7 +385,10 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
     "type" in endpoint.fields &&
     (endpoint.fields.type === WidgetType.CUSTOM_WIDGET ||
       endpoint.fields.type === WidgetType.CONTAINER);
-  const lazyRender = isCustomWidget
+  // Always the configured component, also once its module is loaded: a lazy
+  // widget brings its own Suspense boundary, and server and browser have to
+  // agree on it whichever of them had the module first.
+  const CustomRender = isCustomWidget
     ? (
         endpoint.fields as typeof endpoint.fields & {
           // oxlint-disable-next-line typescript/no-explicit-any
@@ -407,35 +396,6 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
         }
       ).render
     : undefined;
-  const CustomRender = useMemo((): typeof lazyRender => {
-    // Select the implementation once per configured renderer. A cold lazy
-    // resolving after its first render must not remount its live form.
-    const resolved: React.ComponentType | undefined = isResolvedLazyWidget(
-      lazyRender,
-    )
-      ? lazyRender.resolved
-      : lazyRender &&
-          typeof lazyRender === "object" &&
-          "_payload" in lazyRender &&
-          (
-            lazyRender as {
-              _payload: {
-                _status: number;
-                _result: { default: React.ComponentType };
-              };
-            }
-          )._payload._status === 1
-        ? (
-            lazyRender as {
-              _payload: {
-                _status: number;
-                _result: { default: React.ComponentType };
-              };
-            }
-          )._payload._result.default
-        : undefined;
-    return resolved ?? lazyRender;
-  }, [lazyRender]);
 
   // Create internal form if none provided (for display-only mode like tool calls)
   const internalFormConfig: UseFormProps<EndpointFormValues<TEndpoint>> =

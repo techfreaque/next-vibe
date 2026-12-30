@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import {
   type CliComponent,
@@ -39,6 +42,33 @@ describe("Widget registry warmup", () => {
     expect(calls).toBe(recoveredCalls);
     expect(availableLoads).toBe(1);
     expect(peer.cliWidget).toBe(true);
+  });
+
+  // Next.js folds `import.meta.env` to undefined: a guard on it switched the
+  // module promise off in production only, and with it HydrationHold.
+  it("loads its widgets in a bundle without import.meta.env", async () => {
+    const outdir = await mkdtemp(join(tmpdir(), "lazy-widget-"));
+    try {
+      const built = await Bun.build({
+        entrypoints: [join(import.meta.dir, "lazy-widget.ts")],
+        define: { "import.meta.env": "undefined" },
+        outdir,
+      });
+      expect(built.success).toBe(true);
+      const bundled: typeof import("./lazy-widget") = await import(
+        join(outdir, "lazy-widget.js")
+      );
+      let loads = 0;
+      const widget = bundled.lazyWidget(async () => {
+        loads++;
+        return { default: (): null => null };
+      });
+      await bundled.preloadAllLazyWidgets(false);
+      expect(widget.cliWidget).toBe(true);
+      expect(loads).toBe(1);
+    } finally {
+      await rm(outdir, { recursive: true });
+    }
   });
 
   it("releases evicted lazy widgets for GC instead of pinning every HMR generation", async () => {

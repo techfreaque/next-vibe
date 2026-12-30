@@ -35,12 +35,11 @@ interface HmrWrapperProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dispatch-boundary
   widgetProps: any;
   state: {
-    lazy: ReturnType<typeof React.lazy<AnyComponent>>;
     resolved: AnyComponent | null;
     modulePromise: Promise<AnyComponent> | null;
   };
   factory: () => Promise<{ default: AnyComponent }>;
-  getModulePromise: () => Promise<AnyComponent> | null;
+  getModulePromise: () => Promise<AnyComponent>;
 }
 
 const noopUnsubscribe = (): void => undefined;
@@ -78,13 +77,14 @@ export function HmrWrapper({
   // Subsequent renders (and client hydration) get the same cached instance.
   // A prewarmed widget starts on the direct path. HMR intentionally replaces
   // the mounted implementation through state.
-  const [current, setCurrent] = useState(() => {
-    const component = state.resolved;
-    return {
-      promise: component ? null : getModulePromise(),
-      component: component ?? state.lazy,
-    };
-  });
+  const [current, setCurrent] = useState<
+    | { promise: Promise<AnyComponent>; component: null }
+    | { promise: null; component: AnyComponent }
+  >(() =>
+    state.resolved
+      ? { promise: null, component: state.resolved }
+      : { promise: getModulePromise(), component: null },
+  );
   const registeredRef = useRef(false);
 
   useEffect((): (() => void) | undefined => {
@@ -98,7 +98,7 @@ export function HmrWrapper({
       setCurrent({ promise: null, component: Component });
     };
     const registration = (async (): Promise<(() => void) | null> => {
-      const mod = (await getModulePromise()?.then(factory, () => null)) as
+      const mod = (await getModulePromise().then(factory, () => null)) as
         | WidgetModule
         | null
         | undefined;

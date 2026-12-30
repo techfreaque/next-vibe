@@ -10,9 +10,7 @@ export async function preloadEndpointWidget(
     typeof render === "function" &&
     "cliWidget" in render &&
     "preload" in render &&
-    typeof render.preload === "function" &&
-    "resolved" in render &&
-    render.resolved === null
+    typeof render.preload === "function"
   ) {
     await render.preload();
   }
