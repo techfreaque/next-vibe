@@ -349,6 +349,14 @@ const fields = customWidgetObject({
   },
 });
 
+const draftPreset = {
+  id: "draft",
+  title: InvoiceStatus.DRAFT,
+  request: { status: InvoiceStatus.DRAFT },
+} satisfies NonNullable<
+  ResourceViewConfig<InvoiceListTranslationKey, typeof fields>["presets"]
+>[number];
+
 const unpaidPreset = {
   id: "unpaid",
   title: "unpaid",
@@ -429,7 +437,7 @@ const { GET } = createEndpoint({
       ],
       calendar: { field: "dueDate", basis: "date" },
       savable: ["status"],
-      presets: [unpaidPreset, overduePreset],
+      presets: [draftPreset, unpaidPreset, overduePreset],
       empty: { title: "widget.empty.title" },
       open: resourceViewRef(fields, "invoices", invoiceDetail.GET, {
         urlPathParams: { invoiceId: "id" },

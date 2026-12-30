@@ -112,6 +112,11 @@ test("invoice view uses its field order, applied page, UTC due date and existing
   expect(plan.view.filters).toContain("status");
   expect(plan.view.savable).toEqual(["status"]);
   expect(plan.view.presets).toEqual([
+    {
+      id: "draft",
+      title: InvoiceStatus.DRAFT,
+      request: { status: InvoiceStatus.DRAFT },
+    },
     { id: "unpaid", title: "unpaid", request: { status: InvoiceStatus.OPEN } },
     { id: "overdue", title: "widget.overdue", request: { status: "overdue" } },
   ]);
