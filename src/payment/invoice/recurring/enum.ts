@@ -34,12 +34,14 @@ export const recurringDeliveryOptions = [
   },
 ];
 
-/** Worked out from the switch and the end date, never stored. */
+/** The current state of a recurring payment, derived from its source. */
 export const { enum: RecurringStatus, options: RecurringStatusOptions } =
   createEnumOptions(scopedTranslation, {
     ACTIVE: "enums.status.active",
     PAUSED: "enums.status.paused",
     ENDED: "enums.status.ended",
+    OVERDUE: "enums.status.overdue",
+    ENDING: "enums.status.ending",
   });
 export const RecurringStatusDB = [
   RecurringStatus.ACTIVE,
@@ -47,3 +49,9 @@ export const RecurringStatusDB = [
   RecurringStatus.ENDED,
 ] as const;
 export type RecurringStatusValue = (typeof RecurringStatusDB)[number];
+export const RecurringListStatusDB = [
+  ...RecurringStatusDB,
+  RecurringStatus.OVERDUE,
+  RecurringStatus.ENDING,
+] as const;
+export type RecurringListStatusValue = (typeof RecurringListStatusDB)[number];

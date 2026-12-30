@@ -20,12 +20,29 @@ export const translations = {
       active: "Active",
       paused: "Paused",
       ended: "Ended",
+      overdue: "Payment overdue",
+      ending: "Ending",
     },
+  },
+  list: {
+    plan: "Plan or description",
+    next: "Next payment",
+    source: "Source",
+    ownInvoice: "Own invoice",
+    crypto: "Crypto",
+    pausedOrEnding: "Paused or ending",
+    endsOn: "Ends on {{date}}",
+    monthly: "Running monthly amount",
+    running: "Running",
+    dueSoon: "Due in the next 7 days",
+    count: "Total records",
+    page: "Page",
+    pageSize: "Rows per page",
   },
   recurring: {
     listTitle: "Recurring invoices",
     listDescription:
-      "Invoices that write themselves every month, quarter or year.",
+      "See what customers pay regularly through invoices and subscriptions.",
     listSuccess: "Recurring invoices loaded",
     createTitle: "New recurring invoice",
     createDescription:
@@ -81,8 +98,7 @@ export const translations = {
     previewRun: "Check again",
     applyRun: "Write these invoices",
     empty: "No recurring invoices yet",
-    emptyHint:
-      "For rent, retainers and subscriptions: set it up once, and the invoice comes every time.",
+    emptyHint: "Set up an invoice schedule for payments you collect yourself.",
     frequency: {
       MONTHLY: "Monthly",
       QUARTERLY: "Quarterly",

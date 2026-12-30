@@ -24,11 +24,26 @@ import {
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import {
+  paymentAccountingOffers,
+  paymentAccountingPostings,
+} from "@/payment/accounting/db";
+import {
   paymentBills,
   paymentInvoices,
+  paymentTransactions,
+  paymentWebhooks,
   recurringInvoiceSchedules,
 } from "@/payment/db";
-import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import {
+  BillStatus,
+  CheckoutMode,
+  InvoiceStatus,
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "@/payment/enum";
+import { subscriptions } from "@/subscription/db";
+import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 import { companyTaxRegimes } from "@/tax/regime/db";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 
@@ -181,6 +196,11 @@ beforeAll(async () => {
       created_at timestamp DEFAULT now() NOT NULL
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(paymentTransactions)}
+    ${looseTable(paymentWebhooks)}
+    ${looseTable(paymentAccountingOffers)}
+    ${looseTable(paymentAccountingPostings)}
+    ${looseTable(subscriptions)}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,
@@ -873,6 +893,90 @@ test("mixed currency isolation never sums USD into EUR and explicitly lists excl
       glLinesCount: 1,
     },
   ]);
+});
+
+test("forecasts company provider renewals as anonymous currency-specific estimates", async () => {
+  const { companyId } = await seedLedgerCompany({
+    name: "Provider forecast",
+    country: "AT",
+  });
+  const now = new Date();
+  const nextPayment = new Date(now);
+  nextPayment.setUTCDate(now.getUTCDate() + 4);
+  const addSubscription = async (
+    provider: typeof PaymentProviderValue,
+    amount: string,
+    currency: "EUR" | "USD",
+    cancelAtPeriodEnd = false,
+  ): Promise<void> => {
+    const userId = crypto.randomUUID();
+    const membership = crypto.randomUUID();
+    const providerInvoiceId = crypto.randomUUID();
+    const prepaid = provider === PaymentProvider.NOWPAYMENTS;
+    await db.insert(subscriptions).values({
+      userId,
+      provider,
+      providerSubscriptionId: membership,
+      status: SubscriptionStatus.ACTIVE,
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      billingInterval: BillingInterval.MONTHLY,
+      currentPeriodStart: now,
+      currentPeriodEnd: nextPayment,
+      cancelAtPeriodEnd,
+    });
+    await db.insert(paymentTransactions).values({
+      userId,
+      provider,
+      providerInvoiceId,
+      providerSessionId: prepaid ? membership : undefined,
+      amount,
+      currency,
+      status: PaymentStatus.SUCCEEDED,
+      mode: prepaid ? CheckoutMode.PAYMENT : CheckoutMode.SUBSCRIPTION,
+      metadata: prepaid
+        ? { type: "subscription" }
+        : { subscriptionId: membership },
+    });
+    await db.insert(paymentInvoices).values({
+      userId,
+      companyId,
+      providerInvoiceId,
+      amount,
+      currency,
+      status: InvoiceStatus.PAID,
+    });
+  };
+  await addSubscription(PaymentProvider.WHOP, "10.00", "EUR");
+  await addSubscription(PaymentProvider.WHOP, "12.00", "EUR");
+  await addSubscription(PaymentProvider.WHOP, "70.00", "EUR", true);
+  await addSubscription(PaymentProvider.STRIPE, "15.00", "USD");
+  await addSubscription(PaymentProvider.NOWPAYMENTS, "20.00", "EUR");
+
+  const result = await CashForecastRepository.getForecast(
+    { companyId, asOfDate: now.toISOString().slice(0, 10) },
+    logger,
+    memberUser,
+    defaultLocale,
+  );
+  expect(result.success).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  const renewals = result.data.items.filter(
+    ({ kind, confidence }) =>
+      kind === "RECURRING_INVOICE" && confidence === "estimated",
+  );
+  expect(renewals.length).toBeGreaterThan(0);
+  expect(renewals.every(({ amount }) => amount === 22)).toBe(true);
+  expect(renewals[0]).toMatchObject({
+    counterparty: "",
+    dueDate: nextPayment.toISOString().slice(0, 10),
+    expectedDate: nextPayment.toISOString().slice(0, 10),
+    appliedDelayDays: 0,
+  });
+  expect(result.data.excludedOtherCurrencies).toContainEqual(
+    expect.objectContaining({ currency: "USD", recurringSchedulesCount: 1 }),
+  );
 });
 
 test("negative-cash warning triggers when mid-period outflow dips liquidity below zero even if later inflow recovers", async () => {

@@ -21,12 +21,29 @@ export const translations: typeof enTranslations = {
       active: "Aktywna",
       paused: "Wstrzymana",
       ended: "Zakończona",
+      overdue: "Zaległa płatność",
+      ending: "Wygasa",
     },
+  },
+  list: {
+    plan: "Plan lub opis",
+    next: "Następna płatność",
+    source: "Źródło",
+    ownInvoice: "Własna faktura",
+    crypto: "Krypto",
+    pausedOrEnding: "Wstrzymane lub wygasające",
+    endsOn: "Wygasa {{date}}",
+    monthly: "Bieżąca kwota miesięczna",
+    running: "W toku",
+    dueSoon: "Do zapłaty w ciągu 7 dni",
+    count: "Liczba pozycji",
+    page: "Strona",
+    pageSize: "Wiersze na stronie",
   },
   recurring: {
     listTitle: "Faktury cykliczne",
     listDescription:
-      "Faktury, które co miesiąc, kwartał lub rok wystawiają się same.",
+      "Sprawdź, ile klienci płacą regularnie za faktury i subskrypcje.",
     listSuccess: "Faktury cykliczne wczytane",
     createTitle: "Nowa faktura cykliczna",
     createDescription:
@@ -82,8 +99,7 @@ export const translations: typeof enTranslations = {
     previewRun: "Sprawdź ponownie",
     applyRun: "Wystaw te faktury",
     empty: "Nie ma jeszcze faktur cyklicznych",
-    emptyHint:
-      "Na czynsz, abonamenty i stałe umowy: ustaw raz, a faktura przyjdzie za każdym razem.",
+    emptyHint: "Ustaw cykl faktur dla płatności, które pobierasz samodzielnie.",
     frequency: {
       MONTHLY: "Miesięcznie",
       QUARTERLY: "Kwartalnie",

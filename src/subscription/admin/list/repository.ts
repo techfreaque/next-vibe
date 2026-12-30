@@ -29,12 +29,10 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { paymentTransactions } from "@/payment/db";
-import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { PaymentProvider } from "@/payment/enum";
 import { subscriptions } from "@/subscription/db";
 import {
   BillingInterval,
-  type SubscriptionPlanValue,
   SubscriptionStatus,
   type SubscriptionStatusValue,
 } from "@/subscription/enum";
@@ -51,7 +49,6 @@ import {
   subscriptionSetToEnd,
 } from "../effective-status";
 import {
-  exactPrepaidInvoice,
   isImmediatelyEnded,
   terminationPaymentId,
 } from "../end-now/eligibility";
@@ -62,6 +59,7 @@ import {
   SubscriptionSortField,
   SubscriptionStatusAdminFilter,
 } from "../enum";
+import { adminSubscriptionPlanId, latestSubscriptionCharge } from "./billing";
 import type {
   SubscriptionListRequestOutput,
   SubscriptionListResponseOutput,
@@ -95,49 +93,9 @@ const providerMap = {
   [ProviderAdminFilter.NOWPAYMENTS]: PaymentProvider.NOWPAYMENTS,
 };
 
-const exactSubscription = sql<boolean>`coalesce(
-  ${exactPrepaidInvoice} or (
-    ${subscriptions.provider} <> ${PaymentProvider.NOWPAYMENTS}
-    and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
-    and ${paymentTransactions.metadata}->>'subscriptionId' = ${subscriptions.providerSubscriptionId}
-  ),
-  false
-)`;
-
-// Older checkout rows omit the provider subscription reference. Require the
-// same plan and period before suggesting an inferred match for those rows.
-const lastPaymentSql = sql<{
-  amount: string | number;
-  currency: string;
-  at: string;
-  estimated: boolean;
-} | null>`(
-            select json_build_object('amount', ${paymentTransactions.amount}, 'currency', ${paymentTransactions.currency}, 'at', ${paymentTransactions.createdAt}, 'estimated', not ${exactSubscription})
-            from ${paymentTransactions}
-            where ${paymentTransactions.userId} = ${subscriptions.userId}
-              and ${paymentTransactions.provider} = ${subscriptions.provider}
-              and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED}
-              and (${exactSubscription} or (
-                ${subscriptions.provider} <> ${PaymentProvider.NOWPAYMENTS}
-                and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
-                and ${paymentTransactions.metadata}->>'subscriptionId' is null
-                and regexp_replace(${paymentTransactions.metadata}->>'planId', '^app[.]api[.]subscription[.]', '') =
-                    regexp_replace(${subscriptions.planId}, '^app[.]api[.]subscription[.]', '')
-                and regexp_replace(${paymentTransactions.metadata}->>'billingInterval', '^app[.]api[.]subscription[.]', '') = ${subscriptions.billingInterval}
-                and abs(extract(epoch from (${paymentTransactions.createdAt} - (${subscriptions.currentPeriodStart} at time zone 'UTC')))) < 86400
-              ))
-            order by ${paymentTransactions.createdAt} desc, ${exactSubscription} desc, ${paymentTransactions.id} desc
-            limit 1
-          )`;
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class SubscriptionAdminListRepository {
-  // Older rows still carry the translation namespace in the stored plan ID.
-  private static readonly planId = sql<typeof SubscriptionPlanValue>`
-    regexp_replace(${subscriptions.planId}, '^app[.]api[.]subscription[.]', '')
-  `;
-
   /**
    * Convert status filter values to DB conditions
    */
@@ -193,7 +151,7 @@ export class SubscriptionAdminListRepository {
 
       // Plan filter (kept apart: the plan counts ignore it)
       const planCondition = searchFilters?.plan
-        ? eq(SubscriptionAdminListRepository.planId, searchFilters.plan)
+        ? eq(adminSubscriptionPlanId, searchFilters.plan)
         : undefined;
 
       // Summary-card drill: renewing within 7 days / set to end
@@ -277,13 +235,13 @@ export class SubscriptionAdminListRepository {
           .orderBy(desc(count())),
         db
           .select({
-            plan: SubscriptionAdminListRepository.planId,
+            plan: adminSubscriptionPlanId,
             count: count(),
           })
           .from(subscriptions)
           .leftJoin(users, eq(subscriptions.userId, users.id))
           .where(and(baseClause, statusCondition ?? undefined, focusCondition))
-          .groupBy(SubscriptionAdminListRepository.planId)
+          .groupBy(adminSubscriptionPlanId)
           .orderBy(desc(count())),
       ]);
 
@@ -365,6 +323,7 @@ export class SubscriptionAdminListRepository {
       }
 
       // Fetch rows
+      const charge = latestSubscriptionCharge(db);
       const rows = await db
         .select({
           id: subscriptions.id,
@@ -372,7 +331,7 @@ export class SubscriptionAdminListRepository {
           deletedUserRef: subscriptions.deletedUserRef,
           userEmail: users.email,
           userName: users.privateName,
-          planId: SubscriptionAdminListRepository.planId,
+          planId: adminSubscriptionPlanId,
           billingInterval: subscriptions.billingInterval,
           status: effectiveStatus,
           createdAt: subscriptions.createdAt,
@@ -392,10 +351,18 @@ export class SubscriptionAdminListRepository {
           >`case when not ${isImmediatelyEnded(new Date())}
             then ${terminationPaymentId} end`,
           // Latest successful charge for the exact invoice or membership.
-          lastPayment: lastPaymentSql,
+          lastPayment: sql<{
+            amount: string | number;
+            currency: string;
+            at: string;
+            estimated: boolean;
+          } | null>`case when ${charge.id} is not null then
+            json_build_object('amount', ${charge.amount}, 'currency', ${charge.currency},
+              'at', ${charge.at}, 'estimated', ${charge.estimated}) end`,
         })
         .from(subscriptions)
         .leftJoin(users, eq(subscriptions.userId, users.id))
+        .leftJoinLateral(charge, sql`true`)
         .where(whereClause)
         .orderBy(
           searchFilters?.focus === SubscriptionFocus.ENDING

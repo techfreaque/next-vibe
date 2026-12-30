@@ -59,7 +59,7 @@ const webhookData = sql`((${paymentWebhooks.data} #>> '{}')::jsonb -> 'data')`;
 
 // Older Whop checkout rows omitted the membership ID. The verified event
 // keyed by the exact payment supplies it without inferring from the user.
-const legacyWhopMembership = sql`
+export const legacyWhopMembership = sql`
   ${subscriptions.provider} = ${PaymentProvider.WHOP}
   and ${paymentTransactions.metadata}->>'subscriptionId' is null
   and exists (

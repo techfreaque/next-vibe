@@ -2,7 +2,7 @@
  * 30 / 60 / 90-Day Cash Flow Forecast — Pure Deterministic Projection Model
  *
  * Uses exact integer cent arithmetic, single-currency isolation, customer
- * historical payment-delay adjustment, active recurring invoice schedules,
+ * historical payment-delay adjustment, recurring invoices and provider renewals,
  * open AP bills, and estimated net VAT payable.
  */
 
@@ -13,10 +13,7 @@ import {
   slugifyReportCompany,
 } from "@/chart-of-accounts/reports/report-csv";
 import type { RecurringFrequency } from "@/payment/invoice/recurring/enum";
-import {
-  advanceRecurringDate,
-  recurringTotalCents,
-} from "@/payment/invoice/recurring/shared/schedule-math";
+import { advanceRecurringDate } from "@/payment/invoice/recurring/shared/schedule-math";
 import { addUtcDays, diffUtcDays } from "@/tax/calendar/model";
 
 export const CASH_FORECAST_BUCKETS = [
@@ -173,13 +170,6 @@ export interface OpenInvoiceForecastInput {
   openCents: number;
 }
 
-export interface RecurringScheduleLineTemplate {
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  taxRate: number;
-}
-
 export interface RecurringScheduleForecastInput {
   id: string;
   title: string;
@@ -190,7 +180,8 @@ export interface RecurringScheduleForecastInput {
   anchorDay: number | null;
   endDate: string | null;
   dueDays: number;
-  lineTemplates: readonly RecurringScheduleLineTemplate[];
+  grossCents: number;
+  confidence: "scheduled" | "estimated";
 }
 
 export interface OpenBillForecastInput {
@@ -397,11 +388,10 @@ export function computeCashForecast(params: {
     });
   }
 
-  // 2. Active Recurring Invoice Schedules within 90 days
+  // 2. Recurring invoices and provider renewals within 90 days
   const horizon90End = addUtcDays(params.asOfDate, FORECAST_HORIZON_DAYS);
   for (const sched of params.recurringSchedules) {
-    const grossCents = recurringTotalCents(sched.lineTemplates);
-    if (grossCents <= 0) {
+    if (sched.grossCents <= 0) {
       continue;
     }
     let runDate = sched.nextRunDate;
@@ -417,12 +407,13 @@ export function computeCashForecast(params: {
       occurrenceIndex < 12
     ) {
       const dueDate = addUtcDays(runDate, Math.max(0, sched.dueDays));
-      const appliedDelayDays = params.usePaymentDelayAdjustment
-        ? lookupCustomerDelay(delayLookup, {
-            customerId: sched.customerId,
-            customerName: sched.customerName,
-          })
-        : 0;
+      const appliedDelayDays =
+        params.usePaymentDelayAdjustment && sched.confidence === "scheduled"
+          ? lookupCustomerDelay(delayLookup, {
+              customerId: sched.customerId,
+              customerName: sched.customerName,
+            })
+          : 0;
       if (appliedDelayDays > 0) {
         customerDelaysAppliedCount += 1;
       }
@@ -431,7 +422,7 @@ export function computeCashForecast(params: {
       const bucket = classifyForecastBucket(params.asOfDate, expectedDate);
 
       events.push({
-        amountCents: grossCents,
+        amountCents: sched.grossCents,
         item: {
           id: `rec:${sched.id}:${runDate}`,
           kind: "RECURRING_INVOICE",
@@ -442,9 +433,9 @@ export function computeCashForecast(params: {
           dueDate,
           expectedDate,
           appliedDelayDays,
-          amount: centsToMajor(grossCents),
+          amount: centsToMajor(sched.grossCents),
           bucket,
-          confidence: "scheduled",
+          confidence: sched.confidence,
         },
       });
 

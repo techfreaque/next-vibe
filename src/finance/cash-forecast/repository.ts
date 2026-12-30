@@ -1,7 +1,7 @@
 /**
  * 30 / 60 / 90-Day Cash Flow Forecast Repository
  * Deterministic single-currency projection combining GL cash, open AR/AP,
- * customer historical payment delays, active recurring schedules, and net VAT payable.
+ * customer historical payment delays, recurring payments, and net VAT payable.
  */
 
 import "server-only";
@@ -15,6 +15,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   ne,
   sql,
 } from "drizzle-orm";
@@ -67,7 +68,14 @@ import {
   recurringInvoiceSchedules,
 } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { getNextVatDueDate } from "@/tax/calendar/model";
+import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
+import { RecurringStatus } from "@/payment/invoice/recurring/enum";
+import {
+  billingDay,
+  recurringTotalCents,
+} from "@/payment/invoice/recurring/shared/schedule-math";
+import { subscriptionBillingRows } from "@/subscription/admin/list/billing";
+import { addUtcDays, getNextVatDueDate } from "@/tax/calendar/model";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 import { FilingKind } from "@/tax/filings/enum";
 import { filingProfile } from "@/tax/filings/shared/profile";
@@ -82,6 +90,7 @@ import { cashForecastDashboard } from "./layout";
 import {
   computeCashForecast,
   type ExcludedCurrencySummary,
+  FORECAST_HORIZON_DAYS,
   type OpenBillForecastInput,
   type OpenInvoiceForecastInput,
   type PaidInvoiceDelaySample,
@@ -424,6 +433,50 @@ export class CashForecastRepository {
             )
             .groupBy(recurringInvoiceSchedules.currency);
 
+          // Current provider state can project future receipts, with no customer details.
+          const renewalDate = new Date();
+          const today = renewalDate.toISOString().slice(0, 10);
+          const billing = subscriptionBillingRows(
+            tx,
+            company.id,
+            renewalDate,
+          ).as("forecast_subscription_billing");
+          const providerRenewals =
+            asOfDate < today
+              ? []
+              : await tx
+                  .select({
+                    source: billing.source,
+                    currency: billing.currency,
+                    frequency: billing.frequency,
+                    nextRunDate: billing.nextRunDate,
+                    endDate: billing.endDate,
+                    count: sql<number>`count(*)`.mapWith(Number),
+                    grossCents:
+                      sql<number>`sum(round(${billing.total} * 100))`.mapWith(
+                        Number,
+                      ),
+                  })
+                  .from(billing)
+                  .where(
+                    and(
+                      gte(billing.nextRunDate, today),
+                      lte(
+                        billing.nextRunDate,
+                        addUtcDays(asOfDate, FORECAST_HORIZON_DAYS),
+                      ),
+                      eq(billing.status, RecurringStatus.ACTIVE),
+                      gt(billing.total, 0),
+                    ),
+                  )
+                  .groupBy(
+                    billing.source,
+                    billing.currency,
+                    billing.frequency,
+                    billing.nextRunDate,
+                    billing.endDate,
+                  );
+
           // 7. Open AP bills (APPROVED & RECEIVED) subtracting posted unreversed AP_PAYMENT GL lines
           const billPayments = tx
             .select({
@@ -542,6 +595,7 @@ export class CashForecastRepository {
             openInvoiceRows,
             paidInvoiceRows,
             recurringRows,
+            providerRenewals,
             openBillRows,
             otherCurrencyGlRows,
             otherCurrencyInvoiceRows,
@@ -617,7 +671,8 @@ export class CashForecastRepository {
           anchorDay: row.anchorDay,
           endDate: row.endDate ? row.endDate.slice(0, 10) : null,
           dueDays: row.dueDays,
-          lineTemplates: row.lineTemplates,
+          grossCents: recurringTotalCents(row.lineTemplates),
+          confidence: "scheduled",
         }));
 
       const openBills: OpenBillForecastInput[] = snapshot.openBillRows.map(
@@ -658,6 +713,31 @@ export class CashForecastRepository {
       }
       for (const row of snapshot.otherCurrencyScheduleRows) {
         ensureExcluded(row.currency).recurringSchedulesCount += row.count;
+      }
+      const { t: translatePayment } = paymentTranslation.scopedT(locale);
+      for (const row of snapshot.providerRenewals) {
+        if (!row.nextRunDate || !row.currency) {
+          continue;
+        }
+        if (row.currency !== targetCurrency) {
+          ensureExcluded(row.currency).recurringSchedulesCount += row.count;
+          continue;
+        }
+        recurringSchedules.push({
+          id: [row.source, row.frequency, row.nextRunDate, row.endDate].join(
+            ":",
+          ),
+          title: translatePayment(row.source),
+          customerId: null,
+          customerName: "",
+          frequency: row.frequency,
+          nextRunDate: row.nextRunDate,
+          anchorDay: billingDay(row.nextRunDate),
+          endDate: row.endDate,
+          dueDays: 0,
+          grossCents: row.grossCents,
+          confidence: "estimated",
+        });
       }
       for (const row of snapshot.otherCurrencyGlRows) {
         ensureExcluded(row.currency).glLinesCount += row.count;

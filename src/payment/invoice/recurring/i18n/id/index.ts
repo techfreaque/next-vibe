@@ -22,12 +22,29 @@ export const translations: typeof enTranslations = {
       active: "Aktif",
       paused: "Dijeda",
       ended: "Berakhir",
+      overdue: "Pembayaran lewat jatuh tempo",
+      ending: "Akan berakhir",
     },
+  },
+  list: {
+    plan: "Paket atau keterangan",
+    next: "Pembayaran berikutnya",
+    source: "Sumber",
+    ownInvoice: "Faktur sendiri",
+    crypto: "Kripto",
+    pausedOrEnding: "Dijeda atau akan berakhir",
+    endsOn: "Berakhir pada {{date}}",
+    monthly: "Jumlah bulanan berjalan",
+    running: "Berjalan",
+    dueSoon: "Jatuh tempo dalam 7 hari",
+    count: "Jumlah catatan",
+    page: "Halaman",
+    pageSize: "Baris per halaman",
   },
   recurring: {
     listTitle: "Faktur berulang",
     listDescription:
-      "Faktur yang dibuat sendiri setiap bulan, triwulan, atau tahun.",
+      "Lihat pembayaran rutin pelanggan melalui faktur dan langganan.",
     listSuccess: "Faktur berulang dimuat",
     createTitle: "Faktur berulang baru",
     createDescription:
@@ -83,8 +100,7 @@ export const translations: typeof enTranslations = {
     previewRun: "Periksa lagi",
     applyRun: "Buat faktur ini",
     empty: "Belum ada faktur berulang",
-    emptyHint:
-      "Untuk sewa, retainer, dan langganan: atur sekali, faktur dibuat setiap kali.",
+    emptyHint: "Jadwalkan faktur untuk pembayaran yang Anda tagih sendiri.",
     frequency: {
       MONTHLY: "Bulanan",
       QUARTERLY: "Triwulanan",

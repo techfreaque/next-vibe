@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      RecurringListRepository.listSchedules(user.id, data, logger, locale),
+      RecurringListRepository.listSchedules(user, data, logger, locale),
   },
 });

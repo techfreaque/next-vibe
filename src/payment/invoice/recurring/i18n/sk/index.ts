@@ -22,12 +22,29 @@ export const translations: typeof enTranslations = {
       active: "Aktívna",
       paused: "Pozastavená",
       ended: "Ukončená",
+      overdue: "Platba po splatnosti",
+      ending: "Končí sa",
     },
+  },
+  list: {
+    plan: "Plán alebo opis",
+    next: "Ďalšia platba",
+    source: "Zdroj",
+    ownInvoice: "Vlastná faktúra",
+    crypto: "Krypto",
+    pausedOrEnding: "Pozastavené alebo končiace",
+    endsOn: "Končí sa {{date}}",
+    monthly: "Bežná mesačná suma",
+    running: "Prebieha",
+    dueSoon: "Splatné do 7 dní",
+    count: "Počet záznamov",
+    page: "Strana",
+    pageSize: "Riadkov na stranu",
   },
   recurring: {
     listTitle: "Opakované faktúry",
     listDescription:
-      "Faktúry, ktoré sa každý mesiac, štvrťrok alebo rok vytvoria samy.",
+      "Pozri si, čo zákazníci pravidelne platia cez faktúry a predplatné.",
     listSuccess: "Opakované faktúry načítané",
     createTitle: "Nová opakovaná faktúra",
     createDescription:
@@ -83,8 +100,7 @@ export const translations: typeof enTranslations = {
     previewRun: "Skontrolovať znova",
     applyRun: "Vytvoriť tieto faktúry",
     empty: "Zatiaľ žiadne opakované faktúry",
-    emptyHint:
-      "Na nájom, paušály a predplatné: nastavíte raz a faktúra príde zakaždým.",
+    emptyHint: "Nastav si plán faktúr pre platby, ktoré účtuješ sám.",
     frequency: {
       MONTHLY: "Mesačne",
       QUARTERLY: "Štvrťročne",

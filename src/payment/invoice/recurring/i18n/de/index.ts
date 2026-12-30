@@ -22,12 +22,29 @@ export const translations: typeof enTranslations = {
       active: "Aktiv",
       paused: "Pausiert",
       ended: "Beendet",
+      overdue: "Zahlung überfällig",
+      ending: "Läuft aus",
     },
+  },
+  list: {
+    plan: "Tarif oder Beschreibung",
+    next: "Nächste Zahlung",
+    source: "Herkunft",
+    ownInvoice: "Eigene Rechnung",
+    crypto: "Krypto",
+    pausedOrEnding: "Pausiert oder auslaufend",
+    endsOn: "Endet am {{date}}",
+    monthly: "Laufender Monatsbetrag",
+    running: "Laufend",
+    dueSoon: "In den nächsten 7 Tagen fällig",
+    count: "Anzahl der Einträge",
+    page: "Seite",
+    pageSize: "Zeilen pro Seite",
   },
   recurring: {
     listTitle: "Wiederkehrende Rechnungen",
     listDescription:
-      "Rechnungen, die sich jeden Monat, jedes Quartal oder jedes Jahr selbst schreiben.",
+      "Hier siehst du, was deine Kunden regelmäßig per Rechnung oder im Abo zahlen.",
     listSuccess: "Wiederkehrende Rechnungen geladen",
     createTitle: "Neue wiederkehrende Rechnung",
     createDescription:
@@ -85,7 +102,7 @@ export const translations: typeof enTranslations = {
     applyRun: "Diese Rechnungen schreiben",
     empty: "Noch keine wiederkehrenden Rechnungen",
     emptyHint:
-      "Für Miete, Pauschalen und Abos: einmal einrichten, dann kommt die Rechnung jedes Mal.",
+      "Lege eine Rechnungsvorlage für Beträge an, die du selbst abrechnest.",
     frequency: {
       MONTHLY: "Monatlich",
       QUARTERLY: "Quartalsweise",

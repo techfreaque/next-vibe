@@ -16,12 +16,17 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { PaymentProviderDB } from "@/payment/enum";
+import subscriptions from "@/subscription/admin/list/definition";
+import { SubscriptionPlanDB } from "@/subscription/enum";
+
+import invoiceGet from "../../[invoiceId]/get/definition";
 import recurringGet from "../[scheduleId]/get/definition";
 import {
   RECURRING_FREQUENCIES,
   recurringFrequencyOptions,
+  RecurringListStatusDB,
   RecurringStatus,
-  RecurringStatusDB,
   RecurringStatusOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -66,7 +71,21 @@ const fields = customWidgetObject({
       label: "fields.status" as const,
       includeInCacheKey: true,
       options: RecurringStatusOptions,
-      schema: z.enum(RecurringStatusDB).optional(),
+      schema: z.enum(RecurringListStatusDB).optional(),
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "list.page",
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).optional(),
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "list.pageSize",
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).max(100).optional(),
     }),
     selectedCompanyId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
@@ -83,6 +102,38 @@ const fields = customWidgetObject({
       label: "fields.companyEnabled" as const,
       schema: z.boolean(),
     }),
+    hasRunningSchedules: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.count",
+      schema: z.number(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.page",
+      schema: z.number(),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.pageSize",
+      schema: z.number(),
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.object({
+        running: z.number(),
+        dueSoon: z.number(),
+        overdue: z.number(),
+        monthly: z.array(
+          z.object({ currency: z.string(), amount: z.number() }),
+        ),
+      }),
+    }),
     schedules: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
       child: objectField(scopedTranslation, {
@@ -95,6 +146,26 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.uuid(),
           }),
+          ownScheduleId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          userId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          invoiceId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          planId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.enum(SubscriptionPlanDB).nullable(),
+          }),
           customerName: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.partnerId" as const,
@@ -102,7 +173,7 @@ const fields = customWidgetObject({
           }),
           title: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "fields.title" as const,
+            label: "list.plan",
             schema: z.string(),
           }),
           frequency: responseField(scopedTranslation, {
@@ -113,24 +184,34 @@ const fields = customWidgetObject({
           }),
           nextRunDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "fields.nextRunDate" as const,
+            label: "list.next",
+            schema: z.string().nullable(),
+          }),
+          endDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.endDate",
             schema: z.string().nullable(),
           }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.currency" as const,
-            schema: z.string(),
+            schema: z.string().nullable(),
           }),
           total: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.total" as const,
-            schema: z.number(),
+            schema: z.number().nullable(),
           }),
           status: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
             text: "fields.status" as const,
             options: RecurringStatusOptions,
-            schema: z.enum(RecurringStatusDB),
+            schema: z.enum(RecurringListStatusDB),
+          }),
+          source: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.source",
+            schema: z.enum(["own", ...PaymentProviderDB]),
           }),
         },
       }),
@@ -160,8 +241,7 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "customerName",
       presentation: {
-        reference: "title",
-        priority: ["nextRunDate", "status", "total"],
+        priority: ["nextRunDate", "frequency", "status", "total"],
       },
       columns: [
         "customerName",
@@ -170,10 +250,18 @@ const { GET } = createEndpoint({
         "nextRunDate",
         "total",
         "status",
+        "source",
       ],
       money: [{ field: "total", currency: "currency" }],
       filters: ["search", "status"],
-      paging: { kind: "complete", max: 2000 },
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
       company: { request: "companyId", response: "selectedCompanyId" },
       savable: ["status"],
       presets: [
@@ -183,16 +271,33 @@ const { GET } = createEndpoint({
           request: { status: RecurringStatus.ACTIVE },
         },
         {
+          id: "overdue",
+          title: "enums.status.overdue",
+          request: { status: RecurringStatus.OVERDUE },
+        },
+        {
           id: "paused",
-          title: "enums.status.paused",
+          title: "list.pausedOrEnding",
           request: { status: RecurringStatus.PAUSED },
         },
       ],
       empty: { title: "recurring.empty", hint: "recurring.emptyHint" },
       controls: RecurringListControls,
       open: resourceViewRef(fields, "schedules", recurringGet.GET, {
-        urlPathParams: { scheduleId: "id" },
+        urlPathParams: { scheduleId: { row: "ownScheduleId" } },
       }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "schedules",
+          subscriptions.GET,
+          { data: { userId: { row: "userId" } } },
+          { placement: "button", showOnPhone: true },
+        ),
+        resourceViewRef(fields, "schedules", invoiceGet.GET, {
+          urlPathParams: { invoiceId: { row: "invoiceId" } },
+        }),
+      ],
     },
   },
   options: {
@@ -208,16 +313,32 @@ const { GET } = createEndpoint({
         selectedCompanyId: RECURRING_EXAMPLE_IDS.company,
         canManage: true,
         companyEnabled: true,
+        hasRunningSchedules: true,
+        total: 1,
+        currentPage: 1,
+        pageSizeApplied: 20,
+        summary: {
+          running: 1,
+          dueSoon: 1,
+          overdue: 0,
+          monthly: [{ currency: "EUR", amount: 178.5 }],
+        },
         schedules: [
           {
             id: RECURRING_EXAMPLE_IDS.schedule,
+            ownScheduleId: RECURRING_EXAMPLE_IDS.schedule,
+            userId: null,
+            invoiceId: null,
+            planId: null,
             customerName: "Example Retail GmbH",
             title: "Website care",
             frequency: "MONTHLY",
             nextRunDate: "2027-01-01",
+            endDate: null,
             currency: "EUR",
             total: 178.5,
             status: RecurringStatus.ACTIVE,
+            source: "own",
           },
         ],
       },

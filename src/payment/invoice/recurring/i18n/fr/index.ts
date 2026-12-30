@@ -22,12 +22,29 @@ export const translations: typeof enTranslations = {
       active: "Active",
       paused: "Suspendue",
       ended: "Terminée",
+      overdue: "Paiement en retard",
+      ending: "Prend fin",
     },
+  },
+  list: {
+    plan: "Offre ou description",
+    next: "Prochain paiement",
+    source: "Source",
+    ownInvoice: "Facture maison",
+    crypto: "Crypto",
+    pausedOrEnding: "En pause ou bientôt terminé",
+    endsOn: "Prend fin le {{date}}",
+    monthly: "Montant mensuel en cours",
+    running: "En cours",
+    dueSoon: "À payer dans les 7 jours",
+    count: "Nombre de lignes",
+    page: "Page",
+    pageSize: "Lignes par page",
   },
   recurring: {
     listTitle: "Factures récurrentes",
     listDescription:
-      "Des factures qui se créent seules chaque mois, trimestre ou année.",
+      "Retrouvez les paiements réguliers de vos clients, sur facture ou par abonnement.",
     listSuccess: "Factures récurrentes chargées",
     createTitle: "Nouvelle facture récurrente",
     createDescription:
@@ -84,7 +101,7 @@ export const translations: typeof enTranslations = {
     applyRun: "Créer ces factures",
     empty: "Pas encore de facture récurrente",
     emptyHint:
-      "Pour les loyers, forfaits et abonnements : réglez-la une fois, la facture suit à chaque fois.",
+      "Programmez une facture pour les paiements que vous encaissez directement.",
     frequency: {
       MONTHLY: "Mensuelle",
       QUARTERLY: "Trimestrielle",

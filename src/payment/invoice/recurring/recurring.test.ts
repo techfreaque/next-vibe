@@ -3,27 +3,44 @@
  * date, once, skips a pause, and says what is in the way.
  */
 
-import { eq } from "drizzle-orm";
+import { count, eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
 import {
   companyPaymentSettings,
   paymentInvoiceLines,
   paymentInvoices,
+  paymentTransactions,
   recurringInvoiceSchedules,
 } from "@/payment/db";
+import {
+  CheckoutMode,
+  InvoiceStatus,
+  PaymentProvider,
+  PaymentStatus,
+} from "@/payment/enum";
 import {
   createSalesFixture,
   deleteSalesFixture,
   type SalesFixture,
 } from "@/sales/tests/fixture";
+import { subscriptions } from "@/subscription/db";
+import {
+  BillingInterval,
+  SubscriptionPlan,
+  SubscriptionStatus,
+} from "@/subscription/enum";
 
 import recurringGet from "./[scheduleId]/get/definition";
 import recurringToggle from "./[scheduleId]/toggle/definition";
@@ -33,6 +50,7 @@ import recurringCreate, {
 } from "./create/definition";
 import { RecurringStatus } from "./enum";
 import recurringList from "./list/definition";
+import { RecurringListRepository } from "./list/repository";
 import { runDueRecurringInvoices } from "./shared/engine";
 import { todayIso } from "./shared/schedule-math";
 
@@ -262,6 +280,233 @@ describe("Recurring invoices", () => {
         { id, customerName: "Southwind GmbH", total: 800 },
       ]);
       await toggle(id, false);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "pages company subscriptions alongside schedules without billing them again",
+    async () => {
+      const label = `Repeat ${crypto.randomUUID().slice(0, 8)}`;
+      const dateOffset = (days: number): Date =>
+        new Date(Date.now() + days * 86_400_000);
+      const isoOffset = (days: number): string =>
+        dateOffset(days).toISOString().slice(0, 10);
+      const foreign = await createSalesFixture({
+        ownerUserId: admin.id,
+        name: `${label} outside company`,
+        withChart: false,
+      });
+      expect(foreign).toBeTruthy();
+      if (!foreign) {
+        return;
+      }
+      const active = {
+        currency: "EUR",
+        interval: BillingInterval.MONTHLY,
+        status: SubscriptionStatus.ACTIVE,
+      } as const;
+      const plans = [
+        {
+          ...active,
+          provider: PaymentProvider.WHOP,
+          amount: "12.00",
+        },
+        {
+          ...active,
+          provider: PaymentProvider.NOWPAYMENTS,
+          amount: "29.00",
+        },
+        {
+          ...active,
+          provider: PaymentProvider.STRIPE,
+          amount: "120.00",
+          currency: "USD" as const,
+          interval: BillingInterval.YEARLY,
+        },
+        {
+          ...active,
+          provider: PaymentProvider.WHOP,
+          amount: "36.00",
+          status: SubscriptionStatus.PAST_DUE,
+        },
+      ].map((plan) => ({
+        ...plan,
+        userId: crypto.randomUUID(),
+        subscriptionId: crypto.randomUUID(),
+        invoiceId: crypto.randomUUID(),
+        paymentId: crypto.randomUUID(),
+      }));
+      const userIds = plans.map(({ userId }) => userId);
+      const memberId = crypto.randomUUID();
+      let scheduleId: string | undefined;
+      try {
+        scheduleId = await createId({
+          title: `${label} manual schedule`,
+          nextRunDate: isoOffset(5),
+        });
+        await db.insert(users).values(
+          [...userIds, memberId].map((id) => ({
+            id,
+            email: `repeat-${id}@example.test`,
+            privateName: label,
+            publicName: label,
+            password: "unused",
+            locale: defaultLocale,
+          })),
+        );
+        await db.insert(companyMembers).values({
+          companyId: company.companyId,
+          userId: memberId,
+          role: CompanyMemberRole.ACCOUNTANT,
+          invitedByUserId: admin.id,
+          isActive: true,
+        });
+        await db.insert(subscriptions).values(
+          plans.map((plan) => ({
+            id: plan.subscriptionId,
+            userId: plan.userId,
+            provider: plan.provider,
+            providerSubscriptionId: plan.subscriptionId,
+            planId: SubscriptionPlan.SUBSCRIPTION,
+            billingInterval: plan.interval,
+            status: plan.status,
+            currentPeriodStart: dateOffset(-2),
+            currentPeriodEnd:
+              plan.status === SubscriptionStatus.PAST_DUE
+                ? dateOffset(-1)
+                : dateOffset(1),
+            gracePeriodEndsAt:
+              plan.status === SubscriptionStatus.PAST_DUE ? dateOffset(2) : null,
+          })),
+        );
+        await db.insert(paymentTransactions).values(
+          plans.map((plan) => ({
+            id: plan.paymentId,
+            userId: plan.userId,
+            provider: plan.provider,
+            providerSessionId:
+              plan.provider === PaymentProvider.NOWPAYMENTS
+                ? plan.subscriptionId
+                : plan.paymentId,
+            providerInvoiceId: plan.invoiceId,
+            mode:
+              plan.provider === PaymentProvider.NOWPAYMENTS
+                ? CheckoutMode.PAYMENT
+                : CheckoutMode.SUBSCRIPTION,
+            metadata: { type: "subscription", subscriptionId: plan.subscriptionId },
+            status: PaymentStatus.SUCCEEDED,
+            amount: plan.amount,
+            currency: plan.currency,
+          })),
+        );
+        await db.insert(paymentInvoices).values(
+          plans.map((plan) => ({
+            id: plan.invoiceId,
+            companyId: company.companyId,
+            userId: plan.userId,
+            providerInvoiceId: plan.invoiceId,
+            status: InvoiceStatus.PAID,
+            amount: plan.amount,
+            currency: plan.currency,
+          })),
+        );
+
+        const query = { companyId: company.companyId, search: label };
+        const page = (pageNumber: number) =>
+          sendTestRequest({
+            endpoint: recurringList.GET,
+            user: admin,
+            data: { ...query, page: pageNumber, pageSize: 2 },
+            ...context,
+          });
+        const pages = await Promise.all([page(1), page(2), page(3)]);
+        for (const [index, response] of pages.entries()) {
+          expect(response.success && response.data.total).toBe(5);
+          expect(response.success && response.data.companyEnabled).toBe(true);
+          expect(response.success && response.data.currentPage).toBe(index + 1);
+          expect(response.success && response.data.schedules).toHaveLength(
+            index === 2 ? 1 : 2,
+          );
+          expect(response.success && response.data.summary).toMatchObject({
+            running: 3,
+            dueSoon: 3,
+            overdue: 1,
+            monthly: expect.arrayContaining([
+              { currency: "EUR", amount: 309.5 },
+              { currency: "USD", amount: 10 },
+            ]),
+          });
+        }
+        const rows = pages.flatMap((page) =>
+          page.success ? page.data.schedules : [],
+        );
+        expect(rows).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: scheduleId, source: "own" }),
+            ...plans.map((plan) =>
+                expect.objectContaining({
+                  id: plan.subscriptionId,
+                  userId: plan.userId,
+                  source: plan.provider,
+                  invoiceId: plan.invoiceId,
+                  total: Number(plan.amount),
+                  currency: plan.currency,
+                }),
+            ),
+          ]),
+        );
+        const ending = await sendTestRequest({
+          endpoint: recurringList.GET,
+          user: admin,
+          data: { ...query, status: RecurringStatus.PAUSED },
+          ...context,
+        });
+        expect(ending.success && ending.data.schedules).toMatchObject([
+          { source: PaymentProvider.NOWPAYMENTS, status: RecurringStatus.ENDING },
+        ]);
+        const memberList = await RecurringListRepository.listSchedules(
+          { id: memberId, roles: [UserRole.CUSTOMER] },
+          query,
+          logger,
+          defaultLocale,
+        );
+        expect(memberList.success && memberList.data.schedules).toMatchObject([
+          { id: scheduleId, source: "own" },
+        ]);
+        const foreignList = await sendTestRequest({
+          endpoint: recurringList.GET,
+          user: admin,
+          data: { ...query, companyId: foreign.companyId },
+          ...context,
+        });
+        expect(foreignList.success && foreignList.data.schedules).toEqual([]);
+        const invoiceCount = () =>
+          db
+            .select({ total: count() })
+            .from(paymentInvoices)
+            .where(eq(paymentInvoices.companyId, company.companyId));
+        const before = await invoiceCount();
+        const billed = await run(isoOffset(1));
+        expect(billed.processedCount).toBe(0);
+        expect(await invoiceCount()).toEqual(before);
+      } finally {
+        if (scheduleId) {
+          await toggle(scheduleId, false);
+        }
+        await deleteSalesFixture(foreign.companyId);
+        await db.delete(paymentInvoices).where(inArray(
+          paymentInvoices.id,
+          plans.map(({ invoiceId }) => invoiceId),
+        ));
+        await db.delete(paymentTransactions).where(inArray(
+          paymentTransactions.id,
+          plans.map(({ paymentId }) => paymentId),
+        ));
+        await db.delete(subscriptions).where(inArray(subscriptions.userId, userIds));
+        await db.delete(companyMembers).where(eq(companyMembers.userId, memberId));
+        await db.delete(users).where(inArray(users.id, [...userIds, memberId]));
+      }
     },
     TIMEOUT,
   );

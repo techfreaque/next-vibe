@@ -21,11 +21,29 @@ export const translations: typeof enTranslations = {
       active: "चालू",
       paused: "रुका हुआ",
       ended: "समाप्त",
+      overdue: "बकाया भुगतान",
+      ending: "जल्द समाप्त",
     },
+  },
+  list: {
+    plan: "प्लान या विवरण",
+    next: "अगला भुगतान",
+    source: "स्रोत",
+    ownInvoice: "अपना इनवॉइस",
+    crypto: "क्रिप्टो",
+    pausedOrEnding: "रुके हुए या जल्द समाप्त",
+    endsOn: "{{date}} को समाप्त",
+    monthly: "चालू मासिक राशि",
+    running: "चालू",
+    dueSoon: "अगले 7 दिनों में देय",
+    count: "कुल रिकॉर्ड",
+    page: "पेज",
+    pageSize: "हर पेज पर पंक्तियाँ",
   },
   recurring: {
     listTitle: "आवर्ती इनवॉइस",
-    listDescription: "हर महीने, तिमाही या साल अपने आप बनने वाले इनवॉइस।",
+    listDescription:
+      "देखें कि ग्राहक इनवॉइस और सदस्यताओं के ज़रिए नियमित रूप से कितना चुकाते हैं।",
     listSuccess: "आवर्ती इनवॉइस लोड हुए",
     createTitle: "नया आवर्ती इनवॉइस",
     createDescription:
@@ -78,8 +96,7 @@ export const translations: typeof enTranslations = {
     previewRun: "फिर से देखें",
     applyRun: "ये इनवॉइस बनाएँ",
     empty: "अभी कोई आवर्ती इनवॉइस नहीं",
-    emptyHint:
-      "किराया, रिटेनर और सब्सक्रिप्शन के लिए: एक बार सेट करें, इनवॉइस हर बार बनेगा।",
+    emptyHint: "जो भुगतान आप खुद लेते हैं, उनके लिए इनवॉइस का समय तय करें।",
     frequency: {
       MONTHLY: "मासिक",
       QUARTERLY: "तिमाही",
