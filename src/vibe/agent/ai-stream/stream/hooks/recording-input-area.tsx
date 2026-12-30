@@ -97,7 +97,7 @@ export function RecordingInputArea({
         </Div>
       )}
 
-      {isRecording && analyser ? (
+      {isRecording ? (
         <Div className="flex flex-col items-center gap-4">
           {/* Status indicator */}
           <Div className="flex items-center gap-3">
@@ -123,12 +123,14 @@ export function RecordingInputArea({
             </Span>
           </Div>
 
-          {/* Waveform visualization */}
-          <AudioWaveform
-            analyser={analyser}
-            isPaused={isPaused}
-            className="h-12 w-full max-w-xs"
-          />
+          {/* A browser without Web Audio records without a level to draw */}
+          {analyser && (
+            <AudioWaveform
+              analyser={analyser}
+              isPaused={isPaused}
+              className="h-12 w-full max-w-xs"
+            />
+          )}
 
           {/* Action buttons */}
           <Div className="flex items-center gap-2 flex-wrap justify-center">

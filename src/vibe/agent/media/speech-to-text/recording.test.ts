@@ -189,4 +189,10 @@ it("resumes the silence-detection context inside the tap, before any await (prod
   expect(calls).toEqual(["resume"]);
   running.close();
   expect(calls).toEqual(["resume", "close"]);
+
+  const without = startTapAudioContext(() => null);
+  expect(without.context).toBeNull();
+  expect(await without.resumed).toBeNull();
+  without.close();
+  expect(calls).toEqual(["resume", "close"]);
 });

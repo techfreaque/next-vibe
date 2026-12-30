@@ -954,6 +954,18 @@ export function useEdenAISpeech({
       const attempt = Symbol();
       microphoneStartRef.current = attempt;
       try {
+        if (typeof MediaRecorder === "undefined") {
+          const errorMsg = t("hooks.stt.not-supported");
+          logger.warn("STT: Browser has no recorder", {
+            hasAudioContext: typeof AudioContext !== "undefined",
+          });
+          setError(errorMsg);
+          onError?.(errorMsg, {
+            errorName: "NotSupportedError",
+            alreadyLogged: true,
+          });
+          return;
+        }
         // Clear any previous errors and chunk state
         setError(null);
         sealedChunksRef.current = [];
@@ -971,7 +983,9 @@ export function useEdenAISpeech({
           context: audioContext,
           resumed: contextResume,
           close: closeUnusedContext,
-        } = startTapAudioContext(() => new AudioContext());
+        } = startTapAudioContext(() =>
+          typeof AudioContext === "undefined" ? null : new AudioContext(),
+        );
         logger.debug("STT: Requesting microphone access");
         const microphoneRequestedAt = Date.now();
         const micResult = await requestMicrophoneStream();
@@ -1078,7 +1092,7 @@ export function useEdenAISpeech({
         // can start after capture, and its resume promise can stay pending.
         void (async (): Promise<void> => {
           const resumeError = await contextResume;
-          if (audioContextRef.current !== audioContext) {
+          if (!audioContext || audioContextRef.current !== audioContext) {
             return;
           }
           if (resumeError !== null) {
@@ -1097,10 +1111,11 @@ export function useEdenAISpeech({
             );
           }
         })();
-        const source = audioContext.createMediaStreamSource(stream);
-        const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 2048;
-        source.connect(analyser);
+        const analyser = audioContext?.createAnalyser() ?? null;
+        if (audioContext && analyser) {
+          analyser.fftSize = 2048;
+          audioContext.createMediaStreamSource(stream).connect(analyser);
+        }
         analyserRef.current = analyser;
         setActiveAnalyser(analyser);
 
@@ -1244,6 +1259,11 @@ export function useEdenAISpeech({
           activeRecordingRef.current = false;
           return;
         }
+        setIsRecording(true);
+        logger.debug("STT: Recording started");
+        if (!audioContext || !analyser) {
+          return;
+        }
         // VAD loop using requestAnimationFrame - AnalyserNode stays connected to stream
         // across recorder restarts, so silence detection continues uninterrupted.
         const dataArray = new Float32Array(analyser.fftSize);
@@ -1304,8 +1324,6 @@ export function useEdenAISpeech({
         };
 
         silenceRafRef.current = requestAnimationFrame(tick);
-        setIsRecording(true);
-        logger.debug("STT: Recording started");
       } catch (err) {
         if (microphoneStartRef.current !== attempt) {
           return;

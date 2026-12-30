@@ -165,13 +165,15 @@ export interface TapAudioContext {
  * start a context created after that await: resume() rejects with "Failed to
  * start the audio device" and silence detection stays off (prod
  * V4tX2-ccM6sa4u_a 12-13, x_Q-dh7TnfqbtnfK 12-19, iPhone iOS 18.7).
+ * A browser without Web Audio still records, only without a level
+ * (iVKcdoTh7IAVB9lE 12-30, iPhone Safari 26.6).
  */
 export function startTapAudioContext<T extends TapAudioContext>(
-  create: () => T,
-): { context: T; resumed: Promise<Error | null>; close: () => void } {
+  create: () => T | null,
+): { context: T | null; resumed: Promise<Error | null>; close: () => void } {
   const context = create();
   const resumed: Promise<Error | null> =
-    context.state === "suspended"
+    context?.state === "suspended"
       ? context.resume().then(
           (): null => null,
           (err: Error): Error => err,
@@ -181,7 +183,7 @@ export function startTapAudioContext<T extends TapAudioContext>(
     context,
     resumed,
     close: (): void => {
-      void context.close().catch(() => undefined);
+      void context?.close().catch(() => undefined);
     },
   };
 }
