@@ -108,7 +108,7 @@ case "$1" in
 esac
 shift; [ "$1" = -i ] && shift; shift
 case "$1" in
-  cat) cat "${root}$2" ;;
+  tar) tar "$2" - -C "${root}$5" . ;;
   sh) bash -c "$3" sh "${root}$5" ;;
 esac
 `,

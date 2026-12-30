@@ -7,6 +7,7 @@ import fcntl
 import gzip
 import hashlib
 import importlib.util
+import io
 import ipaddress
 import json
 import os
@@ -17,6 +18,7 @@ import sqlite3
 import ssl
 import subprocess
 import sys
+import tarfile
 import time
 
 
@@ -598,22 +600,32 @@ def release_difference(env, cfg):
     return manifest_difference(release, env, cfg)
 
 
+def routing_files(caddy):
+    """Every file of the routing folder, by name. One `docker exec` for all of
+    them: each one starts a process and costs the host about 0.1 CPU seconds."""
+    archive = command("docker", "exec", caddy, "tar", "-cf", "-", "-C", "/data/ha-routing", ".")
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        return {
+            Path(member.name).name: tar.extractfile(member).read()
+            for member in tar
+            if member.isfile()
+        }
+
+
 def manifest_difference(release, env, cfg):
     """How the edge files on this box differ from the release's file list. A
     rollout asks this for the release it is about to install."""
     caddy = cfg["caddy"]
     behind, changed_here, site = [], [], None
+    in_routing = any(name.startswith("routing/") for name in release["files"])
+    routing = routing_files(caddy) if in_routing else {}
     for name, file in sorted(release["files"].items()):
         folder, base = name.split("/", 1)
         if folder == "lib":
             installed = Path(env.get("HA_LIB_DIR", "/usr/local/lib/unbottled-ha")) / base
             data = installed.read_bytes() if installed.is_file() else None
         else:
-            read = subprocess.run(
-                ["docker", "exec", caddy, "cat", "/data/ha-routing/" + base],
-                capture_output=True, timeout=30,
-            )
-            data = read.stdout if read.returncode == 0 else None
+            data = routing.get(base)
         blob = git_blob(data) if data is not None else None
         if blob is None or blob in file["earlier"]:
             behind.append(name)
@@ -806,8 +818,12 @@ def response_writer_peer_closed(logger, details, error):
         # ETIMEDOUT on a write: the peer stopped acknowledging our bytes
         # until the kernel gave up retransmitting (prod H5fcAMDkjmOX2rC9
         # 2026-12-18 21:39 S1: a mobile client's page response, public hop).
+        # EHOSTUNREACH is the same end when the client's network answered the
+        # retries with "host unreachable" (prod 0DfnveSwg1SZLpXe 2026-12-30
+        # 21:24 S2: ten minutes of them from the client's own address). A
+        # missing route on this host reads "network is unreachable".
         or re.fullmatch(
-            r"writing: write tcp\S* \S+->\S+: write: (?:broken pipe|connection reset by peer|connection timed out)",
+            r"writing: write tcp\S* \S+->\S+: write: (?:broken pipe|connection reset by peer|connection timed out|no route to host)",
             error,
         ) is not None
     )
@@ -1622,6 +1638,7 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                         ("stream closed", "stream closed"),
                         ("stream error:", "stream error"),
                         ("connection reset by peer", "connection reset by peer"),
+                        ("no route to host", "no route to host"),
                         ("context canceled", "context canceled"),
                         ("client disconnected", "client disconnected"),
                         ("timed out", "timeout"),

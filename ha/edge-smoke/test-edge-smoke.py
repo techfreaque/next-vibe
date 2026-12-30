@@ -458,7 +458,7 @@ sys.exit(2)
             self.assertEqual(len(read_mails()), 2)
 
     def test_monitoring_install_check_and_uninstall_stage_root(self):
-        for node, expected_cal in [("s1", "*:04/15:00"), ("s2", "*:11/15:00")]:
+        for node, expected_cal in [("s1", "*:04/15:40"), ("s2", "*:11/15:40")]:
             with self.subTest(node=node), tempfile.TemporaryDirectory() as td:
                 stage = Path(td)
                 (stage / "etc/ha-failover").mkdir(parents=True)

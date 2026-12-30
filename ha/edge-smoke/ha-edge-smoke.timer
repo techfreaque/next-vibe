@@ -2,12 +2,13 @@
 Description=Run unbottled HA cross-node browser smoke every 15 minutes (off :00)
 
 [Timer]
-# Staggered off minute :00 to avoid Hostinger's top-of-hour CPU-steal burst.
-# install.sh writes *:04/15:00 on S1 (:04,:19,:34,:49) and *:11/15:00 on S2
-# (:11,:26,:41,:56) so the two boxes never overlap or land on :00.
+# Other guests start their jobs in the first 20 seconds of a minute, and the
+# host then takes our CPU. The browser starts at second 40, clear of that.
+# install.sh writes *:04/15:40 on S1 (:04,:19,:34,:49) and *:11/15:40 on S2
+# (:11,:26,:41,:56) so the two boxes never overlap.
 OnBootSec=4min
-OnCalendar=*:04/15:00
-AccuracySec=30s
+OnCalendar=*:04/15:40
+AccuracySec=1s
 Persistent=false
 
 [Install]

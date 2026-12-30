@@ -2,10 +2,10 @@
 
 Real headless Chromium monitoring that runs directly on S1 and S2 so broken hydration, missing JS chunks, console errors, or broken pages are caught even when the operator's PC is offline.
 
-- **S1** checks **S2's public edge** (`198.51.100.20`) at `:04, :19, :34, :49` (`OnCalendar=*:04/15:00`).
-- **S2** checks **S1's public edge** (`203.0.113.10`) at `:11, :26, :41, :56` (`OnCalendar=*:11/15:00`).
+- **S1** checks **S2's public edge** (`198.51.100.20`) at `:04, :19, :34, :49` (`OnCalendar=*:04/15:40`).
+- **S2** checks **S1's public edge** (`203.0.113.10`) at `:11, :26, :41, :56` (`OnCalendar=*:11/15:40`).
 
-Both schedules stay off minute `:00` (Hostinger's top-of-hour hypervisor CPU-steal burst) and off each other so the two nodes never overlap.
+Both schedules start at second 40, clear of the first 20 seconds of a minute in which the host's CPU steal bursts, and off each other so the two nodes never overlap.
 
 ## Pinned image & measured footprint
 

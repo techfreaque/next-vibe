@@ -126,8 +126,8 @@ ha_env="$stage/etc/ha-failover/ha.env"
 # Node-owned file shared with the smoke runner and failover service.
 . "$ha_env"
 case "${HA_NODE:-}" in
-  s1) calendar='*:04/15:00' ;;
-  s2) calendar='*:11/15:00' ;;
+  s1) calendar='*:04/15:40' ;;
+  s2) calendar='*:11/15:40' ;;
   *) die "HA_NODE must be s1 or s2 in $ha_env" ;;
 esac
 

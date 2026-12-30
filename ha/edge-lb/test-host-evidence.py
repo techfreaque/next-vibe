@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+import tarfile
 import tempfile
 import time
 from types import SimpleNamespace
@@ -2622,11 +2623,22 @@ class Evidence(unittest.TestCase):
         self.assertEqual(timeout_receipt[0], "info")
         self.assertEqual(timeout_receipt[1], "Caddy incomplete response (timeout)")
         self.assertNotIn("198.51.100.25", json.dumps(timeout_receipt))
-        for reason in ("broken pipe", "connection reset by peer", "connection timed out"):
+        for reason in (
+            "broken pipe", "connection reset by peer", "connection timed out", "no route to host"
+        ):
             tcp_error = f"write tcp 172.18.0.2:443->198.51.100.25:17959: write: {reason}"
             for phase, level in (("writing", "info"), ("reading", "warn")):
                 event = {**client_disconnected, "error": f"{phase}: {tcp_error}"}
                 self.assertEqual(host.runtime_diagnostic("caddy", json.dumps(event), domain)[0], level)
+
+        # No route on our own side is not the client's doing.
+        no_network = "writing: write tcp 172.18.0.2:443->198.51.100.25:17959: write: network is unreachable"
+        self.assertEqual(
+            host.runtime_diagnostic(
+                "caddy", json.dumps({**client_disconnected, "error": no_network}), domain
+            )[0],
+            "warn",
+        )
 
         stream_error = {
             **client_disconnected,
@@ -2997,17 +3009,24 @@ class Evidence(unittest.TestCase):
                 "other.test {\n}\nexample.com {\n  import peer 203.0.113.2 192.0.2.2\n}\n"
             )}
 
+            archives = []
+
             def command(*args):
+                if "tar" in args:
+                    archives.append(args)
+                    packed = io.BytesIO()
+                    with tarfile.open(fileobj=packed, mode="w") as tar:
+                        for name in ("a", "b"):
+                            if state[name] is not None:
+                                member = tarfile.TarInfo(f"./{name}.caddy")
+                                member.size = len(state[name])
+                                tar.addfile(member, io.BytesIO(state[name]))
+                    return packed.getvalue()
                 return (state["site"] if args[1] == "exec" else state["revision"]).encode()
 
-            def run(args, **_):
-                data = state[Path(args[-1]).stem]
-                return SimpleNamespace(returncode=int(data is None), stdout=data or b"")
-
-            with patch.object(host, "command", side_effect=command), patch.object(
-                host.subprocess, "run", side_effect=run
-            ):
+            with patch.object(host, "command", side_effect=command):
                 self.assertEqual(host.release_difference(env, cfg), {})
+                self.assertEqual(len(archives), 1)  # One exec for all files.
                 state.update(a=b"a1", b=b"edited by hand", site="other.test {\n}\n")
                 self.assertEqual(host.release_difference(env, cfg), {
                     "behindRelease": "routing/a.caddy",
