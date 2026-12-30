@@ -6,6 +6,7 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -13,8 +14,13 @@ import {
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
 
+import statsDefinition from "../stats/definition";
 import { scopedTranslation } from "../stats/i18n";
 import { CAMPAIGN_FIGURES_ALIAS } from "./constants";
 
@@ -39,6 +45,16 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      journeyVariant: statsDefinition.GET.fields.children.journeyVariant,
+      stage: statsDefinition.GET.fields.children.stage,
+      locale: statsDefinition.GET.fields.children.locale,
+      campaignReport: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "figures.title",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       sent: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.sent",
       }),
@@ -62,6 +78,30 @@ const { GET } = createEndpoint({
       }),
       overTime: senseFigureField(scopedTranslation, "series", {
         label: "figures.overTime",
+      }),
+      oldestDue: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.queue.stuckDays",
+      }),
+      scheduled: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.queue.scheduled",
+      }),
+      stuckClaims: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.queue.stuckClaims",
+      }),
+      problemTrend: senseFigureField(scopedTranslation, "series", {
+        label: "widget.charts.problems",
+      }),
+      variantTrend: senseFigureField(scopedTranslation, "series", {
+        label: "widget.charts.variantTrend",
+      }),
+      byStage: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.charts.byStage",
+      }),
+      byLocale: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.charts.byLocale",
+      }),
+      topErrors: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.charts.errors",
       }),
       latestNewsletter: senseFigureField(scopedTranslation, "groups", {
         label: "figures.latestNewsletter",

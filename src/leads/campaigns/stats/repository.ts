@@ -18,6 +18,7 @@ import "server-only";
 
 import { inArray, type SQL, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -26,7 +27,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import { Environment } from "next-vibe/env/env-util";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { emailCampaigns } from "next-vibe/identity/lead/db";
 import { EmailCampaignStage, LeadStatus } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -38,10 +42,13 @@ import {
   isStuckTask,
 } from "next-vibe/tasks/cron/health-summary";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
   fillBuckets,
+  nextBucket,
   resolveAnalyticsWindow,
   serializeWindow,
+  toDayKey,
 } from "next-vibe/unified-ui/analytics/window";
 import {
   bucketSql,
@@ -64,6 +71,7 @@ import type {
   CampaignStatsGetResponseOutput,
 } from "./definition";
 import type { CampaignStatsT } from "./i18n";
+import { campaignDashboard } from "./layout";
 
 type NumLike = string | number | null;
 
@@ -170,6 +178,57 @@ export function campaignRowsCte(filters: {
 }
 
 export class CampaignStatsRepository {
+  static async openDashboard(
+    data: CampaignStatsGetRequestOutput,
+    logger: EndpointLogger,
+    t: CampaignStatsT,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CampaignStatsGetResponseOutput>> {
+    const chosen = data.period ? sensePeriodRange(data.period) : null;
+    const report = await this.getStats(
+      chosen
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: toDayKey(chosen.from),
+            to: toDayKey(new Date(chosen.to.getTime() - 1)),
+          }
+        : data,
+      logger,
+      t,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { window: period } = report.data;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: campaignDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(period.from),
+        to: nextBucket(new Date(period.to), "day"),
+      },
+      defaultSourceParams: period.previousFrom ? undefined : { compare: false },
+      sourceParams: {
+        campaignReport: true,
+        ...(data.granularity ? { granularity: data.granularity } : {}),
+        ...(data.journeyVariant ? { journeyVariant: data.journeyVariant } : {}),
+        ...(data.stage ? { stage: data.stage } : {}),
+        ...(data.locale ? { locale: data.locale } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   private static async loadAutomation(): Promise<CampaignAutomation[]> {
     const rows = await db
       .select()

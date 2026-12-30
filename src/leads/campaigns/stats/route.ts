@@ -13,7 +13,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, t }) =>
-      CampaignStatsRepository.getStats(data, logger, t),
+    handler: ({ data, logger, t, user, locale }) =>
+      CampaignStatsRepository.openDashboard(data, logger, t, user, locale),
   },
 });

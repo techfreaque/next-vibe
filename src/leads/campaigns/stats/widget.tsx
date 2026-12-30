@@ -10,8 +10,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
-import { LeadStatus } from "next-vibe/identity/lead/enum";
-import { scopedTranslation as leadsI18n } from "next-vibe/identity/lead/i18n";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import {
   Alert,
@@ -21,12 +20,6 @@ import {
 import {
   type AnalyticsFilterChip,
   AnalyticsToolbar,
-  BreakdownTable,
-  type BreakdownTableRow,
-  KpiGrid,
-  KpiTile,
-  TimeSeriesChart,
-  type TimeSeriesChartSeries,
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -42,7 +35,6 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetContext,
@@ -53,8 +45,6 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { AnalyticsBucket } from "next-vibe/unified-ui/analytics/enum";
-import { nextBucket } from "next-vibe/unified-ui/analytics/window";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -66,7 +56,7 @@ import type { CampaignQueueGetRequestOutput } from "../queue/definition";
 import { QueueDelivery } from "../queue/enum";
 import type definition from "./definition";
 import type { CampaignAutomation } from "./definition";
-import { leadLabel } from "./labels";
+import { formatWhen } from "./labels";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -74,39 +64,6 @@ interface CustomWidgetProps {
 
 type QueueDrill = Partial<CampaignQueueGetRequestOutput>;
 type StatsT = ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
-
-const DAY_MS = 86_400_000;
-
-function dayDate(key: string): Date {
-  return new Date(`${key}T00:00:00.000Z`);
-}
-
-function bucketLastDay(
-  key: string,
-  bucket: AnalyticsBucket,
-  max: string,
-): Date {
-  const end = new Date(nextBucket(dayDate(key), bucket).getTime() - DAY_MS);
-  const cap = dayDate(max);
-  return end.getTime() > cap.getTime() ? cap : end;
-}
-
-function formatWhen(value: string | null, locale: CountryLanguage): string {
-  if (!value) {
-    return "-";
-  }
-  return new Date(value).toLocaleString(
-    locale.endsWith("-GLOBAL") ? locale.split("-")[0] : locale,
-    {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZoneName: "short",
-    },
-  );
-}
 
 const TASK_STATE_VARIANT: Record<
   CampaignAutomation["state"],
@@ -466,402 +423,11 @@ export function CampaignStatsWidget({
     );
   }
 
-  const { engine, queue, kpis, totals, trend, problems } = value;
-  const bucket = value.window.bucket;
+  const { engine, queue, kpis } = value;
   const sendingOff =
     engine.dispatcher.state === "missing" ||
     engine.dispatcher.state === "disabled";
-  const sentWindow: QueueDrill = {
-    eventFrom: dayDate(value.window.from),
-    eventTo: dayDate(value.window.to),
-  };
-
-  const seriesLabel: Record<string, string> = {
-    sent: t("widget.series.sent"),
-    opened: t("widget.series.opened"),
-    clicked: t("widget.series.clicked"),
-    failed: t("widget.series.failed"),
-    bounced: t("widget.series.bounced"),
-    unsubscribed: t("widget.series.unsubscribed"),
-  };
-
-  const oldestDueDays = queue.oldestDueDays;
-  // Journey with the largest backlog (reduce over the server rows, no filtering).
-  const biggest = value.byVariant.reduce<
-    (typeof value.byVariant)[number] | null
-  >(
-    (best, row) =>
-      (row.metrics.due ?? 0) > (best?.metrics.due ?? 0) ? row : best,
-    null,
-  );
-  const queueTiles = (
-    <KpiGrid columns={4}>
-      <KpiTile
-        wrapLabel
-        label={t("widget.queue.dueNow")}
-        value={queue.dueNow}
-        locale={locale}
-        tone={
-          queue.overdue24h > 0 || (queue.dueNow > 0 && sendingOff)
-            ? "warning"
-            : "default"
-        }
-        hint={
-          queue.dueNow > 0
-            ? biggest
-              ? t("widget.queue.oldestBiggest", {
-                  emails: queue.dueLeads,
-                  journey: leadLabel(biggest.key, locale),
-                  count: biggest.metrics.due ?? 0,
-                })
-              : t("widget.queue.oldest", { emails: queue.dueLeads })
-            : t("widget.queue.nothingDue")
-        }
-        onClick={() => openQueue({ delivery: QueueDelivery.DUE_NOW })}
-      />
-      <KpiTile
-        wrapLabel
-        label={t("widget.queue.stuckDays")}
-        value={queue.oldestDueAt ? oldestDueDays : null}
-        locale={locale}
-        tone={oldestDueDays > 1 ? "negative" : "muted"}
-        hint={
-          queue.oldestDueAt
-            ? t("widget.queue.stuckDaysHint", {
-                when: formatWhen(queue.oldestDueAt, locale),
-              })
-            : t("widget.queue.nothingDue")
-        }
-        onClick={
-          queue.oldestDueAt
-            ? (): void =>
-                openQueue({
-                  delivery:
-                    queue.overdue24h > 0
-                      ? QueueDelivery.OVERDUE
-                      : QueueDelivery.DUE_NOW,
-                })
-            : undefined
-        }
-      />
-      <KpiTile
-        wrapLabel
-        label={t("widget.queue.scheduled")}
-        value={queue.scheduled}
-        locale={locale}
-        hint={
-          queue.nextScheduledAt
-            ? t("widget.queue.scheduledHint", {
-                count: queue.scheduledNext24h,
-                when: formatWhen(queue.nextScheduledAt, locale),
-              })
-            : t("widget.queue.nothingScheduled")
-        }
-        onClick={() => openQueue({ delivery: QueueDelivery.SCHEDULED })}
-      />
-      <KpiTile
-        wrapLabel
-        label={t("widget.queue.stuckClaims")}
-        value={queue.stuckClaims}
-        locale={locale}
-        tone={queue.stuckClaims > 0 ? "negative" : "muted"}
-        hint={t("widget.queue.stuckClaimsHint")}
-        onClick={
-          queue.stuckClaims > 0
-            ? (): void => openQueue({ delivery: QueueDelivery.STUCK })
-            : undefined
-        }
-      />
-    </KpiGrid>
-  );
-
-  const performanceTiles = (
-    <KpiGrid columns={6}>
-      <KpiTile
-        label={t("widget.kpi.sent")}
-        value={kpis.sent.value}
-        previous={kpis.sent.previous}
-        locale={locale}
-        sparkline={trend.series.find((s) => s.key === "sent")?.values}
-        onClick={() =>
-          openQueue({ ...sentWindow, delivery: QueueDelivery.SENT })
-        }
-      />
-      <KpiTile
-        label={t("widget.kpi.openRate")}
-        value={kpis.sent.value > 0 ? kpis.openRate.value : null}
-        previous={kpis.sent.previous ? kpis.openRate.previous : null}
-        format="percent"
-        locale={locale}
-        hint={t("widget.kpi.ofSent", { count: totals.opened })}
-        onClick={() =>
-          openQueue({ ...sentWindow, delivery: QueueDelivery.OPENED })
-        }
-      />
-      <KpiTile
-        label={t("widget.kpi.clickRate")}
-        value={kpis.sent.value > 0 ? kpis.clickRate.value : null}
-        previous={kpis.sent.previous ? kpis.clickRate.previous : null}
-        format="percent"
-        locale={locale}
-        hint={t("widget.kpi.ofSent", { count: totals.clicked })}
-        onClick={() =>
-          openQueue({ ...sentWindow, delivery: QueueDelivery.CLICKED })
-        }
-      />
-      <KpiTile
-        label={t("widget.kpi.unsubscribed")}
-        value={kpis.unsubscribed.value}
-        previous={kpis.unsubscribed.previous}
-        locale={locale}
-        invertDelta
-        onClick={() =>
-          openQueue({ ...sentWindow, delivery: QueueDelivery.UNSUBSCRIBED })
-        }
-      />
-      <KpiTile
-        label={t("widget.kpi.bounced")}
-        value={kpis.bounced.value}
-        previous={kpis.bounced.previous}
-        locale={locale}
-        invertDelta
-        hint={
-          engine.tasks.some(
-            (task) =>
-              task.id === "bounce-processor" &&
-              (task.state === "missing" || task.state === "disabled"),
-          )
-            ? t("widget.bounceProcessingOff")
-            : undefined
-        }
-        onClick={() =>
-          openQueue({ ...sentWindow, delivery: QueueDelivery.BOUNCED })
-        }
-      />
-      <KpiTile
-        label={t("widget.kpi.failed")}
-        value={kpis.failed.value}
-        previous={kpis.failed.previous}
-        locale={locale}
-        invertDelta
-        tone={kpis.failed.value > 0 ? "negative" : "default"}
-        hint={t("widget.kpi.skippedHint", { count: totals.skipped })}
-        onClick={() =>
-          openQueue({ ...sentWindow, delivery: QueueDelivery.FAILED })
-        }
-      />
-    </KpiGrid>
-  );
-
-  const emptyLabel = sendingOff
-    ? t("widget.emptySendingOff")
-    : t("widget.empty");
-
-  const trendChart = (
-    <TimeSeriesChart
-      title={t("widget.charts.trend")}
-      subtitle={t("widget.charts.trendHint")}
-      buckets={trend.buckets}
-      bucket={bucket}
-      variant="line"
-      series={trend.series.map((s, i): TimeSeriesChartSeries => ({
-        key: s.key,
-        label: seriesLabel[s.key] ?? s.key,
-        values: s.values,
-        color: i === 0 ? 1 : i === 1 ? 2 : 3,
-      }))}
-      locale={locale}
-      onBucketClick={(key) =>
-        openQueue({
-          delivery: QueueDelivery.SENT,
-          eventFrom: dayDate(key < value.window.from ? value.window.from : key),
-          eventTo: bucketLastDay(key, bucket, value.window.to),
-        })
-      }
-      emptyLabel={emptyLabel}
-    />
-  );
-
-  const problemChart = (
-    <TimeSeriesChart
-      title={t("widget.charts.problems")}
-      subtitle={t("widget.charts.problemsHint")}
-      buckets={problems.buckets}
-      bucket={bucket}
-      variant="stacked-bar"
-      series={problems.series.map((s, i): TimeSeriesChartSeries => ({
-        key: s.key,
-        label: seriesLabel[s.key] ?? s.key,
-        values: s.values,
-        color: i === 0 ? "negative" : i === 1 ? "warning" : "muted",
-      }))}
-      locale={locale}
-      emptyLabel={t("widget.noProblems")}
-    />
-  );
-
-  const variantTrendChart = (
-    <TimeSeriesChart
-      title={t("widget.charts.variantTrend")}
-      subtitle={t("widget.charts.variantTrendHint")}
-      buckets={value.variantTrend.buckets}
-      bucket={bucket}
-      variant="stacked-bar"
-      series={value.variantTrend.series.map((s): TimeSeriesChartSeries => ({
-        key: s.key,
-        label: leadLabel(s.key, locale),
-        values: s.values,
-      }))}
-      locale={locale}
-      onBucketClick={(key) =>
-        openQueue({
-          delivery: QueueDelivery.SENT,
-          eventFrom: dayDate(key < value.window.from ? value.window.from : key),
-          eventTo: bucketLastDay(key, bucket, value.window.to),
-        })
-      }
-      emptyLabel={emptyLabel}
-    />
-  );
-
-  const breakdownDrill = (metrics: BreakdownTableRow["values"]): QueueDrill => {
-    if ((metrics.due ?? 0) > 0) {
-      return { delivery: QueueDelivery.DUE_NOW };
-    }
-    const delivery =
-      (metrics.sent ?? 0) > 0
-        ? QueueDelivery.SENT
-        : (metrics.failed ?? 0) > 0
-          ? QueueDelivery.FAILED
-          : (metrics.bounced ?? 0) > 0
-            ? QueueDelivery.BOUNCED
-            : QueueDelivery.UNSUBSCRIBED;
-    return { ...sentWindow, delivery };
-  };
-
-  const perfColumns = [
-    { key: "sent", label: t("widget.columns.sent") },
-    {
-      key: "openRate",
-      label: t("widget.columns.openRate"),
-      format: "percent" as const,
-    },
-    {
-      key: "clickRate",
-      label: t("widget.columns.clickRate"),
-      format: "percent" as const,
-    },
-    {
-      key: "unsubscribed",
-      label: t("widget.columns.unsubscribed"),
-      secondary: true,
-    },
-    {
-      key: "failed",
-      label: t("widget.columns.failed"),
-      secondary: true,
-    },
-    { key: "bounced", label: t("widget.columns.bounced"), secondary: true },
-    { key: "due", label: t("widget.columns.due") },
-  ];
-
-  const variantTable = (
-    <BreakdownTable
-      title={t("widget.charts.byVariant")}
-      subtitle={t("widget.charts.byVariantHint")}
-      dimensionLabel={t("widget.columns.variant")}
-      columns={perfColumns}
-      showShare={false}
-      rows={value.byVariant.map((row): BreakdownTableRow => ({
-        id: row.key ?? "none",
-        label: leadLabel(row.key, locale),
-        values: perfValues(row.metrics),
-        marker:
-          (row.metrics.due ?? 0) > 0 && (row.metrics.sent ?? 0) === 0 ? (
-            <StatusPill
-              status="stuck"
-              label={t("widget.stuck")}
-              variant="warning"
-            />
-          ) : undefined,
-        onClick: () =>
-          openQueue({
-            ...breakdownDrill(row.metrics),
-            journeyVariant: variantFilterOf(row.key),
-          }),
-      }))}
-      locale={locale}
-      emptyLabel={emptyLabel}
-    />
-  );
-
-  const stageTable = (
-    <BreakdownTable
-      title={t("widget.charts.byStage")}
-      dimensionLabel={t("widget.columns.stage")}
-      columns={perfColumns}
-      showShare={false}
-      rows={value.byStage.map((row): BreakdownTableRow => ({
-        id: row.key ?? "none",
-        label: leadLabel(row.key, locale),
-        values: perfValues(row.metrics),
-        marker:
-          (row.metrics.due ?? 0) > 0 && (row.metrics.sent ?? 0) === 0 ? (
-            <StatusPill
-              status="stuck"
-              label={t("widget.stuck")}
-              variant="warning"
-            />
-          ) : undefined,
-        onClick: () =>
-          openQueue({
-            ...breakdownDrill(row.metrics),
-            stage: stageFilterOf(row.key),
-          }),
-      }))}
-      locale={locale}
-      emptyLabel={emptyLabel}
-    />
-  );
-
-  const localeTable = (
-    <BreakdownTable
-      title={t("widget.charts.byLocale")}
-      dimensionLabel={t("widget.columns.locale")}
-      columns={perfColumns}
-      showShare={false}
-
-      rows={value.byLocale.map((row): BreakdownTableRow => ({
-        id: row.key ?? "none",
-        label: formatLocaleDisplayName(row.key, locale) || "-",
-        values: perfValues(row.metrics),
-        onClick: () =>
-          openQueue({
-            ...breakdownDrill(row.metrics),
-            locale: row.key ?? undefined,
-          }),
-      }))}
-      locale={locale}
-      emptyLabel={emptyLabel}
-    />
-  );
-
-  const errorTable = (
-    <BreakdownTable
-      title={t("widget.charts.errors")}
-      subtitle={t("widget.charts.errorsHint", { count: totals.skipped })}
-      dimensionLabel={t("widget.columns.error")}
-      columns={[{ key: "count", label: t("widget.columns.count") }]}
-      shareKey="count"
-      rows={value.topErrors.map((row): BreakdownTableRow => ({
-        id: row.key ?? "none",
-        label: errorLabel(row.key, t, locale),
-        values: row.metrics,
-      }))}
-      locale={locale}
-      emptyLabel={t("widget.noErrors")}
-    />
-  );
+  const dashboard = value.view ? <SenseDashboardWidget inline /> : undefined;
 
   if (isCliPlatform(platform) || platform === Platform.MCP) {
     const status = dispatcherStatus(engine.dispatcher, locale, t);
@@ -887,13 +453,7 @@ export function CampaignStatsWidget({
             : ""}
         </Pre>
         {toolbar}
-        {queueTiles}
-        {performanceTiles}
-        {trendChart}
-        {variantTable}
-        {stageTable}
-        {localeTable}
-        {errorTable}
+        {dashboard}
       </Div>
     );
   }
@@ -919,21 +479,8 @@ export function CampaignStatsWidget({
       {toolbar}
       {filters}
       {formAlert}
-      <Span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {t("widget.groups.period")}
-      </Span>
-      {performanceTiles}
-      {kpis.sent.value > 0 ? (
-        trendChart
-      ) : (
-        <EmptyBlock title={t("widget.noSends")} />
-      )}
-      {problemChart}
-      {kpis.sent.value > 0 && variantTrendChart}
-      {variantTable}
-      {stageTable}
-      {localeTable}
-      {errorTable}
+      {dashboard}
+      {kpis.sent.value === 0 && <EmptyBlock title={t("widget.noSends")} />}
       <EngineStatus
         dispatcher={engine.dispatcher}
         tasks={engine.tasks}
@@ -954,84 +501,9 @@ export function CampaignStatsWidget({
           )
         }
       />
-      <Span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {t("widget.groups.now")}
-      </Span>
-      {queueTiles}
       <Span className="text-xs text-muted-foreground">
         {t("widget.definitions")}
       </Span>
     </WidgetShell>
   );
-}
-
-/** Readable send error: skips and status changes get a translated label. */
-function errorLabel(
-  key: string | null,
-  t: StatsT,
-  locale: CountryLanguage,
-): string {
-  if (!key) {
-    return "-";
-  }
-  if (key.startsWith("duplicate:")) {
-    return t("widget.errors.duplicate");
-  }
-  if (key.startsWith("status_change:")) {
-    const status = key.slice("status_change:".length);
-    const { t: leadT } = leadsI18n.scopedT(locale);
-    return t("widget.errors.statusChange", {
-      status: isValidEnumValue(LeadStatus, status) ? leadT(status) : status,
-    });
-  }
-  return key;
-}
-
-/** Rates are meaningless without sends: show a dash instead of 0%. */
-function perfValues(
-  metrics: Readonly<Record<string, number>>,
-): Record<string, number | null> {
-  return {
-    ...metrics,
-    openRate: (metrics.sent ?? 0) > 0 ? (metrics.openRate ?? 0) : null,
-    clickRate: (metrics.sent ?? 0) > 0 ? (metrics.clickRate ?? 0) : null,
-  };
-}
-
-function variantFilterOf(key: string | null): QueueDrill["journeyVariant"] {
-  switch (key) {
-    case "enums.emailJourneyVariant.uncensoredConvert":
-      return "enums.emailJourneyVariantFilter.uncensoredConvert";
-    case "enums.emailJourneyVariant.sideHustle":
-      return "enums.emailJourneyVariantFilter.sideHustle";
-    case "enums.emailJourneyVariant.quietRecommendation":
-      return "enums.emailJourneyVariantFilter.quietRecommendation";
-    case "enums.emailJourneyVariant.signupNurture":
-      return "enums.emailJourneyVariantFilter.signupNurture";
-    case "enums.emailJourneyVariant.retention":
-      return "enums.emailJourneyVariantFilter.retention";
-    case "enums.emailJourneyVariant.winback":
-      return "enums.emailJourneyVariantFilter.winback";
-    case "enums.emailJourneyVariant.newsletterMay2026":
-      return "enums.emailJourneyVariantFilter.newsletterMay2026";
-    case "enums.emailJourneyVariant.newsletterNov2026":
-      return "enums.emailJourneyVariantFilter.newsletterNov2026";
-    default:
-      return undefined;
-  }
-}
-
-function stageFilterOf(key: string | null): QueueDrill["stage"] {
-  switch (key) {
-    case "enums.emailCampaignStage.notStarted":
-    case "enums.emailCampaignStage.initial":
-    case "enums.emailCampaignStage.followup1":
-    case "enums.emailCampaignStage.followup2":
-    case "enums.emailCampaignStage.followup3":
-    case "enums.emailCampaignStage.nurture":
-    case "enums.emailCampaignStage.reactivation":
-      return key;
-    default:
-      return undefined;
-  }
 }

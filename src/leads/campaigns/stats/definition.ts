@@ -13,6 +13,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import {
   EmailCampaignStageFilter,
   EmailCampaignStageFilterOptions,
@@ -66,6 +67,11 @@ const automationSchema = z.object({
   lastError: z.string().nullable(),
 });
 
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "get.response.window" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -89,6 +95,8 @@ const { GET } = createEndpoint({
         usage: { request: "data", response: true },
       }),
       ...analyticsWindowFields,
+      ...dashboardControls,
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
       journeyVariant: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
