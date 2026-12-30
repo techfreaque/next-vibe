@@ -82,6 +82,7 @@ export function ExperimentsReportWidget({
 
       {response?.success === false ? null : value ? (
         <>
+          {value.view && <SenseDashboardWidget inline />}
           {value.experiments.map((entry) => (
             <ExperimentResult
               key={entry.experiment}
@@ -89,7 +90,6 @@ export function ExperimentsReportWidget({
               locale={locale}
             />
           ))}
-          {value.view && <SenseDashboardWidget inline />}
           {(!value.view || value.daily.length > EXPERIMENT_DAILY_LIMIT) && (
             <DailyResults rows={value.daily} locale={locale} />
           )}

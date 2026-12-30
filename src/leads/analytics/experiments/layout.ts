@@ -7,6 +7,12 @@ export const experimentsDashboard: DashboardDefault = {
   sources: [EXPERIMENTS_REPORT_ALIAS],
   blocks: [
     {
+      id: "experimentPrimary",
+      source: { tool: EXPERIMENTS_REPORT_ALIAS, figure: "experimentPrimary" },
+      display: "table",
+      width: 12,
+    },
+    {
       id: "experimentDaily",
       source: { tool: EXPERIMENTS_REPORT_ALIAS, figure: "experimentDaily" },
       display: "table",
