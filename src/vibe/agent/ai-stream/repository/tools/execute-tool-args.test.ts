@@ -557,13 +557,14 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
-  it("normalizes the exact Cortex move source and destination aliases", () => {
+  it.each([
+    ["path", "destination"],
+    ["source", "destination"],
+    ["source", "target"],
+  ])("normalizes the exact Cortex move fields %s and %s", (from, to) => {
     const toolName = "cortex-move";
-    const input = {
-      path: "/documents/draft.md",
-      destination: "/documents/final.md",
-    };
-    const expected = { from: input.path, to: input.destination };
+    const expected = { from: "/documents/draft.md", to: "/documents/final.md" };
+    const input = { [from]: expected.from, [to]: expected.to };
     expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
       toolName,
       input: expected,
@@ -2206,6 +2207,37 @@ describe("renameToolFieldAliases", () => {
     expect(renameToolFieldAliases("generate_image", mediaFields, invalid)).toBe(
       invalid,
     );
+  });
+});
+
+describe("normalizeExecuteToolArgs: a GLM field read into the tool name (prod 2026-12-30 VCl3oMio)", () => {
+  const code = 'rows = {"a": "<b>"}\nprint(rows)';
+  const input = JSON.stringify({ code });
+
+  it.each(["", "</arg_value>"])("puts the input back under its key (ending: %p)", (ending) => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: `run_code<arg_key>input</arg_key><arg_value>${input}${ending}`,
+      }),
+    ).toEqual({ toolName: "run_code", input: { code } });
+  });
+
+  it("keeps the input the call already has", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "web-search<arg_key>callbackMode</arg_key><arg_value>wait",
+        input: { query: "tea" },
+      }),
+    ).toEqual({ toolName: "web-search", callbackMode: "wait", input: { query: "tea" } });
+  });
+
+  it("leaves a second input and an undeclared key for validation", () => {
+    for (const toolName of [
+      `run_code<arg_key>input</arg_key><arg_value>${input}`,
+      "run_code<arg_key>other</arg_key><arg_value>x",
+    ]) {
+      expect(normalizeExecuteToolArgs({ toolName, input: { code } })["toolName"]).toBe(toolName);
+    }
   });
 });
 

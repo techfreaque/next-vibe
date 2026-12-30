@@ -832,8 +832,32 @@ function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
   return undefined;
 }
 
+/**
+ * GLM writes a call as `<arg_key>k</arg_key><arg_value>v</arg_value>` pairs.
+ * When it leaves out the closing tag of the tool name, the host reads the next
+ * pair as part of the name (glm-5.3 run_code, prod 2026-12-30 VCl3oMio). Put
+ * that value back under its own key; the usual checks then judge it.
+ */
+function restoreFieldInsideToolName(envelope: ArgsRecord): ArgsRecord {
+  const target = envelope["toolName"];
+  const match =
+    typeof target === "string"
+      ? /^\s*([\w.:-]+)\s*<arg_key>\s*(\w+)\s*<\/arg_key>\s*<arg_value>([\s\S]*?)(?:<\/arg_value>\s*)?$/.exec(
+          target,
+        )
+      : null;
+  if (
+    !match ||
+    !ENVELOPE_KEYS.has(match[2]) ||
+    Object.hasOwn(envelope, match[2])
+  ) {
+    return envelope;
+  }
+  return { ...envelope, toolName: match[1], [match[2]]: match[3].trim() };
+}
+
 function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
-  let out: ArgsRecord = args;
+  let out: ArgsRecord = restoreFieldInsideToolName(args);
 
   // MiniMax on ModelRun occasionally prefixes the envelope's `toolName` key
   // with `input` (`inputtoolName`, prod 2026-12-14 ReElg3wFozBEHsjo, 35 occ:
@@ -1559,6 +1583,16 @@ const VIDEO_SOURCE_ALIASES = { videoUrl: "inputVideoUrl" };
 /** Other names models give the one model a media tool runs (prod 2026-12-29/30). */
 const MEDIA_MODEL_ALIASES = { modelId: "model", modelUsed: "model" };
 
+/**
+ * Other names for a move's `from` and `to` that say the direction as clearly
+ * (glm-5.3 source and target, prod 2026-12-30 MaQhO-Pb).
+ */
+const MOVE_FIELD_PAIRS = [
+  ["path", "destination"],
+  ["source", "destination"],
+  ["source", "target"],
+] as const;
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -1802,14 +1836,15 @@ export function renameToolFieldAliases(
     toolName === CORTEX_MOVE_ALIAS &&
     (schemaFields === null ||
       (schemaFields.includes("from") && schemaFields.includes("to"))) &&
-    Object.keys(args).length === 2 &&
-    Object.hasOwn(args, "path") &&
-    Object.hasOwn(args, "destination") &&
-    typeof args["path"] === "string" &&
-    typeof args["destination"] === "string"
+    Object.keys(args).length === 2
   ) {
-    // Both names are explicit in this form, including their direction.
-    return { from: args["path"], to: args["destination"] };
+    for (const [fromKey, toKey] of MOVE_FIELD_PAIRS) {
+      const from = Object.hasOwn(args, fromKey) ? args[fromKey] : undefined;
+      const to = Object.hasOwn(args, toKey) ? args[toKey] : undefined;
+      if (typeof from === "string" && typeof to === "string") {
+        return { from, to };
+      }
+    }
   }
   const repeatedMediaInput = result["input"];
   const isMediaDescription = [
