@@ -20,10 +20,10 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
-// JSON.parse produces only these values when the reviver only removes members.
+// JSON.parse produces only these values when the optional reviver only removes members.
 const parseJson: (
   text: string,
-  reviver: (key: string, value: JsonValue) => JsonValue | undefined,
+  reviver?: (key: string, value: JsonValue) => JsonValue | undefined,
 ) => JsonValue = JSON.parse;
 
 /** Decode once, dropping keys that would change the prototype in a later object copy. */
@@ -31,6 +31,10 @@ export function parseJsonData(
   text: string,
   onUnsafeKey?: (key: string) => void,
 ): JsonValue {
+  // Every escaped character in "__proto__" must use a Unicode escape in the ASCII block.
+  if (!text.includes("__proto__") && !text.includes("\\u00")) {
+    return parseJson(text);
+  }
   return parseJson(text, (key, value) => {
     if (key === "__proto__") {
       onUnsafeKey?.(key);
