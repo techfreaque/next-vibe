@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     readOnly: "यह सर्वर अपनी कुंजियाँ अपने एनवायरनमेंट से लेता है। उन्हें वहीं बदलें।",
     balance: "बैलेंस {{amount}}",
     credits: "{{amount}} क्रेडिट",
-    lowBelow: "{{amount}} से नीचे कम माना जाता है",
+    lowBelow: "{{amount}} या उससे कम होने पर कम माना जाता है",
     pausedUntil: "{{time}} तक रुका हुआ",
     asOf: "{{time}} की स्थिति",
     search: "प्रोवाइडर या उसकी सेवा से खोजें",

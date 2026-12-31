@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
   models: "Dostupné modely",
   providers: "Pripojení poskytovatelia",
   skills: "Zverejnené zručnosti komunity",
-  conversations: "Nové konverzácie",
+  conversations: "Nové chaty",
   reported: "Nahlásené zručnosti",
   clear: "Žiadne nahlásené zručnosti.",
   unavailable: "Stav moderovania nie je dostupný.",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   reportedTotal: "Nahlásené zručnosti: {{count}}",
   reviewSkills: "Skontrolovať nahlásené zručnosti",
   reviewChats: "Otvoriť moderovanie četov",
-  conversationActivity: "Aktivita v konverzáciách",
+  conversationActivity: "Aktivita v chatoch",
   needsYou: "Treba vybaviť, posledných 24 hodín",
   nothingToDo: "Všetko funguje. Netreba nič robiť.",
   noProvider: "Nie je pripojený žiadny poskytovateľ AI",
@@ -75,10 +75,12 @@ export const translations: typeof enTranslations = {
     "{{provider}} odmieta váš účet. Neúspešné odpovede: {{count}}",
   failedProviderUnknown:
     "Neuložilo sa, ktorý poskytovateľ to bol. Skontrolujte zostatok u každého.",
+  failedAgentAccount:
+    "Programovací účet nesmie používať model. Neúspešné odpovede: {{count}}",
+  failedNotSaved: "Odpovede, ktoré sa nepodarilo uložiť: {{count}}",
+  openErrors: "Otvoriť hlásenia chýb",
   failedError: "Odpovede ukončené chybou: {{count}}",
-  failedErrorHint: "Zoznam uvádza každý dôvod a ďalší krok.",
   failedRefused: "Požiadavky odmietnuté pravidlami poskytovateľa: {{count}}",
-  failedRefusedHint: "Ponúknite na ne iný model.",
   failedMostly: "Najmä {{models}}.",
   failedLast: "Naposledy {{when}}.",
   moreToDo: "Ďalšie body: {{count}}",
@@ -100,7 +102,10 @@ export const translations: typeof enTranslations = {
     answers: "Odpovede",
     reasonsList: "Čo zlyhalo a prečo",
     next: "Ďalší krok",
+    shown: "Zobrazilo sa: „{{text}}“",
     advice: {
+      agentAccount: "Prihláste účet, ktorého predplatné zahŕňa tento model.",
+      errorLog: "Pozrite si hlásenia chýb tejto inštalácie.",
       passed: "Prejde to samo.",
       account: "Skontrolujte zostatok a limity u poskytovateľa.",
       otherModel: "Ponúknite iný model.",
@@ -115,6 +120,7 @@ export const translations: typeof enTranslations = {
       refused: "Požiadavka odmietnutá",
     },
     reasons: {
+      agentStopped: "Programovací agent bol zastavený uprostred odpovede.",
       planLimit: "Predplatné programovacieho agenta dosiahlo limit.",
       notInPlan: "Účet programovacieho agenta nesmie používať tento model.",
       account:

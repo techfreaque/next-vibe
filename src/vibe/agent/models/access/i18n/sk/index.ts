@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     title: "Modely",
     search: "Hľadať podľa modelu alebo poskytovateľa",
     allKinds: "Všetky",
+    provider: "Poskytovateľ",
+    allProviders: "Všetci poskytovatelia",
     approvedOnly: "Len povolené",
     count: "Povolené: {{approved}} z {{total}}",
     approveShown: "Povoliť všetky zobrazené",

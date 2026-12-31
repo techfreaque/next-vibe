@@ -74,10 +74,12 @@ export const translations: typeof enTranslations = {
     "{{provider}} recusa sua conta. Respostas com falha: {{count}}",
   failedProviderUnknown:
     "Não ficou registrado qual provedor foi. Confira o saldo de cada um.",
+  failedAgentAccount:
+    "Uma conta de programação não pode usar um modelo. Respostas com falha: {{count}}",
+  failedNotSaved: "Respostas que não foram salvas: {{count}}",
+  openErrors: "Abrir relatórios de erros",
   failedError: "Respostas que terminaram com erro: {{count}}",
-  failedErrorHint: "A lista mostra cada motivo e o próximo passo.",
   failedRefused: "Pedidos recusados pelas regras de um provedor: {{count}}",
-  failedRefusedHint: "Ofereça outro modelo para eles.",
   failedMostly: "Principalmente {{models}}.",
   failedLast: "Última vez: {{when}}.",
   moreToDo: "Outros pontos: {{count}}",
@@ -99,7 +101,10 @@ export const translations: typeof enTranslations = {
     answers: "As respostas",
     reasonsList: "O que falhou e por quê",
     next: "Próximo passo",
+    shown: "Mensagem exibida: “{{text}}”",
     advice: {
+      agentAccount: "Entre com uma conta cuja assinatura inclua este modelo.",
+      errorLog: "Veja os relatórios de erros desta instalação.",
       passed: "Passa sozinho.",
       account: "Verifique o saldo e os limites no provedor.",
       otherModel: "Ofereça outro modelo.",
@@ -114,6 +119,8 @@ export const translations: typeof enTranslations = {
       refused: "Pedido recusado",
     },
     reasons: {
+      agentStopped:
+        "O agente de programação foi interrompido no meio da resposta.",
       planLimit: "A assinatura do agente de programação atingiu o limite.",
       notInPlan: "A conta do agente de programação não pode usar este modelo.",
       account:

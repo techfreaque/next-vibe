@@ -4,6 +4,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
+  margin: {
+    title: "Wartość i marża",
+    description:
+      "Ile są warte zużyte kredyty, ile kosztują i kto za nie zapłacił.",
+  },
   get: {
     title: "Zużycie i koszty",
     titleShort: "Zużycie i koszty",
@@ -37,6 +42,14 @@ export const translations: typeof enTranslations = {
       person: {
         label: "Osoba",
         description: "Tylko zużycie tej osoby",
+      },
+      peopleBy: {
+        label: "Sortuj osoby według",
+        description: "Kolumna, która porządkuje listę osób.",
+      },
+      peopleDescending: {
+        label: "Od największej",
+        description: "Wyłączone: najpierw najmniejsza wartość.",
       },
       includeInternal: {
         label: "Uwzględnij konta adminów",

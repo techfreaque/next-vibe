@@ -334,6 +334,23 @@ export const category: CategoryDefinition = {
         },
       ],
     },
+    appMenuMargin: {
+      icon: "trending-up",
+      order: 3,
+      label: menuLabel({
+        en: "Value and margin",
+        de: "Wert und Marge",
+        pl: "Wartość i marża",
+        fr: "Valeur et marge",
+        it: "Valore e margine",
+        es: "Valor y margen",
+        sk: "Hodnota a marža",
+        hi: "कीमत और मार्जिन",
+        pt: "Valor e margem",
+        id: "Nilai dan margin",
+      }),
+      items: ["credit-margin-report"],
+    },
     Credits: {
       icon: "coins",
       order: 0,

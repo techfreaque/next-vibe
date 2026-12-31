@@ -17,6 +17,23 @@ export const {
   GUESTS: "enums.actor.guests",
 });
 
+/** Columns the list of people can be sorted by, over everybody. */
+export const PEOPLE_COLUMNS = [
+  "spender",
+  "last",
+  "answers",
+  "credits",
+  "usd",
+  "costUsd",
+  "marginPct",
+  "freeShare",
+  "purchasedShare",
+  "subscriptionShare",
+  "grantsShare",
+  "unknownShare",
+] as const;
+export type PeopleColumn = (typeof PEOPLE_COLUMNS)[number];
+
 /** Which credits were spent: the monthly free allowance or pack credits. */
 export const {
   enum: UsageCreditKind,

@@ -162,4 +162,37 @@ describe("credit usage report", () => {
     expect(one.byModel).toHaveLength(1);
     expect(one.kpis.creditsSpent.value).toBe(6);
   }, 30_000);
+
+  it("orders all people before it cuts the list, by cost unless asked otherwise", async () => {
+    const day = new Date("2026-02-10T12:00:00Z");
+    // 120 people with much usage and no cost, one with little usage that cost the most.
+    const wallets = Array.from({ length: 121 }, () => ({
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+    }));
+    await ledger.insert(creditWallets).values(wallets);
+    await ledger.insert(creditTransactions).values(
+      wallets.map(({ id }, index) => ({
+        type: CreditTransactionType.USAGE,
+        balanceAfter: 0,
+        createdAt: day,
+        walletId: id,
+        amount: index === 0 ? -1 : -(index + 10),
+        fundingType: CreditFundingType.FREE_ALLOWANCE,
+        modelId: ChatModelId.GLM_5_3_UNCENSORED,
+        metadata: index === 0 ? { upstreamCostUsd: 5 } : {},
+      })),
+    );
+    const period = { range: AnalyticsRange.CUSTOM, from: "2026-02-10", to: "2026-02-10" };
+    const dearest = wallets[0]?.leadId;
+    const byCost = await report(period);
+    expect(byCost.topSpenders).toHaveLength(100);
+    expect(byCost.kpis.activeSpenders.value).toBe(121);
+    expect(byCost.topSpenders[0]?.leadId).toBe(dearest);
+    const least = await report({ ...period, peopleBy: "credits", peopleDescending: false });
+    expect(least.topSpenders.slice(0, 2).map(({ credits }) => credits)).toEqual([1, 11]);
+    const most = await report({ ...period, peopleBy: "credits" });
+    expect(most.topSpenders[0]?.credits).toBe(130);
+    expect(most.topSpenders.some(({ leadId }) => leadId === dearest)).toBe(false);
+  }, 30_000);
 });

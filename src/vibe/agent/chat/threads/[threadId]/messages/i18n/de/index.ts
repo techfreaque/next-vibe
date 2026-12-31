@@ -257,7 +257,7 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Create Message",
+    title: "Nachricht schreiben",
     titleShort: "Nachricht erstellen",
     description: "Create a new message in a chat thread",
     form: {

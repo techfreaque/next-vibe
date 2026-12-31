@@ -49,6 +49,7 @@ import { scopedTranslation as accessTranslation } from "../access/i18n";
 import { ModelUtility } from "../enum";
 import { scopedTranslation as modelsScopedTranslation } from "../i18n";
 import { formatContextWindow } from "../limits/context-window";
+import { modelProviders, OWN_SERVER_MODEL_PROVIDER } from "../models";
 import { ModelCreditDisplay } from "../widget/model-credit-display";
 import type definition from "./definition";
 import type { ModelListItem } from "./definition";
@@ -123,17 +124,22 @@ const MAX_TAGS = 3;
 
 function ModelCard({
   model,
+  voices,
   locale,
   t,
   tModels,
   onClick,
 }: {
   model: ModelListItem;
+  /** More than one: the card stands for their engine. */
+  voices: ModelListItem[];
   locale: Parameters<typeof ModelCreditDisplay>[0]["locale"];
   t: ListT;
   tModels: ModelsT;
   onClick?: () => void;
 }): JSX.Element {
+  const [voicesShown, setVoicesShown] = useState(false);
+  const engine = voices.length > 1 ? model.engine : undefined;
   const intelligenceKey = INTELLIGENCE_LABELS[model.intelligence];
   const contentKey = CONTENT_LABELS[model.content];
   const context =
@@ -151,8 +157,11 @@ function ModelCard({
       onClick={onClick}
     >
       <Div className="min-w-0">
-        <Div className="truncate text-sm font-semibold" title={model.name}>
-          {model.name}
+        <Div
+          className="truncate text-sm font-semibold"
+          title={engine ?? `${model.name} (${model.id})`}
+        >
+          {engine ?? model.name}
         </Div>
         <Div className="truncate text-sm text-muted-foreground">
           {`${model.provider} · ${intelligenceKey ? t(intelligenceKey) : model.intelligence}`}
@@ -203,13 +212,26 @@ function ModelCard({
         </Div>
       )}
 
+      {engine && voicesShown && (
+        <Div className="text-xs text-muted-foreground wrap-anywhere">
+          {voices.map(({ name }) => name).join(", ")}
+        </Div>
+      )}
+
       <Div className="mt-auto flex min-w-0 items-center justify-between gap-3 pt-1">
-        <Span
-          className="min-w-0 truncate font-mono text-xs text-muted-foreground/70"
-          title={model.id}
-        >
-          {model.id}
-        </Span>
+        {engine ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={voicesShown}
+            onClick={() => setVoicesShown(!voicesShown)}
+          >
+            {t("get.browser.voices", { count: voices.length })}
+          </Button>
+        ) : (
+          <Span />
+        )}
         <Div className="shrink-0">
           <ModelCreditDisplay
             modelId={model.id}
@@ -223,24 +245,57 @@ function ModelCard({
   );
 }
 
+interface CatalogCard {
+  model: ModelListItem;
+  voices: ModelListItem[];
+}
+
+const OWN_SERVER_NAME = modelProviders[OWN_SERVER_MODEL_PROVIDER].name;
+
+const CAPABLE_FIRST = ["brilliant", "smart", "quick"];
+
+/** One card per voice engine, own servers first, then the most capable. */
+function catalogCards(models: ModelListItem[]): CatalogCard[] {
+  const cards = new Map<string, CatalogCard>();
+  for (const model of models) {
+    const key = model.engine ? `engine:${model.engine}` : model.id;
+    const card = cards.get(key);
+    if (card) {
+      card.voices.push(model);
+    } else {
+      cards.set(key, { model, voices: [model] });
+    }
+  }
+  const isOwn = ({ model }: CatalogCard): number =>
+    Number(model.provider === OWN_SERVER_NAME);
+  return [...cards.values()].toSorted(
+    (a, b) =>
+      isOwn(b) - isOwn(a) ||
+      CAPABLE_FIRST.indexOf(a.model.intelligence) -
+        CAPABLE_FIRST.indexOf(b.model.intelligence) ||
+      a.model.provider.localeCompare(b.model.provider) ||
+      a.model.name.localeCompare(b.model.name),
+  );
+}
+
 // ── Model Grid ────────────────────────────────────────────────────────────────
 
 function ModelGrid({
-  models,
+  cards,
   t,
   tModels,
   locale,
   onPick,
   onClear,
 }: {
-  models: ModelListItem[];
+  cards: CatalogCard[];
   t: ListT;
   tModels: ModelsT;
   locale: Parameters<typeof ModelCreditDisplay>[0]["locale"];
   onPick?: (model: ModelListItem) => void;
   onClear?: () => void;
 }): JSX.Element {
-  if (models.length === 0) {
+  if (cards.length === 0) {
     return (
       <EmptyBlock
         icon={<Search className="h-6 w-6" />}
@@ -260,10 +315,11 @@ function ModelGrid({
   }
   return (
     <Div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-      {models.map((model) => (
+      {cards.map(({ model, voices }) => (
         <ModelCard
           key={model.id}
           model={model}
+          voices={voices}
           locale={locale}
           t={t}
           tModels={tModels}
@@ -305,11 +361,10 @@ function ModelsListFilters({
 }): JSX.Element {
   return (
     <Div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-      <Div className="grid grid-cols-2 gap-3 @4xl:grid-cols-5">
+      <Div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
         <Div className="col-span-2 @4xl:col-span-1">
           <TextFieldWidget fieldName="query" field={children.query} />
         </Div>
-        <SelectFieldWidget fieldName="modelType" field={children.modelType} />
         <SelectFieldWidget fieldName="inputType" field={children.inputType} />
         <SelectFieldWidget
           fieldName="contentLevel"
@@ -498,7 +553,7 @@ export function ModelsListWidget({
           )}
         </Div>
         <ModelGrid
-          models={filtered}
+          cards={filtered.map((model) => ({ model, voices: [model] }))}
           t={t}
           tModels={tModels}
           locale={locale}
@@ -516,6 +571,9 @@ export function ModelsListWidget({
     ? TYPE_ORDER.filter((type) => value.models.some((m) => m.type === type))
     : [];
   const defaultTab = types[0] ?? "text";
+  const cards = catalogCards(value?.models ?? []);
+  const cardsOf = (type: ModelTypeKey): CatalogCard[] =>
+    cards.filter(({ model }) => model.type === type);
 
   return (
     <WidgetShell layout="page">
@@ -549,7 +607,7 @@ export function ModelsListWidget({
         <ModelGridSkeleton />
       ) : types.length === 0 ? (
         <ModelGrid
-          models={[]}
+          cards={[]}
           t={t}
           tModels={tModels}
           locale={locale}
@@ -568,9 +626,7 @@ export function ModelsListWidget({
               <TabsList>
                 {types.map((type) => {
                   const TypeIcon = TYPE_ICONS[type];
-                  const count = value.models.filter(
-                    (m) => m.type === type,
-                  ).length;
+                  const count = cardsOf(type).length;
                   return (
                     <TabsTrigger key={type} value={type} className="gap-1.5">
                       <TypeIcon className="h-4 w-4" />
@@ -583,31 +639,21 @@ export function ModelsListWidget({
                 })}
               </TabsList>
             </Div>
-            <Div className="flex flex-wrap items-center gap-2">
-              {value.models.length < value.totalCount && (
-                <Span className="text-sm tabular-nums text-muted-foreground">
-                  {t("get.browser.statsLabel", {
-                    matched: value.models.length,
-                    total: value.totalCount,
-                  })}
-                </Span>
-              )}
-              {hasServerFilters && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearServerFilters}
-                >
-                  {t("get.browser.clearFilters")}
-                </Button>
-              )}
-            </Div>
+            {hasServerFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearServerFilters}
+              >
+                {t("get.browser.clearFilters")}
+              </Button>
+            )}
           </Div>
           {types.map((type) => (
             <TabsContent key={type} value={type} className="mt-0">
               <ModelGrid
-                models={value.models.filter((m) => m.type === type)}
+                cards={cardsOf(type)}
                 t={t}
                 tModels={tModels}
                 locale={locale}

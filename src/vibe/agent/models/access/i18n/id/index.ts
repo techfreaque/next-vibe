@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     title: "Model",
     search: "Cari model atau penyedia",
     allKinds: "Semua",
+    provider: "Penyedia",
+    allProviders: "Semua penyedia",
     approvedOnly: "Hanya yang disetujui",
     count: "{{approved}} dari {{total}} disetujui",
     approveShown: "Setujui semua yang tampil",

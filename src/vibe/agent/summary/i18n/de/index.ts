@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
   models: "Nutzbare Modelle",
   providers: "Verbundene Anbieter",
   skills: "Veröffentlichte Community-Skills",
-  conversations: "Neue Unterhaltungen",
+  conversations: "Neue Chats",
   reported: "Gemeldete Skills",
   clear: "Keine gemeldeten Skills.",
   unavailable: "Moderationsstatus nicht verfügbar.",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
   reportedTotal: "Gemeldete Skills: {{count}}",
   reviewSkills: "Gemeldete Skills prüfen",
   reviewChats: "Chatmoderation öffnen",
-  conversationActivity: "Neue Unterhaltungen",
+  conversationActivity: "Neue Chats",
   needsYou: "Zu erledigen, letzte 24 Stunden",
   nothingToDo: "Alles läuft. Es gibt nichts zu tun.",
   noProvider: "Kein KI-Anbieter verbunden",
@@ -75,11 +75,13 @@ export const translations: typeof enTranslations = {
     "{{provider}} lehnt dein Konto ab. Fehlgeschlagene Antworten: {{count}}",
   failedProviderUnknown:
     "Welcher Anbieter es war, wurde nicht gespeichert. Prüfe das Guthaben bei jedem.",
+  failedAgentAccount:
+    "Ein Programmier-Konto darf ein Modell nicht nutzen. Fehlgeschlagene Antworten: {{count}}",
+  failedNotSaved: "Antworten, die nicht gespeichert wurden: {{count}}",
+  openErrors: "Fehlerberichte öffnen",
   failedError: "Antworten mit Fehler beendet: {{count}}",
-  failedErrorHint: "Die Liste nennt jeden Grund und den nächsten Schritt.",
   failedRefused:
     "Von den Regeln eines Anbieters abgelehnte Anfragen: {{count}}",
-  failedRefusedHint: "Biete dafür ein anderes Modell an.",
   failedMostly: "Vor allem {{models}}.",
   failedLast: "Zuletzt {{when}}.",
   moreToDo: "Weitere Punkte: {{count}}",
@@ -102,7 +104,10 @@ export const translations: typeof enTranslations = {
     answers: "Die Antworten",
     reasonsList: "Was fehlschlug und warum",
     next: "Nächster Schritt",
+    shown: "Angezeigt wurde: „{{text}}“",
     advice: {
+      agentAccount: "Melde ein Konto an, dessen Abo dieses Modell enthält.",
+      errorLog: "Sieh in den Fehlerberichten dieser Installation nach.",
       passed: "Erledigt sich von selbst.",
       account: "Prüfe Guthaben und Limits beim Anbieter.",
       otherModel: "Biete ein anderes Modell an.",
@@ -117,6 +122,8 @@ export const translations: typeof enTranslations = {
       refused: "Anfrage abgelehnt",
     },
     reasons: {
+      agentStopped:
+        "Der Programmier-Agent wurde mitten in der Antwort beendet.",
       planLimit: "Das Abo des Programmier-Agenten hat sein Limit erreicht.",
       notInPlan:
         "Das Konto des Programmier-Agenten darf dieses Modell nicht nutzen.",

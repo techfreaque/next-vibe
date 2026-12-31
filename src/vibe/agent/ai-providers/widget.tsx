@@ -142,7 +142,7 @@ function ProviderRow({
   facts?: string;
   /** What the administrator noted about the provider. */
   entries?: ProviderFacts;
-  pill: ReactNode;
+  pill?: ReactNode;
   children?: ReactNode;
 }): JSX.Element {
   return (
@@ -486,6 +486,8 @@ export function AiProvidersWidget(): JSX.Element {
       push(def.default.POST, { data: { provider, account } });
     })();
   };
+  const signInFirst = (provider: Subscription): void =>
+    openSignIn(provider, provider === "claude-code" ? "main" : undefined);
   const openRemove = (account: string): void => {
     void (async (): Promise<void> => {
       const def = await import("./accounts/definition");
@@ -553,7 +555,11 @@ export function AiProvidersWidget(): JSX.Element {
     })),
   ].filter(({ keys }) => keys.length > 0);
   const installed = value.subscriptions.filter((entry) => entry.installed);
-  const signedOut = installed.filter(({ signedIn }) => !signedIn);
+  // Where nobody connected one, they are an offer at the end and no problem.
+  const subscribed = installed.some(({ signedIn }) => signedIn);
+  const signedOut = subscribed
+    ? installed.filter(({ signedIn }) => !signedIn)
+    : [];
 
   return (
     <WidgetShell layout="page">
@@ -592,12 +598,7 @@ export function AiProvidersWidget(): JSX.Element {
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() =>
-                    openSignIn(
-                      provider,
-                      provider === "claude-code" ? "main" : undefined,
-                    )
-                  }
+                  onClick={() => signInFirst(provider)}
                 >
                   {t("list.signIn")}
                 </Button>
@@ -668,7 +669,28 @@ export function AiProvidersWidget(): JSX.Element {
           </Div>
         </SectionGroup>
       ))}
-      {installed.length > 0 && (
+      {!subscribed && installed.length > 0 && !responseOnly && (
+        <SectionGroup title={t("list.subscriptions")}>
+          <Div className="-my-3 flex flex-col divide-y">
+            {installed.map(({ provider }) => (
+              <ProviderRow
+                key={provider}
+                title={t(`accounts.providers.${provider}`)}
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => signInFirst(provider)}
+                >
+                  {t("list.signIn")}
+                </Button>
+              </ProviderRow>
+            ))}
+          </Div>
+        </SectionGroup>
+      )}
+      {subscribed && (
         <Div className="flex flex-wrap items-center justify-between gap-2 pt-4">
           <Div className="flex min-w-0 flex-col gap-1">
             <Span className="text-base font-semibold">
@@ -690,7 +712,7 @@ export function AiProvidersWidget(): JSX.Element {
           )}
         </Div>
       )}
-      {installed.map((subscription) => (
+      {(subscribed ? installed : []).map((subscription) => (
         <SubscriptionSection
           key={subscription.provider}
           subscription={subscription}

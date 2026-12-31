@@ -189,6 +189,13 @@ const { GET } = createEndpoint({
               columns: 3,
               schema: z.string(),
             }),
+            /** Voices of one engine share price and provider. */
+            engine: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.model.engine" as const,
+              columns: 5,
+              schema: z.string().optional(),
+            }),
             description: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.model.description" as const,

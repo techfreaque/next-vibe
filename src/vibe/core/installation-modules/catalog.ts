@@ -70,6 +70,7 @@ export const installationModules = {
   creditSales: {
     icon: "coins",
     pathPrefixes: [
+      "credits/analytics/margin",
       "credits/purchase",
       "subscription/company",
       "subscription/create",

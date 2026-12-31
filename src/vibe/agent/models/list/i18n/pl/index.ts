@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
         name: "Nazwa",
         provider: "Dostawca",
         type: "Typ",
+        engine: "Silnik głosu",
         description: "Opis",
         contextWindow: "Kontekst",
         parameterCount: "Parametry",
@@ -163,7 +164,8 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Wszystkie modele na platformie z ceną, oknem kontekstu i poziomem treści.",
       adminSubtitle:
-        "Wszystkie zatwierdzone modele z ceną. Każdy głos ma osobny wpis, dlatego lista jest dłuższa niż w zatwierdzonych modelach.",
+        "Aktualne modele z ceną. Głosy jednego silnika mają wspólną kartę, starsze wersje znajdziesz w zatwierdzonych modelach.",
+      voices: "Głosy: {{count}}",
       emptyTitle: "Żaden model nie pasuje do tych filtrów",
       emptyHint:
         "Wybierz inny typ lub poziom treści albo wyczyść wyszukiwanie.",
@@ -173,7 +175,6 @@ export const translations: typeof enTranslations = {
       supportsTools: "✓ narzędzia",
       noModels: "Żadne modele nie pasują do filtrów.",
       allLabel: "Wszystkie",
-      statsLabel: "{{matched}} z {{total}} modeli",
       free: "Darmowy",
       credits: "~{{cost}} kr.",
       ctx: "kontekst",

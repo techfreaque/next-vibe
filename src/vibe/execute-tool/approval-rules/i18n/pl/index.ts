@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
     invalid: "Wybierz narzędzie z listy.",
   },
   tools: {
+    messenger_send_POST: {
+      name: "Wysłanie maila lub wiadomości",
+      asks: "AI pyta, zanim trafi do odbiorcy.",
+    },
     "support-ticket-admin-reply": {
       name: "Odpowiedź na zgłoszenie",
       asks: "AI pyta, zanim klient dostanie odpowiedź.",

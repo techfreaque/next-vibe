@@ -47,6 +47,8 @@ const state = {
         name: z.string(),
         maker: z.string(),
         kind: z.enum(APPROVAL_KINDS),
+        /** Runs on a server of this installation. Such models come first. */
+        ownServer: z.boolean(),
         /** Connected providers that run it. Empty: no key for any. */
         providers: z.array(z.string()),
         /** Null: not approved. Empty: everybody. */
@@ -136,6 +138,7 @@ const example = {
       name: "Qwen 3.6 27B",
       maker: "",
       kind: "chat" as const,
+      ownServer: true,
       providers: ["Town hall server"],
       roles: [],
     },
@@ -144,6 +147,7 @@ const example = {
       name: "Claude Sonnet 5.6",
       maker: "Anthropic",
       kind: "chat" as const,
+      ownServer: false,
       providers: ["OpenRouter"],
       roles: [UserPermissionRole.ADMIN],
     },

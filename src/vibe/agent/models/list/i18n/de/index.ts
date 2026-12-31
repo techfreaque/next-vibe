@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
         name: "Name",
         provider: "Anbieter",
         type: "Typ",
+        engine: "Sprachmodell der Stimme",
         description: "Beschreibung",
         contextWindow: "Kontext",
         parameterCount: "Parameter",
@@ -164,7 +165,8 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Alle Modelle der Plattform mit Preis, Kontextfenster und Inhaltsstufe.",
       adminSubtitle:
-        "Alle freigegebenen Modelle mit Preis. Jede Stimme hat hier einen eigenen Eintrag, darum ist die Liste länger als unter „Freigegebene Modelle“.",
+        "Die aktuellen Modelle mit Preis. Stimmen desselben Sprachmodells teilen sich eine Karte, ältere Versionen stehen unter „Freigegebene Modelle“.",
+      voices: "{{count}} Stimmen",
       emptyTitle: "Keine Modelle für diese Filter",
       emptyHint:
         "Wähle einen anderen Typ oder eine andere Inhaltsstufe oder leere die Suche.",
@@ -174,7 +176,6 @@ export const translations: typeof enTranslations = {
       supportsTools: "✓ Tools",
       noModels: "Keine Modelle entsprechen deinen Filtern.",
       allLabel: "Alle",
-      statsLabel: "{{matched}} von {{total}} Modellen",
       free: "Kostenlos",
       credits: "~{{cost}} Credits",
       ctx: "Kontext",

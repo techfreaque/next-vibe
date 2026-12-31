@@ -19,8 +19,10 @@ import {
   approvalRows,
   currentDefaults,
   defaultCandidate,
+  inReadingOrder,
   routeLabel,
   runningProviders,
+  runsOnOwnServer,
 } from "./approval-list.server";
 import { installationModelSettings } from "./db";
 import type {
@@ -61,7 +63,7 @@ async function currentState(): Promise<ApprovedModelsResponse> {
   const running = currentDefaults();
   return {
     restricted: approved !== null,
-    models: approvalRows().flatMap((row) => {
+    models: inReadingOrder(approvalRows()).flatMap((row) => {
       const providers = runningProviders(row, availability).map((route) =>
         route === ApiProvider.OWN_SERVER
           ? (installation.own.find(({ place }) => place === row.ids[0])
@@ -79,6 +81,7 @@ async function currentState(): Promise<ApprovedModelsResponse> {
               name: row.name,
               maker: row.maker,
               kind: row.kind,
+              ownServer: runsOnOwnServer(row),
               providers: [...new Set(providers)],
               roles:
                 approved === null

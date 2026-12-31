@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     title: "Modelle",
     search: "Nach Modell oder Anbieter suchen",
     allKinds: "Alle",
+    provider: "Anbieter",
+    allProviders: "Alle Anbieter",
     approvedOnly: "Nur freigegebene",
     count: "{{approved}} von {{total}} freigegeben",
     approveShown: "Alle angezeigten freigeben",

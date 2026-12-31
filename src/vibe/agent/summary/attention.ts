@@ -15,14 +15,15 @@ import {
   PROVIDER_KEY_PROBLEMS,
   type ProviderKeyState,
 } from "../ai-providers/schema";
-import { type Failure, FAILURES } from "./failed-answers/constants";
+import { ADVICES } from "./failed-answers/constants";
+import { needsPerson } from "./failed-answers/reason";
 import {
+  type FailedAnswer,
   failedAnswersLink,
-  type FailedModel,
-  failedTotal,
   modelName,
   providerName,
-  readFailedAnswers,
+  readAnswers,
+  stepLink,
 } from "./failed-answers/repository";
 import type { AiSummaryT } from "./i18n";
 
@@ -47,88 +48,84 @@ type StatusResult = Extract<SenseResult, { kind: "status" }>;
 type AttentionItem = StatusResult["items"][number];
 type SummaryText = Parameters<AiSummaryT>[0];
 
-/** Every failure opens its own answers. */
-const FAILED = {
-  account: {
-    text: "failedAccount",
-    state: "critical",
-    hint: "providerHint.account",
-  },
-  error: { text: "failedError", state: "warning", hint: "failedErrorHint" },
-  refused: {
-    text: "failedRefused",
-    state: "warning",
-    hint: "failedRefusedHint",
-  },
-} as const satisfies Record<
-  Failure,
-  Pick<AttentionItem, "state"> & { text: SummaryText; hint: SummaryText }
->;
+/** A failure in words. An account that refuses is named by its provider. */
+function failureText(
+  { advice, failure, provider }: FailedAnswer,
+  count: string,
+  t: AiSummaryT,
+): string {
+  switch (advice) {
+    case "account":
+      return provider
+        ? t("failedAccountOf", {
+            provider: providerName(provider) ?? provider,
+            count,
+          })
+        : t("failedAccount", { count });
+    case "agentAccount":
+      return t("failedAgentAccount", { count });
+    case "errorLog":
+      return t("failedNotSaved", { count });
+    default:
+      return t(failure === "refused" ? "failedRefused" : "failedError", {
+        count,
+      });
+  }
+}
 
-/** One line per provider that refuses the account, else one per failure. */
+/** One line per step somebody has to take, for an account one per provider. */
 function failureLines(
-  failed: readonly FailedModel[],
+  answers: readonly FailedAnswer[],
   range: { from: Date; to: Date },
   accountHint: (provider: string) => SummaryText,
   locale: CountryLanguage,
   t: AiSummaryT,
 ): AttentionItem[] {
   const number = new Intl.NumberFormat(stableIntlLocale(locale));
-  const groups = new Map<
-    string,
-    { failure: Failure; provider: string | null; rows: FailedModel[] }
-  >();
-  for (const row of failed) {
-    const { failure } = row;
-    const provider = failure === "account" ? row.provider : null;
-    const key = `failed-${failure}-${provider}`;
-    const group = groups.get(key) ?? { failure, provider, rows: [] };
-    group.rows.push(row);
-    groups.set(key, group);
-  }
+  // The newest answer of a group comes first and stands for it.
+  const groups = Map.groupBy(
+    answers.filter(({ advice }) => needsPerson(advice)),
+    ({ advice, failure, provider }) =>
+      `failed-${advice}-${failure}-${advice === "account" ? provider : ""}`,
+  );
   return [...groups]
     .toSorted(
       ([, a], [, b]) =>
-        FAILURES.indexOf(a.failure) - FAILURES.indexOf(b.failure) ||
-        failedTotal(b.rows) - failedTotal(a.rows),
+        ADVICES.indexOf(a[0].advice) - ADVICES.indexOf(b[0].advice) ||
+        b.length - a.length,
     )
-    .map(([key, { failure, provider, rows }]) => {
-      const { text, state, hint } = FAILED[failure];
-      const total = number.format(failedTotal(rows));
-      const last = rows.reduce(
-        (latest, row) => (row.last > latest ? row.last : latest),
-        range.from,
+    .map(([key, group]) => {
+      const [newest] = group;
+      const { advice, failure, provider } = newest;
+      const ofAccount = advice === "account";
+      const models = Map.groupBy(
+        group.flatMap(({ model }) => modelName(model) ?? []),
+        (name) => name,
       );
-      const models = new Map<string, number>();
-      for (const { model, total: amount } of rows) {
-        const name = modelName(model);
-        if (name) {
-          models.set(name, (models.get(name) ?? 0) + amount);
-        }
-      }
       const mostly = [...models]
+        .toSorted(([, a], [, b]) => b.length - a.length)
         .slice(0, NAMED_MODELS)
-        .map(([name, amount]) => `${name} (${number.format(amount)})`)
+        .map(([name, { length }]) => `${name} (${number.format(length)})`)
         .join(", ");
       return {
         key,
-        label: provider
-          ? t("failedAccountOf", {
-              provider: providerName(provider) ?? provider,
-              count: total,
-            })
-          : t(text, { count: total }),
-        state,
+        label: failureText(newest, number.format(group.length), t),
+        state: ofAccount ? "critical" : "warning",
         detail: [
           mostly && t("failedMostly", { models: mostly }),
-          t("failedLast", { when: formatRelativeDate(last, locale) }),
-          failure === "account" && !provider
-            ? t("failedProviderUnknown")
-            : t(provider ? accountHint(provider) : hint),
+          t("failedLast", { when: formatRelativeDate(newest.at, locale) }),
+          ofAccount
+            ? t(provider ? accountHint(provider) : "failedProviderUnknown")
+            : t(`failures.advice.${advice}`),
         ]
           .filter(Boolean)
           .join(" "),
-        link: failedAnswersLink(range, { failure, provider }, t("openFailed")),
+        link: failedAnswersLink(range, {
+          failure,
+          advice,
+          ...(ofAccount ? { provider } : {}),
+        }),
+        action: stepLink(advice, t),
       };
     });
 }
@@ -162,7 +159,7 @@ export async function attentionFigure(
   const [keys, servers, failed] = await Promise.all([
     providerKeyStatuses(),
     listOwnServers(),
-    readFailedAnswers(range.from, range.to),
+    readAnswers({}, range, t),
   ]);
   const { t: tProviders } = providersTranslation.scopedT(locale);
   const items: StatusResult["items"] = [];
@@ -172,12 +169,12 @@ export async function attentionFigure(
       label: t("noProvider"),
       state: "critical",
       detail: t("noProviderHint"),
-      link: { tool: PROVIDERS, label: t("openProviders") },
+      action: { tool: PROVIDERS, label: t("openProviders") },
     });
   }
   const refusing = new Set(
-    failed.flatMap(({ failure, provider }) =>
-      failure === "account" && provider ? [provider] : [],
+    failed.flatMap(({ advice, provider }) =>
+      advice === "account" && provider ? [provider] : [],
     ),
   );
   for (const { envKey, name, state } of keys) {
@@ -191,7 +188,7 @@ export async function attentionFigure(
         label: `${name}: ${tProviders(`list.states.${state}`)}`,
         state: state === "low" ? "warning" : "critical",
         detail: t(`providerHint.${HINTS[state] ?? "account"}`),
-        link: { tool: PROVIDERS, label: t("openProviders") },
+        action: { tool: PROVIDERS, label: t("openProviders") },
       });
     }
   }

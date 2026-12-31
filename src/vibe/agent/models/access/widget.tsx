@@ -183,7 +183,12 @@ function DefaultModels({
         (kind === "voice" ? row.ids : row.ids.slice(0, 1)).map((id) => ({
           value: id,
           label: toTranslatedKey(findModelName(id) ?? row.name),
-          category: kind === "voice" ? toTranslatedKey(row.name) : undefined,
+          // A voice stands under its engine, a model under who made it.
+          category: toTranslatedKey(
+            kind === "voice"
+              ? row.name
+              : (row.ownServer ? row.providers[0] : "") || row.maker,
+          ),
           selectedLabel: toTranslatedKey(startName(row, id)),
           description: toTranslatedKey(row.providers.join(", ")),
         })),
@@ -241,11 +246,21 @@ function ModelList({
   const locale = useWidgetLocale();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<ApprovalKind | null>(null);
+  const [provider, setProvider] = useState("");
   const [approvedOnly, setApprovedOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const kinds = APPROVAL_KINDS.filter((candidate) =>
     models.some((row) => row.kind === candidate),
   );
+  const providers = useMemo(() => {
+    const namesOf = (own: boolean): string[] =>
+      [
+        ...new Set(
+          models.flatMap((row) => (row.ownServer === own ? row.providers : [])),
+        ),
+      ].toSorted((a, b) => a.localeCompare(b));
+    return [...new Set([...namesOf(true), ...namesOf(false)])];
+  }, [models]);
   // What was approved when the list opened comes first and stays in place.
   const [first] = useState(() => new Set(Object.keys(approved)));
   const shown = [
@@ -254,6 +269,7 @@ function ModelList({
   ].filter(
     (row) =>
       (kind === null || row.kind === kind) &&
+      (!provider || row.providers.includes(provider)) &&
       (!approvedOnly || row.ids[0] in approved) &&
       matches(row, query.trim()),
   );
@@ -319,6 +335,24 @@ function ModelList({
             </Button>
           ))}
         </Div>
+        {providers.length > 1 && (
+          <AutocompleteField
+            className="w-full @lg:w-72"
+            aria-label={t("list.provider")}
+            value={provider}
+            onChange={(next) => {
+              setProvider(next);
+              setLimit(PAGE_SIZE);
+            }}
+            options={providers.map((name) => ({
+              value: name,
+              label: toTranslatedKey(name),
+            }))}
+            allowCustom={false}
+            placeholder={t("list.allProviders")}
+            searchPlaceholder={t("list.provider")}
+          />
+        )}
         <Div className="flex flex-wrap items-center justify-between gap-3">
           <Label className="flex cursor-pointer items-center gap-2 text-sm font-normal">
             <Switch

@@ -21,7 +21,9 @@ import { VOICE_CLONE_ROUTES } from "../../media/text-to-speech/voices/clone-mode
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../media/video-generation/constants";
 import { videoGenModelDefinitions } from "../../media/video-generation/models";
 import { VIDEO_UPSCALE_ROUTE } from "../../media/video-upscale/pricing";
+import { IntelligenceLevelDB } from "../../skills/enum";
 import { CHAT_MODEL_PAGE_ALIASES } from "../all-models";
+import { ModelUtility } from "../enum";
 import {
   ApiProvider,
   apiProviderDisplayNames,
@@ -30,6 +32,7 @@ import {
   modelProviders,
 } from "../models";
 import {
+  APPROVAL_KINDS,
   type ApprovalKind,
   DEFAULT_MODEL_KINDS,
   type DefaultModelKind,
@@ -42,6 +45,8 @@ export interface ApprovalRow {
   maker: string;
   kind: ApprovalKind;
   apiProviders: ApiProvider[];
+  /** Higher comes first: current before replaced, then the more capable. */
+  rank: number;
 }
 
 type Catalog = Readonly<Record<string, ModelDefinition | undefined>>;
@@ -64,7 +69,7 @@ function rowKey(kind: ApprovalKind, id: string, def: ModelDefinition): string {
 }
 
 /** A voice engine shows its brand: its voices are called Nova, Bella, Rachel. */
-function rowName(kind: ApprovalKind, def: ModelDefinition): string {
+export function rowName(kind: ApprovalKind, def: ModelDefinition): string {
   if (kind !== "voice") {
     return def.name;
   }
@@ -73,13 +78,29 @@ function rowName(kind: ApprovalKind, def: ModelDefinition): string {
   return engine ? `${brand} (${engine})` : brand;
 }
 
+const INTELLIGENCE: readonly string[] = IntelligenceLevelDB;
+
+/** Every current model stands above the replaced ones. */
+function rankOf(def: ModelDefinition): number {
+  return (
+    INTELLIGENCE.indexOf(def.intelligence) +
+    (def.utilities.includes(ModelUtility.LEGACY) ? 0 : INTELLIGENCE.length)
+  );
+}
+
 /** All models of all jobs, whether they run here or not. */
 export function approvalRows(): ApprovalRow[] {
   const rows = new Map<string, ApprovalRow>();
   const add = (
     key: string,
     kind: ApprovalKind,
-    row: { id: string; name: string; maker: string; routes: ApiProvider[] },
+    row: {
+      id: string;
+      name: string;
+      maker: string;
+      routes: ApiProvider[];
+      rank: number;
+    },
   ): void => {
     const known = rows.get(`${kind}:${key}`);
     if (known) {
@@ -98,6 +119,7 @@ export function approvalRows(): ApprovalRow[] {
       maker: row.maker,
       kind,
       apiProviders: [...new Set(row.routes)],
+      rank: row.rank,
     });
   };
   for (const kind of DEFAULT_MODEL_KINDS) {
@@ -118,6 +140,7 @@ export function approvalRows(): ApprovalRow[] {
         name: rowName(kind, def),
         maker: own ? "" : maker,
         routes: def.providers.map(({ apiProvider }) => apiProvider),
+        rank: rankOf(def),
       });
     }
   }
@@ -131,6 +154,7 @@ export function approvalRows(): ApprovalRow[] {
       name: model.name,
       maker,
       routes: [model.apiProvider],
+      rank: 0,
     });
   for (const route of VOICE_CLONE_ROUTES) {
     single("voice", route);
@@ -146,6 +170,22 @@ export function approvalRows(): ApprovalRow[] {
     apiProvider: ApiProvider.OPENROUTER,
   });
   return [...rows.values()];
+}
+
+export function runsOnOwnServer({ apiProviders }: ApprovalRow): boolean {
+  return apiProviders.includes(ApiProvider.OWN_SERVER);
+}
+
+/** Own servers first, then job by job the most capable current models. */
+export function inReadingOrder(rows: readonly ApprovalRow[]): ApprovalRow[] {
+  return rows.toSorted(
+    (a, b) =>
+      Number(runsOnOwnServer(b)) - Number(runsOnOwnServer(a)) ||
+      APPROVAL_KINDS.indexOf(a.kind) - APPROVAL_KINDS.indexOf(b.kind) ||
+      b.rank - a.rank ||
+      a.maker.localeCompare(b.maker) ||
+      a.name.localeCompare(b.name),
+  );
 }
 
 /** The providers a model runs on with the keys this installation has. */

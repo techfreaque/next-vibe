@@ -35,7 +35,7 @@ import { type JSX, useMemo, useState } from "react";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
-import { SUGGESTED_TOOLS } from "./constants";
+import { NOT_OFFERED, SUGGESTED_TOOLS } from "./constants";
 import endpoints, {
   type ApprovalRuleSaveRequest,
   type ApprovalRulesResponse,
@@ -198,7 +198,11 @@ export function ApprovalRules(): JSX.Element {
       [tool.title || toolId(tool), appName(tool.category, locale)].join(" · ");
     const seen = new Map<string, number>();
     // Whatever only reads or answers has nothing to ask first.
-    const changing = tools.filter(({ method }) => method !== Methods.GET);
+    const changing = tools.filter(
+      ({ method, category, subCategory }) =>
+        method !== Methods.GET &&
+        ![category, subCategory].some((part) => part && NOT_OFFERED.has(part)),
+    );
     for (const tool of changing) {
       seen.set(shownAs(tool), (seen.get(shownAs(tool)) ?? 0) + 1);
     }
@@ -212,10 +216,10 @@ export function ApprovalRules(): JSX.Element {
               value: id,
               label: toTranslatedKey(tool.title || id),
               category: toTranslatedKey(app),
-              // Two tools can share a name: then their technical one decides.
+              // Two tools can share a name: then what they do tells them apart.
               description:
                 (seen.get(shownAs(tool)) ?? 0) > 1
-                  ? toTranslatedKey(id)
+                  ? toTranslatedKey(tool.description || id)
                   : undefined,
             },
           ];

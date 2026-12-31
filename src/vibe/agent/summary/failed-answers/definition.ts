@@ -18,7 +18,7 @@ import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { scopedTranslation } from "../i18n";
-import { FAILED_ANSWERS_ALIAS, FAILURES } from "./constants";
+import { ADVICES, FAILED_ANSWERS_ALIAS, FAILURES } from "./constants";
 
 const FailedAnswersWidget = lazyWidget(() =>
   import("./widget").then(({ FailedAnswers }) => ({ default: FailedAnswers })),
@@ -69,6 +69,18 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "failures.provider",
         schema: z.string().max(80).optional(),
+      }),
+      reason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "failures.reason",
+        schema: z.string().max(300).optional(),
+      }),
+      advice: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "failures.next",
+        schema: z.enum(ADVICES).optional(),
       }),
       reasons: senseFigureField(scopedTranslation, "records", {
         label: "failures.reasonsList",

@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
     invalid: "Pilih alat dari daftar.",
   },
   tools: {
+    messenger_send_POST: {
+      name: "Kirim email atau pesan",
+      asks: "AI bertanya sebelum sampai ke penerima.",
+    },
     "support-ticket-admin-reply": {
       name: "Balas permintaan dukungan",
       asks: "AI bertanya sebelum pelanggan menerima jawaban.",

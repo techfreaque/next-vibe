@@ -19,6 +19,7 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import { ERROR_LOGS_ALIAS } from "next-vibe/logger/error-monitor/logs/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -29,16 +30,28 @@ import { routeLabel } from "../../models/access/approval-list.server";
 import { findModelName } from "../../models/all-models";
 import { ApiProvider } from "../../models/models";
 import type { AiSummaryT } from "../i18n";
-import { FAILED_ANSWERS_ALIAS, type Failure } from "./constants";
+import {
+  type Advice,
+  FAILED_ANSWERS_ALIAS,
+  type Failure,
+  NOT_RECORDED,
+} from "./constants";
 import type { FailedAnswersRequest, FailedAnswersResponse } from "./definition";
 import { failedAnswersDashboard } from "./layout";
-import { adviceFor, agentReasonOf, failureOf, reasonOf } from "./reason";
+import {
+  adviceFor,
+  agentReasonOf,
+  failureOf,
+  needsPerson,
+  reasonOf,
+} from "./reason";
 
 const DAY = 86_400_000;
 const LISTED = 100;
 /** Rows read to fill the list: pauses and stops among them are left out. */
 const READ = 5000;
 const MAX_TEXT = 240;
+const MAX_CAUSE = 300;
 
 /** Failed answers of one model at one provider. Old rows do not name both. */
 export interface FailedModel {
@@ -122,7 +135,11 @@ export function failedAnswersLink(
     failure,
     model,
     provider,
-  }: Partial<Pick<FailedModel, "failure" | "model" | "provider">> = {},
+    cause,
+    advice,
+  }: Partial<
+    Pick<FailedAnswer, "failure" | "model" | "provider" | "cause" | "advice">
+  > = {},
   label?: string,
 ): SenseLink {
   return {
@@ -131,10 +148,27 @@ export function failedAnswersLink(
     data: {
       range: { from: range.from.toISOString(), to: range.to.toISOString() },
       ...(failure && { failure }),
-      ...(model && { model }),
-      ...(provider && { provider }),
+      ...(model !== undefined && { model: model ?? NOT_RECORDED }),
+      ...(provider !== undefined && { provider: provider ?? NOT_RECORDED }),
+      ...(cause && { reason: cause }),
+      ...(advice && { advice }),
     },
   };
+}
+
+/** The place where a step is done. */
+export function stepLink(advice: Advice, t: AiSummaryT): SenseLink | undefined {
+  switch (advice) {
+    case "account":
+    case "agentAccount":
+      return { tool: "ai-providers", label: t("openProviders") };
+    case "otherModel":
+      return { tool: "approved-models", label: t("openModels") };
+    case "errorLog":
+      return { tool: ERROR_LOGS_ALIAS, label: t("openErrors") };
+    default:
+      return undefined;
+  }
 }
 
 /** What people read where no cause was known, in every language. */
@@ -158,18 +192,25 @@ function shownText(content: string | null): string {
   }
 }
 
-interface FailedAnswer {
+export interface FailedAnswer {
   id: string;
   at: Date;
-  model: string;
+  failure: Failure;
+  model: string | null;
   provider: string | null;
+  /** The reason in the viewer's language. */
   reason: string;
-  advice: string;
+  /** The same reason in every language, to ask for it again. */
+  cause: string;
+  advice: Advice;
 }
 
 /** Never the conversation: only our own error message and the provider's reason. */
-async function readAnswers(
-  data: FailedAnswersRequest,
+export async function readAnswers(
+  data: Pick<
+    FailedAnswersRequest,
+    "failure" | "model" | "provider" | "reason" | "advice"
+  >,
   range: { from: Date; to: Date },
   t: AiSummaryT,
 ): Promise<FailedAnswer[]> {
@@ -193,25 +234,37 @@ async function readAnswers(
     }
     const text = shownText(row.content);
     const reason = reasonOf(row) ?? agentReasonOf(text);
+    // Only a text that says more than "it failed", quoted as the person saw it.
+    const shown = reason || GENERAL_TEXTS.has(text) ? "" : text;
+    const cause = [reason ?? (shown || "failures.reasons.unknown"), row.said]
+      .filter(Boolean)
+      .join(" | ")
+      .slice(0, MAX_CAUSE);
+    const advice = adviceFor(failure, reason);
+    if (
+      (data.reason && data.reason !== cause) ||
+      (data.advice && data.advice !== advice)
+    ) {
+      return [];
+    }
     return [
       {
         id: row.id,
         at: row.at,
-        model: modelName(row.model) ?? t("failures.notRecorded"),
-        provider: providerName(row.provider),
+        failure,
+        model: row.model,
+        provider: row.provider,
+        cause,
         reason: [
-          reason
-            ? t(reason)
-            : // What an agent reported says more than "it failed".
-              text && !GENERAL_TEXTS.has(text)
-              ? text
-              : t("failures.reasons.unknown"),
+          shown
+            ? t("failures.shown", { text: shown })
+            : t(reason ?? "failures.reasons.unknown"),
           row.said ? t("failures.said", { text: row.said }) : "",
         ]
           .filter(Boolean)
           .join(" ")
           .slice(0, MAX_TEXT),
-        advice: t(adviceFor(failure, reason)),
+        advice,
       },
     ];
   });
@@ -223,8 +276,8 @@ function byReason(
 ): (FailedAnswer & { total: number })[] {
   const groups = new Map<string, FailedAnswer & { total: number }>();
   for (const answer of answers) {
-    const { model, provider, reason } = answer;
-    const key = JSON.stringify([model, provider, reason]);
+    const { failure, model, provider, cause } = answer;
+    const key = JSON.stringify([failure, model, provider, cause]);
     const group = groups.get(key);
     if (group) {
       group.total += 1;
@@ -232,20 +285,28 @@ function byReason(
       groups.set(key, { ...answer, total: 1 });
     }
   }
+  // What somebody has to do comes before what ends by itself.
   return [...groups.values()].toSorted(
-    (a, b) => b.total - a.total || b.at.getTime() - a.at.getTime(),
+    (a, b) =>
+      Number(needsPerson(b.advice)) - Number(needsPerson(a.advice)) ||
+      b.total - a.total ||
+      b.at.getTime() - a.at.getTime(),
   );
 }
 
 function matches(
   row: Pick<FailedModel, "model" | "provider"> & { failure: Failure | null },
-  { failure, model, provider }: FailedAnswersRequest,
+  {
+    failure,
+    model,
+    provider,
+  }: Pick<FailedAnswersRequest, "failure" | "model" | "provider">,
 ): boolean {
   return (
     row.failure !== null &&
     (!failure || row.failure === failure) &&
-    (!model || row.model === model) &&
-    (!provider || row.provider === provider)
+    (!model || (row.model ?? NOT_RECORDED) === model) &&
+    (!provider || (row.provider ?? NOT_RECORDED) === provider)
   );
 }
 
@@ -287,21 +348,29 @@ export async function openFailedAnswers(
               textColumn("provider", t("failures.provider")),
               numberColumn("total", t("failures.total")),
               { ...dateColumn("last", t("failures.last")), showTime: true },
-              textColumn("advice", t("failures.next")),
+              {
+                ...textColumn("advice", t("failures.next")),
+                compactLine: true,
+              },
             ],
-            rows: reasons
-              .slice(0, LISTED)
-              .map(({ id, at, model, provider, reason, total, advice }) => ({
+            rows: reasons.slice(0, LISTED).map((row) => {
+              const { id, at, model, provider, reason, total, advice } = row;
+              const step = stepLink(advice, t);
+              return {
                 key: id,
                 cells: {
                   reason,
-                  model,
-                  provider,
+                  model: modelName(model) ?? t("failures.notRecorded"),
+                  provider: providerName(provider),
                   total,
                   last: at.toISOString(),
-                  advice,
+                  advice: t(`failures.advice.${advice}`),
                 },
-              })),
+                // The answers behind it. A page that shows them opens nothing.
+                ...(data.reason ? {} : { link: failedAnswersLink(range, row) }),
+                ...(step ? { actions: [step] } : {}),
+              };
+            }),
             filteredTotal: reasons.length,
           }
         : undefined,
@@ -342,15 +411,20 @@ export async function openFailedAnswers(
               .slice(0, LISTED)
               .map(({ id, at, model, provider, reason }) => ({
                 key: id,
-                cells: { at: at.toISOString(), model, provider, reason },
+                cells: {
+                  at: at.toISOString(),
+                  model: modelName(model) ?? t("failures.notRecorded"),
+                  provider: providerName(provider),
+                  reason,
+                },
               })),
-            filteredTotal: failedTotal(failed),
+            filteredTotal: answers.length,
           }
         : undefined,
     });
   }
   return SenseDashboardRepository.open({
-    shipped: failedAnswersDashboard,
+    shipped: failedAnswersDashboard(data.reason !== undefined),
     title: t("failures.title"),
     actor,
     companyId: null,
@@ -363,13 +437,9 @@ export async function openFailedAnswers(
       ...(data.failure ? { failure: data.failure } : {}),
       ...(data.model ? { model: data.model } : {}),
       ...(data.provider ? { provider: data.provider } : {}),
+      ...(data.reason ? { reason: data.reason } : {}),
+      ...(data.advice ? { advice: data.advice } : {}),
     },
-    // The place where this kind of failure ends.
-    actions: [
-      data.failure === "account"
-        ? { tool: "ai-providers", label: t("openProviders") }
-        : { tool: "approved-models", label: t("openModels") },
-    ],
     logger,
   });
 }

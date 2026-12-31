@@ -46,7 +46,7 @@ export const translations = {
   models: "Models people can use",
   providers: "Connected providers",
   skills: "Published community skills",
-  conversations: "New conversations",
+  conversations: "New chats",
   reported: "Reported skills",
   clear: "No reported skills.",
   unavailable: "Moderation status unavailable.",
@@ -55,7 +55,7 @@ export const translations = {
   reportedTotal: "Reported skills: {{count}}",
   reviewSkills: "Review reported skills",
   reviewChats: "Open chat moderation",
-  conversationActivity: "Conversation activity",
+  conversationActivity: "Chat activity",
   needsYou: "What needs you, last 24 hours",
   nothingToDo: "Everything works. There is nothing to do.",
   noProvider: "No AI provider is connected",
@@ -73,10 +73,12 @@ export const translations = {
     "{{provider}} refuses your account. Answers that failed: {{count}}",
   failedProviderUnknown:
     "Which provider it was, was not recorded. Check the balance of each one.",
+  failedAgentAccount:
+    "A coding account may not use a model. Answers that failed: {{count}}",
+  failedNotSaved: "Answers that could not be saved: {{count}}",
+  openErrors: "Open error reports",
   failedError: "Answers that ended with an error: {{count}}",
-  failedErrorHint: "The list names each reason and the next step.",
   failedRefused: "Requests refused by a provider's own rules: {{count}}",
-  failedRefusedHint: "Offer another model for them.",
   failedMostly: "Mostly {{models}}.",
   failedLast: "Most recent: {{when}}.",
   moreToDo: "More to do: {{count}}",
@@ -98,7 +100,11 @@ export const translations = {
     answers: "The answers",
     reasonsList: "What failed and why",
     next: "Next step",
+    shown: "The person read: “{{text}}”",
     advice: {
+      agentAccount:
+        "Sign in with an account whose subscription includes this model.",
+      errorLog: "Look at the error reports of this installation.",
       passed: "Passes by itself.",
       account: "Check the balance and the limits at the provider.",
       otherModel: "Offer another model.",
@@ -113,6 +119,7 @@ export const translations = {
       refused: "Request refused",
     },
     reasons: {
+      agentStopped: "The coding agent was stopped in the middle of an answer.",
       planLimit: "The subscription of the coding agent reached its limit.",
       notInPlan: "The account of the coding agent may not use this model.",
       account:

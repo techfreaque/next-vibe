@@ -83,6 +83,7 @@ export const translations = {
         name: "Name",
         provider: "Provider",
         type: "Type",
+        engine: "Voice engine",
         description: "Description",
         contextWindow: "Context",
         parameterCount: "Parameters",
@@ -162,7 +163,8 @@ export const translations = {
       subtitle:
         "Every model on the platform with its price, context window and content level.",
       adminSubtitle:
-        "Every approved model with its price. Each voice has its own entry, so this list is longer than the one under Approved models.",
+        "The current models with their price. Voices of one engine share a card, older versions stand under Approved models.",
+      voices: "{{count}} voices",
       emptyTitle: "No models match these filters",
       emptyHint: "Try another type or content level, or clear the search.",
       clearFilters: "Clear filters",
@@ -171,7 +173,6 @@ export const translations = {
       supportsTools: "✓ tools",
       noModels: "No models match your filters.",
       allLabel: "All",
-      statsLabel: "{{matched}} of {{total}} models",
       free: "Free",
       credits: "~{{cost}}cr",
       ctx: "ctx",

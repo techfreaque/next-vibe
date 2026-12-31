@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
         name: "Nama",
         provider: "Penyedia",
         type: "Jenis",
+        engine: "Mesin suara",
         description: "Deskripsi",
         contextWindow: "Konteks",
         parameterCount: "Parameter",
@@ -165,7 +166,8 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Semua model di platform beserta harga, jendela konteks, dan tingkat kontennya.",
       adminSubtitle:
-        "Semua model yang disetujui beserta harganya. Setiap suara punya entri sendiri, jadi daftar ini lebih panjang daripada daftar model yang disetujui.",
+        "Model terkini beserta harganya. Suara dari mesin yang sama berbagi satu kartu, versi lama ada di model yang disetujui.",
+      voices: "{{count}} suara",
       emptyTitle: "Tidak ada model yang cocok dengan filter ini",
       emptyHint:
         "Coba jenis atau tingkat konten lain, atau hapus kata pencarian.",
@@ -175,7 +177,6 @@ export const translations: typeof enTranslations = {
       supportsTools: "✓ alat",
       noModels: "Tidak ada model yang cocok dengan filter Anda.",
       allLabel: "Semua",
-      statsLabel: "{{matched}} dari {{total}} model",
       free: "Gratis",
       credits: "~{{cost}} kr",
       ctx: "ctx",

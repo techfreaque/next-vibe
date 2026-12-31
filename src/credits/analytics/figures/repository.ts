@@ -47,6 +47,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 import { SUBSCRIPTION_ADMIN_PURCHASES_ALIAS } from "@/subscription/admin/purchases/constants";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 
+import { TOOL_COST_PROVIDERS } from "../../tool-cost-providers";
 import { getCreditTotals } from "../totals";
 import { CREDIT_USAGE_REPORT_ALIAS } from "../usage/constants";
 import usageDefinition from "../usage/definition";
@@ -98,6 +99,22 @@ const SALES_COLUMNS = [
   "unknownShare",
 ];
 
+const TOOL_SERVICES: ReadonlySet<string | null> = new Set(
+  Object.values(TOOL_COST_PROVIDERS).map(({ modelId }) => modelId),
+);
+
+/** Search engines and page readers stand under what they were used for. */
+function isToolService(model: string | null): boolean {
+  return TOOL_SERVICES.has(model);
+}
+
+/** What costs the most leads, a row without a cost goes last. */
+function byCost(rows: readonly BreakdownRow[]): BreakdownRow[] {
+  return rows.toSorted(
+    (a, b) => (b.metrics.costUsd ?? -1) - (a.metrics.costUsd ?? -1),
+  );
+}
+
 export class CreditFiguresRepository {
   /** The same for every viewer, so one read serves all of them. */
   static readonly read = sharedFigures(
@@ -139,7 +156,11 @@ export class CreditFiguresRepository {
       wantsFigure(data.figures, name);
     const [answer, totals, websiteOn, creditSalesOn] = await Promise.all([
       CreditUsageReportRepository.getReport(
-        usageDefinition.GET.requestSchema.parse(reportLink.data),
+        usageDefinition.GET.requestSchema.parse({
+          ...reportLink.data,
+          peopleBy: data.peopleBy,
+          peopleDescending: data.peopleDescending,
+        }),
         logger,
         t,
         locale,
@@ -506,22 +527,19 @@ export class CreditFiguresRepository {
       }),
       byModel: table(
         "byModel",
-        // What costs the most leads, a call without a cost goes last.
-        report.byModel.toSorted(
-          (a, b) => (b.metrics.costUsd ?? 0) - (a.metrics.costUsd ?? 0),
-        ),
+        byCost(report.byModel.filter(({ key }) => !isToolService(key))),
         "model",
         t("widget.label.noModel"),
       ),
       byFeature: table(
         "byFeature",
-        report.byFeature,
+        byCost(report.byFeature),
         "feature",
         t("widget.label.noFeature"),
       ),
       byProvider: table(
         "byProvider",
-        report.byProvider,
+        byCost(report.byProvider),
         "provider",
         t("widget.label.noProvider"),
       ),

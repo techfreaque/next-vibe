@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
     title: "Modelos",
     search: "Buscar por modelo ou provedor",
     allKinds: "Todos",
+    provider: "Provedor",
+    allProviders: "Todos os provedores",
     approvedOnly: "Só aprovados",
     count: "{{approved}} de {{total}} aprovados",
     approveShown: "Aprovar todos os exibidos",

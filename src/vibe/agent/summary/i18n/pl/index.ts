@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   models: "Dostępne modele",
   providers: "Podłączeni dostawcy",
   skills: "Opublikowane umiejętności społeczności",
-  conversations: "Nowe rozmowy",
+  conversations: "Nowe czaty",
   reported: "Zgłoszone umiejętności",
   clear: "Brak zgłoszonych umiejętności.",
   unavailable: "Stan moderacji jest niedostępny.",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   reportedTotal: "Zgłoszone umiejętności: {{count}}",
   reviewSkills: "Sprawdź zgłoszone umiejętności",
   reviewChats: "Otwórz moderację czatów",
-  conversationActivity: "Aktywność w rozmowach",
+  conversationActivity: "Aktywność w czatach",
   needsYou: "Do zrobienia, ostatnie 24 godziny",
   nothingToDo: "Wszystko działa. Nie ma nic do zrobienia.",
   noProvider: "Nie podłączono żadnego dostawcy AI",
@@ -76,10 +76,12 @@ export const translations: typeof enTranslations = {
     "{{provider}} odrzuca Twoje konto. Nieudane odpowiedzi: {{count}}",
   failedProviderUnknown:
     "Nie zapisano, który to dostawca. Sprawdź saldo u każdego.",
+  failedAgentAccount:
+    "Konto agenta programującego nie może używać modelu. Nieudane odpowiedzi: {{count}}",
+  failedNotSaved: "Odpowiedzi, których nie zapisano: {{count}}",
+  openErrors: "Otwórz raporty o błędach",
   failedError: "Odpowiedzi zakończone błędem: {{count}}",
-  failedErrorHint: "Lista podaje każdy powód i następny krok.",
   failedRefused: "Pytania odrzucone przez zasady dostawcy: {{count}}",
-  failedRefusedHint: "Udostępnij do nich inny model.",
   failedMostly: "Głównie {{models}}.",
   failedLast: "Ostatnio {{when}}.",
   moreToDo: "Pozostałe sprawy: {{count}}",
@@ -102,7 +104,10 @@ export const translations: typeof enTranslations = {
     answers: "Odpowiedzi",
     reasonsList: "Co się nie udało i dlaczego",
     next: "Następny krok",
+    shown: "Wyświetlono: „{{text}}”",
     advice: {
+      agentAccount: "Zaloguj konto, którego subskrypcja obejmuje ten model.",
+      errorLog: "Zajrzyj do raportów o błędach tej instalacji.",
       passed: "Samo minie.",
       account: "Sprawdź saldo i limity u dostawcy.",
       otherModel: "Udostępnij inny model.",
@@ -117,6 +122,8 @@ export const translations: typeof enTranslations = {
       refused: "Pytanie odrzucone",
     },
     reasons: {
+      agentStopped:
+        "Agent programujący został zatrzymany w trakcie odpowiedzi.",
       planLimit: "Subskrypcja agenta programującego osiągnęła limit.",
       notInPlan: "Konto agenta programującego nie może używać tego modelu.",
       account:

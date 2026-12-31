@@ -4,6 +4,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
+  margin: {
+    title: "Hodnota a marža",
+    description:
+      "Akú hodnotu majú použité kredity, koľko stoja a kto ich zaplatil.",
+  },
   get: {
     title: "Využitie a náklady",
     titleShort: "Využitie a náklady",
@@ -37,6 +42,14 @@ export const translations: typeof enTranslations = {
       person: {
         label: "Osoba",
         description: "Iba spotreba tejto osoby",
+      },
+      peopleBy: {
+        label: "Zoradiť ľudí podľa",
+        description: "Stĺpec, podľa ktorého je zoradený zoznam ľudí.",
+      },
+      peopleDescending: {
+        label: "Od najväčšej",
+        description: "Vypnuté: najprv najmenšia hodnota.",
       },
       includeInternal: {
         label: "Zahrnúť účty správcov",

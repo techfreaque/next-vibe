@@ -4,6 +4,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
+  margin: {
+    title: "कीमत और मार्जिन",
+    description:
+      "इस्तेमाल हुए क्रेडिट कितने के हैं, उन पर कितना खर्च आया और पैसे किसने दिए।",
+  },
   get: {
     title: "इस्तेमाल और खर्च",
     titleShort: "इस्तेमाल और खर्च",
@@ -37,6 +42,14 @@ export const translations: typeof enTranslations = {
       person: {
         label: "व्यक्ति",
         description: "सिर्फ़ इस व्यक्ति का इस्तेमाल",
+      },
+      peopleBy: {
+        label: "लोगों का क्रम",
+        description: "वह कॉलम जिससे लोगों की सूची का क्रम तय होता है।",
+      },
+      peopleDescending: {
+        label: "सबसे बड़ा पहले",
+        description: "बंद: सबसे छोटा मान पहले।",
       },
       includeInternal: {
         label: "एडमिन अकाउंट शामिल करें",

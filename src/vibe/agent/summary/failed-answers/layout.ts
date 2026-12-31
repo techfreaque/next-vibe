@@ -10,13 +10,18 @@ const table = (figure: "reasons" | "byModel" | "answers") =>
     width: 12,
   }) as const;
 
-/** What failed and what to do, then the same by model and one by one. */
-export const failedAnswersDashboard: DashboardDefault = {
-  dashboard: FAILED_ANSWERS_ALIAS,
-  sources: [FAILED_ANSWERS_ALIAS],
-  blocks: [
-    table("reasons"),
-    { ...table("byModel"), more: true },
-    { ...table("answers"), more: true },
-  ],
-};
+/**
+ * What failed and what to do. The answers one by one come first where somebody
+ * opened one reason, else they stand behind it, with the same by model.
+ */
+export function failedAnswersDashboard(oneReason: boolean): DashboardDefault {
+  return {
+    dashboard: FAILED_ANSWERS_ALIAS,
+    sources: [FAILED_ANSWERS_ALIAS],
+    blocks: [
+      table("reasons"),
+      { ...table("answers"), ...(oneReason ? {} : { more: true }) },
+      ...(oneReason ? [] : [{ ...table("byModel"), more: true }]),
+    ],
+  };
+}

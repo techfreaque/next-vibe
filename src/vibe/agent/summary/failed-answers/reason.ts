@@ -9,7 +9,7 @@ import {
   TURN_PAUSES,
 } from "../../ai-stream/repository/run-state/constants";
 import type { AiSummaryTranslationKey } from "../i18n";
-import type { Failure } from "./constants";
+import type { Advice, Failure } from "./constants";
 
 const { PAYMENT_REQUIRED } = ErrorResponseTypes;
 /** A task reached the credit cap a person gave it. */
@@ -47,7 +47,10 @@ export function failureOf({
     : "error";
 }
 
-type Reason = Extract<AiSummaryTranslationKey, `failures.reasons.${string}`>;
+export type Reason = Extract<
+  AiSummaryTranslationKey,
+  `failures.reasons.${string}`
+>;
 
 /** Causes are the keys of the message the person saw (ai-stream i18n). */
 const REASONS: Record<string, Reason> = {
@@ -75,8 +78,26 @@ const REASONS: Record<string, Reason> = {
 
 /** What a person's own coding agent reports, in its own English. */
 const AGENT_REASONS: readonly (readonly [RegExp, Reason])[] = [
-  [/hit your .*limit/i, "failures.reasons.planLimit"],
+  [
+    /hit your .*limit|quota (?:reached|is ahead|is exhausted)|no current quota/i,
+    "failures.reasons.planLimit",
+  ],
   [/model is not supported/i, "failures.reasons.notInPlan"],
+  [
+    /exited: exit|connection to the local agent was lost/i,
+    "failures.reasons.agentStopped",
+  ],
+];
+
+/** Every reason with a sentence of its own. */
+export const REASON_KEYS: readonly Reason[] = [
+  ...new Set<Reason>([
+    ...Object.values(REASONS),
+    ...AGENT_REASONS.map(([, reason]) => reason),
+    "failures.reasons.timeout",
+    "failures.reasons.restart",
+    "failures.reasons.unknown",
+  ]),
 ];
 
 /** The reason in a report of an agent, where it is a known one. */
@@ -84,31 +105,39 @@ export function agentReasonOf(text: string): Reason | undefined {
   return AGENT_REASONS.find(([pattern]) => pattern.test(text))?.[1];
 }
 
-type Advice = Extract<AiSummaryTranslationKey, `failures.advice.${string}`>;
-
 /** Reasons that end without anybody doing something. */
 const PASSING: ReadonlySet<Reason> = new Set<Reason>([
   "failures.reasons.busy",
   "failures.reasons.connection",
   "failures.reasons.timeout",
   "failures.reasons.planLimit",
+  "failures.reasons.agentStopped",
 ]);
+
+const ADVICE_OF: Partial<Record<Reason, Advice>> = {
+  // The turn is over and the server is back: another model changes nothing.
+  "failures.reasons.restart": "passed",
+  "failures.reasons.notInPlan": "agentAccount",
+  "failures.reasons.notSaved": "errorLog",
+};
 
 /** The next step of an administrator. */
 export function adviceFor(
   failure: Failure,
   reason: Reason | undefined,
 ): Advice {
-  // The turn is over and the server is back: another model changes nothing.
-  if (reason === "failures.reasons.restart") {
-    return "failures.advice.passed";
-  }
   if (reason && PASSING.has(reason)) {
-    return "failures.advice.wait";
+    return "wait";
   }
-  return failure === "account"
-    ? "failures.advice.account"
-    : "failures.advice.otherModel";
+  return (
+    (reason && ADVICE_OF[reason]) ??
+    (failure === "account" ? "account" : "otherModel")
+  );
+}
+
+/** Whether somebody has to do something, or it ends by itself. */
+export function needsPerson(advice: Advice): boolean {
+  return advice !== "passed" && advice !== "wait";
 }
 
 /** Undefined: no cause was stored that says more than "it failed". */

@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
     invalid: "सूची से कोई टूल चुनें।",
   },
   tools: {
+    messenger_send_POST: {
+      name: "मेल या मैसेज भेजना",
+      asks: "पाने वाले तक पहुँचने से पहले AI पूछता है।",
+    },
     "support-ticket-admin-reply": {
       name: "सपोर्ट अनुरोध का जवाब",
       asks: "ग्राहक को जवाब भेजने से पहले AI पूछता है।",

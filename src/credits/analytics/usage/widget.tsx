@@ -8,7 +8,15 @@ import {
   useCreditSalesOn,
   useWebsiteOn,
 } from "next-vibe/core/installation-modules/client-modules";
-import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import {
+  DashboardPeriodChoice,
+  SenseDashboardWidget,
+} from "next-vibe/dataflow/dashboard/widget/dashboard";
+import {
+  type Order,
+  SourceOrderContext,
+  tableKey,
+} from "next-vibe/dataflow/dashboard/widget/rows";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import {
   type AnalyticsFilterChip,
@@ -28,16 +36,20 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
-import { type JSX, useState } from "react";
+import { scopedTranslation as analyticsTranslation } from "next-vibe/unified-ui/analytics/i18n";
+import { type JSX, useMemo, useState } from "react";
 import { z } from "zod";
 
-import { ReportAnalyticsPeriod } from "@/finance/report-analytics-period";
+import { reportDay } from "@/finance/report-period";
+import { ReportDateFilter } from "@/finance/report-period-control";
 
 import { scopedTranslation as limitsTranslation } from "../../limits/i18n";
 import { PersonLimits } from "../../limits/parts";
+import { CREDIT_FIGURES_ALIAS } from "../figures/constants";
 import { CREDIT_USAGE_REPORT_ALIAS } from "./constants";
 import type definitions from "./definition";
 import {
+  PEOPLE_COLUMNS,
   UsageActor,
   type UsageActorValue,
   UsageCreditKind,
@@ -53,6 +65,15 @@ const KINDS = [
   UsageCreditKind.SUBSCRIPTION,
   UsageCreditKind.GRANTS,
 ] as const;
+
+function dayOf(date: string | Date): string {
+  return typeof date === "string" ? date : reportDay(date);
+}
+
+const PEOPLE_TABLE = tableKey({
+  tool: CREDIT_FIGURES_ALIAS,
+  figure: "topSpenders",
+});
 
 export function CreditUsageReportWidget(): JSX.Element {
   const locale = useWidgetLocale();
@@ -111,6 +132,32 @@ export function CreditUsageReportWidget(): JSX.Element {
     form.setValue("includeInternal", next, { shouldDirty: true });
     submit();
   };
+  const peopleBy = form.watch("peopleBy") ?? "costUsd";
+  const peopleDescending = form.watch("peopleDescending") ?? true;
+  const peopleOrder = useMemo(
+    () => ({
+      tables: new Map([
+        [
+          PEOPLE_TABLE,
+          {
+            columns: PEOPLE_COLUMNS,
+            order: { column: peopleBy, descending: peopleDescending },
+          },
+        ],
+      ]),
+      onOrder: (table: string, order: Order): void => {
+        const column = z.enum(PEOPLE_COLUMNS).safeParse(order.column);
+        if (table === PEOPLE_TABLE && column.success) {
+          form.setValue("peopleBy", column.data, { shouldDirty: true });
+          form.setValue("peopleDescending", order.descending, {
+            shouldDirty: true,
+          });
+          onSubmit?.();
+        }
+      },
+    }),
+    [form, onSubmit, peopleBy, peopleDescending],
+  );
   const [allFilters, setAllFilters] = useState(false);
   const filters: AnalyticsFilterChip[] = [];
   if (actor !== UsageActor.ALL) {
@@ -181,6 +228,23 @@ export function CreditUsageReportWidget(): JSX.Element {
   };
 
   const win = value?.window;
+  const { t: tAnalytics } = analyticsTranslation.scopedT(locale);
+  const customDates =
+    !form.watch("period") &&
+    form.watch("range") === AnalyticsRange.CUSTOM &&
+    form.watch("from") !== undefined;
+  const setDates = (
+    from: string | Date | undefined,
+    to: string | Date | undefined,
+  ): void => {
+    if (from && to) {
+      form.setValue("period", undefined, { shouldDirty: true });
+      form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
+      form.setValue("from", dayOf(from), { shouldDirty: true });
+      form.setValue("to", dayOf(to), { shouldDirty: true });
+      submit();
+    }
+  };
   const showGuestShare =
     !person &&
     actor === UsageActor.ALL &&
@@ -258,154 +322,166 @@ export function CreditUsageReportWidget(): JSX.Element {
   };
 
   return (
-    <SenseDashboardWidget
-      header={
-        person && personLimits ? (
-          <PersonLimits
-            person={personLimits}
-            onAccount={
-              isInteractive ? () => void openAccount(person) : undefined
-            }
-            onChange={isInteractive ? () => void openLimits(person) : undefined}
-            locale={locale}
-            t={limitsTranslation.scopedT(locale).t}
-          />
-        ) : undefined
-      }
-      onOpenLink={openFigureLink}
-      visibleBlock={(block) => {
-        if (value?.view?.origin !== "default") {
-          return true;
+    <SourceOrderContext.Provider value={peopleOrder}>
+      <SenseDashboardWidget
+        header={
+          person && personLimits ? (
+            <PersonLimits
+              person={personLimits}
+              onAccount={
+                isInteractive ? () => void openAccount(person) : undefined
+              }
+              onChange={
+                isInteractive ? () => void openLimits(person) : undefined
+              }
+              locale={locale}
+              t={limitsTranslation.scopedT(locale).t}
+            />
+          ) : undefined
         }
-        switch (block.id) {
-          case "paidShare":
-          case "freeShare":
-          case "freeCostUsd":
-            return allCredits;
-          case "costByDay":
-          case "costVsSpend":
-            return (value?.kpis.costCoverage.value ?? 0) > 0;
-          case "spendUsd":
-          case "costedSpendUsd":
-            return !allCredits;
-          case "guestShare":
-            return showGuestShare;
-          default:
+        onOpenLink={openFigureLink}
+        visibleBlock={(block) => {
+          if (value?.view?.origin !== "default") {
             return true;
-        }
-      }}
-      filters={
-        <>
-          <AnalyticsToolbar
-            rangeControls={
-              <ReportAnalyticsPeriod
-                range={form.watch("range")}
-                from={form.watch("from")}
-                to={form.watch("to")}
-                applied={win}
-                onChange={({ range, from, to }) => {
-                  form.setValue("period", undefined, { shouldDirty: true });
-                  form.setValue("range", range, { shouldDirty: true });
-                  form.setValue("from", from, { shouldDirty: true });
-                  form.setValue("to", to, { shouldDirty: true });
-                  submit();
-                }}
-              />
-            }
-            locale={locale}
-            hideGranularity={!allFilters}
-            isLoading={isLoading}
-            onRefresh={isInteractive ? submit : undefined}
-            value={{
-              range: form.watch("range"),
-              granularity: form.watch("granularity"),
-              from: form.watch("from"),
-              to: form.watch("to"),
-            }}
-            onChange={(patch) => {
-              if (patch.range !== undefined) {
-                form.setValue("range", patch.range, { shouldDirty: true });
+          }
+          switch (block.id) {
+            case "paidShare":
+            case "freeShare":
+            case "freeCostUsd":
+              return allCredits;
+            case "costByDay":
+            case "costVsSpend":
+              return (value?.kpis.costCoverage.value ?? 0) > 0;
+            case "spendUsd":
+            case "costedSpendUsd":
+              return !allCredits;
+            case "guestShare":
+              return showGuestShare;
+            default:
+              return true;
+          }
+        }}
+        filters={
+          <>
+            <AnalyticsToolbar
+              rangeControls={
+                <>
+                  {value?.view && <DashboardPeriodChoice view={value.view} />}
+                  {isInteractive && win && (allFilters || customDates) && (
+                    <>
+                      <ReportDateFilter
+                        label={tAnalytics("analytics.from.label")}
+                        day={win.from}
+                        max={win.to}
+                        onChange={(date) => setDates(date, win.to)}
+                      />
+                      <ReportDateFilter
+                        label={tAnalytics("analytics.to.label")}
+                        day={win.to}
+                        min={win.from}
+                        onChange={(date) => setDates(win.from, date)}
+                      />
+                    </>
+                  )}
+                </>
               }
-              if (patch.granularity !== undefined) {
-                form.setValue("granularity", patch.granularity, {
-                  shouldDirty: true,
-                });
-              }
-              if (patch.from !== undefined) {
-                form.setValue("from", patch.from, { shouldDirty: true });
-              }
-              if (patch.to !== undefined) {
-                form.setValue("to", patch.to, { shouldDirty: true });
-              }
-              submit();
-            }}
-            filters={filters}
-            onClearFilters={clearFilters}
-          >
-            {isInteractive && (
-              <>
-                {websiteOn && !person && (
-                  <AnalyticsSegmented
-                    label={t("widget.filter.actor")}
-                    value={actor}
-                    onSelect={setActor}
-                    options={ACTORS.map((option) => ({
-                      value: option,
-                      label: t(option),
-                    }))}
-                  />
-                )}
-                {allFilters && creditSalesOn && !person && (
-                  <AnalyticsSegmented
-                    label={t("widget.filter.creditKind")}
-                    value={creditKind}
-                    onSelect={setKind}
-                    options={KINDS.map((option) => ({
-                      value: option,
-                      label: t(option),
-                    }))}
-                  />
-                )}
-                {allFilters && (
+              locale={locale}
+              hideGranularity={!allFilters}
+              isLoading={isLoading}
+              onRefresh={isInteractive ? submit : undefined}
+              value={{
+                range: form.watch("range"),
+                granularity: form.watch("granularity"),
+                from: form.watch("from"),
+                to: form.watch("to"),
+              }}
+              onChange={(patch) => {
+                if (patch.range !== undefined) {
+                  form.setValue("range", patch.range, { shouldDirty: true });
+                }
+                if (patch.granularity !== undefined) {
+                  form.setValue("granularity", patch.granularity, {
+                    shouldDirty: true,
+                  });
+                }
+                if (patch.from !== undefined) {
+                  form.setValue("from", patch.from, { shouldDirty: true });
+                }
+                if (patch.to !== undefined) {
+                  form.setValue("to", patch.to, { shouldDirty: true });
+                }
+                submit();
+              }}
+              filters={filters}
+              onClearFilters={clearFilters}
+            >
+              {isInteractive && (
+                <>
+                  {websiteOn && !person && (
+                    <AnalyticsSegmented
+                      label={t("widget.filter.actor")}
+                      value={actor}
+                      onSelect={setActor}
+                      options={ACTORS.map((option) => ({
+                        value: option,
+                        label: t(option),
+                      }))}
+                    />
+                  )}
+                  {allFilters && creditSalesOn && !person && (
+                    <AnalyticsSegmented
+                      label={t("widget.filter.creditKind")}
+                      value={creditKind}
+                      onSelect={setKind}
+                      options={KINDS.map((option) => ({
+                        value: option,
+                        label: t(option),
+                      }))}
+                    />
+                  )}
+                  {allFilters && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-pressed={includeInternal}
+                      disabled={isLoading}
+                      onClick={() => setInternal(!includeInternal)}
+                      className={
+                        includeInternal
+                          ? "h-auto whitespace-nowrap rounded-md border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm"
+                          : "h-auto whitespace-nowrap rounded-md border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                      }
+                    >
+                      {t("widget.includeInternal")}
+                    </Button>
+                  )}
+                  {!person && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void findPerson()}
+                    >
+                      {t("widget.findPerson")}
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
-                    aria-pressed={includeInternal}
-                    disabled={isLoading}
-                    onClick={() => setInternal(!includeInternal)}
-                    className={
-                      includeInternal
-                        ? "h-auto whitespace-nowrap rounded-md border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm"
-                        : "h-auto whitespace-nowrap rounded-md border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                    }
-                  >
-                    {t("widget.includeInternal")}
-                  </Button>
-                )}
-                {!person && (
-                  <Button
-                    type="button"
-                    variant="outline"
                     size="sm"
-                    onClick={() => void findPerson()}
+                    aria-expanded={allFilters}
+                    onClick={() => setAllFilters(!allFilters)}
                   >
-                    {t("widget.findPerson")}
+                    {t(
+                      allFilters ? "widget.fewerFilters" : "widget.moreFilters",
+                    )}
                   </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-expanded={allFilters}
-                  onClick={() => setAllFilters(!allFilters)}
-                >
-                  {t(allFilters ? "widget.fewerFilters" : "widget.moreFilters")}
-                </Button>
-              </>
-            )}
-          </AnalyticsToolbar>
-        </>
-      }
-    />
+                </>
+              )}
+            </AnalyticsToolbar>
+          </>
+        }
+      />
+    </SourceOrderContext.Provider>
   );
 }

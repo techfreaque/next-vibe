@@ -32,7 +32,7 @@ import { z } from "zod";
 
 import {
   formatCreditAmount,
-  formatCreditUnitPrice,
+  formatCreditCostValue,
 } from "@/products/credit-money";
 
 import endpoints from "./definition";
@@ -236,7 +236,7 @@ export function LimitSettings(): JSX.Element {
         <Div className="flex flex-col gap-4 p-4">
           <P className="m-0 text-sm text-muted-foreground">
             {t("settings.everybodyHint", {
-              creditValue: formatCreditUnitPrice(locale),
+              creditValue: formatCreditCostValue(locale),
             })}
           </P>
           <Div className="grid gap-4 @sm:grid-cols-3">

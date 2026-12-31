@@ -68,17 +68,19 @@ import {
 import { scopedTranslation as limitsTranslation } from "../../limits/i18n";
 import { CreditLimitsRepository } from "../../limits/repository";
 import { notSignupCarryoverRaw } from "../../usage-filter";
+import { CREDIT_MARGIN_REPORT_ALIAS } from "../margin/constants";
 import type {
   CreditUsageReportRequestOutput,
   CreditUsageReportResponseOutput,
 } from "./definition";
-import { UsageActor, UsageCreditKind } from "./enum";
+import { type PeopleColumn, UsageActor, UsageCreditKind } from "./enum";
 import type { CreditUsageReportT } from "./i18n";
-import { creditUsageDashboard } from "./layout";
+import { type CreditReport, creditReportDashboard } from "./layout";
 
 type NumLike = string | number | null;
 
-const BREAKDOWN_LIMIT = 200;
+/** More models, features or providers than there are: one read holds them all. */
+const BREAKDOWN_LIMIT = 1000;
 
 /** Funding series key -> credit_transactions.funding_type value. */
 const FUNDING_TYPE = {
@@ -134,6 +136,23 @@ function fundingSum(keys: readonly FundingKey[], prefix = ""): SQL {
   return sql`sum(${sql.raw(`${prefix}c`)}) FILTER (WHERE ${sql.raw(`${prefix}bucket`)} IN (${fundingList(keys)}))`;
 }
 const TOP_SPENDER_LIMIT = 100;
+
+/** Sort keys of the list of people, over the columns of its query. */
+const PEOPLE_ORDER: Record<PeopleColumn, SQL> = {
+  spender: sql`COALESCE(email, user_id, lead_id)`,
+  last: sql`last`,
+  answers: sql`answers`,
+  credits: sql`credits`,
+  usd: sql`credits`,
+  costUsd: sql`cost`,
+  // The same rule as costCarriesMargin.
+  marginPct: sql`CASE WHEN costed > credits / 2 THEN -cost / costed END`,
+  freeShare: sql`free / credits`,
+  purchasedShare: sql`COALESCE(purchased, 0) / credits`,
+  subscriptionShare: sql`COALESCE(subscription, 0) / credits`,
+  grantsShare: sql`COALESCE(grants, 0) / credits`,
+  unknownShare: sql`COALESCE(pack_unknown, 0) / credits`,
+};
 
 /** Feature of model charges without a ledger feature (translated in the widget). */
 const CHAT_FEATURE = "chat";
@@ -218,6 +237,8 @@ export interface CreditUsageFilters {
   /** One account, also that of an administrator. */
   person?: string;
   includeInternal: boolean;
+  /** Order of the people. Without one the highest cost leads. */
+  people?: { by: PeopleColumn; descending: boolean };
 }
 
 /**
@@ -405,9 +426,10 @@ export class CreditUsageReportRepository {
     logger: EndpointLogger,
     t: CreditUsageReportT,
     locale: CountryLanguage,
+    report: CreditReport = "usage",
   ): Promise<ResponseType<CreditUsageReportResponseOutput>> {
     const preset = data.period ? sensePeriodRange(data.period) : null;
-    const report = await this.getReport(
+    const answer = await this.getReport(
       preset
         ? {
             ...data,
@@ -420,10 +442,10 @@ export class CreditUsageReportRepository {
       t,
       locale,
     );
-    if (!report.success) {
-      return report;
+    if (!answer.success) {
+      return answer;
     }
-    const reportRange = report.data.window;
+    const reportRange = answer.data.window;
     const limits = data.person
       ? await CreditLimitsRepository.getUserLimits(
           data.person,
@@ -439,16 +461,25 @@ export class CreditUsageReportRepository {
       person,
       includeInternal,
       granularity,
+      peopleBy,
+      peopleDescending,
     } = data;
+    const creditSalesOn = await isCreditSalesOn();
     const { SenseDashboardRepository } =
       await import("next-vibe/dataflow/dashboard/repository");
     const opened = await SenseDashboardRepository.open({
-      shipped: creditUsageDashboard({
+      shipped: creditReportDashboard(report, {
         websiteOn: await isWebsiteOn(),
-        creditSalesOn: await isCreditSalesOn(),
         person: person !== undefined,
       }),
-      title: limits?.success ? limits.data.name : t("get.title"),
+      title: limits?.success
+        ? limits.data.name
+        : t(report === "margin" ? "margin.title" : "get.title"),
+      // What people paid and what is left of it is a question of its own.
+      links:
+        creditSalesOn && report === "usage" && !person
+          ? [{ tool: CREDIT_MARGIN_REPORT_ALIAS, label: t("margin.title") }]
+          : [],
       actor: { user, locale },
       companyId: null,
       canShare: true,
@@ -467,6 +498,8 @@ export class CreditUsageReportRepository {
         creditKind,
         includeInternal,
         granularity,
+        peopleBy,
+        peopleDescending,
         ...(model ? { model } : {}),
         ...(feature ? { feature } : {}),
         ...(provider ? { provider } : {}),
@@ -476,7 +509,7 @@ export class CreditUsageReportRepository {
     });
     return opened.success
       ? success({
-          ...report.data,
+          ...answer.data,
           ...opened.data,
           personLimits: limits?.success ? limits.data : undefined,
         })
@@ -508,6 +541,7 @@ export class CreditUsageReportRepository {
         provider: data.provider || undefined,
         person: data.person,
         includeInternal: data.includeInternal,
+        people: { by: data.peopleBy, descending: data.peopleDescending },
       };
       const { report } = await CreditUsageReportRepository.build(win, filters);
       // Feature ids -> labels in the viewer's locale (display time).
@@ -803,6 +837,10 @@ export class CreditUsageReportRepository {
       win.to,
       filters,
     );
+    const { by, descending } = filters.people ?? {
+      by: "costUsd",
+      descending: true,
+    };
     const inCurrent = sql`at >= ${ts(win.from)}`;
     const breakdown = (dimension: string): SQL => sql`${wideCte}
       SELECT ${sql.raw(dimension)} AS key,
@@ -856,7 +894,7 @@ export class CreditUsageReportRepository {
           top_model: string | null;
           last: string;
         }
-      >(sql`${cte}
+      >(sql`${cte}, people AS (
           SELECT f.user_id::text AS user_id, f.lead_id::text AS lead_id, u.email,
             sum(f.c) AS credits, sum(f.fc) AS free, count(*) AS tx,
             ${ANSWERS} AS answers,
@@ -873,8 +911,10 @@ export class CreditUsageReportRepository {
             ) AS top_model,
             to_char(max(f.at), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last
           FROM f LEFT JOIN users u ON u.id = f.user_id
-          GROUP BY f.user_id, f.lead_id, u.email
-          ORDER BY cost DESC NULLS LAST, credits DESC, max(f.at) DESC, 1, 2
+          GROUP BY f.user_id, f.lead_id, u.email)
+          SELECT * FROM people
+          ORDER BY ${PEOPLE_ORDER[by]} ${sql.raw(descending ? "DESC" : "ASC")} NULLS LAST,
+            credits DESC, last DESC, user_id, lead_id
           LIMIT ${TOP_SPENDER_LIMIT}`),
     ]);
 

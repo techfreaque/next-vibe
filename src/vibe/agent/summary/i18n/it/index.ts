@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   models: "Modelli utilizzabili",
   providers: "Fornitori collegati",
   skills: "Competenze della community pubblicate",
-  conversations: "Nuove conversazioni",
+  conversations: "Nuove chat",
   reported: "Competenze segnalate",
   clear: "Nessuna competenza segnalata.",
   unavailable: "Stato della moderazione non disponibile.",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   reportedTotal: "Competenze segnalate: {{count}}",
   reviewSkills: "Esamina le competenze segnalate",
   reviewChats: "Apri la moderazione delle chat",
-  conversationActivity: "Attività delle conversazioni",
+  conversationActivity: "Attività nelle chat",
   needsYou: "Da fare, ultime 24 ore",
   nothingToDo: "Tutto funziona. Non c’è niente da fare.",
   noProvider: "Nessun fornitore di IA collegato",
@@ -77,10 +77,12 @@ export const translations: typeof enTranslations = {
     "{{provider}} rifiuta il tuo account. Risposte non riuscite: {{count}}",
   failedProviderUnknown:
     "Non è stato salvato quale fornitore fosse. Controlla il saldo di ciascuno.",
+  failedAgentAccount:
+    "Un account di programmazione non può usare un modello. Risposte non riuscite: {{count}}",
+  failedNotSaved: "Risposte non salvate: {{count}}",
+  openErrors: "Apri le segnalazioni di errore",
   failedError: "Risposte terminate con un errore: {{count}}",
-  failedErrorHint: "L'elenco indica ogni motivo e il prossimo passo.",
   failedRefused: "Richieste rifiutate dalle regole di un fornitore: {{count}}",
-  failedRefusedHint: "Offri un altro modello per queste richieste.",
   failedMostly: "Soprattutto {{models}}.",
   failedLast: "Ultima volta: {{when}}.",
   moreToDo: "Altri punti: {{count}}",
@@ -103,7 +105,11 @@ export const translations: typeof enTranslations = {
     answers: "Le risposte",
     reasonsList: "Cosa non è riuscito e perché",
     next: "Prossimo passo",
+    shown: "Messaggio mostrato: “{{text}}”",
     advice: {
+      agentAccount:
+        "Accedi con un account il cui abbonamento include questo modello.",
+      errorLog: "Guarda le segnalazioni di errore di questa installazione.",
       passed: "Passa da solo.",
       account: "Controlla saldo e limiti presso il fornitore.",
       otherModel: "Offri un altro modello.",
@@ -118,6 +124,8 @@ export const translations: typeof enTranslations = {
       refused: "Richiesta rifiutata",
     },
     reasons: {
+      agentStopped:
+        "L’agente di programmazione è stato fermato a metà risposta.",
       planLimit:
         "L'abbonamento dell'agente di programmazione ha raggiunto il limite.",
       notInPlan:

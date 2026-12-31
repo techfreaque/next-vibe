@@ -27,6 +27,7 @@ import {
   videoGenModelOptions,
 } from "../../media/video-generation/models";
 import { IntelligenceLevelDB } from "../../skills/enum";
+import { rowName } from "../access/approval-list.server";
 import { isModelApproved } from "../access/rules";
 import { allModelDefinitions } from "../all-models";
 import { type Modality, ModelUtility } from "../enum";
@@ -44,6 +45,8 @@ const allModelOptions: AnyModelOption[] = [
   ...ttsModelOptions,
   ...sttModelOptions,
 ];
+
+const ttsNames = new Set(ttsModelOptions.map(({ name }) => name));
 
 // Lookup map: model name → richest video capabilities (aggregated across all providers)
 interface VideoCapabilities {
@@ -164,6 +167,7 @@ function mapDefinitionToItem(
     name: def.name,
     provider: getProviderDisplayName(def),
     type: getModelType(def),
+    ...(ttsNames.has(def.name) ? { engine: rowName("voice", def) } : {}),
     description: t(def.description),
     contextWindow: def.contextWindow ?? null,
     parameterCount: def.parameterCount ?? null,

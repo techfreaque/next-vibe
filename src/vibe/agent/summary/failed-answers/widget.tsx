@@ -17,8 +17,9 @@ import {
 import type { JSX } from "react";
 
 import { findModelName } from "../../models/all-models";
-import { FAILURES } from "./constants";
+import { FAILURES, NOT_RECORDED } from "./constants";
 import type definition from "./definition";
+import { REASON_KEYS } from "./reason";
 
 const ALL = "all";
 
@@ -30,10 +31,26 @@ export function FailedAnswers(): JSX.Element {
   const submit = useWidgetOnSubmit();
   const model = form.watch("model");
   const provider = form.watch("provider");
+  const reason = form.watch("reason");
+  const advice = form.watch("advice");
+  const knownReason = REASON_KEYS.find((key) => key === reason);
+  /** What a link narrowed the list to, taken back with one click. */
+  const narrowed = [
+    model && model !== NOT_RECORDED && (findModelName(model) ?? model),
+    provider && provider !== NOT_RECORDED && provider,
+    advice && t(`failures.advice.${advice}`),
+    reason && (knownReason ? t(knownReason) : reason),
+  ].filter(Boolean);
   const set = (
     change: Partial<typeof definition.GET.types.RequestOutput>,
   ): void => {
-    for (const field of ["failure", "model", "provider"] as const) {
+    for (const field of [
+      "failure",
+      "model",
+      "provider",
+      "reason",
+      "advice",
+    ] as const) {
       if (field in change) {
         form.setValue(field, change[field], { shouldDirty: true });
       }
@@ -60,17 +77,23 @@ export function FailedAnswers(): JSX.Element {
               })),
             ]}
           />
-          {(model || provider) && (
+          {(model || provider || reason || advice) && (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => set({ model: undefined, provider: undefined })}
+              className="h-auto min-h-8 max-w-full whitespace-normal text-start"
+              onClick={() =>
+                set({
+                  model: undefined,
+                  provider: undefined,
+                  reason: undefined,
+                  advice: undefined,
+                })
+              }
             >
-              {[model && (findModelName(model) ?? model), provider]
-                .filter(Boolean)
-                .join(" · ")}
-              <X className="ml-1 h-3.5 w-3.5" />
+              {narrowed.join(" · ") || t("failures.notRecorded")}
+              <X className="ml-1 h-3.5 w-3.5 shrink-0" />
             </Button>
           )}
         </Div>

@@ -4,6 +4,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
+  margin: {
+    title: "Nilai dan margin",
+    description:
+      "Berapa nilai kredit yang dipakai, berapa biayanya, dan siapa yang membayarnya.",
+  },
   get: {
     title: "Pemakaian dan biaya",
     titleShort: "Pemakaian dan biaya",
@@ -38,6 +43,14 @@ export const translations: typeof enTranslations = {
       person: {
         label: "Orang",
         description: "Hanya pemakaian orang ini",
+      },
+      peopleBy: {
+        label: "Urutkan orang menurut",
+        description: "Kolom yang mengurutkan daftar orang.",
+      },
+      peopleDescending: {
+        label: "Terbesar dulu",
+        description: "Mati: nilai terkecil dulu.",
       },
       includeInternal: {
         label: "Sertakan akun admin",

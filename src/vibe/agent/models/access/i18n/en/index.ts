@@ -35,6 +35,8 @@ export const translations = {
     title: "Models",
     search: "Search by model or provider",
     allKinds: "All",
+    provider: "Provider",
+    allProviders: "All providers",
     approvedOnly: "Approved only",
     count: "{{approved}} of {{total}} approved",
     approveShown: "Approve all shown",

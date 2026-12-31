@@ -27,35 +27,26 @@ describe("E2E: model browser", () => {
       const { t: label } = scopedTranslation.scopedT(locale);
       await authAtlas(fixture, await resolveTestAdminUser());
       await fixture.goto("/tools/models", locale);
-      const types = page.getByRole("combobox", {
-        name: label("get.fields.modelType.label"),
-        exact: true,
+      const images = page.getByRole("tab", {
+        name: new RegExp(`^${label("enums.modelType.image")}`),
       });
-      await types.click();
-      const filtered = await fixture.capture(endpoint, () =>
-        page
-          .getByRole("option", {
-            name: label("enums.modelType.image"),
+      await images.click();
+      await page.locator('[role="tab"][aria-selected="true"]').waitFor();
+      expect(await images.getAttribute("aria-selected")).toBe("true");
+      await saveAdminReviewScreenshots(page, "models", locale);
+      const uncensored = await fixture.capture(endpoint, async () => {
+        await page
+          .getByRole("combobox", {
+            name: label("get.fields.contentLevel.label"),
             exact: true,
           })
-          .click(),
-      );
-      expect(filtered.response.success).toBe(true);
-      if (!filtered.response.success) {
-        return;
-      }
-      const { models, totalCount } = filtered.response.data;
-      expect(models.length).toBeGreaterThan(0);
-      expect(models.every(({ type }) => type === "image")).toBe(true);
-      await page
-        .getByText(
-          label("get.browser.statsLabel", {
-            matched: models.length,
-            total: totalCount,
-          }),
-        )
-        .waitFor();
-      await saveAdminReviewScreenshots(page, "models", locale);
+          .click();
+        await page
+          .getByRole("option", { name: label("enums.content.uncensored") })
+          .first()
+          .click();
+      });
+      expect(uncensored.response.success).toBe(true);
       const clear = page.getByRole("button", {
         name: label("get.browser.clearFilters"),
         exact: true,
@@ -85,27 +76,14 @@ describe("E2E: model browser", () => {
       // No raw validation error on first paint
       expect(await form.alert.count()).toBe(0);
 
-      await form.fill({ modelType: "image" });
-      const result = await form.submit();
-      expect(result.sent).toBe(true);
-      if (!result.sent) return;
-      expect(result.response.success).toBe(true);
-      if (!result.response.success) return;
-      const { models, totalCount } = result.response.data;
-      expect(models.length).toBeGreaterThan(0);
-      expect(models.every((m) => m.type === "image")).toBe(true);
-
-      // Stats line + a rendered card for the first image model
+      const { models } = loaded.response.data;
+      const image = models.find(({ type }) => type === "image");
+      expect(image).toBeDefined();
       await page
-        .getByText(
-          t("get.browser.statsLabel", {
-            matched: models.length,
-            total: totalCount,
-          }),
-        )
-        .waitFor({ state: "visible" });
+        .getByRole("tab", { name: new RegExp(`^${t("enums.modelType.image")}`) })
+        .click();
       await page
-        .getByText(models[0].name, { exact: true })
+        .getByText(image?.name ?? "", { exact: true })
         .first()
         .waitFor({ state: "visible" });
     },

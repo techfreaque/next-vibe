@@ -41,6 +41,10 @@ export const translations = {
     invalid: "Choose a tool from the list.",
   },
   tools: {
+    messenger_send_POST: {
+      name: "Send a mail or message",
+      asks: "The AI asks before it reaches the recipient.",
+    },
     "support-ticket-admin-reply": {
       name: "Reply to a support request",
       asks: "The AI asks before the customer gets the answer.",

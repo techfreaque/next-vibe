@@ -17,6 +17,7 @@ import {
 } from "@/credits/precision";
 
 import {
+  CREDIT_VALUE_USD,
   OPENROUTER_MARKUP_PERCENTAGE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "./constants";
@@ -90,6 +91,14 @@ export function formatCreditsAsMoney(
 export function formatCreditUnitPrice(locale: CountryLanguage): string {
   const { amount, currency } = getCreditUnitPrice(locale);
   return formatMoney(amount, currency, locale);
+}
+
+/**
+ * What one credit is worth in the currency AI costs are kept in. For pages
+ * that show it beside those costs. A price somebody pays: the function above.
+ */
+export function formatCreditCostValue(locale: CountryLanguage): string {
+  return formatMoney(CREDIT_VALUE_USD, "USD", locale);
 }
 
 /** From here a sum of charges reads in whole credits, never in tens. */

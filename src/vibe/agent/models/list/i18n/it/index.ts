@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
         name: "Nome",
         provider: "Fornitore",
         type: "Tipologia",
+        engine: "Motore vocale",
         description: "Designazione",
         contextWindow: "Contesto",
         parameterCount: "Parametri",
@@ -166,7 +167,8 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Tutti i modelli della piattaforma con prezzo, finestra di contesto e livello di contenuto.",
       adminSubtitle:
-        "Tutti i modelli autorizzati con il prezzo. Ogni voce vocale ha una riga propria, perciò l’elenco è più lungo di quello dei modelli autorizzati.",
+        "I modelli attuali con il prezzo. Le voci dello stesso motore condividono una scheda, le versioni precedenti sono tra i modelli autorizzati.",
+      voices: "{{count}} voci",
       emptyTitle: "Nessun modello corrisponde a questi filtri",
       emptyHint:
         "Scegli un altro tipo o livello di contenuto, oppure svuota la ricerca.",
@@ -176,7 +178,6 @@ export const translations: typeof enTranslations = {
       supportsTools: "✓ strumenti",
       noModels: "Nessun modello corrisponde ai tuoi filtri.",
       allLabel: "Tutti",
-      statsLabel: "{{matched}} dei modelli {{total}}",
       free: "Gratis",
       credits: "- {{cost}} cr",
       ctx: "Ct.",

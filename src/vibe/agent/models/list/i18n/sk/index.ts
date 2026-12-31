@@ -86,6 +86,7 @@ export const translations: typeof enTranslations = {
         name: "Názov",
         provider: "Poskytovateľ",
         type: "Typ",
+        engine: "Hlasový modul",
         description: "Opis",
         contextWindow: "Kontext",
         parameterCount: "Parametre",
@@ -167,7 +168,8 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Všetky modely platformy s cenou, kontextovým oknom a úrovňou obsahu.",
       adminSubtitle:
-        "Všetky povolené modely s cenou. Každý hlas má vlastný záznam, preto je zoznam dlhší než pri povolených modeloch.",
+        "Aktuálne modely s cenou. Hlasy jedného modulu majú spoločnú kartu, staršie verzie sú medzi povolenými modelmi.",
+      voices: "Hlasy: {{count}}",
       emptyTitle: "Týmto filtrom nezodpovedá žiadny model",
       emptyHint:
         "Vyberte iný typ alebo úroveň obsahu, alebo vymažte vyhľadávanie.",
@@ -177,7 +179,6 @@ export const translations: typeof enTranslations = {
       supportsTools: "✓ nástroje",
       noModels: "Žiadne modely sa nezhodujú s vašimi filtrami.",
       allLabel: "Všetky",
-      statsLabel: "{{matched}} z {{total}} modelov",
       free: "Bezplatne",
       credits: "približne {{cost}} kreditov",
       ctx: "ctx",

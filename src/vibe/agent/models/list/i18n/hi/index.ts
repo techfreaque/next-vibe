@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
         name: "नाम",
         provider: "प्रोवाइडर",
         type: "टाइप",
+        engine: "वॉइस इंजन",
         description: "विवरण",
         contextWindow: "कॉन्टेक्स्ट",
         parameterCount: "पैरामीटर",
@@ -162,7 +163,8 @@ export const translations: typeof enTranslations = {
     browser: {
       subtitle: "प्लेटफ़ॉर्म का हर मॉडल, उसकी कीमत, कॉन्टेक्स्ट विंडो और कंटेंट लेवल के साथ।",
       adminSubtitle:
-        "सभी मंज़ूर मॉडल, कीमत के साथ। हर आवाज़ की अपनी एंट्री है, इसलिए यह सूची मंज़ूर मॉडल वाली सूची से लंबी है।",
+        "मौजूदा मॉडल, कीमत के साथ। एक ही इंजन की आवाज़ें एक कार्ड पर हैं, पुराने वर्शन मंज़ूर मॉडल में मिलेंगे।",
+      voices: "{{count}} आवाज़ें",
       emptyTitle: "इन फ़िल्टर से कोई मॉडल मेल नहीं खाता",
       emptyHint: "दूसरा टाइप या कंटेंट लेवल आज़माएँ, या सर्च हटा दें।",
       clearFilters: "फ़िल्टर हटाएँ",
@@ -171,7 +173,6 @@ export const translations: typeof enTranslations = {
       supportsTools: "✓ टूल",
       noModels: "आपके फ़िल्टर से कोई मॉडल मेल नहीं खाता।",
       allLabel: "सभी",
-      statsLabel: "{{total}} में से {{matched}} मॉडल",
       free: "फ़्री",
       credits: "~{{cost}} क्रेडिट",
       ctx: "कॉन्टेक्स्ट",

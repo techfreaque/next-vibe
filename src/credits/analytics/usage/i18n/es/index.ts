@@ -4,6 +4,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
+  margin: {
+    title: "Valor y margen",
+    description:
+      "Cuánto valen los créditos usados, cuánto cuestan y quién los pagó.",
+  },
   get: {
     title: "Uso y costes",
     titleShort: "Uso y costes",
@@ -37,6 +42,14 @@ export const translations: typeof enTranslations = {
       person: {
         label: "Persona",
         description: "Solo lo que ha usado esta persona",
+      },
+      peopleBy: {
+        label: "Ordenar personas por",
+        description: "La columna que ordena la lista de personas.",
+      },
+      peopleDescending: {
+        label: "De mayor a menor",
+        description: "Desactivado: primero el valor más bajo.",
       },
       includeInternal: {
         label: "Incluir cuentas admin",

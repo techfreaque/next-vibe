@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
     invalid: "Vyberte nástroj zo zoznamu.",
   },
   tools: {
+    messenger_send_POST: {
+      name: "Poslať mail alebo správu",
+      asks: "AI sa opýta skôr, než príde k príjemcovi.",
+    },
     "support-ticket-admin-reply": {
       name: "Odpoveď na žiadosť o podporu",
       asks: "AI sa opýta skôr, než zákazník dostane odpoveď.",

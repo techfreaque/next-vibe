@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     title: "मॉडल",
     search: "मॉडल या प्रोवाइडर से खोजें",
     allKinds: "सभी",
+    provider: "प्रोवाइडर",
+    allProviders: "सभी प्रोवाइडर",
     approvedOnly: "सिर्फ़ मंज़ूर",
     count: "{{total}} में से {{approved}} मंज़ूर",
     approveShown: "दिख रहे सभी मंज़ूर करें",

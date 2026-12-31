@@ -2,6 +2,11 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 
 export const translations = {
   ...analyticsTranslations,
+  margin: {
+    title: "Value and margin",
+    description:
+      "What the used credits are worth, what they cost and who paid for them.",
+  },
   get: {
     title: "Usage and cost",
     titleShort: "Usage and cost",
@@ -34,6 +39,14 @@ export const translations = {
       person: {
         label: "Person",
         description: "Only what this person used",
+      },
+      peopleBy: {
+        label: "Sort people by",
+        description: "The column that orders the list of people.",
+      },
+      peopleDescending: {
+        label: "Largest first",
+        description: "Off: the smallest value first.",
       },
       includeInternal: {
         label: "Include admin accounts",
