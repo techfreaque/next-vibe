@@ -18,6 +18,7 @@ export const translations = {
     paymentPlan: "payment plan",
   },
   plan: {
+    payDue: "Pay due bills",
     noDueDate: "No due date recorded",
     batchAmountHint:
       "The amount shown is from the current plan. Open the run to see its saved amount.",

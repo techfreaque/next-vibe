@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "plan de pagos",
   },
   plan: {
+    payDue: "Pagar lo que vence",
     noDueDate: "Sin fecha de vencimiento registrada",
     batchAmountHint:
       "El importe corresponde al plan actual. Abre la remesa para ver el importe guardado.",

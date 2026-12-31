@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "Zahlungsplan",
   },
   plan: {
+    payDue: "Fällige Rechnungen bezahlen",
     noDueDate: "Keine Fälligkeit hinterlegt",
     batchAmountHint:
       "Hier siehst du den aktuellen Planbetrag. Den gespeicherten Betrag findest du im Zahlungslauf.",

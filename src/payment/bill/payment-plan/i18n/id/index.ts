@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "rencana pembayaran",
   },
   plan: {
+    payDue: "Bayar tagihan jatuh tempo",
     noDueDate: "Tanggal jatuh tempo belum dicatat",
     batchAmountHint:
       "Jumlah ini berasal dari rencana saat ini. Buka kelompok pembayaran untuk melihat jumlah yang tersimpan.",

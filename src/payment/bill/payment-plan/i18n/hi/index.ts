@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "पेमेंट प्लान",
   },
   plan: {
+    payDue: "देय बिल चुकाएँ",
     noDueDate: "भुगतान की अंतिम तारीख दर्ज नहीं है",
     batchAmountHint:
       "यह मौजूदा योजना की राशि है। सहेजी गई राशि देखने के लिए भुगतान समूह खोलें।",

@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "platobný plán",
   },
   plan: {
+    payDue: "Zaplatiť splatné faktúry",
     noDueDate: "Dátum splatnosti nie je zadaný",
     batchAmountHint:
       "Suma je z aktuálneho plánu. Uloženú sumu nájdeš v platobnej dávke.",

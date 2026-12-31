@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "plano de pagamentos",
   },
   plan: {
+    payDue: "Pagar o que vence",
     noDueDate: "Sem data de vencimento registada",
     batchAmountHint:
       "O valor apresentado vem do plano atual. Abre o lote para veres o valor guardado.",

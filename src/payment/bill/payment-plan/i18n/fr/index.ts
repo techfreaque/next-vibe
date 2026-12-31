@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "plan de paiement",
   },
   plan: {
+    payDue: "Payer les factures échues",
     noDueDate: "Aucune échéance renseignée",
     batchAmountHint:
       "Le montant affiché vient du plan actuel. Ouvre le lot pour voir le montant enregistré.",

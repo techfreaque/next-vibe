@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     paymentPlan: "piano pagamenti",
   },
   plan: {
+    payDue: "Paga le fatture in scadenza",
     noDueDate: "Nessuna scadenza registrata",
     batchAmountHint:
       "L’importo mostrato è quello del piano attuale. Apri il gruppo per vedere l’importo salvato.",
