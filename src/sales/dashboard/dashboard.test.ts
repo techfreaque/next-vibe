@@ -287,8 +287,11 @@ test(
         user: person(name),
         toolExecutionContext: undefined,
       };
+      const orders = await sendTestRequest({
+        endpoint: ordersDefinition.GET,
+        ...request,
+      });
       const lists = await Promise.all([
-        sendTestRequest({ endpoint: ordersDefinition.GET, ...request }),
         sendTestRequest({ endpoint: billsDefinition.GET, ...request }),
         sendTestRequest({ endpoint: invoicesDefinition.GET, ...request }),
         sendTestRequest({ endpoint: vendorCreditsDefinition.GET, ...request }),
@@ -296,9 +299,12 @@ test(
         sendTestRequest({ endpoint: instalmentsDefinition.GET, ...request }),
         sendTestRequest({ endpoint: tillOrdersDefinition.GET, ...request }),
       ]);
-      expect(
-        lists.map((list) => list.success && list.data.view?.canShare),
-      ).toEqual(lists.map(() => canShare));
+      expect([
+        orders.success && orders.data.view?.canShare,
+        ...lists.map(
+          (list) => list.success && list.data.dashboardView?.canShare,
+        ),
+      ]).toEqual([canShare, ...lists.map(() => canShare)]);
     }
   },
   TIMEOUT,
