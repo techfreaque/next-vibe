@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      WithholdingListRepository.list(data, user.id, logger, locale),
+      WithholdingListRepository.open(data, user, logger, locale),
   },
 });

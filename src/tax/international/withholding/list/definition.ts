@@ -6,6 +6,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -46,10 +47,13 @@ const totalsSchema = z.array(
   z.object({ currency: z.string(), amountCents: z.number().int() }),
 );
 
+export const WITHHOLDING_ALIAS = "tax-withholding" as const;
+
 const fields = customWidgetObject({
   render: WithholdingListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "withholdingList.titleShort"),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -192,7 +196,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["tax", "international", "withholding", "list"],
-  aliases: ["tax-withholding"],
+  aliases: [WITHHOLDING_ALIAS],
   allowedRoles: taxAllowedRoles,
   title: "withholdingList.title" as const,
   titleShort: "withholdingList.titleShort" as const,

@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      BadDebtRepository.suggest(data, user.id, logger, locale),
+      BadDebtRepository.open(data, user, logger, locale),
   },
 });

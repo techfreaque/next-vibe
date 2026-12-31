@@ -44,7 +44,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Nessuna fattura è scaduta da più di 90 giorni. Non serve accantonare nulla.",
     otherCurrencies: "Fatture in altre valute",
-    tier: "{{rate}}% di {{overdue}} fa {{amount}}",
   },
   create: {
     title: "Nuovo accantonamento",

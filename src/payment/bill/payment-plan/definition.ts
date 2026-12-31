@@ -11,6 +11,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -30,6 +36,7 @@ import {
   PlanStatusOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { PAYMENT_PLAN_ALIAS } from "./layout";
 import scheduleDefinition from "./schedule/definition";
 import {
   EXAMPLE_BILL_ID,
@@ -50,12 +57,26 @@ const PaymentPlanControls = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentPlanControls })),
 );
 
-export const PAYMENT_PLAN_ALIAS = "payment-plan" as const;
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.until",
+});
 
 const fields = customWidgetObject({
   render: PaymentPlanWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "fields.until",
+      figures: "fields.totals",
+    }),
+    planTotals: senseFigureField(scopedTranslation, "records", {
+      label: "plan.title",
+    }),
+    planDays: senseFigureField(scopedTranslation, "records", {
+      label: "fields.days",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -91,6 +112,11 @@ const fields = customWidgetObject({
       schema: z.boolean().optional(),
     }),
 
+    scopeCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.uuid(),
+    }),
     today: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       hidden: true,
@@ -358,6 +384,7 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        scopeCompanyId: EXAMPLE_COMPANY_ID,
         today: "2026-12-11",
         untilOut: "2026-12-31",
         companyCurrency: "EUR",

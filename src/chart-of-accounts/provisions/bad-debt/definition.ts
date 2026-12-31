@@ -6,6 +6,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -43,10 +44,13 @@ const tierSchema = z.object({
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_INVOICE_ID = "00000000-0000-4000-8000-000000000080";
 
+export const BAD_DEBT_ALIAS = "coa-provisions-bad-debt" as const;
+
 const fields = customWidgetObject({
   render: BadDebtWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "fields.agingTier"),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -210,7 +214,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "provisions", "bad-debt"],
-  aliases: ["coa-provisions-bad-debt"],
+  aliases: [BAD_DEBT_ALIAS],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,

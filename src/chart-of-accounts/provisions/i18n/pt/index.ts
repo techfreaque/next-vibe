@@ -43,7 +43,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Nenhuma fatura está vencida há mais de 90 dias. Não é preciso reservar nada.",
     otherCurrencies: "Faturas em outras moedas",
-    tier: "{{rate}}% de {{overdue}} são {{amount}}",
   },
   create: {
     title: "Nova provisão",

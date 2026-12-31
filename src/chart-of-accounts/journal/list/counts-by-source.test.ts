@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -158,4 +159,46 @@ test("a corrected expense keeps its new amount even when searching for the origi
   const later = await select("PARK", "2026-12-02");
   expect(later.success && later.data.entries.map(({ amount }) => amount).sort())
     .toEqual([-12, 10]);
+});
+
+test("the summary keeps currencies apart and is empty for outsiders", async () => {
+  const entry = crypto.randomUUID();
+  await pg.exec(`
+    INSERT INTO journal_entries (id, company_id, entry_number, date, status, source_type)
+      VALUES ('${entry}', '${companyId}', 'USD-1', '2026-12-03', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}');
+    INSERT INTO journal_entry_lines (journal_entry_id, type, amount, currency)
+      VALUES ('${entry}', '${LineType.DEBIT}', 7, 'USD');
+  `);
+  const summary = async (
+    id: string,
+    dateFrom: string,
+  ): Promise<(string | number | boolean | null | undefined)[][] | undefined> => {
+    const result = await CoaJournalListRepository.open(
+      definitions.GET.requestSchema.parse({
+        ...(id === userId ? { companyId } : {}),
+        dateFrom,
+        figures: ["collectionSummary"],
+      }),
+      {
+        id,
+        leadId: crypto.randomUUID(),
+        isPublic: false,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      logger,
+      defaultLocale,
+    );
+    return result.success
+      ? result.data.collectionSummary?.rows
+          .map(({ cells }) => [cells.currency, Number(cells["sum.amount"])])
+          .toSorted()
+      : undefined;
+  };
+  // 10 for the replacement, 12 taken back by the reversal of an older entry.
+  expect(await summary(userId, "2026-12-02")).toEqual([
+    ["EUR", -2],
+    ["USD", 7],
+  ]);
+  expect(await summary(userId, "2027-06-01")).toEqual([]);
+  expect(await summary(outsiderId, "2026-12-02")).toEqual([]);
 });

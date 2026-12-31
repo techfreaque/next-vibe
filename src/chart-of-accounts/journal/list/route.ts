@@ -9,6 +9,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      CoaJournalListRepository.listEntries(data, user.id, logger, locale),
+      CoaJournalListRepository.open(data, user, logger, locale),
   },
 });

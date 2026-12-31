@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      PaymentPlanRepository.plan(data, user.id, logger, locale),
+      PaymentPlanRepository.open(data, user, logger, locale),
   },
 });

@@ -6,6 +6,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -50,10 +51,13 @@ const reconciliationRowSchema = z.object({
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_PROVISION_ID = "00000000-0000-4000-8000-000000000060";
 
+export const PROVISIONS_ALIAS = "coa-provisions-list" as const;
+
 const fields = customWidgetObject({
   render: ProvisionsListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "list.reconciliationTitle"),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -182,7 +186,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "provisions", "list"],
-  aliases: ["coa-provisions-list"],
+  aliases: [PROVISIONS_ALIAS],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,

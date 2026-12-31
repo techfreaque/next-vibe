@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      VerificationListRepository.list(data, user.id, logger, locale),
+      VerificationListRepository.open(data, user, logger, locale),
   },
 });

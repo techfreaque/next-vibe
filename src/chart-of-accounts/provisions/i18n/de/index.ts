@@ -44,7 +44,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Keine Rechnung ist mehr als 90 Tage überfällig. Du musst nichts zurückstellen.",
     otherCurrencies: "Rechnungen in anderen Währungen",
-    tier: "{{rate}} % von {{overdue}} sind {{amount}}",
   },
   create: {
     title: "Neue Rückstellung",

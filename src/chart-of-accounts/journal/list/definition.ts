@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -47,10 +48,16 @@ const JournalCollectionControls = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.JournalCollectionControls })),
 );
 
+export const JOURNAL_LIST_ALIAS = "coa-journal-list" as const;
+
 const fields = customWidgetObject({
   render: CoaJournalListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(
+      scopedTranslation,
+      "journalList.response.debitTotal",
+    ),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -277,7 +284,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "journal", "list"],
-  aliases: ["coa-journal-list"],
+  aliases: [JOURNAL_LIST_ALIAS],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,

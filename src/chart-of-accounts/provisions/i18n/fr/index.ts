@@ -44,7 +44,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Aucune facture n'a plus de 90 jours de retard. Il n'y a rien à mettre de côté.",
     otherCurrencies: "Factures dans d'autres devises",
-    tier: "{{rate}} % de {{overdue}} font {{amount}}",
   },
   create: {
     title: "Nouvelle provision",

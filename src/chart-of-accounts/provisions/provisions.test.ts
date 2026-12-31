@@ -22,6 +22,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -994,6 +995,80 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
         invoices: [{ invoiceNumber: "INV-2025-USD-901" }],
       },
     });
+  });
+
+  it("6b. shows both screens as blocks: currencies apart, differences in red", async () => {
+    const actor = (id: string): Parameters<typeof BadDebtRepository.open>[1] => ({
+      id,
+      leadId: crypto.randomUUID(),
+      isPublic: false,
+      roles: [UserPermissionRole.CUSTOMER],
+    });
+    const suggestion = (
+      id: string,
+      currency?: string,
+    ): ReturnType<typeof BadDebtRepository.open> =>
+      BadDebtRepository.open(
+        {
+          companyId: companyA,
+          currency,
+          asOfDate: "2026-01-31",
+          figures: ["collectionSummary"],
+        },
+        actor(id),
+        logger,
+        defaultLocale,
+      );
+    for (const [currency, overdue, suggested] of [
+      ["EUR", "800.00", "400.00"],
+      ["USD", "5000.00", "2500.00"],
+    ] as const) {
+      const result = await suggestion(viewerA, currency);
+      const rows = result.success
+        ? (result.data.collectionSummary?.rows ?? [])
+        : [];
+      expect(rows.every(({ cells }) => cells.currency === currency)).toBe(true);
+      expect(
+        rows.filter(({ cells }) => Number(cells.overdue) !== 0),
+      ).toMatchObject([{ cells: { rate: 0.5, overdue, suggested } }]);
+    }
+    expect((await suggestion(accountantB)).success).toBe(false);
+
+    const register = (
+      id: string,
+      companyId: string,
+    ): ReturnType<typeof ProvisionsListRepository.open> =>
+      ProvisionsListRepository.open(
+        { companyId, figures: ["collectionSummary"] },
+        actor(id),
+        logger,
+        defaultLocale,
+      );
+    const difference = async (): Promise<
+      { difference?: string | number | boolean | null; tone?: string }[]
+    > => {
+      const result = await register(viewerA, companyA);
+      return result.success
+        ? (result.data.collectionSummary?.rows ?? []).map(({ cells, tone }) => ({
+            difference: cells.difference,
+            tone,
+          }))
+        : [];
+    };
+    expect(await difference()).toEqual([{ difference: "0.00", tone: "good" }]);
+    await testDb
+      .update(accountingProvisions)
+      .set({ originalAmountCents: 130_000 })
+      .where(eq(accountingProvisions.id, provisionId));
+    expect(await difference()).toMatchObject([{ tone: "critical" }]);
+    await testDb
+      .update(accountingProvisions)
+      .set({ originalAmountCents: 120_000 })
+      .where(eq(accountingProvisions.id, provisionId));
+
+    const empty = await register(accountantB, companyB);
+    expect(empty.success && empty.data.collectionSummary?.rows).toEqual([]);
+    expect((await register(accountantB, companyA)).success).toBe(false);
   });
 
   it("7. enforces cross-company isolation and VIEWER vs ACCOUNTANT RBAC", async () => {

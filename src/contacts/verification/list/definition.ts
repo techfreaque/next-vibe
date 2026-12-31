@@ -11,6 +11,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -49,10 +50,13 @@ const VerificationListControlsLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VerificationListControls })),
 );
 
+export const VERIFICATIONS_ALIAS = "contacts-verifications" as const;
+
 const fields = customWidgetObject({
   render: VerificationListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "fields.results"),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -203,7 +207,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["contacts", "verification", "list"],
-  aliases: ["contacts-verifications"],
+  aliases: [VERIFICATIONS_ALIAS],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,

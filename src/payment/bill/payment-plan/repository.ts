@@ -9,6 +9,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -17,7 +19,9 @@ import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 
 import type { PaymentPlanRequest, PaymentPlanResponse } from "./definition";
 import { PlanStatus, type PlanStatusValue } from "./enum";
+import { paymentPlanFigures } from "./figures";
 import { scopedTranslation } from "./i18n";
+import { paymentPlanDashboard } from "./layout";
 import { planBlockers } from "./shared/blockers";
 import {
   centsToAmount,
@@ -35,6 +39,48 @@ function defaultUntil(today: string): string {
 }
 
 export class PaymentPlanRepository {
+  /** The plan under its numbers, or as their source the numbers of one read. */
+  static async open(
+    data: PaymentPlanRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PaymentPlanResponse>> {
+    const plan = await this.plan(data, user.id, logger, locale);
+    if (!plan.success) {
+      return plan;
+    }
+    if (data.figures?.length) {
+      return success({
+        ...plan.data,
+        ...paymentPlanFigures(plan.data, locale),
+      });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: paymentPlanDashboard,
+      title: scopedTranslation.scopedT(locale).t("plan.title"),
+      actor: { user, locale },
+      companyId: data.companyId,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        data.companyId,
+        logger,
+        locale,
+      ),
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        until: plan.data.untilOut,
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.blocked === undefined ? {} : { blocked: data.blocked }),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...plan.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async plan(
     data: PaymentPlanRequest,
     userId: string,
@@ -145,6 +191,7 @@ export class PaymentPlanRepository {
       const withStatus = (status: PlanStatusValue): number =>
         rows.filter((row) => row.status === status).length;
       return success({
+        scopeCompanyId: data.companyId,
         today,
         untilOut: until,
         companyCurrency: await loadCompanyCurrency(data.companyId),

@@ -1,6 +1,5 @@
 "use client";
 
-import { Span } from "next-vibe/ui/components/span";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -16,19 +15,6 @@ import type { JSX, ReactNode } from "react";
 import type { VerificationStatusValue } from "../enum";
 import { VerificationStatusPill } from "../shared/result-cards";
 import type definition from "./definition";
-
-/** How many results need a look, only when some do. */
-function VerificationSummary(): JSX.Element | null {
-  const data = useWidgetValue<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const facts = [
-    data?.warnings ? `${t("fields.warnings")}: ${data.warnings}` : null,
-    data?.stale ? `${t("fields.stale")}: ${data.stale}` : null,
-  ].filter(Boolean);
-  return facts.length > 0 ? (
-    <Span className="text-sm text-muted-foreground">{facts.join(" · ")}</Span>
-  ) : null;
-}
 
 export function VerificationListControls({
   children,
@@ -59,7 +45,6 @@ export function VerificationListControls({
       allowed={Boolean(data)}
       main={{ label: t("list.verifyAction"), onClick: verify }}
       more={[{ label: t("list.recheckAction"), onClick: recheck }]}
-      header={<VerificationSummary />}
       renderCell={(...[column, , { id }]) => {
         const row = typeof id === "string" ? rows.get(id) : undefined;
         if (row && column === "status") {

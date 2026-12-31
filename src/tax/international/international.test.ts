@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -477,6 +478,39 @@ describe("withholding register", () => {
     expect(!stranger.success && stranger.errorType).toBe(
       ErrorResponseTypes.NOT_FOUND,
     );
+  });
+
+  it("summarises the register per currency for its members", async () => {
+    const open = (
+      userId: string,
+      year?: number,
+    ): ReturnType<typeof WithholdingListRepository.open> =>
+      WithholdingListRepository.open(
+        { companyId: companySk, year, figures: ["collectionSummary"] },
+        {
+          id: userId,
+          leadId: crypto.randomUUID(),
+          isPublic: false,
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        logger,
+        defaultLocale,
+      );
+    const summary = await open(viewer);
+    expect(
+      summary.success && summary.data.collectionSummary?.rows,
+    ).toMatchObject([
+      {
+        cells: {
+          currency: "EUR",
+          "sum.toRemit": "100.00",
+          "sum.creditable": "79.13",
+        },
+      },
+    ]);
+    const empty = await open(viewer, 2025);
+    expect(empty.success && empty.data.collectionSummary?.rows).toEqual([]);
+    expect((await open(crypto.randomUUID())).success).toBe(false);
   });
 
   it("totals what is open and creditable, then settles once", async () => {

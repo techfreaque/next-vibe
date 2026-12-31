@@ -43,7 +43,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Žiadna faktúra nie je po splatnosti viac ako 90 dní. Netreba nič odložiť.",
     otherCurrencies: "Faktúry v iných menách",
-    tier: "{{rate}} % z {{overdue}} je {{amount}}",
   },
   create: {
     title: "Nová rezerva",

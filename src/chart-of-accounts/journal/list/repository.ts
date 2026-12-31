@@ -14,6 +14,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies, companyMembers } from "@/companies/db";
@@ -32,8 +37,58 @@ import type {
   CoaJournalListRequestOutput,
   CoaJournalListResponseOutput,
 } from "./definition";
+import definition, { JOURNAL_LIST_ALIAS } from "./definition";
 
 export class CoaJournalListRepository {
+  /** The list and the summary people can arrange above it. */
+  static async open(
+    data: CoaJournalListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CoaJournalListResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    return await openCollectionSummary({
+      read: () => this.listEntries(data, user.id, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request: data,
+      alias: JOURNAL_LIST_ALIAS,
+      title: t("journalList.title"),
+      actor: { user, locale },
+      companyId: (list) => list.selectedCompanyId ?? null,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
+      sourceParams: {
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.sourceType === undefined
+          ? {}
+          : { sourceType: data.sourceType }),
+        ...(data.sourceTypes === undefined
+          ? {}
+          : { sourceTypes: data.sourceTypes }),
+        ...(data.periodId === undefined ? {} : { periodId: data.periodId }),
+        ...(data.dateFrom === undefined ? {} : { dateFrom: data.dateFrom }),
+        ...(data.dateTo === undefined ? {} : { dateTo: data.dateTo }),
+      },
+      logger,
+      result: ({ totalsByCurrency = [] }) =>
+        collectionSummaryResult({
+          locale,
+          labels: { amount: t("journalList.response.debitTotal") },
+          amounts: {
+            scope: "all",
+            cells: { amount: { scope: "all", sums: totalsByCurrency } },
+          },
+        }),
+    });
+  }
+
   static async listEntries(
     data: CoaJournalListRequestOutput,
     userId: string,

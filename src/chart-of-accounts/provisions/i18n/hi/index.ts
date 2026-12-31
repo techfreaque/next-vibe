@@ -42,7 +42,6 @@ export const translations: typeof enTranslations = {
     empty: "बहुत पुराना कोई बकाया इनवॉइस नहीं",
     emptyHint: "कोई इनवॉइस 90 दिन से ज़्यादा बकाया नहीं है। कुछ अलग रखने की ज़रूरत नहीं।",
     otherCurrencies: "दूसरी मुद्राओं के इनवॉइस",
-    tier: "{{overdue}} का {{rate}}% = {{amount}}",
   },
   create: {
     title: "नया प्रावधान",

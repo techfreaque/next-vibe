@@ -10,6 +10,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { openCollectionSummary } from "next-vibe/dataflow/dashboard/collection-summary";
+import {
+  moneyColumns,
+  numberColumn,
+  textColumn,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -28,8 +35,82 @@ import {
   todayIsoDate,
 } from "../model";
 import type { BadDebtRequest, BadDebtResponse } from "./definition";
+import definition, { BAD_DEBT_ALIAS } from "./definition";
 
 export class BadDebtRepository {
+  /** The list and the summary people can arrange above it. */
+  static async open(
+    data: BadDebtRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<BadDebtResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    return await openCollectionSummary({
+      read: () => this.suggest(data, user.id, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request: data,
+      alias: BAD_DEBT_ALIAS,
+      title: t("badDebt.title"),
+      actor: { user, locale },
+      companyId: (list) => list.scopeCompanyId,
+      canShare: ({ scopeCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
+      sourceParams: {
+        ...(data.asOfDate === undefined ? {} : { asOfDate: data.asOfDate }),
+        ...(data.currency === undefined ? {} : { currency: data.currency }),
+        ...(data.tier91To180RatePercent === undefined
+          ? {}
+          : { tier91To180RatePercent: data.tier91To180RatePercent }),
+        ...(data.tier181To365RatePercent === undefined
+          ? {}
+          : { tier181To365RatePercent: data.tier181To365RatePercent }),
+        ...(data.tierOver365RatePercent === undefined
+          ? {}
+          : { tierOver365RatePercent: data.tierOver365RatePercent }),
+      },
+      logger,
+      result: ({ tiers, total, scopeCurrency }) => {
+        const rows = total === 0 ? [] : tiers;
+        return {
+          kind: "records",
+          columns: [
+            textColumn("tier", t("fields.agingTier")),
+            numberColumn("rate", t("fields.ratePercent"), { kind: "ratio" }),
+            ...moneyColumns("overdue", t("fields.overdueAmount")),
+            {
+              ...numberColumn("suggested", t("fields.suggestedAllowance")),
+              currencyColumn: "currency",
+            },
+          ],
+          rows: rows.map((tier) => ({
+            key: String(tier.minDaysOverdue),
+            cells: {
+              tier:
+                tier.maxDaysOverdue === null
+                  ? t("fields.daysOver", { days: tier.minDaysOverdue - 1 })
+                  : t("fields.dayRange", {
+                      from: tier.minDaysOverdue,
+                      to: tier.maxDaysOverdue,
+                    }),
+              rate: tier.ratePercent / 100,
+              overdue: formatCents(tier.overdueAmountCents),
+              currency: scopeCurrency,
+              suggested: formatCents(tier.suggestedAllowanceCents),
+            },
+          })),
+          filteredTotal: rows.length,
+          nextCursor: null,
+        };
+      },
+    });
+  }
+
   /** What to set aside for unpaid invoices. One currency at a time, so sums stay true. */
   static async suggest(
     data: BadDebtRequest,

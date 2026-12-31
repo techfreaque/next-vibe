@@ -10,6 +10,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { openCollectionSummary } from "next-vibe/dataflow/dashboard/collection-summary";
+import {
+  moneyColumns,
+  numberColumn,
+  statusColumn,
+  textColumn,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -26,8 +34,74 @@ import type {
   ProvisionsListRequest,
   ProvisionsListResponse,
 } from "./definition";
+import definition, { PROVISIONS_ALIAS } from "./definition";
 
 export class ProvisionsListRepository {
+  /** The list and the summary people can arrange above it. */
+  static async open(
+    data: ProvisionsListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ProvisionsListResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    return await openCollectionSummary({
+      read: () => this.list(data, user.id, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request: data,
+      alias: PROVISIONS_ALIAS,
+      title: t("list.title"),
+      actor: { user, locale },
+      companyId: (list) => list.scopeCompanyId,
+      canShare: ({ scopeCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
+      sourceParams: {
+        ...(data.kind === undefined ? {} : { kind: data.kind }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+      },
+      logger,
+      result: ({ reconciliationByCurrency }) => {
+        const rows = reconciliationByCurrency.filter(
+          (row) =>
+            row.totalOriginalCents !== 0 || row.glPostedNetCreditCents !== 0,
+        );
+        return {
+          kind: "records",
+          columns: [
+            textColumn("label", t("fields.currency")),
+            ...moneyColumns("register", t("list.registerRemaining")),
+            {
+              ...numberColumn("ledger", t("list.glNetCredit")),
+              currencyColumn: "currency",
+            },
+            {
+              ...statusColumn("difference", t("list.variance")),
+              currencyColumn: "currency",
+            },
+          ],
+          rows: rows.map((row) => ({
+            key: row.currency,
+            cells: {
+              label: row.currency,
+              register: formatCents(row.totalRemainingCents),
+              currency: row.currency,
+              ledger: formatCents(row.glPostedNetCreditCents),
+              difference: formatCents(row.varianceCents),
+            },
+            tone: row.varianceCents === 0 ? "good" : "critical",
+          })),
+          filteredTotal: rows.length,
+          nextCursor: null,
+        };
+      },
+    });
+  }
+
   static async list(
     data: ProvisionsListRequest,
     userId: string,

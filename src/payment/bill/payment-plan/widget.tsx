@@ -1,9 +1,7 @@
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
@@ -66,79 +64,22 @@ function usePlanWords(): {
   };
 }
 
-/** What leaves the account up to the last planned day, one line per currency. */
-function PlanTotals(): JSX.Element | null {
+/** What leaves the account and when, as blocks people can arrange. */
+function PlanNumbers(): JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
-  const { money, day } = usePlanWords();
-  if (!data?.totals?.length) {
+  if (!data?.view) {
     return null;
   }
   return (
-    <Div className="mt-3 flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
-      {data.totals.map((total) => (
-        <DetailGrid key={total.currency} columns={3}>
-          <DetailField
-            label={t("plan.dueBy", { date: day(data.untilOut) })}
-            value={money(total.due, total.currency)}
-          />
-          <DetailField
-            label={t("fields.overdue")}
-            value={money(total.overdue, total.currency)}
-          />
-          <DetailField
-            label={t("fields.discounts")}
-            value={money(total.discounts, total.currency)}
-          />
-        </DetailGrid>
-      ))}
+    <Div className="flex min-w-0 flex-col gap-3">
+      <SenseDashboardWidget inline filters={<></>} />
       {data.totals.some((total) => Number(total.inBatch) > 0) ? (
         <P className="text-xs text-muted-foreground">
           {t("plan.batchAmountHint")}
         </P>
       ) : null}
     </Div>
-  );
-}
-
-/** How much goes out on which day. */
-function PlanDays(): JSX.Element | null {
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const days = useWidgetValue<typeof definition.GET>()?.days ?? [];
-  const { money, day } = usePlanWords();
-  if (days.length === 0) {
-    return null;
-  }
-  return (
-    <SectionGroup title={t("fields.days")}>
-      <RecordTable
-        label={t("fields.days")}
-        compact={
-          <DetailGrid columns={1}>
-            {days.map((entry) => (
-              <DetailField
-                key={`${entry.date}-${entry.currency}`}
-                label={day(entry.date)}
-                value={`${money(entry.amount, entry.currency)} · ${t("fields.billCount")}: ${entry.bills}`}
-              />
-            ))}
-          </DetailGrid>
-        }
-        columns={[
-          { id: "date", label: t("fields.plannedDate") },
-          { id: "bills", label: t("fields.billCount"), numeric: true },
-          { id: "amount", label: t("fields.amount"), numeric: true },
-        ]}
-        rows={days.map((entry) => ({
-          id: `${entry.date}-${entry.currency}`,
-          cells: {
-            date: day(entry.date),
-            bills: String(entry.bills),
-            amount: money(entry.amount, entry.currency),
-          },
-        }))}
-      />
-    </SectionGroup>
   );
 }
 
@@ -189,8 +130,7 @@ export function PaymentPlanControls({
           },
         },
       ]}
-      header={<PlanTotals />}
-      footer={<PlanDays />}
+      header={<PlanNumbers />}
       selectionActions={(keys) => {
         const chosen = keys.flatMap((key) => rows.get(key) ?? []);
         const oneCurrency =
@@ -253,7 +193,7 @@ export function PaymentPlanWidget(): JSX.Element {
   const words = usePlanWords();
   return (
     <>
-      <PlanTotals />
+      <PlanNumbers />
       <CollectionResult
         title={t("plan.title")}
         description={t("plan.description")}
@@ -272,7 +212,6 @@ export function PaymentPlanWidget(): JSX.Element {
           meta: words.money(row.plannedAmount, row.currency),
         }))}
       />
-      <PlanDays />
     </>
   );
 }

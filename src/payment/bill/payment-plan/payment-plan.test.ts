@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -569,6 +570,74 @@ describe("payment plan", () => {
     ).toEqual([receivedBill, noIbanBill].toSorted());
     expect(readOnly.data.rows.some((row) => row.canChange)).toBe(false);
     expect((await hold(false)).success).toBe(true);
+  });
+
+  it("offers the same totals and days as figures, for members only", async () => {
+    const { PaymentPlanRepository } = await import("./repository");
+    const open = (id: string): ReturnType<typeof PaymentPlanRepository.open> =>
+      PaymentPlanRepository.open(
+        { companyId, figures: ["planTotals", "planDays"] },
+        {
+          id: id,
+          leadId: crypto.randomUUID(),
+          isPublic: false,
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        logger,
+        locale,
+      );
+    const figures = await open(viewerId);
+    expect(figures.success).toBe(true);
+    if (!figures.success) {
+      return;
+    }
+    const { totals, days, planTotals, planDays } = figures.data;
+    expect(planTotals?.rows.map(({ cells }) => cells)).toMatchObject(
+      totals.map(({ currency, due, overdue, discounts }) => ({
+        currency,
+        "sum.due": due,
+        "sum.overdue": overdue,
+        "sum.discounts": discounts,
+      })),
+    );
+    expect(planDays?.rows.map(({ cells }) => cells)).toEqual(
+      days.map(({ date, currency, amount, bills }) => ({
+        date,
+        currency,
+        amount,
+        bills,
+      })),
+    );
+    expect((await open(crypto.randomUUID())).success).toBe(false);
+  });
+
+  it("never adds up two currencies in the figures", async () => {
+    const { paymentPlanFigures } = await import("./figures");
+    const { default: endpoint } = await import("./definition");
+    const plan = endpoint.GET.examples.responses.default;
+    const total = { due: "10.00", overdue: "0.00", discounts: "0.00", inBatch: "0.00" };
+    const { planTotals, planDays } = paymentPlanFigures(
+      {
+        ...plan,
+        totals: [
+          { ...total, currency: "EUR" },
+          { ...total, currency: "USD", due: "7.50" },
+        ],
+        days: [],
+      },
+      locale,
+    );
+    expect(
+      planTotals?.rows.map(({ cells }) => [cells.currency, cells["sum.due"]]),
+    ).toEqual([
+      ["EUR", "10.00"],
+      ["USD", "7.50"],
+    ]);
+    expect(planDays?.rows).toEqual([]);
+    expect(
+      paymentPlanFigures({ ...plan, totals: [], days: [] }, locale).planTotals
+        ?.rows,
+    ).toEqual([]);
   });
 
   it("releases only the chosen bills, whatever their pay date", async () => {

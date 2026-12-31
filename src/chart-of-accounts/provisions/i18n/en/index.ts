@@ -41,7 +41,6 @@ export const translations = {
     emptyHint:
       "No invoice is overdue by more than 90 days. Nothing needs to be set aside.",
     otherCurrencies: "Invoices in other currencies",
-    tier: "{{rate}}% of {{overdue}} is {{amount}}",
   },
   create: {
     title: "New provision",

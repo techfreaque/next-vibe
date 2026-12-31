@@ -44,7 +44,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Tidak ada faktur yang lewat jatuh tempo lebih dari 90 hari. Tidak perlu menyisihkan apa pun.",
     otherCurrencies: "Faktur dalam mata uang lain",
-    tier: "{{rate}}% dari {{overdue}} adalah {{amount}}",
   },
   create: {
     title: "Provisi baru",

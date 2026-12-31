@@ -10,6 +10,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -24,6 +29,7 @@ import type {
   VerificationListRequest,
   VerificationListResponse,
 } from "./definition";
+import definition, { VERIFICATIONS_ALIAS } from "./definition";
 
 /** Problems first, then the clean results. */
 const STATUS_RANK: Record<typeof VerificationStatusValue, number> = {
@@ -36,6 +42,48 @@ const STATUS_RANK: Record<typeof VerificationStatusValue, number> = {
 };
 
 export class VerificationListRepository {
+  /** The list and the summary people can arrange above it. */
+  static async open(
+    data: VerificationListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<VerificationListResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    return await openCollectionSummary({
+      read: () => this.list(data, user.id, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request: data,
+      alias: VERIFICATIONS_ALIAS,
+      title: t("list.title"),
+      actor: { user, locale },
+      companyId: (list) => list.scopeCompanyId,
+      canShare: ({ scopeCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
+      sourceParams: {
+        ...(data.partnerId === undefined ? {} : { partnerId: data.partnerId }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.checkKind === undefined ? {} : { checkKind: data.checkKind }),
+      },
+      logger,
+      result: (list) =>
+        collectionSummaryResult({
+          locale,
+          counts: (["warnings", "stale"] as const).map((key) => ({
+            key,
+            label: t(`fields.${key}`),
+            value: list[key],
+            tone: list[key] > 0 ? "warning" : "quiet",
+          })),
+        }),
+    });
+  }
+
   static async list(
     data: VerificationListRequest,
     userId: string,

@@ -43,7 +43,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "No se propone ningún deterioro por antigüedad. Ninguna factura lleva más de 90 días vencida.",
     otherCurrencies: "Facturas en otras monedas",
-    tier: "{{rate}} % de {{overdue}} son {{amount}}",
   },
   create: {
     title: "Nueva provisión",

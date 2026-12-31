@@ -43,7 +43,6 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Żadna faktura nie jest zaległa o więcej niż 90 dni. Nie trzeba nic odkładać.",
     otherCurrencies: "Faktury w innych walutach",
-    tier: "{{rate}}% z {{overdue}} to {{amount}}",
   },
   create: {
     title: "Nowa rezerwa",
