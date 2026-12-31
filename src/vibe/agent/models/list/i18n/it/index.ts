@@ -31,12 +31,23 @@ export const translations: typeof enTranslations = {
     description:
       "Esplora tutti i modelli IA e filtrali per tipo (testo, immagini, video o audio), livello dei contenuti o intelligenza. Per i modelli video supportedDurations elenca le durate valide in secondi, supportedAspectRatios indica le proporzioni disponibili e supportedFrameImages mostra i fotogrammi accettati (first_frame parte da un’immagine, last_frame anima la scena fino all’immagine finale). allowedPassthroughParameters elenca altri parametri accettati, ad esempio negative_prompt e cfg_scale, mentre generateAudio indica se il video include l’audio. Quando chiami generate_video, usa l’ID del modello come valore di model. Tutti i risultati arrivano in una sola risposta, senza altre pagine.",
     dynamicTitle: "Modelli {{count}}",
+    dynamicTitleNone: "Nessun modello trovato",
+    searchWords: {
+      imageEditing: "modificare modifica ritocco editor cambiare foto immagini",
+    },
+    hints: {
+      none: "Nessun modello corrisponde a «{{query}}» ({{count}} controllati). Prova una sola parola, come un nome o un produttore, oppure cerca senza parole: tipo Immagine con input Immagine mostra tutti i modelli che modificano immagini.",
+      noneInFilters:
+        "Nessun modello rispetta tutti questi filtri insieme. Togline uno.",
+      closest:
+        "Nessun modello corrisponde a tutte le parole di «{{query}}». Questi si avvicinano di più.",
+    },
 
     fields: {
       query: {
         label: "Cerca",
         description:
-          "Filtra i modelli per nome, fornitore o capacità (ad esempio 'codifica', 'incensored', 'immagine', 'veloce').",
+          "Parole dal nome del modello, dal produttore o da ciò che sa fare, ad esempio 'gemini', 'coding', 'uncensored', 'modifica immagini', 'image-to-video'. Si cercano tutte le parole e compaiono i risultati migliori. Lascia vuoto per elencare solo per tipo e input.",
         placeholder: "ad es. GPT, Gemini, programmazione, senza censura…",
       },
       modelType: {

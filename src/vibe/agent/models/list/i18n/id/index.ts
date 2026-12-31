@@ -31,12 +31,23 @@ export const translations: typeof enTranslations = {
     description:
       "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Semua hasil ada dalam satu jawaban, tanpa halaman berikutnya.",
     dynamicTitle: "{{count}} model",
+    dynamicTitleNone: "Model tidak ditemukan",
+    searchWords: {
+      imageEditing: "edit mengedit ubah mengubah retus foto gambar",
+    },
+    hints: {
+      none: "Tidak ada model yang cocok dengan “{{query}}” ({{count}} diperiksa). Coba satu kata saja, misalnya nama atau pembuatnya, atau cari tanpa kata: jenis Gambar dengan masukan Gambar menampilkan semua model yang bisa mengedit gambar.",
+      noneInFilters:
+        "Tidak ada model yang memenuhi semua filter ini sekaligus. Lepaskan salah satunya.",
+      closest:
+        "Tidak ada model yang cocok dengan semua kata di “{{query}}”. Ini yang paling mendekati.",
+    },
 
     fields: {
       query: {
         label: "Cari",
         description:
-          "Filter model berdasarkan nama, penyedia, atau kemampuan (mis. 'coding', 'tanpa sensor', 'gambar', 'cepat').",
+          "Kata dari nama model, pembuatnya, atau kemampuannya, mis. 'gemini', 'coding', 'uncensored', 'edit gambar', 'image-to-video'. Semua kata dicari dan hasil yang paling cocok ditampilkan. Kosongkan untuk menampilkan daftar menurut jenis dan masukan saja.",
         placeholder: "mis. GPT, Gemini, pemrograman, tanpa sensor…",
       },
       modelType: {

@@ -286,6 +286,7 @@ function ModelGrid({
   t,
   tModels,
   locale,
+  hint,
   onPick,
   onClear,
 }: {
@@ -293,6 +294,8 @@ function ModelGrid({
   t: ListT;
   tModels: ModelsT;
   locale: Parameters<typeof ModelCreditDisplay>[0]["locale"];
+  /** Why the search found nothing and what to try. */
+  hint?: string;
   onPick?: (model: ModelListItem) => void;
   onClear?: () => void;
 }): JSX.Element {
@@ -301,7 +304,7 @@ function ModelGrid({
       <EmptyBlock
         icon={<Search className="h-6 w-6" />}
         title={t("get.browser.emptyTitle")}
-        message={t("get.browser.emptyHint")}
+        message={hint ?? t("get.browser.emptyHint")}
         action={
           onClear
             ? {
@@ -609,6 +612,7 @@ export function ModelsListWidget({
       ) : types.length === 0 ? (
         <ModelGrid
           cards={[]}
+          hint={value.hint}
           t={t}
           tModels={tModels}
           locale={locale}

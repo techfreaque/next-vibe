@@ -29,12 +29,23 @@ export const translations = {
     description:
       "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. Every match comes in one answer, there are no pages.",
     dynamicTitle: "{{count}} models",
+    dynamicTitleNone: "No model found",
+    searchWords: {
+      imageEditing: "edit editing editor retouch change picture photo",
+    },
+    hints: {
+      none: "No model matches “{{query}}” ({{count}} searched). Try one word, such as a name or a maker, or search without words: type Image with input Image lists every model that edits pictures.",
+      noneInFilters:
+        "No model fits these filters together. Leave one of them out.",
+      closest:
+        "No model matches every word of “{{query}}”. These match the most.",
+    },
 
     fields: {
       query: {
         label: "Search",
         description:
-          "Filter models by name, provider, or capability (e.g. 'coding', 'uncensored', 'image', 'fast').",
+          "Words from a model's name, its maker or what it does, e.g. 'gemini', 'coding', 'uncensored', 'image editing', 'image-to-video'. All words are looked up, the best matches come back. Leave it empty to list by type and input alone.",
         placeholder: "e.g. GPT, Gemini, coding, uncensored…",
       },
       modelType: {

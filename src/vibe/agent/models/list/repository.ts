@@ -4,6 +4,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -31,6 +32,7 @@ import { rowName } from "../access/approval-list.server";
 import { isModelApproved } from "../access/rules";
 import { allModelDefinitions } from "../all-models";
 import { type Modality, ModelUtility } from "../enum";
+import { scopedTranslation as modelsScopedTranslation } from "../i18n";
 import type { AnyModelOption, ModelDefinition } from "../models";
 import { getModelPrice, getModelPriceBasis, modelProviders } from "../models";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
@@ -81,7 +83,9 @@ for (const def of Object.values(videoGenModelDefinitions)) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function getModelType(def: ModelDefinition): string {
+function getModelType(
+  def: ModelDefinition,
+): "text" | "image" | "video" | "audio" {
   if (def.outputs.includes("image")) {
     return "image";
   }
@@ -201,12 +205,90 @@ function mapDefinitionToItem(
   };
 }
 
+// ── Search ───────────────────────────────────────────────────────────────────
+
+/** "image to image" and "image_editing" are read like "image-to-image" and two words. */
+function searchWords(query: string): string[] {
+  return query
+    .toLowerCase()
+    .replaceAll(/(\w+)\s+to\s+(\w+)/g, "$1-to-$2")
+    .split(/[\s,;/_"'()]+/)
+    .filter(Boolean);
+}
+
+/**
+ * Everything a person or a model may call this model by: its names, what it
+ * turns into what ("image-to-image"), and its labels in English and in the
+ * caller's language.
+ */
+function searchText(
+  def: ModelDefinition,
+  id: string,
+  locale: CountryLanguage,
+): string {
+  const { t: listT } = scopedTranslation.scopedT(locale);
+  const { t: modelT } = modelsScopedTranslation.scopedT(locale);
+  const type = getModelType(def);
+  const editsImages =
+    def.inputs.includes("image") && def.outputs.includes("image");
+  return [
+    def.name,
+    id,
+    getProviderDisplayName(def),
+    type,
+    listT(`enums.modelType.${type}`),
+    ...def.inputs.flatMap((input) =>
+      def.outputs.map((output) => `${input}-to-${output}`),
+    ),
+    ...def.utilities.flatMap((utility) => [
+      keyToLabel(utility),
+      modelT(utility),
+    ]),
+    keyToLabel(def.content),
+    keyToLabel(def.intelligence),
+    ...(editsImages
+      ? [
+          scopedTranslation
+            .scopedT(defaultLocale)
+            .t("get.searchWords.imageEditing"),
+          listT("get.searchWords.imageEditing"),
+        ]
+      : []),
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+/**
+ * The models that match every word, else those that match the most of them:
+ * one word nobody uses ("image editing tool") must not empty the list.
+ */
+function search(
+  defs: ModelDefinition[],
+  query: string,
+  idOf: (def: ModelDefinition) => string,
+  locale: CountryLanguage,
+): { found: ModelDefinition[]; exact: boolean } {
+  const words = searchWords(query);
+  const scored = defs.map((def) => {
+    const text = searchText(def, idOf(def), locale);
+    return { def, score: words.filter((word) => text.includes(word)).length };
+  });
+  const best = Math.max(0, ...scored.map(({ score }) => score));
+  return {
+    found:
+      words.length > 0 && best === 0
+        ? []
+        : scored.filter(({ score }) => score === best).map(({ def }) => def),
+    exact: best === words.length,
+  };
+}
+
 // ── Filtering ─────────────────────────────────────────────────────────────────
 
 function applyFilters(
   defs: ModelDefinition[],
   params: {
-    query?: string;
     modelType?: string;
     inputType?: Modality;
     contentLevel?: string;
@@ -235,29 +317,6 @@ function applyFilters(
       const minIdx = order.indexOf(params.intelligence);
       const defIdx = order.indexOf(def.intelligence);
       if (minIdx !== -1 && defIdx !== -1 && defIdx < minIdx) {
-        return false;
-      }
-    }
-
-    if (params.query) {
-      const q = params.query.toLowerCase();
-      const providerName = getProviderDisplayName(def).toLowerCase();
-      const matchName = def.name.toLowerCase().includes(q);
-      const matchProvider = providerName.includes(q);
-      const matchType = getModelType(def).includes(q);
-      const matchUtilities = def.utilities.some((u) =>
-        u.toLowerCase().includes(q),
-      );
-      const matchContent = def.content.toLowerCase().includes(q);
-      const matchIntelligence = def.intelligence.toLowerCase().includes(q);
-      if (
-        !matchName &&
-        !matchProvider &&
-        !matchType &&
-        !matchUtilities &&
-        !matchContent &&
-        !matchIntelligence
-      ) {
         return false;
       }
     }
@@ -314,10 +373,26 @@ export const ModelsListRepository = {
       );
     });
 
-    const filtered = applyFilters(catalog, data);
-
     const { t } = agentScopedTranslation.scopedT(locale);
     const { t: listT } = scopedTranslation.scopedT(locale);
+    const inFilters = applyFilters(catalog, data);
+    const query = data.query?.trim();
+    const { found: filtered, exact } = query
+      ? search(
+          inFilters,
+          query,
+          (def) => optionByName.get(def.name)?.id ?? "",
+          locale,
+        )
+      : { found: inFilters, exact: true };
+    const hint =
+      inFilters.length === 0
+        ? listT("get.hints.noneInFilters")
+        : !query || exact
+          ? undefined
+          : filtered.length === 0
+            ? listT("get.hints.none", { query, count: inFilters.length })
+            : listT("get.hints.closest", { query });
     const models = filtered.flatMap((def) => {
       const option = optionByName.get(def.name);
       return option ? [mapDefinitionToItem(def, option, t, listT, locale)] : [];
@@ -326,6 +401,7 @@ export const ModelsListRepository = {
     return success({
       models,
       totalCount: catalog.length,
+      hint,
     });
   },
 };

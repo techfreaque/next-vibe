@@ -31,12 +31,23 @@ export const translations: typeof enTranslations = {
     description:
       "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Všetky výsledky prídu v jednej odpovedi, ďalšie stránky nie sú.",
     dynamicTitle: "Počet modelov: {{count}}",
+    dynamicTitleNone: "Nenašiel sa žiadny model",
+    searchWords: {
+      imageEditing: "upraviť úprava editor retušovať zmeniť fotka obrázkov",
+    },
+    hints: {
+      none: "Slovám „{{query}}“ nezodpovedá žiadny model (prehľadaných: {{count}}). Skúste jedno slovo, napríklad názov alebo výrobcu, alebo hľadajte bez slov: typ Obrázok so vstupom Obrázok ukáže všetky modely, ktoré upravujú obrázky.",
+      noneInFilters:
+        "Všetkým týmto filtrom naraz nevyhovuje žiadny model. Jeden z nich vynechajte.",
+      closest:
+        "Všetkým slovám z „{{query}}“ nezodpovedá žiadny model. Tieto sú najbližšie.",
+    },
 
     fields: {
       query: {
         label: "Hľadať",
         description:
-          "Filtrovať podľa názvu, poskytovateľa alebo schopnosti. Príklady vyhľadávania: coding, uncensored, image, fast.",
+          "Slová z názvu modelu, od výrobcu alebo z toho, čo model vie, napr. 'gemini', 'coding', 'uncensored', 'úprava obrázkov', 'image-to-video'. Hľadajú sa všetky slová a zobrazia sa najlepšie zhody. Nechajte prázdne, ak chcete zoznam iba podľa typu a vstupu.",
         placeholder: "napr. GPT, Gemini, programovanie, bez cenzúry…",
       },
       modelType: {

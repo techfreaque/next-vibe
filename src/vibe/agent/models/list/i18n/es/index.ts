@@ -31,12 +31,23 @@ export const translations: typeof enTranslations = {
     description:
       "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Todos los resultados llegan en una sola respuesta, sin más páginas.",
     dynamicTitle: "Modelos {{count}}",
+    dynamicTitleNone: "No se encontró ningún modelo",
+    searchWords: {
+      imageEditing: "editar edición editor retocar cambiar foto imágenes",
+    },
+    hints: {
+      none: "Ningún modelo coincide con «{{query}}» ({{count}} revisados). Prueba con una sola palabra, como un nombre o un fabricante, o busca sin palabras: tipo Imagen con entrada Imagen muestra todos los modelos que editan imágenes.",
+      noneInFilters:
+        "Ningún modelo cumple todos estos filtros a la vez. Quita uno.",
+      closest:
+        "Ningún modelo coincide con todas las palabras de «{{query}}». Estos son los que más se acercan.",
+    },
 
     fields: {
       query: {
         label: "Buscar",
         description:
-          "Filtrar modelos por nombre, proveedor o capacidad (por ejemplo, 'coding', 'sin censura', 'image', 'fast').",
+          "Palabras del nombre del modelo, de su fabricante o de lo que hace, por ejemplo 'gemini', 'coding', 'uncensored', 'editar imágenes', 'image-to-video'. Se buscan todas las palabras y salen las mejores coincidencias. Déjalo vacío para listar solo por tipo y entrada.",
         placeholder: "p. ej. GPT, Gemini, programación, sin censura…",
       },
       modelType: {

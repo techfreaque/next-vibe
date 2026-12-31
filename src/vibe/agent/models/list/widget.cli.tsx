@@ -27,6 +27,7 @@ import { scopedTranslation } from "../i18n";
 import { formatContextWindow } from "../limits/context-window";
 import { formatChatPriceLabel } from "../pricing/price-label";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
+import { scopedTranslation as listScopedTranslation } from "./i18n";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -274,6 +275,7 @@ export function ModelsListCliWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: listT } = listScopedTranslation.scopedT(locale);
   const variablePrice = t("creditDisplay.badge.variablePrice");
   const isMcp = platform === Platform.MCP;
 
@@ -284,20 +286,27 @@ export function ModelsListCliWidget({ field }: CliWidgetProps): JSX.Element {
     }
 
     const count = value.models.length;
+    const hint = value.hint
+      ? `${isMcp ? value.hint : chalk.dim(value.hint)}\n`
+      : "";
     if (count === 0) {
-      return isMcp ? "No models found." : chalk.dim("No models found.");
+      return hint || listT("get.dynamicTitleNone");
     }
 
     if (count <= DETAIL_THRESHOLD) {
-      return isMcp
-        ? renderDetailMcp(value.models, variablePrice, locale)
-        : renderDetailCli(value.models, variablePrice, locale);
+      return `${hint}${
+        isMcp
+          ? renderDetailMcp(value.models, variablePrice, locale)
+          : renderDetailCli(value.models, variablePrice, locale)
+      }`;
     }
 
-    return isMcp
-      ? renderListMcp(value, variablePrice, locale)
-      : renderListCli(value, variablePrice, locale);
-  }, [field.value, isMcp, locale, variablePrice]);
+    return `${hint}${
+      isMcp
+        ? renderListMcp(value, variablePrice, locale)
+        : renderListCli(value, variablePrice, locale)
+    }`;
+  }, [field.value, isMcp, listT, locale, variablePrice]);
 
   if (!output) {
     return <Box />;

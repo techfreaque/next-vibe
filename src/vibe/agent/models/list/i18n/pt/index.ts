@@ -31,12 +31,23 @@ export const translations: typeof enTranslations = {
     description:
       "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Todos os resultados vêm em uma só resposta, sem outras páginas.",
     dynamicTitle: "{{count}} modelos",
+    dynamicTitleNone: "Nenhum modelo encontrado",
+    searchWords: {
+      imageEditing: "editar edição editor retocar mudar foto imagens",
+    },
+    hints: {
+      none: "Nenhum modelo corresponde a “{{query}}” ({{count}} verificados). Tente uma só palavra, como um nome ou fabricante, ou busque sem palavras: tipo Imagem com entrada Imagem mostra todos os modelos que editam imagens.",
+      noneInFilters:
+        "Nenhum modelo atende a todos esses filtros juntos. Tire um deles.",
+      closest:
+        "Nenhum modelo corresponde a todas as palavras de “{{query}}”. Estes são os mais próximos.",
+    },
 
     fields: {
       query: {
         label: "Buscar",
         description:
-          "Filtre modelos por nome, provedor ou capacidade (ex.: 'programação', 'sem censura', 'imagem', 'rápido').",
+          "Palavras do nome do modelo, do fabricante ou do que ele faz, ex.: 'gemini', 'coding', 'uncensored', 'editar imagens', 'image-to-video'. Todas as palavras são buscadas e aparecem os melhores resultados. Deixe vazio para listar só por tipo e entrada.",
         placeholder: "ex.: GPT, Gemini, programação, sem censura…",
       },
       modelType: {

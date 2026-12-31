@@ -30,12 +30,24 @@ export const translations: typeof enTranslations = {
     description:
       "Alle KI-Modelle durchsuchen. Nach Typ (text/image/video/audio), Inhaltsstufe, Intelligenz filtern. Für Videomodelle: supportedDurations = gültige Cliplängen in Sekunden, supportedAspectRatios = gültige Seitenverhältnisse, supportedFrameImages = akzeptierte Frame-Eingaben (first_frame = Bild-zu-Video, last_frame = Animation zu einem Endbild), allowedPassthroughParameters = weitere Optionen (z.B. negative_prompt, cfg_scale), generateAudio = Modell erzeugt Audio im Video. Model-ID als model-Parameter bei generate_video übergeben. Alle Treffer kommen in einer Antwort, es gibt keine weiteren Seiten.",
     dynamicTitle: "{{count}} Modelle",
+    dynamicTitleNone: "Kein Modell gefunden",
+    searchWords: {
+      imageEditing:
+        "bearbeiten bearbeitung bildbearbeitung retuschieren ändern foto",
+    },
+    hints: {
+      none: "Kein Modell passt zu „{{query}}“ ({{count}} durchsucht). Ein einzelnes Wort hilft, etwa ein Name oder Hersteller. Oder ganz ohne Suchwort: Typ Bild mit Eingabe Bild zeigt alle Modelle, die Bilder bearbeiten.",
+      noneInFilters:
+        "Zu diesen Filtern zusammen passt kein Modell. Lass einen davon weg.",
+      closest:
+        "Kein Modell passt zu jedem Wort von „{{query}}“. Diese passen am besten.",
+    },
 
     fields: {
       query: {
         label: "Suche",
         description:
-          "Modelle nach Name, Anbieter oder Fähigkeit filtern (z.B. 'coding', 'uncensored', 'image').",
+          "Wörter aus dem Namen, dem Hersteller oder den Fähigkeiten eines Modells, z. B. 'gemini', 'coding', 'uncensored', 'Bildbearbeitung', 'image-to-video'. Gesucht wird nach allen Wörtern, die besten Treffer erscheinen. Leer lassen, um nur nach Typ und Eingabe aufzulisten.",
         placeholder: "z. B. GPT, Gemini, Programmieren…",
       },
       modelType: {

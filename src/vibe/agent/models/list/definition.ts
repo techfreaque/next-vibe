@@ -46,6 +46,9 @@ const { GET } = createEndpoint({
   titleShort: "get.titleShort" as const,
   description: "get.description" as const,
   dynamicTitle: ({ response }) => {
+    if (response?.models?.length === 0) {
+      return { message: "get.dynamicTitleNone" as const };
+    }
     if (response?.models) {
       return {
         message: "get.dynamicTitle" as const,
@@ -153,6 +156,14 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.number().int(),
+      }),
+
+      /** What was searched and what to try when the words did not all match. */
+      hint: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.hint" as const,
+        columns: 12,
+        schema: z.string().optional(),
       }),
 
       // Model list
