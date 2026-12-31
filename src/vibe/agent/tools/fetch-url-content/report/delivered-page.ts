@@ -134,6 +134,7 @@ export function reportDeliveredPage({
       requestModePreference: result.requestModePreference,
       // The occurrence ring retains only scalar fields.
       occurrenceEvidence: {
+        targetHost,
         failedMode: firstFailure.mode,
         failedAttemptCount: failedAttempts.length,
         failedPool: firstFailure.providerStepEvidence?.premiumProxy
