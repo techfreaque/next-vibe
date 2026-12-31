@@ -418,10 +418,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       },
     });
 
-    // Preserve a peer close observed well before pagehide. A clean 1001 only
-    // identifies a local teardown right before the page unloads.
+    // A goodbye explains a page that leaves during the first retry, not one
+    // that stayed longer.
     afterHeldWake?.drop(1001, "", true);
-    jest.advanceTimersByTime(1_500);
+    jest.advanceTimersByTime(5_500);
     fakeWindow.dispatchEvent(new Event("pagehide"));
     expect(errors).toHaveLength(1);
     expect(errors.at(-1)).toMatchObject({

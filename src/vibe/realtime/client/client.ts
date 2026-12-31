@@ -1934,19 +1934,13 @@ function closedAsGoingAway(drop: DropInfo): boolean {
   return drop.connectedForMs !== null && drop.wasClean && drop.code === 1001;
 }
 
-/**
- * A navigation ends a stream or an open socket before the next document
- * answers, however long that takes (prod MCWjWm6o03IdaTI5 12-30: on the way to
- * the checkout, socket closed 0.7 s after the navigation started, page gone
- * 2.5 s later).
- */
+/** A navigation ends a stream before the next document answers. */
 function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
   return {
     startedAt: drop.closedAtMs,
     failedAt: drop.closedAtMs,
     cancelledByBrowser: browserRefusesPage(drop),
-    ...((BROWSER_CUT_STREAM.test(drop.reason ?? "") ||
-      closedAsGoingAway(drop)) && {
+    ...(BROWSER_CUT_STREAM.test(drop.reason ?? "") && {
       navigationInterruptibleSince:
         drop.closedAtMs - (drop.connectedForMs ?? 0) - drop.handshakeMs,
     }),
@@ -1986,9 +1980,14 @@ function reportDrop(
       reconnectHandshakeMs: lateOpen.handshakeMs,
     }),
   };
-  const isPlannedRestartBeforeFailure =
-    (pendingDrop?.plannedRestart === true ||
-      pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
+  // Somebody ended it on purpose: a restarting server, or with 1001 our edge
+  // or a Firefox page that starts to leave (prod MCWjWm6o03IdaTI5: seven of
+  // seven, 0.2 to 2.5 s before pagehide, not always with a navigation event).
+  const isAnnouncedCloseBeforeFailure =
+    pendingDrop !== null &&
+    (pendingDrop.plannedRestart ||
+      pendingDrop.code === WS_SERVICE_RESTART_CODE ||
+      closedAsGoingAway(pendingDrop)) &&
     failedHandshakesDuringDrop === 0;
   if (dropReportTrigger === "cookie-loss" || isMidSessionCookieLossDrop()) {
     logger.info(OperationalOutcome.WS_SESSION_COOKIES_CLEARED, evidence);
@@ -2071,7 +2070,7 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    isPlannedRestartBeforeFailure &&
+    isAnnouncedCloseBeforeFailure &&
     reportedAt - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS
   ) {
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
@@ -2084,25 +2083,15 @@ function reportDrop(
     !pendingDrop.sawOfflineDuringDrop &&
     retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
-      streamEndedWithPageRequests(pendingDrop) ||
-      (closedAsGoingAway(pendingDrop) &&
-        (dropReconnectCount === 0 ||
-          (dropReconnectCount === 1 &&
-            pendingHandshake !== null &&
-            !pendingHandshake.timedOut &&
-            !pendingHandshake.errorObserved)))) &&
+      streamEndedWithPageRequests(pendingDrop)) &&
     pageLifecycle().lifecycleCause(dropLifecycleWindow(pendingDrop))?.reason ===
       "teardown"
   ) {
     // The browser tore down an open realtime connection right before
     // dispatching pagehide: Chromium/WebKit reject the streaming GET body with
     // TypeError/AbortError 1-20 ms before pagehide (prod VU0sKgSl7Ak0Lh7s,
-    // L8Y-HbrfLLMjhvfl on r1226b 0eaca68d41), and Firefox sends a clean 1001
-    // Going Away frame ~150 ms before pagehide (prod MCWjWm6o03IdaTI5).
-    // Firefox aborts the stream when the navigation starts, so our first
-    // reconnect can already be pending at pagehide. This applies to clean
-    // socket closes as well: MCWjWm6o03IdaTI5 closed 248 ms before pagehide,
-    // with its first upgrade still pending after 1 ms and no failed handshakes.
+    // L8Y-HbrfLLMjhvfl on r1226b 0eaca68d41). Firefox aborts the stream when
+    // the navigation starts, so our first reconnect can already be pending.
     // A stream still opening can also be aborted by the browser at unload.
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
     return;

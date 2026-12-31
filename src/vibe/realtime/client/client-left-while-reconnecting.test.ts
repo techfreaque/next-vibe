@@ -67,7 +67,6 @@ let tab = Object.assign(new EventTarget(), {
   visibilityState: "visible",
   cookie: "",
 });
-let navigation = new EventTarget();
 let rows: string[] = [];
 let scenario = 0;
 let jitter = spyOn(Math, "random");
@@ -77,10 +76,8 @@ beforeEach(() => {
   jitter = spyOn(Math, "random").mockReturnValue(0);
   rows = [];
   FakeSocket.sockets = [];
-  navigation = new EventTarget();
   page = Object.assign(new EventTarget(), {
     location: { protocol: "https:", host: "example.com" },
-    navigation,
   });
   tab = Object.assign(new EventTarget(), {
     visibilityState: "visible",
@@ -198,24 +195,17 @@ async function connectedPage(): Promise<FakeSocket> {
   return socket;
 }
 
-// Prod MCWjWm6o03IdaTI5 12-30: on the way to the checkout.
+// Prod MCWjWm6o03IdaTI5: Firefox says goodbye when the page starts to leave,
+// on a reload from its own toolbar without any navigation event.
 it.each([
-  ["another document", OperationalOutcome.WS_CLOSED_ON_UNLOAD],
-  ["nothing", STILL_DOWN],
-])("closed as going away 0.7 s after a navigation to %s", async (to, row) => {
+  [1001, 1_047, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [1001, 2_463, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [1001, 5_100, STILL_DOWN],
+  [1000, 1_047, STILL_DOWN],
+])("closed cleanly with %i, page left %i ms later", async (code, ms, row) => {
   const socket = await connectedPage();
-  if (to === "another document") {
-    navigation.dispatchEvent(
-      Object.assign(new Event("navigate"), {
-        destination: { sameDocument: false },
-        downloadRequest: null,
-        signal: new AbortController().signal,
-      }),
-    );
-  }
-  jest.advanceTimersByTime(701);
-  socket.drop(1001, true);
-  jest.advanceTimersByTime(2_463);
+  socket.drop(code, true);
+  jest.advanceTimersByTime(ms);
   leave();
   expect(rows).toContain(row);
   expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
