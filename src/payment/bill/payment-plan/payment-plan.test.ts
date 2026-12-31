@@ -57,7 +57,24 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id uuid PRIMARY KEY,
-      email text NOT NULL
+      email text NOT NULL,
+      private_name text NOT NULL DEFAULT '',
+      locale text NOT NULL DEFAULT 'en-GLOBAL',
+      is_active boolean NOT NULL DEFAULT true,
+      is_banned boolean NOT NULL DEFAULT false
+    );
+    CREATE TABLE IF NOT EXISTS notifications (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type text NOT NULL,
+      title text NOT NULL,
+      body text,
+      link text,
+      read boolean NOT NULL DEFAULT false,
+      dedupe_key text,
+      metadata jsonb NOT NULL DEFAULT '{}',
+      created_at timestamp NOT NULL DEFAULT now(),
+      UNIQUE (user_id, dedupe_key)
     );
     CREATE TABLE IF NOT EXISTS companies (
       id uuid PRIMARY KEY,

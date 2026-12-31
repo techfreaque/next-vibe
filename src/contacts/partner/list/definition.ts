@@ -283,7 +283,7 @@ const fields = customWidgetObject({
           }),
           role: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
-            text: "fields.role.label" as const,
+            text: "widget.colRole" as const,
             options: PartnerRoleOptions,
             schema: z.enum(PartnerRoleDB),
           }),

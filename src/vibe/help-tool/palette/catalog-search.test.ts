@@ -251,6 +251,25 @@ test("plain words and German terms find the task in an English workspace", () =>
   });
 });
 
+test("everyday words for the own company and its people find the right page first", () => {
+  const german = catalogFor(de, "de-DE", admin, company);
+  const english = catalogFor(en, "en-US", admin, company);
+  const first = [
+    results(german, "de-DE", "Firma")[0]?.route,
+    results(german, "de-DE", "Mitarbeiter einladen")[0]?.route,
+    results(german, "de-DE", "Zugriff")[0]?.route,
+    results(english, "en-US", "my company")[0]?.route,
+    results(english, "en-US", "invite employee")[0]?.route,
+  ];
+  expect(first).toEqual([
+    "companies/[companyId]/get/GET",
+    "company-members-list",
+    "company-members-list",
+    "companies/[companyId]/get/GET",
+    "company-members-list",
+  ]);
+});
+
 test("the readable web label separates admin actions, verification and personal views", () => {
   const english = catalogFor(en, "en-US", admin, company);
   const german = catalogFor(de, "de-DE", admin, company);

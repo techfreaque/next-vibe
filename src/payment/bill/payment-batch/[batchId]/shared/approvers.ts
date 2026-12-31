@@ -1,7 +1,8 @@
 import "server-only";
 
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { db } from "next-vibe/database";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -85,4 +86,24 @@ export async function notifyPaymentRunApprovers(
     }
   }
   return reached;
+}
+
+/** Tells the approvers about a new run. The run stands even if that fails. */
+export async function announcePaymentRun(
+  run: Parameters<typeof notifyPaymentRunApprovers>[0],
+  makerId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    const { others } = await loadPaymentRunApprovers(
+      db,
+      run.companyId,
+      makerId,
+    );
+    await notifyPaymentRunApprovers(run, others, "prepared", logger);
+  } catch (error) {
+    logger.error("Failed to announce the payment run", parseError(error), {
+      batchId: run.id,
+    });
+  }
 }

@@ -23,10 +23,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { BillStatus } from "@/payment/enum";
 
-import {
-  loadPaymentRunApprovers,
-  notifyPaymentRunApprovers,
-} from "../[batchId]/shared/approvers";
+import { announcePaymentRun } from "../[batchId]/shared/approvers";
 import {
   ACTIVE_PAYMENT_BATCH_STATUSES,
   paymentBatches,
@@ -573,19 +570,13 @@ export class PaymentBatchCreateRepository {
         created.data.status === "PENDING_APPROVAL" &&
         !created.data.idempotentReplay
       ) {
-        const { others } = await loadPaymentRunApprovers(
-          db,
-          data.companyId,
-          userId,
-        );
-        await notifyPaymentRunApprovers(
+        await announcePaymentRun(
           {
             id: created.data.id,
             companyId: data.companyId,
             batchNumber: created.data.batchNumber,
           },
-          others,
-          "prepared",
+          userId,
           logger,
         );
       }
