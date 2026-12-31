@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "Passwort",
-      description: "Mindestens 8 Zeichen verwenden.",
+      description:
+        "Mindestens 8 Zeichen. Bleibt das Feld leer, geht ein Link per E-Mail raus, über den die Person ihr Passwort festlegt.",
     },
     privateName: {
       label: "Privater Name",
@@ -374,5 +375,16 @@ export const translations: typeof enTranslations = {
       productionOff: "Produktion Deaktiviert",
       skillOff: "Skill Deaktiviert",
     },
+  },
+  invite: {
+    name: "Dein Konto ist bereit",
+    subject: "Dein Konto bei {{appName}}",
+    preview: "Lege dein Passwort fest und melde dich an",
+    title: "Dein Konto ist bereit",
+    greeting: "Hallo {{name}},",
+    body: "ein Administrator hat für dich ein Konto bei {{appName}} angelegt. Du meldest dich mit dieser E-Mail-Adresse an: {{email}}. Lege zuerst dein Passwort fest.",
+    button: "Passwort festlegen",
+    expiry:
+      "Der Link gilt {{hours}} Stunden. Danach öffnest du {{loginUrl}} und wählst „Passwort vergessen?“. Dann bekommst du einen neuen Link.",
   },
 };

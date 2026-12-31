@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "पासवर्ड",
-      description: "कम से कम 8 अक्षर रखें।",
+      description:
+        "कम से कम 8 अक्षर रखें। खाली छोड़ने पर हम पासवर्ड सेट करने का लिंक ईमेल से भेजते हैं।",
     },
     privateName: {
       label: "निजी नाम",
@@ -362,5 +363,16 @@ export const translations: typeof enTranslations = {
       productionOff: "प्रोडक्शन बंद",
       skillOff: "स्किल बंद",
     },
+  },
+  invite: {
+    name: "आपका अकाउंट तैयार है",
+    subject: "{{appName}} पर आपका अकाउंट",
+    preview: "अपना पासवर्ड सेट करें और साइन इन करें",
+    title: "आपका अकाउंट तैयार है",
+    greeting: "नमस्ते {{name}},",
+    body: "एडमिन ने {{appName}} पर आपके लिए अकाउंट बनाया है। आप इस ईमेल पते से साइन इन करेंगे: {{email}}. पहले अपना पासवर्ड सेट करें।",
+    button: "पासवर्ड सेट करें",
+    expiry:
+      'यह लिंक {{hours}} घंटे तक काम करता है। उसके बाद {{loginUrl}} खोलें और "पासवर्ड भूल गए?" चुनें। आपको नया लिंक मिल जाएगा।',
   },
 };

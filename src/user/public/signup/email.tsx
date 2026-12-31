@@ -582,5 +582,7 @@ export const userCreateWelcomeEmailTemplate: EmailTemplateDefinition<
     id: "user-create-welcome",
   },
   render: ({ requestData, locale, logger }) =>
-    renderWelcomeEmailByEmail(requestData.basicInfo.email, locale, logger),
+    requestData.basicInfo.password
+      ? renderWelcomeEmailByEmail(requestData.basicInfo.email, locale, logger)
+      : success({ skip: true as const, reason: "gets the invitation instead" }),
 };

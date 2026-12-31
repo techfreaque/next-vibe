@@ -5,6 +5,8 @@
 
 import "server-only";
 
+import { randomBytes } from "node:crypto";
+
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLocaleFromLanguageAndCountry } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -47,8 +49,12 @@ export class UserCreateRepository {
         locale,
       });
 
-      // Hash password
-      const hashedPassword = await hashPassword(data.basicInfo.password);
+      // Without a password nobody can sign in until the mailed link was used,
+      // which also proves the address.
+      const { password } = data.basicInfo;
+      const hashedPassword = await hashPassword(
+        password || randomBytes(32).toString("base64url"),
+      );
 
       // Prepare user data using actual schema fields
       const newUser: NewUser = {
@@ -61,7 +67,8 @@ export class UserCreateRepository {
           data.basicInfo.country,
         ),
         isActive: data.adminSettings?.isActive ?? true,
-        emailVerified: data.adminSettings?.emailVerified ?? false,
+        emailVerified:
+          !password || (data.adminSettings?.emailVerified ?? false),
         marketingConsent: false,
         isBanned: false,
         bannedReason: null,

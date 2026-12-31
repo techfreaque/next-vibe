@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "Hasło",
-      description: "Użyj co najmniej 8 znaków.",
+      description:
+        "Co najmniej 8 znaków. Zostaw puste, a wyślemy e-mail z linkiem do ustawienia hasła.",
     },
     privateName: {
       label: "Nazwa prywatna",
@@ -373,5 +374,16 @@ export const translations: typeof enTranslations = {
       productionOff: "Produkcja Wyłączona",
       skillOff: "Skill Wyłączony",
     },
+  },
+  invite: {
+    name: "Twoje konto jest gotowe",
+    subject: "Twoje konto w {{appName}}",
+    preview: "Ustaw hasło i zaloguj się",
+    title: "Twoje konto jest gotowe",
+    greeting: "Cześć {{name}},",
+    body: "administrator założył dla ciebie konto w {{appName}}. Logujesz się tym adresem e-mail: {{email}}. Najpierw ustaw hasło.",
+    button: "Ustaw hasło",
+    expiry:
+      "Link działa przez {{hours}} godz. Później otwórz {{loginUrl}} i wybierz „Nie pamiętasz hasła?”. Dostaniesz nowy link.",
   },
 };

@@ -23,7 +23,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "Password",
-      description: "Usa almeno 8 caratteri.",
+      description:
+        "Almeno 8 caratteri. Se lasci vuoto, inviamo un'email con il link per scegliere la password.",
     },
     privateName: {
       label: "Nome privato",
@@ -375,5 +376,16 @@ export const translations: typeof enTranslations = {
       productionOff: "Disattivato in produzione",
       skillOff: "Skill disattivata",
     },
+  },
+  invite: {
+    name: "Il tuo account è pronto",
+    subject: "Il tuo account su {{appName}}",
+    preview: "Scegli la password e accedi",
+    title: "Il tuo account è pronto",
+    greeting: "Ciao {{name}},",
+    body: "un amministratore ha creato un account per te su {{appName}}. Accedi con questo indirizzo email: {{email}}. Prima scegli la password.",
+    button: "Scegli la password",
+    expiry:
+      "Il link funziona per {{hours}} ore. Dopo, apri {{loginUrl}} e scegli «Password dimenticata?». Riceverai un nuovo link.",
   },
 };

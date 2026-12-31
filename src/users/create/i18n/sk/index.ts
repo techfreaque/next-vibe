@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "Heslo",
-      description: "Použite aspoň 8 znakov.",
+      description:
+        "Aspoň 8 znakov. Ak pole necháte prázdne, pošleme e-mail s odkazom na nastavenie hesla.",
     },
     privateName: {
       label: "Súkromné meno",
@@ -364,5 +365,16 @@ export const translations: typeof enTranslations = {
       productionOff: "V produkcii vypnuté",
       skillOff: "Zručnosť vypnutá",
     },
+  },
+  invite: {
+    name: "Váš účet je pripravený",
+    subject: "Váš účet v {{appName}}",
+    preview: "Nastavte si heslo a prihláste sa",
+    title: "Váš účet je pripravený",
+    greeting: "Dobrý deň, {{name}},",
+    body: "správca vám vytvoril účet v {{appName}}. Prihlasujete sa touto e-mailovou adresou: {{email}}. Najprv si nastavte heslo.",
+    button: "Nastaviť heslo",
+    expiry:
+      "Odkaz platí {{hours}} hodiny. Potom otvorte {{loginUrl}} a zvoľte „Zabudli ste heslo?“. Dostanete nový odkaz.",
   },
 };

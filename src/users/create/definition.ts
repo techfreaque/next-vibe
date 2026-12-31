@@ -98,7 +98,21 @@ const { POST } = createEndpoint({
             description: "post.password.description" as const,
             helpText: "post.password.description" as const,
             columns: 12,
-            schema: z.string().min(1, { abort: true }).min(8).max(128),
+            schema: z
+              .string()
+              .max(128)
+              .superRefine((password, ctx) => {
+                // Empty: the person gets a mail to set the password.
+                if (password !== "" && password.length < 8) {
+                  ctx.addIssue({
+                    code: "too_small",
+                    minimum: 8,
+                    origin: "string",
+                    inclusive: true,
+                  });
+                }
+              })
+              .optional(),
           }),
           privateName: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,

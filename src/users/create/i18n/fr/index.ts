@@ -24,7 +24,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "Mot de passe",
-      description: "Utilisez au moins 8 caractères.",
+      description:
+        "Au moins 8 caractères. Laissez vide et nous envoyons un lien par e-mail pour choisir le mot de passe.",
     },
     privateName: {
       label: "Nom privé",
@@ -378,5 +379,16 @@ export const translations: typeof enTranslations = {
       productionOff: "Production désactivée",
       skillOff: "Skill désactivé",
     },
+  },
+  invite: {
+    name: "Votre compte est prêt",
+    subject: "Votre compte sur {{appName}}",
+    preview: "Choisissez votre mot de passe et connectez-vous",
+    title: "Votre compte est prêt",
+    greeting: "Bonjour {{name}},",
+    body: "Un administrateur a créé un compte pour vous sur {{appName}}. Vous vous connectez avec cette adresse e-mail : {{email}}. Choisissez d'abord votre mot de passe.",
+    button: "Choisir le mot de passe",
+    expiry:
+      "Le lien fonctionne pendant {{hours}} heures. Ensuite, ouvrez {{loginUrl}} et choisissez « Mot de passe oublié ? ». Vous recevrez un nouveau lien.",
   },
 };

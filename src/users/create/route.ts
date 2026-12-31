@@ -12,12 +12,17 @@ import { userCreateOpsEmailTemplate } from "@/leads/growth/conversion-mail/email
 
 import { userCreateWelcomeEmailTemplate } from "../../user/public/signup/email";
 import definitions from "./definition";
+import { userInviteEmailTemplate } from "./email";
 import { UserCreateRepository } from "./repository";
 
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: [
+      {
+        template: userInviteEmailTemplate,
+        ignoreErrors: false,
+      },
       {
         template: userCreateWelcomeEmailTemplate,
         ignoreErrors: false,

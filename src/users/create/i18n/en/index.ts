@@ -20,7 +20,8 @@ export const translations = {
     },
     password: {
       label: "Password",
-      description: "Use at least 8 characters.",
+      description:
+        "Use at least 8 characters. Leave it empty and we email a link to set the password.",
     },
     privateName: {
       label: "Private name",
@@ -363,5 +364,16 @@ export const translations = {
       productionOff: "Production disabled",
       skillOff: "Skill disabled",
     },
+  },
+  invite: {
+    name: "Your account is ready",
+    subject: "Your account on {{appName}}",
+    preview: "Set your password and sign in",
+    title: "Your account is ready",
+    greeting: "Hello {{name}},",
+    body: "An administrator created an account on {{appName}} for you. You sign in with this email address: {{email}}. Set your password first.",
+    button: "Set password",
+    expiry:
+      'The link works for {{hours}} hours. After that, open {{loginUrl}} and choose "Forgot password?". You get a new link.',
   },
 };

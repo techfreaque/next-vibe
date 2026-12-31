@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     },
     password: {
       label: "Kata sandi",
-      description: "Gunakan minimal 8 karakter.",
+      description:
+        "Minimal 8 karakter. Kosongkan, dan kami mengirim email berisi tautan untuk membuat kata sandi.",
     },
     privateName: {
       label: "Nama pribadi",
@@ -366,5 +367,16 @@ export const translations: typeof enTranslations = {
       productionOff: "Produksi nonaktif",
       skillOff: "Skill nonaktif",
     },
+  },
+  invite: {
+    name: "Akun Anda sudah siap",
+    subject: "Akun Anda di {{appName}}",
+    preview: "Buat kata sandi lalu masuk",
+    title: "Akun Anda sudah siap",
+    greeting: "Halo {{name}},",
+    body: "Admin sudah membuat akun untuk Anda di {{appName}}. Anda masuk dengan alamat email ini: {{email}}. Buat kata sandi dulu.",
+    button: "Buat kata sandi",
+    expiry:
+      'Tautan ini berlaku {{hours}} jam. Setelah itu, buka {{loginUrl}} dan pilih "Lupa kata sandi?". Anda akan menerima tautan baru.',
   },
 };
