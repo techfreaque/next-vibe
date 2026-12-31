@@ -7,7 +7,7 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import { attachmentStorageKeyTag } from "next-vibe/logger/attachment-target";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { utils, write } from "xlsx";
@@ -212,52 +212,45 @@ it("counts and bounds a backfill, finds upload contents, and respects file delet
     const indexError = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
       expect(await backfillUploadText({ ...budget, dryRun: false }, logger))
-        .toMatchObject({ attempted: 1, failed: 1 });
+        .toMatchObject({ attempted: 1, empty: 1, failed: 0 });
       // Nothing failed on our side: the extractor classifies the file as
       // having no ZIP container, so no indexing error is logged.
       expect(indexError).not.toHaveBeenCalled();
 
-      const invalidText = await seedThreadFile(owner, threadId, {
-        name: "truncated.txt",
+      const binaryText = await seedThreadFile(owner, threadId, {
+        name: "program.txt",
         mimeType: "text/plain",
-        bytes: Buffer.from([0xfe, 0xff, 0x00, 0x41, 0x00]),
+        bytes: Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0xff, 0xfe, 0x00, 0x03]),
       });
-      const invalidMessageId = await seedMessage(
+      const binaryMessageId = await seedMessage(
         owner,
         threadId,
-        "A truncated file",
-        { attachment: invalidText },
+        "A program named as text",
+        { attachment: binaryText },
       );
-      const attachmentTargetTag = await attachmentStorageKeyTag({
-        threadId,
-        filename: invalidText.filename,
-      });
-      expect(attachmentTargetTag).toBeString();
-      const rejection = "Upload text extraction rejected the file";
-      const evidence = {
-        mime: "text/plain",
-        encoding: "utf-16be",
-        attachmentTargetTag,
-      };
-
-      await syncThreadRows(threadId, { logger, toolExecutionContext });
-      expect(indexError).toHaveBeenNthCalledWith(1, rejection, {
-        mime: evidence.mime,
-        occurrenceEvidence: { ...evidence, trigger: "turn" },
-      });
+      const refused = spyOn(logger, "info").mockImplementation(() => undefined);
+      try {
+        await syncThreadRows(threadId, { logger, toolExecutionContext });
+        await syncThreadRows(threadId, { logger, toolExecutionContext });
+        // Read and refused once, not on every message of the chat.
+        expect(
+          refused.mock.calls.filter(
+            ([message]) => message === OperationalOutcome.UPLOAD_TEXT_IS_BINARY,
+          ),
+        ).toHaveLength(1);
+      } finally {
+        refused.mockRestore();
+      }
+      expect(indexError).not.toHaveBeenCalled();
       expect(
-        await backfillUploadText({ ...budget, maxFiles: 2, dryRun: false }, logger),
-      ).toMatchObject({ attempted: 2, failed: 2 });
-      expect(indexError).toHaveBeenNthCalledWith(2, rejection, {
-        mime: evidence.mime,
-        occurrenceEvidence: { ...evidence, trigger: "backfill" },
-      });
+        await backfillUploadText({ ...budget, dryRun: true }, logger),
+      ).toMatchObject({ eligible: 0 });
       expect(
-        await db.$count(
-          cortexUploadText,
-          eq(cortexUploadText.messageId, invalidMessageId),
-        ),
-      ).toBe(0);
+        await db
+          .select({ content: cortexUploadText.content })
+          .from(cortexUploadText)
+          .where(eq(cortexUploadText.messageId, binaryMessageId)),
+      ).toEqual([{ content: "" }]);
     } finally {
       indexError.mockRestore();
     }

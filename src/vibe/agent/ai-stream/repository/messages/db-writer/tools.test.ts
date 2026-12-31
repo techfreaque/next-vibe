@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 
@@ -240,6 +241,71 @@ it("skips pending-message restoration once thread deletion has committed", async
       .where(eq(chatMessages.id, pendingId)),
   ).toEqual([]);
   expect(error).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["deleted by a person", true],
+  ["gone without a delete", false],
+])("a chat %s during a tool call is told apart and stops the run", async (...[, tombstone]) => {
+  const { MessageDbWriter } = await import("../message-db-writer");
+  const goneThreadId = crypto.randomUUID();
+  const messageId = crypto.randomUUID();
+  await pg.query("INSERT INTO chat_threads (id) VALUES ($1)", [goneThreadId]);
+  const info = mock<EndpointLogger["info"]>(() => undefined);
+  const warn = mock<EndpointLogger["warn"]>(() => undefined);
+  error.mockClear();
+  const context = rootlessToolExecutionContext();
+  context.threadId = goneThreadId;
+  const writer = new MessageDbWriter(
+    false,
+    { ...logger, info, warn },
+    creditsScopedTranslation.scopedT("en-US").t,
+    "en-US",
+    (): EmitResult => ({ delivered: false, relayed: false, dropped: true }),
+    () => undefined,
+    context,
+  );
+  const stopped = mock(() => undefined);
+  writer.onThreadGone = stopped;
+  const call = {
+    toolMessageId: messageId,
+    threadId: goneThreadId,
+    parentId: null,
+    userId: undefined,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    skill: "default",
+    sequenceId: null,
+    toolCall,
+  };
+  await writer.emitToolCall(call);
+  await db.transaction(async (tx) => {
+    await tx.delete(chatThreads).where(eq(chatThreads.id, goneThreadId));
+    if (tombstone) {
+      await tx
+        .insert(deletedThreadNamespaces)
+        .values({ threadId: goneThreadId });
+    }
+  });
+  // A second write already in flight neither stops nor reports again.
+  for (let write = 1; write <= 2; write++) {
+    await writer.emitToolResult({
+      ...call,
+      toolName: toolCall.toolName,
+      toolCall: { ...toolCall, status: "completed", result: { done: true } },
+      result: { done: true },
+      error: undefined,
+    });
+    expect(writer.threadGoneWrites).toBe(write);
+  }
+
+  expect(stopped).toHaveBeenCalledTimes(1);
+  expect(error).not.toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledTimes(tombstone ? 0 : 1);
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CHAT_DELETED_DURING_RUN_WRITE,
+    ),
+  ).toHaveLength(tombstone ? 1 : 0);
 });
 
 it("sanitizes lone UTF-16 surrogates in tool metadata before JSONB writes", async () => {

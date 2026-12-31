@@ -64,7 +64,7 @@ describe("withDeclaredFileType", () => {
     expect(renamed?.type).toMatch(/^text\/plain\b/);
     const { text } = decodeAttachmentText(program);
     // oxlint-disable-next-line no-control-regex -- control characters are the subject
-    expect(text).not.toMatch(/[\u0000-\u0008\u000E-\u001F]/);
+    expect(text ?? "").not.toMatch(/[\u0000-\u0008\u000E-\u001F]/);
   });
 
   it("only names types the server accepts", () => {

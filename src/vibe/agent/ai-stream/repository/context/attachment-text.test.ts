@@ -7,7 +7,6 @@ import { describe, expect, it } from "bun:test";
 
 import {
   decodeAttachmentText,
-  decodeSearchableAttachmentText,
   detectAttachmentTextEncoding,
   stripPromptUnsafeControls,
 } from "./attachment-text";
@@ -39,7 +38,7 @@ describe("decodeAttachmentText", () => {
     ]) {
       const result = decodeAttachmentText(bytes);
       expect(result.text).toBe(SAMPLE);
-      expect(result.text.includes("\u0000")).toBe(false);
+      expect(result.text).not.toContain("\u0000");
       expect(result.encoding).not.toBe("utf-8");
     }
   });
@@ -67,10 +66,6 @@ describe("decodeAttachmentText", () => {
     ]);
     const expected = { text: "Äpfel – 3 €", encoding: "windows-1252" };
     expect(decodeAttachmentText(bytes)).toMatchObject(expected);
-    expect(decodeSearchableAttachmentText(bytes)).toEqual({
-      text: expected.text,
-      encoding: "windows-1252",
-    });
   });
 
   it("keeps UTF-8 for a file with one damaged byte and for binary data", () => {
@@ -82,15 +77,15 @@ describe("decodeAttachmentText", () => {
       text: "Äpfel, Öl, Übung \uFFFD",
       encoding: "utf-8",
     });
-    expect(decodeSearchableAttachmentText(damaged)).toEqual({
-      text: "Äpfel, Öl, Übung \uFFFD",
-      encoding: "utf-8",
-    });
     expect(
-      decodeSearchableAttachmentText(
+      decodeAttachmentText(
         Buffer.from([0x41, 0x42, 0x43, 0x44, 0x00, 0xff, 0xfe, 0x45]),
       ),
-    ).toEqual({ text: null, encoding: "utf-8" });
+    ).toMatchObject({ text: null, encoding: "utf-8" });
+    // One lost byte at the end of a cut-off UTF-16 file is no binary data.
+    expect(
+      decodeAttachmentText(Buffer.from([0xfe, 0xff, 0x00, 0x41, 0x00])),
+    ).toMatchObject({ text: "A", encoding: "utf-16be" });
   });
 
   it("removes stray NUL and control bytes from UTF-8 text", () => {

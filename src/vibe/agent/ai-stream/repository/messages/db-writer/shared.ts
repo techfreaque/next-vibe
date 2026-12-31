@@ -6,13 +6,18 @@ import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import { databaseFailureName } from "next-vibe/database/error-diagnostics";
 import { Environment } from "next-vibe/env/env-util";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { LIVE_TEXT_WRITE_INTERVAL_MS } from "next-vibe/unified-ui/hooks/live-text";
 
 import type { CreditsT } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../../core/execution-context";
+import { findDeletedThreadNamespaces } from "../../../../chat/storage/storage-purge/thread-deletion";
 import type { MessagesWsEmit } from "../../../../chat/threads/[threadId]/messages/emitter";
 import type { ParentWriteEvidence } from "../../../../chat/threads/[threadId]/messages/repository/missing-parent";
 import type { AbortReason } from "../../run-state/constants";
@@ -212,27 +217,38 @@ export function parentWriteEvidence(
  */
 const THREAD_GONE_RUNAWAY_THRESHOLD = 5;
 
+async function wasThreadDeleted(
+  w: DbWriterState,
+  threadId: string,
+): Promise<boolean> {
+  try {
+    return (await findDeletedThreadNamespaces(db, [threadId])).has(
+      threadId.toLowerCase(),
+    );
+  } catch (err) {
+    w.deps.logger.error("[MessageDbWriter] Thread tombstone lookup failed", {
+      threadId,
+      error: databaseFailureName(parseError(err)),
+    });
+    return false;
+  }
+}
+
 /**
  * Record a write dropped because the stream's thread row does not exist.
  *
- * NOT assumed benign: the symptom is the same for a user deleting the thread
- * mid-stream and for real bugs (wrong threadId, a write racing thread
- * creation, a mirror/sync delete, incognito/folder misrouting). Every first
- * occurrence per stream is a warning carrying the evidence that tells them
- * apart:
- *  - `reason`: "write-targets-other-thread" (error) when the write's threadId
- *    is not the stream's own - a routing bug, never a delete. Otherwise the
- *    row existed at setup (ensureThread) and vanished since:
- *    "deleted-mid-stream" when earlier writes of THIS stream landed,
- *    "deleted-before-first-write" when none had yet.
- *  - a user/remote delete of a streaming thread logs
- *    "[thread-delete] Thread deleted while streaming" (same threadId) - that
- *    line is the confirmation that the deletion was a real user action.
+ * A delete leaves its tombstone in the same transaction that removes the
+ * thread, so a tombstone proves that somebody deleted the chat and nothing
+ * failed. Without one the first occurrence per stream is a warning whose
+ * `reason` tells the bugs apart: "write-targets-other-thread" (error) when the
+ * write's threadId is not the stream's own, else the row existed at setup
+ * (ensureThread) and vanished since, "deleted-mid-stream" after a write of
+ * THIS stream landed and "deleted-before-first-write" when none had yet.
  * The first drop also stops the stream (onThreadGone). Further drops (writes
  * already in flight) are counted (debug) and re-surfaced as a warning once the
  * count shows the stream kept running against the gone thread anyway.
  */
-export function noteThreadGoneWrite(
+export async function noteThreadGoneWrite(
   w: DbWriterState,
   write: string,
   meta: {
@@ -241,7 +257,7 @@ export function noteThreadGoneWrite(
     userId?: string;
     toolName?: string;
   },
-): void {
+): Promise<void> {
   w.threadGoneWrites++;
   // Setup verified (ensureThread) the stream's own thread row before the loop
   // started, so a miss on THAT id means the row vanished afterwards. A miss on
@@ -279,13 +295,21 @@ export function noteThreadGoneWrite(
         "[MessageDbWriter] Thread row missing mid-stream, dropping write - stopping stream",
         evidence,
       );
-    } else {
-      w.deps.logger.warn(
-        "[MessageDbWriter] Thread row missing mid-stream, dropping write - stopping stream",
-        evidence,
-      );
     }
     w.onThreadGone?.();
+    if (reason !== "write-targets-other-thread") {
+      if (await wasThreadDeleted(w, meta.threadId)) {
+        w.deps.logger.info(
+          OperationalOutcome.CHAT_DELETED_DURING_RUN_WRITE,
+          evidence,
+        );
+      } else {
+        w.deps.logger.warn(
+          "[MessageDbWriter] Thread row missing mid-stream, dropping write - stopping stream",
+          evidence,
+        );
+      }
+    }
   } else if (w.threadGoneWrites === THREAD_GONE_RUNAWAY_THRESHOLD) {
     w.deps.logger.warn(
       "[MessageDbWriter] Stream still writing to a missing thread - it was not cancelled",

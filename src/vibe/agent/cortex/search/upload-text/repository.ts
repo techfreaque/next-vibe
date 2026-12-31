@@ -4,6 +4,7 @@ import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import { attachmentStorageKeyTag } from "next-vibe/logger/attachment-target";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -11,7 +12,7 @@ import {
   hasZipEndOfCentralDirectory,
   isDocumentMimeType,
 } from "../../../ai-stream/repository/attachments/attachments";
-import { decodeSearchableAttachmentText } from "../../../ai-stream/repository/context/attachment-text";
+import { decodeAttachmentText } from "../../../ai-stream/repository/context/attachment-text";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { bufferStoredFile, getStorageAdapter } from "../../../chat/storage";
@@ -91,6 +92,10 @@ function uploadMime(filename: string, value: string): string {
     : mime;
 }
 
+/** Stored for a file that will never give text, so that no turn reads it again. */
+const NO_TEXT = "";
+
+/** The text of a file, or null when reading it failed and may work later. */
 async function extract(
   bytes: Buffer,
   mime: string,
@@ -98,23 +103,31 @@ async function extract(
   trigger: UploadTextTrigger,
   logger: EndpointLogger,
 ): Promise<string | null> {
-  if (isTextMime(mime) || mime === POWERPOINT_MIME) {
-    const { text, encoding } =
-      mime === POWERPOINT_MIME
-        ? { text: readPowerPointText(bytes), encoding: null }
-        : decodeSearchableAttachmentText(bytes);
+  if (isTextMime(mime)) {
+    const { text, encoding } = decodeAttachmentText(bytes);
+    if (text === null) {
+      logger.info(OperationalOutcome.UPLOAD_TEXT_IS_BINARY, {
+        mime,
+        encoding,
+        trigger,
+        attachmentTargetTag: await attachmentStorageKeyTag(ref),
+      });
+    }
+    return text ?? NO_TEXT;
+  }
+  if (mime === POWERPOINT_MIME) {
+    const text = readPowerPointText(bytes);
     if (text === null) {
       logger.error("Upload text extraction rejected the file", {
         mime,
         occurrenceEvidence: {
           mime,
-          encoding,
           trigger,
           attachmentTargetTag: await attachmentStorageKeyTag(ref),
         },
       });
     }
-    return text;
+    return text ?? NO_TEXT;
   }
   if (mime.startsWith("application/vnd.openxmlformats-officedocument.")) {
     // A renamed legacy file, a password-protected (OLE) file or a truncated
@@ -127,14 +140,16 @@ async function extract(
       !withinOfficeArchiveBudget(bytes)
     ) {
       logger.error("Office upload exceeds decompression budget", { mime });
-      return null;
+      return NO_TEXT;
     }
   }
   const result = await extractDocumentText(bytes, mime, logger);
   if (result.text !== null) {
     return result.text;
   }
-  return result.reason === "empty" ? "" : null;
+  // A named cause is the file's own. Without one our reader failed, and the
+  // next turn tries again.
+  return result.reason === "empty" || result.cause ? NO_TEXT : null;
 }
 
 /** No provider calls. In count mode only message and object-index metadata

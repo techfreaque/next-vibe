@@ -84,15 +84,7 @@ export async function createToolMessage(params: {
     { messageId: params.messageId },
   );
   if (!threadExists) {
-    params.logger.warn(
-      "createToolMessage: thread does not exist, dropping TOOL message",
-      {
-        threadId: params.threadId,
-        messageId: params.messageId,
-        parentId: params.parentId,
-        toolName: params.toolCall.toolName,
-      },
-    );
+    // The run's writer records it: it knows whether the chat was deleted.
     const { t } = scopedTranslation.scopedT(params.locale);
     return fail({
       message: t("post.errors.createFailed.title"),

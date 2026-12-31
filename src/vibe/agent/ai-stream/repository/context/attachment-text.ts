@@ -109,63 +109,48 @@ export function detectAttachmentTextEncoding(
   );
 }
 
-function decodeUtf16be(bytes: Uint8Array, fatal: boolean): string {
+function decodeUtf16be(bytes: Uint8Array): string {
   const evenLength = bytes.length & ~1;
-  const swapped = new Uint8Array(fatal ? bytes.length : evenLength);
+  const swapped = new Uint8Array(evenLength);
   for (let index = 0; index < evenLength; index += 2) {
     swapped[index] = bytes[index + 1] ?? 0;
     swapped[index + 1] = bytes[index] ?? 0;
   }
-  return new TextDecoder("utf-16le", { fatal }).decode(swapped);
+  return new TextDecoder("utf-16le").decode(swapped);
 }
 
 function decodeAttachmentBytes(
   bytes: Uint8Array,
   encoding: AttachmentTextEncoding,
-  fatal: boolean,
 ): string {
   return encoding === "utf-16be"
-    ? decodeUtf16be(bytes, fatal)
-    : new TextDecoder(encoding, { fatal }).decode(bytes);
+    ? decodeUtf16be(bytes)
+    : new TextDecoder(encoding).decode(bytes);
 }
 
-/**
- * The text of a file for search, or null for binary data under a text name.
- * A few damaged bytes in a text without NUL cost only their own characters.
- */
-export function decodeSearchableAttachmentText(bytes: Uint8Array): {
-  text: string | null;
-  encoding: AttachmentTextEncoding;
-} {
-  const encoding = detectAttachmentTextEncoding(bytes);
-  const damagedTextIsReadable = encoding === "utf-8" && !bytes.includes(0);
-  try {
-    return {
-      text: decodeAttachmentBytes(bytes, encoding, !damagedTextIsReadable),
-      encoding,
-    };
-  } catch {
-    return { text: null, encoding };
-  }
-}
+/** Above this share of unreadable characters a file is no text. */
+const BINARY_CHARACTER_SHARE = 0.1;
 
 /**
- * Decode an attached text file for the prompt: honour its BOM or byte
- * pattern, drop the BOM, and remove control characters a provider would
- * reject.
+ * Decode an attached text file for the prompt and for search: honour its BOM
+ * or byte pattern, drop the BOM, and remove control characters a provider would
+ * reject. A few damaged bytes cost only their own characters. Binary data under
+ * a text name has no text: as text it was sent, and paid for, as noise.
  */
 export function decodeAttachmentText(bytes: Uint8Array): {
-  text: string;
+  text: string | null;
   encoding: AttachmentTextEncoding;
   removedControlChars: number;
 } {
   const encoding = detectAttachmentTextEncoding(bytes);
-  const decoded = decodeAttachmentBytes(bytes, encoding, false);
-  const withoutBom = decoded.startsWith("﻿") ? decoded.slice(1) : decoded;
+  const decoded = decodeAttachmentBytes(bytes, encoding);
+  const withoutBom = decoded.startsWith("\uFEFF") ? decoded.slice(1) : decoded;
   const text = stripPromptUnsafeControls(withoutBom);
-  return {
-    text,
-    encoding,
-    removedControlChars: withoutBom.length - text.length,
-  };
+  const removedControlChars = withoutBom.length - text.length;
+  const damaged = text.split("\uFFFD").length - 1;
+  // Control characters alone are no proof: a terminal log is full of them.
+  const binary =
+    damaged > 1 &&
+    damaged + removedControlChars > withoutBom.length * BINARY_CHARACTER_SHARE;
+  return { text: binary ? null : text, encoding, removedControlChars };
 }

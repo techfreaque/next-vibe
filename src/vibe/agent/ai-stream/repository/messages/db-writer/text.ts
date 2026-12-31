@@ -157,7 +157,7 @@ export async function emitMessageCreated(
       if (
         result.errorType?.errorCode === ErrorResponseTypes.NOT_FOUND.errorCode
       ) {
-        noteThreadGoneWrite(w, "ASSISTANT message create", {
+        await noteThreadGoneWrite(w, "ASSISTANT message create", {
           messageId,
           threadId,
           userId: params.userId,
@@ -430,7 +430,7 @@ export async function emitPlaceholderAssistantMessage(
       if (
         result.errorType?.errorCode === ErrorResponseTypes.NOT_FOUND.errorCode
       ) {
-        noteThreadGoneWrite(w, "placeholder ASSISTANT message", {
+        await noteThreadGoneWrite(w, "placeholder ASSISTANT message", {
           messageId,
           threadId,
           userId: params.userId,

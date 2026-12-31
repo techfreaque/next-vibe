@@ -311,6 +311,8 @@ export const OperationalOutcome = {
     "Chat import found no ChatGPT or Claude conversations in the upload",
   CHAT_RUN_PARENT_DELETED:
     "AI run re-attached its next message after a message it wrote was deleted mid-run",
+  CHAT_DELETED_DURING_RUN_WRITE:
+    "AI run stopped writing because its chat was deleted",
   CHAT_MESSAGE_DELETED_DURING_RUN:
     "Message deleted while an AI run streamed in its thread",
   MODEL_DENIED_TOOL_REFUSED:
@@ -413,6 +415,10 @@ export const OperationalOutcome = {
   // DOCX is an OOXML ZIP archive. An upload without a ZIP End of Central
   // Directory record (renamed .doc/OLE, RTF/plain text, or truncated file)
   // cannot be parsed by mammoth; the model tells the user it could not be read.
+  // Binary data under a text name (.txt on a program). The model tells the
+  // person that the file has no text.
+  UPLOAD_TEXT_IS_BINARY:
+    "Uploaded text file holds binary data, nothing to search",
   DOCX_WITHOUT_ZIP_CONTAINER:
     "[DocumentExtractor] DOCX upload has no ZIP container to read",
   // The workbook is encrypted and the sender gave no password: the model tells

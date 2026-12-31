@@ -902,10 +902,17 @@ export async function toAiSdkMessage(
                     removedControlChars,
                   });
                 }
-                parts.push({
-                  type: "text",
-                  text: `\n\n[File: ${attachment.filename}]\n${decoded}\n[End of file]`,
-                });
+                parts.push(
+                  decoded === null
+                    ? unreadableAttachment(
+                        attachment.filename,
+                        "it is named as a text file but holds binary data",
+                      )
+                    : {
+                        type: "text",
+                        text: `\n\n[File: ${attachment.filename}]\n${decoded}\n[End of file]`,
+                      },
+                );
               } catch (error) {
                 logger.error(
                   "[MessageConverter] Failed to decode attachment for AI context",

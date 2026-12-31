@@ -284,7 +284,7 @@ export async function emitErrorMessage(
       .where(eq(chatThreads.id, threadId))
       .limit(1);
     if (!thread) {
-      noteThreadGoneWrite(w, "ERROR message create", {
+      await noteThreadGoneWrite(w, "ERROR message create", {
         messageId: errorMessageId,
         threadId,
         userId: user.id,

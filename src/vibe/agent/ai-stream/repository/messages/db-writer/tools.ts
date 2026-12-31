@@ -359,7 +359,7 @@ export async function emitToolCall(
         createResult.errorType?.errorCode ===
         ErrorResponseTypes.NOT_FOUND.errorCode
       ) {
-        noteThreadGoneWrite(w, "tool message create", {
+        await noteThreadGoneWrite(w, "tool message create", {
           threadId,
           messageId: toolMessageId,
           userId: params.userId,
@@ -420,27 +420,6 @@ async function saveToolResult(
   if (skipWakeUpClobber) {
     return;
   }
-  const [threadExists] = await repeatDatabaseCall(
-    "tool result thread",
-    () =>
-      db
-        .select({ id: chatThreads.id })
-        .from(chatThreads)
-        .where(eq(chatThreads.id, threadId))
-        .limit(1),
-    w.deps.logger,
-    { messageId: toolMessageId },
-  );
-  if (!threadExists) {
-    noteThreadGoneWrite(w, "tool result write", {
-      threadId,
-      messageId: toolMessageId,
-      userId: params.userId,
-      toolName,
-    });
-    return;
-  }
-
   const safeToolCall = sanitizeToolCallForJsonb(toolCall);
   // Dispatch writes its revival anchor before this acknowledgement. Keep
   // the anchor for this task so a late result can still find the message.
@@ -477,6 +456,28 @@ async function saveToolResult(
     await publishMediaChangeByThread(threadId, w.deps.logger);
   }
   if (updateResult.length === 0) {
+    // Asked after the write, not before: a delete between a check and the
+    // write looked like a lost row.
+    const [threadExists] = await repeatDatabaseCall(
+      "tool result thread",
+      () =>
+        db
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, threadId))
+          .limit(1),
+      w.deps.logger,
+      { messageId: toolMessageId },
+    );
+    if (!threadExists) {
+      await noteThreadGoneWrite(w, "tool result write", {
+        threadId,
+        messageId: toolMessageId,
+        userId: params.userId,
+        toolName,
+      });
+      return;
+    }
     w.deps.logger.error(
       "[MessageDbWriter] CRITICAL: Tool message update failed - message not found in DB",
       {
@@ -500,7 +501,18 @@ async function saveToolResult(
       // deleted since is a user delete (info), not an unexplained miss.
       parentEvidence: parentWriteEvidence(w, parentId),
     });
-    if (!fallbackResult.success) {
+    if (
+      !fallbackResult.success &&
+      fallbackResult.errorType?.errorCode ===
+        ErrorResponseTypes.NOT_FOUND.errorCode
+    ) {
+      await noteThreadGoneWrite(w, "tool result write", {
+        threadId,
+        messageId: toolMessageId,
+        userId: params.userId,
+        toolName,
+      });
+    } else if (!fallbackResult.success) {
       w.deps.logger.error(
         "[MessageDbWriter] Fallback tool message creation also failed",
         {
@@ -508,12 +520,7 @@ async function saveToolResult(
           error: fallbackResult.message,
         },
       );
-      if (
-        fallbackResult.errorType?.errorCode !==
-        ErrorResponseTypes.NOT_FOUND.errorCode
-      ) {
-        w.engine.noteUnsaved(toolMessageId, fallbackResult.message);
-      }
+      w.engine.noteUnsaved(toolMessageId, fallbackResult.message);
     } else {
       w.engine.noteSaved(toolMessageId);
     }
