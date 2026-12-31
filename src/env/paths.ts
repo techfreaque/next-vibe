@@ -182,14 +182,14 @@ export function getUiDir(): string {
 export const ROOT_LAYOUT_DIR = PAGES_DIR;
 
 /**
- * Where output that depends on the site goes: {@link GENERATED_DIR}, or a folder
- * in there with the id of the site that runs beside the home site. Imports keep
+ * Where output that depends on the site goes: {@link GENERATED_DIR}, or
+ * `sites/<id>` in there for a site that runs beside the home site. Imports keep
  * saying `@/generated/...`; the CLI and the dev server load the side site's file
  * instead (`core/site/generated-files.ts`).
  */
 export function getSiteGeneratedDir(): string {
   const side = sideSite();
-  return side === undefined ? GENERATED_DIR : `${GENERATED_DIR}/${side}`;
+  return side === undefined ? GENERATED_DIR : `${GENERATED_DIR}/sites/${side}`;
 }
 
 /** Absolute path to the generated-output directory (`src/generated`). */

@@ -150,7 +150,7 @@ test("generating a second site changes no file of the first one", () => {
   expect(second.ran.toSorted()).toEqual(first.ran.toSorted());
   expect(second.outputs).toEqual(
     first.outputs.map((file) =>
-      file.replace("src/generated/", "src/generated/two/"),
+      file.replace("src/generated/", "src/generated/sites/two/"),
     ),
   );
   // The same import gives each site its own pages.
@@ -160,23 +160,23 @@ test("generating a second site changes no file of the first one", () => {
     "generated/shared/index.ts",
   ]);
   expect(second.browser).toEqual([
-    "generated/two/site/pages.ts",
+    "generated/sites/two/site/pages.ts",
     "generated/shared/index.ts",
   ]);
 
   const after = files();
   const own = Object.keys(after).filter((file) =>
-    file.startsWith("src/generated/two/"),
+    file.startsWith("src/generated/sites/two/"),
   );
   const names = (site: string): string[] =>
     [...new Set([...Object.keys(before), ...own])]
       .filter((file) => file.startsWith(site))
       .map((file) => file.slice(site.length))
-      .filter((file) => !file.startsWith("two/") && file !== ".gitignore")
+      .filter((file) => !file.startsWith("sites/") && file !== ".gitignore")
       .filter((file) => !/first|second|^shared/.test(file))
       .toSorted();
-  expect(names("src/generated/two/")).toEqual(names("src/generated/"));
-  expect(own).toContain("src/generated/two/.gitignore");
+  expect(names("src/generated/sites/two/")).toEqual(names("src/generated/"));
+  expect(own).toContain("src/generated/sites/two/.gitignore");
   for (const file of own) {
     delete after[file];
   }

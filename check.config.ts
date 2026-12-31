@@ -11,9 +11,6 @@
  * - VSCode/Cursor integration
  */
 
-import { readdirSync } from "node:fs";
-import { basename } from "node:path";
-
 import type {
   CheckConfig,
   EslintFlatConfigItem,
@@ -173,9 +170,7 @@ const { oxlintIgnores, eslintIgnores } = formatIgnorePatterns([
   // Glob patterns
   "**/test-files/**",
   // A second site's output declares the same route types as the first one's.
-  ...readdirSync("src/env/sites").map(
-    (file) => `src/generated/${basename(file, ".ts")}/**`,
-  ),
+  "src/generated/sites/**",
   // In a fork: leave out what you do not use. Lint and types follow this list.
   // "src/_pages/(vibewerk)/**",
 ]);
