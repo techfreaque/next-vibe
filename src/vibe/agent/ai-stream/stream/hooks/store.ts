@@ -72,6 +72,10 @@ interface AIStreamState {
   /** By thread: the send whose request the server has not answered yet. */
   unconfirmedSends: Map<string, UnconfirmedSend>;
 
+  /** Threads whose running answer stands still until the person chooses. */
+  choiceThreads: Set<string>;
+  setWaitsForChoice: (threadId: string, value: boolean) => void;
+
   /**
    * Incognito thread IDs with a stream currently running on the server.
    * Incognito threads exist ONLY in localStorage — the WS events are the
@@ -133,6 +137,17 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
   abortingThreads: new Map<string, boolean>(),
   pendingThreads: new Set<string>(),
   unconfirmedSends: new Map<string, UnconfirmedSend>(),
+  choiceThreads: new Set<string>(),
+  setWaitsForChoice: (threadId, value): void =>
+    set((state) => {
+      const next = new Set(state.choiceThreads);
+      if (value) {
+        next.add(threadId);
+      } else {
+        next.delete(threadId);
+      }
+      return { choiceThreads: next };
+    }),
   incognitoStreams: new Set<string>(),
   creditRefusal: false,
   setCreditRefusal: (value, message, allowance, model): void =>
@@ -258,6 +273,7 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
       abortingThreads: new Map<string, boolean>(),
       pendingThreads: new Set<string>(),
       unconfirmedSends: new Map<string, UnconfirmedSend>(),
+      choiceThreads: new Set<string>(),
       incognitoStreams: new Set<string>(),
       creditRefusal: false,
       creditRefusalMessage: undefined,

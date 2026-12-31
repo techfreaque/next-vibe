@@ -10,11 +10,17 @@ import { db } from "next-vibe/database";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
+import {
+  COMPACTION_NOTICE_EVENT,
+  compactionNoticeChannel,
+} from "../../../../../ai-stream/compaction/compaction-notice";
 import { ChatModelId } from "../../../../../ai-stream/models";
 import { scopedTranslation as streamTranslation } from "../../../../../ai-stream/stream/i18n";
 import { until } from "../../../../../ai-stream/testing/e2e-chat";
 import { chatMessages, chatThreads } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
+import { chatSettings } from "../../../../settings/db";
+import { DetailsDisplay } from "../../../../settings/enum";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -170,6 +176,141 @@ describe("E2E: thinking ends with the answer", () => {
         ).toBe(0);
         expect(await waits()).toBe(true);
       },
+    );
+
+    // Compact folds the steps into one row, which must not count on either.
+    e2e.it(
+      `a chat that waits for the shorten choice says so (${size})`,
+      async (fixtures) => {
+        const { cleanup, context, gotoReady, page, uniqueEmail } = fixtures;
+        const owner = await createE2EUser(uniqueEmail("choice"));
+        cleanup(() => deleteE2EUser(owner));
+        await seedPublicChatConsent(owner);
+        await db.insert(chatSettings).values({
+          userId: owner.user.id,
+          detailsDisplay:
+            size === "phone" ? DetailsDisplay.COMPACT : DetailsDisplay.AUTO,
+        });
+        const threadId = await seedThread(owner, {
+          rootFolderId,
+          title: "Shorten",
+        });
+        const question = await seedMessage(owner, threadId, "Update the plan");
+        const sequenceId = crypto.randomUUID();
+        const answer = {
+          threadId,
+          sequenceId,
+          model,
+          isAI: true,
+          createdAt: new Date(Date.now() + 1000),
+        };
+        const step = crypto.randomUUID();
+        await db.insert(chatMessages).values([
+          {
+            ...answer,
+            id: step,
+            parentId: question,
+            role: ChatMessageRole.ASSISTANT,
+            content: "I look up the ferry times.",
+          },
+          {
+            ...answer,
+            createdAt: new Date(Date.now() + 2000),
+            parentId: step,
+            role: ChatMessageRole.TOOL,
+            metadata: {
+              toolCall: {
+                toolCallId: "ferry",
+                toolName: "web-search",
+                args: { query: "ferry times" },
+                result: { success: true },
+              },
+            },
+          },
+        ]);
+        const runId = crypto.randomUUID();
+        const beat = async (): Promise<void> => {
+          await db
+            .update(chatThreads)
+            .set({
+              streamingState: ThreadStreamingState.STREAMING,
+              streamingRunId: runId,
+              streamingHeartbeatRunId: runId,
+              streamingHeartbeatAt: new Date(),
+            })
+            .where(eq(chatThreads.id, threadId));
+        };
+        await beat();
+        const heart = setInterval(() => void beat(), 2000);
+        cleanup(async () => clearInterval(heart));
+
+        const channel = compactionNoticeChannel(owner.user.id, threadId);
+        const notice = {
+          id: crypto.randomUUID(),
+          threshold: 32_000,
+          favoriteId: null,
+          skillId: null,
+        };
+        const hub = Promise.withResolvers<
+          (payload: { notice: typeof notice } | { id: string }) => void
+        >();
+        await context.routeWebSocket(
+          (url) => url.pathname === "/ws",
+          (connection) => {
+            const upstream = connection.connectToServer();
+            connection.onMessage((frame) => upstream.send(frame));
+            upstream.onMessage((frame) => {
+              connection.send(frame);
+              if (
+                typeof frame === "string" &&
+                frame.includes('"subscribed"') &&
+                frame.includes(channel)
+              ) {
+                hub.resolve((payload) =>
+                  connection.send(
+                    JSON.stringify({
+                      channel,
+                      event: COMPACTION_NOTICE_EVENT,
+                      data: {
+                        endpointPath: ["vibe", "agent", "ai-stream", "compaction"],
+                        endpointMethod: "POST",
+                        eventName: COMPACTION_NOTICE_EVENT,
+                        payload,
+                      },
+                    }),
+                  ),
+                );
+              }
+            });
+          },
+        );
+        await page.setViewportSize(viewport);
+        await suppressOnboarding(context);
+        await signInAs(fixtures, owner);
+        await gotoReady(`/threads/${rootFolderId}/${threadId}`, () =>
+          page
+            .locator("[data-hydrated]")
+            .first()
+            .waitFor({ state: "attached", timeout: 90_000 }),
+        );
+        const waits = page.getByText(t("generationProgress.waitsForChoice"));
+        const running = page
+          .getByText(t("generationProgress.thinking"), { exact: true })
+          .or(page.getByText(t("widget.steps.working"), { exact: true }));
+        await running.first().waitFor();
+        const push = await hub.promise;
+        push({ notice });
+        await page.getByTestId("chat-compaction-notice").waitFor();
+        await waits.waitFor();
+        expect(await running.count()).toBe(0);
+        if (shots) {
+          await page.screenshot({ path: `${shots}/choice-${size}.png` });
+        }
+        push({ id: notice.id });
+        await running.first().waitFor();
+        expect(await waits.count()).toBe(0);
+      },
+      180_000,
     );
   }
 });

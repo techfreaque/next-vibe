@@ -123,11 +123,14 @@ export function getTurnIndicator<M extends StepMessage>(turn: {
   inProgress: boolean;
   /** A message of the turn is being written. */
   isWriting: boolean;
+  /** The turn stands still until the person chooses. */
+  waitsForChoice: boolean;
 }): TurnIndicator {
   const last = turn.segments.at(-1);
   const step = last?.kind === "steps" ? last.steps.at(-1) : undefined;
   const stepsRunning =
     step !== undefined &&
+    !turn.waitsForChoice &&
     (turn.inProgress ||
       turn.isWriting ||
       (step.kind === "thinking" && step.isOpen) ||

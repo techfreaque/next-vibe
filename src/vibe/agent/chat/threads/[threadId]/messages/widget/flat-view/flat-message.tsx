@@ -44,13 +44,13 @@ import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { useStartRetry } from "../../hooks/use-start-retry";
 import { scopedTranslation } from "../../i18n";
 import { AiBadge } from "../ai-badge";
+import { AnswerProgress } from "../answer-progress";
 import {
   RemoveAttachmentAction,
   RemovedAttachments,
 } from "../attachment-moderation";
 import { CompactingMessageRow } from "../compacting-message";
 import { ErrorMessageBubble } from "../error-message-bubble";
-import { LoadingIndicator } from "../loading-indicator";
 import { useCanDeleteMessage } from "../message-delete-permission";
 import { MessageEditor } from "../message-editor";
 import type { groupMessagesBySequence } from "../message-grouping";
@@ -780,7 +780,7 @@ export const FlatMessage = memo(function FlatMessage({
             );
           })}
           {showStreamProgress && (
-            <LoadingIndicator label={t("generationProgress.thinking")} />
+            <AnswerProgress threadId={message.threadId} locale={locale} />
           )}
         </Div>
       )}

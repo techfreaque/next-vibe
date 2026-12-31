@@ -63,6 +63,7 @@ import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import { showsOwnerMetering, showsTurnCost } from "../usage-visibility";
+import { AnswerProgress, useWaitsForChoice } from "./answer-progress";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { RemovedAttachments } from "./attachment-moderation";
 import { CompactingMessageRow } from "./compacting-message";
@@ -77,7 +78,6 @@ import {
 import { useMessageGroupName } from "./embedded-context";
 import { ErrorMessageBubble } from "./error-message-bubble";
 import { FileAttachments } from "./file-attachments";
-import { LoadingIndicator } from "./loading-indicator";
 import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
@@ -851,20 +851,18 @@ const MessagesList = memo(function MessagesList({
   // an active stop button).
   const isWriting = allMessages.some((msg) => msg.metadata?.isStreaming);
   const isTurnStreaming = turnInProgress || isWriting;
+  const waitsForChoice = useWaitsForChoice(primaryThreadId);
   const { stepsRunning, thinkingLine } = getTurnIndicator({
     // Answers only leaves the steps row out.
     segments: answersOnly ? [] : segments,
     inProgress: turnInProgress,
     isWriting,
+    waitsForChoice,
   });
   // As high as the steps row that takes its place.
   const thinking = thinkingLine && (
     <Div className="flex min-h-8 items-center">
-      <LoadingIndicator
-        label={scopedTranslation
-          .scopedT(locale)
-          .t("generationProgress.thinking")}
-      />
+      <AnswerProgress threadId={primaryThreadId} locale={locale} />
     </Div>
   );
 

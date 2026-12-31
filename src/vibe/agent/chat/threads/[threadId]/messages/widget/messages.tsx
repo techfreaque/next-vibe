@@ -80,6 +80,7 @@ import { useMessageOperations } from "../hooks/use-operations";
 import { useStartRetry } from "../hooks/use-start-retry";
 import { scopedTranslation } from "../i18n";
 import pathDefinitions from "../path/definition";
+import { AnswerProgress } from "./answer-progress";
 import { ChatLogo } from "./chat-logo";
 import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
@@ -341,9 +342,13 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     newerHistoryThread !== null && newerHistoryThread === activeThreadId;
 
   const messagesContainerRef = useRef<DivRefObject>(null);
-  const prevScrollRef = useRef<{
-    scrollTop: number;
-    scrollHeight: number;
+  /** The view follows the end of the chat. */
+  const stickyBottomRef = useRef(true);
+  /** Where the reader is while an older page is on its way into the list. */
+  const readingPlaceRef = useRef<{
+    /** The first row of the list once the older page is in it. */
+    firstMessageId: string;
+    distanceFromEnd: number;
   } | null>(null);
 
   // Abort controllers for in-flight requests (independent lifecycle per thread)
@@ -487,7 +492,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // Abort in-flight history requests when thread changes
   useEffect(() => {
-    prevScrollRef.current = null;
+    readingPlaceRef.current = null;
     const threadId = activeThreadId;
     return (): void => {
       if (olderHistoryAbortRef.current || newerHistoryAbortRef.current) {
@@ -532,13 +537,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             return;
           }
 
-          const container = messagesContainerRef.current;
-          if (container) {
-            prevScrollRef.current = {
-              scrollTop: container.scrollTop,
-              scrollHeight: container.scrollHeight,
-            };
-          }
           // Merge one chronological page for every view and branch. Keep
           // cached rows when a live event arrived while the request was open.
           apiClient.updateEndpointData(
@@ -554,6 +552,16 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
               const older = response.data.messages.filter(
                 (message) => !ids.has(message.id),
               );
+              const container = messagesContainerRef.current;
+              if (container && older[0]) {
+                // A reader above the end does not follow it, even where the
+                // loaded part was too short to scroll.
+                stickyBottomRef.current = false;
+                readingPlaceRef.current = {
+                  firstMessageId: older[0].id,
+                  distanceFromEnd: container.scrollHeight - container.scrollTop,
+                };
+              }
               return {
                 ...old,
                 data: {
@@ -745,7 +753,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     [collapseState, detailsDisplay],
   );
   const messagesEndRef = useRef<DivRefObject>(null);
-  const stickyBottomRef = useRef(true);
   const initialScrollDoneRef = useRef<Set<string>>(new Set());
   const scrollViewportRef = useRef<{
     threadId: string | null;
@@ -1029,23 +1036,21 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     updateScrollButton,
   ]);
 
-  // After older history inserts above (via button click): restore scroll position so the view doesn't jump.
-  // Captures both scrollTop and scrollHeight at click time; restores after messages render.
+  // Older messages came in above the reader: keep the same distance to the end.
+  // The cache tells the list a tick later, so other renders come first. They
+  // may change the height too, and only the one with the older rows is it.
   useLayoutEffect(() => {
-    if (!prevScrollRef.current) {
-      return;
-    }
+    const place = readingPlaceRef.current;
     const container = messagesContainerRef.current;
-    if (!container) {
+    if (!place || !container) {
       return;
     }
-    const { scrollTop: prevScrollTop, scrollHeight: prevScrollHeight } =
-      prevScrollRef.current;
-    const heightDiff = container.scrollHeight - prevScrollHeight;
-    prevScrollRef.current = null;
-    if (heightDiff > 0) {
-      container.scrollTop = prevScrollTop + heightDiff;
+    if (activeThreadMessages[0]?.id !== place.firstMessageId) {
+      place.distanceFromEnd = container.scrollHeight - container.scrollTop;
+      return;
     }
+    readingPlaceRef.current = null;
+    container.scrollTop = container.scrollHeight - place.distanceFromEnd;
   });
 
   // A path response can seed the display when the initial message list is
@@ -1354,8 +1359,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                     </Div>
                   )}
                   {streamProgress?.location === "thread" && (
-                    <LoadingIndicator
-                      label={ts("generationProgress.thinking")}
+                    <AnswerProgress
+                      threadId={activeThreadId ?? ""}
+                      locale={locale}
                     />
                   )}
                   <Div ref={messagesEndRef} />

@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "सोच रहा है…",
+    waitsForChoice: "रुका हुआ है। नीचे आपके चुनाव का इंतज़ार है।",
     notArrived:
       "आपका मैसेज अभी तक नहीं पहुँचा है। कनेक्शन से जवाब नहीं मिल रहा, हम कोशिश जारी रखे हुए हैं।",
     receiving: "जवाब आ रहा है…",

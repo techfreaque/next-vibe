@@ -60,6 +60,7 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Trwa analiza…",
+    waitsForChoice: "Wstrzymano. Czeka na Twój wybór poniżej.",
     notArrived:
       "Twoja wiadomość jeszcze nie dotarła. Połączenie nie odpowiada, próbujemy dalej.",
     receiving: "Odpowiedź napływa…",

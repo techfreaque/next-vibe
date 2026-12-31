@@ -193,7 +193,12 @@ describe("one indicator while an answer runs", () => {
   type Turn = Parameters<typeof buildTurnSegments>[0];
 
   /** What the reader sees: the steps row, the thinking line, both or none. */
-  const shown = (turn: Turn, after: Turn = [], hasStepsRow = true): string[] => {
+  const shown = (
+    turn: Turn,
+    after: Turn = [],
+    hasStepsRow = true,
+    waitsForChoice = false,
+  ): string[] => {
     const target = getStreamProgressTarget(
       [user, ...turn, ...after],
       ThreadStreamingState.STREAMING,
@@ -204,6 +209,7 @@ describe("one indicator while an answer runs", () => {
         target?.location === "message" &&
         turn.some(({ id }) => id === target.messageId),
       isWriting: turn.some(({ metadata }) => metadata?.isStreaming),
+      waitsForChoice,
     });
     return [
       ...(stepsRunning ? ["steps"] : []),
@@ -253,6 +259,12 @@ describe("one indicator while an answer runs", () => {
     expect(shown(turn, [{ ...sent, metadata: { isQueued: true } }])).toEqual([
       "steps",
     ]);
+  });
+
+  it("lets the line say that the chat waits for a choice (T-290)", () => {
+    const turn = [answer("a", "File."), returned];
+    expect(shown(turn)).toEqual(["steps"]);
+    expect(shown(turn, [], true, true)).toEqual(["line"]);
   });
 
   it("shows the line where steps have no row", () => {

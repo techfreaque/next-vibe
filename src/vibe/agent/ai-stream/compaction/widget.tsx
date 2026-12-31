@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { useChatNavigationStore } from "../../chat/hooks/use-chat-navigation-store";
 import { NO_SKILL_ID } from "../../skills/constants";
+import { useAIStreamStore } from "../stream/hooks/store";
 import { incognitoPageContactChannel } from "../stream/incognito-page-contact";
 import {
   COMPACTION_NOTICE_EVENT,
@@ -96,6 +97,18 @@ function ConnectedNotice({
       logger,
     );
   }, [channel, locale, logger]);
+
+  const isOpen = notice !== null;
+  const setWaitsForChoice = useAIStreamStore(
+    (state) => state.setWaitsForChoice,
+  );
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    setWaitsForChoice(threadId, true);
+    return (): void => setWaitsForChoice(threadId, false);
+  }, [isOpen, setWaitsForChoice, threadId]);
 
   return notice ? (
     <NoticeActions key={notice.id} threadId={threadId} notice={notice} />
