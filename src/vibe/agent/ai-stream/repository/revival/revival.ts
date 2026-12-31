@@ -140,7 +140,7 @@ export async function publishWakeUpSignal(
  *
  *   1. Inserts the deferred TOOL message into the DB chain at the live tip
  *      (single-writer guarantee holds: the stream is the only inserter) and
- *      emits the usual message-created + tool-result WS events.
+ *      emits the usual message-created WS event with the finished call.
  *   2. Appends the converter-shaped assistant(tool-call)+tool(result) pair to
  *      the in-flight ModelMessage list via prepareStep, so the model sees the
  *      result as the natural next step and acknowledges it in-context.
@@ -384,11 +384,6 @@ export async function insertDeferredWakeUpMessage(
         }),
       ],
       streamingState: ThreadStreamingState.STREAMING,
-    },
-  });
-  wsEmit("tool-result", {
-    responseData: {
-      messages: [{ id: deferredId, metadata: { toolCall: deferredToolCall } }],
     },
   });
 

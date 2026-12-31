@@ -650,19 +650,15 @@ class ToolConfirmationHandler {
         streamingState: ThreadStreamingState.STREAMING,
       },
     });
-    emitter("tool-result", {
-      responseData: {
-        messages: [
-          ...(settledOriginal
-            ? [{ id: toolMessage.id, metadata: { toolCall: settledOriginal } }]
-            : []),
-          {
-            id: deferredId,
-            metadata: { toolCall },
-          },
-        ],
-      },
-    });
+    if (settledOriginal) {
+      emitter("tool-result", {
+        responseData: {
+          messages: [
+            { id: toolMessage.id, metadata: { toolCall: settledOriginal } },
+          ],
+        },
+      });
+    }
 
     logger.debug("[Tool Confirmation] Deferred confirmation message inserted", {
       deferredId,
