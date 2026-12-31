@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     fields: {
       name: {
         label: "आपका नाम",
-        description: "कॉन्टैक्ट फ़ॉर्म भेजने वाले व्यक्ति का पूरा नाम। कम से कम 2 अक्षर।",
+        description: "सपोर्ट को लिखने वाले व्यक्ति का नाम। कम से कम 2 अक्षर।",
         placeholder: "राहुल शर्मा",
       },
       email: {
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       message: {
         label: "मैसेज",
         description:
-          "पूछताछ का पूरा टेक्स्ट। कम से कम 10 अक्षर। साफ़ बताइए कि आपको क्या चाहिए।",
+          "हमारी सपोर्ट टीम को क्या जानना चाहिए: क्या हुआ और आपको क्या चाहिए। कम से कम 10 अक्षर।",
         placeholder: "आपको क्या चाहिए? कुछ वाक्य काफ़ी हैं।",
       },
       priority: {

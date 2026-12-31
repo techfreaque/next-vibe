@@ -25,7 +25,8 @@ export const translations: typeof enTranslations = {
     fields: {
       name: {
         label: "Twoje imię i nazwisko",
-        description: "Wprowadź swoje imię i nazwisko",
+        description:
+          "Imię i nazwisko osoby, która pisze do wsparcia. Co najmniej 2 znaki.",
         placeholder: "Jan Kowalski",
       },
       email: {
@@ -47,7 +48,8 @@ export const translations: typeof enTranslations = {
       },
       message: {
         label: "Wiadomość",
-        description: "Szczegółowy opis Twojego zapytania",
+        description:
+          "Co ma wiedzieć nasz zespół wsparcia: co się stało i czego potrzebujesz. Co najmniej 10 znaków.",
         placeholder:
           "Proszę podać więcej szczegółów dotyczących Twoich potrzeb...",
       },

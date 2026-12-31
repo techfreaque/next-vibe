@@ -28,7 +28,7 @@ export const translations = {
       name: {
         label: "Your Name",
         description:
-          "Full name of the person submitting the contact form. Minimum 2 characters.",
+          "Name of the person who asks for support. At least 2 characters.",
         placeholder: "John Doe",
       },
       email: {
@@ -52,7 +52,7 @@ export const translations = {
       message: {
         label: "Message",
         description:
-          "Full text of the inquiry. Minimum 10 characters. Be specific about your needs.",
+          "What our support team should know: what happened and what you need. At least 10 characters.",
         placeholder: "What do you need? A few sentences are enough.",
       },
       priority: {

@@ -29,8 +29,7 @@ export const translations: typeof enTranslations = {
     fields: {
       name: {
         label: "Tvoje meno",
-        description:
-          "Celé meno odosielateľa kontaktného formulára. Aspoň 2 znaky.",
+        description: "Meno osoby, ktorá píše podpore. Aspoň 2 znaky.",
         placeholder: "John Doe",
       },
       email: {
@@ -53,7 +52,7 @@ export const translations: typeof enTranslations = {
       message: {
         label: "Správa",
         description:
-          "Celý text otázky. Aspoň 10 znakov. Uveď konkrétne, čo potrebuješ.",
+          "Čo má vedieť náš tím podpory: čo sa stalo a čo potrebuješ. Aspoň 10 znakov.",
         placeholder: "Čo potrebuješ? Stačí pár viet.",
       },
       priority: {

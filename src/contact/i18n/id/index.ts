@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       name: {
         label: "Nama Anda",
         description:
-          "Nama lengkap pengirim formulir kontak. Minimal 2 karakter.",
+          "Nama orang yang menghubungi tim dukungan. Minimal 2 karakter.",
         placeholder: "John Doe",
       },
       email: {
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       message: {
         label: "Pesan",
         description:
-          "Tulis pertanyaan Anda secara lengkap, minimal 10 karakter. Jelaskan apa yang Anda butuhkan.",
+          "Yang perlu diketahui tim dukungan kami: apa yang terjadi dan apa yang Anda butuhkan. Minimal 10 karakter.",
         placeholder: "Apa yang Anda butuhkan? Cukup tulis beberapa kalimat.",
       },
       priority: {

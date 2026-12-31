@@ -25,7 +25,8 @@ export const translations: typeof enTranslations = {
     fields: {
       name: {
         label: "Dein Name",
-        description: "Wie sollen wir dich ansprechen?",
+        description:
+          "Name der Person, die den Support anschreibt. Mindestens 2 Zeichen.",
         placeholder: "Max Mustermann",
       },
       email: {
@@ -47,7 +48,8 @@ export const translations: typeof enTranslations = {
       },
       message: {
         label: "Nachricht",
-        description: "Was brauchst du? Ein paar Sätze reichen.",
+        description:
+          "Was unser Support wissen soll: was passiert ist und was du brauchst. Mindestens 10 Zeichen.",
         placeholder: "Was brauchst du? Ein paar Sätze reichen.",
       },
       priority: {

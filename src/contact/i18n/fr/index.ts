@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       name: {
         label: "Votre nom",
         description:
-          "Nom complet de la personne qui envoie le formulaire. 2 caractères minimum.",
+          "Nom de la personne qui écrit à l'assistance. 2 caractères minimum.",
         placeholder: "Jean Dupont",
       },
       email: {
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       message: {
         label: "Message",
         description:
-          "Texte complet de la demande. 10 caractères minimum. Soyez précis sur votre besoin.",
+          "Ce que notre équipe d'assistance doit savoir : ce qui s'est passé et ce dont vous avez besoin. 10 caractères minimum.",
         placeholder: "Décrivez votre besoin en détail...",
       },
       priority: {
