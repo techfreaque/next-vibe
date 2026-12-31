@@ -65,6 +65,8 @@ import React, {
 } from "react";
 import { z } from "zod";
 
+import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import { toIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { cn } from "../../../../unified-ui/_shared/cn";
 import {
   useWidgetEndpointMutations,
@@ -132,36 +134,38 @@ const RESOLUTION_BAR_SPACING: Record<Resolution, number> = {
 
 function makeTickFormatter(
   resolution: Resolution,
+  locale: CountryLanguage,
 ): (utcSeconds: number) => string {
+  const intlLocale = toIntlLocale(locale);
   const ms = RESOLUTION_MS[resolution];
   return (utcSeconds: number): string => {
     const d = new Date(utcSeconds * 1000);
     if (ms >= 30 * 24 * 3600_000) {
-      return d.toLocaleDateString(undefined, {
+      return d.toLocaleDateString(intlLocale, {
         month: "short",
         year: "2-digit",
       });
     }
     if (ms >= 7 * 24 * 3600_000) {
-      return d.toLocaleDateString(undefined, {
+      return d.toLocaleDateString(intlLocale, {
         month: "short",
         day: "numeric",
       });
     }
     if (ms >= 24 * 3600_000) {
-      return d.toLocaleDateString(undefined, {
+      return d.toLocaleDateString(intlLocale, {
         month: "short",
         day: "numeric",
       });
     }
     if (ms >= 3600_000) {
-      return d.toLocaleTimeString(undefined, {
+      return d.toLocaleTimeString(intlLocale, {
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
       });
     }
-    return d.toLocaleTimeString(undefined, {
+    return d.toLocaleTimeString(intlLocale, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -651,6 +655,7 @@ function useMultiPaneRenderer(
   signals: SignalItem[],
   hiddenSeries: Set<string>,
   resolution: Resolution,
+  locale: CountryLanguage,
   displayConfigs: Map<string, NodeDisplayConfig>,
   onPanBack: (oldestVisibleISO: string) => void,
   onCrosshairMove: (state: CrosshairState | null) => void,
@@ -751,7 +756,7 @@ function useMultiPaneRenderer(
       const barSpacing =
         RESOLUTION_BAR_SPACING[res] ??
         RESOLUTION_BAR_SPACING[GraphResolution.ONE_HOUR];
-      const tickFmt = makeTickFormatter(res);
+      const tickFmt = makeTickFormatter(res, locale);
       const colors = getChartColors();
 
       // Create a chart per pane
@@ -1064,7 +1069,7 @@ function useMultiPaneRenderer(
         enableTimer.current = null;
       }
     };
-  }, [resolution, paneNumbers]);
+  }, [resolution, locale, paneNumbers]);
 
   // ── Data rendering ──────────────────────────────────────────────────────
 
@@ -2166,6 +2171,7 @@ export function GraphChartView(): React.JSX.Element {
       accSignals,
       hiddenSeries,
       resolution,
+      locale,
       displayConfigs,
       handlePanBack,
       setCrosshair,

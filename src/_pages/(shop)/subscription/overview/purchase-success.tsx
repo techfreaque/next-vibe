@@ -23,10 +23,10 @@ import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
-import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { useCredits } from "@/credits/hooks";
 import { RENEWAL_REMINDER_DAYS } from "@/payment/customer-notice/renewal-reminder/constants";

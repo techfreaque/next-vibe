@@ -40,14 +40,14 @@ import { H3, P } from "next-vibe/ui/components/typography";
 import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import {
+  useViewerDay,
+  useViewerTimeZone,
+} from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
 import { scopedTranslation as accountTranslation } from "@/credits/account/i18n";
-import {
-  useViewerDay,
-  useViewerTimeZone,
-} from "@/credits/account/viewer-time-zone";
 import { isCardPaymentsBlockedError } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import {

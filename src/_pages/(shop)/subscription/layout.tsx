@@ -13,11 +13,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Main } from "next-vibe/ui/components/main";
 import { PageLayout } from "next-vibe/ui/components/page-layout";
+import { readViewerTimeZone } from "next-vibe/unified-ui/hooks/read-viewer-time-zone";
+import { ViewerTimeZoneProvider } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX, ReactNode } from "react";
 
 import Footer from "@/_pages/(unbottled)/story/_components/footer";
 import { Navbar } from "@/_pages/(unbottled)/story/_components/nav/navbar";
-import { ViewerTimeZoneProvider } from "@/credits/account/viewer-time-zone-provider";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { AnswerAveragesProvider } from "@/credits/answer-averages-context";
 import { readAnswerAverages } from "@/credits/answer-averages-repository";
@@ -27,8 +28,6 @@ import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { AccountCurrencyProvider } from "@/products/account-currency";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { accountNavItems } from "@/user/private/account-nav-items";
-
-import { readViewerTimeZone } from "./shared-loader";
 
 export interface SubscriptionLayoutData {
   locale: CountryLanguage;

@@ -38,6 +38,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useViewerDateTime } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
@@ -154,6 +155,7 @@ function IncidentRow({
   locale: ReturnType<typeof useWidgetLocale>;
   onResolve: (incidentId: string) => void;
 }): JSX.Element {
+  const dateTime = useViewerDateTime(locale);
   return (
     <Div className="flex items-start justify-between gap-3 px-4 py-3">
       <Div className="flex flex-col gap-1 min-w-0">
@@ -165,9 +167,7 @@ function IncidentRow({
         </Div>
         <Span className="text-xs text-muted-foreground">{incident.reason}</Span>
         <Span className="text-xs text-muted-foreground tabular-nums">
-          {new Date(incident.createdAt).toLocaleString(
-            stableIntlLocale(locale),
-          )}
+          {dateTime(incident.createdAt)}
         </Span>
       </Div>
       <Button
@@ -188,6 +188,7 @@ export function TaskHealthWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const dateTime = useViewerDateTime(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const mutations = useWidgetEndpointMutations();
@@ -324,7 +325,7 @@ export function TaskHealthWidget(): JSX.Element {
                         {`${t("health.get.widget.lastError")}: ${failure.lastError ?? t("health.get.widget.noError")}`}
                       </Span>
                       <Span className="text-xs text-muted-foreground tabular-nums">
-                        {new Date(failure.finishedAt).toLocaleString()}
+                        {dateTime(failure.finishedAt)}
                         {failure.durationMs !== null
                           ? ` · ${formatAge(failure.durationMs)}`
                           : ""}

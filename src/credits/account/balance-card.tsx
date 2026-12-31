@@ -14,6 +14,7 @@ import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useState } from "react";
 
@@ -42,7 +43,6 @@ import {
 import { AccountCard } from "./account-card";
 import { scopedTranslation } from "./i18n";
 import { startOfNextMonth } from "./start-of-next-month";
-import { useViewerDay } from "./viewer-time-zone";
 
 /** From here on the headline leaves out the cents: the parts below have them. */
 const WHOLE_FROM = 100;

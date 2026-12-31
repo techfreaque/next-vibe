@@ -22,12 +22,14 @@ import {
 } from "next-vibe/ui/lib/download";
 import {
   useWidgetDisabled,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useViewerDateTime } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -65,6 +67,7 @@ export function CortexReadWidget({
   const children = field.children;
   const next = value?.page?.next;
   const t = useWidgetTranslation<typeof definition.GET>();
+  const dateTime = useViewerDateTime(useWidgetLocale());
   const isDisabled = useWidgetDisabled();
   const navigation = useWidgetNavigation();
   const logger = useWidgetLogger();
@@ -319,7 +322,7 @@ export function CortexReadWidget({
           {value.updatedAt && (
             <Div className="flex justify-end">
               <Span className="text-xs text-muted-foreground">
-                {new Date(value.updatedAt).toLocaleString()}
+                {dateTime(value.updatedAt)}
               </Span>
             </Div>
           )}

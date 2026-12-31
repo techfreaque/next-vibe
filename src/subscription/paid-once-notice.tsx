@@ -7,9 +7,8 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
-
-import { useViewerDay } from "@/credits/account/viewer-time-zone";
 
 import { scopedTranslation } from "./i18n";
 import { ONE_TIME_PLAN_DAYS } from "./one-time-plan";

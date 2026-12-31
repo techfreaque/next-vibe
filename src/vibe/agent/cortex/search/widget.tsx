@@ -13,10 +13,12 @@ import { Search } from "next-vibe/ui/components/icons/Search";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -35,6 +37,7 @@ export function CortexSearchWidget({
   const value = useWidgetValue<typeof definition.GET>();
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.GET>();
+  const day = useViewerDay(useWidgetLocale());
   const isDisabled = useWidgetDisabled();
   const navigation = useWidgetNavigation();
 
@@ -127,7 +130,7 @@ export function CortexSearchWidget({
                     )}
                   </Div>
                   <Span className="text-xs text-muted-foreground shrink-0">
-                    {new Date(result.updatedAt).toLocaleDateString()}
+                    {day(new Date(result.updatedAt))}
                   </Span>
                 </Button>
               ))}

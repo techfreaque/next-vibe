@@ -35,12 +35,12 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useContext, useState } from "react";
 
-import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import {
   filterProvidersForCardBlock,
   isCardPaymentsBlockedError,

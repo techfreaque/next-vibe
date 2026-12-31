@@ -131,7 +131,7 @@ function PayoutUserEmail({
                 {t("payout.email.user.labelAmount")}:
               </td>
               <td style={{ paddingBottom: "8px" }}>
-                {props.amountCents.toLocaleString()}{" "}
+                {props.amountCents.toLocaleString(stableIntlLocale(locale))}{" "}
                 {t("payout.email.user.credits")}
               </td>
             </tr>

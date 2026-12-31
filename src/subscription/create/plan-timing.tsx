@@ -17,10 +17,10 @@ import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useViewerTimeZone } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { useViewerTimeZone } from "@/credits/account/viewer-time-zone";
 import {
   PAGE_DIALOG,
   PAGE_DIALOG_HEADER,

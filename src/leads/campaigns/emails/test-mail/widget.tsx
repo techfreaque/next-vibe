@@ -13,10 +13,12 @@ import { Separator } from "next-vibe/ui/components/separator";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import {
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useViewerDateTime } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -37,9 +39,10 @@ export function TestEmailContainer({ field }: CustomWidgetProps): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
+  const dateTime = useViewerDateTime(useWidgetLocale());
 
   const sentAtFormatted = data?.result?.sentAt
-    ? new Date(String(data.result.sentAt)).toLocaleString()
+    ? dateTime(String(data.result.sentAt))
     : null;
 
   const handleGoToConfig = (): void => {

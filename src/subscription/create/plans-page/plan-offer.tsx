@@ -18,10 +18,10 @@ import { Switch } from "next-vibe/ui/components/switch";
 import { H1, P } from "next-vibe/ui/components/typography";
 import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import { cryptoAmountUsd } from "@/payment/checkout/crypto-coins";
 import { scopedTranslation as checkoutTranslation } from "@/payment/checkout/i18n";
 import { usePriceLocale } from "@/products/account-currency";

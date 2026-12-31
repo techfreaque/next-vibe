@@ -10,9 +10,9 @@ import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Link } from "next-vibe/ui/components/link";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { type JSX, useEffect, useState } from "react";
 
-import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 
 import { PAY_WITH_CRYPTO } from "./create/use-land-on-hash";

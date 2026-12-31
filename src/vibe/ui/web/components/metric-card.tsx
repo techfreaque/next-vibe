@@ -1,6 +1,8 @@
 import { Link } from "next-vibe/ui/components/link";
 import type * as React from "react";
 
+import { useTranslation } from "../../../core/i18n/core/client";
+import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../../unified-ui/_shared/cn";
 import {
   formatMetricValue,
@@ -130,7 +132,8 @@ export function MetricCard({
   style,
 }: MetricCardProps): React.JSX.Element {
   const interactive = Boolean(onClick ?? href);
-  const formatted = formatMetricValue(value, format);
+  const { locale } = useTranslation();
+  const formatted = formatMetricValue(value, format, toIntlLocale(locale));
   const content = (
     <>
       <span className="flex items-center justify-between gap-2">

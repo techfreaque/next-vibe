@@ -29,6 +29,7 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { lazy, Suspense, useContext } from "react";
 
@@ -55,7 +56,6 @@ import { PlanUnknownNotice } from "@/subscription/plan-unknown-notice";
 import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-prompt";
 
 import { scopedTranslation as accountTranslation } from "./account/i18n";
-import { useViewerDay } from "./account/viewer-time-zone";
 import { InitialCreditBalanceContext } from "./balance-context";
 import creditsDefinition, { type CreditsGetResponseOutput } from "./definition";
 import { FreeCreditsStatus } from "./enum";

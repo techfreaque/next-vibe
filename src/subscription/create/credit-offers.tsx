@@ -40,11 +40,11 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useViewerTimeZone } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useState } from "react";
 
 import { startOfNextMonth } from "@/credits/account/start-of-next-month";
-import { useViewerTimeZone } from "@/credits/account/viewer-time-zone";
 import purchaseDefinitions from "@/credits/purchase/definition";
 import {
   isCardPaymentsBlockedError,

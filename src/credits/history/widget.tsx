@@ -35,6 +35,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useViewerTimeZone } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -58,7 +59,6 @@ import { PlansPageContext } from "@/subscription/create/plans-page-context";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 import { scopedTranslation as userViewTranslation } from "@/users/view/i18n";
 
-import { useViewerTimeZone } from "../account/viewer-time-zone";
 import { CreditsTabHeader } from "../credits-tab-header";
 import {
   CreditHistoryDirection,

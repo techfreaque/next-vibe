@@ -7,10 +7,10 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { dayInTimeZone } from "next-vibe/core/utils/time-zone";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useViewerTimeZone } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { useViewerTimeZone } from "../account/viewer-time-zone";
 import { CreditTransactionType } from "../enum";
 import { scopedTranslation as creditsTranslation } from "../i18n";
 import { CreditUsageChannel } from "../usage-channel";

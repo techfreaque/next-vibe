@@ -3,6 +3,10 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import {
+  useViewerDay,
+  useViewerTimeZone,
+} from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 
 import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
@@ -14,8 +18,6 @@ import {
   formatPlannedChange,
   formatPlanPrice,
 } from "@/subscription/planned-change-format";
-
-import { useViewerDay, useViewerTimeZone } from "./viewer-time-zone";
 
 /** When the plan renews and for how much, or when it ends. */
 export function PlanNextDate({

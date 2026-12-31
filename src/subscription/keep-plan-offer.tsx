@@ -11,10 +11,10 @@ import { EarlyTaps } from "next-vibe/ui/components/early-taps";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { P } from "next-vibe/ui/components/typography";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,

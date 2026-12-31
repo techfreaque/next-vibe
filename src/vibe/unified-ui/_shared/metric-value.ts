@@ -18,6 +18,8 @@ export function isLongMetricValue(formatted: string): boolean {
 export function formatMetricValue(
   value: string | number | null,
   format?: MetricCardFormat,
+  /** Tag for Intl. Pages must pass it: server and browser defaults differ. */
+  intlLocale?: string,
 ): string {
   if (value === null) {
     return "-";
@@ -30,7 +32,7 @@ export function formatMetricValue(
     case "percentage":
       return `${value}%`;
     case "currency":
-      return `$${value.toLocaleString()}`;
+      return `$${value.toLocaleString(intlLocale)}`;
     case "compact": {
       if (value >= 1_000_000) {
         return `${(value / 1_000_000).toFixed(1)}M`;
@@ -38,10 +40,10 @@ export function formatMetricValue(
       if (value >= 1_000) {
         return `${(value / 1_000).toFixed(1)}K`;
       }
-      return value.toLocaleString();
+      return value.toLocaleString(intlLocale);
     }
     case "number":
     default:
-      return value.toLocaleString();
+      return value.toLocaleString(intlLocale);
   }
 }

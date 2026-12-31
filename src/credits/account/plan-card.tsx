@@ -14,6 +14,7 @@ import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX, ReactNode } from "react";
 
 import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
@@ -42,7 +43,6 @@ import { AccountCard } from "./account-card";
 import { scopedTranslation } from "./i18n";
 import { ManageBillingButton } from "./manage-billing";
 import { PlanNextDate } from "./plan-next-date";
-import { useViewerDay } from "./viewer-time-zone";
 
 interface PlanProps {
   locale: CountryLanguage;

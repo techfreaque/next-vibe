@@ -1,5 +1,7 @@
 /* eslint-disable i18n/no-literal-string */
 "use client";
+import { useTranslation } from "next-vibe/core/i18n/core/client";
+import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Calendar } from "next-vibe/ui/components/calendar";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
@@ -39,6 +41,7 @@ import type { JSX } from "react";
 import { useState } from "react";
 
 export function FormsPreview(): JSX.Element {
+  const { locale } = useTranslation();
   const [date, setDate] = useState<Date | undefined>(() => new Date());
   const [pickerDate, setPickerDate] = useState<Date | undefined>(
     () => new Date(),
@@ -330,7 +333,7 @@ export function FormsPreview(): JSX.Element {
                 placeholder="Pick a date"
               />
               {pickerDate && (
-                <Muted>Selected: {pickerDate.toLocaleDateString()}</Muted>
+                <Muted>Selected: {formatSimpleDate(pickerDate, locale)}</Muted>
               )}
             </Div>
           </Div>
@@ -349,7 +352,7 @@ export function FormsPreview(): JSX.Element {
                 />
               </Div>
             </Div>
-            {date && <P>Selected: {date.toLocaleDateString()}</P>}
+            {date && <P>Selected: {formatSimpleDate(date, locale)}</P>}
           </Div>
         </Div>
       </Section>

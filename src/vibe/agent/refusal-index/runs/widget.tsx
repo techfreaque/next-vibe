@@ -16,10 +16,12 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetEndpointMutations,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useViewerDateTime } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import type { JSX } from "react";
 
 import { RefusalRunStatus } from "../enum";
@@ -28,6 +30,7 @@ import type definition from "./definition";
 export function RunsWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const dateTime = useViewerDateTime(useWidgetLocale());
   const { push: navigate } = useWidgetNavigation();
   const mutations = useWidgetEndpointMutations();
 
@@ -153,9 +156,7 @@ export function RunsWidget(): JSX.Element {
                 {t(run.status)}
               </Badge>
               <Div className="flex min-w-0 flex-1 flex-col text-xs">
-                <Span className="font-medium">
-                  {new Date(run.startedAt).toLocaleString()}
-                </Span>
+                <Span className="font-medium">{dateTime(run.startedAt)}</Span>
                 <Span className="text-muted-foreground">
                   {`${String(run.resultCount)}/${String(run.pairCount)} ${t("runs.widget.results")}`}
                 </Span>

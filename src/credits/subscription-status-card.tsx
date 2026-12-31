@@ -19,6 +19,7 @@ import { Bitcoin } from "next-vibe/ui/components/icons/Bitcoin";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { P } from "next-vibe/ui/components/typography";
+import { useViewerDay } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
@@ -48,7 +49,6 @@ import { useProviderSwitchOffer } from "@/subscription/provider-switch/hooks";
 import { scopedTranslation as providerSwitchScopedTranslation } from "@/subscription/provider-switch/i18n";
 
 import { useManageSubscription } from "./account/manage-billing";
-import { useViewerDay } from "./account/viewer-time-zone";
 
 interface SubscriptionStatusCardProps {
   locale: CountryLanguage;

@@ -2772,6 +2772,59 @@ const noTooltipTitleRule = createBanRule({
   },
 });
 
+const LOCALE_FORMATTERS: ReadonlySet<string> = new Set([
+  "toLocaleString",
+  "toLocaleDateString",
+  "toLocaleTimeString",
+]);
+
+/** A terminal and a phone render once, on the reader's own machine. */
+const RENDERED_ONCE_FILE = /\.cli\.tsx$|\/ui\/(?:cli|native)\/|\.test\.tsx$/;
+
+/** Name of the formatter a call leaves without a locale, null when it is fine. */
+export function formatterWithoutLocale(node: OxlintASTNode): string | null {
+  if (!isCallExpressionWithArgsNode(node) || !node.callee) {
+    return null;
+  }
+  const property = isMemberExpressionNode(node.callee)
+    ? node.callee.property
+    : undefined;
+  if (
+    !property ||
+    !isIdentifierNode(property) ||
+    !LOCALE_FORMATTERS.has(property.name)
+  ) {
+    return null;
+  }
+  const [locale] = node.arguments ?? [];
+  return !locale || (isIdentifierNode(locale) && locale.name === "undefined")
+    ? property.name
+    : null;
+}
+
+export function rendersOnServerAndClient(filename: string): boolean {
+  return filename.endsWith(".tsx") && !RENDERED_ONCE_FILE.test(filename);
+}
+
+const noImplicitLocaleRule = createBanRule({
+  name: "no-implicit-locale",
+  description: "Disallow locale formatting without a locale in components",
+  isEnabled: () => true,
+  isExemptFile: (context) =>
+    !rendersOnServerAndClient(getContextFilename(context)),
+  createVisitors: ({ report }) => ({
+    CallExpression: (node: OxlintASTNode): void => {
+      const name = formatterWithoutLocale(node);
+      if (name) {
+        report(
+          node,
+          `${name}() without a locale prints the server's language on the server and the browser's in the browser, which breaks hydration (React #418). Pass toIntlLocale(locale), or use useViewerDateTime for a moment.`,
+        );
+      }
+    },
+  }),
+});
+
 // ============================================================
 // Plugin Export
 // ============================================================
@@ -2787,6 +2840,7 @@ export default {
     "no-throw": noThrowRule,
     "no-jsx-in-object-literal": noJsxInObjectLiteralRule,
     "no-raw-fetch": noRawFetchRule,
+    "no-implicit-locale": noImplicitLocaleRule,
     "no-tooltip-title": noTooltipTitleRule,
     "no-as-assertion": noAsAssertionRule,
     "no-browser-globals": noBrowserGlobalsRule,

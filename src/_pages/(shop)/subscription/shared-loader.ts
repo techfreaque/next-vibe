@@ -2,21 +2,19 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   dayInTimeZone,
   FALLBACK_TIME_ZONE,
-  isValidTimeZone,
 } from "next-vibe/core/utils/time-zone";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
-import { cookies } from "next-vibe/ui/lib/headers";
 import { notFound } from "next-vibe/ui/lib/not-found";
+import { readViewerTimeZone } from "next-vibe/unified-ui/hooks/read-viewer-time-zone";
 
 import { CreditTransactionType } from "@/credits/enum";
 import type { CreditsHistoryGetResponseOutput } from "@/credits/history/definition";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import { TIME_ZONE_COOKIE_NAME } from "@/env/constants";
 import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 
 export interface SubscriptionPageData {
@@ -138,12 +136,6 @@ export async function loadInitialHistory(
     locale,
   );
   return result.success ? result.data : null;
-}
-
-/** The viewer's own time zone, once their browser has told us. */
-export async function readViewerTimeZone(): Promise<string | null> {
-  const timeZone = (await cookies()).get(TIME_ZONE_COOKIE_NAME)?.value;
-  return timeZone && isValidTimeZone(timeZone) ? timeZone : null;
 }
 
 /** What this viewer used from a day on, from the ledger. */

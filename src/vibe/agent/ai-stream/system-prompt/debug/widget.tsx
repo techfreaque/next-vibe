@@ -77,13 +77,10 @@ export function SystemPromptDebugWidget({
       {data ? (
         <Div className="flex flex-col gap-4 mt-4">
           <MetricGrid columns={2}>
-            <MetricCard
-              label={t("get.widget.chars")}
-              value={data.charCount.toLocaleString()}
-            />
+            <MetricCard label={t("get.widget.chars")} value={data.charCount} />
             <MetricCard
               label={t("get.widget.tokens")}
-              value={data.tokenEstimate.toLocaleString()}
+              value={data.tokenEstimate}
             />
           </MetricGrid>
 

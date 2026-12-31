@@ -8,6 +8,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span, type SpanMouseEvent } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useViewerDateTime } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
 import React from "react";
@@ -61,6 +62,7 @@ export function ThreadedMessageContent({
 }: ThreadedMessageContentProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { group } = useMessageGroupName();
+  const dateTime = useViewerDateTime(locale);
 
   // Get all messages in the sequence (primary + continuations)
   const allMessagesInSequence = messageGroup
@@ -163,7 +165,7 @@ export function ThreadedMessageContent({
           )}
 
           <Span>•</Span>
-          <Span>{message.createdAt.toLocaleString()}</Span>
+          <Span>{dateTime(message.createdAt)}</Span>
         </Div>
 
         {/* Message content - render all messages in sequence */}

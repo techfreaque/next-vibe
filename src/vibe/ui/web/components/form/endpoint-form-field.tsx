@@ -18,6 +18,7 @@ import type {
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import { toIntlLocale } from "../../../../core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "../../../../core/i18n/core/scoped-translation";
 import type { TParams } from "../../../../core/i18n/core/static-types";
 import { cn } from "../../../../unified-ui/_shared/cn";
@@ -516,7 +517,7 @@ function renderFieldInput<
             >
               <Calendar className="mr-2 h-4 w-4" />
               {dateValue ? (
-                parsedDate?.toLocaleDateString()
+                parsedDate?.toLocaleDateString(toIntlLocale(locale))
               ) : (
                 <span>
                   {config.placeholder

@@ -27,6 +27,7 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import React, { useCallback, useMemo } from "react";
 
+import { toIntlLocale } from "../../core/i18n/core/language-utils";
 import { formatSimpleDate } from "../../core/i18n/core/localization-utils";
 import { cn } from "../../unified-ui/_shared/cn";
 import {
@@ -51,11 +52,13 @@ type GraphSummary = NonNullable<GraphListResponseOutput>["graphs"][number];
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 
 function StatCard({
+  locale,
   label,
   value,
   icon,
   accent,
 }: {
+  locale: ReturnType<typeof useWidgetLocale>;
   label: string;
   value: number;
   icon: React.ReactNode;
@@ -75,7 +78,7 @@ function StatCard({
         {icon}
       </Div>
       <Span className="text-3xl font-bold tabular-nums tracking-tight">
-        {value.toLocaleString()}
+        {value.toLocaleString(toIntlLocale(locale))}
       </Span>
     </Div>
   );
@@ -498,23 +501,27 @@ export function GraphListContainer(): React.JSX.Element {
       {graphs.length > 0 && (
         <Div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard
+            locale={locale}
             label={t("widget.stats.total")}
             value={stats.total}
             icon={<GitBranch className="h-4 w-4 text-muted-foreground" />}
           />
           <StatCard
+            locale={locale}
             label={t("widget.stats.active")}
             value={stats.active}
             icon={<Activity className="h-4 w-4 text-emerald-500" />}
             accent="border-emerald-500/20"
           />
           <StatCard
+            locale={locale}
             label={t("widget.stats.system")}
             value={stats.system}
             icon={<Shield className="h-4 w-4 text-primary" />}
             accent="border-blue-500/20"
           />
           <StatCard
+            locale={locale}
             label={t("widget.stats.admin")}
             value={stats.admin}
             icon={<User className="h-4 w-4 text-orange-500" />}
