@@ -3,6 +3,7 @@
 import { Calendar } from "next-vibe/ui/components/calendar";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import {
@@ -221,6 +222,12 @@ export function FormsPreview(): JSX.Element {
             </RadioGroup>
           </Div>
 
+          {/* Choice Cards */}
+          <Div className="@container space-y-2">
+            <H3>Choice Cards</H3>
+            <ChoiceCardsDemo />
+          </Div>
+
           {/* Switch */}
           <Div className="space-y-2">
             <H3>Switch</H3>
@@ -346,6 +353,48 @@ export function FormsPreview(): JSX.Element {
           </Div>
         </Div>
       </Section>
+    </Div>
+  );
+}
+
+const DEMO_CHOICES = [
+  { value: "small", title: "Small", hint: "For one person", aside: "$8" },
+  { value: "large", title: "Large", hint: "For a team", aside: "$20" },
+  {
+    value: "custom",
+    title: "Custom",
+    disabled: true,
+    disabledReason: "Needs a signed contract",
+  },
+] as const;
+
+function ChoiceCardsDemo(): JSX.Element {
+  const [size, setSize] = useState<(typeof DEMO_CHOICES)[number]["value"]>();
+  return (
+    <Div className="flex flex-col gap-6">
+      <ChoiceCards
+        id="demo-size"
+        label="Size"
+        value={size}
+        options={DEMO_CHOICES}
+        onChange={setSize}
+      />
+      <ChoiceCards
+        id="demo-locked"
+        label="All disabled"
+        columns
+        disabled
+        value="small"
+        options={DEMO_CHOICES}
+        onChange={setSize}
+      />
+      <ChoiceCards
+        id="demo-single"
+        label="A single option"
+        value="small"
+        options={DEMO_CHOICES.slice(0, 1)}
+        onChange={setSize}
+      />
     </Div>
   );
 }
