@@ -259,16 +259,17 @@ hosttech_point() ( # hosttech_point <zone id> <address>
   python3 - "$2" "$1" <<'PY'
 import json,os,sys,urllib.request
 ip,zone=sys.argv[1],sys.argv[2]; key=os.environ["HOSTTECH_DNS_KEY"]
-base=f"https://api.ns1.hosttech.eu/api/user/v1/zones/{zone}/records"
+base=os.environ.get("HA_HOSTTECH_API","https://api.ns1.hosttech.eu")+f"/api/user/v1/zones/{zone}/records"
 def req(method,url,body=None):
     r=urllib.request.Request(url,method=method,data=json.dumps(body).encode() if body else None,
       headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","Accept":"application/json"})
     return json.load(urllib.request.urlopen(r,timeout=20))
 done=[]
 for rec in req("GET",base)["data"]:
-    if rec["type"]=="A" and rec.get("name","") in ("","www") and rec["ipv4"]!=ip:
-        req("PUT",f"{base}/{rec['id']}",{"type":"A","name":rec.get("name",""),"ipv4":ip,"ttl":rec["ttl"],"comment":"ha-failover"})
-        done.append((rec.get("name") or "@")+" "+rec["ipv4"]+"->"+ip)
+    name=rec.get("name") or ""  # The apex reads as null once the API has changed it.
+    if rec["type"]=="A" and name in ("","www") and rec["ipv4"]!=ip:
+        req("PUT",f"{base}/{rec['id']}",{"type":"A","name":name,"ipv4":ip,"ttl":rec["ttl"],"comment":"ha-failover"})
+        done.append((name or "@")+" "+rec["ipv4"]+"->"+ip)
 print("hosttech: "+(", ".join(done) or "already pointing here"))
 PY
 )

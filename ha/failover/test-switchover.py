@@ -2,11 +2,13 @@
 import asyncio
 import importlib.util
 import datetime
+import http.server
 import io
 import json
 import os
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -370,6 +372,50 @@ broken=""; rounds 1; echo "-- s1 back" >&3
             "MAIL zone", "MAIL zone", "-- key refused",
             "SET 7 192.0.2.1", "SET 8 192.0.2.1", "-- s1 back",
         ], result.stderr)
+
+    def test_only_the_address_records_of_a_hosttech_zone_change(self):
+        records = [
+            {"id": 1, "type": "A", "name": None, "ipv4": "192.0.2.1", "ttl": 600},
+            {"id": 2, "type": "A", "name": "www", "ipv4": "192.0.2.1", "ttl": 600},
+            {"id": 3, "type": "A", "name": "mail", "ipv4": "192.0.2.1", "ttl": 600},
+            {"id": 4, "type": "CNAME", "name": "www", "cname": "example.com", "ttl": 600},
+            {"id": 5, "type": "MX", "ownername": "", "name": "mail.example.com", "ttl": 600},
+        ]
+        writes = []
+
+        class Zone(http.server.BaseHTTPRequestHandler):
+            def answer(self):
+                body = json.dumps({"data": records}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                self.answer()
+
+            def do_PUT(self):
+                sent = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                writes.append((self.path.rsplit("/", 1)[1], sent["name"], sent["ipv4"]))
+                self.answer()
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Zone)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HA_NODE": "s2", "HA_PEER_WG": "192.0.2.5",
+                   "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                   "HA_STATE_DIR": tmp, "HA_NODE_ENV": "/dev/null", "HOSTTECH_DNS_KEY": "test",
+                   "HA_HOSTTECH_API": f"http://127.0.0.1:{server.server_port}"}
+            result = subprocess.run(["bash", "-c", script + "hosttech_point 7 192.0.2.2"],
+                                    capture_output=True, text=True, env=env, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(writes, [("1", "", "192.0.2.2"), ("2", "www", "192.0.2.2")])
 
 
 class CutTests(unittest.TestCase):
