@@ -35,6 +35,9 @@ const ALLOWED_FILES: Record<string, string> = {
   // X sign-in return: redirects the admin who started it back to the
   // admin-only X posts tool.
   [join("social", "x", "connect", "callback", "route.ts")]: "admin-only",
+  // Names the pages of each module, so that they close with it. Not a link.
+  [join("vibe", "core", "installation-modules", "catalog.ts")]:
+    "list of pages",
   // This guard.
   [join("_pages", "no-tool-page-links.test.ts")]: "this file",
   // AGENTS.md generator: tells coding agents how to test endpoints.

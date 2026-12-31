@@ -14,6 +14,7 @@ import {
   isWebsiteOn,
   saveModuleSelection,
 } from "next-vibe/core/installation-modules/store.server";
+import * as actualDatabase from "next-vibe/database";
 
 import { LimitMode } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -23,8 +24,9 @@ import { readLimitSettings } from "./settings";
 /** Only the database in memory knows it, so nothing else can be saved over. */
 const REVISION = "00000000-0000-4000-8000-0000000000a1";
 const pg = new PGlite();
-const actual = await import("next-vibe/database");
-mock.module("next-vibe/database", () => ({ ...actual, db: drizzle(pg) }));
+// The mock replaces the module in place, so keep what it had.
+const actual = { ...actualDatabase };
+void mock.module("next-vibe/database", () => ({ ...actual, db: drizzle(pg) }));
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 

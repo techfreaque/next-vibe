@@ -131,6 +131,7 @@ async function expectOpen(path: string): Promise<void> {
 }
 
 interface ModuleParts {
+  icon: string;
   pages?: readonly string[];
   guestLinks?: readonly string[];
 }
