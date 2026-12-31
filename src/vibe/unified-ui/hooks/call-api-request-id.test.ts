@@ -2452,9 +2452,27 @@ describe("request id propagation", () => {
     }
   });
 
-  it("reports the Tools record deadline when it expires before headers", async () => {
+  it.each([true, false])("reads a Tools record once more after its deadline (answered: %s)", async (answered) => {
     const { callApi } = await import("./call-api");
     const previousBrowser = platform.isBrowser;
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    const events = new EventTarget();
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: events.addEventListener.bind(events),
+        removeEventListener: events.removeEventListener.bind(events),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
     const path = spyOn(location, "getCurrentPathname").mockReturnValue(
       "/en-US/tools/favorite",
     );
@@ -2466,10 +2484,20 @@ describe("request id propagation", () => {
     const timeoutError = new DOMException("Record deadline", "TimeoutError");
     const rows: LogRow[] = [];
     platform.isBrowser = true;
-    queuedResponses.push(() => {
+    const expire = (): Promise<Response> => {
       deadline.abort(timeoutError);
       return Promise.reject(timeoutError);
-    });
+    };
+    queuedResponses.push(
+      expire,
+      answered
+        ? Response.json({
+            success: true,
+            data: favoriteDefinition.GET.examples.responses?.default,
+          })
+        : expire,
+    );
+    const before = sentHeaders.length;
     try {
       const result = await callApi<CreateApiEndpointAny>(
         favoriteDefinition.GET,
@@ -2484,8 +2512,18 @@ describe("request id propagation", () => {
         undefined,
         { id: "test-favorite" },
       );
-      expect(result.success).toBe(false);
+      expect(sentHeaders.length - before).toBe(2);
+      expect(result.success).toBe(answered);
       expect(timeout).toHaveBeenCalledWith(15_000);
+      if (answered) {
+        expect(rows.filter(({ level }) => level === "error")).toHaveLength(0);
+        expect(
+          rows.some(
+            ({ message }) => message === "Endpoint request completed on retry",
+          ),
+        ).toBe(true);
+        return;
+      }
       const failure = rows.find(
         ({ level, message }) =>
           level === "error" &&
@@ -2500,6 +2538,17 @@ describe("request id propagation", () => {
       );
     } finally {
       platform.isBrowser = previousBrowser;
+      queuedResponses.length = 0;
+      Object.defineProperty(
+        globalThis,
+        "document",
+        originalDocument ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        originalOnline ?? { configurable: true, value: undefined },
+      );
       timeout.mockRestore();
       origin.mockRestore();
       path.mockRestore();

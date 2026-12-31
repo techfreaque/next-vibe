@@ -2648,9 +2648,17 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       typeof bodyEvidence?.["declaredLengthBytes"] === "number" &&
       typeof arrivedBodyBytes === "number" &&
       arrivedBodyBytes < bodyEvidence["declaredLengthBytes"];
+    // Our own limit ended a record read that got no answer: the browser never
+    // reports such a dead connection, so it counts as the lost read it is
+    // (prod GwZI4Ju29n8aHYPq: 15 s without a request on the wire).
+    const recordReadUnanswered =
+      diag.phase === "fetch" &&
+      diag.recordDeadlineState === "expired" &&
+      !signal?.aborted;
     const interruptedResponse =
       truncatedBody ||
       shortJsonBody ||
+      recordReadUnanswered ||
       ((diag.phase === "fetch" || diag.phase === "response-body") &&
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
@@ -2981,6 +2989,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         retryableTelemetryFailure) &&
       diag.phase === "fetch" &&
       interruptedResponse &&
+      // The person has waited out the limit: read once more, without a pause.
+      !recordReadUnanswered &&
       (isNoRequestStartTiming(diag) ||
         (durationMs >= UNANSWERED_SLOW_FETCH_BACKOFF_MS &&
           fetchResourceTiming(diag).resourceTimingPhase === "unavailable"));
