@@ -25,10 +25,10 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { documentAmountMatch } from "@/finance/document-list";
 
-import { CompanyAuthRepository } from "@/companies/repository";
 import { crmOpportunities, crmStages } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";

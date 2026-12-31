@@ -296,7 +296,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Personalzahlen",
-    description: "Personen pro Abteilung und Art, wer heute fehlt und welche Anträge auf eine Entscheidung warten.",
+    description:
+      "Personen pro Abteilung und Art, wer heute fehlt und welche Anträge auf eine Entscheidung warten.",
     range: "Zeitraum",
     peopleByDepartment: "Personen nach Abteilung",
     peopleByType: "Personen nach Beschäftigungsart",

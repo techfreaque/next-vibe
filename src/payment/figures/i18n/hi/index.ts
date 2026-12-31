@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "आवर्ती: हर महीने की राशि",
-        description: "चालू इनवॉइस से एक महीने में मिलने वाली रकम। तिमाही और सालाना रकम बराबर बांटी गई है।",
+        description:
+          "चालू इनवॉइस से एक महीने में मिलने वाली रकम। तिमाही और सालाना रकम बराबर बांटी गई है।",
       },
       recurringRunning: "आवर्ती: चालू",
       recurringDueSoon: "आवर्ती: अगले 7 दिनों में देय",

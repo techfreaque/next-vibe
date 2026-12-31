@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "Récurrentes : montant par mois",
-        description: "Ce que rapportent en un mois les factures en cours. Trimestres et années sont répartis à parts égales.",
+        description:
+          "Ce que rapportent en un mois les factures en cours. Trimestres et années sont répartis à parts égales.",
       },
       recurringRunning: "Récurrentes : en cours",
       recurringDueSoon: "Récurrentes : à payer dans les 7 jours",

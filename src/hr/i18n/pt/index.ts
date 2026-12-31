@@ -298,7 +298,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Números de RH",
-    description: "Pessoas por departamento e tipo, quem está ausente hoje e quais pedidos aguardam uma decisão.",
+    description:
+      "Pessoas por departamento e tipo, quem está ausente hoje e quais pedidos aguardam uma decisão.",
     range: "Período",
     peopleByDepartment: "Pessoas por departamento",
     peopleByType: "Pessoas por tipo de contrato",

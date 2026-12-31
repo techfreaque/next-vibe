@@ -286,7 +286,8 @@ export const translations = {
   },
   figures: {
     title: "HR figures",
-    description: "People per department and type, who is absent today and which requests wait for a decision.",
+    description:
+      "People per department and type, who is absent today and which requests wait for a decision.",
     range: "Period",
     peopleByDepartment: "People by department",
     peopleByType: "People by type",

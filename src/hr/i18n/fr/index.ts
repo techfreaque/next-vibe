@@ -302,7 +302,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Chiffres RH",
-    description: "Personnes par service et par type, qui est absent aujourd'hui et quelles demandes attendent une décision.",
+    description:
+      "Personnes par service et par type, qui est absent aujourd'hui et quelles demandes attendent une décision.",
     range: "Période",
     peopleByDepartment: "Personnes par service",
     peopleByType: "Personnes par type de contrat",

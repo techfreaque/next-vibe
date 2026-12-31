@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "Recorrentes: valor por mês",
-        description: "Quanto as faturas em andamento rendem em um mês. Trimestres e anos são divididos por igual.",
+        description:
+          "Quanto as faturas em andamento rendem em um mês. Trimestres e anos são divididos por igual.",
       },
       recurringRunning: "Recorrentes: em andamento",
       recurringDueSoon: "Recorrentes: vencem nos próximos 7 dias",

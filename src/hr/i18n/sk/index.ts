@@ -296,7 +296,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Čísla o zamestnancoch",
-    description: "Ľudia podľa oddelenia a typu úväzku, kto dnes chýba a ktoré žiadosti čakajú na rozhodnutie.",
+    description:
+      "Ľudia podľa oddelenia a typu úväzku, kto dnes chýba a ktoré žiadosti čakajú na rozhodnutie.",
     range: "Obdobie",
     peopleByDepartment: "Ľudia podľa oddelenia",
     peopleByType: "Ľudia podľa typu úväzku",

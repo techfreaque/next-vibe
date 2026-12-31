@@ -71,7 +71,9 @@ function clientTable(
       statusColumn("tax", t("columns.tax")),
       textColumn("close", t("columns.close")),
     ].map((column) =>
-      column.id === "company" ? column : { ...column, compactLabel: true as const },
+      column.id === "company"
+        ? column
+        : { ...column, compactLabel: true as const },
     ),
     rows: clients.map((row) => ({
       key: row.companyId,
@@ -95,7 +97,10 @@ function clientTable(
     })),
     filteredTotal: clients.length,
     nextCursor: null,
-    note: clients.length === 0 ? `${t("get.empty")}. ${t("get.emptyHint")}` : undefined,
+    note:
+      clients.length === 0
+        ? `${t("get.empty")}. ${t("get.emptyHint")}`
+        : undefined,
   };
 }
 

@@ -18,9 +18,9 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CompanyAuthRepository } from "@/companies/repository";
 import { documentSearchPattern } from "@/finance/document-list";
 
-import { CompanyAuthRepository } from "@/companies/repository";
 import { hrEmployees } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import {

@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "Wiederkehrend: Betrag pro Monat",
-        description: "Was laufende Rechnungen in einem Monat bringen. Quartale und Jahre sind gleichmäßig verteilt.",
+        description:
+          "Was laufende Rechnungen in einem Monat bringen. Quartale und Jahre sind gleichmäßig verteilt.",
       },
       recurringRunning: "Wiederkehrend: laufend",
       recurringDueSoon: "Wiederkehrend: in den nächsten 7 Tagen fällig",

@@ -26,11 +26,11 @@ import {
   customColumnsForList,
   customFieldFilterCondition,
 } from "@/companies/custom-fields/repository";
+import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 
-import { CompanyAuthRepository } from "@/companies/repository";
 import { projects } from "../../db";
 import { ProjectsScope } from "../../enum";
 import { scopedTranslation } from "../../i18n";

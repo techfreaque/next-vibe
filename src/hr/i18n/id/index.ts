@@ -297,7 +297,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Angka SDM",
-    description: "Jumlah orang per departemen dan jenis, siapa yang absen hari ini, dan permintaan mana yang menunggu keputusan.",
+    description:
+      "Jumlah orang per departemen dan jenis, siapa yang absen hari ini, dan permintaan mana yang menunggu keputusan.",
     range: "Periode",
     peopleByDepartment: "Orang per departemen",
     peopleByType: "Orang per jenis pekerjaan",

@@ -296,7 +296,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Kadry w liczbach",
-    description: "Osoby w działach i według rodzaju zatrudnienia, kogo dziś nie ma i które wnioski czekają na decyzję.",
+    description:
+      "Osoby w działach i według rodzaju zatrudnienia, kogo dziś nie ma i które wnioski czekają na decyzję.",
     range: "Okres",
     peopleByDepartment: "Osoby według działu",
     peopleByType: "Osoby według rodzaju zatrudnienia",

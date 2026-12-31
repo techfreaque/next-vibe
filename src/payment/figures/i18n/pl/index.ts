@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "Cykliczne: kwota miesięczna",
-        description: "Ile bieżące faktury dają w miesiącu. Kwartały i lata są rozłożone równo.",
+        description:
+          "Ile bieżące faktury dają w miesiącu. Kwartały i lata są rozłożone równo.",
       },
       recurringRunning: "Cykliczne: w toku",
       recurringDueSoon: "Cykliczne: płatne w ciągu 7 dni",

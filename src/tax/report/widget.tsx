@@ -142,65 +142,65 @@ export function TaxReportWidget(): JSX.Element {
       {data.view && <SenseDashboardWidget inline filters={<></>} />}
       {hasRows ? (
         <Div className="overflow-x-auto rounded-lg border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("report.response.row.rate")}</TableHead>
-                  <TableHead className="text-right whitespace-nowrap">
-                    {t("report.response.row.taxableAmount")}
-                  </TableHead>
-                  <TableHead className="text-right whitespace-nowrap">
-                    {t("report.response.row.taxAmount")}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {groups.map(({ direction, rows, total }) => [
-                  <TableRow
-                    key={`${direction}-head`}
-                    className="border-t hover:bg-transparent"
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("report.response.row.rate")}</TableHead>
+                <TableHead className="text-right whitespace-nowrap">
+                  {t("report.response.row.taxableAmount")}
+                </TableHead>
+                <TableHead className="text-right whitespace-nowrap">
+                  {t("report.response.row.taxAmount")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groups.map(({ direction, rows, total }) => [
+                <TableRow
+                  key={`${direction}-head`}
+                  className="border-t hover:bg-transparent"
+                >
+                  <TableCell
+                    colSpan={3}
+                    className="pt-5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                   >
-                    <TableCell
-                      colSpan={3}
-                      className="pt-5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                    >
-                      {t(direction)}
+                    {t(direction)}
+                  </TableCell>
+                </TableRow>,
+                ...rows.map((row) => (
+                  <TableRow key={`${direction}-${row.rate ?? "unknown"}`}>
+                    <TableCell className="ps-6 tabular-nums">
+                      {row.rate === null
+                        ? t("report.widget.unknownRate")
+                        : rate.format(row.rate)}
                     </TableCell>
-                  </TableRow>,
-                  ...rows.map((row) => (
-                    <TableRow key={`${direction}-${row.rate ?? "unknown"}`}>
-                      <TableCell className="ps-6 tabular-nums">
-                        {row.rate === null
-                          ? t("report.widget.unknownRate")
-                          : rate.format(row.rate)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {money(row.taxableAmount)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {money(row.taxAmount)}
-                      </TableCell>
-                    </TableRow>
-                  )),
-                  total ? (
-                    <TableRow
-                      key={`${direction}-total`}
-                      className="border-t font-semibold hover:bg-transparent"
-                    >
-                      <TableCell className="ps-6">
-                        {t("report.widget.total")}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {money(total.taxableAmount)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {money(total.taxAmount)}
-                      </TableCell>
-                    </TableRow>
-                  ) : null,
-                ])}
-              </TableBody>
-            </Table>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">
+                      {money(row.taxableAmount)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">
+                      {money(row.taxAmount)}
+                    </TableCell>
+                  </TableRow>
+                )),
+                total ? (
+                  <TableRow
+                    key={`${direction}-total`}
+                    className="border-t font-semibold hover:bg-transparent"
+                  >
+                    <TableCell className="ps-6">
+                      {t("report.widget.total")}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">
+                      {money(total.taxableAmount)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">
+                      {money(total.taxAmount)}
+                    </TableCell>
+                  </TableRow>
+                ) : null,
+              ])}
+            </TableBody>
+          </Table>
         </Div>
       ) : (
         <Div className="rounded-lg border bg-card">

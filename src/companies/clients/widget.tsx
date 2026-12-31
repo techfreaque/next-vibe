@@ -36,9 +36,7 @@ export function ClientOverviewWidget({
         />
       }
       result={
-        data?.view ? (
-          <SenseDashboardWidget inline filters={<></>} />
-        ) : undefined
+        data?.view ? <SenseDashboardWidget inline filters={<></>} /> : undefined
       }
     >
       <AdminFormSection title={t("get.titleShort")} columns={2}>

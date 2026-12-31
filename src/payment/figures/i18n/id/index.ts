@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "Berulang: jumlah per bulan",
-        description: "Pemasukan sebulan dari faktur yang berjalan. Kuartal dan tahun dibagi rata.",
+        description:
+          "Pemasukan sebulan dari faktur yang berjalan. Kuartal dan tahun dibagi rata.",
       },
       recurringRunning: "Berulang: berjalan",
       recurringDueSoon: "Berulang: jatuh tempo dalam 7 hari",

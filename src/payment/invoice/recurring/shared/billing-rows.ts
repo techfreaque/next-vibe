@@ -48,9 +48,7 @@ export function recurringBillingRows({
     .select({
       id: own.id,
       customerName: sql<string>`${own.customerName}`.as("customerName"),
-      planId: sql<typeof SubscriptionPlanValue | null>`null::text`.as(
-        "planId",
-      ),
+      planId: sql<typeof SubscriptionPlanValue | null>`null::text`.as("planId"),
       ownTitle: sql<string | null>`${own.title}`.as("ownTitle"),
       frequency: sql<RecurringFrequency>`${own.frequency}`.as("frequency"),
       nextRunDate: sql<
@@ -126,9 +124,7 @@ export async function recurringTotals(
         ),
       monthly: sql<
         number | null
-      >`round(sum(${monthly}) filter (where ${running}), 2)`.mapWith(
-        Number,
-      ),
+      >`round(sum(${monthly}) filter (where ${running}), 2)`.mapWith(Number),
     })
     .from(rows)
     .groupBy(rows.currency)

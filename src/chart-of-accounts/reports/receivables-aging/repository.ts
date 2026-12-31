@@ -16,6 +16,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
+import { CompanyAuthRepository } from "@/companies/repository";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
@@ -26,7 +27,6 @@ import {
   readStoredSchedule,
 } from "@/payment/payment-terms/schedule";
 
-import { CompanyAuthRepository } from "@/companies/repository";
 import { scopedTranslation } from "../../i18n";
 import { nextAccountingDay } from "../../shared/journal-validation";
 import type {

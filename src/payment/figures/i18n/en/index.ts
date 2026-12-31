@@ -19,7 +19,8 @@ export const translations = {
     figures: {
       recurringMonthly: {
         label: "Recurring: amount per month",
-        description: "What running invoices bring in one month. Quarters and years are spread evenly.",
+        description:
+          "What running invoices bring in one month. Quarters and years are spread evenly.",
       },
       recurringRunning: "Recurring: running",
       recurringDueSoon: "Recurring: due in the next 7 days",

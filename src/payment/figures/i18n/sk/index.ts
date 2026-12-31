@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
     figures: {
       recurringMonthly: {
         label: "Opakované: suma za mesiac",
-        description: "Koľko prinesú bežiace faktúry za mesiac. Štvrťroky a roky sú rozdelené rovnomerne.",
+        description:
+          "Koľko prinesú bežiace faktúry za mesiac. Štvrťroky a roky sú rozdelené rovnomerne.",
       },
       recurringRunning: "Opakované: prebiehajú",
       recurringDueSoon: "Opakované: splatné do 7 dní",

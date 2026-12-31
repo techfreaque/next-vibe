@@ -301,7 +301,8 @@ export const translations: typeof enTranslations = {
   },
   figures: {
     title: "Cifras de personal",
-    description: "Personas por departamento y tipo, quién falta hoy y qué solicitudes esperan una decisión.",
+    description:
+      "Personas por departamento y tipo, quién falta hoy y qué solicitudes esperan una decisión.",
     range: "Periodo",
     peopleByDepartment: "Personas por departamento",
     peopleByType: "Personas por tipo de contrato",
