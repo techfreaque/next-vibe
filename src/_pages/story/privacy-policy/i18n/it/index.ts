@@ -367,8 +367,6 @@ export const translations: typeof enTranslations = {
         "Puoi opporti in ogni momento alla misurazione delle visite per questo browser (art. 21 del GDPR). Registriamo la tua scelta nella scheda visitatore e smettiamo di annotarvi i nuovi ingressi. I crediti per gli ospiti e l’accesso restano disponibili. Se il browser elimina il cookie per gli ospiti, non potremo più riconoscere quella scheda nelle visite successive.",
       action: "Non misurare le mie visite",
       saved: "La misurazione delle visite è disattivata per questo browser.",
-      error:
-        "Non siamo riusciti a registrare la tua scelta. Ricarica la pagina e riprova.",
     },
     apiIdCheck: {
       title:

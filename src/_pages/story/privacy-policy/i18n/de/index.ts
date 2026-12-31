@@ -367,8 +367,6 @@ export const translations: typeof enTranslations = {
         "Sie können der Besuchsmessung für diesen Browser jederzeit widersprechen (Art. 21 DSGVO). Wir speichern Ihren Widerspruch im Besucherdatensatz und erfassen danach keine weiteren Einstiege für diesen Datensatz. Ihre Gast-Credits und Ihr Zugang bleiben erhalten. Wenn Ihr Browser das Gast-Cookie löscht, können wir diesen Datensatz bei einem späteren Besuch nicht mehr zuordnen.",
       action: "Meine Besuche nicht messen",
       saved: "Die Besuchsmessung für diesen Browser ist deaktiviert.",
-      error:
-        "Der Widerspruch konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
     },
     apiIdCheck: {
       title:

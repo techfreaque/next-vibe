@@ -365,8 +365,6 @@ export const translations: typeof enTranslations = {
         "Anda dapat menolak pengukuran kunjungan untuk browser ini kapan saja (Pasal 21 GDPR). Kami menyimpan pilihan Anda di catatan pengunjung dan berhenti mencatat kedatangan baru untuk catatan tersebut. Kredit tamu dan akses Anda tetap berfungsi. Jika browser Anda menghapus cookie tamu, kami tidak dapat mengenali catatan tersebut pada kunjungan berikutnya.",
       action: "Jangan ukur kunjungan saya",
       saved: "Pengukuran kunjungan nonaktif untuk browser ini.",
-      error:
-        "Penolakan Anda tidak dapat disimpan. Muat ulang halaman dan coba lagi.",
     },
     apiIdCheck: {
       title: "Verifikasi identitas untuk API dan banding atas pembayaran kartu",

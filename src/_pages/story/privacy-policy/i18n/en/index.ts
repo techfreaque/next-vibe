@@ -365,7 +365,6 @@ export const translations = {
         "You can object to visit measurement for this browser at any time (Article 21 GDPR). We save your choice in the visitor record and stop recording new arrivals for that record. Your guest credits and access continue to work. If your browser deletes the guest cookie, we cannot recognise that record on a later visit.",
       action: "Do not measure my visits",
       saved: "Visit measurement is off for this browser.",
-      error: "We couldn’t save your objection. Reload the page and try again.",
     },
     apiIdCheck: {
       title: "ID checks for API access and card payment appeals",

@@ -365,8 +365,6 @@ export const translations: typeof enTranslations = {
         "Proti meraniu návštev v tomto prehliadači môžete kedykoľvek namietať (čl. 21 GDPR). Vašu námietku uložíme do záznamu návštevníka a ďalšie vstupy doň už nezaznamenáme. Kredity pre hostí aj prístup vám zostanú. Ak prehliadač vymaže súbor cookie pre hostí, pri ďalšej návšteve už tento záznam nerozpoznáme.",
       action: "Nemerajte moje návštevy",
       saved: "Meranie návštev je v tomto prehliadači vypnuté.",
-      error:
-        "Námietku sa nepodarilo uložiť. Obnovte stránku a skúste to znova.",
     },
     apiIdCheck: {
       title:

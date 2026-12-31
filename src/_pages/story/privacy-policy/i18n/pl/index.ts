@@ -366,8 +366,6 @@ export const translations: typeof enTranslations = {
         "W każdej chwili możesz wnieść sprzeciw wobec pomiaru wizyt w tej przeglądarce (art. 21 RODO). Zapiszemy sprzeciw w rekordzie odwiedzającego i nie będziemy odnotowywać w nim kolejnych wejść. Nadal możesz korzystać z serwisu i kredytów dla gości. Jeśli przeglądarka usunie plik cookie dla gości, nie rozpoznamy tego rekordu podczas kolejnej wizyty.",
       action: "Nie mierz moich wizyt",
       saved: "Pomiar wizyt w tej przeglądarce jest wyłączony.",
-      error:
-        "Nie udało się zapisać sprzeciwu. Odśwież stronę i spróbuj ponownie.",
     },
     apiIdCheck: {
       title:

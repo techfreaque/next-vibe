@@ -369,8 +369,6 @@ export const translations: typeof enTranslations = {
         "Vous pouvez à tout moment vous opposer à la mesure des visites pour ce navigateur (art. 21 du RGPD). Nous enregistrons votre choix dans votre fiche de visiteur et cessons d’y noter les nouvelles arrivées. Vous conservez votre accès et vos crédits d’invité. Si votre navigateur supprime le cookie invité, nous ne pourrons plus retrouver cette fiche lors d’une prochaine visite.",
       action: "Ne pas mesurer mes visites",
       saved: "La mesure des visites est désactivée pour ce navigateur.",
-      error:
-        "Votre opposition n’a pas pu être enregistrée. Rechargez la page et réessayez.",
     },
     apiIdCheck: {
       title:

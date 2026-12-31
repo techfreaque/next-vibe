@@ -365,8 +365,6 @@ export const translations: typeof enTranslations = {
         "Você pode se opor à medição de visitas neste navegador a qualquer momento (art. 21 do GDPR). Salvamos sua oposição no registro de visitante e deixamos de registrar novas entradas para esse registro. Seus créditos de visitante e seu acesso continuam funcionando. Se o seu navegador excluir o cookie de visitante, não conseguiremos reconhecer esse registro em uma visita futura.",
       action: "Não medir minhas visitas",
       saved: "A medição de visitas está desativada neste navegador.",
-      error:
-        "Não foi possível salvar sua oposição. Recarregue a página e tente de novo.",
     },
     apiIdCheck: {
       title:

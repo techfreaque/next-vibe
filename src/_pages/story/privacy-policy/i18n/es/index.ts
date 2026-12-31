@@ -368,8 +368,6 @@ export const translations: typeof enTranslations = {
         "Puedes oponerte en cualquier momento a que midamos las visitas desde este navegador (art. 21 del RGPD). Guardamos tu decisión en el registro de visitante y dejamos de anotar nuevas llegadas asociadas a ese registro. Mantienes el acceso y tus créditos de invitado. Si tu navegador borra la cookie de invitado, no podremos reconocer ese registro en una próxima visita.",
       action: "No medir mis visitas",
       saved: "La medición de visitas está desactivada para este navegador.",
-      error:
-        "No pudimos guardar tu solicitud. Recarga la página y vuelve a intentarlo.",
     },
     apiIdCheck: {
       title:
