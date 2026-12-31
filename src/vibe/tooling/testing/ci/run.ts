@@ -32,12 +32,14 @@ const ISOLATED_DATABASE_TESTS = new Set([
   "src/seo/summary/repository.test.ts",
   "src/subscription/admin/sync-stripe/sync-stripe.test.ts",
   "src/subscription/provider-reconcile/reconcile.test.ts",
+  "src/v1/shared/approved-models.db.test.ts",
   "src/vibe/agent/cortex/search/search.test.ts",
   SKILL_CREATOR_REPLAY,
   DRAIN_HANDOFF_REPLAY,
   "src/vibe/agent/ai-stream/stream/tests/route.flat-request-billing.test.ts",
   "src/vibe/agent/ai-stream/stream/tests/route.mid-stream-queue.test.ts",
   "src/vibe/agent/ai-stream/stream/tests/route.nothing-delivered-billing.test.ts",
+  "src/vibe/execute-tool/approval-rules/approval-rules.db.test.ts",
 ]);
 
 const REPORT_SILENCE_AFTER_MS = 120_000;
