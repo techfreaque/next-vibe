@@ -197,13 +197,20 @@ async function guestPlanSelectFlow(page, res, left) {
   const t0 = Date.now();
   const tier = page.locator('[data-testid="plan-tier-subscription"]').first();
   await tier.click({ timeout: Math.min(5_000, left()) });
-  const pressed = await page
+  // A plan row is a toggle button on older releases and holds a radio on newer
+  // ones. Both stay: a rollback brings the older page back.
+  const chosen = await page
     .waitForFunction(
-      () =>
+      () => {
         // oxlint-disable-next-line restricted/no-browser-globals -- runs in browser page via Playwright
-        document
-          .querySelector('[data-testid="plan-tier-subscription"]')
-          ?.getAttribute("aria-pressed") === "true",
+        const row = document.querySelector(
+          '[data-testid="plan-tier-subscription"]',
+        );
+        return (
+          row?.getAttribute("aria-pressed") === "true" ||
+          !!row?.querySelector('[role="radio"][aria-checked="true"]')
+        );
+      },
       null,
       { timeout: Math.min(5_000, left()) },
     )
@@ -211,12 +218,13 @@ async function guestPlanSelectFlow(page, res, left) {
       () => true,
       () => false,
     );
-  if (!pressed) {
-    res.errors.push(
-      "plan tier click did not select tier (aria-pressed stayed false)",
-    );
+  if (!chosen) {
+    res.errors.push("plan tier click did not select tier");
   }
-  const signup = page.locator('a[href$="/user/signup"]').first();
+  // The newer page asks for the account with the pay button itself.
+  const signup = (await tier.getByRole("radio").count())
+    ? page.locator('[data-testid="plan-start"] a[href*="/user/signup"]').first()
+    : page.locator('a[href$="/user/signup"]').first();
   const signupVisible = await signup
     .waitFor({ state: "visible", timeout: Math.min(5_000, left()) })
     .then(

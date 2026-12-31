@@ -1296,10 +1296,9 @@ export class ImagePushRepository {
       recordReleaseStep(journalPath, "built");
     }
 
-    if (
-      data.push &&
-      (ha || (transferTarget && imagePushEnv.SSH_DEPLOY_SCRIPT))
-    ) {
+    // A build without a push is the proof of a later roll: same check, now.
+    const smokeTarget = data.push ? transferTarget : imagePushEnv.SSH_SERVER;
+    if (ha || (smokeTarget && imagePushEnv.SSH_DEPLOY_SCRIPT)) {
       const [revisionTag] = productionImageTags(data.framework, shortSha);
       const candidate = `${image}:${revisionTag}`;
       const report = join(

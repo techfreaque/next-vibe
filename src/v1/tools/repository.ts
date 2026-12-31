@@ -12,7 +12,7 @@ import { AI_RUN_ALIAS } from "next-vibe/agent/ai-stream/run/constants";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   buildStorageFilePath,
-  findStorageUrls,
+  replaceStorageUrls,
 } from "next-vibe/agent/chat/storage/storage-url";
 import { getUnavailableModelIds } from "next-vibe/agent/models/all-models";
 import { FETCH_URL_SHORT_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
@@ -163,11 +163,7 @@ export function withStoredFiles(text: string): string {
 }
 
 function withSignedLinks(text: string, request: Request | undefined): string {
-  let signed = text;
-  for (const url of new Set(findStorageUrls(text))) {
-    signed = signed.replaceAll(url, signedMediaUrl(url, request));
-  }
-  return signed;
+  return replaceStorageUrls(text, (url) => signedMediaUrl(url, request));
 }
 
 /** ai-run as a key may start it: answers, searches and reads pages. */

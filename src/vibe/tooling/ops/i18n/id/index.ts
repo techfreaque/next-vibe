@@ -54,6 +54,11 @@ export const translations: typeof enTranslations = {
     excludes: "Tidak boleh memuat",
     excludesDescription:
       "Commit yang ditahan, dipisahkan koma. Peluncuran berhenti jika ada yang ikut dan belum dibatalkan.",
+    toolCommit: "Commit alat",
+    toolCommitDescription:
+      "Menjalankan rilis dengan alat dari commit ini dan mengirim image dari commit yang lain. Ditolak jika keduanya berbeda di luar src/vibe/tooling.",
+    toolCommitDiffers:
+      "Commit alat berbeda dari commit rilis di luar src/vibe/tooling, atau salah satunya tidak ada.",
     newMigrations: "Migrasi baru",
     newMigrationsDescription:
       "Jumlah migrasi yang ditambahkan rilis ini ke database aktif. Jika jumlahnya berbeda, peluncuran berhenti dan menyebutkannya.",

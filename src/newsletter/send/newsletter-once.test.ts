@@ -367,7 +367,21 @@ describe("newsletter job", () => {
     expect(recipients()).toEqual([crash.email]);
   }, 90_000);
 
-  it("keeps to the minute's share and holds a deferred mail without a retry", async () => {
+  it("sends nothing while the other server sends", async () => {
+    const waiting = await reader("other-server");
+    await release([waiting.email]);
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended('newsletter-send', 0))`,
+      );
+      expect(await job()).toMatchObject({ sent: 0, waiting: 1 });
+    });
+    expect(sent).toHaveLength(0);
+    await job();
+    expect(recipients()).toEqual([waiting.email]);
+  }, 60_000);
+
+  it("keeps to its share and holds a deferred mail without a retry", async () => {
     const list = await Promise.all(
       Array.from({ length: 5 }, (_, index) => reader(`pace-${index}`)),
     );
@@ -413,7 +427,7 @@ describe("newsletter job", () => {
       templateId: newsletterMailTemplate(editionId),
       bouncedAt: new Date(),
     });
-    expect(await loadEditionState(editionId, new Date(0))).toMatchObject({
+    expect(await loadEditionState(editionId)).toMatchObject({
       sent: 1,
       bounced: 1,
       complained: 0,

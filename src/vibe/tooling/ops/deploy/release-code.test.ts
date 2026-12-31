@@ -22,7 +22,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { buildGateGitEnv } from "../../image-push/deploy-gate";
-import { releaseCodeRoot, runWithReleaseCode } from "./release-code";
+import {
+  onlyToolDiffers,
+  releaseCodeRoot,
+  runWithReleaseCode,
+} from "./release-code";
 
 const CLI = "src/vibe/platforms/cli/vibe-runtime.ts";
 const logger = createEndpointLogger(false, "en-GLOBAL");
@@ -134,4 +138,19 @@ it("answers the process that started it once, and takes its scripts from the com
   rmSync(path);
   await runTool();
   expect(existsSync(path)).toBe(false);
+});
+
+it("lets a repaired tool ship another commit only when nothing else differs", () => {
+  git("add", ".");
+  git("commit", "-qm", "release");
+  git("tag", "release");
+  mkdirSync(join(repo, "src/vibe/tooling"), { recursive: true });
+  writeFileSync(join(repo, "src/vibe/tooling/smoke.ts"), "");
+  git("add", ".");
+  git("commit", "-qm", "repair the tool");
+  expect(onlyToolDiffers(repo, "release", "HEAD")).toBe(true);
+  expect(onlyToolDiffers(repo, "release", "no-such-commit")).toBe(false);
+  writeFileSync(join(repo, "ha/a"), "host script");
+  git("commit", "-qam", "and a host file");
+  expect(onlyToolDiffers(repo, "release", "HEAD")).toBe(false);
 });

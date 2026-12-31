@@ -108,3 +108,13 @@ it("converts a large page whose menu blocks are never closed", async () => {
   expect(markdown.includes("Site menu")).toBe(false);
   expect(markdown.split("[Entry](/a)")).toHaveLength(20_001);
 }, 20_000);
+
+it("converts a page with very long runs of blanks", async () => {
+  // 100,000 spaces alone took 7 s (prod G3leJCze, kXRk9d9E).
+  const result = await convertHtmlInWorker(
+    `<pre>one${" ".repeat(300_000)}two${"\n".repeat(300_000)}three</pre><p>four${"&nbsp;".repeat(300_000)}five</p>`,
+    "https://example.test/",
+  );
+  const markdown = result.ok ? result.data : result.conversionStatus;
+  expect(markdown.split(/\s+/)).toEqual(["one", "two", "three", "four", "five"]);
+}, 10_000);

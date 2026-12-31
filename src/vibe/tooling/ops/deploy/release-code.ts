@@ -43,6 +43,36 @@ export function releaseCodeRoot(repoRoot: string): string {
   return process.env[CODE_ROOT_ENV] ?? repoRoot;
 }
 
+/** What a release tool may differ in from the commit it ships. */
+const TOOL_PATH = "src/vibe/tooling";
+
+/**
+ * Whether `toolCommit` may ship the image of `commit`: a repaired release tool
+ * does not change the image, so the image and its tests stay valid.
+ */
+export function onlyToolDiffers(
+  repoRoot: string,
+  commit: string,
+  toolCommit: string,
+): boolean {
+  return (
+    spawnSync(
+      "git",
+      [
+        "diff",
+        "--quiet",
+        "--end-of-options",
+        `${commit}^{commit}`,
+        `${toolCommit}^{commit}`,
+        "--",
+        ".",
+        `:(exclude)${TOOL_PATH}`,
+      ],
+      { cwd: repoRoot, stdio: "ignore" },
+    ).status === 0
+  );
+}
+
 function resultSchema<T>(data: z.ZodType<T>): z.ZodType<ResponseType<T>> {
   return z.union([
     z

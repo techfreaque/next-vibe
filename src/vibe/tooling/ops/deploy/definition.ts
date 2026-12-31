@@ -51,6 +51,13 @@ const { POST } = createEndpoint({
         description: "release.commitDescription",
         schema: z.string().trim().min(1).max(128).default("HEAD"),
       }),
+      toolCommit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "release.toolCommit",
+        description: "release.toolCommitDescription",
+        schema: z.string().trim().min(1).max(128).optional(),
+      }),
       mode: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

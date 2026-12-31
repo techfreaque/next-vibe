@@ -35,6 +35,7 @@ import { getStorageAdapter } from "./index";
 import {
   findStorageUrls,
   isStorageUrl,
+  replaceStorageUrls,
   toPortableStorageUrl,
 } from "./storage-url";
 import { parseStorageUrl } from "./url-utils";
@@ -80,19 +81,18 @@ async function rewriteText(
   const stale = [...new Set(found)].filter(
     (url) => toPortableStorageUrl(url) !== url,
   );
-  let result = text;
-  let count = 0;
+  const portable = new Map<string, string>();
   for (const url of stale) {
-    if (!(await canServe(url))) {
+    if (await canServe(url)) {
+      portable.set(url, toPortableStorageUrl(url));
+    } else {
       missing.push(url);
-      continue;
     }
-    const portable = toPortableStorageUrl(url);
-    const parts = result.split(url);
-    count += parts.length - 1;
-    result = parts.join(portable);
   }
-  return { text: result, count };
+  return {
+    text: replaceStorageUrls(text, (url) => portable.get(url) ?? url),
+    count: found.filter((url) => portable.has(url)).length,
+  };
 }
 
 async function rewriteJson(

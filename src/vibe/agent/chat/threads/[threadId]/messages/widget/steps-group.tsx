@@ -53,6 +53,7 @@ import {
   unwrapDirectToolResult,
 } from "./tool-call-result";
 import { ToolDisplay } from "./tool-display";
+import { useElapsed } from "./use-elapsed";
 
 type StepsSegment = Extract<TurnSegment<ChatMessage>, { kind: "steps" }>;
 
@@ -230,19 +231,6 @@ function useDurationLabel(locale: CountryLanguage): (ms: number) => string {
       ? t("widget.steps.durationMinutes", { minutes, seconds })
       : t("widget.steps.durationSeconds", { seconds });
   };
-}
-
-/** Ticks once a second while the turn is working, from the run's first message. */
-function useElapsed(startedAt: Date | null, active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) {
-      return undefined;
-    }
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return (): void => clearInterval(timer);
-  }, [active]);
-  return startedAt ? Math.max(0, now - startedAt.getTime()) : 0;
 }
 
 // ============================================================================

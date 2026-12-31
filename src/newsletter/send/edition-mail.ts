@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, count, eq, inArray, isNotNull, min, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  like,
+  min,
+  sql,
+} from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { emailSendLog } from "next-vibe/identity/lead/db";
 import { EmailJourneyVariant } from "next-vibe/identity/lead/enum";
@@ -21,8 +31,6 @@ export const newsletterMailTemplate = (editionId: string): string =>
 
 export interface EditionState {
   startedAt: Date | null;
-  /** Mails attempted since `since`. */
-  recent: number;
   sent: number;
   bounced: number;
   complained: number;
@@ -30,14 +38,12 @@ export interface EditionState {
 
 export async function loadEditionState(
   editionId: string,
-  since: Date,
 ): Promise<EditionState> {
   const ours = eq(emailSendLog.journeyVariant, newsletterClaimScope(editionId));
   const [[claims], [bounces], [complaints]] = await Promise.all([
     db
       .select({
         startedAt: min(emailSendLog.claimedAt),
-        recent: sql<number>`count(*) filter (where ${emailSendLog.claimedAt} >= ${since.toISOString()}::timestamp)::int`,
         sent: sql<number>`count(*) filter (where ${emailSendLog.status} = ${MessageStatus.SENT})::int`,
       })
       .from(emailSendLog)
@@ -73,9 +79,22 @@ export async function loadEditionState(
   ]);
   return {
     startedAt: claims?.startedAt ?? null,
-    recent: claims?.recent ?? 0,
     sent: claims?.sent ?? 0,
     bounced: bounces?.count ?? 0,
     complained: complaints?.count ?? 0,
   };
+}
+
+/** When the mails of all newsletters since `since` were attempted. */
+export async function loadNewsletterSendTimes(since: Date): Promise<Date[]> {
+  const rows = await db
+    .select({ claimedAt: emailSendLog.claimedAt })
+    .from(emailSendLog)
+    .where(
+      and(
+        like(emailSendLog.journeyVariant, newsletterClaimScope("%")),
+        gt(emailSendLog.claimedAt, since),
+      ),
+    );
+  return rows.map(({ claimedAt }) => claimedAt);
 }

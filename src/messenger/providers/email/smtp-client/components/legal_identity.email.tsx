@@ -6,6 +6,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { legalPagePath } from "next-vibe/core/site/legal-pages";
 import type { JSX } from "react";
 
@@ -28,7 +29,6 @@ export function EmailLegalIdentity({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const supportEmail = contactClientRepository.getSupportEmail(locale);
-  // Relative: TrackedLink resolves it against the tracking baseUrl.
   const imprintPath = legalPagePath("imprint");
   return (
     <div
@@ -57,7 +57,10 @@ export function EmailLegalIdentity({
         <>
           {t("components.email.footer.footerSeparator")}
           <TrackedLink
-            href={`/${locale}/${imprintPath}`}
+            href={publicLink(`/${imprintPath}`, {
+              origin: tracking.baseUrl,
+              reader: locale,
+            })}
             tracking={tracking}
             style={linkStyle}
           >

@@ -52,6 +52,11 @@ export const translations = {
     excludes: "Must not contain",
     excludesDescription:
       "Commits held back from this release, separated by commas. The rollout stops if one is in it and not reverted.",
+    toolCommit: "Tool commit",
+    toolCommitDescription:
+      "Runs the release with the tool of this commit and ships the image of the other one. Refused if the two differ outside src/vibe/tooling.",
+    toolCommitDiffers:
+      "The tool commit differs from the release commit outside src/vibe/tooling, or one of them does not exist.",
     newMigrations: "New migrations",
     newMigrationsDescription:
       "How many migrations this release adds to the live database. The rollout stops and names them if the number differs.",

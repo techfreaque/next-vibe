@@ -5,6 +5,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 
 /**
  * Generate tracking pixel URL for email opens
@@ -57,7 +58,7 @@ export function generateTrackingLinkUrl(
     return originalUrl;
   }
 
-  const url = new URL(`/${locale}/track`, baseUrl);
+  const url = new URL("/track", baseUrl);
   url.searchParams.set("url", originalUrl);
   if (signature) {
     url.searchParams.set("sig", signature);
@@ -75,7 +76,7 @@ export function generateTrackingLinkUrl(
 
   url.searchParams.set("source", source);
 
-  return url.toString();
+  return publicLink(url.href, { origin: baseUrl, reader: locale });
 }
 
 /**

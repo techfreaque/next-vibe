@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     excludes: "Não deve conter",
     excludesDescription:
       "Commits retidos, separados por vírgulas. A implantação para se contiver algum que não foi revertido.",
+    toolCommit: "Commit da ferramenta",
+    toolCommitDescription:
+      "Implanta com a ferramenta deste commit e publica a imagem do outro. Não começa se os dois diferirem fora de src/vibe/tooling.",
+    toolCommitDiffers:
+      "O commit da ferramenta difere do commit da implantação fora de src/vibe/tooling, ou um dos dois não existe.",
     newMigrations: "Novas migrações",
     newMigrationsDescription:
       "Quantas migrações esta implantação adiciona ao banco ativo. Se o número for diferente, ela para e as lista.",

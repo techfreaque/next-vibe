@@ -231,6 +231,21 @@ export function findStorageUrls(text: string): string[] {
   return text.match(new RegExp(STORAGE_URL_SOURCE, "g")) ?? [];
 }
 
+/**
+ * Swap every storage-file URL in one pass over the text. One `replaceAll` per
+ * link reads the whole text each time and blocked the server for 11 seconds.
+ */
+export function replaceStorageUrls(
+  text: string,
+  replacement: (url: string) => string,
+): string {
+  return text.includes("/api/")
+    ? text.replace(new RegExp(STORAGE_URL_SOURCE, "g"), (url) =>
+        replacement(url),
+      )
+    : text;
+}
+
 /** Cortex upload links may percent-encode characters within path segments. */
 function isCortexUploadLink(value: string): boolean {
   if (!value.startsWith("/uploads/") || /%(?:2f|5c)/i.test(value)) {

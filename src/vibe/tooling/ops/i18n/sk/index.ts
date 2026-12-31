@@ -53,6 +53,11 @@ export const translations: typeof enTranslations = {
     excludes: "Nesmie obsahovať",
     excludesDescription:
       "Pozdržané commity, oddelené čiarkami. Ak niektorý obsahuje a nebol vrátený, nasadenie sa zastaví.",
+    toolCommit: "Commit nástroja",
+    toolCommitDescription:
+      "Nasadí nástrojom z tohto commitu a odošle obraz z druhého. Nespustí sa, ak sa líšia mimo src/vibe/tooling.",
+    toolCommitDiffers:
+      "Commit nástroja sa líši od nasadzovaného commitu mimo src/vibe/tooling alebo jeden z nich neexistuje.",
     newMigrations: "Nové migrácie",
     newMigrationsDescription:
       "Koľko migrácií toto nasadenie pridá do živej databázy. Ak počet nesedí, zastaví sa a vymenuje ich.",

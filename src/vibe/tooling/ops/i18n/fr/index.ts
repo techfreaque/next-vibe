@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     excludes: "Ne doit pas contenir",
     excludesDescription:
       "Commits retenus, séparés par des virgules. Le déploiement s’arrête s’il en contient un qui n’a pas été annulé.",
+    toolCommit: "Commit de l’outil",
+    toolCommitDescription:
+      "Déploie avec l’outil de ce commit et livre l’image de l’autre. Refusé si les deux diffèrent hors de src/vibe/tooling.",
+    toolCommitDiffers:
+      "Le commit de l’outil diffère du commit déployé hors de src/vibe/tooling, ou l’un des deux n’existe pas.",
     newMigrations: "Nouvelles migrations",
     newMigrationsDescription:
       "Nombre de migrations que ce déploiement ajoute à la base en service. Si le nombre diffère, il s’arrête et les nomme.",

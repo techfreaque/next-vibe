@@ -318,6 +318,70 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("raises the server limits when the process freezes while BEGIN runs", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      const client = await pool.connect();
+      const query = client.query.bind(client);
+      const deadline = performance.now() + 300;
+      const freeze = spyOn(client, "query").mockImplementation(
+        (...args: Parameters<typeof query>) => {
+          const reply = query(...args);
+          if (String(args[0]).startsWith("BEGIN")) {
+            Bun.sleepSync(Math.max(0, deadline - performance.now()) + 400);
+          }
+          return reply;
+        },
+      );
+      client.release();
+      // Little time is left when BEGIN is sent, as after a long checkout.
+      const statementMs = await withLeadDatabaseDeadline(
+        pool,
+        deadline,
+        async (db) =>
+          (
+            await db.execute<{ statementMs: number }>(sql`
+              SELECT EXTRACT(EPOCH FROM current_setting('statement_timeout')::interval)::float8 * 1000 AS "statementMs"
+            `)
+          ).rows[0]?.statementMs ?? 0,
+        async () => {
+          await Bun.sleep(Math.max(0, deadline - performance.now() - 40));
+          return undefined;
+        },
+      );
+      expect(statementMs).toBeGreaterThan(100);
+      freeze.mockRestore();
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("counts a freeze during checkout in the server limits", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      await pool.query("SELECT 1");
+      const deadline = performance.now() + 500;
+      const statementMs = await withLeadDatabaseDeadline(
+        pool,
+        deadline,
+        async (db) =>
+          (
+            await db.execute<{ statementMs: number }>(sql`
+              SELECT EXTRACT(EPOCH FROM current_setting('statement_timeout')::interval)::float8 * 1000 AS "statementMs"
+            `)
+          ).rows[0]?.statementMs ?? 0,
+        async () => {
+          // The freeze ends just before the deadline, so nothing expired yet.
+          Bun.sleepSync(Math.max(0, deadline - performance.now() - 40));
+          return undefined;
+        },
+      );
+      expect(statementMs).toBeGreaterThan(100);
+    } finally {
+      await pool.end();
+    }
+  });
+
   it("gives a freeze of this process back once and commits the insert", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     const id = 900_000 + Math.floor(Math.random() * 90_000);

@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     excludes: "No debe contener",
     excludesDescription:
       "Commits retenidos, separados por comas. El despliegue se detiene si incluye alguno sin revertir.",
+    toolCommit: "Commit de la herramienta",
+    toolCommitDescription:
+      "Despliega con la herramienta de este commit y publica la imagen del otro. No arranca si difieren fuera de src/vibe/tooling.",
+    toolCommitDiffers:
+      "El commit de la herramienta difiere del commit del despliegue fuera de src/vibe/tooling, o uno de los dos no existe.",
     newMigrations: "Migraciones nuevas",
     newMigrationsDescription:
       "Cuántas migraciones añade este despliegue a la base de datos activa. Si el número no coincide, se detiene y las nombra.",

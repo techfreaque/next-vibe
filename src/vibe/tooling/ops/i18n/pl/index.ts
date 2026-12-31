@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     excludes: "Nie może zawierać",
     excludesDescription:
       "Wstrzymane commity, oddzielone przecinkami. Gdy któryś jest w środku i nie został cofnięty, wdrożenie się zatrzyma.",
+    toolCommit: "Commit narzędzia",
+    toolCommitDescription:
+      "Wdraża narzędziem z tego commita, a wysyła obraz z drugiego. Nie ruszy, jeśli różnią się poza src/vibe/tooling.",
+    toolCommitDiffers:
+      "Commit narzędzia różni się od wdrażanego poza src/vibe/tooling albo jeden z nich nie istnieje.",
     newMigrations: "Nowe migracje",
     newMigrationsDescription:
       "Ile migracji to wdrożenie dodaje do bazy produkcyjnej. Gdy liczba się nie zgadza, wdrożenie się zatrzyma i je wymieni.",

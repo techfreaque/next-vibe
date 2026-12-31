@@ -124,6 +124,10 @@ function startTurn(
       resumeToken: null,
       timezone: "UTC",
       attachments: null,
+      // The page sends these with every message.
+      imageSize: "post.size.square1024",
+      imageQuality: "post.quality.standard",
+      musicDuration: "post.duration.medium",
       executionContext: { mode: "local" },
     },
   });

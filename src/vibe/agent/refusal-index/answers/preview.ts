@@ -1,6 +1,7 @@
 /**
  * The question pages are a preview: they answer on a dev server only. Every
- * page, picture, endpoint and list that would show them asks here first.
+ * page, picture, endpoint and list that would show them asks here first. The
+ * release check reads this rule from the page (`pageGate`) and expects 404.
  */
 
 import "server-only";
