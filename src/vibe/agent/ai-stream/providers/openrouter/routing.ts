@@ -10,7 +10,7 @@ import type { ClientPromptCache } from "../wire/prompt-cache";
 
 /** Endpoint slugs paired with the published tariffs in the chat catalog. */
 const CATALOG_ENDPOINTS = new Map([
-  ["deepseek/deepseek-v4-pro", "relace/fp4"],
+  ["deepseek/deepseek-v4-pro", "siliconflow/fp8"],
   ["deepseek/deepseek-v4.1-flash-1017", "ambient/fp4"],
   ["minimax/minimax-m3.1-flash", "venice"],
   ["qwen/qwen4-35b-a3b", "darkbloom/int4"],
@@ -22,6 +22,20 @@ export function getOpenRouterCatalogEndpoint(
   model: string,
 ): string | undefined {
   return CATALOG_ENDPOINTS.get(model);
+}
+
+/** Ask a pinned endpoint again after this: a host can come back. */
+export const GONE_ENDPOINT_REST_MS = 30 * 60 * 1000;
+const goneEndpoints = new Map<string, number>();
+
+/** Send `model` to its other hosts for a while: OpenRouter lost its pinned one. */
+export function recordGoneCatalogEndpoint(model: string): void {
+  goneEndpoints.set(model, Date.now() + GONE_ENDPOINT_REST_MS);
+}
+
+/** Test helper: every pinned endpoint is asked again. */
+export function clearGoneCatalogEndpoints(): void {
+  goneEndpoints.clear();
 }
 
 /** Wafer's catalog endpoint for GLM accepts text even though the model supports media. */
@@ -202,7 +216,8 @@ export function applyPriceRouting(body: JsonRecord): void {
   const existing = body["provider"];
   const provider: JsonRecord = isJsonRecord(existing) ? { ...existing } : {};
   const endpoint =
-    typeof body["model"] === "string"
+    typeof body["model"] === "string" &&
+    (goneEndpoints.get(body["model"]) ?? 0) <= Date.now()
       ? getOpenRouterCatalogEndpoint(body["model"])
       : undefined;
   if (endpoint) {

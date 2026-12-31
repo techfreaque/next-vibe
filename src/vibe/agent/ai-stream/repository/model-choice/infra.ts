@@ -39,6 +39,7 @@ import {
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import {
   applyPriceLimit,
+  withGoneEndpointFallback,
   withPriceLimitFallback,
 } from "../../providers/openrouter/price-limit";
 import {
@@ -500,10 +501,18 @@ export class ProviderFactory {
                       route,
                       logger,
                     )
-                  : withPriceLimitFallback(requestFetch, {
-                      logger,
-                      serialize: serializeSorted,
-                    }),
+                  : withGoneEndpointFallback(
+                      withPriceLimitFallback(requestFetch, {
+                        logger,
+                        serialize: serializeSorted,
+                      }),
+                      {
+                        logger,
+                        price:
+                          "inputTokenCost" in modelOption ? modelOption : {},
+                        serialize: serializeSorted,
+                      },
+                    ),
                 handlesHttpReservation: Boolean(route),
                 logger,
                 serialize: serializeSorted,

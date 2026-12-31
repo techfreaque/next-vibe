@@ -18,6 +18,7 @@
 import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import type { ModelOptionTokenBased } from "../../../models/models";
 import {
@@ -25,7 +26,14 @@ import {
   readProviderRequestBody,
 } from "../wire/stream-transport";
 import { readGenerationId } from "./generation-attempts";
-import { isJsonRecord, type JsonRecord } from "./routing";
+import {
+  applyPriceRouting,
+  getOpenRouterCatalogEndpoint,
+  isJsonArray,
+  isJsonRecord,
+  type JsonRecord,
+  recordGoneCatalogEndpoint,
+} from "./routing";
 
 /** Most a host may ask per token, as a multiple of the shown price. */
 export const HOST_PRICE_LIMIT_FACTOR = 2;
@@ -51,13 +59,12 @@ function withoutLimit(body: JsonRecord): JsonRecord | null {
   return limit === undefined ? null : { ...body, provider: rest };
 }
 
+type ShownPrice = Partial<
+  Pick<ModelOptionTokenBased, "inputTokenCost" | "outputTokenCost">
+>;
+
 /** Set the limit in place. A pinned host is a choice already made. */
-export function applyPriceLimit(
-  body: JsonRecord,
-  price: Partial<
-    Pick<ModelOptionTokenBased, "inputTokenCost" | "outputTokenCost">
-  >,
-): void {
+export function applyPriceLimit(body: JsonRecord, price: ShownPrice): void {
   const provider = body["provider"];
   if (
     !price.inputTokenCost ||
@@ -127,6 +134,88 @@ export function withPriceLimitFallback(
           generationId: readGenerationId(served.headers.get("x-generation-id")),
         },
       );
+      return served;
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
+}
+
+/** OpenRouter's 404 when none of the hosts a request names serves the model. */
+const goneEndpointSchema = z.object({
+  error: z.object({
+    metadata: z.object({
+      failed_routing_step: z.literal("Filter by Allowed Providers"),
+    }),
+  }),
+});
+
+/**
+ * A catalog endpoint outlives its host: OpenRouter drops the host and every
+ * request pinned to it gets a 404 (prod 2026-12-30 _pkb7t35T-wgZCT1, DeepSeek
+ * V4 Pro on Relace). The model then takes the way of every model without a
+ * pin: cheapest host first, under the price limit. The person pays the cost on
+ * the receipt, at most the price shown.
+ */
+export function withGoneEndpointFallback(
+  fetchImpl: typeof globalThis.fetch,
+  {
+    logger,
+    price,
+    serialize,
+  }: {
+    logger: EndpointLogger;
+    price: ShownPrice;
+    serialize: (body: JsonRecord) => string;
+  },
+): typeof globalThis.fetch {
+  return Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const response = await fetchImpl(input, init);
+      const body = readProviderRequestBody(init);
+      const model = body?.["model"];
+      const provider = body?.["provider"];
+      if (
+        response.status !== 404 ||
+        init?.signal?.aborted ||
+        !body ||
+        typeof model !== "string" ||
+        !isJsonRecord(provider) ||
+        !isJsonArray(provider["only"])
+      ) {
+        return response;
+      }
+      const endpoint = getOpenRouterCatalogEndpoint(model);
+      const refusal = goneEndpointSchema.safeParse(
+        await response
+          .clone()
+          .json()
+          .catch(() => null),
+      );
+      if (
+        !endpoint ||
+        !refusal.success ||
+        provider["only"].length !== 1 ||
+        provider["only"][0] !== endpoint
+      ) {
+        return response;
+      }
+      await response.body?.cancel();
+      recordGoneCatalogEndpoint(model);
+      const unpinned = { ...provider };
+      delete unpinned["only"];
+      const next: JsonRecord = { ...body, provider: unpinned };
+      applyPriceRouting(next);
+      applyPriceLimit(next, price);
+      const served = await fetchImpl(
+        input,
+        bindProviderRequestBody(init, serialize(next), next),
+      );
+      logger.error("[OpenRouter] Pinned host no longer serves the model", {
+        model,
+        endpoint,
+        status: served.status,
+        generationId: readGenerationId(served.headers.get("x-generation-id")),
+      });
       return served;
     },
     { preconnect: fetchImpl.preconnect },

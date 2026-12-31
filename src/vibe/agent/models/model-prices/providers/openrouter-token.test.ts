@@ -80,6 +80,17 @@ describe("OpenRouter endpoint prices", () => {
     }
   });
 
+  it("reports a pinned host that OpenRouter no longer lists", async () => {
+    const pricing = { prompt: "0.000001", completion: "0.000009" };
+    const result = await fetchPrices("z-ai/glm-5.2", pricing, [
+      { status: 0, tag: "another/fp8", pricing },
+    ]);
+    expect(rates(result, "z-ai/glm-5.2")).toEqual({});
+    expect(result.failures.map(({ reason }) => reason)).toContain(
+      "Pinned host wafer/us no longer serves z-ai/glm-5.2",
+    );
+  });
+
   const id = "deepseek/deepseek-v3.2";
   const route = chatModelDefinitions[ChatModelId.DEEPSEEK_V32].providers.find(
     (candidate) => candidate.providerModel === id,

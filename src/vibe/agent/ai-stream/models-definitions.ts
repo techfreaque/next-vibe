@@ -3851,10 +3851,10 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        // Relace FP4 is pinned in the OpenRouter request.
-        inputTokenCost: 0.88819, // updated: 2026-12-17 from openrouter-endpoints
-        outputTokenCost: 1.5082, // updated: 2026-12-17 from openrouter-endpoints
-        cacheReadTokenCost: 0.2, // updated: 2026-12-17 from openrouter-endpoints
+        // SiliconFlow FP8 is pinned in the OpenRouter request.
+        inputTokenCost: 0.9, // updated: 2026-12-31 from openrouter-api siliconflow/fp8
+        outputTokenCost: 1.7, // updated: 2026-12-31 from openrouter-api siliconflow/fp8
+        cacheReadTokenCost: 0.08, // updated: 2026-12-31 from openrouter-api siliconflow/fp8
         maxOutputTokens: 393216, // updated: 2026-12-09 from openrouter-api
       },
       {

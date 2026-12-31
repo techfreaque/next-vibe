@@ -1,6 +1,13 @@
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  setSystemTime,
+  spyOn,
+} from "bun:test";
 
 import { bindProviderRequestBody } from "../wire/stream-transport";
 import {
@@ -8,10 +15,14 @@ import {
   clearRestingLimits,
   HOST_PRICE_LIMIT_FACTOR,
   LIMIT_REST_MS,
+  withGoneEndpointFallback,
   withPriceLimitFallback,
 } from "./price-limit";
 import {
   applyPriceRouting,
+  clearGoneCatalogEndpoints,
+  getOpenRouterCatalogEndpoint,
+  GONE_ENDPOINT_REST_MS,
   isJsonRecord,
   type JsonRecord,
   parseJsonValue,
@@ -26,6 +37,7 @@ const LIMIT = {
 
 afterEach(() => {
   clearRestingLimits();
+  clearGoneCatalogEndpoints();
   setSystemTime();
 });
 
@@ -257,5 +269,82 @@ describe("OpenRouter price limit", () => {
       await expect(answer).rejects.toThrow("stopped");
       expect(calls).toBe(stopDuring);
     }
+  });
+});
+
+describe("a pinned host that is gone", () => {
+  const model = "deepseek/deepseek-v4-pro";
+  const pin = getOpenRouterCatalogEndpoint(model) ?? "no pin";
+  const refusal = (step: string): Response =>
+    Response.json(
+      {
+        error: {
+          code: 404,
+          message: "No allowed providers are available for the selected model.",
+          metadata: { failed_routing_step: step },
+        },
+      },
+      { status: 404 },
+    );
+
+  async function ask(
+    answers: Response[],
+  ): Promise<{ status: number; sent: (JsonRecord | null)[] }> {
+    const sent: (JsonRecord | null)[] = [];
+    const hosts = Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        expect(input).toBe("https://openrouter.test");
+        const wire = parseJsonValue(String(init?.body));
+        const provider = isJsonRecord(wire) ? wire["provider"] : undefined;
+        sent.push(isJsonRecord(provider) ? provider : null);
+        return Promise.resolve(answers[sent.length - 1] ?? new Response("answer"));
+      },
+      { preconnect: (): void => undefined },
+    );
+    const serialize = (value: JsonRecord): string => JSON.stringify(value);
+    const body: JsonRecord = { model, messages: [] };
+    applyPriceRouting(body);
+    applyPriceLimit(body, PRICE);
+    const response = await withGoneEndpointFallback(
+      withPriceLimitFallback(hosts, { logger, serialize }),
+      { logger, price: PRICE, serialize },
+    )(
+      "https://openrouter.test",
+      bindProviderRequestBody({}, JSON.stringify(body), body),
+    );
+    return { status: response.status, sent };
+  }
+
+  const free = { sort: "price", allow_fallbacks: true, max_price: LIMIT };
+  const pinned = { only: [pin], allow_fallbacks: true };
+
+  it("is answered by another host under the price limit, and one error names it", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      expect(await ask([refusal("Filter by Allowed Providers")])).toEqual({
+        status: 200,
+        sent: [pinned, free],
+      });
+      // The next request does not ask the lost host first.
+      expect(await ask([])).toEqual({ status: 200, sent: [free] });
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0]?.[1]).toMatchObject({ model, endpoint: pin });
+      setSystemTime(new Date(Date.now() + GONE_ENDPOINT_REST_MS + 1000));
+      expect(await ask([])).toEqual({ status: 200, sent: [pinned] });
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("keeps the pin after any other refusal", async () => {
+    for (const answer of [
+      refusal("Filter by Tool Support"),
+      new Response("not found", { status: 404 }),
+      new Response("busy", { status: 429 }),
+    ]) {
+      const { status } = answer;
+      expect(await ask([answer])).toEqual({ status, sent: [pinned] });
+    }
+    expect((await ask([])).sent).toEqual([pinned]);
   });
 });

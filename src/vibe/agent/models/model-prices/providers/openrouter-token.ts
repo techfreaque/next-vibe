@@ -417,10 +417,22 @@ export class OpenRouterTokenPriceFetcher extends PriceFetcher {
           (catalogEndpoint ? [catalogEndpoint] : undefined);
         const hosts = liveHosts(endpoints.get(raw.id) ?? [], pinned);
         if (hosts.length === 0) {
+          const listing = endpoints.get(raw.id);
+          if (pinned && listing?.length) {
+            // Every request to this model is refused until the pin is changed.
+            logger.error("[Model prices] Pinned OpenRouter host is gone", {
+              model: raw.id,
+              pinned,
+              live: liveHosts(listing, undefined).map(({ host }) => host),
+            });
+          }
           failures.push({
             modelId: providerConfig.id,
             provider: ApiProvider.OPENROUTER,
-            reason: `Could not verify live endpoint pricing for ${raw.id}`,
+            reason:
+              pinned && listing?.length
+                ? `Pinned host ${pinned.join(", ")} no longer serves ${raw.id}`
+                : `Could not verify live endpoint pricing for ${raw.id}`,
           });
           continue;
         }
