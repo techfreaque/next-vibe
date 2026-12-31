@@ -799,9 +799,7 @@ export class CampaignSchedulerService {
    * lead a campaign row happens to point at, so an opt-out recorded on any row
    * for that address wins. Accounts of an automated signup wave are in it too.
    */
-  private async getSuppressedEmails(
-    keys: readonly string[] | undefined,
-  ): Promise<Set<string>> {
+  async getSuppressedEmails(keys?: readonly string[]): Promise<Set<string>> {
     const [optOuts, badLeads, waveMembers] = await Promise.all([
       db
         .select({ email: newsletterSubscriptions.email })

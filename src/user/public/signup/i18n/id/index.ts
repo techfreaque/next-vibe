@@ -538,6 +538,12 @@ export const translations: typeof enTranslations = {
       chatModes: "Empat mode obrolan: Privat, Inkognito, Dibagikan, dan Publik",
       noCard: "Tanpa kartu kredit untuk pemakaian gratis",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Anda sudah berlangganan buletin: {{newsletterBonus}} kredit tambahan setiap bulan selama tetap berlangganan.",
+      joined: "Anda sudah berlangganan buletin yang dipilih saat mendaftar.",
+      leave: "Berhenti berlangganan",
+    },
     verify: {
       note: "Buka tautan di email yang kami kirim, lalu cek kredit yang tersedia.",
       cta: "Konfirmasi email saya",

@@ -1136,7 +1136,6 @@ export class SignupRepository {
         { id: userId, leadId: leadIdResult.leadId, roles },
         locale,
         logger,
-        deferVerification,
       );
     }
 
@@ -1441,17 +1440,14 @@ export class SignupRepository {
 
   /**
    * Apply the saved newsletter opt-in to the address just confirmed. The mail
-   * with the code said that it confirms the newsletter too, so nobody has to
-   * click a second one. An account in a shared free pool still has to, and one
-   * of a signup wave gets neither the bonus nor a mail. An address that was
-   * not confirmed (deferred delivery) keeps an unconfirmed subscription.
+   * with the code said that it confirms the newsletter too, and the account
+   * mail names the result in one line, so no newsletter mail goes out here.
    */
   static async subscribeToNewsletterAtSignup(
     email: string,
     account: { id: string; leadId: string; roles: JwtPayloadType["roles"] },
     locale: CountryLanguage,
     logger: EndpointLogger,
-    deferVerification = false,
   ): Promise<void> {
     try {
       const { NewsletterSubscribeRepository } =
@@ -1479,32 +1475,6 @@ export class SignupRepository {
         });
         return;
       }
-      const { NewsletterCreditBonus } = await import("@/newsletter/enum");
-      if (
-        subscribed.data.creditBonus === NewsletterCreditBonus.ACTIVE ||
-        subscribed.data.creditBonus === NewsletterCreditBonus.UNAVAILABLE
-      ) {
-        return;
-      }
-      if (deferVerification || isSignupVerificationDeferred(email)) {
-        logger.info("Signup: newsletter welcome email deferred for domain", {
-          userId: account.id,
-          subscriptionId: subscribed.data.subscriptionId,
-        });
-        return;
-      }
-      const { signedUpInWave } =
-        await import("@/credits/anti-farming/signup-waves/members");
-      if (await signedUpInWave(account.id, logger)) {
-        return;
-      }
-      const { sendNewsletterWelcomeMail } =
-        await import("@/newsletter/subscribe/welcome-mail");
-      await sendNewsletterWelcomeMail(
-        { email, user, subscribed: subscribed.data },
-        locale,
-        logger,
-      );
       logger.debug("Signup: newsletter opt-in subscribed", {
         userId: account.id,
         subscriptionId: subscribed.data.subscriptionId,

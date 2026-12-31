@@ -236,6 +236,9 @@ export const translations = {
       "Open and click rates count emails sent in the period that were opened or clicked at any time. Due = pending and scheduled in the past: only the email-campaigns dispatcher sends them. Locale = rendered locale, else the lead's language and country.",
   },
   figures: {
+    signupsJoined: "Sign-ups with the newsletter ticked that joined it",
+    signupsJoinedOf:
+      "{{joined}} of {{ticked}} people who ticked the box and confirmed their address",
     latestNewsletter: "Last newsletter",
     newsletterIssue: "Issue",
     newsletterDate: "First sent",

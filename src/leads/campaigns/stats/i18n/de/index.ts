@@ -241,6 +241,10 @@ export const translations: typeof enTranslations = {
       "Öffnungen und Klicks gehören zum Versandtag der E-Mail. Fällig heißt, dass der geplante Zeitpunkt schon vorbei ist und die E-Mail noch auf den Versand wartet.",
   },
   figures: {
+    signupsJoined:
+      "Registrierungen mit Newsletter-Haken, die ihn wirklich erhalten",
+    signupsJoinedOf:
+      "{{joined}} von {{ticked}} Personen, die den Haken gesetzt und ihre Adresse bestätigt haben",
     latestNewsletter: "Letzter Rundbrief",
     newsletterIssue: "Ausgabe",
     newsletterDate: "Erstmals verschickt",

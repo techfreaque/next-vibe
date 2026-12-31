@@ -32,13 +32,14 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { readCompanyNewsletter } from "@/newsletter/overview/results";
+import { readSignupNewsletterShare } from "@/newsletter/overview/signup-share";
 import { readNewsletterScope } from "@/newsletter/scope";
 
 import { CAMPAIGN_QUEUE_ALIAS } from "../queue/constants";
 import { QueueDelivery, type QueueDeliveryValue } from "../queue/enum";
 import { CAMPAIGN_STATS_ALIAS } from "../stats/constants";
 import statsDefinition from "../stats/definition";
-import { scopedTranslation } from "../stats/i18n";
+import { type CampaignStatsT, scopedTranslation } from "../stats/i18n";
 import {
   errorLabel,
   formatWhen,
@@ -98,6 +99,24 @@ export class CampaignFiguresRepository {
     }) => CampaignFiguresRepository.load(data, logger, locale),
   );
 
+  private static async signupsJoined(
+    win: ReturnType<typeof analyticsSourceWindow>,
+    t: CampaignStatsT,
+  ): Promise<Figures["signupsJoined"]> {
+    const { from, to, previousFrom } = win;
+    const [now, before] = await Promise.all([
+      readSignupNewsletterShare(from, to),
+      previousFrom ? readSignupNewsletterShare(previousFrom, from) : null,
+    ]);
+    const share = (part: typeof before): number | null =>
+      part && part.ticked > 0 ? part.joined / part.ticked : null;
+    return comparedFigure(
+      { value: share(now), previous: share(before) },
+      SHARE,
+      { range: win, better: "higher", note: t("figures.signupsJoinedOf", now) },
+    );
+  }
+
   private static async load(
     data: CampaignFiguresRequestOutput,
     logger: EndpointLogger,
@@ -111,13 +130,19 @@ export class CampaignFiguresRepository {
       return latest;
     }
     const latestNewsletter = latest?.data;
-    if (
-      data.figures?.length === 1 &&
-      data.figures.includes("latestNewsletter")
-    ) {
-      return success({ latestNewsletter });
-    }
     const win = analyticsSourceWindow(data);
+    const signupsJoined = wantsFigure(data.figures, "signupsJoined")
+      ? await CampaignFiguresRepository.signupsJoined(win, t)
+      : undefined;
+    // The two newsletter figures need no campaign report.
+    if (
+      data.figures?.length &&
+      data.figures.every(
+        (name) => name === "latestNewsletter" || name === "signupsJoined",
+      )
+    ) {
+      return success({ latestNewsletter, signupsJoined });
+    }
     const filters = {
       ...(data.journeyVariant ? { journeyVariant: data.journeyVariant } : {}),
       ...(data.stage ? { stage: data.stage } : {}),
@@ -286,6 +311,7 @@ export class CampaignFiguresRepository {
         : undefined;
     return success({
       latestNewsletter,
+      signupsJoined,
       sent: number("sent", "higher"),
       openRate: number(
         "openRate",

@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, type SQL, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -25,6 +25,21 @@ import { freePoolClaims } from "../db";
 import { protectionEnv } from "../env";
 import { waveClaimsIn } from "../personal-links";
 
+/** SQL condition: the row of `users` is marked as a wave account. */
+export function isWaveMember(): SQL {
+  return exists(
+    db
+      .select({ id: freePoolClaims.id })
+      .from(freePoolClaims)
+      .where(
+        and(
+          waveClaimsIn(new Date()),
+          eq(freePoolClaims.poolKey, sql`'user:' || ${users.id}`),
+        ),
+      ),
+  );
+}
+
 /** Addresses of wave accounts, among these (trimmed, lower case) or all. */
 export async function waveMemberEmails(
   addresses?: readonly string[],
@@ -36,22 +51,7 @@ export async function waveMemberEmails(
   const rows = await db
     .select({ address: sql<string>`${address}` })
     .from(users)
-    .where(
-      and(
-        addresses && inArray(address, [...addresses]),
-        exists(
-          db
-            .select({ id: freePoolClaims.id })
-            .from(freePoolClaims)
-            .where(
-              and(
-                waveClaimsIn(new Date()),
-                eq(freePoolClaims.poolKey, sql`'user:' || ${users.id}`),
-              ),
-            ),
-        ),
-      ),
-    );
+    .where(and(addresses && inArray(address, [...addresses]), isWaveMember()));
   return rows.map((row) => row.address);
 }
 

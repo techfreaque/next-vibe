@@ -536,6 +536,12 @@ export const translations: typeof enTranslations = {
         "Quattro modalità di chat: Privata, Incognito, Condivisa e Pubblica",
       noCard: "Nessuna carta di credito per l’uso gratuito",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Ricevi la newsletter: {{newsletterBonus}} crediti extra al mese finché mantieni l’iscrizione.",
+      joined: "Ricevi la newsletter che hai scelto durante la registrazione.",
+      leave: "Disiscriviti",
+    },
     verify: {
       note: "Apri il link che ti abbiamo inviato e controlla i crediti disponibili.",
       cta: "Conferma la mia email",

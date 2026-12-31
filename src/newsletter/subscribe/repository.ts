@@ -7,7 +7,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -24,6 +24,7 @@ import { getNewsletterSubscriptionStatus } from "next-vibe/identity/lead/enum";
 import { LeadsRepository } from "next-vibe/identity/lead/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { isNewsletterBonusNetworkLimited } from "@/credits/anti-farming/quota";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import { NewsletterConfirmRepository } from "../confirm/repository";
@@ -466,5 +467,43 @@ export class NewsletterSubscribeRepository {
       return null;
     }
     return row.token;
+  }
+
+  /**
+   * What the account mail says about the newsletter ticked at signup, or null
+   * without a confirmed subscription. subscribe() read the balance before, and
+   * with it decided about the bonus. This only reports it.
+   */
+  static async describeForAccountMail({
+    userId,
+    email,
+  }: {
+    userId: string;
+    email: string;
+  }): Promise<{ bonusCredits: number } | null> {
+    const [row] = await db
+      .select({ id: newsletterSubscriptions.id })
+      .from(newsletterSubscriptions)
+      .where(
+        and(
+          platformNewsletterSubscription,
+          eq(newsletterSubscriptions.userId, userId),
+          eq(sql`lower(${newsletterSubscriptions.email})`, email.toLowerCase()),
+          eq(
+            newsletterSubscriptions.status,
+            NewsletterSubscriptionStatus.SUBSCRIBED,
+          ),
+          isNotNull(newsletterSubscriptions.confirmedAt),
+        ),
+      )
+      .limit(1);
+    if (!row) {
+      return null;
+    }
+    return {
+      bonusCredits: (await isNewsletterBonusNetworkLimited(userId))
+        ? 0
+        : FREE_CREDIT_ALLOWANCE.newsletterBonus,
+    };
   }
 }

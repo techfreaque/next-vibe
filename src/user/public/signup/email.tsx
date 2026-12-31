@@ -5,6 +5,7 @@
 
 import { Button } from "@react-email/button";
 import { Column } from "@react-email/column";
+import { Link } from "@react-email/link";
 import { Row } from "@react-email/row";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
@@ -75,6 +76,13 @@ const signupWelcomePropsSchema = z.object({
   totalModelCount: z.number(),
   /** Unverified account: primary CTA confirms the email (free credits need it) */
   verifyUrl: z.string().optional(),
+  /** The newsletter ticked at signup: this line is the only mail about it */
+  newsletter: z
+    .object({
+      /** 0 when the network already got its bonus this month */
+      bonusCredits: z.number(),
+    })
+    .optional(),
 });
 
 type SignupWelcomeProps = z.infer<typeof signupWelcomePropsSchema>;
@@ -95,6 +103,26 @@ function SignupWelcomeEmail({
   const { t: globalT } = configScopedTranslation.scopedT(locale);
   const appName = globalT("appName");
   const pricingParams = getPricingParams(locale);
+
+  const { newsletter } = props;
+  const newsletterLine = newsletter && (
+    <>
+      {newsletter.bonusCredits > 0
+        ? t("email.newsletter.joinedWithBonus", {
+            newsletterBonus: newsletter.bonusCredits,
+          })
+        : t("email.newsletter.joined")}{" "}
+      <Link
+        href={publicLink(
+          `/story/newsletter/unsubscribe/${encodeURIComponent(recipientEmail)}`,
+          { origin: tracking.baseUrl, reader: locale },
+        )}
+        style={{ color: "#2563eb" }}
+      >
+        {t("email.newsletter.leave")}
+      </Link>
+    </>
+  );
 
   const modelCategories = [
     {
@@ -267,6 +295,7 @@ function SignupWelcomeEmail({
           t("email.free.uncensored"),
           t("email.free.chatModes"),
           t("email.free.noCard"),
+          ...(newsletterLine ? [newsletterLine] : []),
         ].map((item, i) => (
           <Row key={i} style={{ marginBottom: "10px" }}>
             <Column
@@ -501,7 +530,18 @@ export async function resolveSignupWelcomeEmail(
   if (account && (await signedUpInWave(account.id, logger))) {
     return success({ skip: true as const, reason: "Automated signup wave" });
   }
-  return renderWelcomeEmailByEmail(responseData.address, locale, logger, false);
+  const { NewsletterSubscribeRepository } =
+    await import("@/newsletter/subscribe/repository");
+  const newsletter = account
+    ? await NewsletterSubscribeRepository.describeForAccountMail({
+        userId: account.id,
+        email: responseData.address,
+      })
+    : null;
+  return renderWelcomeEmailByEmail(responseData.address, locale, logger, {
+    includeVerification: false,
+    newsletter: newsletter ?? undefined,
+  });
 }
 
 // ============================================================================
@@ -516,7 +556,13 @@ async function renderWelcomeEmailByEmail(
   email: string,
   locale: CountryLanguage,
   logger: EndpointLogger,
-  includeVerification = true,
+  {
+    includeVerification = true,
+    newsletter,
+  }: {
+    includeVerification?: boolean;
+    newsletter?: SignupWelcomeProps["newsletter"];
+  } = {},
 ): Promise<SuccessResponseType<EmailResolvedData> | ErrorResponseType> {
   const { t: signupT } = signupScopedTranslation.scopedT(locale);
   const userResponse = await UserRepository.getUserByEmail(
@@ -546,6 +592,7 @@ async function renderWelcomeEmailByEmail(
       false,
       await getEnvAvailability(),
     ),
+    newsletter,
     ...(verifyToken
       ? {
           verifyUrl: publicLink(

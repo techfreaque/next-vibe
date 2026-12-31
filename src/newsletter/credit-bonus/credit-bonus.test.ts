@@ -9,7 +9,6 @@
  * Requires the dev DB.
  */
 
-import { render } from "@react-email/render";
 import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -218,7 +217,7 @@ describe("newsletter credit bonus endpoint (DB)", () => {
     expect(row).toBeUndefined();
   });
 
-  it("confirmed address: one claim, bonus at once, mail without a confirm link", async () => {
+  it("confirmed address: one claim, bonus at once, no mail", async () => {
     const user = await createAccount("direct");
     if (!user || user.isPublic) {
       return;
@@ -236,19 +235,14 @@ describe("newsletter credit bonus endpoint (DB)", () => {
         .where(eq(newsletterSubscriptions.userId, user.id));
       expect(sub?.confirmedAt).toBeInstanceOf(Date);
       expect(sub?.marketingConsent).toBe(true);
-      const mails = send.mock.calls.filter(
-        ([mail]) => mail.toEmail === sub?.email,
-      );
-      expect(mails).toHaveLength(1);
-      expect(await render(mails[0][0].jsx)).not.toContain(
-        "/newsletter/confirm/",
-      );
-      // A second claim grants nothing and mails nothing.
+      // A second claim grants nothing.
       expect(await claim(user)).toBe(NewsletterCreditOffer.ACTIVE);
       expect(await freeBalance(user)).toBe(
         userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus,
       );
-      expect(mails).toHaveLength(1);
+      expect(
+        send.mock.calls.some(([mail]) => mail.toEmail === sub?.email),
+      ).toBe(false);
     } finally {
       send.mockRestore();
     }
@@ -277,7 +271,7 @@ describe("newsletter credit bonus endpoint (DB)", () => {
     expect(await claim(user)).toBe(NewsletterCreditOffer.ACTIVE);
   });
 
-  it("another address, a shared pool and a signup wave still wait for the link", async () => {
+  it("another address and a signup wave wait for the link, a shared pool does not", async () => {
     const user = await createAccount("strict");
     if (!user || user.isPublic) {
       return;
@@ -302,25 +296,26 @@ describe("newsletter credit bonus endpoint (DB)", () => {
     expect(await subscribe(other)).toBe(
       NewsletterCreditBonus.PENDING_CONFIRMATION,
     );
-    const member = `user:${user.id}`;
-    const pool = vi.spyOn(relatedPool, "resolveRelatedFreePool").mockResolvedValue(
-      { anchor: "asn:64496", member, period: "2026-12" },
-    );
-    const wave = vi.spyOn(waveMembers, "signedUpInWave").mockResolvedValue(false);
+    const wave = vi.spyOn(waveMembers, "signedUpInWave").mockResolvedValue(true);
     try {
       expect(await subscribe(account.email)).toBe(
         NewsletterCreditBonus.PENDING_CONFIRMATION,
       );
-      pool.mockResolvedValue({ anchor: member, member, period: "2026-12" });
-      wave.mockResolvedValue(true);
-      expect(await subscribe(account.email)).toBe(
+    } finally {
+      wave.mockRestore();
+    }
+    expect(await freeBalance(user)).toBe(userBase);
+    const member = `user:${user.id}`;
+    const pool = vi.spyOn(relatedPool, "resolveRelatedFreePool").mockResolvedValue(
+      { anchor: "asn:64496", member, period: "2026-12" },
+    );
+    try {
+      expect(await subscribe(account.email)).not.toBe(
         NewsletterCreditBonus.PENDING_CONFIRMATION,
       );
     } finally {
       pool.mockRestore();
-      wave.mockRestore();
     }
-    expect(await freeBalance(user)).toBe(userBase);
   });
 
   it("unconfirmed account: claim (pending) -> confirm (active, +bonus) -> unsubscribe -> never again", async () => {

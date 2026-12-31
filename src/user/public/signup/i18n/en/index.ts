@@ -525,6 +525,12 @@ export const translations = {
       chatModes: "Four chat modes: Private, Incognito, Shared and Public",
       noCard: "No credit card needed for free use",
     },
+    newsletter: {
+      joinedWithBonus:
+        "You joined the newsletter: {{newsletterBonus}} extra credits every month while you stay subscribed.",
+      joined: "You joined the newsletter you ticked at sign-up.",
+      leave: "Unsubscribe",
+    },
     verify: {
       note: "Open the link we emailed you, then check your available credits.",
       cta: "Confirm my email",

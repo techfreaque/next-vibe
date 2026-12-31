@@ -11,10 +11,20 @@ import { SignupRepository } from "@/user/public/signup/repository";
 export async function confirmedTestSignup(
   data: SignupPostRequestOutput,
   user: JWTPublicPayloadType,
-): ReturnType<typeof SignupRepository.confirmation> {
+  /** The mail offers a code to type and a link to open. */
+  via: "code" | "link" = "code",
+): Promise<
+  Awaited<
+    ReturnType<
+      | typeof SignupRepository.registerUser
+      | typeof SignupRepository.confirmation
+    >
+  >
+> {
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   let code = "";
+  let token = "";
   const issued = await SignupRepository.registerUser(
     data,
     user,
@@ -25,15 +35,17 @@ export async function confirmedTestSignup(
     undefined,
     async (recipient, challenge) => {
       code = challenge.code;
+      token = challenge.token;
       return `test-mailbox-${recipient.leadId}`;
     },
     async () => "ok",
   );
-  if (!issued.success) {
+  // No code goes out while delivery to the domain is deferred: signed up already.
+  if (!issued.success || !code) {
     return issued;
   }
   return SignupRepository.confirmation(
-    { pendingId: issued.data.pendingId, code },
+    via === "link" ? { token } : { pendingId: issued.data.pendingId, code },
     user,
     defaultLocale,
     logger,

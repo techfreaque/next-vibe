@@ -31,6 +31,12 @@ const newsletterDashboard: DashboardDefault = {
       display: "table",
       width: 12,
     },
+    {
+      id: "signups-joined",
+      source: { tool: CAMPAIGN_FIGURES_ALIAS, figure: "signupsJoined" },
+      display: "tile",
+      width: 12,
+    },
   ],
 };
 
@@ -60,7 +66,13 @@ export async function openNewsletterOverview(
       actor: { user, locale },
       companyId,
       canShare:
-        companyId === null || (await CompanyAuthRepository.managesCompany(user.id, companyId, logger, locale)),
+        companyId === null ||
+        (await CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        )),
       period: data.period,
       editing: data.editing,
       actions: [],

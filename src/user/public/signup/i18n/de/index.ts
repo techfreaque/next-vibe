@@ -540,6 +540,13 @@ export const translations: typeof enTranslations = {
       chatModes: "Vier Chat-Modi: Privat, Inkognito, Geteilt und Öffentlich",
       noCard: "Keine Kreditkarte für die kostenlose Nutzung nötig",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Du bist für den Newsletter angemeldet und erhältst {{newsletterBonus}} zusätzliche Credits im Monat, solange du ihn abonnierst.",
+      joined:
+        "Du bist für den Newsletter angemeldet, wie bei der Registrierung gewählt.",
+      leave: "Abmelden",
+    },
     verify: {
       note: "Öffne den Link aus unserer E-Mail und prüfe danach dein Guthaben.",
       cta: "E-Mail bestätigen",

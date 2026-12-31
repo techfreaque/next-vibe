@@ -23,7 +23,6 @@ import { users } from "next-vibe/identity/user/db";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { resolveRelatedFreePool } from "@/credits/anti-farming/related-pool";
 import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
@@ -144,9 +143,9 @@ export class NewsletterConfirmRepository {
   }
   /**
    * The one rule for who never confirms the newsletter in a second mail: an
-   * account whose own address is confirmed. An account in a shared free pool
-   * or of a signup wave still clicks the link, because each confirmation
-   * unlocks bonus credits.
+   * account whose own address is confirmed, unless it belongs to a signup
+   * wave. Accounts that share a free pool share one bonus
+   * (readRelatedMonthlyFreeCap), so they need no exception here.
    */
   static async confirmsAtOnce(
     userId: string,
@@ -157,16 +156,7 @@ export class NewsletterConfirmRepository {
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
-    if (!account?.verified) {
-      return false;
-    }
-    const member = `user:${userId}`;
-    const pool = await resolveRelatedFreePool(member, logger);
-    // An account that shares with nobody is its own pool.
-    if (pool && pool.anchor !== member) {
-      return false;
-    }
-    return !(await signedUpInWave(userId, logger));
+    return account?.verified && !(await signedUpInWave(userId, logger));
   }
 
   /**

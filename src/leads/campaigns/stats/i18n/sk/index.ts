@@ -245,6 +245,9 @@ export const translations: typeof enTranslations = {
       "Miera otvorenia a kliknutí sa počíta z e-mailov odoslaných vo vybranom období, ktoré príjemcovia otvorili alebo v nich klikli kedykoľvek neskôr. Na odoslanie znamená, že e-mail čaká a naplánovaný čas už uplynul. Odosiela ich iba úloha email-campaigns. Jazykové nastavenie sa berie z výsledného e-mailu, prípadne z jazyka a krajiny kontaktu.",
   },
   figures: {
+    signupsJoined: "Registrácie so zaškrtnutými novinkami, ktoré ich odoberajú",
+    signupsJoinedOf:
+      "{{joined}} z {{ticked}} ľudí, ktorí políčko zaškrtli a potvrdili adresu",
     latestNewsletter: "Posledný newsletter",
     newsletterIssue: "Vydanie",
     newsletterDate: "Prvé odoslanie",

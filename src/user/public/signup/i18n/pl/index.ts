@@ -533,6 +533,12 @@ export const translations: typeof enTranslations = {
         "Cztery tryby czatu: prywatny, incognito, udostępniony i publiczny",
       noCard: "Do darmowego korzystania nie potrzebujesz karty",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Newsletter już do Ciebie trafia, a z nim {{newsletterBonus}} dodatkowych kredytów co miesiąc, dopóki go subskrybujesz.",
+      joined: "Newsletter zaznaczony przy rejestracji już do Ciebie trafia.",
+      leave: "Wypisz się",
+    },
     verify: {
       note: "Otwórz link z naszej wiadomości, a następnie sprawdź saldo swoich kredytów.",
       cta: "Potwierdź adres e-mail",

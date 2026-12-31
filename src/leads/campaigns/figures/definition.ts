@@ -129,6 +129,10 @@ const { GET } = createEndpoint({
       latestNewsletter: senseFigureField(scopedTranslation, "groups", {
         label: "figures.latestNewsletter",
       }),
+      signupsJoined: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.signupsJoined",
+        onlyOn: "platform",
+      }),
       byJourney: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byJourney",
         onlyOn: "platform",

@@ -1,8 +1,9 @@
 import { confirmedTestSignup } from "next-vibe/tooling/testing/testing-suite/confirmed-signup";
 /** Confirmed signup and subsequent newsletter consent on the same account. */
 
+import { render } from "@react-email/render";
 import { eq, inArray } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { type CountryLanguage, defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType, JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -13,10 +14,11 @@ import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import newsletterConfirmEndpoints from "@/newsletter/confirm/definition";
 import { NewsletterConfirmRepository } from "@/newsletter/confirm/repository";
 import creditBonusEndpoints from "@/newsletter/credit-bonus/definition";
@@ -28,6 +30,9 @@ import userDeleteDefinitions from "@/users/user/[id]/definition";
 
 import verifyEmailEndpoints from "../verify-email/definition";
 import { createVerificationToken } from "../verify-email/token";
+import { resolveSignupWelcomeEmail } from "./email";
+import { scopedTranslation as signupScopedTranslation } from "./i18n";
+import { setSignupVerificationDeferredDomainsForTests } from "./verification-deferred";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;
@@ -37,8 +42,8 @@ const createdUserIds: string[] = [];
 const createdEmails: string[] = [];
 let admin: JwtPrivatePayloadType;
 
-function uniqueEmail(tag: string): string {
-  return `signup-nl-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example-test.invalid`;
+function uniqueEmail(tag: string, domain: string): string {
+  return `signup-nl-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@${domain}`;
 }
 
 async function createGuestLead(): Promise<string> {
@@ -61,9 +66,14 @@ async function createGuestLead(): Promise<string> {
 async function signup(
   tag: string,
   subscribeToNewsletter: boolean,
+  {
+    via,
+    callbackUrl,
+    domain = "example-test.invalid",
+  }: { via?: "code" | "link"; callbackUrl?: string; domain?: string } = {},
 ): Promise<{ user: JwtPrivatePayloadType; email: string }> {
   const leadId = await createGuestLead();
-  const email = uniqueEmail(tag);
+  const email = uniqueEmail(tag, domain);
   createdEmails.push(email);
   const res = await confirmedTestSignup(
     {
@@ -74,8 +84,10 @@ async function signup(
       confirmPassword: "SecurePass123",
       acceptTerms: true,
       subscribeToNewsletter,
+      callbackUrl,
     },
     { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+    via,
   );
   expect(res.success, JSON.stringify(res)).toBe(true);
   const [row] = await db
@@ -158,6 +170,87 @@ afterAll(async () => {
   if (createdLeadIds.length > 0) {
     await db.delete(leads).where(inArray(leads.id, createdLeadIds));
   }
+});
+
+/** Every way into an account ends in finishSignup; there is no other sign-in. */
+describe("box and confirmed address give newsletter and bonus, no newsletter mail", () => {
+  const lineOf = (locale: CountryLanguage): string =>
+    signupScopedTranslation
+      .scopedT(locale)
+      .t("email.newsletter.joinedWithBonus", {
+        newsletterBonus: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+      });
+
+  async function expectJoined(
+    user: JwtPrivatePayloadType,
+    email: string,
+    send: { mock: { calls: Parameters<typeof EmailSendingRepository.sendEmail>[] } },
+  ): Promise<void> {
+    const [sub] = await subscriptionsFor(email);
+    expect(sub?.status).toBe(NewsletterSubscriptionStatus.SUBSCRIBED);
+    expect(sub?.confirmedAt).toBeInstanceOf(Date);
+    expect(await getOffer(user)).toBe(NewsletterCreditOffer.ACTIVE);
+    expect(await freeBalance(user)).toBe(
+      userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus,
+    );
+    expect(send.mock.calls.filter(([mail]) => mail.toEmail === email)).toHaveLength(0);
+  }
+
+  it.each([
+    ["code", "code", undefined],
+    ["link in the code mail", "link", undefined],
+    ["code, started from a chat", "code", "/threads/private/new?model=uncensored-lm"],
+  ] as const)("%s", async (tag, via, callbackUrl) => {
+    const send = vi.spyOn(EmailSendingRepository, "sendEmail");
+    try {
+      const { user, email } = await signup("path", true, { via, callbackUrl });
+      await expectJoined(user, email, send);
+      const mail = await resolveSignupWelcomeEmail(
+        { address: email, redirectTo: "/" },
+        defaultLocale,
+        logger,
+      );
+      expect(mail.success && "jsx" in mail.data, tag).toBe(true);
+      if (mail.success && "jsx" in mail.data) {
+        const html = await render(mail.data.jsx);
+        expect(html).toContain(lineOf(defaultLocale));
+        expect(html).toContain("/story/newsletter/unsubscribe/");
+        expect(html).not.toContain("/newsletter/confirm/");
+      }
+    } finally {
+      send.mockRestore();
+    }
+  }, 60_000);
+
+  it("deferred delivery: joined once the address is confirmed", async () => {
+    const send = vi.spyOn(EmailSendingRepository, "sendEmail");
+    setSignupVerificationDeferredDomainsForTests(["outlook.com"]);
+    try {
+      const { user, email } = await signup("deferred", true, {
+        domain: "outlook.com",
+      });
+      expect((await subscriptionsFor(email))[0]?.confirmedAt).toBeNull();
+      setSignupVerificationDeferredDomainsForTests([]);
+      await verify(createVerificationToken(user.id, email) ?? "", user.leadId);
+      await expectJoined(user, email, send);
+    } finally {
+      setSignupVerificationDeferredDomainsForTests(null);
+      send.mockRestore();
+    }
+  }, 60_000);
+
+  it("the account mail says nothing about a newsletter nobody ticked", async () => {
+    const { email } = await signup("silent", false);
+    const mail = await resolveSignupWelcomeEmail(
+      { address: email, redirectTo: "/" },
+      defaultLocale,
+      logger,
+    );
+    expect(mail.success && "jsx" in mail.data).toBe(true);
+    if (mail.success && "jsx" in mail.data) {
+      expect(await render(mail.data.jsx)).not.toContain("/newsletter/unsubscribe/");
+    }
+  }, 60_000);
 });
 
 describe("signup newsletter opt-in", () => {

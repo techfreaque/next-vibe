@@ -1,7 +1,7 @@
 /**
- * Send the newsletter welcome email outside the subscribe route: for an opt-in
- * ticked at signup and for the credit bonus. It carries the confirm link only
- * while the subscription waits for it.
+ * Send the newsletter mail outside the subscribe route, for the credit bonus.
+ * Only a subscription that waits for its link gets one (./email render skips
+ * what is confirmed at once). A signup sends none: the account mail says it.
  */
 
 import "server-only";

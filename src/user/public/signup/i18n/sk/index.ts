@@ -532,6 +532,12 @@ export const translations: typeof enTranslations = {
       chatModes: "Štyri režimy chatu: súkromný, inkognito, zdieľaný a verejný",
       noCard: "Na bezplatné používanie netreba kreditnú kartu",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Odoberáš novinky a každý mesiac za ne dostaneš {{newsletterBonus}} kreditov navyše, kým odber trvá.",
+      joined: "Odber noviniek zvolený pri registrácii je aktívny.",
+      leave: "Odhlásiť sa",
+    },
     verify: {
       note: "Otvor odkaz z e-mailu a skontroluj si dostupné kredity.",
       cta: "Potvrdiť e-mail",

@@ -2628,112 +2628,19 @@ it("offers sign-in when the signup form submits a code for a consumed challenge"
   expect(warn).toHaveBeenCalledTimes(3);
 });
 
-it("asks for a newsletter click only when the signup code could not confirm it", async () => {
+it("sends no account mail while delivery to the domain is deferred", async () => {
   const { resolveSignupWelcomeEmail } = await import("./email");
-  const { SignupRepository } = await import("./repository");
-  const { NewsletterCreditBonus } = await import("@/newsletter/enum");
-  const { NewsletterSubscribeRepository } =
-    await import("@/newsletter/subscribe/repository");
-  const welcomeMailModule = await import("@/newsletter/subscribe/welcome-mail");
-  const logger = createEndpointLogger(false, defaultLocale);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-
-  const deferredWelcome = await resolveSignupWelcomeEmail(
-    {
-      address: "deferred-welcome@outlook.com",
-      redirectTo: `/${defaultLocale}`,
-    },
-    defaultLocale,
-    logger,
-  );
-  expect(deferredWelcome).toMatchObject({
+  expect(
+    await resolveSignupWelcomeEmail(
+      {
+        address: "deferred-welcome@outlook.com",
+        redirectTo: `/${defaultLocale}`,
+      },
+      defaultLocale,
+      createEndpointLogger(false, defaultLocale),
+    ),
+  ).toMatchObject({
     success: true,
     data: { skip: true, reason: "Signup email delivery deferred for domain" },
   });
-
-  const { scopedTranslation: subscribeScopedTranslation } =
-    await import("@/newsletter/subscribe/i18n");
-  const { t: subscribeT } = subscribeScopedTranslation.scopedT(defaultLocale);
-  const account = {
-    id: randomUUID(),
-    leadId: randomUUID(),
-    roles: [UserPermissionRole.CUSTOMER] as [
-      typeof UserPermissionRole.CUSTOMER,
-    ],
-  };
-  const pending = {
-    success: true as const,
-    data: {
-      success: true,
-      message: subscribeT("post.success.title"),
-      leadId: account.leadId,
-      subscriptionId: "sub-deferred-1",
-      userId: account.id,
-      creditBonus: NewsletterCreditBonus.PENDING_CONFIRMATION,
-      bonusCredits: 0,
-    },
-  };
-  const subscribeSpy = spyOn(
-    NewsletterSubscribeRepository,
-    "subscribe",
-  ).mockResolvedValue(pending);
-  const sendWelcomeSpy = spyOn(
-    welcomeMailModule,
-    "sendNewsletterWelcomeMail",
-  ).mockResolvedValue(true);
-  const waveModule =
-    await import("@/credits/anti-farming/signup-waves/members");
-  const waveSpy = spyOn(waveModule, "signedUpInWave").mockResolvedValue(false);
-  const signUpConfirmed = (): Promise<void> =>
-    SignupRepository.subscribeToNewsletterAtSignup(
-      "regular-user@example.com",
-      account,
-      defaultLocale,
-      logger,
-      false,
-    );
-
-  try {
-    await SignupRepository.subscribeToNewsletterAtSignup(
-      "deferred-welcome@outlook.com",
-      account,
-      defaultLocale,
-      logger,
-      true,
-    );
-    expect(subscribeSpy).toHaveBeenCalledTimes(1);
-    expect(sendWelcomeSpy).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith(
-      "Signup: newsletter welcome email deferred for domain",
-      expect.objectContaining({
-        userId: account.id,
-        subscriptionId: "sub-deferred-1",
-      }),
-    );
-
-    for (const creditBonus of [
-      NewsletterCreditBonus.ACTIVE,
-      NewsletterCreditBonus.UNAVAILABLE,
-    ]) {
-      subscribeSpy.mockResolvedValueOnce({
-        ...pending,
-        data: { ...pending.data, creditBonus },
-      });
-      await signUpConfirmed();
-    }
-    expect(sendWelcomeSpy).not.toHaveBeenCalled();
-
-    waveSpy.mockResolvedValueOnce(true);
-    await signUpConfirmed();
-    expect(sendWelcomeSpy).not.toHaveBeenCalled();
-
-    // Shared pool, or an address somebody else subscribed.
-    await signUpConfirmed();
-    expect(sendWelcomeSpy).toHaveBeenCalledTimes(1);
-  } finally {
-    waveSpy.mockRestore();
-    subscribeSpy.mockRestore();
-    sendWelcomeSpy.mockRestore();
-    info.mockRestore();
-  }
 });

@@ -308,6 +308,16 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
     const { requestData, responseData, locale } = params;
     const t: typeof params.t = (key, values) => params.t(key, values);
     const { t: configT } = configScopedTranslation.scopedT(locale);
+    // The screen already told the account that it is subscribed.
+    if (
+      responseData.creditBonus === NewsletterCreditBonus.ACTIVE ||
+      responseData.creditBonus === NewsletterCreditBonus.UNAVAILABLE
+    ) {
+      return success<EmailRenderSkip>({
+        skip: true,
+        reason: "Subscription confirmed at once",
+      });
+    }
     try {
       const { isSignupVerificationDeferred } =
         await import("@/user/public/signup/verification-deferred");

@@ -542,6 +542,12 @@ export const translations: typeof enTranslations = {
         "Cuatro modos de chat: Privado, Incógnito, Compartido y Público",
       noCard: "Sin tarjeta de crédito para el uso gratuito",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Ya recibes el boletín: {{newsletterBonus}} créditos extra al mes mientras mantengas la suscripción.",
+      joined: "Ya recibes el boletín que marcaste al registrarte.",
+      leave: "Darse de baja",
+    },
     verify: {
       note: "Abre el enlace que te enviamos y consulta tus créditos disponibles.",
       cta: "Confirmar mi correo",

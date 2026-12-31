@@ -546,6 +546,13 @@ export const translations: typeof enTranslations = {
       chatModes: "Quatre modes de chat : Privé, Incognito, Partagé et Public",
       noCard: "Aucune carte bancaire pour l’usage gratuit",
     },
+    newsletter: {
+      joinedWithBonus:
+        "Votre inscription à la newsletter est active : {{newsletterBonus}} crédits de plus par mois tant que vous la gardez.",
+      joined:
+        "Votre inscription à la newsletter, choisie à la création du compte, est active.",
+      leave: "Se désinscrire",
+    },
     verify: {
       note: "Ouvrez le lien reçu par e-mail, puis consultez vos crédits disponibles.",
       cta: "Confirmer mon adresse e-mail",
