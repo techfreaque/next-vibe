@@ -252,6 +252,8 @@ export async function runAutoQueueBranch(params: {
   fixtureScopeId: string | undefined;
   /** The main chat of a background agent, already found busy. */
   backgroundMain?: boolean;
+  /** A run wrote this message, not a person: it is saved with that mark. */
+  headless?: boolean;
   /** Receives the thread's claim when this send starts its own run. */
   lease: TurnLease;
 }): Promise<ResponseType<AiStreamPostResponseOutput> | null> {
@@ -464,6 +466,7 @@ export async function runAutoQueueBranch(params: {
     await import("../../../../core/execution-context");
   const queueEmbedContext = {
     ...makeHeadlessContext(undefined, data.threadId, data.timezone ?? "UTC"),
+    headless: params.headless,
     fixtureScopeId: params.fixtureScopeId,
   };
 

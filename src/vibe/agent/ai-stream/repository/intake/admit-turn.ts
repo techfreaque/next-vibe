@@ -541,6 +541,7 @@ export async function admitTurn(
         t: aiStreamT,
         logger,
         fixtureScopeId,
+        headless: awaitResult,
         lease,
       }),
     );

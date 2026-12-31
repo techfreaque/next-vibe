@@ -123,6 +123,7 @@ export class AgentSayRepository {
       locale,
       allowNativeSteering: true,
       fixtureScopeId: toolExecutionContext.fixtureScopeId,
+      headless: true,
       lease,
     });
     if (!sent) {

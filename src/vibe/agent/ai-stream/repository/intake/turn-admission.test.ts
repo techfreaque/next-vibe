@@ -78,6 +78,7 @@ describe("turn admission", () => {
   const send = async (
     id: string,
     parentMessageId: string,
+    headless?: boolean,
   ): Promise<{ accepted: boolean; lease: TurnLease }> => {
     const lease: TurnLease = {};
     const result = await runAutoQueueBranch({
@@ -96,6 +97,7 @@ describe("turn admission", () => {
       t,
       logger,
       fixtureScopeId: undefined,
+      headless,
       lease,
     });
     return { accepted: result?.success === true, lease };
@@ -130,6 +132,21 @@ describe("turn admission", () => {
     }
     await db.delete(chatMessages).where(eq(chatMessages.threadId, threadId));
     await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  });
+
+  it("marks a waiting message as a run's order only when a run wrote it", async () => {
+    const typed = crypto.randomUUID();
+    const ordered = crypto.randomUUID();
+    await send(typed, answerId, false);
+    await send(ordered, typed, true);
+    expect(await waiting()).toEqual([typed, ordered]);
+    const rows = await db
+      .select({ id: chatMessages.id, metadata: chatMessages.metadata })
+      .from(chatMessages)
+      .where(eq(chatMessages.threadId, threadId));
+    expect(
+      rows.filter((row) => row.metadata?.isRunOrder).map((row) => row.id),
+    ).toEqual([ordered]);
   });
 
   it("answers a send that lands between a run's end and the queued message's start", async () => {
