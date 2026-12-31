@@ -14,7 +14,10 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  failureMessageForLog,
+  httpFailureSource,
+} from "next-vibe/logger/security-event";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
@@ -262,6 +265,7 @@ export async function executeFallbackTool(
       const isServerFailure = result.errorType.errorCode >= 500;
       const catalogToolName = loggedToolName(toolName);
       const failureSource = httpFailureSource(result);
+      const loggedMessage = failureMessageForLog(result, result.message);
       const failure = {
         toolName: catalogToolName,
         threadId: state.p.threadId,
@@ -270,8 +274,8 @@ export async function executeFallbackTool(
         streamAborted: state.p.streamAbortController.signal.aborted,
         error: safeToolIssues(
           catalogToolName === "[unrecognized]" && toolName.length > 0
-            ? result.message.replaceAll(toolName, catalogToolName)
-            : result.message,
+            ? loggedMessage.replaceAll(toolName, catalogToolName)
+            : loggedMessage,
           rawArgs,
         ),
         errorKey: result.errorType.errorKey,

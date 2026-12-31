@@ -113,6 +113,7 @@ interface HttpFailureSource {
 
 declare global {
   var __vibeHttpFailureSources: WeakMap<WeakKey, HttpFailureSource> | undefined;
+  var __vibeFailureQuotes: WeakMap<WeakKey, readonly string[]> | undefined;
   var __vibeReportedHttpRefusals: WeakSet<WeakKey> | undefined;
 }
 
@@ -122,15 +123,25 @@ const httpFailureSources = (globalThis.__vibeHttpFailureSources ??= new WeakMap<
   WeakKey,
   HttpFailureSource
 >());
+// Apart from the source, which callers log as a whole.
+const failureQuotes = (globalThis.__vibeFailureQuotes ??= new WeakMap<
+  WeakKey,
+  readonly string[]
+>());
 const reportedRefusals = (globalThis.__vibeReportedHttpRefusals ??=
   new WeakSet());
 
-/** Preserve private failure evidence for an HTTP or in-process tool call. */
+/**
+ * Preserve private failure evidence for an HTTP or in-process tool call.
+ * `quotedTexts`: what the message quotes from the person's own files, so that
+ * the caller can read it and no log keeps it.
+ */
 export function withRouteFailureSource(
   error: ErrorResponseType,
   stage: HttpFailureSource["stage"],
   denialCode?: string,
   evidence?: LoggerMetadata,
+  quotedTexts?: readonly string[],
 ): ErrorResponseType {
   if (httpFailureSources.has(error)) {
     return error;
@@ -143,6 +154,9 @@ export function withRouteFailureSource(
     denialCode,
     ...(evidence ? { evidence } : {}),
   });
+  if (quotedTexts) {
+    failureQuotes.set(result, quotedTexts);
+  }
   if (reportedRefusals.has(error)) {
     reportedRefusals.add(result);
   }
@@ -155,6 +169,15 @@ export function httpFailureSource(
   return httpFailureSources.get(error);
 }
 
+/** The message of a failure as a log may keep it: without quoted private text. */
+export function failureMessageForLog(error: WeakKey, message: string): string {
+  // Longest first: a short quote can be a part of a longer one.
+  return [...(failureQuotes.get(error) ?? [])]
+    .filter((quoted) => quoted !== "")
+    .toSorted((a, b) => b.length - a.length)
+    .reduce((text, quoted) => text.replaceAll(quoted, "[redacted]"), message);
+}
+
 /** Preserve route evidence when an in-process validator copies the result. */
 export function copyHttpFailureSource(from: WeakKey, to: WeakKey): void {
   copyToolRefusalEvidence(from, to);
@@ -164,6 +187,10 @@ export function copyHttpFailureSource(from: WeakKey, to: WeakKey): void {
   const source = httpFailureSources.get(from);
   if (source && !httpFailureSources.has(to)) {
     httpFailureSources.set(to, source);
+    const quotes = failureQuotes.get(from);
+    if (quotes) {
+      failureQuotes.set(to, quotes);
+    }
   }
 }
 

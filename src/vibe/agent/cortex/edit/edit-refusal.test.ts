@@ -7,6 +7,7 @@ import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
+  failureMessageForLog,
   httpFailureSource,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
@@ -391,6 +392,54 @@ it("includes unwritten templates in missing edit recovery until they are deleted
     }
   } finally {
     mayList.mockRestore();
+    await deleteTestUser(user.id);
+  }
+});
+
+it("shows the note text to the caller and keeps it out of the logged message", async () => {
+  const created = await createTestUser(
+    `cortex-edit-quotes-${crypto.randomUUID()}@example.invalid`,
+    "Edit Quotes",
+  );
+  if (!created.success) {
+    expect.unreachable(created.message);
+  }
+  const { user } = created.data;
+  const path = "/documents/private-plan.md";
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  try {
+    await db.insert(cortexNodes).values({
+      userId: user.id,
+      path,
+      nodeType: CortexNodeType.FILE,
+      content: "Call Ida on Monday\nBuy milk\nCall Ida on Friday\n",
+    });
+    for (const [find, reason] of [
+      ["Call Ida", "cortex-edit-text-not-unique"],
+      ["Call Ida on Sunday", "cortex-edit-text-not-found"],
+    ] as const) {
+      const result = await CortexEditRepository.editFile({
+        user,
+        userId: user.id,
+        locale: defaultLocale,
+        path,
+        find,
+        replace: "Call Sam",
+        logger: createEndpointLogger(false, defaultLocale),
+        t,
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+        platform: Platform.AI,
+      });
+      if (result.success) {
+        expect.unreachable("The edit must be refused");
+      }
+      expect(httpFailureSource(result)?.denialCode).toBe(reason);
+      expect(result.message).toContain("Friday");
+      const logged = failureMessageForLog(result, result.message);
+      expect(logged).toContain("[redacted]");
+      expect(logged).not.toMatch(/Ida|milk|Monday|Friday|private-plan/);
+    }
+  } finally {
     await deleteTestUser(user.id);
   }
 });

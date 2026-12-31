@@ -102,12 +102,14 @@ export class CortexEditRepository {
     message: TranslatedKeyType,
     reason: "cortex-edit-target-not-found" | "cortex-edit-text-not-found",
     evidence?: LoggerMetadata,
+    quotedTexts?: readonly string[],
   ): ErrorResponseType {
     return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
       "handler-result",
       reason,
       evidence,
+      quotedTexts,
     );
   }
 
@@ -143,6 +145,7 @@ export class CortexEditRepository {
         hasClosestMatch: now !== null,
         ...(previousVersionMatched && { previousVersionMatched }),
       },
+      [snippet, path, ...(now ? [now.text] : [])],
     );
   }
 
@@ -172,6 +175,7 @@ export class CortexEditRepository {
       };
     }
     if (result.kind === "many") {
+      const places = result.places.join("\n---\n");
       return {
         ok: false,
         failure: withRouteFailureSource(
@@ -179,13 +183,14 @@ export class CortexEditRepository {
             message: t("patch.errors.findMany", {
               path,
               count: result.count,
-              places: result.places.join("\n---\n"),
+              places,
             }),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           }),
           "handler-result",
           "cortex-edit-text-not-unique",
           { count: result.count, findChars: find.length },
+          [places, path],
         ),
       };
     }

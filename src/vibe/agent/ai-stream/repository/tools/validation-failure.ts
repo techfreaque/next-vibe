@@ -11,7 +11,10 @@ import {
   CallbackMode,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  failureMessageForLog,
+  httpFailureSource,
+} from "next-vibe/logger/security-event";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   INVALID_CALLBACK_MODE_HINT,
@@ -545,7 +548,14 @@ export async function logValidationFailure(
       wrappedTargetRemote: Boolean(normalized?.["instanceId"]),
       inspectedTargetSchema: targetFields !== undefined,
       argumentStructure,
-      issues: invalidJson ? detail : safeToolIssues(detail, raw),
+      issues: invalidJson
+        ? detail
+        : safeToolIssues(
+            evidence.response
+              ? failureMessageForLog(evidence.response, detail)
+              : detail,
+            raw,
+          ),
       mediaReferenceFormat: referenceFormat,
       mediaRefusal:
         routeFailure?.stage === "handler-result" && routeFailure.evidence

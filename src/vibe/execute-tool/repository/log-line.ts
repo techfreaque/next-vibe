@@ -11,6 +11,7 @@
 import "server-only";
 
 import { bold, maybeColorize, semantic } from "../../logger/colors";
+import { failureMessageForLog } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 
@@ -33,7 +34,7 @@ export function logToolLine(
       `TOOL ${bold(toolName)}${modeTag} ${maybeColorize("→ ok", semantic.success)} ${ms}`,
     );
   } else {
-    const msg = result.message ?? "error";
+    const msg = failureMessageForLog(result, result.message ?? "error");
     logger.vibe(
       `TOOL ${bold(toolName)}${modeTag} ${maybeColorize(`→ ${msg}`, semantic.error)} ${ms}`,
     );

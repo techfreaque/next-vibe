@@ -28,6 +28,7 @@ import {
 } from "../../logger/page-build-header";
 import { userAgentFamily } from "../../logger/request-diagnostics";
 import {
+  failureMessageForLog,
   hasReportedHttpRefusal,
   httpCallerForLogger,
   httpFailureSource,
@@ -90,7 +91,9 @@ function buildErrorChain(error: ErrorResponseType): {
     const indent = "  ".repeat(depth);
 
     // For logging (includes error codes)
-    const logMessage = logMessages ? `${currentError.message} ` : "";
+    const logMessage = logMessages
+      ? `${failureMessageForLog(currentError, currentError.message)} `
+      : "";
     logChain.push(
       `${indent}${logMessage}[${currentError.errorType.errorKey} / ${currentError.errorType.errorCode}]`,
     );
