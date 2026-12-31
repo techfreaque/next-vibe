@@ -98,6 +98,20 @@ export const translations: typeof enTranslations = {
       name: "Laporan",
       description: "Tinjau anggaran dan kinerja bisnis.",
     },
+    browser: {
+      name: "Kendali browser",
+      description:
+        "AI membuka halaman di browser sungguhan, mengklik, dan mengisi formulir.",
+      danger:
+        "AI bertindak dengan semua akun yang sudah login di browser itu. Hanya administrator yang bisa memakainya.",
+    },
+    desktop: {
+      name: "Kendali komputer",
+      description:
+        "AI melihat layar komputer ini serta memakai mouse dan keyboard-nya.",
+      danger:
+        "AI bisa membuka, membaca, dan mengubah semua yang ada di komputer ini. Komputernya harus punya layar. Hanya administrator yang bisa memakainya.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:

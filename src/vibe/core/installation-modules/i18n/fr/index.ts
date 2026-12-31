@@ -99,6 +99,20 @@ export const translations: typeof enTranslations = {
       name: "Rapports",
       description: "Suivez vos budgets et les résultats de l’entreprise.",
     },
+    browser: {
+      name: "Contrôle du navigateur",
+      description:
+        "L'IA ouvre des pages dans un vrai navigateur, clique et remplit des formulaires.",
+      danger:
+        "Elle agit avec toutes les connexions enregistrées dans ce navigateur. Réservé aux administrateurs.",
+    },
+    desktop: {
+      name: "Contrôle de l'ordinateur",
+      description:
+        "L'IA voit l'écran de cet ordinateur et utilise sa souris et son clavier.",
+      danger:
+        "Elle peut tout ouvrir, lire et modifier sur cet ordinateur, qui doit avoir un écran. Réservé aux administrateurs.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:

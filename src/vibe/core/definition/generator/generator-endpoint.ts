@@ -7,7 +7,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { GENERATED_DIR, VIBE_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import type { PlatformMarkerValue } from "../../../identity/roles/enum";
 import {
@@ -35,8 +35,8 @@ import {
 } from "../../generators/shared/utils";
 import type { ApiSection, CreateApiEndpointAny } from "../endpoint-base";
 
-const OUTPUT_FILE = `${GENERATED_DIR}/endpoints/endpoint.ts`;
-const DEV_OUTPUT_FILE = `${GENERATED_DIR}/endpoints/endpoint-dev.ts`;
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/endpoints/endpoint.ts`;
+const DEV_OUTPUT_FILE = `${getSiteGeneratedDir()}/endpoints/endpoint-dev.ts`;
 
 const definitionModuleSchema = z.custom<{ default?: ApiSection }>(
   (val) => typeof val === "object" && val !== null,

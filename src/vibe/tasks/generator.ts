@@ -10,18 +10,19 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 
-import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import type { GeneratorDefinition } from "../core/generators/shared/shared-inputs";
 import {
-  findFilesRecursively,
   generateFileHeader,
   getRelativeImportPath,
   writeGeneratedFile,
 } from "../core/generators/shared/utils";
+import { findSiteFiles } from "../core/site/endpoint-files";
+import { activeConfigFile } from "../core/site/route-files";
 
-const OUTPUT_FILE = `${GENERATED_DIR}/tasks/index.ts`;
-const RUNNERS_OUTPUT_FILE = `${GENERATED_DIR}/tasks/runners.ts`;
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/tasks/index.ts`;
+const RUNNERS_OUTPUT_FILE = `${getSiteGeneratedDir()}/tasks/runners.ts`;
 
 /**
  * Where Task/TaskRegistry actually live. The emitted import resolves from the
@@ -208,14 +209,12 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: {},
   cacheKey: "task-index",
+  perSite: true,
   findInputs(live) {
-    const apiDir = getApiDir();
-    if (live) {
-      return [...live.taskFiles, ...live.taskRunnerFiles].toSorted();
-    }
     return [
-      ...findFilesRecursively(apiDir, "task.ts"),
-      ...findFilesRecursively(apiDir, "task-runner.ts"),
+      activeConfigFile(),
+      ...(live?.taskFiles ?? findSiteFiles("task.ts")),
+      ...(live?.taskRunnerFiles ?? findSiteFiles("task-runner.ts")),
     ].toSorted();
   },
   output: [OUTPUT_FILE, RUNNERS_OUTPUT_FILE],

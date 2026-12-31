@@ -1,0 +1,102 @@
+/**
+ * Reads the config of the active site, `src/env/sites/<VIBE_SITE>.ts`, for the
+ * generators and the checks. Site code imports its own config file directly.
+ */
+
+import "server-only";
+
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+
+import { SITE_ENV_KEY, siteDefinitionFile, SITES_DIR } from "../../env/site";
+import {
+  type InstallationModuleId,
+  isInstallationModuleId,
+  moduleRequirements,
+  pageFolderRequirements,
+} from "../installation-modules/catalog";
+import { getProjectRoot, getSiteId, getUiDir } from "../project-paths";
+import type { SiteConfig } from "./define-site";
+
+const load = createRequire(import.meta.url);
+const loaded = new Map<string, { version: number; site: SiteConfig }>();
+
+/** Every site of this checkout. */
+export function siteIds(): string[] {
+  const dir = join(getProjectRoot(), SITES_DIR);
+  return existsSync(dir)
+    ? readdirSync(dir)
+        .flatMap((name) => /^([a-z0-9][a-z0-9-]*)\.ts$/.exec(name)?.[1] ?? [])
+        .toSorted()
+    : [];
+}
+
+/** Undefined when `VIBE_SITE` names no file. A changed file is read again. */
+export function activeSiteConfig(): SiteConfig | undefined {
+  const file = join(getProjectRoot(), siteDefinitionFile(getSiteId()));
+  if (!existsSync(file)) {
+    return undefined;
+  }
+  const version = statSync(file).mtimeMs;
+  const known = loaded.get(file);
+  if (known?.version === version) {
+    return known.site;
+  }
+  delete load.cache[file];
+  const { site }: { site: SiteConfig } = load(file);
+  loaded.set(file, { version, site });
+  return site;
+}
+
+/** Project-relative page folders of the site, its own one first. */
+export function sitePageFolders(): string[] {
+  const own = `(${getSiteId()})`;
+  const listed = activeSiteConfig()?.pages ?? [];
+  return listed.toSorted(
+    (a, b) =>
+      Number(b === own) - Number(a === own) ||
+      listed.indexOf(a) - listed.indexOf(b),
+  );
+}
+
+/** Whether the build has this module. */
+export function siteHasModule(id: InstallationModuleId): boolean {
+  return activeSiteConfig()?.api.includes(id) ?? false;
+}
+
+/** Why nothing may be generated, undefined when the config is complete. */
+export function siteConfigProblem(): string | undefined {
+  const id = getSiteId();
+  const file = siteDefinitionFile(id);
+  const config = activeSiteConfig();
+  if (config === undefined) {
+    return `There is no ${file}. Set ${SITE_ENV_KEY} to one of: ${siteIds().join(", ")}`;
+  }
+  const unknown = config.api.filter(
+    (module) => !isInstallationModuleId(module),
+  );
+  if (unknown.length > 0) {
+    return `${file} lists unknown modules: ${unknown.join(", ")}`;
+  }
+  if (!config.pages.includes(`(${id})`)) {
+    return `${file} does not list its own page folder (${id})`;
+  }
+  const missing = [
+    ...config.pages.map((name) => ({
+      name,
+      needs: pageFolderRequirements(name),
+    })),
+    ...config.api.map((name) => ({ name, needs: moduleRequirements(name) })),
+  ].flatMap(({ name, needs }) =>
+    needs
+      .filter((need) => !config.api.includes(need))
+      .map((need) => `${name} needs the module ${need}`),
+  );
+  if (missing.length > 0) {
+    return `${file}: ${missing.join(", ")}. Add it to \`api\`.`;
+  }
+  return existsSync(join(getUiDir(), `(${id})`, "page.tsx"))
+    ? undefined
+    : `The site ${id} has no start page: src/_pages/(${id})/page.tsx`;
+}

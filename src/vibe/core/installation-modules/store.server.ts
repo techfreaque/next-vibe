@@ -2,8 +2,9 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 
+import { SITE_MODULES } from "@/generated/site/pages";
+
 import { db } from "../../database";
-import { DEFAULT_SITE, SITE_ENV_KEY } from "../../env/site";
 import { publishInstallationToolsChange } from "../../help-tool/list-invalidation";
 import type { EndpointLogger } from "../../logger/types";
 import { parseError } from "../utils/parse-error";
@@ -12,7 +13,6 @@ import {
   type InstallationModuleId,
   installationModuleIds,
   isInstallationModuleId,
-  modulesOfOtherSites,
   setupModuleIds,
 } from "./catalog";
 import { installationModuleSettings } from "./db";
@@ -24,14 +24,13 @@ export interface InstallationModulePolicy {
   locked: boolean;
 }
 
-const foreignModuleIds = (): InstallationModuleId[] =>
-  modulesOfOtherSites(process.env[SITE_ENV_KEY] || DEFAULT_SITE);
-
-/** The modules an administrator of this site can see and choose. */
+/** The modules in this build. An administrator can only switch these off. */
 export function siteModuleIds(): InstallationModuleId[] {
-  const foreign = new Set(foreignModuleIds());
-  return installationModuleIds.filter((id) => !foreign.has(id));
+  return installationModuleIds.filter((id) => SITE_MODULES.includes(id));
 }
+
+const foreignModuleIds = (): InstallationModuleId[] =>
+  installationModuleIds.filter((id) => !SITE_MODULES.includes(id));
 
 /** Read once at each discovery or execution boundary. Nodes share the row. */
 export async function readInstallationModulePolicy(

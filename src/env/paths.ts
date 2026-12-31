@@ -5,7 +5,6 @@ import {
   PAGES_DIR,
   SITE_ENV_KEY,
   siteFolder,
-  siteSourceDir,
 } from "next-vibe/env/site";
 
 /**
@@ -160,21 +159,12 @@ export function getApiDir(): string {
   return getSrcDir();
 }
 
-/**
- * Absolute path of the active site. Its `page.tsx` and `layout.tsx` files are
- * the routes: nothing outside this folder gets an address.
- */
-export function getSiteDir(): string {
-  return join(
-    process.cwd(),
-    siteSourceDir(process.env[SITE_ENV_KEY]?.trim() || DEFAULT_SITE),
-  );
+/** Id of the active site, the name of its file in `src/env/sites`. */
+export function getSiteId(): string {
+  return process.env[SITE_ENV_KEY]?.trim() || DEFAULT_SITE;
 }
 
-/**
- * Folder of all pages: the groups of the sites, and the pages they share. A
- * shared one is on a site when the site's group passes it on.
- */
+/** Folder of all pages. The active site's config lists the folders it uses. */
 export function getUiDir(): string {
   return join(process.cwd(), PAGES_DIR);
 }

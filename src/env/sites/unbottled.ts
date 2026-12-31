@@ -1,0 +1,36 @@
+import { defineSite } from "next-vibe/core/site/define-site";
+
+export const site = defineSite({
+  name: "unbottled.ai",
+  domain: "unbottled.ai",
+  pages: [
+    "(unbottled)",
+    "(ai)",
+    "(tools)",
+    "(account)",
+    "(shop)",
+    "(invoices)",
+    "(docs)",
+  ],
+  api: [
+    "website",
+    "creditSales",
+    "invoicing",
+    "purchasing",
+    "accounting",
+    "bank",
+    "stock",
+    "pointOfSale",
+    "projects",
+    "people",
+    "assets",
+    "sales",
+    "marketing",
+    "support",
+    "documents",
+    "ai",
+    "reports",
+    "browser",
+    "desktop",
+  ],
+});

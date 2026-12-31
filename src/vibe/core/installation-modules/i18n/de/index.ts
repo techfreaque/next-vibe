@@ -101,6 +101,20 @@ export const translations: typeof enTranslations = {
       name: "Berichte",
       description: "Budgets und Geschäftszahlen prüfen.",
     },
+    browser: {
+      name: "Browser steuern",
+      description:
+        "Die KI öffnet Seiten in einem echten Browser, klickt und füllt Formulare aus.",
+      danger:
+        "Sie handelt mit jeder Anmeldung, die in diesem Browser gespeichert ist. Nur Administratoren können das nutzen.",
+    },
+    desktop: {
+      name: "Computer steuern",
+      description:
+        "Die KI sieht den Bildschirm dieses Computers und bedient Maus und Tastatur.",
+      danger:
+        "Sie kann auf diesem Computer alles öffnen, lesen und ändern. Der Computer braucht einen Bildschirm. Nur Administratoren können das nutzen.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:

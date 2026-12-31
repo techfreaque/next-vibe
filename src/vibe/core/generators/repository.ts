@@ -16,13 +16,13 @@ import "server-only";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { GENERATED_DIR, getApiDir, getProjectRoot } from "../project-paths";
 import type { GeneratorEntry } from "@/generated/generators/index";
 
-import type { JwtPayloadType } from "../../identity/auth/types";
 import { sideSite } from "../../env/site";
+import type { JwtPayloadType } from "../../identity/auth/types";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
+import { GENERATED_DIR, getApiDir, getProjectRoot } from "../project-paths";
 import {
   ErrorResponseTypes,
   failInline,

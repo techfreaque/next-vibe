@@ -100,6 +100,20 @@ export const translations: typeof enTranslations = {
       name: "Raporty",
       description: "Sprawdzaj budżety i wyniki firmy.",
     },
+    browser: {
+      name: "Sterowanie przeglądarką",
+      description:
+        "AI otwiera strony w prawdziwej przeglądarce, klika i wypełnia formularze.",
+      danger:
+        "Działa na wszystkich kontach zalogowanych w tej przeglądarce. Mogą tego używać tylko administratorzy.",
+    },
+    desktop: {
+      name: "Sterowanie komputerem",
+      description:
+        "AI widzi ekran tego komputera i używa jego myszy i klawiatury.",
+      danger:
+        "Może otworzyć, odczytać i zmienić wszystko na tym komputerze. Komputer musi mieć ekran. Mogą tego używać tylko administratorzy.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:

@@ -32,9 +32,8 @@ import {
 import type { EvaluatedModules } from "vite/module-runner";
 import { z } from "zod";
 
-import { getSiteGeneratedDir, getSrcDir } from "../../../core/project-paths";
-
 import { transformViteClientLocaleSource } from "../../../core/i18n/core/client-locale-loader.cjs";
+import { getSiteGeneratedDir, getSrcDir } from "../../../core/project-paths";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -1261,9 +1260,7 @@ class ViteCompiler {
           name: "tanstack-custom-route-directive",
           enforce: "pre",
           transform(code, id) {
-            if (
-              !id.startsWith(`${generatedAppDir()}/routes/`)
-            ) {
+            if (!id.startsWith(`${generatedAppDir()}/routes/`)) {
               return undefined;
             }
             // Codegen reads this source marker. It has no runtime semantics.

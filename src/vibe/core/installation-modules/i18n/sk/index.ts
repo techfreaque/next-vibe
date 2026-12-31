@@ -98,6 +98,20 @@ export const translations: typeof enTranslations = {
       name: "Prehľady",
       description: "Sledujte rozpočty a výsledky firmy.",
     },
+    browser: {
+      name: "Ovládanie prehliadača",
+      description:
+        "AI otvára stránky v skutočnom prehliadači, kliká a vypĺňa formuláre.",
+      danger:
+        "Koná so všetkými prihláseniami uloženými v tomto prehliadači. Môžu to používať len správcovia.",
+    },
+    desktop: {
+      name: "Ovládanie počítača",
+      description:
+        "AI vidí obrazovku tohto počítača a používa jeho myš a klávesnicu.",
+      danger:
+        "Môže na tomto počítači všetko otvoriť, prečítať aj zmeniť. Počítač musí mať obrazovku. Môžu to používať len správcovia.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:

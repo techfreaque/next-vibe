@@ -177,7 +177,8 @@ test("a site passes on shared pages, and only generated code imports a site", ()
   const project = mkdtempSync(join(tmpdir(), "vibe-boundary-"));
   for (const id of ["one", "two"]) {
     mkdirSync(join(project, `src/_pages/(${id})`), { recursive: true });
-    writeFileSync(join(project, `src/_pages/(${id})/site.ts`), "");
+    mkdirSync(join(project, "src/env/sites"), { recursive: true });
+    writeFileSync(join(project, `src/env/sites/${id}.ts`), "");
   }
   process.chdir(project);
   const site = "src/_pages/(one)/pricing/page.tsx";
@@ -189,7 +190,7 @@ test("a site passes on shared pages, and only generated code imports a site", ()
   expect(refused("src/_pages/help/page.tsx", "@/_pages/(one)/texts")).toBe(true);
   expect(refused("src/credits/widget.tsx", "@/_pages/(one)/texts")).toBe(true);
   expect(refused("src/vibe/example.ts", "@/_pages/(one)/texts")).toBe(true);
-  // A group without a site.ts holds shared pages: the page folder in it counts.
+  // A group no site is named after holds shared pages: the page folder in it counts.
   expect(refused("src/_pages/(shop)/plans/page.tsx", "@/_pages/(shop)/plans/_shared/a")).toBe(false);
   expect(refused("src/_pages/(shop)/plans/page.tsx", "@/_pages/(shop)/cart/_shared/a")).toBe(true);
   expect(refused(site, "@/_pages/(shop)/plans/page")).toBe(false);

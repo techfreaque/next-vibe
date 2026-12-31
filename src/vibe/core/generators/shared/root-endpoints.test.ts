@@ -24,7 +24,12 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     mkdirSync(source, { recursive: true });
     const site = join(project, "src", "_pages", "(unbottled)");
     mkdirSync(site, { recursive: true });
-    writeFileSync(join(site, "site.ts"), "");
+    const configs = join(project, "src", "env", "sites");
+    mkdirSync(configs, { recursive: true });
+    writeFileSync(
+      join(configs, "unbottled.ts"),
+      'export const site = { name: "", domain: "", pages: ["(unbottled)"], api: ["ai", "website"] };\n',
+    );
     writeFileSync(join(site, "page.tsx"), "export default function Page() { return null; }\n");
     writeFileSync(join(source, "definition.ts"), "");
     writeFileSync(join(source, "route.ts"), "export function GET() {}\n");

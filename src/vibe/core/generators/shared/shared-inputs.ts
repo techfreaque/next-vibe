@@ -15,10 +15,13 @@ import "server-only";
 
 import { z } from "zod";
 
-import { getApiDir } from "../../project-paths";
-
 import type { EndpointLogger } from "../../../logger/types";
 import type { ApiSection } from "../../definition/endpoint-base";
+import { getApiDir } from "../../project-paths";
+import {
+  type EndpointFileName,
+  findSiteFiles,
+} from "../../site/endpoint-files";
 import { findFilesRecursively, toImportUrl } from "./utils";
 
 // ---------------------------------------------------------------------------
@@ -236,21 +239,25 @@ function filesFromLive(
   return set ? [...set] : findFilesRecursively(dir, name);
 }
 
+/** Endpoint files count only for modules the site has. */
+function siteFilesFromLive(
+  set: ReadonlySet<string> | undefined,
+  name: EndpointFileName,
+): string[] {
+  return set ? [...set] : findSiteFiles(name);
+}
+
 function scanFileLists(
   apiDir: string,
   apiRoot: string,
   live?: GeneratorInputIndex,
 ): GeneratorFileLists {
   return {
-    definition: filesFromLive(live?.definitionFiles, apiDir, "definition.ts"),
-    route: filesFromLive(live?.routeFiles, apiDir, "route.ts"),
-    routeClient: filesFromLive(
-      live?.clientRouteFiles,
-      apiDir,
-      "route-client.ts",
-    ),
-    task: filesFromLive(live?.taskFiles, apiRoot, "task.ts"),
-    taskRunner: filesFromLive(live?.taskRunnerFiles, apiRoot, "task-runner.ts"),
+    definition: siteFilesFromLive(live?.definitionFiles, "definition.ts"),
+    route: siteFilesFromLive(live?.routeFiles, "route.ts"),
+    routeClient: siteFilesFromLive(live?.clientRouteFiles, "route-client.ts"),
+    task: siteFilesFromLive(live?.taskFiles, "task.ts"),
+    taskRunner: siteFilesFromLive(live?.taskRunnerFiles, "task-runner.ts"),
     seed: filesFromLive(live?.seedFiles, apiDir, "seeds.ts"),
     skill: filesFromLive(live?.defaultSkillFiles, apiDir, "skill.ts"),
     email: live?.emailFiles

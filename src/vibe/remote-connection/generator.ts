@@ -19,7 +19,7 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
-import { GENERATED_DIR, getApiDir, getVibeDir } from "@/env/paths";
+import { getApiDir, getSiteGeneratedDir, getVibeDir } from "@/env/paths";
 
 import { getPreferredToolName } from "../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
@@ -36,6 +36,8 @@ import {
   writeGeneratedFile,
 } from "../core/generators/shared/utils";
 import type { CountryLanguage } from "../core/i18n/core/config";
+import { findSiteFiles } from "../core/site/endpoint-files";
+import { activeConfigFile } from "../core/site/route-files";
 import type { WidgetData } from "../core/utils/json";
 import { parseError } from "../core/utils/parse-error";
 import type { UserPermissionRoleValue } from "../identity/roles/enum";
@@ -48,7 +50,7 @@ import type { EndpointLogger } from "../logger/types";
 import { serializeCapabilityFields } from "./capability-fields";
 import type { RemoteToolCapability } from "./db";
 
-const OUTPUT_DIR = `${GENERATED_DIR}/remote-capabilities`;
+const OUTPUT_DIR = `${getSiteGeneratedDir()}/remote-capabilities`;
 
 class RemoteCapabilitiesGenerator {
   /** Locales we generate files for */
@@ -114,10 +116,8 @@ class RemoteCapabilitiesGenerator {
     logger.debug(`Starting remote capabilities generation: ${outputDir}`);
 
     // ── 1. Discover definition files ────────────────────────────────────
-    const startDir = getApiDir();
-
-    const definitionFiles = findFilesRecursively(startDir, "definition.ts");
-    const routeFiles = findFilesRecursively(startDir, "route.ts");
+    const definitionFiles = findSiteFiles("definition.ts");
+    const routeFiles = findSiteFiles("route.ts");
 
     // Only include definitions with a matching route
     const routeFilesSet = new Set(routeFiles);
@@ -542,6 +542,7 @@ export const generator: GeneratorDefinition = {
   // before definitions are loaded and before capabilities are serialized.
   dependsOn: ["env"],
   cacheKey: "remote-capabilities",
+  perSite: true,
   findInputs(live) {
     const apiDir = getApiDir();
     const translationFiles = findFilesRecursively(apiDir, "index.ts").filter(
@@ -566,6 +567,7 @@ export const generator: GeneratorDefinition = {
     ];
     if (live) {
       return [
+        activeConfigFile(),
         ...live.definitionFiles,
         ...live.routeFiles,
         ...translationFiles,
@@ -574,8 +576,9 @@ export const generator: GeneratorDefinition = {
       ].toSorted();
     }
     return [
-      ...findFilesRecursively(apiDir, "definition.ts"),
-      ...findFilesRecursively(apiDir, "route.ts"),
+      activeConfigFile(),
+      ...findSiteFiles("definition.ts"),
+      ...findSiteFiles("route.ts"),
       ...translationFiles,
       ...envFiles,
       ...modelFiles,

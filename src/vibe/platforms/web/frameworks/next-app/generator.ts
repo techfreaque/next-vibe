@@ -11,14 +11,6 @@ import { basename, dirname, join, relative, sep } from "node:path";
 
 import { z } from "zod";
 
-import {
-  getApiDir,
-  getGeneratedDir,
-  getNextAppDir,
-  getSrcDir,
-  NEXT_APP_DIR,
-} from "../../../../core/project-paths";
-
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
 import { endpointHttpPath } from "../../../../core/definition/http-address";
 import {
@@ -36,14 +28,21 @@ import {
   writeFileIfChanged,
 } from "../../../../core/generators/shared/utils";
 import {
-  outsideSiteTest,
+  getApiDir,
+  getGeneratedDir,
+  getNextAppDir,
+  getSrcDir,
+  NEXT_APP_DIR,
+} from "../../../../core/project-paths";
+import { findSiteFiles, isOnSite } from "../../../../core/site/endpoint-files";
+import {
   SITE_SPECIAL_FILES,
-  siteFolderProblem,
   type SiteRouteFile,
   siteRouteFiles,
   siteRouteInputs,
   unusedSharedPages,
 } from "../../../../core/site/route-files";
+import { siteConfigProblem } from "../../../../core/site/site-config";
 import { parseError } from "../../../../core/utils/parse-error";
 import {
   filterPlatformMarkers,
@@ -514,10 +513,7 @@ export const generator: GeneratorDefinition = {
       API_ROUTE_PATH_INPUT,
       ...(live
         ? [...live.routeFiles, ...live.definitionFiles]
-        : [
-            ...findFiles(API_DIR, "route.ts"),
-            ...findFiles(API_DIR, "definition.ts"),
-          ]),
+        : [...findSiteFiles("route.ts"), ...findSiteFiles("definition.ts")]),
       ROOT_ENDPOINTS_INPUT,
       ...siteRouteInputs(),
     ].toSorted();
@@ -536,7 +532,7 @@ export const generator: GeneratorDefinition = {
     const errors: { file: string; error: string }[] = [];
 
     // — UI: page.tsx, layout.tsx, and all special Next.js file types —
-    const siteProblem = siteFolderProblem();
+    const siteProblem = siteConfigProblem();
     const pages = siteRouteFiles("page.tsx");
     const layouts = siteRouteFiles("layout.tsx");
     const specials = SITE_SPECIAL_FILES.map((name) => siteRouteFiles(name));
@@ -557,15 +553,12 @@ export const generator: GeneratorDefinition = {
     emit(specialSources, "special", created, skipped, errors);
 
     // — API: route.ts shells, skipping WEB_OFF / PRODUCTION_OFF endpoints —
-    const isOutsideSite = outsideSiteTest();
     const apiRouteFiles = findFiles(
       API_DIR,
       "route.ts",
       [],
       API_EXCLUDE_DIRS,
-    ).filter(
-      (file) => !isOutsideSite(toPosixPath(relative(PROJECT_ROOT, file))),
-    );
+    ).filter(isOnSite);
     // Fail closed on marker/export drift: a web-enabled endpoint whose route.ts
     // omits the HTTP export would be listed on the web yet 404 in the build.
     const exportDrift = apiRouteFiles.flatMap((f) => {

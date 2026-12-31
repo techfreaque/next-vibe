@@ -1,11 +1,6 @@
 import { relative } from "node:path";
 
-import {
-  getApiDir,
-  getUiDir,
-  getVibeDir,
-  VIBE_DIR,
-} from "../../project-paths";
+import { getApiDir, getUiDir, getVibeDir, VIBE_DIR } from "../../project-paths";
 
 /** Source input shared by the endpoint and HTTP route generators. */
 export const API_ROUTE_PATH_INPUT = `${VIBE_DIR}/core/generators/shared/api-route-path.ts`;

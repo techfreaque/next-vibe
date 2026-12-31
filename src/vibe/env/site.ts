@@ -4,24 +4,20 @@
  * a side site (`side-site.ts`). Its work folder carries its name.
  */
 
-/** Names the site to generate, run and build: the group `(<id>)` below `src/_pages`. */
+/** Names the site to generate, run and build: `src/env/sites/<id>.ts`. */
 export const SITE_ENV_KEY = "VIBE_SITE";
 /** Set for a side site only, so child processes find the same folders. */
 export const SIDE_SITE_ENV_KEY = "VIBE_SIDE_SITE";
 export const DEFAULT_SITE = "unbottled";
 
-/** Pages of all sites. A group in it that has a `site.ts` is a site. */
+/** Pages of all sites, in folders such as `(shop)`. A site lists its folders. */
 export const PAGES_DIR = "src/_pages";
-const SITE_FILE = "site.ts";
+/** One file per site: which page folders and modules it is made of. */
+export const SITES_DIR = "src/env/sites";
 
-/** Project-root-relative folder of a site. Addresses never show the group. */
-export function siteSourceDir(site: string): string {
-  return `${PAGES_DIR}/(${site})`;
-}
-
-/** Project-root-relative file that makes a group a site. */
+/** Project-root-relative config of a site. The file name is the id. */
 export function siteDefinitionFile(site: string): string {
-  return `${siteSourceDir(site)}/${SITE_FILE}`;
+  return `${SITES_DIR}/${site}.ts`;
 }
 
 export type SiteEnv = Record<string, string | undefined>;
@@ -36,4 +32,3 @@ export function siteFolder(base: string, env: SiteEnv = process.env): string {
   const side = sideSite(env);
   return side === undefined ? base : `${base}/sites/${side}`;
 }
-

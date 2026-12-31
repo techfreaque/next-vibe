@@ -18,7 +18,7 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
-import { GENERATED_DIR, VIBE_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import {
   filterUserPermissionRoles,
@@ -59,7 +59,7 @@ import {
   isServerUiEligibilityEndpoint,
 } from "../ui-metadata";
 
-const OUTPUT_DIR = `${GENERATED_DIR}/endpoints/meta`;
+const OUTPUT_DIR = `${getSiteGeneratedDir()}/endpoints/meta`;
 
 /**
  * Where EndpointMeta actually lives. The emitted import resolves from the

@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
-import { getApiDir, getSiteDir, VIBE_DIR } from "../../project-paths";
-
 import type { ApiSection } from "../../definition/endpoint-base";
 import { endpointHttpPath } from "../../definition/http-address";
 import { availableCountries, LanguagesArr } from "../../i18n/core/config";
+import { getApiDir, VIBE_DIR } from "../../project-paths";
+import { routeAddress, siteRouteFiles } from "../../site/route-files";
 
 export const ROOT_ENDPOINTS_INPUT = `${VIBE_DIR}/core/generators/shared/root-endpoints.ts`;
 
@@ -17,6 +17,9 @@ export function collectRootEndpoints(
 } {
   const routes = new Map<string, string>();
   const errors: string[] = [];
+  const pageAddresses = new Set(
+    siteRouteFiles("page.tsx").files.map(({ dir }) => routeAddress(dir)),
+  );
   const sourcesByAddress = new Map<string, string>();
   const localePrefixes = new Set([
     ...LanguagesArr,
@@ -75,7 +78,7 @@ export function collectRootEndpoints(
       errors.push(
         `${file}: root endpoint ${address} conflicts with public/${sourcePath}`,
       );
-    } else if (existsSync(join(getSiteDir(), sourcePath, "page.tsx"))) {
+    } else if (pageAddresses.has(address)) {
       errors.push(`${file}: root endpoint ${address} conflicts with a page`);
     } else if (!existsSync(route)) {
       errors.push(`${file}: root endpoint ${address} has no route.ts`);

@@ -96,6 +96,20 @@ export const translations = {
       name: "Reports",
       description: "Review budgets and business performance.",
     },
+    browser: {
+      name: "Browser control",
+      description:
+        "The AI opens pages in a real browser, clicks and fills in forms.",
+      danger:
+        "It acts with every login saved in that browser. Only administrators can use it.",
+    },
+    desktop: {
+      name: "Desktop control",
+      description:
+        "The AI sees the screen of this computer and uses its mouse and keyboard.",
+      danger:
+        "It can open, read and change everything on this computer, and needs one with a screen. Only administrators can use it.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:

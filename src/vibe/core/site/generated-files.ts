@@ -12,12 +12,12 @@ import { join, resolve } from "node:path";
 
 import type { Plugin } from "vite";
 
+import { sideSite } from "../../env/site";
 import { getGeneratedDir, getSiteGeneratedDir } from "../project-paths";
 
-import { sideSite } from "../../env/site";
-
 /** The generated paths that can differ by site, as they stand in an import. */
-const SITE_IMPORT = /\/generated\/(?:site|seo)\/|\/routeTree\.gen$/;
+const SITE_IMPORT =
+  /\/generated\/(?:site|seo|endpoints|routes|tasks|categories|remote-capabilities)\/|\/routeTree\.gen$/;
 
 function posix(path: string): string {
   return path.replaceAll("\\", "/");
@@ -72,7 +72,10 @@ export function useSideGeneratedFiles(): void {
     name: "vibe-side-site-generated",
     setup(build) {
       build.onLoad(
-        { filter: /[\\/]src[\\/]generated[\\/](?:site|seo)[\\/][^\\/]+\.ts$/ },
+        {
+          filter:
+            /[\\/]src[\\/]generated[\\/](?:site|seo|endpoints|routes|tasks|categories|remote-capabilities)[\\/].+\.ts$/,
+        },
         ({ path }) => {
           const own = sideGeneratedFile(path);
           return {

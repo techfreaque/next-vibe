@@ -7,7 +7,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { GENERATED_DIR } from "@/env/paths";
+import { getSiteGeneratedDir } from "@/env/paths";
 
 import type { EndpointLogger } from "../../../logger/types";
 import { PATH_SEPARATOR, pathSegmentsToToolName } from "../../core-utils/path";
@@ -24,7 +24,7 @@ import {
 import type { WidgetData } from "../../utils/json";
 import { parseError } from "../../utils/parse-error";
 
-const OUTPUT_FILE = `${GENERATED_DIR}/routes/client.ts`;
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/routes/client.ts`;
 
 const moduleRecordSchema = z.custom<Record<string, WidgetData>>(
   (val) => typeof val === "object" && val !== null,

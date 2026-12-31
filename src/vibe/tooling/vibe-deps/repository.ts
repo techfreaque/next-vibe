@@ -12,9 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
 
-import { getSrcDir, VIBE_IMPORT_ALIAS } from "../../core/project-paths";
-
 import { toImportUrl, toPosixPath } from "../../core/generators/shared/utils";
+import { getSrcDir, VIBE_IMPORT_ALIAS } from "../../core/project-paths";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,

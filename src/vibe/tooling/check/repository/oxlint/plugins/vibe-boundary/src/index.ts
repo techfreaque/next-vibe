@@ -113,20 +113,20 @@ function getFilename(context: RuleContext): string {
 }
 
 const PAGES_PATH_FRAGMENT = "/src/_pages/";
-const SITE_PATH = /\/(src\/_pages\/(\([^/]+\)))(?:\/|$)/;
+const SITE_PATH = /\/src\/_pages\/(\(([^/]+)\))(?:\/|$)/;
 
 const siteGroups = new Map<string, boolean>();
 
 /**
- * The site a path lies in: a group of pages with a `site.ts`. A site composes
- * pages, nothing uses a site. Oxlint runs at the project root.
+ * The site a path lies in: a group of pages with a file of its name in
+ * `src/env/sites`. A site composes pages, nothing uses a site. Oxlint runs at the project root.
  */
 function siteOf(path: string): string | null {
-  const [, folder, group] = SITE_PATH.exec(path) ?? [];
-  if (folder === undefined || group === undefined) {
+  const [, group, id] = SITE_PATH.exec(path) ?? [];
+  if (group === undefined || id === undefined) {
     return null;
   }
-  const file = resolve(folder, "site.ts");
+  const file = resolve("src/env/sites", `${id}.ts`);
   const site = siteGroups.get(file) ?? existsSync(file);
   siteGroups.set(file, site);
   return site ? group : null;

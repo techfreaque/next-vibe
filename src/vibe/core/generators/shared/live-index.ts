@@ -9,9 +9,17 @@
 import "server-only";
 
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { relative } from "node:path";
 
-import { getApiDir, getSiteDir, getUiDir } from "../../project-paths";
-
+import { siteDefinitionFile } from "../../../env/site";
+import { getApiDir, getSiteId, getUiDir } from "../../project-paths";
+import {
+  findSiteFiles,
+  isEndpointFile,
+  isOnSite,
+} from "../../site/endpoint-files";
+import { siteRouteFiles } from "../../site/route-files";
+import { sitePageFolders } from "../../site/site-config";
 import { findFilesRecursively, toPosixPath } from "./utils";
 
 // ---------------------------------------------------------------------------
@@ -206,6 +214,10 @@ function isIgnoredWatchPath(normalized: string): boolean {
   );
 }
 
+function isSiteConfig(path: string): boolean {
+  return `src/${path}`.endsWith(siteDefinitionFile(getSiteId()));
+}
+
 export function classifyFile(filename: string): FileClass | null {
   const normalized = toPosixPath(filename);
   if (isIgnoredWatchPath(normalized)) {
@@ -214,6 +226,9 @@ export function classifyFile(filename: string): FileClass | null {
 
   const base = normalized.split("/").at(-1) ?? normalized;
 
+  if (isSiteConfig(normalized)) {
+    return { endpoints: true, platformRoutes: true };
+  }
   if (base === "definition.ts") {
     return { endpoints: true };
   }
@@ -265,30 +280,18 @@ export function classifyFile(filename: string): FileClass | null {
 // Build (initial full scan)
 // ---------------------------------------------------------------------------
 
-/** Base directory for tasks (broader - same as api in flat domain structure) */
-function getApiRootDir(): string {
-  return getApiDir();
-}
-
 /**
  * Perform an initial full scan and return a populated LiveIndex.
  * Called once on dev server startup.
  */
 export function buildLiveIndex(): LiveIndex {
   const apiDir = getApiDir();
-  const apiRootDir = getApiRootDir();
 
-  const definitionFiles = new Set(
-    findFilesRecursively(apiDir, "definition.ts"),
-  );
-  const routeFiles = new Set(findFilesRecursively(apiDir, "route.ts"));
-  const clientRouteFiles = new Set(
-    findFilesRecursively(apiDir, "route-client.ts"),
-  );
-  const taskFiles = new Set(findFilesRecursively(apiRootDir, "task.ts"));
-  const taskRunnerFiles = new Set(
-    findFilesRecursively(apiRootDir, "task-runner.ts"),
-  );
+  const definitionFiles = new Set(findSiteFiles("definition.ts"));
+  const routeFiles = new Set(findSiteFiles("route.ts"));
+  const clientRouteFiles = new Set(findSiteFiles("route-client.ts"));
+  const taskFiles = new Set(findSiteFiles("task.ts"));
+  const taskRunnerFiles = new Set(findSiteFiles("task-runner.ts"));
   const seedFiles = new Set(findFilesRecursively(apiDir, "seeds.ts"));
 
   const emailTsxFiles = findFilesRecursively(apiDir, "email.tsx");
@@ -309,10 +312,10 @@ export function buildLiveIndex(): LiveIndex {
   const defaultSkillFiles = new Set(findFilesRecursively(apiDir, "skill.ts"));
   const categoryFiles = new Set(findFilesRecursively(apiDir, "category.ts"));
 
-  // The site's files are its routes, see core/site/route-files.ts.
-  const siteDir = getSiteDir();
-  const pageFiles = new Set(findFilesRecursively(siteDir, "page.tsx"));
-  const layoutFiles = new Set(findFilesRecursively(siteDir, "layout.tsx"));
+  const siteFiles = (name: "page.tsx" | "layout.tsx"): Set<string> =>
+    new Set(siteRouteFiles(name).files.map(({ siteFile }) => siteFile));
+  const pageFiles = siteFiles("page.tsx");
+  const layoutFiles = siteFiles("layout.tsx");
 
   // Build method cache for all definition files
   const methodCache = new Map<string, string[]>();
@@ -386,6 +389,18 @@ export function updateLiveIndex(
   const normalized = toPosixPath(absPath);
   const base = normalized.split("/").at(-1) ?? "";
   const fileExists = existsSync(normalized);
+
+  if (isSiteConfig(normalized)) {
+    // Another list of folders and modules: every file set can differ.
+    Object.assign(index, buildLiveIndex());
+    index.dirty.apiRouteRegistration = true;
+    index.dirty.pageRouteMembership = true;
+    return;
+  }
+
+  if (isEndpointFile(base) && !isOnSite(normalized)) {
+    return;
+  }
 
   if (base === "definition.ts") {
     if (eventType === "rename") {
@@ -539,7 +554,8 @@ export function updateLiveIndex(
   }
 
   if (base === "page.tsx" || base === "layout.tsx") {
-    if (normalized.startsWith(`${toPosixPath(getSiteDir())}/`)) {
+    const folder = toPosixPath(relative(getUiDir(), normalized)).split("/")[0];
+    if (folder !== undefined && sitePageFolders().includes(folder)) {
       const files = base === "page.tsx" ? index.pageFiles : index.layoutFiles;
       if (files.has(normalized) !== fileExists) {
         index.dirty.pageRouteMembership = true;

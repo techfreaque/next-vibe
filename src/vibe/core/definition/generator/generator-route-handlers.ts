@@ -9,7 +9,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { z } from "zod";
 
-import { GENERATED_DIR, VIBE_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import type { PlatformMarkerValue } from "../../../identity/roles/enum";
 import {
@@ -58,9 +58,9 @@ function isApiEndpoint(
   );
 }
 
-const OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers.ts`;
-const DEV_OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers-dev.ts`;
-const NEXT_FALLBACK_OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers-next-fallback.ts`;
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/routes/handlers.ts`;
+const DEV_OUTPUT_FILE = `${getSiteGeneratedDir()}/routes/handlers-dev.ts`;
+const NEXT_FALLBACK_OUTPUT_FILE = `${getSiteGeneratedDir()}/routes/handlers-next-fallback.ts`;
 
 /**
  * Where GenericHandlerBase actually lives. The emitted import resolves from the

@@ -5,8 +5,8 @@ interface ModuleDefinition {
   pathPrefixes: readonly string[];
   requires: readonly string[];
   enabledAtSetup?: boolean;
-  /** Only the site of this name has it. Until a site lists its own modules. */
-  site?: string;
+  /** Reaches past the app. Screens show `modules.<id>.danger` before it is on. */
+  dangerous?: boolean;
 }
 
 /**
@@ -171,11 +171,22 @@ export const installationModules = {
     ],
     requires: [],
   },
+  browser: {
+    icon: "globe",
+    pathPrefixes: ["browser"],
+    requires: ["ai"],
+    dangerous: true,
+  },
+  desktop: {
+    icon: "monitor",
+    pathPrefixes: ["desktop"],
+    requires: ["ai"],
+    dangerous: true,
+  },
   vibewerkCloud: {
     icon: "cloud",
     pathPrefixes: ["vibewerk/cloud"],
     requires: ["invoicing"],
-    site: "vibewerk",
   },
 } satisfies Record<string, ModuleDefinition>;
 
@@ -193,6 +204,20 @@ export const installationModuleIds = Object.keys(catalog).filter(
   isInstallationModuleId,
 );
 
+type DangerousModuleId = {
+  [Id in InstallationModuleId]: (typeof installationModules)[Id] extends {
+    dangerous: true;
+  }
+    ? Id
+    : never;
+}[InstallationModuleId];
+
+export function isDangerousModule(
+  id: InstallationModuleId,
+): id is DangerousModuleId {
+  return catalog[id].dangerous === true;
+}
+
 export const setupModuleIds = installationModuleIds.filter(
   (id) => catalog[id].enabledAtSetup,
 );
@@ -200,10 +225,8 @@ export const setupModuleIds = installationModuleIds.filter(
 const corePrefixes = [
   "analytics/api-reliability",
   "api-keys",
-  "browser",
   "companies",
   "credits",
-  "desktop",
   "finance",
   "manifest",
   "messenger/system-mailbox/report",
@@ -275,10 +298,18 @@ export function getEndpointModule(
   return undefined;
 }
 
-export function modulesOfOtherSites(site: string): InstallationModuleId[] {
-  return installationModuleIds.filter(
-    (id) => (catalog[id].site ?? site) !== site,
-  );
+/** Modules the pages of a folder in `src/_pages` cannot work without. */
+const pageFolders: Readonly<Record<string, readonly InstallationModuleId[]>> = {
+  "(account)": ["support"],
+  "(ai)": ["ai"],
+  "(invoices)": ["invoicing", "documents"],
+  "(shop)": ["creditSales", "marketing"],
+};
+
+export function pageFolderRequirements(
+  folder: string,
+): readonly InstallationModuleId[] {
+  return pageFolders[folder] ?? [];
 }
 
 export function moduleRequirements(

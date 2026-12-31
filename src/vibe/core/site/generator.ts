@@ -7,8 +7,6 @@ import "server-only";
 
 import { join } from "node:path";
 
-import { getProjectRoot, getSiteGeneratedDir } from "../project-paths";
-
 import type {
   GeneratorDefinition,
   GeneratorResult,
@@ -17,20 +15,20 @@ import {
   generateFileHeader,
   writeGeneratedFile,
 } from "../generators/shared/utils";
-import { siteFolderProblem, siteRouteFiles } from "./route-files";
+import {
+  getProjectRoot,
+  getSiteGeneratedDir,
+  getSiteId,
+} from "../project-paths";
+import { activeConfigFile, routeAddress, siteRouteFiles } from "./route-files";
+import { activeSiteConfig, siteConfigProblem } from "./site-config";
 
 const OUTPUT_FILE = `${getSiteGeneratedDir()}/site/pages.ts`;
 
 /** Address patterns of the site's pages. Route groups are no part of them. */
 export function sitePagePatterns(): string[] {
   return siteRouteFiles("page.tsx")
-    .files.map(
-      ({ dir }) =>
-        `/${dir
-          .split("/")
-          .filter((segment) => segment !== "." && !/^\(.+\)$/.test(segment))
-          .join("/")}`,
-    )
+    .files.map(({ dir }) => routeAddress(dir))
     .filter((pattern) => pattern !== "/[...notFound]")
     .toSorted((a, b) => (a < b ? -1 : 1));
 }
@@ -45,33 +43,46 @@ export const generator: GeneratorDefinition = {
   findInputs() {
     return [
       import.meta.path,
+      activeConfigFile(),
       ...siteRouteFiles("page.tsx").files.map(({ siteFile }) => siteFile),
     ];
   },
   async generate(): Promise<GeneratorResult> {
-    const problem = siteFolderProblem();
+    const problem = siteConfigProblem();
     if (problem !== undefined) {
       return { summary: "site (cannot be read)", failed: problem };
     }
     const patterns = sitePagePatterns();
+    const config = activeSiteConfig();
+    const modules = config?.api ?? [];
     await writeGeneratedFile(
       join(getProjectRoot(), OUTPUT_FILE),
       [
         generateFileHeader("Site Pages", "site generator", {
           command: "vibe gen",
           pages: patterns.length,
+          modules: modules.length,
         }),
+        "",
+        'import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";',
+        "",
+        `export const SITE = ${JSON.stringify({ id: getSiteId(), name: config?.name, domain: config?.domain })} as const;`,
         "",
         "/** Every page of the active site, without its locale. */",
         "export const SITE_PAGES: readonly string[] = [",
         ...patterns.map((pattern) => `  ${JSON.stringify(pattern)},`),
         "];",
         "",
+        "/** Every module in the build of the active site. The core is always in. */",
+        "export const SITE_MODULES: readonly InstallationModuleId[] = [",
+        ...modules.map((id) => `  ${JSON.stringify(id)},`),
+        "];",
+        "",
       ].join("\n"),
     );
     return {
-      summary: `site (${String(patterns.length)} pages)`,
-      counts: { pages: patterns.length },
+      summary: `site (${String(patterns.length)} pages, ${String(modules.length)} modules)`,
+      counts: { pages: patterns.length, modules: modules.length },
     };
   },
 };

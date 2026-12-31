@@ -15,7 +15,7 @@ import { basename } from "node:path";
 
 import { z } from "zod";
 
-import { GENERATED_DIR, VIBE_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import type { CategoryDefinition } from "../../../help-tool/category-types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
@@ -32,7 +32,7 @@ import {
 } from "../../generators/shared/utils";
 import { parseError } from "../../utils/parse-error";
 
-const OUTPUT_FILE = `${GENERATED_DIR}/categories/registry.ts`;
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/categories/registry.ts`;
 
 /**
  * Where the category types actually live. The emitted import resolves from the

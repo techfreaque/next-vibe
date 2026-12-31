@@ -1,8 +1,7 @@
 /**
- * The route files of the active site, read from its folder
- * (`src/_pages/(<VIBE_SITE>)`). A route is an own file or a re-export of a shared
- * page. Generators get the file that holds the code, so a re-export costs
- * nothing in the build and its exports can be read from the source.
+ * The route files of the active site: the ones in the page folders its config
+ * lists. A file that only passes on another page is followed to that page, so
+ * generators always get the file that holds the code.
  */
 
 import "server-only";
@@ -10,21 +9,17 @@ import "server-only";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
+import { siteDefinitionFile } from "../../env/site";
+import { findFilesByName } from "../generators/shared/scanner";
+import { toPosixPath } from "../generators/shared/utils";
 import {
   APP_IMPORT_ROOT,
   getProjectRoot,
-  getSiteDir,
+  getSiteId,
   getUiDir,
   ROOT_LAYOUT_DIR,
 } from "../project-paths";
-
-import {
-  SITE_ENV_KEY,
-  siteDefinitionFile,
-  siteSourceDir,
-} from "../../env/site";
-import { findFilesByName } from "../generators/shared/scanner";
-import { toPosixPath } from "../generators/shared/utils";
+import { siteConfigProblem, siteIds, sitePageFolders } from "./site-config";
 
 /** File names Next.js gives a meaning inside a route folder. */
 export const SITE_SPECIAL_FILES = [
@@ -45,9 +40,9 @@ const SITE_ROUTE_FILES = [
 export type SiteRouteFileName = (typeof SITE_ROUTE_FILES)[number];
 
 export interface SiteRouteFile {
-  /** Route folder inside the site, "." for the start page. */
+  /** Route folder inside its page folder, "." for the start page. */
   dir: string;
-  /** Absolute path of the file in the site folder. */
+  /** Absolute path of the file that gives the address. */
   siteFile: string;
   /** Absolute path of the file that holds the code. */
   file: string;
@@ -99,58 +94,58 @@ export function followReexport(file: string): string | undefined {
   return undefined;
 }
 
-/** Every site of this checkout: the groups in the pages folder with a `site.ts`. */
-function siteIds(): string[] {
-  const pages = getUiDir();
-  return existsSync(pages)
-    ? readdirSync(pages)
-        .map((name) => /^\((.+)\)$/.exec(name)?.[1])
-        .filter(
-          (id) =>
-            id !== undefined &&
-            existsSync(join(getProjectRoot(), siteDefinitionFile(id))),
-        )
-        .toSorted()
-    : [];
+/** The address a route folder stands for. Groups such as `(auth)` are no part. */
+export function routeAddress(dir: string): string {
+  return `/${dir
+    .split("/")
+    .filter((segment) => segment !== "." && !/^\(.+\)$/.test(segment))
+    .join("/")}`;
 }
 
-/** Why no route may be generated, undefined when the site is there. */
-export function siteFolderProblem(): string | undefined {
-  const dir = getSiteDir();
-  const missing = ["site.ts", "page.tsx"].filter(
-    (name) => !existsSync(join(dir, name)),
-  );
-  return missing.length === 0
-    ? undefined
-    : `${toPosixPath(relative(getProjectRoot(), dir))} has no ${missing.join(" and no ")}. Set ${SITE_ENV_KEY} to one of: ${siteIds().join(", ")}`;
-}
-
+/**
+ * The site's own folder wins where a module folder has the same address. Two
+ * module folders with one address are an error: nobody could tell which one
+ * opens.
+ */
 export function siteRouteFiles(name: SiteRouteFileName): {
   files: SiteRouteFile[];
   errors: string[];
 } {
-  const siteDir = getSiteDir();
-  const files: SiteRouteFile[] = [];
+  const root = getProjectRoot();
+  const files = new Map<string, SiteRouteFile & { folder: string }>();
   const errors: string[] = [];
-  if (!existsSync(siteDir)) {
-    return { files, errors };
-  }
-  for (const { fullPath } of findFilesByName(siteDir, name)) {
-    const file = followReexport(fullPath);
-    if (file === undefined) {
-      errors.push(
-        `${toPosixPath(relative(getProjectRoot(), fullPath))}: the page it passes on does not exist`,
-      );
+  const [ownFolder] = sitePageFolders();
+  for (const folder of sitePageFolders()) {
+    const folderDir = join(getUiDir(), folder);
+    if (!existsSync(folderDir)) {
       continue;
     }
-    files.push({
-      dir: toPosixPath(relative(siteDir, dirname(fullPath))) || ".",
-      siteFile: toPosixPath(fullPath),
-      file,
-    });
+    for (const { fullPath } of findFilesByName(folderDir, name)) {
+      const siteFile = toPosixPath(fullPath);
+      const file = followReexport(fullPath);
+      if (file === undefined) {
+        errors.push(
+          `${toPosixPath(relative(root, fullPath))}: the page it passes on does not exist`,
+        );
+        continue;
+      }
+      const dir = toPosixPath(relative(folderDir, dirname(fullPath))) || ".";
+      // A layout belongs to its folder, a page to its address.
+      const key = name === "page.tsx" ? routeAddress(dir) : dir;
+      const other = files.get(key);
+      if (other === undefined) {
+        files.set(key, { dir, siteFile, file, folder });
+      } else if (other.folder !== ownFolder || folder === ownFolder) {
+        errors.push(
+          `${key} is both in ${toPosixPath(relative(root, other.siteFile))} and in ${toPosixPath(relative(root, siteFile))}`,
+        );
+      }
+    }
   }
   return {
-    files: files.toSorted((a, b) => a.siteFile.localeCompare(b.siteFile)),
+    files: [...files.values()]
+      .map(({ dir, siteFile, file }) => ({ dir, siteFile, file }))
+      .toSorted((a, b) => a.dir.localeCompare(b.dir)),
     errors,
   };
 }
@@ -165,7 +160,12 @@ export function rootLayoutDir(): string {
     : dirname(root.file);
 }
 
-/** Shared pages without an address on this site, for the agent to offer. */
+/** Whether a group such as `(shop)` is a page folder this site leaves out. */
+function isForeignFolder(name: string): boolean {
+  return /^\(.+\)$/.test(name) && !sitePageFolders().includes(name);
+}
+
+/** Pages without an address on this site, for the agent to offer. */
 export function unusedSharedPages(): string[] {
   const used = new Set(
     siteRouteFiles("page.tsx").files.map(({ file }) => file),
@@ -189,15 +189,19 @@ export function unusedSharedPages(): string[] {
  */
 export function pathsOutsideSite(): string[] {
   const root = getProjectRoot();
-  if (siteFolderProblem() !== undefined) {
+  if (siteConfigProblem() !== undefined) {
     return [];
   }
   const pages = getUiDir();
-  const sites = siteIds().map((id) => join(root, siteSourceDir(id)));
-  const outside = sites.filter((dir) => dir !== getSiteDir());
+  const outside = readdirSync(pages)
+    .filter(isForeignFolder)
+    .map((name) => join(pages, name));
   const used = new Set(
     SITE_ROUTE_FILES.flatMap((name) =>
-      siteRouteFiles(name).files.map(({ file }) => file),
+      siteRouteFiles(name).files.flatMap(({ siteFile, file }) => [
+        siteFile,
+        file,
+      ]),
     ),
   );
   const isRoute = (name: string): boolean =>
@@ -229,7 +233,7 @@ export function pathsOutsideSite(): string[] {
     const path = join(pages, entry.name);
     if (
       entry.isDirectory() &&
-      !sites.includes(path) &&
+      !isForeignFolder(entry.name) &&
       visit(path) === "unused"
     ) {
       outside.push(path);
@@ -245,7 +249,12 @@ export function outsideSiteTest(): (path: string) => boolean {
     outside.some((entry) => path === entry || path.startsWith(`${entry}/`));
 }
 
-/** Everything that decides about routes: the site's files and their targets. */
+/** Absolute path of the active site's config: every site generator reads it. */
+export function activeConfigFile(): string {
+  return join(getProjectRoot(), siteDefinitionFile(getSiteId()));
+}
+
+/** Everything that decides about routes: the config, the files, their targets. */
 export function siteRouteInputs(): string[] {
   const inputs = SITE_ROUTE_FILES.flatMap((name) =>
     siteRouteFiles(name).files.flatMap(({ siteFile, file }) => [
@@ -253,7 +262,7 @@ export function siteRouteInputs(): string[] {
       file,
     ]),
   );
-  return [...new Set(inputs)].toSorted();
+  return [...new Set([activeConfigFile(), ...inputs])].toSorted();
 }
 
 /** The generated import of a module below `src`, without its extension. */

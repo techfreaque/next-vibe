@@ -18,13 +18,6 @@ import path, { join, relative, resolve } from "node:path";
 
 import { z } from "zod";
 
-import {
-  GENERATED_DIR,
-  getApiDir,
-  getSiteGeneratedDir,
-  VIBE_DIR,
-} from "../../../../core/project-paths";
-
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
 import { endpointHttpPath } from "../../../../core/definition/http-address";
 import { coreEnv } from "../../../../core/env";
@@ -45,13 +38,19 @@ import {
   writeFileIfChanged,
 } from "../../../../core/generators/shared/utils";
 import {
+  GENERATED_DIR,
+  getApiDir,
+  getSiteGeneratedDir,
+  VIBE_DIR,
+} from "../../../../core/project-paths";
+import { findSiteFiles, isOnSite } from "../../../../core/site/endpoint-files";
+import {
   appImportPath,
-  outsideSiteTest,
-  siteFolderProblem,
   type SiteRouteFile,
   siteRouteFiles,
   siteRouteInputs,
 } from "../../../../core/site/route-files";
+import { siteConfigProblem } from "../../../../core/site/site-config";
 import { parseError } from "../../../../core/utils/parse-error";
 import { Environment } from "../../../../env/env-util";
 import { sideSite } from "../../../../env/site";
@@ -978,11 +977,7 @@ export const generator: GeneratorDefinition = {
       API_ROUTE_PATH_INPUT,
       ...(live
         ? [...live.routeFiles, ...live.definitionFiles]
-        : ["definition.ts", "route.ts"].flatMap((name) =>
-            findFilesByName(getApiDir(), name).map(
-              (r: { fullPath: string }) => r.fullPath,
-            ),
-          )),
+        : [...findSiteFiles("definition.ts"), ...findSiteFiles("route.ts")]),
       ...siteRouteInputs(),
       ROOT_ENDPOINTS_INPUT,
     ].toSorted();
@@ -1006,7 +1001,7 @@ export const generator: GeneratorDefinition = {
     const api = apiDir();
     const routes = routesDir();
 
-    const siteProblem = siteFolderProblem();
+    const siteProblem = siteConfigProblem();
     const layouts = siteRouteFiles("layout.tsx");
     const pages = siteRouteFiles("page.tsx");
     const siteErrors = [...layouts.errors, ...pages.errors];
@@ -1055,11 +1050,10 @@ export const generator: GeneratorDefinition = {
     );
 
     if (existsSync(api)) {
-      const isOutsideSite = outsideSiteTest();
       for (const relPath of findFiles(api, "route.ts")) {
         const dir = posixDirname(relPath);
         const srcFile = join(api, relPath);
-        if (isOutsideSite(toPosixPath(relative(projectRoot(), srcFile)))) {
+        if (!isOnSite(srcFile)) {
           continue;
         }
         if (hasCustomDirective(srcFile)) {

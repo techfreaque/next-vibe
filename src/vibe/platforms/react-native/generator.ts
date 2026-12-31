@@ -9,20 +9,19 @@ import {
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
+import { findFilesByName } from "../../core/generators/shared/scanner";
+import type { GeneratorDefinition } from "../../core/generators/shared/shared-inputs";
 import {
   getProjectRoot,
   getSiteGeneratedDir,
   VIBE_IMPORT_ALIAS,
 } from "../../core/project-paths";
-
-import { findFilesByName } from "../../core/generators/shared/scanner";
-import type { GeneratorDefinition } from "../../core/generators/shared/shared-inputs";
 import {
   appImportPath,
-  siteFolderProblem,
   siteRouteFiles,
   siteRouteInputs,
 } from "../../core/site/route-files";
+import { siteConfigProblem } from "../../core/site/site-config";
 import { parseError } from "../../core/utils/parse-error";
 
 const TARGET_DIR = join(
@@ -123,7 +122,7 @@ export const generator: GeneratorDefinition = {
       ...siteRouteFiles(routeFile.source),
     }));
     const siteErrors = [
-      siteFolderProblem() ?? [],
+      siteConfigProblem() ?? [],
       sources.flatMap((found) => found.errors),
     ].flat();
     if (siteErrors.length > 0) {

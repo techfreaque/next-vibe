@@ -4,7 +4,12 @@
  *
  * command: vibe gen
  * pages: 192
+ * modules: 19
  */
+
+import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
+
+export const SITE = {"id":"unbottled","name":"unbottled.ai","domain":"unbottled.ai"} as const;
 
 /** Every page of the active site, without its locale. */
 export const SITE_PAGES: readonly string[] = [
@@ -200,4 +205,27 @@ export const SITE_PAGES: readonly string[] = [
   "/user/support/[ticketId]",
   "/user/verify-email",
   "/user/verify-email/[token]",
+];
+
+/** Every module in the build of the active site. The core is always in. */
+export const SITE_MODULES: readonly InstallationModuleId[] = [
+  "website",
+  "creditSales",
+  "invoicing",
+  "purchasing",
+  "accounting",
+  "bank",
+  "stock",
+  "pointOfSale",
+  "projects",
+  "people",
+  "assets",
+  "sales",
+  "marketing",
+  "support",
+  "documents",
+  "ai",
+  "reports",
+  "browser",
+  "desktop",
 ];

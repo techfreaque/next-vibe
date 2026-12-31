@@ -29,11 +29,7 @@ import {
 } from "next-vibe/core/generators/shared/utils";
 import { siteRouteFiles } from "next-vibe/core/site/route-files";
 
-import {
-  getProjectRoot,
-  getSiteGeneratedDir,
-  getUiDir,
-} from "@/env/paths";
+import { getProjectRoot, getSiteGeneratedDir, getUiDir } from "@/env/paths";
 import {
   isSearchTopicPath,
   SEARCH_TOPIC_LINKS,

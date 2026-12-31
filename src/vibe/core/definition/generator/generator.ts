@@ -10,11 +10,17 @@
 
 import "server-only";
 
-import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
+import { getApiDir, getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import { API_ROUTE_PATH_INPUT } from "../../generators/shared/api-route-path";
 import type { GeneratorDefinition } from "../../generators/shared/shared-inputs";
 import { findFilesRecursively } from "../../generators/shared/utils";
+import {
+  endpointModuleProblem,
+  findSiteFiles,
+} from "../../site/endpoint-files";
+import { activeConfigFile } from "../../site/route-files";
+import { siteConfigProblem } from "../../site/site-config";
 import { generateCategoryIndex } from "./generator-category-index";
 import { generateClientRoutes } from "./generator-client-routes";
 import { generateEndpoint } from "./generator-endpoint";
@@ -28,6 +34,7 @@ export const generator: GeneratorDefinition = {
   // WS channel validation imports the AI run route and its prompt registry.
   dependsOn: ["prompt-fragments"],
   cacheKey: "endpoints",
+  perSite: true,
   findInputs(live) {
     const apiDir = getApiDir();
     // The category registry reads category.ts labels and the per-locale meta
@@ -39,6 +46,8 @@ export const generator: GeneratorDefinition = {
       ),
     ];
     const resourceInputs = [
+      activeConfigFile(),
+      `${VIBE_DIR}/core/installation-modules/catalog.ts`,
       `${VIBE_DIR}/core/definition/resource-view.ts`,
       `${VIBE_DIR}/core/definition/resource-view-resolver.ts`,
       `${VIBE_DIR}/core/definition/ui-metadata.ts`,
@@ -60,8 +69,8 @@ export const generator: GeneratorDefinition = {
     return [
       API_ROUTE_PATH_INPUT,
       ...resourceInputs,
-      ...findFilesRecursively(apiDir, "definition.ts"),
-      ...findFilesRecursively(apiDir, "route.ts"),
+      ...findSiteFiles("definition.ts"),
+      ...findSiteFiles("route.ts"),
       ...labelInputs,
     ].toSorted();
   },
@@ -73,25 +82,30 @@ export const generator: GeneratorDefinition = {
    * would make the existence check fail permanently and the cache never hit.
    */
   output: [
-    `${GENERATED_DIR}/endpoints/endpoint.ts`,
-    `${GENERATED_DIR}/endpoints/endpoint-dev.ts`,
-    `${GENERATED_DIR}/endpoints/meta/ai-tool-policy.ts`,
-    `${GENERATED_DIR}/endpoints/meta/admin-tool-count.ts`,
-    `${GENERATED_DIR}/endpoints/meta/featured-public-tools.ts`,
-    `${GENERATED_DIR}/endpoints/meta/no-deadline-routes.ts`,
-    `${GENERATED_DIR}/endpoints/alias-map.ts`,
-    `${GENERATED_DIR}/endpoints/alias-map-dev.ts`,
-    `${GENERATED_DIR}/endpoints/hot-paths.ts`,
-    `${GENERATED_DIR}/endpoints/hot-paths-dev.ts`,
-    `${GENERATED_DIR}/routes/handlers.ts`,
-    `${GENERATED_DIR}/routes/handlers-dev.ts`,
-    `${GENERATED_DIR}/routes/handlers-next-fallback.ts`,
-    `${GENERATED_DIR}/routes/hot-paths.ts`,
-    `${GENERATED_DIR}/routes/hot-paths-dev.ts`,
-    `${GENERATED_DIR}/routes/client.ts`,
-    `${GENERATED_DIR}/categories/registry.ts`,
+    `${getSiteGeneratedDir()}/endpoints/endpoint.ts`,
+    `${getSiteGeneratedDir()}/endpoints/endpoint-dev.ts`,
+    `${getSiteGeneratedDir()}/endpoints/meta/ai-tool-policy.ts`,
+    `${getSiteGeneratedDir()}/endpoints/meta/admin-tool-count.ts`,
+    `${getSiteGeneratedDir()}/endpoints/meta/featured-public-tools.ts`,
+    `${getSiteGeneratedDir()}/endpoints/meta/no-deadline-routes.ts`,
+    `${getSiteGeneratedDir()}/endpoints/alias-map.ts`,
+    `${getSiteGeneratedDir()}/endpoints/alias-map-dev.ts`,
+    `${getSiteGeneratedDir()}/endpoints/hot-paths.ts`,
+    `${getSiteGeneratedDir()}/endpoints/hot-paths-dev.ts`,
+    `${getSiteGeneratedDir()}/routes/handlers.ts`,
+    `${getSiteGeneratedDir()}/routes/handlers-dev.ts`,
+    `${getSiteGeneratedDir()}/routes/handlers-next-fallback.ts`,
+    `${getSiteGeneratedDir()}/routes/hot-paths.ts`,
+    `${getSiteGeneratedDir()}/routes/hot-paths-dev.ts`,
+    `${getSiteGeneratedDir()}/routes/client.ts`,
+    `${getSiteGeneratedDir()}/categories/registry.ts`,
   ],
   async generate(ctx) {
+    const problem =
+      siteConfigProblem() ?? endpointModuleProblem(ctx.files.definition);
+    if (problem !== undefined) {
+      return { summary: "endpoints (not generated)", failed: problem };
+    }
     // Endpoint-registry group — fixed order (Bun TDZ safety on definition init).
     const meta = await generateEndpointsMeta(ctx);
     const endpoint = await generateEndpoint(ctx);

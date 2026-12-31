@@ -100,6 +100,20 @@ export const translations: typeof enTranslations = {
       name: "Report",
       description: "Controlla i budget e i risultati aziendali.",
     },
+    browser: {
+      name: "Controllo del browser",
+      description:
+        "L'IA apre pagine in un vero browser, clicca e compila moduli.",
+      danger:
+        "Agisce con tutti gli accessi salvati in quel browser. Possono usarlo solo gli amministratori.",
+    },
+    desktop: {
+      name: "Controllo del computer",
+      description:
+        "L'IA vede lo schermo di questo computer e ne usa mouse e tastiera.",
+      danger:
+        "Può aprire, leggere e modificare tutto su questo computer, che deve avere uno schermo. Possono usarlo solo gli amministratori.",
+    },
     vibewerkCloud: {
       name: "Vibewerk Cloud",
       description:
