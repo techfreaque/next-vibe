@@ -85,10 +85,7 @@ export function splitPreUploadedAttachments<
   T extends { size: number; type: string },
 >(
   files: readonly T[],
-  options: {
-    isIncognito: boolean;
-    hasCustomAudioMode?: (file: T) => boolean;
-  },
+  options: { isIncognito: boolean },
 ): { preUpload: T[]; inline: T[] } {
   const preUploadSet = new Set<number>();
   let remainingBytes = 0;
@@ -100,9 +97,7 @@ export function splitPreUploadedAttachments<
       preUploadSet.add(index);
     } else {
       remainingBytes += file.size;
-      if (!options.hasCustomAudioMode?.(file)) {
-        eligibleRest.push({ index, size: file.size });
-      }
+      eligibleRest.push({ index, size: file.size });
     }
   }
 

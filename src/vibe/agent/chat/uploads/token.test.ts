@@ -155,21 +155,6 @@ describe("large upload rules", () => {
       inline: smallBatch,
     });
 
-    // Custom audioMode files stay inline so their mode rides with the stream POST.
-    const withCustomAudio = [
-      { name: "manual.pdf", size: CHAT_PREUPLOAD_THRESHOLD_BYTES, type: "application/pdf" },
-      { name: "clip.mp3", size: 1 * mb, type: "audio/mpeg", customMode: true },
-    ];
-    expect(
-      splitPreUploadedAttachments(withCustomAudio, {
-        isIncognito: false,
-        hasCustomAudioMode: (f) => "customMode" in f && f.customMode === true,
-      }),
-    ).toEqual({
-      preUpload: [withCustomAudio[0]!],
-      inline: [withCustomAudio[1]!],
-    });
-
     // More than CHAT_LARGE_UPLOAD_MAX_FILES promotes the largest files up to the cap.
     const twelveFiles = Array.from(
       { length: CHAT_LARGE_UPLOAD_MAX_FILES + 2 },

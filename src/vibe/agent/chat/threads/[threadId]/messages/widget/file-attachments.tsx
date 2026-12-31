@@ -7,12 +7,15 @@
  */
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Audio } from "next-vibe/ui/components/audio";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Film } from "next-vibe/ui/components/icons/Film";
 import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
+import { Mic } from "next-vibe/ui/components/icons/Mic";
 import { Music } from "next-vibe/ui/components/icons/Music";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
@@ -22,9 +25,20 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import type { JSX } from "react";
+import { useState } from "react";
 
+import {
+  isAcceptedVoiceSampleType,
+  VOICE_NAME_MAX_LENGTH,
+} from "../../../../../media/text-to-speech/voices/constants";
+import voicesEndpoints from "../../../../../media/text-to-speech/voices/definition";
+import { useMyVoices } from "../../../../../media/text-to-speech/voices/hooks";
+import { scopedTranslation as voicesScopedTranslation } from "../../../../../media/text-to-speech/voices/i18n";
+import { VoiceCloneConsentCard } from "../../../../../media/text-to-speech/voices/widget";
 import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
@@ -306,7 +320,81 @@ function AudioAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { t: voicesT } = voicesScopedTranslation.scopedT(locale);
   const playbackUrl = useSignedChatFileUrl(displayUrl);
+  const canClone =
+    !user.isPublic &&
+    Boolean(attachment.url) &&
+    (attachment.url.startsWith("/") || attachment.url.startsWith("http")) &&
+    isAcceptedVoiceSampleType(attachment.mimeType);
+  const { consentAccepted } = useMyVoices(user, logger, { enabled: canClone });
+  const uploadMutation = useApiMutation(
+    voicesEndpoints.POST,
+    logger,
+    user,
+    voicesEndpoints.POST.options?.mutationOptions,
+  );
+  const [showConsent, setShowConsent] = useState(false);
+  const [cloning, setCloning] = useState(false);
+  const [cloned, setCloned] = useState<{
+    id: string;
+    voiceName: string;
+  } | null>(null);
+  const [cloneError, setCloneError] = useState<string | null>(null);
+
+  const defaultVoiceName =
+    attachment.filename
+      .replace(/\.[^.]+$/, "")
+      .trim()
+      .slice(0, VOICE_NAME_MAX_LENGTH) || "Cloned voice";
+
+  const handleCloneClick = (): void => {
+    if (cloning) {
+      return;
+    }
+    setCloneError(null);
+    if (consentAccepted !== true) {
+      setShowConsent((open) => !open);
+      return;
+    }
+    setCloning(true);
+    void uploadMutation
+      .mutateAsync({
+        requestData: {
+          name: defaultVoiceName,
+          fileUrl: attachment.url,
+        },
+      })
+      .then((result) => {
+        setCloning(false);
+        if (result.success) {
+          const id = result.data.customVoiceId ?? result.data.id;
+          if (id) {
+            setCloned({
+              id,
+              voiceName: result.data.voiceName ?? defaultVoiceName,
+            });
+            return undefined;
+          }
+          if (result.data.consentRequired) {
+            setShowConsent(true);
+            return undefined;
+          }
+        }
+        setCloneError(
+          result.success ? voicesT("errors.server.title") : result.message,
+        );
+        return undefined;
+      })
+      .catch(() => {
+        setCloning(false);
+        setCloneError(voicesT("errors.server.title"));
+      });
+  };
+
   return (
     <Div className="rounded-xl bg-muted/30 border border-border/50 px-3 py-2.5">
       <Div className="flex items-center gap-2 mb-2">
@@ -317,6 +405,22 @@ function AudioAttachment({
         <Span className="text-xs text-muted-foreground shrink-0">
           {formatFileSize(attachment.size)}
         </Span>
+        {canClone && !cloned && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 shrink-0 gap-1 px-2 text-xs"
+            disabled={cloning}
+            onClick={handleCloneClick}
+            data-testid="attachment-clone-voice-button"
+          >
+            <Mic className="h-3 w-3" />
+            {cloning
+              ? voicesT("widget.saving")
+              : voicesT("widget.cloneThisVoice")}
+          </Button>
+        )}
         {displayUrl && playbackUrl && (
           <ExternalLink
             href={playbackUrl}
@@ -339,6 +443,42 @@ function AudioAttachment({
           className="w-full h-9"
           style={{ display: "block" }}
         />
+      )}
+      {cloneError && (
+        <Div className="mt-2">
+          <Alert variant="destructive">
+            <AlertDescription>{cloneError}</AlertDescription>
+          </Alert>
+        </Div>
+      )}
+      {cloned && (
+        <Div
+          className="mt-2 flex items-center gap-2 rounded-lg border border-success/30 bg-success/5 px-2.5 py-2"
+          data-testid="attachment-clone-voice-success"
+          data-voice-id={cloned.id}
+        >
+          <Mic className="h-3.5 w-3.5 shrink-0 text-success" />
+          <Div className="min-w-0 flex-1">
+            <Span className="block truncate text-xs font-medium">
+              {cloned.voiceName}
+            </Span>
+            <Span className="block truncate font-mono text-[11px] text-muted-foreground">
+              {voicesT("widget.voiceId", { id: cloned.id })}
+            </Span>
+          </Div>
+        </Div>
+      )}
+      {showConsent && !cloned && (
+        <Div className="mt-2">
+          <VoiceCloneConsentCard
+            voiceName={defaultVoiceName}
+            fileUrl={attachment.url}
+            onCloned={(res) => {
+              setCloned(res);
+              setShowConsent(false);
+            }}
+          />
+        </Div>
       )}
     </Div>
   );

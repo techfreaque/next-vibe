@@ -32,6 +32,7 @@ import {
 } from "../../../chat/storage/storage-url";
 import { mayReadStorageFile } from "../../../chat/storage/url-utils";
 import { maxPreUploadBytes } from "../../../chat/uploads/constants";
+import type { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import type { AiStreamT } from "../../stream/i18n";
 import type { StoredAttachment } from "./attachment-upload";
 
@@ -70,7 +71,10 @@ export async function storedAttachmentRefusal(params: {
 }
 
 export async function resolveStoredAttachments(params: {
-  storedAttachments: ReadonlyArray<{ url: string }>;
+  storedAttachments: ReadonlyArray<{
+    url: string;
+    audioMode?: AudioAttachmentMode;
+  }>;
   threadId: string;
   user: JwtPayloadType;
   logger: EndpointLogger;
@@ -131,6 +135,10 @@ export async function resolveStoredAttachments(params: {
         filename: metadata.originalFilename,
         mimeType: metadata.mimeType,
         size: metadata.size,
+        ...(attachment.audioMode &&
+          metadata.mimeType.startsWith("audio/") && {
+            audioMode: attachment.audioMode,
+          }),
       });
     },
   );

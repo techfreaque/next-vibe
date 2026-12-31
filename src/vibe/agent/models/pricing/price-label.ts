@@ -33,6 +33,14 @@ export function formatChatPriceLabel(
   );
 }
 
+/** An estimate as a bare number, for a sentence that names the unit itself. */
+export function formatPriceEstimate(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  return formatCreditEstimate(credits, locale);
+}
+
 /**
  * The estimate beside a model name, for choosing a model: whole credits with
  * their unit. An estimate has no decimals that anyone could rely on.

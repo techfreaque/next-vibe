@@ -57,7 +57,7 @@ import {
   compactImageForVision,
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
 } from "../../../media/shared/compact-vision-image";
-import { probeMediaBytes } from "../../../media/shared/ffmpeg";
+import { compactAudioForStt, probeMediaBytes } from "../../../media/shared/ffmpeg";
 import { probeImage } from "../../../media/shared/image-ops";
 import {
   mediaContentKey,
@@ -121,6 +121,9 @@ type UserContentPart =
     };
 
 const ATTACHMENT_PREPARATION_CONCURRENCY = 4;
+
+/** A larger recording is not read into memory to shrink it: tools cut it. */
+const MAX_SHRUNK_AUDIO_BYTES = 200 * 1024 * 1024;
 
 const attachmentDurations = new PreparedMediaCache<number>();
 
@@ -601,8 +604,18 @@ export async function toAiSdkMessage(
               : null;
           // Large uploads (chat/uploads, up to 500 MB) are never read into
           // the prompt: the model gets the link and works on the file with
-          // tools (concat_video, trim, frames, describe).
-          if (mediaKind && !ownMedia && attachment.size > MAX_UPLOAD_BYTES) {
+          // tools (concat_video, trim, frames, describe). A recording that is
+          // written down or described for the model gets there as a small copy.
+          const isLargeMedia =
+            mediaKind !== null &&
+            !ownMedia &&
+            attachment.size > MAX_UPLOAD_BYTES;
+          const shrinksAudio =
+            isLargeMedia &&
+            mediaKind === "audio" &&
+            needsBridge(attachment) &&
+            attachment.size <= MAX_SHRUNK_AUDIO_BYTES;
+          if (isLargeMedia && !shrinksAudio) {
             const megabytes = (attachment.size / (1024 * 1024)).toFixed(1);
             parts.push({
               type: "text",
@@ -791,6 +804,21 @@ export async function toAiSdkMessage(
           }
 
           entry.storageMs = Math.round(performance.now() - loadStartedAt);
+          let mediaType = attachment.mimeType;
+          if (media && shrinksAudio) {
+            const copy = await compactAudioForStt(
+              new File([new Uint8Array(media.bytes)], attachment.filename, {
+                type: attachment.mimeType,
+              }),
+              logger,
+              mediaPreparation.signal,
+            );
+            media =
+              copy && copy.size <= MAX_UPLOAD_BYTES
+                ? InlineMedia.fromBytes(Buffer.from(await copy.arrayBuffer()))
+                : null;
+            mediaType = copy?.type ?? mediaType;
+          }
           if (!media && !mediaPreparation.signal?.aborted) {
             parts.push(
               unreadableAttachment(
@@ -905,7 +933,7 @@ export async function toAiSdkMessage(
                 type: "file" as const,
                 // Set by the encode below when there is one.
                 data: prepareVideo ? "" : original.base64,
-                mediaType: attachment.mimeType,
+                mediaType,
                 ...partOptions,
               };
               parts.push(part);

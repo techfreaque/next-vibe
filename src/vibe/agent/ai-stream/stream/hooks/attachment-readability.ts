@@ -1,3 +1,5 @@
+import { fileToBase64 } from "../../../chat/incognito/file-utils";
+
 interface UnreadableAttachment {
   index: number;
   bytes: number;
@@ -12,7 +14,12 @@ export async function findUnreadableAttachment(
     try {
       // A browser can keep the selected File after the underlying file becomes
       // unavailable. Reading a small slice checks the handle before navigation.
-      await file.slice(0, 1).arrayBuffer();
+      const sample = file.slice(0, 1);
+      if (typeof sample.arrayBuffer === "function") {
+        await sample.arrayBuffer();
+      } else {
+        await fileToBase64(sample);
+      }
     } catch (error) {
       return {
         index,

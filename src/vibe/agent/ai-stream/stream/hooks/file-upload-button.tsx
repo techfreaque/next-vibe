@@ -149,6 +149,12 @@ export const FileUploadButton = memo(function FileUploadButton({
         className="hidden"
         accept={`${accept},.rc`}
         onChange={handleFileSelect}
+        onFileReadError={() =>
+          toast({
+            description: t("input.attachments.unreadable"),
+            variant: "destructive",
+          })
+        }
         disabled={disabled}
       />
 

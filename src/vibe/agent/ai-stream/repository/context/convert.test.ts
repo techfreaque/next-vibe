@@ -4,6 +4,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -23,7 +24,9 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "../../models";
+import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import { estimateModelMessageTokens } from "../billing/token-estimator";
+import { audioModeOfPart } from "./bridged-attachment";
 import {
   type MediaPreparation,
   toAiSdkMessage,
@@ -753,12 +756,8 @@ it("names a stored image by its path and pixel size, so a crop box can fit it", 
   );
 });
 
-it("gives a tool-calling model the path and measured length of an audio clip", async () => {
-  const logger = createEndpointLogger(false, defaultLocale);
-  const model = chatModelOptionsPool.find((option) => option.supportsTools);
-  if (!model) {
-    return expect.unreachable("no tool-calling route in the catalog");
-  }
+/** Four seconds of silence. */
+function silentWav(): Buffer {
   const sampleRate = 8_000;
   const audioBytes = sampleRate * 2 * 4;
   const wav = Buffer.alloc(44 + audioBytes);
@@ -774,6 +773,71 @@ it("gives a tool-calling model the path and measured length of an audio clip", a
   wav.writeUInt16LE(16, 34);
   wav.write("data", 36);
   wav.writeUInt32LE(audioBytes, 40);
+  return wav;
+}
+
+it("hands a recording over the upload limit to the bridge as a small copy", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const deaf = chatModelOptionsPool.find(
+    (option) => !option.inputs.includes("audio"),
+  );
+  if (!deaf) {
+    return expect.unreachable("every route in the catalog hears audio");
+  }
+  const { getStorageAdapter } = await import("../../../chat/storage");
+  const id = crypto.randomUUID();
+  const file = {
+    filename: `${id}.wav`,
+    mimeType: "audio/wav",
+    size: MAX_UPLOAD_BYTES + 1,
+  };
+  const read = spyOn(getStorageAdapter(), "readFileBytes").mockResolvedValue({
+    bytes: silentWav(),
+    metadata: {
+      ...file,
+      id,
+      originalFilename: "lecture.wav",
+      uploadedAt: new Date(),
+      threadId,
+    },
+  });
+  try {
+    const converted = await toAiSdkMessage(
+      {
+        ...chatMessage(ChatMessageRole.USER, "Write this down"),
+        metadata: {
+          attachments: [
+            {
+              ...file,
+              id,
+              url: buildStorageFilePath(threadId, file.filename),
+              filename: "lecture.wav",
+              audioMode: AudioAttachmentMode.WORDS,
+            },
+          ],
+        },
+      },
+      logger,
+      deaf,
+    );
+    const message = Array.isArray(converted) ? converted[0] : converted;
+    const part = Array.isArray(message?.content)
+      ? message.content.find((entry) => entry.type === "file")
+      : undefined;
+    expect(part).toMatchObject({ mediaType: "audio/mpeg" });
+    expect(part && audioModeOfPart(part)).toBe(AudioAttachmentMode.WORDS);
+  } finally {
+    read.mockRestore();
+  }
+});
+
+it("gives a tool-calling model the path and measured length of an audio clip", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const model = chatModelOptionsPool.find((option) => option.supportsTools);
+  if (!model) {
+    return expect.unreachable("no tool-calling route in the catalog");
+  }
+  const wav = silentWav();
   const original = chatMessage(ChatMessageRole.USER, "Use this sample");
   const path = buildStorageFilePath(original.threadId, `${crypto.randomUUID()}.wav`);
   const converted = await toAiSdkMessage(

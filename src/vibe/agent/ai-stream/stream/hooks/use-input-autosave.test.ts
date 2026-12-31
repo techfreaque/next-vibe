@@ -9,9 +9,17 @@ import {
 } from "bun:test";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
-import { largeStorage } from "next-vibe/ui/lib/storage";
+import { largeStorage, storage } from "next-vibe/ui/lib/storage";
 
 import { fileToBase64 } from "../../../chat/incognito/file-utils";
+import { AudioAttachmentMode } from "../audio-attachment-mode";
+import {
+  attachmentAudioModes,
+  getFileAudioMode,
+  readAudioAttachmentPreference,
+  saveAudioAttachmentPreference,
+  setFileAudioMode,
+} from "./audio-attachment-preferences";
 import {
   DRAFT_ATTACHMENTS_MAX_BYTES,
   loadDraftAttachments,
@@ -80,6 +88,44 @@ describe("draft attachment autosave", () => {
     } else {
       Reflect.deleteProperty(globalThis, "FileReader");
     }
+  });
+
+  it("remembers the last choice and restores distinct choices in a draft", async () => {
+    const preferences = new Map<string, string>();
+    spyOn(storage, "getItem").mockImplementation((key) =>
+      Promise.resolve(preferences.get(key) ?? null),
+    );
+    spyOn(storage, "setItem").mockImplementation((key, value) => {
+      preferences.set(key, value);
+      return Promise.resolve();
+    });
+
+    expect(await readAudioAttachmentPreference(logger)).toBe(
+      AudioAttachmentMode.EVERYTHING,
+    );
+    const first = new File(["sample"], "first.wav", { type: "audio/wav" });
+    const second = new File(["sample"], "second.wav", { type: "audio/wav" });
+    const note = new File(["sample"], "notes.txt", { type: "text/plain" });
+    setFileAudioMode(first, AudioAttachmentMode.EVERYTHING);
+    const remember = saveAudioAttachmentPreference(
+      AudioAttachmentMode.WORDS,
+      logger,
+    );
+    setFileAudioMode(second, await readAudioAttachmentPreference(logger));
+    await remember;
+    await saveDraftAttachments(key, [first, note, second], logger);
+
+    const restored = await loadDraftAttachments(key, logger);
+    expect(restored.map(getFileAudioMode)).toEqual([
+      AudioAttachmentMode.EVERYTHING,
+      undefined,
+      AudioAttachmentMode.WORDS,
+    ]);
+    expect(attachmentAudioModes(restored)).toEqual([
+      AudioAttachmentMode.EVERYTHING,
+      AudioAttachmentMode.EVERYTHING,
+      AudioAttachmentMode.WORDS,
+    ]);
   });
 
   it("persists readable peers and reports each unreadable attachment", async () => {

@@ -1,7 +1,27 @@
-import { describe, expect, it, mock } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { EDGE_REQUEST_TIMING_METRIC } from "next-vibe/realtime/core/proxy-timing";
+import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/request-retry";
 
-import { urlToFile } from "./file-utils";
+import { urlToFile } from "./url-to-file";
+
+/** A fetch that gives these answers in turn; the last one repeats. */
+function answering(...answers: (() => Promise<Response>)[]): {
+  fetchImpl: typeof globalThis.fetch;
+  inits: (RequestInit | undefined)[];
+} {
+  const inits: (RequestInit | undefined)[] = [];
+  const fetchImpl = Object.assign(
+    (
+      ...[, init]: [input: string | URL | Request, init?: RequestInit]
+    ): Promise<Response> => {
+      inits.push(init);
+      const answer = answers[Math.min(inits.length, answers.length) - 1];
+      return answer ? answer() : Promise.reject(new Error("no answer"));
+    },
+    { preconnect: (): void => undefined },
+  );
+  return { fetchImpl, inits };
+}
 
 describe("message attachment download", () => {
   const url = "https://example.com/image.png?token=attachment-token";
@@ -9,6 +29,9 @@ describe("message attachment download", () => {
   const headers = {
     "server-timing": `${EDGE_REQUEST_TIMING_METRIC};desc="${edgeRequestId}"`,
   };
+
+  beforeEach(() => setConcurrentDropRetryDelaysForTests([1, 1]));
+  afterEach(() => setConcurrentDropRetryDelaysForTests());
 
   it("reports a missing file as an HTTP response with an edge receipt", async () => {
     const fetchImpl = Object.assign(
@@ -30,30 +53,44 @@ describe("message attachment download", () => {
     );
   });
 
-  it("keeps the first HTTP receipt and recovers a failed body with a fresh GET", async () => {
+  it("recovers a cut body although the line was still dead at the first retry", async () => {
     const body = new ReadableStream({
       start(controller): void {
         controller.error(new TypeError(`Failed to fetch ${url}`));
       },
     });
-    const fetchImpl = Object.assign(
-      mock<typeof fetch>()
-        .mockResolvedValueOnce(new Response(body, { headers }))
-        .mockResolvedValueOnce(new Response("complete bytes")),
-      { preconnect: (): void => undefined },
+    const { fetchImpl, inits } = answering(
+      () => Promise.resolve(new Response(body, { headers })),
+      () => Promise.reject(new TypeError("Load failed")),
+      () => Promise.resolve(new Response("complete bytes")),
     );
     const report = mock();
 
     const file = await urlToFile(url, "image.png", "image/png", fetchImpl, report);
     expect(await file?.text()).toBe("complete bytes");
-    expect(fetchImpl.mock.calls).toEqual([[url], [url, { cache: "reload" }]]);
+    expect(inits).toEqual([
+      undefined,
+      { cache: "reload" },
+      { cache: "reload" },
+    ]);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("reports a line that stays dead once, without the address", async () => {
+    const { fetchImpl } = answering(() =>
+      Promise.reject(new TypeError(`Failed to fetch ${url}`)),
+    );
+    const report = mock();
+
+    expect(
+      await urlToFile(url, "image.png", "image/png", fetchImpl, report),
+    ).toBeNull();
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(
       expect.objectContaining({
-        phase: "body",
-        status: 200,
-        edgeRequestId,
+        phase: "fetch",
         browserNetworkLoss: true,
+        attempts: 3,
       }),
     );
     expect(JSON.stringify(report.mock.calls)).not.toContain("attachment-token");

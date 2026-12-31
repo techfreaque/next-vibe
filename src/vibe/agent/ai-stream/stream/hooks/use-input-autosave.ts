@@ -12,7 +12,15 @@ import { z } from "zod";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import { NEW_MESSAGE_ID } from "../../../chat/enum";
 import { fileToBase64 } from "../../../chat/incognito/file-utils";
+import {
+  type AudioAttachmentMode,
+  audioAttachmentModeSchema,
+} from "../audio-attachment-mode";
 import { isBackingFileGone } from "./attachment-readability";
+import {
+  getFileAudioMode,
+  setFileAudioMode,
+} from "./audio-attachment-preferences";
 
 export function getThreadDraftKey(threadId: string): string {
   return `chat-draft:${threadId}`;
@@ -116,6 +124,7 @@ interface SerializableFile {
   size: number;
   lastModified: number;
   data: string; // base64 encoded
+  audioMode?: AudioAttachmentMode;
 }
 
 /**
@@ -130,10 +139,14 @@ function base64ToFile(data: SerializableFile): File {
     uint8Array[i] = byteString.charCodeAt(i);
   }
 
-  return new File([arrayBuffer], data.name, {
+  const file = new File([arrayBuffer], data.name, {
     type: data.type,
     lastModified: data.lastModified,
   });
+  if (data.audioMode) {
+    setFileAudioMode(file, data.audioMode);
+  }
+  return file;
 }
 
 /**
@@ -199,6 +212,7 @@ export async function saveDraftAttachments(
         type: file.type,
         size: file.size,
         lastModified: file.lastModified,
+        audioMode: getFileAudioMode(file),
         data: await fileToBase64(file),
       })),
     );
@@ -258,6 +272,7 @@ const serializableFileSchema = z.object({
   size: z.number(),
   lastModified: z.number(),
   data: z.string(),
+  audioMode: audioAttachmentModeSchema.optional().catch(undefined),
 });
 
 /**

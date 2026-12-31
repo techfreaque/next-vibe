@@ -17,6 +17,7 @@ import {
 
 import { createUserMessageWithAttachments } from "../../ai-stream/repository/intake/messages";
 import { resolveStoredAttachments } from "../../ai-stream/repository/intake/stored-attachments";
+import { AudioAttachmentMode } from "../../ai-stream/stream/audio-attachment-mode";
 import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
 import { chatThreads } from "../db";
 import { ChatMessageRole } from "../enum";
@@ -39,6 +40,7 @@ async function uploadWhole(params: {
   threadId: string;
   rootFolderId: DefaultFolderId;
   size: number;
+  file?: { filename: string; mimeType: string };
 }): Promise<{ fileUrl: string; fileId: string; size: number }> {
   const started = await sendTestRequest({
     endpoint: definitions.POST,
@@ -47,8 +49,7 @@ async function uploadWhole(params: {
     data: {
       threadId: params.threadId,
       rootFolderId: params.rootFolderId,
-      filename: "clip.mp4",
-      mimeType: "video/mp4",
+      ...(params.file ?? { filename: "clip.mp4", mimeType: "video/mp4" }),
       size: params.size,
     },
   });
@@ -203,6 +204,42 @@ describe("large chat uploads", () => {
         t: streamT,
       });
       expect(otherThread.success).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a large recording keeps how the sender wants it heard",
+    async () => {
+      const threadId = crypto.randomUUID();
+      const upload = {
+        user: owner,
+        threadId,
+        rootFolderId: DefaultFolderId.PRIVATE,
+        size: 1000,
+      };
+      const recording = await uploadWhole({
+        ...upload,
+        file: { filename: "lecture.mp3", mimeType: "audio/mpeg" },
+      });
+      const video = await uploadWhole(upload);
+      for (const { fileId } of [recording, video]) {
+        cleanups.push(() => getStorageAdapter().deleteFile(fileId, threadId));
+      }
+      const accepted = await resolveStoredAttachments({
+        storedAttachments: [
+          { url: recording.fileUrl, audioMode: AudioAttachmentMode.WORDS },
+          { url: recording.fileUrl },
+          { url: video.fileUrl, audioMode: AudioAttachmentMode.WORDS },
+        ],
+        threadId,
+        user: owner,
+        logger,
+        t: streamT,
+      });
+      expect(
+        accepted.success && accepted.data.map((file) => file.audioMode),
+      ).toEqual([AudioAttachmentMode.WORDS, undefined, undefined]);
     },
     TIMEOUT,
   );

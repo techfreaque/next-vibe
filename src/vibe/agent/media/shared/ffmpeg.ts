@@ -704,11 +704,11 @@ export async function transcodeAudioToWav(
   return transcodeSttAudio(file, "wav", logger, signal);
 }
 
-/** Re-encode speech for a provider that refused the original upload size. */
+/** Re-encode speech that is too large to send as it is. */
 export async function compactAudioForStt(
   file: File,
   logger: EndpointLogger,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<File | null> {
   return transcodeSttAudio(file, "mp3", logger, signal);
 }

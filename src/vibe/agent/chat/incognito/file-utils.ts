@@ -3,15 +3,11 @@
  * Handles file conversion to base64 for storage in message metadata
  */
 
-import { isBrowserNetworkLossMessage } from "next-vibe/core/utils/parse-error";
-import {
-  readEdgeRequestTimingHeader,
-  readEdgeTimingHeader,
-} from "next-vibe/realtime/core/proxy-timing";
-
+import type { AudioAttachmentMode } from "../../ai-stream/stream/audio-attachment-mode";
 import { downscaleIncognitoImage } from "./downscale-image";
 
 export interface IncognitoAttachment {
+  audioMode?: AudioAttachmentMode;
   id: string;
   url: string;
   filename: string;
@@ -118,6 +114,7 @@ export async function fileToBase64(file: Blob): Promise<string> {
  */
 export async function convertFilesToIncognitoAttachments(
   files: File[],
+  getAudioMode?: (file: File) => AudioAttachmentMode | undefined,
 ): Promise<IncognitoAttachment[]> {
   const attachments: IncognitoAttachment[] = [];
 
@@ -133,7 +130,9 @@ export async function convertFilesToIncognitoAttachments(
     const stored = downscaled?.blob ?? file;
     const base64Data = await fileToBase64(stored);
 
+    const audioMode = getAudioMode?.(file);
     attachments.push({
+      ...(audioMode && { audioMode }),
       id: crypto.randomUUID(),
       url: "", // Will be generated from base64 when displaying
       filename: file.name,
@@ -164,67 +163,4 @@ export function base64ToFile(
 
   const blob = new Blob([arrayBuffer], { type: mimeType });
   return new File([blob], filename, { type: mimeType });
-}
-
-/**
- * Download a stored attachment for editing or branching a message.
- * Returns null if the download fails and passes a bounded receipt to the caller.
- */
-export async function urlToFile(
-  url: string,
-  filename: string,
-  mimeType: string,
-  /** Fixture-aware fetch when called inside a stream; defaults to live fetch. */
-  // oxlint-disable-next-line restricted/restricted-syntax -- live-fetch default for callers without a fixture chain
-  fetchImpl: typeof globalThis.fetch = fetch,
-  onFailure?: (receipt: {
-    phase: "fetch" | "response" | "body";
-    status: number | null;
-    redirected: boolean | null;
-    durationMs: number;
-    edgeRequestId: string | null;
-    edgeTimingNode: string | null;
-    browserNetworkLoss: boolean;
-    aborted: boolean;
-  }) => void,
-): Promise<File | null> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const startedAt = performance.now();
-    let response: Response | null = null;
-    let networkLoss = false;
-    let aborted = false;
-    try {
-      response =
-        attempt === 0
-          ? await fetchImpl(url)
-          : await fetchImpl(url, { cache: "reload" });
-      if (response.ok) {
-        const blob = await response.blob();
-        return new File([blob], filename, { type: mimeType });
-      }
-    } catch (error) {
-      if (error instanceof Error) {
-        networkLoss = isBrowserNetworkLossMessage(error.message);
-        aborted = error.name === "AbortError";
-      }
-    }
-
-    const timing = response?.headers.get("server-timing") ?? null;
-    onFailure?.({
-      phase: response === null ? "fetch" : response.ok ? "body" : "response",
-      status: response?.status ?? null,
-      redirected: response?.redirected ?? null,
-      durationMs: Math.round(performance.now() - startedAt),
-      edgeRequestId: readEdgeRequestTimingHeader(timing),
-      edgeTimingNode: readEdgeTimingHeader(timing),
-      browserNetworkLoss: networkLoss,
-      aborted,
-    });
-    // The attachment GET reached a successful response, but its transfer
-    // stopped while reading the bytes. A fresh GET can recover the file.
-    if (!response?.ok || !networkLoss || aborted) {
-      break;
-    }
-  }
-  return null;
 }

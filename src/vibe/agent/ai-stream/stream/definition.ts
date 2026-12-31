@@ -437,7 +437,12 @@ const { POST: postEndpoint } = createEndpoint({
         description: "post.storedAttachments.description",
         columns: 12,
         schema: z
-          .array(z.object({ url: z.string().min(1).max(500) }))
+          .array(
+            z.object({
+              url: z.string().min(1).max(500),
+              audioMode: audioAttachmentModeSchema.optional(),
+            }),
+          )
           .max(CHAT_LARGE_UPLOAD_MAX_FILES)
           .nullable()
           .optional(),

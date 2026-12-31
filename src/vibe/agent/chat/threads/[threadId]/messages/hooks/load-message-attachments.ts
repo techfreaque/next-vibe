@@ -4,8 +4,10 @@
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { setFileAudioMode } from "../../../../../ai-stream/stream/hooks/audio-attachment-preferences";
 import type { ChatMessage } from "../../../../db";
-import { base64ToFile, urlToFile } from "../../../../incognito/file-utils";
+import { base64ToFile } from "../../../../incognito/file-utils";
+import { urlToFile } from "./url-to-file";
 
 export async function loadMessageAttachments(
   message: ChatMessage,
@@ -21,29 +23,31 @@ export async function loadMessageAttachments(
   try {
     const files = await Promise.all(
       message.metadata.attachments.map(async (att) => {
-        if (att.data) {
-          return base64ToFile(att.data, att.filename, att.mimeType);
+        const file = att.data
+          ? base64ToFile(att.data, att.filename, att.mimeType)
+          : att.url
+            ? await urlToFile(
+                att.url,
+                att.filename,
+                att.mimeType,
+                undefined,
+                (receipt) => {
+                  logger.warn("Failed to download message attachment", {
+                    operation: "loadMessageAttachments",
+                    messageId: message.id,
+                    threadId: message.threadId,
+                    attachmentId: att.id,
+                    mimeType: att.mimeType,
+                    size: att.size,
+                    ...receipt,
+                  });
+                },
+              )
+            : null;
+        if (file && att.audioMode) {
+          setFileAudioMode(file, att.audioMode);
         }
-        if (att.url) {
-          return urlToFile(
-            att.url,
-            att.filename,
-            att.mimeType,
-            undefined,
-            (receipt) => {
-              logger.warn("Failed to download message attachment", {
-                operation: "loadMessageAttachments",
-                messageId: message.id,
-                threadId: message.threadId,
-                attachmentId: att.id,
-                mimeType: att.mimeType,
-                size: att.size,
-                ...receipt,
-              });
-            },
-          );
-        }
-        return null;
+        return file;
       }),
     );
 
