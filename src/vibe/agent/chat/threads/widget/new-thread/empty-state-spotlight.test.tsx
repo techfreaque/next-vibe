@@ -255,7 +255,7 @@ describe("new-chat spotlight", () => {
       const markup = renderSpotlight("thea__cheap");
       expect(markup).toContain("Current mode: Open &amp; Smart");
       for (const label of [
-        "Brilliant, Claude Sonnet 5.5",
+        "Brilliant, Claude Sonnet 5.6",
         "Open &amp; Smart, Kimi K3",
         "Classic, GPT-6.1 Terra",
         "Elon Tusk, Grok 4.7",

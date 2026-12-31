@@ -143,6 +143,8 @@ describe("model page titles and descriptions", () => {
 
   test("compare titles and descriptions fit search results and stay unique per locale", () => {
     const active = listModelFacts(ALL).filter((facts) => !facts.isLegacy);
+    // One assertion at the end: several per pair ran into the time limit under load.
+    const problems: string[] = [];
     for (const locale of LOCALES) {
       const titles = new Set<string>();
       const descriptions = new Set<string>();
@@ -153,34 +155,25 @@ describe("model page titles and descriptions", () => {
           if (!left || !right || !isIndexableComparison(left, right)) {
             continue;
           }
-          const meta = compareMeta(left, right, locale);
-          expect(
-            meta.title.length,
-            `${locale} ${meta.title}`,
-          ).toBeLessThanOrEqual(60);
-          expect(
-            meta.description.length,
-            `${locale} ${meta.description}`,
-          ).toBeLessThanOrEqual(160);
-          expect(
-            meta.description.length,
-            `${locale} ${meta.description}`,
-          ).toBeGreaterThanOrEqual(120);
-          expect(meta.title).not.toMatch(/\{\{|—|\bunfiltered\b/i);
-          expect(meta.description).not.toMatch(/\{\{|—|\bunfiltered\b/i);
-          expect(
-            titles.has(meta.title),
-            `${locale} dup title ${meta.title}`,
-          ).toBe(false);
-          expect(
-            descriptions.has(meta.description),
-            `${locale} dup desc ${meta.description}`,
-          ).toBe(false);
-          titles.add(meta.title);
-          descriptions.add(meta.description);
+          const { title, description } = compareMeta(left, right, locale);
+          const banned = /\{\{|—|\bunfiltered\b/i;
+          if (
+            title.length > 60 ||
+            description.length > 160 ||
+            description.length < 120 ||
+            banned.test(title) ||
+            banned.test(description) ||
+            titles.has(title) ||
+            descriptions.has(description)
+          ) {
+            problems.push(`${locale} ${title} | ${description}`);
+          }
+          titles.add(title);
+          descriptions.add(description);
         }
       }
     }
+    expect(problems).toEqual([]);
   });
 
   test("current chat titles lead with '<model> chat online' or '<model> uncensored chat online'", () => {
@@ -337,7 +330,7 @@ describe("uncensored kinds", () => {
       uncensoredKind(factsOf(ChatModelId.VENICE_UNCENSORED_ROLEPLAY)),
     ).toBe("fineTuned");
     expect(uncensoredKind(factsOf(ChatModelId.GAB_AI_ARYA))).toBe("unlisted");
-    expect(uncensoredKind(factsOf(ChatModelId.CLAUDE_SONNET_5_5))).toBeNull();
+    expect(uncensoredKind(factsOf(ChatModelId.CLAUDE_SONNET_5_6))).toBeNull();
   });
 
   test("uses only relay routes when the instance forces the relay", () => {
@@ -436,7 +429,7 @@ describe("fact sheets and trial links", () => {
   });
 
   test("ties optional prices to the same provider as the reference turn", () => {
-    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
+    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_6);
     const rows = buildFactRows(facts, "en-US");
     expect(facts.priceApiProvider).toBe(ApiProvider.NANO_GPT);
     expect(facts.providers[0]).toBe(facts.priceProvider);
@@ -471,7 +464,7 @@ describe("fact sheets and trial links", () => {
   });
 
   test("prefills a prompt and the model id on the locale's chat page", () => {
-    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
+    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_6);
     const url = new URL(chatHref("fr-FR", facts), "https://example.test");
     expect(url.pathname).toBe("/fr-FR/threads/private/new");
     expect(url.searchParams.get("model")).toBe(facts.id);
@@ -547,7 +540,7 @@ describe("FAQ", () => {
     expect(chatModelBlogSlugs(ownWorldview)[0]).toBe(
       "uncensored-models-what-each-is-good-at",
     );
-    expect(chatModelLanding(factsOf(ChatModelId.CLAUDE_SONNET_5_5))).toBeNull();
+    expect(chatModelLanding(factsOf(ChatModelId.CLAUDE_SONNET_5_6))).toBeNull();
     for (const facts of listModelFacts(ALL)) {
       const slots = chatModelLanding(facts) === null ? 4 : 3;
       const slugs = chatModelBlogSlugs(facts);
@@ -607,7 +600,7 @@ describe("FAQ", () => {
   });
 
   test("FAQPage JSON-LD carries the visible text verbatim", () => {
-    const faq = chatModelFaq(factsOf(ChatModelId.CLAUDE_SONNET_5_5), "de-DE");
+    const faq = chatModelFaq(factsOf(ChatModelId.CLAUDE_SONNET_5_6), "de-DE");
     const parsed = JSON.parse(JSON.stringify(buildFaqStructuredData(faq)));
     expect(parsed.mainEntity).toMatchObject(
       faq.map(({ question, answer }) => ({
@@ -656,7 +649,7 @@ describe("structured data", () => {
   });
 
   test("chat models carry a Service with a per-locale offer and breadcrumbs", () => {
-    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
+    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_6);
     for (const locale of LOCALES) {
       const graph = JSON.parse(
         JSON.stringify(buildChatModelStructuredData(facts, locale, "d")),

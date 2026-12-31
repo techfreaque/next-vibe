@@ -201,8 +201,8 @@ describe("chat model successor map", () => {
   });
 
   it("leaves current models and successor-less legacy models unchanged", () => {
-    expect(resolveChatModelSuccessor(ChatModelId.CLAUDE_OPUS_5_5)).toBe(
-      ChatModelId.CLAUDE_OPUS_5_5,
+    expect(resolveChatModelSuccessor(ChatModelId.CLAUDE_OPUS_5_6)).toBe(
+      ChatModelId.CLAUDE_OPUS_5_6,
     );
     expect(resolveChatModelSuccessor(ChatModelId.DEEPSEEK_V4_PRO)).toBe(
       ChatModelId.DEEPSEEK_V4_PRO,
@@ -212,7 +212,10 @@ describe("chat model successor map", () => {
 
   it("resolves superseded flagships to the new generation", () => {
     expect(resolveChatModelSuccessor(ChatModelId.CLAUDE_OPUS_4_7)).toBe(
-      ChatModelId.CLAUDE_OPUS_5_5,
+      ChatModelId.CLAUDE_OPUS_5_6,
+    );
+    expect(resolveChatModelSuccessor(ChatModelId.CLAUDE_OPUS_5_5)).toBe(
+      ChatModelId.CLAUDE_OPUS_5_6,
     );
     expect(resolveChatModelSuccessor(ChatModelId.CLAUDE_HAIKU_4_5)).toBe(
       ChatModelId.CLAUDE_HAIKU_5_5,
@@ -281,7 +284,7 @@ describe("MANUAL selections with a legacy model id", () => {
         adminUser,
         claudeCodeOnly,
       )?.id,
-    ).toBe(ChatModelId.CLAUDE_SONNET_5_5);
+    ).toBe(ChatModelId.CLAUDE_SONNET_5_6);
   });
 
   it("keeps a working legacy vision bridge pick", () => {
@@ -346,7 +349,7 @@ describe("model browser", () => {
     }
     const names = new Set(result.data.models.map((m) => m.name));
     for (const id of [
-      ChatModelId.CLAUDE_OPUS_5_5,
+      ChatModelId.CLAUDE_OPUS_5_6,
       ChatModelId.GPT_6_2_SOL,
       ChatModelId.GPT_6_3_ASTRA,
       ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
@@ -418,10 +421,10 @@ describe("per-user provider resolution", () => {
     }
   });
 
-  it("serves Sonnet 5.5 to non-admins through NanoGPT", () => {
+  it("serves Sonnet 5.6 to non-admins through NanoGPT", () => {
     for (const user of [customerUser, publicUser]) {
       const option = getChatModelForUser(
-        ChatModelId.CLAUDE_SONNET_5_5,
+        ChatModelId.CLAUDE_SONNET_5_6,
         user,
         openRouterAndClaudeCode,
       );
@@ -433,14 +436,14 @@ describe("per-user provider resolution", () => {
   it("gives admins Claude Code only when it is enabled on the instance", () => {
     expect(
       getChatModelForUser(
-        ChatModelId.CLAUDE_SONNET_5_5,
+        ChatModelId.CLAUDE_SONNET_5_6,
         adminUser,
         openRouterAndClaudeCode,
       ).apiProvider,
     ).toBe(ApiProvider.CLAUDE_CODE);
     expect(
       getChatModelForUser(
-        ChatModelId.CLAUDE_SONNET_5_5,
+        ChatModelId.CLAUDE_SONNET_5_6,
         adminUser,
         openRouterAndNano,
       ).apiProvider,
