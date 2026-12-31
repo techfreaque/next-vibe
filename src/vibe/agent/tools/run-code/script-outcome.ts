@@ -27,6 +27,17 @@ type SandboxGap =
       missingImportScope: "root" | "submodule" | null;
     };
 
+/** Packages that only load something from the web. */
+const WEB_CLIENT_MODULES: ReadonlySet<string> = new Set([
+  "aiohttp",
+  "httpx",
+  "playwright",
+  "requests",
+  "selenium",
+  "urllib3",
+  "yfinance",
+]);
+
 /** The exception line that ends a traceback: `ValueError: ...`. */
 function exceptionLine(error: string): string {
   return error.trimEnd().split("\n").at(-1) ?? "";
@@ -83,6 +94,11 @@ export function sandboxGap(error: string | null): SandboxGap | null {
       line,
     );
   const root = missingImport?.[1];
+  // Another package would not help: the script wanted the web. The network
+  // answer names fetch-url (prod 2026-12-31 DiF28MS6).
+  if (root && WEB_CLIENT_MODULES.has(root)) {
+    return { kind: "network" };
+  }
   return {
     kind: "module",
     knownMissingModule: root && isKnownPythonModule(root) ? root : null,

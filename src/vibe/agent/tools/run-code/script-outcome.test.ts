@@ -41,6 +41,12 @@ describe("run_code script outcome", () => {
   });
 
   it("distinguishes missing roots and submodules without logging private names", () => {
+    // A missing web client is answered like a missing network: use fetch-url.
+    for (const module of ["requests", "httpx", "urllib3.util"]) {
+      expect(
+        sandboxGap(trace(`ModuleNotFoundError: No module named '${module}'`)),
+      ).toEqual({ kind: "network" });
+    }
     expect(sandboxGap(trace("ModuleNotFoundError: No module named 'pypdf.crypto'")))
       .toEqual({
         kind: "module",
