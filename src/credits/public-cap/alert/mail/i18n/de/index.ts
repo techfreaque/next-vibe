@@ -1,11 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage:
-    "Für {{priced}} von {{total}} Credits liegen Anbieterpreise vor. Der Rest ist zum Standardsatz vor Aufschlag geschätzt.",
-  accounts: "Angemeldete Konten",
-  usage:
-    "{{used}} von {{cap}} gemeinsamen Tagescredits verbraucht ({{percent}}).",
   briefWait: "Gratis-Anfragen mussten kurz warten",
   hourClosed: "Gratis-Kontingent für diese Stunde aufgebraucht",
   resumed: "Gratis-Anfragen mussten beim Neustart warten",
@@ -23,36 +18,73 @@ export const translations: typeof enTranslations = {
   quotaUsed: "Verbrauchtes Gratis-Kontingent",
   reviewPace:
     "Prüfe das Tageskontingent, wenn der Gratis-Zugang bis zum Reset halten soll.",
-  dayUsed: "Gratis-Kontingent um {{time}} zu {{percent}} verbraucht",
-  exhausted: "Gratis-Kontingent um {{time}} erschöpft",
   projection: "Bei diesem Tempo reicht es bis etwa {{time}}.",
-  lasts:
-    "Bei diesem Tempo reicht es bis zur nächsten Freigabe des Tageskontingents.",
   monitor: "Derzeit ist nichts zu tun.",
   closed:
     "Der Gratis-Zugang ist ab {{time}} wieder verfügbar. Gekaufte Credits sind weiterhin nutzbar.",
-  used: "Verbrauchte Credits",
-  left: "Verbleibende Credits",
   pace: "Credits pro Stunde",
-  sameTime: "Gestern zur selben Uhrzeit",
-  missing: "Kein Vergleichsverbrauch erfasst",
-  people: "Personen mit Gratis-Verbrauch",
-  signups: "Neuanmeldungen",
-  perPerson: "Credits pro Person",
-  provider: "Geschätzte Anbieterkosten",
-  fullLimitCost: "{{amount}} bei voller Ausschöpfung des Tageslimits",
-  threshold: "Meldeschwelle",
   action: "Was jetzt zu tun ist",
   review:
     "Prüfe das Kontingent, falls der Gratis-Zugang früher wieder verfügbar sein soll.",
   zone: "Zeitzone",
-  share: "Anteil am Verbrauch",
-  yesterday: "Gestern",
-  model: "Modell",
-  country: "Land",
-  source: "Anmeldequelle",
-  network: "Netzwerk",
   reset: "Tageskontingent wird zurückgesetzt",
-  breakdown: "Erfasster Verbrauch nach Quelle",
   allowance: "Credit-Kontingent",
+  report: {
+    runsOut: {
+      subject:
+        "Gratis-Credits reichen bis etwa {{time}}, rund {{count}} neue Leute gingen leer aus",
+      subjectShort: "Gratis-Credits reichen nur bis etwa {{time}}",
+      summary:
+        "Um {{now}} sind {{used}} von {{cap}} Gratis-Credits für heute verbraucht. Beim Tempo der letzten Stunden reicht der Rest bis etwa {{time}}, das ist {{hours}} Stunden vor dem Neustart um {{reset}}.",
+      ifNothing:
+        "Von etwa {{time}} bis {{reset}} bekommt niemand Gratis-Antworten. Käufer sind nicht betroffen.",
+    },
+    usedUp: {
+      subject:
+        "Gratis-Credits aufgebraucht, bis {{reset}} keine Gratis-Antworten",
+      summary:
+        "Alle {{cap}} Gratis-Credits für heute waren um {{time}} weg. Um {{reset}} öffnet der Gratis-Chat wieder.",
+      ifNothing:
+        "Der Gratis-Chat bleibt bis {{reset}} zu. Käufer sind nicht betroffen.",
+    },
+    solved: {
+      subject: "Gelöst: Die Gratis-Credits reichen wieder",
+      summary:
+        "{{used}} von {{cap}} Gratis-Credits wurden verbraucht. {{count}} neue Leute bekamen an dem Tag keine Antwort.",
+    },
+    effects: {
+      without: "Neue Leute ohne Antwort heute",
+      waited: "Wiederkehrer, die heute warten mussten",
+      people: "Leute mit Gratis-Antworten",
+      signups: "Neue Konten",
+      cost: "Kosten der Gratis-Credits",
+      newPerHour: "Neue Leute mit Antwort pro Stunde",
+    },
+    cause: {
+      people: "Mehr Leute als gestern um diese Zeit: {{now}} statt {{before}}.",
+      use: "Jeder verbraucht mehr als gestern: {{now}} Credits statt {{before}}.",
+      cap: "Zahl der Leute und Verbrauch sind wie gestern. {{cap}} Credits am Tag sind dafür zu wenig.",
+      unknown: "Von gestern gibt es keinen Verbrauch zum Vergleichen.",
+      group: "{{name}}: {{now}} Credits, gestern {{before}}",
+    },
+    raise: {
+      title: "Gratis-Credits auf {{cap}} am Tag anheben",
+      effect:
+        "Gilt sofort und bleibt, bis es jemand ändert. Kostet höchstens {{usd}} mehr am Tag.",
+      enough: "Beim jetzigen Tempo reicht das bis zum Neustart.",
+      short:
+        "Auch dann ist gegen {{time}} Schluss. Mehr als {{limit}} braucht das Ja des Inhabers.",
+      link: "Menge ändern",
+    },
+    waves: {
+      title: "Prüfen, ob die neuen Konten echte Leute sind",
+      effect:
+        "Heute {{now}} neue Konten, gestern {{before}}. Zeigt Anmeldewellen der letzten 2 Tage und ändert nichts.",
+      link: "Anmeldewellen",
+    },
+    look: {
+      title: "Nachsehen, wer die Gratis-Credits verbraucht",
+      effect: "Zeigt die Zahlen von heute und ändert nichts.",
+    },
+  },
 };

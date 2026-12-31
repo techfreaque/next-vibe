@@ -191,7 +191,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstCredits: "Nováčik do (kredity dnes)",
     newcomersFirstError:
       "Zadajte začiatok aj koniec. Koniec musí byť po začiatku.",
-    dailyThresholds: "Prahy denných upozornení (%)",
     hourlyAlertEnabled: "E-mail pri vyčerpaní hodinového rozpočtu",
     hourlyDigestHours: "Hodiny medzi súhrnmi",
     pool: "Spoločný rozpočet a obmedzenie",
@@ -202,9 +201,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "Prah výziev musí byť nižší ako prah limitov, ktorý nesmie presiahnuť prah pozastavenia.",
     hourPreview: "{{percent}} % · {{credits}} kreditov",
-    dailyThresholdHint:
-      "Celé percentá oddeľte čiarkami. Prázdne pole vypne denné upozornenia.",
-    dailyThresholdError: "Zadajte celé percentá od 1 do 100.",
     reset: "Obnoviť predvolené hodnoty",
     resetHint: "Uložte zmeny, aby sa použili predvolené hodnoty.",
     saved: "Nastavenia bezplatného prístupu uložené",

@@ -1,10 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage:
-    "Harga penyedia tercatat untuk {{priced}} dari {{total}} kredit. Sisanya diperkirakan dengan tarif standar sebelum markup.",
-  accounts: "Akun yang sudah masuk",
-  usage: "{{used}} dari {{cap}} kredit harian bersama terpakai ({{percent}}).",
   briefWait: "Permintaan gratis sempat tertunda",
   hourClosed: "Kuota gratis untuk jam ini habis",
   resumed: "Akses gratis dibuka kembali secara bertahap",
@@ -22,35 +18,74 @@ export const translations: typeof enTranslations = {
   quotaUsed: "Kuota gratis terpakai",
   reviewPace:
     "Periksa kuota hari ini jika akses gratis harus bertahan sampai pembaruan.",
-  dayUsed: "{{percent}} kuota gratis terpakai hingga pukul {{time}}",
-  exhausted: "Kuota gratis habis pukul {{time}}",
   projection: "Dengan laju ini, kuota akan habis sekitar pukul {{time}}.",
-  lasts: "Dengan laju ini, kuota cukup sampai diperbarui.",
   monitor: "Untuk saat ini, tidak perlu tindakan.",
   closed:
     "Akses gratis dibuka lagi pukul {{time}}. Kredit yang dibeli masih bisa dipakai.",
-  used: "Kredit terpakai",
-  left: "Sisa kredit",
   pace: "Kredit per jam",
-  sameTime: "Kemarin pada jam yang sama",
-  missing: "Tidak ada pemakaian tercatat untuk perbandingan",
-  people: "Pengguna kredit gratis",
-  signups: "Pendaftaran baru",
-  perPerson: "Kredit per orang",
-  provider: "Perkiraan biaya penyedia",
-  fullLimitCost: "{{amount}} jika batas harian terpakai seluruhnya",
-  threshold: "Ambang pemberitahuan",
   action: "Yang perlu dilakukan",
   review:
     "Tinjau kuota jika akses gratis perlu dibuka sebelum kuota diperbarui.",
   zone: "Zona waktu",
-  share: "Porsi pemakaian",
-  yesterday: "Kemarin",
-  model: "Model",
-  country: "Negara",
-  source: "Sumber pendaftaran",
-  network: "Jaringan",
   reset: "Pembaruan kuota",
-  breakdown: "Pemakaian tercatat menurut sumber",
   allowance: "Kuota kredit",
+  report: {
+    runsOut: {
+      subject:
+        "Kredit gratis habis sekitar pukul {{time}}, sekitar {{count}} orang baru tidak akan mendapat jawaban",
+      subjectShort: "Kredit gratis habis sekitar pukul {{time}}",
+      summary:
+        "Pada pukul {{now}}, {{used}} dari {{cap}} kredit gratis hari ini sudah terpakai. Dengan laju beberapa jam terakhir, sisanya cukup sampai sekitar pukul {{time}}, {{hours}} jam sebelum diisi ulang pukul {{reset}}.",
+      ifNothing:
+        "Dari sekitar pukul {{time}} sampai {{reset}} tidak ada yang mendapat jawaban gratis. Pembeli tidak terdampak.",
+    },
+    usedUp: {
+      subject:
+        "Kredit gratis habis, tidak ada jawaban gratis sampai pukul {{reset}}",
+      summary:
+        "Semua {{cap}} kredit gratis hari ini habis pada pukul {{time}}. Chat gratis dibuka lagi pukul {{reset}}.",
+      ifNothing:
+        "Chat gratis tetap tutup sampai pukul {{reset}}. Pembeli tidak terdampak.",
+    },
+    solved: {
+      subject: "Selesai: kredit gratis cukup lagi",
+      summary:
+        "{{used}} dari {{cap}} kredit gratis terpakai. Orang baru tanpa jawaban pada hari itu: {{count}}.",
+    },
+    effects: {
+      without: "Orang baru tanpa jawaban hari ini",
+      waited: "Orang yang kembali dan harus menunggu hari ini",
+      people: "Orang dengan jawaban gratis",
+      signups: "Akun baru",
+      cost: "Biaya kredit gratis",
+      newPerHour: "Orang baru yang dijawab per jam",
+    },
+    cause: {
+      people:
+        "Lebih banyak orang daripada kemarin pada jam ini: {{now}}, kemarin {{before}}.",
+      use: "Setiap orang memakai lebih banyak daripada kemarin: {{now}} kredit, kemarin {{before}}.",
+      cap: "Jumlah orang dan pemakaian sama seperti kemarin. {{cap}} kredit sehari tidak cukup untuk itu.",
+      unknown: "Tidak ada pemakaian kemarin untuk dibandingkan.",
+      group: "{{name}}: {{now}} kredit, kemarin {{before}}",
+    },
+    raise: {
+      title: "Naikkan kredit gratis menjadi {{cap}} sehari",
+      effect:
+        "Langsung berlaku dan tetap sampai diubah. Biayanya paling banyak {{usd}} lebih per hari.",
+      enough: "Dengan laju sekarang, itu cukup sampai diisi ulang.",
+      short:
+        "Itu pun habis sekitar pukul {{time}}. Di atas {{limit}} perlu persetujuan pemilik.",
+      link: "Ubah jumlahnya",
+    },
+    waves: {
+      title: "Periksa apakah akun baru itu orang sungguhan",
+      effect:
+        "Hari ini {{now}} akun baru, kemarin {{before}}. Menampilkan gelombang pendaftaran 2 hari terakhir tanpa mengubah apa pun.",
+      link: "Gelombang pendaftaran",
+    },
+    look: {
+      title: "Lihat siapa yang memakai kredit gratis",
+      effect: "Menampilkan angka hari ini tanpa mengubah apa pun.",
+    },
+  },
 };

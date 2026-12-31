@@ -191,7 +191,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstCredits: "Pengguna baru jika di bawah (kredit hari ini)",
     newcomersFirstError:
       "Isi waktu mulai dan selesai. Selesai harus setelah mulai.",
-    dailyThresholds: "Ambang peringatan harian (%)",
     hourlyAlertEnabled: "Kirim email saat anggaran per jam habis",
     hourlyDigestHours: "Jeda antarringkasan (jam)",
     pool: "Kuota bersama dan pembatasan",
@@ -202,9 +201,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "Ambang ajakan harus lebih rendah dari ambang batas tingkat, yang tidak boleh melebihi ambang jeda.",
     hourPreview: "{{percent}}% · {{credits}} kredit",
-    dailyThresholdHint:
-      "Pisahkan persentase bulat dengan koma. Kosongkan untuk menonaktifkan peringatan harian.",
-    dailyThresholdError: "Masukkan persentase bulat dari 1 sampai 100.",
     reset: "Kembalikan ke bawaan",
     resetHint: "Simpan untuk menerapkan nilai bawaan.",
     saved: "Pengaturan tingkat gratis disimpan",

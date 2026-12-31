@@ -194,7 +194,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstUntil: "Fine",
     newcomersFirstCredits: "Nuovo utente sotto (crediti di oggi)",
     newcomersFirstError: "Indica un inizio e una fine successiva all’inizio.",
-    dailyThresholds: "Soglie degli avvisi giornalieri (%)",
     hourlyAlertEnabled: "Email quando termina il budget orario",
     hourlyDigestHours: "Ore tra i riepiloghi",
     pool: "Fondo comune e riduzione",
@@ -205,9 +204,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "La soglia degli avvisi deve precedere quella dei limiti, che non può superare la soglia di sospensione.",
     hourPreview: "{{percent}}% · {{credits}} crediti",
-    dailyThresholdHint:
-      "Separa le percentuali intere con virgole. Lascia vuoto per disattivare gli avvisi giornalieri.",
-    dailyThresholdError: "Inserisci percentuali intere da 1 a 100.",
     reset: "Ripristina valori predefiniti",
     resetHint: "Salva per applicare i valori predefiniti.",
     saved: "Impostazioni del piano gratuito salvate",

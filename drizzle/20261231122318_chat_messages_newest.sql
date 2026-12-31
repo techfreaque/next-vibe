@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY "chat_messages_thread_created_at_idx" ON "chat_messages" USING btree ("thread_id","created_at");

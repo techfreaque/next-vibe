@@ -194,7 +194,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstUntil: "Fin",
     newcomersFirstCredits: "Recién llegado por debajo de (créditos hoy)",
     newcomersFirstError: "Indica un inicio y un fin posterior al inicio.",
-    dailyThresholds: "Umbrales de alerta diaria (%)",
     hourlyAlertEnabled: "Enviar correo cuando se agote una hora",
     hourlyDigestHours: "Horas entre resúmenes",
     pool: "Fondo común y reducción",
@@ -205,9 +204,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "El umbral de avisos debe ser menor que el de límites, y este debe ser igual o menor que el de pausa.",
     hourPreview: "{{percent}} % · {{credits}} créditos",
-    dailyThresholdHint:
-      "Separa los porcentajes enteros con comas. Déjalo vacío para desactivar las alertas diarias.",
-    dailyThresholdError: "Introduce porcentajes enteros del 1 al 100.",
     reset: "Restablecer valores predeterminados",
     resetHint: "Guarda para aplicar los valores predeterminados.",
     saved: "Configuración del nivel gratuito guardada",

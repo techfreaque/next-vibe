@@ -1,8 +1,4 @@
 export const translations = {
-  coverage:
-    "Provider prices are recorded for {{priced}} of {{total}} credits. The rest are estimated at the standard rate before markup.",
-  accounts: "Signed-in accounts",
-  usage: "{{used}} of {{cap}} shared daily credits used ({{percent}}).",
   briefWait: "Free requests briefly waited",
   hourClosed: "The hourly free allowance ran out",
   resumed: "Free requests slowed as access resumed",
@@ -20,34 +16,72 @@ export const translations = {
   quotaUsed: "Free allowance used",
   reviewPace:
     "Review today's allowance if free access needs to last until the reset.",
-  dayUsed: "Free allowance {{percent}} used at {{time}}",
-  exhausted: "Free allowance exhausted at {{time}}",
   projection: "At this pace, it runs out around {{time}}.",
-  lasts: "At this pace, it will last until the reset.",
   monitor: "No action needed now.",
   closed: "Free access resumes at {{time}}. Paid credits still work.",
-  used: "Credits used",
-  left: "Credits left",
   pace: "Credits per hour",
-  sameTime: "At the same time yesterday",
-  missing: "No comparable usage recorded",
-  people: "People using free credits",
-  signups: "New signups",
-  perPerson: "Credits per person",
-  provider: "Estimated provider cost",
-  fullLimitCost: "{{amount}} at the full daily limit",
-  threshold: "Alert threshold",
   action: "What to do",
   review:
     "Review the allowance if free access needs to reopen before the reset.",
   zone: "Time zone",
-  share: "Credit share",
-  yesterday: "Yesterday",
-  model: "Model",
-  country: "Country",
-  source: "Signup source",
-  network: "Network",
   reset: "Pool reset",
-  breakdown: "Recorded usage by source",
   allowance: "Credit allowance",
+  report: {
+    runsOut: {
+      subject:
+        "Free credits run out about {{time}}, about {{count}} new people would get no answer",
+      subjectShort: "Free credits run out about {{time}}",
+      summary:
+        "At {{now}}, {{used}} of {{cap}} free credits for today are used. At the speed of the last hours the rest lasts until about {{time}}, {{hours}} hours before the reset at {{reset}}.",
+      ifNothing:
+        "From about {{time}} until {{reset}} nobody gets free answers. Buyers are not affected.",
+    },
+    usedUp: {
+      subject: "Free credits are used up, no free answers until {{reset}}",
+      summary:
+        "All {{cap}} free credits for today were gone at {{time}}. Free chat opens again at {{reset}}.",
+      ifNothing:
+        "Free chat stays closed until {{reset}}. Buyers are not affected.",
+    },
+    solved: {
+      subject: "Solved: free credits are enough again",
+      summary:
+        "{{used}} of {{cap}} free credits were used. {{count}} new people got no answer that day.",
+    },
+    effects: {
+      without: "New people without an answer today",
+      waited: "People coming back who had to wait today",
+      people: "People with free answers",
+      signups: "New accounts",
+      cost: "Cost of the free credits",
+      newPerHour: "New people answered per hour",
+    },
+    cause: {
+      people:
+        "More people than yesterday at this time: {{now}} instead of {{before}}.",
+      use: "Each person uses more than yesterday: {{now}} credits instead of {{before}}.",
+      cap: "People and use are like yesterday. {{cap}} credits a day are too few for that.",
+      unknown: "There is no usage from yesterday to compare with.",
+      group: "{{name}}: {{now}} credits, yesterday {{before}}",
+    },
+    raise: {
+      title: "Raise the free credits to {{cap}} a day",
+      effect:
+        "Works at once and stays until it is changed. Costs up to {{usd}} more a day.",
+      enough: "At the current speed that lasts until the reset.",
+      short:
+        "Even then they run out about {{time}}. More than {{limit}} needs the owner’s yes.",
+      link: "Change the amount",
+    },
+    waves: {
+      title: "Check if the new accounts are real people",
+      effect:
+        "{{now}} new accounts today, {{before}} yesterday. Lists sign-up waves of the last 2 days and changes nothing.",
+      link: "Sign-up waves",
+    },
+    look: {
+      title: "See who uses the free credits",
+      effect: "Shows today’s numbers and changes nothing.",
+    },
+  },
 };

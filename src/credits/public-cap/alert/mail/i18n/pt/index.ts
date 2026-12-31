@@ -1,11 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage:
-    "Há preços do provedor registrados para {{priced}} de {{total}} créditos. O restante é estimado pela tarifa padrão antes da margem.",
-  accounts: "Contas conectadas",
-  usage:
-    "Foram usados {{used}} de {{cap}} créditos diários compartilhados ({{percent}}).",
   briefWait: "Pedidos grátis tiveram uma breve espera",
   hourClosed: "Cota grátis da hora esgotada",
   resumed: "O acesso grátis foi retomado aos poucos",
@@ -23,35 +18,74 @@ export const translations: typeof enTranslations = {
   quotaUsed: "Cota grátis usada",
   reviewPace:
     "Revise a cota de hoje se o acesso grátis precisar durar até a renovação.",
-  dayUsed: "{{percent}} da cota grátis usada até as {{time}}",
-  exhausted: "Cota grátis esgotada às {{time}}",
   projection: "Nesse ritmo, a cota acaba por volta das {{time}}.",
-  lasts: "Nesse ritmo, a cota dura até a renovação.",
   monitor: "Por enquanto, nenhuma ação é necessária.",
   closed:
     "O acesso grátis volta às {{time}}. Os créditos comprados continuam disponíveis.",
-  used: "Créditos usados",
-  left: "Créditos restantes",
   pace: "Créditos por hora",
-  sameTime: "Ontem no mesmo horário",
-  missing: "Sem dados de uso para comparar",
-  people: "Pessoas que usaram créditos grátis",
-  signups: "Novos cadastros",
-  perPerson: "Créditos por pessoa",
-  provider: "Custo estimado dos provedores",
-  fullLimitCost: "{{amount}} se o limite diário for totalmente usado",
-  threshold: "Limite do alerta",
   action: "O que fazer",
   review:
     "Revise a cota se for preciso liberar o acesso grátis antes da renovação.",
   zone: "Fuso horário",
-  share: "Parcela do consumo",
-  yesterday: "Ontem",
-  model: "Modelo",
-  country: "País",
-  source: "Origem do cadastro",
-  network: "Rede",
   reset: "Renovação da cota",
-  breakdown: "Uso registrado por origem",
   allowance: "Cota de créditos",
+  report: {
+    runsOut: {
+      subject:
+        "Os créditos grátis acabam por volta das {{time}}, cerca de {{count}} pessoas novas ficariam sem resposta",
+      subjectShort: "Os créditos grátis acabam por volta das {{time}}",
+      summary:
+        "Às {{now}}, {{used}} dos {{cap}} créditos grátis de hoje já foram usados. No ritmo das últimas horas, o resto dura até umas {{time}}, {{hours}} horas antes da renovação das {{reset}}.",
+      ifNothing:
+        "Das {{time}} até as {{reset}} ninguém recebe resposta grátis. Quem comprou não é afetado.",
+    },
+    usedUp: {
+      subject:
+        "Créditos grátis esgotados, sem respostas grátis até as {{reset}}",
+      summary:
+        "Os {{cap}} créditos grátis de hoje acabaram às {{time}}. O chat grátis reabre às {{reset}}.",
+      ifNothing:
+        "O chat grátis fica fechado até as {{reset}}. Quem comprou não é afetado.",
+    },
+    solved: {
+      subject: "Resolvido: os créditos grátis voltaram a bastar",
+      summary:
+        "Foram usados {{used}} de {{cap}} créditos grátis. Pessoas novas sem resposta nesse dia: {{count}}.",
+    },
+    effects: {
+      without: "Pessoas novas sem resposta hoje",
+      waited: "Pessoas que voltaram e esperaram hoje",
+      people: "Pessoas com respostas grátis",
+      signups: "Contas novas",
+      cost: "Custo dos créditos grátis",
+      newPerHour: "Pessoas novas atendidas por hora",
+    },
+    cause: {
+      people:
+        "Mais gente que ontem neste horário: {{now}} em vez de {{before}}.",
+      use: "Cada pessoa usa mais que ontem: {{now}} créditos em vez de {{before}}.",
+      cap: "Pessoas e uso estão como ontem. {{cap}} créditos por dia não bastam para isso.",
+      unknown: "Não há uso de ontem para comparar.",
+      group: "{{name}}: {{now}} créditos, ontem {{before}}",
+    },
+    raise: {
+      title: "Aumentar os créditos grátis para {{cap}} por dia",
+      effect:
+        "Vale na hora e fica até alguém mudar. Custa no máximo {{usd}} a mais por dia.",
+      enough: "No ritmo atual, dura até a renovação.",
+      short:
+        "Mesmo assim acabam por volta das {{time}}. Acima de {{limit}} é preciso o sim do dono.",
+      link: "Mudar a quantidade",
+    },
+    waves: {
+      title: "Conferir se as contas novas são de pessoas reais",
+      effect:
+        "Hoje {{now}} contas novas, ontem {{before}}. Mostra as ondas de cadastro dos últimos 2 dias e não muda nada.",
+      link: "Ondas de cadastro",
+    },
+    look: {
+      title: "Ver quem usa os créditos grátis",
+      effect: "Mostra os números de hoje e não muda nada.",
+    },
+  },
 };

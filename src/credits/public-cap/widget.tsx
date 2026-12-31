@@ -45,7 +45,7 @@ import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/da
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import {
   DEFAULT_ALERTS,
@@ -79,14 +79,11 @@ export function PublicCapUpdateContainer({
   const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 2,
   });
-  const [dailyThresholdDraft, setDailyThresholdDraft] = useState<string>();
   const weights = form.watch("hourlyWeights") ?? DEFAULT_PACING.hourlyWeights;
   const shares = hourlyBudgetShares(weights);
   const maxShare = Math.max(...shares, 0);
   const byHours = form.watch("rule") === "hours";
   const capAmount = form.watch("capAmount") ?? 0;
-  const dailyThresholds =
-    form.watch("dailyThresholds") ?? DEFAULT_ALERTS.dailyThresholds;
   const current = useEndpoint(
     { GET: definition.GET },
     { read: { queryOptions: { enabled: !responseOnly } } },
@@ -134,7 +131,6 @@ export function PublicCapUpdateContainer({
       ...DEFAULT_ALERTS,
     };
     form.reset(defaults, { keepDefaultValues: true });
-    setDailyThresholdDraft(undefined);
   };
 
   const resultBanner = result?.message ? (
@@ -323,47 +319,18 @@ export function PublicCapUpdateContainer({
           </AdminFormSection>
         </>
       )}
-      <AdminFormSection title={t("settings.alerts")} columns={2}>
-        <Div className="flex flex-col gap-2">
-          <Label htmlFor="cap-daily-alerts">
-            {t("settings.dailyThresholds")}
-          </Label>
-          <Input
-            id="cap-daily-alerts"
-            value={dailyThresholdDraft ?? dailyThresholds.join(", ")}
-            onChange={(event) => {
-              const draft = event.target.value;
-              setDailyThresholdDraft(draft);
-              const values =
-                draft.trim() === "" ? [] : draft.split(",").map(Number);
-              form.setValue("dailyThresholds", values, {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-            }}
+      {byHours && (
+        <AdminFormSection title={t("settings.alerts")} columns={2}>
+          <NumberFieldWidget
+            field={children.hourlyDigestHours}
+            fieldName="hourlyDigestHours"
           />
-          <Span className="text-xs text-muted-foreground">
-            {t("settings.dailyThresholdHint")}
-          </Span>
-          {form.formState.errors.dailyThresholds && (
-            <Span className="text-sm text-destructive">
-              {t("settings.dailyThresholdError")}
-            </Span>
-          )}
-        </Div>
-        {byHours && (
-          <>
-            <NumberFieldWidget
-              field={children.hourlyDigestHours}
-              fieldName="hourlyDigestHours"
-            />
-            <BooleanFieldWidget
-              field={children.hourlyAlertEnabled}
-              fieldName="hourlyAlertEnabled"
-            />
-          </>
-        )}
-      </AdminFormSection>
+          <BooleanFieldWidget
+            field={children.hourlyAlertEnabled}
+            fieldName="hourlyAlertEnabled"
+          />
+        </AdminFormSection>
+      )}
       <Div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" onClick={loadDefaults}>
           {t("settings.reset")}

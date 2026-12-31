@@ -64,7 +64,6 @@ const pacingSchemas = {
   taperMinCredits: tierLimitSchema,
 };
 const alertSchemas = {
-  dailyThresholds: z.array(z.number().int().min(1).max(100)).max(100),
   hourlyAlertEnabled: z.boolean(),
   hourlyDigestHours: z.number().int().min(1).max(24),
 };
@@ -594,12 +593,6 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.NUMBER,
         label: "settings.newcomersFirstCredits" as const,
         schema: tierLimitSchema.optional(),
-      }),
-      dailyThresholds: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.JSON,
-        label: "settings.dailyThresholds" as const,
-        schema: alertSchemas.dailyThresholds.optional(),
       }),
       hourlyAlertEnabled: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

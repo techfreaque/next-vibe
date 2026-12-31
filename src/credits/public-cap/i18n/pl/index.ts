@@ -194,7 +194,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstCredits: "Nowy poniżej (kredyty dzisiaj)",
     newcomersFirstError:
       "Podaj początek i koniec. Koniec musi być po początku.",
-    dailyThresholds: "Progi alertów dziennych (%)",
     hourlyAlertEnabled: "E-mail po wyczerpaniu puli godzinowej",
     hourlyDigestHours: "Godziny między podsumowaniami",
     pool: "Wspólna pula i ograniczanie",
@@ -205,9 +204,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "Próg podpowiedzi musi być niższy od progu limitów, a próg limitów nie może przekraczać progu wstrzymania.",
     hourPreview: "{{percent}}% · {{credits}} kredytów",
-    dailyThresholdHint:
-      "Rozdziel całkowite wartości procentowe przecinkami. Puste pole wyłącza alerty dzienne.",
-    dailyThresholdError: "Wpisz całkowite wartości procentowe od 1 do 100.",
     reset: "Przywróć ustawienia domyślne",
     resetHint: "Zapisz, aby zastosować wartości domyślne.",
     saved: "Zapisano ustawienia darmowego dostępu",

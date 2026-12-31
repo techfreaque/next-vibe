@@ -1,0 +1,57 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JSX } from "react";
+
+import { renderInternalMail } from "../internal-mail";
+import { scopedTranslation } from "./i18n";
+import type { AlertReport } from "./report";
+
+/** The one mail layout for every alert. */
+export function renderAlertMail(
+  report: AlertReport,
+  locale: CountryLanguage,
+  solved: boolean,
+): { subject: string; text: string; jsx: JSX.Element } {
+  const { t } = scopedTranslation.scopedT(locale);
+  return {
+    subject: `[unbottled] ${report.subject}`,
+    ...renderInternalMail({
+      locale,
+      headline: report.summary,
+      figures: report.effects.map(({ label, value, normal }) => ({
+        label,
+        value,
+        comparison: normal && t("mail.normal", { value: normal }),
+      })),
+      cause: {
+        title: t("mail.cause"),
+        text: report.cause.text,
+        proof: report.cause.proof,
+      },
+      steps: {
+        title: t("mail.steps"),
+        items: report.steps.map((step) => ({
+          title: step.done ? t("mail.done", { step: step.title }) : step.title,
+          text: [step.effect, step.undo && t("mail.undo", { how: step.undo })]
+            .filter(Boolean)
+            .join(" "),
+          command: step.command,
+          link: step.link,
+        })),
+      },
+      closing: [
+        ...(report.ifNothing
+          ? [{ title: t("mail.ifNothing"), text: report.ifNothing }]
+          : []),
+        {
+          title: t("mail.next"),
+          text: t(solved ? "mail.nextSolved" : "mail.nextOpen"),
+        },
+      ],
+      details: report.details.map(({ label, value, normal }) => ({
+        label,
+        value,
+        comparison: normal,
+      })),
+    }),
+  };
+}

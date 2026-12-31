@@ -189,7 +189,6 @@ export const translations = {
     newcomersFirstCredits: "Counts as newcomer below (credits today)",
     newcomersFirstError:
       "Set a start and an end, with the end after the start.",
-    dailyThresholds: "Daily alert thresholds (%)",
     hourlyAlertEnabled: "Email when an hourly slot fills",
     hourlyDigestHours: "Hours between hourly digests",
     pool: "Shared pool and taper",
@@ -200,9 +199,6 @@ export const translations = {
     stageError:
       "The prompt threshold must be below the tier threshold, which must be at or below the pause threshold.",
     hourPreview: "{{percent}}% · {{credits}} credits",
-    dailyThresholdHint:
-      "Separate whole percentages with commas. Leave blank to disable daily alerts.",
-    dailyThresholdError: "Enter whole percentages from 1 to 100.",
     reset: "Reset to defaults",
     resetHint: "Save to apply the defaults.",
     saved: "Free-tier settings saved",

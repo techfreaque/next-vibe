@@ -18,6 +18,14 @@ interface InternalMailFigure {
   comparison?: string;
 }
 
+/** One thing the reader can do, with everything needed to do it. */
+interface InternalMailStep {
+  title: string;
+  text: string;
+  command?: string;
+  link?: { label: string; href: string };
+}
+
 type InternalMailCell = string | { label: string; href: string };
 
 export interface InternalMailContent {
@@ -36,6 +44,10 @@ export interface InternalMailContent {
     rows: readonly (readonly InternalMailCell[])[];
   }[];
   sections?: readonly { title: string; paragraphs: readonly string[] }[];
+  cause?: { title: string; text: string; proof: readonly string[] };
+  steps?: { title: string; items: readonly InternalMailStep[] };
+  /** What comes next, under the steps. */
+  closing?: readonly { title: string; text: string }[];
   action?: { title: string; text: string };
   buttons?: readonly { label: string; href: string }[];
   details?: readonly InternalMailFigure[];
@@ -79,6 +91,7 @@ const darkStyles = `
   .operator-muted { color: #bdcbe0 !important; }
   .operator-link { color: #a9ccff !important; }
   .operator-panel { background-color: #263650 !important; }
+  .operator-command { background-color: #1c283b !important; }
   .operator-card td, .operator-card th { border-color: #42526b !important; }
 }
 `;
@@ -102,6 +115,9 @@ export function renderInternalMail({
   chart,
   tables = [],
   sections = [],
+  cause,
+  steps,
+  closing = [],
   action,
   buttons = [],
   details = [],
@@ -112,11 +128,28 @@ export function renderInternalMail({
   const populatedSections = sections.filter(
     ({ paragraphs }) => paragraphs.length > 0,
   );
+  const populatedSteps = steps?.items ?? [];
   const text = [
     headline,
     [progress?.label, ...populatedFigures.map(plainFigure)]
       .filter(Boolean)
       .join("\n"),
+    cause &&
+      [cause.title, cause.text, ...cause.proof.map((line) => `- ${line}`)].join(
+        "\n",
+      ),
+    populatedSteps.length > 0 && steps?.title,
+    ...populatedSteps.map(({ title, text: effect, command, link }, index) =>
+      [
+        `${index + 1}. ${title}`,
+        effect,
+        command,
+        link && `${link.label}: ${link.href}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    ),
+    ...closing.map(({ title, text: next }) => [title, next].join("\n")),
     action && [action.title, action.text].filter(Boolean).join("\n"),
     buttons.map(({ label, href }) => `${label}: ${href}`).join("\n"),
     chart && [chart.title, chart.summary].join("\n"),
@@ -221,6 +254,84 @@ export function renderInternalMail({
               ))}
             </dl>
           )}
+          {cause && (
+            <div>
+              <h2 style={heading}>{cause.title}</h2>
+              <p style={{ margin: 0 }}>{cause.text}</p>
+              {cause.proof.length > 0 && (
+                <ul
+                  className="operator-muted"
+                  style={{
+                    ...muted,
+                    fontSize: "13px",
+                    margin: "6px 0 0",
+                    paddingLeft: "18px",
+                  }}
+                >
+                  {cause.proof.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {populatedSteps.length > 0 && <h2 style={heading}>{steps?.title}</h2>}
+          {populatedSteps.map(
+            ({ title, text: effect, command, link }, index) => (
+              <div
+                key={title}
+                className="operator-panel"
+                style={{
+                  backgroundColor: "#edf4fc",
+                  borderRadius: "8px",
+                  marginTop: "8px",
+                  padding: "12px",
+                }}
+              >
+                <div
+                  style={{ fontWeight: 600 }}
+                >{`${index + 1}. ${title}`}</div>
+                {effect && <div>{effect}</div>}
+                {command && (
+                  <div
+                    className="operator-command"
+                    style={{
+                      backgroundColor: "#ffffff",
+                      borderRadius: "6px",
+                      fontFamily: "ui-monospace, Menlo, Consolas, monospace",
+                      fontSize: "13px",
+                      marginTop: "8px",
+                      overflowWrap: "anywhere",
+                      padding: "8px 10px",
+                    }}
+                  >
+                    {command}
+                  </div>
+                )}
+                {link && (
+                  <a
+                    className="operator-link"
+                    href={link.href}
+                    style={{
+                      color: "#174e9e",
+                      display: "inline-block",
+                      fontWeight: 600,
+                      marginTop: "8px",
+                    }}
+                  >
+                    {link.label}
+                  </a>
+                )}
+              </div>
+            ),
+          )}
+          {closing.map(({ title, text: next }) => (
+            <p key={title} style={{ margin: "14px 0 0" }}>
+              <strong>{title}</strong>
+              <br />
+              {next}
+            </p>
+          ))}
           {action && (
             <div
               className="operator-panel"

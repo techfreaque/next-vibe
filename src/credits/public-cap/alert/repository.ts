@@ -15,11 +15,17 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
+import {
+  CREDIT_VALUE_USD,
+  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 
 import { creditTransactions, creditWallets } from "../../db";
 import { CreditTransactionType } from "../../enum";
@@ -33,93 +39,48 @@ import {
 import { HOUR_SPENDER_KIND } from "../gate/situation";
 import { poolExhausted, slotStartOf } from "../pacing";
 import { runsOutAt } from "../plan";
-import { publicCapAlertState, publicCapHourlyAlertState } from "./db";
+import { readPlanPeople } from "../plan-stats";
+import { publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
 import type { PublicCapAlertT } from "./i18n";
 import {
-  buildDailyFreeTierMail,
   buildHourlyFreeTierMail,
   WAIT_FOLLOW_UP_HOURS,
   type WaitFollowUp,
 } from "./mail";
 import { loadFreeTierMailBreakdown } from "./mail-breakdown";
+import type { FreePoolFacts } from "./report";
 
-/** publicCapAlertState.threshold of the "runs out today" mail: no percentage. */
-const RUNS_OUT_CLAIM = 0;
+const HOUR_MS = 3_600_000;
+/** How far back "the speed of the last hours" looks. */
+const RECENT_HOURS = 3;
 
 export class PublicCapAlertRepository {
-  private static readonly detailSchema = z.array(
-    z.object({
-      kind: z.enum(["total", "pool", "user", "lead"]),
-      id: z.string().nullable(),
-      credits: z.coerce.number(),
-      provider_usd: z.coerce.number(),
-      priced_credits: z.coerce.number(),
-      consumers: z.coerce.number(),
-    }),
-  );
-
-  private static async loadDetails(
-    utcDay: string,
-    start: Date,
-    now: Date,
-  ): Promise<z.infer<typeof PublicCapAlertRepository.detailSchema>> {
-    // Pool and account ids come from the original debit. A wallet can fund a
-    // different lead and a guest can sign up later in the day.
+  /** What a free credit costs us, from today's calls with a provider price. */
+  private static async usdPerCredit(start: Date, now: Date): Promise<number> {
     const { rows } = await db.execute(sql`
-      WITH debits AS (
-        SELECT
-          metadata ->> 'publicCapPoolKey' AS pool_id,
-          metadata ->> 'publicCapUserId' AS user_id,
-          -amount AS credits,
-          CASE
-            WHEN coalesce(metadata ->> 'upstreamCostUsd', metadata ->> 'fallbackCostUsd') IS NOT NULL
-            THEN coalesce((metadata ->> 'upstreamCostUsd')::numeric, 0)
-               + coalesce((metadata ->> 'fallbackCostUsd')::numeric, 0)
-          END AS provider_usd
+      SELECT coalesce(sum(credits), 0) AS credits, coalesce(sum(usd), 0) AS usd
+      FROM (
+        SELECT -amount AS credits,
+          coalesce((metadata ->> 'upstreamCostUsd')::numeric, 0)
+            + coalesce((metadata ->> 'fallbackCostUsd')::numeric, 0) AS usd
         FROM ${creditTransactions}
         WHERE ${creditTransactions.type} = ${CreditTransactionType.USAGE}
           AND ${creditTransactions.createdAt} >= ${start.toISOString()}
           AND ${creditTransactions.createdAt} <= ${now.toISOString()}
           AND amount < 0
           AND (metadata ->> 'freeCreditsUsed')::numeric > 0
+          AND coalesce(metadata ->> 'upstreamCostUsd', metadata ->> 'fallbackCostUsd') IS NOT NULL
           AND ${notSignupCarryover}
-      ), grouped AS (
-        SELECT
-          CASE
-            WHEN GROUPING(pool_id) = 0 THEN 'pool'
-            WHEN GROUPING(user_id) = 0 THEN 'user'
-            ELSE 'total'
-          END AS kind,
-          coalesce(pool_id, user_id) AS id,
-          coalesce(sum(credits), 0) AS credits,
-          coalesce(sum(provider_usd), 0) AS provider_usd,
-          coalesce(sum(credits) FILTER (WHERE provider_usd IS NOT NULL), 0) AS priced_credits
-        FROM debits
-        GROUP BY GROUPING SETS ((), (pool_id), (user_id))
-        HAVING (GROUPING(pool_id) = 1 OR pool_id IS NOT NULL)
-           AND (GROUPING(user_id) = 1 OR user_id IS NOT NULL)
-        UNION ALL
-        SELECT 'lead', key, spend, 0, 0
-        FROM ${publicCapSpenders}
-        WHERE day = ${utcDay} AND kind = 'lead'
-      ), ranked AS (
-        SELECT *,
-          count(*) OVER (PARTITION BY kind) AS consumers,
-          row_number() OVER (PARTITION BY kind ORDER BY credits DESC, id) AS rank
-        FROM grouped
-      )
-      SELECT kind, id, credits, provider_usd, priced_credits, consumers
-      FROM ranked
-      WHERE rank <= 5
-      ORDER BY kind, rank
+      ) priced
     `);
-    return this.detailSchema.parse(rows);
-  }
-
-  private static toMicrocredits(value: number): bigint {
-    return BigInt(Math.max(0, value).toFixed(6).replace(".", ""));
+    const priced = z
+      .object({ credits: z.coerce.number(), usd: z.coerce.number() })
+      .parse(rows[0]);
+    return priced.credits > 0
+      ? priced.usd / priced.credits
+      : CREDIT_VALUE_USD / (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE);
   }
 
   private static async loadWaitFollowUp(
@@ -292,7 +253,7 @@ export class PublicCapAlertRepository {
     utcDay: string,
     now: Date,
   ): Promise<number> {
-    const first = Math.max(0, now.getUTCHours() - 3);
+    const first = Math.max(0, now.getUTCHours() - RECENT_HOURS);
     const [recent] = await db
       .select({
         spend: sql<number>`coalesce(sum(${publicCapSpenders.spend}), 0)::float8`,
@@ -311,6 +272,83 @@ export class PublicCapAlertRepository {
       now.getUTCSeconds() / 3600 -
       first;
     return hours > 0 ? (recent?.spend ?? 0) / hours : 0;
+  }
+
+  /** One case per day: from the first sign that the credits end until they last. */
+  private static async updateCase(
+    cap: { amount: number; spend: number },
+    exhausted: boolean,
+    day: { utcDay: string; start: Date; now: Date },
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const { utcDay, start, now } = day;
+    const kind = AlertKind.FREE_POOL;
+    const open = await AlertCasesRepository.openKeys(kind);
+    for (const key of open.filter((entry) => entry !== utcDay)) {
+      await AlertCasesRepository.calm(
+        { kind, key, calmMinutes: 0 },
+        logger,
+        now,
+      );
+    }
+    const perHour = await this.recentSpendPerHour(utcDay, now);
+    const endsAt = exhausted
+      ? null
+      : runsOutAt({
+          capAmount: cap.amount,
+          spent: cap.spend,
+          recentPerHour: perHour,
+          now,
+        });
+    const wrong = exhausted || endsAt !== null;
+    if (!wrong && !open.includes(utcDay)) {
+      return;
+    }
+    const recentStart = new Date(
+      Math.max(start.getTime(), now.getTime() - RECENT_HOURS * HOUR_MS),
+    );
+    const [usdPerCredit, usage, today, recent] = await Promise.all([
+      this.usdPerCredit(start, now),
+      loadFreeTierMailBreakdown(start, now, logger),
+      readPlanPeople(start, now),
+      readPlanPeople(recentStart, now),
+    ]);
+    const facts: FreePoolFacts = {
+      state: exhausted ? "used-up" : endsAt ? "runs-out" : "fine",
+      at: now.toISOString(),
+      resetsAt: new Date(start.getTime() + 24 * HOUR_MS).toISOString(),
+      runsOutAt: endsAt?.toISOString() ?? null,
+      cap: cap.amount,
+      spent: cap.spend,
+      perHour,
+      usdPerCredit,
+      newPeoplePerHour:
+        recent.newAnswered /
+        Math.max(1, (now.getTime() - recentStart.getTime()) / HOUR_MS),
+      newWithoutAnswer: today.newWithoutAnswer,
+      returningWaited: today.returningWaited,
+      usage,
+    };
+    if (!wrong) {
+      await AlertCasesRepository.calm(
+        { kind, key: utcDay, facts, calmMinutes: 60 },
+        logger,
+        now,
+      );
+      return;
+    }
+    await AlertCasesRepository.raise(
+      {
+        kind,
+        key: utcDay,
+        severity: exhausted ? 2 : 1,
+        // Running out again after the amount was raised is news.
+        cause: `cap:${cap.amount}`,
+        facts,
+      },
+      logger,
+      now,
+    );
   }
 
   static async check(
@@ -365,111 +403,14 @@ export class PublicCapAlertRepository {
             )
           : "skipped";
 
-      // The counters have six decimal places. Compare in whole microcredits
-      // so an exact crossing of a fractional cap cannot round off the threshold.
-      const spend = this.toMicrocredits(cap.spend);
-      const limit = this.toMicrocredits(cap.amount);
-      const reached = cap.alerts.dailyThresholds.filter(
-        (threshold) =>
-          spend * BigInt(100) >= limit * BigInt(threshold) ||
-          (threshold === 100 && exhausted),
-      );
-      // The plan rule warns once a day, before the money ends.
-      const runsOut =
-        byHours || exhausted
-          ? null
-          : runsOutAt({
-              capAmount: cap.amount,
-              spent: cap.spend,
-              recentPerHour: await this.recentSpendPerHour(utcDay, now),
-              now,
-            });
-      if (runsOut) {
-        reached.push(RUNS_OUT_CLAIM);
-      }
-      const matchingClaims =
-        reached.length === 0
-          ? []
-          : await db
-              .select()
-              .from(publicCapAlertState)
-              .where(eq(publicCapAlertState.utcDay, utcDay));
-      const unclaimed = reached.filter(
-        (threshold) =>
-          !matchingClaims.some(
-            (claim) =>
-              claim.threshold === threshold &&
-              this.toMicrocredits(claim.capAmount) === limit,
-          ),
-      );
-      const locale = getInternalMailLocale();
-      const [details, breakdown] =
-        unclaimed.length > 0
-          ? await Promise.all([
-              this.loadDetails(utcDay, start, now),
-              loadFreeTierMailBreakdown(start, now, locale, logger),
-            ])
-          : [[], undefined];
-      let alertsSent = hourly === "sent" ? 1 : 0;
-      let failed = hourly === "failed";
-      for (const threshold of unclaimed) {
-        // Commit the claim before SMTP. Ambiguous sends must not be repeated
-        // after a restart or by the other production node.
-        const [claim] = await db
-          .insert(publicCapAlertState)
-          .values({ threshold, utcDay, capAmount: cap.amount })
-          .onConflictDoNothing()
-          .returning({ threshold: publicCapAlertState.threshold });
-        if (!claim) {
-          continue;
-        }
+      await this.updateCase(cap, exhausted, { utcDay, start, now }, logger);
 
-        const mail = buildDailyFreeTierMail(
-          {
-            ...cap,
-            start,
-            now,
-            ...(claim.threshold === RUNS_OUT_CLAIM && runsOut
-              ? { runsOutAt: runsOut }
-              : { threshold: claim.threshold }),
-            exhausted,
-          },
-          details,
-          breakdown,
-          locale,
-          adminToolUrl(
-            coreEnv.NEXT_PUBLIC_APP_URL,
-            locale,
-            "credits/public-cap/POST",
-          ),
-        );
-        const sent = await sendViaPlatformMailer(
-          {
-            to: PLATFORM_SENDER,
-            ccEmail: "thea@unbottled.ai",
-            ...mail,
-          },
-          logger,
-          locale,
-        );
-        if (sent.ok) {
-          alertsSent++;
-        } else {
-          failed = true;
-          logger.error("Free-tier quota alert mail failed", {
-            threshold,
-            utcDay,
-            capAmount: cap.amount,
-          });
-        }
-      }
-
-      return failed
+      return hourly === "failed"
         ? fail({
             message: t("errors.failed.title"),
             errorType: ErrorResponseTypes.EMAIL_ERROR,
           })
-        : success({ alertsSent });
+        : success({ alertsSent: hourly === "sent" ? 1 : 0 });
     } catch (error) {
       logger.error("Free-tier quota alert check failed", parseError(error));
       return fail({

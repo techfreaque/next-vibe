@@ -873,6 +873,13 @@ export const chatMessages = pgTable(
     ),
     // Additional indexes for common queries
     threadIdIdx: index("chat_messages_thread_id_idx").on(table.threadId),
+    // "The newest message of a thread" is asked on every turn. Without the date
+    // in the index the planner can walk all messages backwards by date, and for
+    // a thread without a match that reads the whole table.
+    threadCreatedAtIdx: index("chat_messages_thread_created_at_idx").on(
+      table.threadId,
+      table.createdAt,
+    ),
     parentIdIdx: index("chat_messages_parent_id_idx").on(table.parentId),
     roleIdx: index("chat_messages_role_idx").on(table.role),
     createdAtIdx: index("chat_messages_created_at_idx").on(table.createdAt),

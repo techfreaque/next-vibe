@@ -105,13 +105,11 @@ export interface NewcomersFirst {
 }
 
 export interface PublicCapAlerts {
-  dailyThresholds: number[];
   hourlyAlertEnabled: boolean;
   hourlyDigestHours: number;
 }
 
 export const DEFAULT_ALERTS: PublicCapAlerts = {
-  dailyThresholds: [80, 100],
   hourlyAlertEnabled: true,
   hourlyDigestHours: 3,
 };

@@ -189,7 +189,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstUntil: "अंत",
     newcomersFirstCredits: "इससे कम पर नया यूज़र (आज के क्रेडिट)",
     newcomersFirstError: "शुरुआत और अंत दोनों भरें। अंत शुरुआत के बाद होना चाहिए।",
-    dailyThresholds: "दैनिक अलर्ट की सीमाएँ (%)",
     hourlyAlertEnabled: "घंटे का बजट खत्म होने पर ईमेल",
     hourlyDigestHours: "सारांशों के बीच घंटे",
     pool: "साझा कोटा और कटौती",
@@ -200,9 +199,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "संकेत की सीमा टियर सीमा से कम होनी चाहिए। टियर सीमा रोक की सीमा से अधिक नहीं हो सकती।",
     hourPreview: "{{percent}}% · {{credits}} क्रेडिट",
-    dailyThresholdHint:
-      "पूर्ण प्रतिशतों को कॉमा से अलग करें। दैनिक अलर्ट बंद करने के लिए खाली छोड़ें।",
-    dailyThresholdError: "1 से 100 तक के पूर्ण प्रतिशत डालें।",
     reset: "डिफ़ॉल्ट पर लौटें",
     resetHint: "डिफ़ॉल्ट लागू करने के लिए सहेजें।",
     saved: "मुफ़्त टियर की सेटिंग सहेजी गई",

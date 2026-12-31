@@ -717,10 +717,6 @@ export class PublicCapRepository {
           });
         }
         const alerts = {
-          dailyThresholds:
-            patch.dailyThresholds === undefined
-              ? row.alerts.dailyThresholds
-              : [...new Set(patch.dailyThresholds)].toSorted((a, b) => a - b),
           hourlyAlertEnabled:
             patch.hourlyAlertEnabled ?? row.alerts.hourlyAlertEnabled,
           hourlyDigestHours:
@@ -888,14 +884,6 @@ export class PublicCapRepository {
         }
       }
 
-      let crossedAlertThreshold = row.alerts.dailyThresholds.some(
-        (threshold) => {
-          const target = capMicro * BigInt(threshold);
-          return (
-            beforeMicro * hundred < target && afterMicro * hundred >= target
-          );
-        },
-      );
       if (capMicro > zeroMicro) {
         for (const [pct, kind] of [
           [BigInt(80), "threshold-80"],
@@ -921,8 +909,7 @@ export class PublicCapRepository {
 
       // The last credits never cover a request, so spend may stay just under
       // the cap: the pool counts as used up once the leftover is negligible.
-      if (
-        !crossedAlertThreshold &&
+      const usedUp =
         poolExhausted(
           row.capAmount,
           row.spendToday,
@@ -932,12 +919,9 @@ export class PublicCapRepository {
           row.capAmount,
           row.spendToday - amount,
           row.pacing.exhaustedPercent,
-        )
-      ) {
-        crossedAlertThreshold = true;
-      }
+        );
       if (
-        crossedAlertThreshold ||
+        usedUp ||
         (byHours &&
           row.alerts.hourlyAlertEnabled &&
           slotAfter.stage === "slotFull" &&

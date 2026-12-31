@@ -193,7 +193,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstUntil: "Fin",
     newcomersFirstCredits: "Nouveau en dessous de (crédits du jour)",
     newcomersFirstError: "Indiquez un début et une fin postérieure au début.",
-    dailyThresholds: "Seuils d’alerte quotidienne (%)",
     hourlyAlertEnabled: "E-mail quand le quota horaire est épuisé",
     hourlyDigestHours: "Heures entre les récapitulatifs",
     pool: "Quota commun et limitation",
@@ -204,9 +203,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "Le seuil d’invitation doit précéder celui des limites, qui doit être inférieur ou égal au seuil de suspension.",
     hourPreview: "{{percent}} % · {{credits}} crédits",
-    dailyThresholdHint:
-      "Séparez les pourcentages entiers par des virgules. Laissez vide pour désactiver les alertes quotidiennes.",
-    dailyThresholdError: "Saisissez des pourcentages entiers de 1 à 100.",
     reset: "Rétablir les valeurs par défaut",
     resetHint: "Enregistrez pour appliquer les valeurs par défaut.",
     saved: "Paramètres du quota gratuit enregistrés",

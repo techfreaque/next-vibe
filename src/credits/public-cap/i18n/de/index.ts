@@ -192,7 +192,6 @@ export const translations: typeof enTranslations = {
     newcomersFirstCredits: "Erstnutzer bis unter (Credits heute)",
     newcomersFirstError:
       "Start und Ende angeben. Das Ende muss nach dem Start liegen.",
-    dailyThresholds: "Schwellen für Tageswarnungen (%)",
     hourlyAlertEnabled: "E-Mail bei ausgeschöpftem Stundenbudget",
     hourlyDigestHours: "Stunden zwischen Zusammenfassungen",
     pool: "Gemeinsamer Pool und Drosselung",
@@ -203,9 +202,6 @@ export const translations: typeof enTranslations = {
     stageError:
       "Die Hinweisschwelle muss unter der Stufenschwelle liegen. Diese darf höchstens so hoch sein wie die Pausenschwelle.",
     hourPreview: "{{percent}} % · {{credits}} Credits",
-    dailyThresholdHint:
-      "Ganze Prozentwerte durch Kommas trennen. Leer lassen, um Tageswarnungen abzuschalten.",
-    dailyThresholdError: "Ganze Prozentwerte von 1 bis 100 eingeben.",
     reset: "Auf Standardwerte zurücksetzen",
     resetHint: "Speichern, um die Standardwerte anzuwenden.",
     saved: "Gratislimit-Einstellungen gespeichert",
