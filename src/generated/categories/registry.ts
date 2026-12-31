@@ -3992,7 +3992,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       },
       destinations: [
         "referral-overview",
-        "referral_earnings_list_GET",
+        "referral-earnings-list",
         "referral-code-report",
       ],
       destinationDescriptions: {
@@ -4352,7 +4352,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: [
           {
-            alias: "referral_earnings_list_GET",
+            alias: "referral-earnings-list",
             labels: {
               "en-US": "Earnings",
               "en-GLOBAL": "Earnings",
