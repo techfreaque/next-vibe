@@ -136,6 +136,7 @@ import {
   acceptsCompactionRequest,
   COMPACTION_PROOF_HEADER,
 } from "./chat-compaction-auth";
+import { flushEdgeServed } from "./edge-served";
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy } from "./http-proxy";
 import { logIncognitoPageContact } from "./incognito-page-contact";
@@ -3053,6 +3054,9 @@ export function startWebSocketServer(
       unsubscribeDrainHandoff();
       clearLocalBroadcast();
       adapter.endReplayHistory?.();
+      // The last counts of this process would otherwise read as a minute in
+      // which our edge served nobody (prod 1j2rh7wnn4QPPRgL).
+      void flushEdgeServed();
       // Close every client socket with 1012 "Service Restart" + a reason
       // first, so the browser's "[WS Client] Connection lost" row says the
       // server restarted (deploy/restart) instead of an anonymous 1006.
