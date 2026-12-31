@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const bootId = readText("/proc/sys/kernel/random/boot_id") ?? hostname();
+const kernelBootId = readText("/proc/sys/kernel/random/boot_id");
+const bootId = kernelBootId ?? hostname();
 
 function readText(path: string): string | null {
   try {
@@ -114,14 +115,18 @@ export function processIdentity(pid: number): string {
   return `${bootId}:${pid}:${startTime(pid) ?? "-"}`;
 }
 
-/** Neither an unrecognised identity nor a reused PID counts as live. */
+/**
+ * Neither an unrecognised identity nor a reused PID counts as live. Where the
+ * kernel tells start times, one without had exited before it was read. Only
+ * elsewhere the PID has to do.
+ */
 export function isProcessLive(identity: string): boolean {
   const [boot, rawPid, started] = identity.split(":");
   const pid = Number(rawPid);
   if (boot !== bootId || !Number.isSafeInteger(pid) || pid <= 0) {
     return false;
   }
-  if (started !== "-") {
+  if (started !== "-" || kernelBootId) {
     return !!started && startTime(pid) === started;
   }
   try {
