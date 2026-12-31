@@ -91,8 +91,8 @@ export function ChoiceCards<TValue extends string>({
                 // The second pixel of the chosen border is an inset ring, so
                 // that the text does not move.
                 className={cn(
-                  "flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-md border border-input bg-background px-3 py-3 text-start text-sm leading-5 text-foreground shadow-sm transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:shadow-none disabled:hover:bg-background data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:font-medium data-[state=checked]:ring-1 data-[state=checked]:ring-inset data-[state=checked]:ring-primary disabled:data-[state=checked]:border-primary/40 disabled:data-[state=checked]:ring-primary/40 sm:min-h-9",
-                  line ? "sm:py-2.5" : "sm:py-[7px]",
+                  "flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-md border border-input bg-background px-3 py-3 text-start text-sm leading-5 text-foreground shadow-sm transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-5 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:shadow-none disabled:hover:bg-background data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:font-medium data-[state=checked]:ring-1 data-[state=checked]:ring-inset data-[state=checked]:ring-primary disabled:data-[state=checked]:border-primary/40 disabled:data-[state=checked]:ring-primary/40 sm:min-h-9",
+                  line ? "sm:py-2.5" : "sm:py-1.5",
                 )}
               >
                 <ChoiceText option={option} id={optionId} />
