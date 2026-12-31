@@ -130,6 +130,8 @@ export const translations: typeof enTranslations = {
         title: "Server neprijal žiadnu z adries príjemcov pre {{recipient}}",
         defaultReason: "Server neprijal žiadnu adresu príjemcu",
       },
+      newsletterOff:
+        "Newsletter je vypnutý, odkaz na odhlásenie v tomto e-maile by nefungoval",
       inProgress: "Tento e-mail sa práve odosiela",
       paced: {
         title:

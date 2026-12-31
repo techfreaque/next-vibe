@@ -12,7 +12,13 @@ export const useNewsletterEmail = create<{
   setEmail: (email: string) => void;
 }>((set) => ({ email: "", setEmail: (email): void => set({ email }) }));
 
-export type NewsletterPromoState = "loading" | "confirmed" | "pending" | "none";
+/** off: this installation has no newsletter, so nothing asks for a sign-up. */
+export type NewsletterPromoState =
+  | "off"
+  | "loading"
+  | "confirmed"
+  | "pending"
+  | "none";
 
 /** Defer the first status read in a background tab until its page is visible. */
 export function whenNewsletterPageVisible(

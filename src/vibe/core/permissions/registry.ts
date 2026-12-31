@@ -13,8 +13,8 @@ import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { coreClientEnv as envClient } from "../env-client";
 import {
   getEndpointModule,
+  guestEndpoints,
   type InstallationModuleId,
-  signInPaths,
 } from "../installation-modules/catalog";
 import type {
   EndpointAccessDenial,
@@ -95,6 +95,7 @@ const continuingBackgroundRoutes = new Set([
   "chart-of-accounts/journal/accruals/run",
   "finance/bank-connections/maintenance",
   "finance/supplier-evidence/automation",
+  "leads/lifecycle/run",
   "leads/retention-cleanup",
   "messenger/system-mailbox/bills/sync",
   "payment/accounting/capture-retry",
@@ -355,7 +356,7 @@ class PermissionsRegistry implements IPermissionsRegistry {
       user.isPublic &&
       disabledModules?.has("website") &&
       options?.guestCredential !== true &&
-      !signInPaths.has(endpoint.path?.join("/") ?? "") &&
+      !guestEndpoints.has(endpoint.path?.join("/") ?? "") &&
       !this.runsWithoutAccount(endpoint.allowedRoles, platform)
     ) {
       return { allowed: false, denial: { cause: "signInRequired" } };

@@ -123,6 +123,8 @@ export const translations: typeof enTranslations = {
         title: "{{recipient}} के लिए कोई प्राप्तकर्ता स्वीकार नहीं हुआ",
         defaultReason: "कोई प्राप्तकर्ता स्वीकार नहीं हुआ",
       },
+      newsletterOff:
+        "न्यूज़लेटर बंद है, इसलिए इस मेल का अनसब्सक्राइब लिंक काम नहीं करेगा",
       inProgress: "यह मेल अभी भेजा जा रहा है",
       paced: {
         title:

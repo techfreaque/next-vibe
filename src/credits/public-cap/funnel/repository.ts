@@ -13,6 +13,7 @@ import "server-only";
 
 import { and, eq, gte, like } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { isModuleOn } from "next-vibe/core/installation-modules/store.server";
 import {
   ErrorResponseTypes,
   fail,
@@ -103,7 +104,9 @@ export class FreeTierFunnelRepository {
         stage: slot.stage,
         nextSlotAt: slot.nextSlotAt,
         tier,
-        prompt: promptReason ? PROMPT_OF_TIER[tier] : null,
+        prompt: promptReason
+          ? await FreeTierFunnelRepository.promptOf(tier)
+          : null,
         promptReason,
         freeAllowance,
         freeLeft: Math.max(0, free),
@@ -211,6 +214,16 @@ export class FreeTierFunnelRepository {
         capAmount: 0,
       })
       .onConflictDoNothing({ target: publicCapEvents.id });
+  }
+
+  /** Without a newsletter the plan is what comes after an account. */
+  private static async promptOf(
+    tier: FreeTierLimitTier,
+  ): Promise<(typeof PROMPT_OF_TIER)[FreeTierLimitTier]> {
+    const prompt = PROMPT_OF_TIER[tier];
+    return prompt === "newsletter" && !(await isModuleOn("newsletter"))
+      ? "plan"
+      : prompt;
   }
 
   private static async tierOf(

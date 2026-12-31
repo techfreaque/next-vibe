@@ -79,8 +79,14 @@ export const translations: typeof enTranslations = {
       description: "Pantau peluang penjualan dan kontrak.",
     },
     marketing: {
-      name: "Buletin dan calon pelanggan",
-      description: "Kirim buletin dan tindak lanjuti calon pelanggan.",
+      name: "Calon pelanggan dan referral",
+      description:
+        "Tindak lanjuti calon pelanggan dan beri imbalan untuk referral.",
+    },
+    newsletter: {
+      name: "Buletin",
+      description:
+        "Buletin dan rangkaian email, lengkap dengan pendaftaran dan berhenti berlangganan.",
     },
     support: {
       name: "Dukungan dan email",

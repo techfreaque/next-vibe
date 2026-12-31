@@ -26,6 +26,7 @@ export const site = defineSite({
     "assets",
     "sales",
     "marketing",
+    "newsletter",
     "support",
     "documents",
     "ai",

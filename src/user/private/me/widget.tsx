@@ -1997,7 +1997,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
       </Div>
 
       {/* ── NEWSLETTER ── */}
-      {sellsCredits && websiteOn && (
+      {sellsCredits && websiteOn && newsletterPromo.state !== "off" && (
         <HubSection
           title={t("widget.newsletter.title")}
           subtitle={

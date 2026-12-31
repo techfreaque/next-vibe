@@ -3131,6 +3131,13 @@
       "when": 1798671336073,
       "tag": "20261230225536_vibewerk_cloud",
       "breakpoints": true
+    },
+    {
+      "idx": 448,
+      "version": "7",
+      "when": 1798671336573,
+      "tag": "20261230225536_newsletter_module",
+      "breakpoints": true
     }
   ]
 }

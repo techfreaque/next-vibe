@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { useModuleOn } from "next-vibe/core/installation-modules/client-modules";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -58,6 +59,7 @@ export function useInlineNewsletterPromo(
   refresh: () => Promise<void>;
 } {
   const logger = useLogger();
+  const isOn = useModuleOn("newsletter");
   const layoutStatus = useLayoutNewsletterStatus();
   // Verify on the client only: a server render must not run the read.
   const needsVerify = useLayoutNewsletterStatusNeedsVerify();
@@ -77,14 +79,15 @@ export function useInlineNewsletterPromo(
     initialDataUpdatedAt: verify ? 0 : undefined,
     // SSR supplies the first render. Observe the shared cache for changes, and
     // fetch on mount only when the server's lookup failed (or was skipped).
-    enabled: !seed || verify,
+    enabled: isOn && (!seed || verify),
   });
   const response: ResponseType<StatusGetResponseOutput> | undefined =
     status.data;
   const data = response?.success ? response.data : seed;
   return {
-    state:
-      status.isError || response?.success === false
+    state: !isOn
+      ? "off"
+      : status.isError || response?.success === false
         ? "none"
         : toNewsletterPromoState(data),
     email: data?.subscriptionEmail,

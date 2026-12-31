@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { isModuleOn } from "next-vibe/core/installation-modules/store.server";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -83,6 +84,7 @@ export interface BlogIndexPageData {
   category: BlogCategory | null;
   /** Visitor is on the newsletter list (confirmed or pending): no signup CTA */
   onNewsletterList: boolean;
+  hasNewsletter: boolean;
 }
 
 export async function tanstackLoader({
@@ -104,6 +106,7 @@ export async function tanstackLoader({
     locale,
     category: parseBlogCategory((await searchParams)["category"]),
     onNewsletterList: newsletterStatus?.subscribed === true,
+    hasNewsletter: await isModuleOn("newsletter"),
   };
 }
 
@@ -221,6 +224,7 @@ export function TanstackPage({
   locale,
   category: active,
   onNewsletterList,
+  hasNewsletter,
 }: BlogIndexPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -366,7 +370,7 @@ export function TanstackPage({
           }
         />
       ) : (
-        <CtaBand
+        hasNewsletter && (<CtaBand
           title={t("cta.title")}
           subtitle={t("cta.subtitle")}
           actions={
@@ -383,7 +387,7 @@ export function TanstackPage({
               />
             </>
           }
-        />
+        />)
       )}
     </Div>
   );

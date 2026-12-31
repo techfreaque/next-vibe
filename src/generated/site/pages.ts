@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * pages: 192
- * modules: 19
+ * modules: 20
  */
 
 import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
@@ -222,6 +222,7 @@ export const SITE_MODULES: readonly InstallationModuleId[] = [
   "assets",
   "sales",
   "marketing",
+  "newsletter",
   "support",
   "documents",
   "ai",

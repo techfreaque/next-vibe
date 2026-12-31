@@ -7,6 +7,7 @@
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import { useModuleOn } from "next-vibe/core/installation-modules/client-modules";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { InputChangeEvent } from "next-vibe/ui/components/input";
@@ -52,6 +53,7 @@ const showConfirmUnsubscribeKey = createCustomStateKey<boolean>(
 /**
  * Where the visitor stands, from their OWN subscription (account email, user,
  * linked leads, or the guest's lead):
+ * - off: the newsletter module is off. Render nothing.
  * - loading: unknown yet. Render nothing promo-shaped (or a same-size skeleton).
  * - confirmed: subscribed and confirmed. Hide every promo.
  * - pending: subscribed, confirm link not clicked. "Check your inbox" + resend.
@@ -74,6 +76,7 @@ export function useNewsletterPromo(
   initialStatus?: StatusGetResponseOutput,
 ): NewsletterPromo {
   const logger = useLogger();
+  const isOn = useModuleOn("newsletter");
   // Explicit prop first, then whatever the page layout loaded on the server
   const layoutStatus = useLayoutNewsletterStatus();
   const seedStatus = initialStatus ?? layoutStatus;
@@ -86,7 +89,7 @@ export function useNewsletterPromo(
         queryOptions: {
           queryKey: OWN_NEWSLETTER_STATUS_QUERY_KEY,
           // Public documents can render before the guest lead is established.
-          enabled: canLoadStatus && Boolean(user.leadId),
+          enabled: isOn && canLoadStatus && Boolean(user.leadId),
           staleTime: 5 * 60 * 1000,
           refetchOnWindowFocus: false,
           refetchOnReconnect: false,
@@ -103,7 +106,7 @@ export function useNewsletterPromo(
   const state =
     response && !response.success ? "none" : toNewsletterPromoState(status);
   return {
-    state,
+    state: isOn ? state : "off",
     email: status?.subscriptionEmail,
     isGuest: user.isPublic,
   };

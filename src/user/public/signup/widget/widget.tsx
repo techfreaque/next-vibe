@@ -410,7 +410,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         {/* Newsletter opt-in: explicit, never pre-ticked, details in the tooltip.
             Dropped when this visitor's lead already holds a confirmed
             subscription: it carries over to the new account on its own. */}
-        {!accountOnly && newsletterPromo.state !== "confirmed" && (
+        {!accountOnly &&
+          newsletterPromo.state !== "off" &&
+          newsletterPromo.state !== "confirmed" && (
           <FormField
             control={form.control}
             name="subscribeToNewsletter"

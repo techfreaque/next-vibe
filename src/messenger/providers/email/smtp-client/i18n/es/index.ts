@@ -127,6 +127,8 @@ export const translations: typeof enTranslations = {
         title: "No se aceptan receptores para {{recipient}}",
         defaultReason: "No se aceptan receptores",
       },
+      newsletterOff:
+        "El boletín está desactivado, así que el enlace de baja de este correo no funcionaría",
       inProgress: "Este correo se está enviando ahora mismo",
       paced: {
         title:

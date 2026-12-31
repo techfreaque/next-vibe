@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import { isModuleOn } from "next-vibe/core/installation-modules/store.server";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -320,6 +321,16 @@ export class SmtpRepository {
       logger.warn("Mail refused: recipient is on the never-contact list");
       return fail({
         message: neverContactMessage(),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (data.unsubscribeUrl && !(await isModuleOn("newsletter"))) {
+      observe?.({ kind: "definite", phase: "pre-submit", retryable: false });
+      logger.error("Mail refused: its unsubscribe link leads nowhere", {
+        campaignType: data.selectionCriteria.campaignType,
+      });
+      return fail({
+        message: t("sending.errors.newsletterOff"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }

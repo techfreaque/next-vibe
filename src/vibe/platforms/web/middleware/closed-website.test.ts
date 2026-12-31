@@ -11,6 +11,7 @@ import {
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
+import { SITE_PAGES } from "@/generated/site/pages";
 import { API_ROUTE_INDEX } from "@/generated/routes/api-route-index";
 import { getRouteHandler } from "@/generated/routes/handlers";
 import { proxy } from "@/proxy";
@@ -20,7 +21,10 @@ import { scopedTranslation } from "../../../core/installation-modules/i18n";
 import {
   type InstallationModuleId,
   getEndpointModule,
-  signInPaths,
+  getPageModule,
+  guestEndpoints,
+  installationModuleIds,
+  installationModules,
 } from "../../../core/installation-modules/catalog";
 import type { InstallationModulePolicy } from "../../../core/installation-modules/store.server";
 import * as actualStore from "../../../core/installation-modules/store.server";
@@ -29,7 +33,7 @@ import { UserRole } from "../../../identity/roles/enum";
 import { createEndpointLogger } from "../../../logger/server";
 import { Platform } from "../../platforms";
 
-import { WEBSITE_API_ROUTES } from "./closed-website";
+import { loaderSignIn, WEBSITE_API_ROUTES } from "./closed-website";
 
 setDefaultTimeout(180_000);
 
@@ -54,6 +58,8 @@ mock.module("../../../core/installation-modules/store.server", () => ({
     locked: false,
   }),
   isWebsiteOn: async (): Promise<boolean> => !disabled.has("website"),
+  isModuleOn: async (id: InstallationModuleId): Promise<boolean> =>
+    !disabled.has(id),
   isCreditSalesOn: async (): Promise<boolean> => !disabled.has("creditSales"),
 }));
 
@@ -104,7 +110,7 @@ async function callAsGuest(
     : { status: 200, message: "" };
 }
 
-const guestEndpoints = endpointsMeta.filter(
+const publicEndpoints = endpointsMeta.filter(
   ({ allowedRoles, method, path }) =>
     allowedRoles.includes(UserRole.PUBLIC) &&
     API_ROUTE_INDEX.some(
@@ -124,14 +130,43 @@ async function expectOpen(path: string): Promise<void> {
   expect(response.status, path).toBeLessThan(400);
 }
 
+interface ModuleParts {
+  pages?: readonly string[];
+  guestLinks?: readonly string[];
+}
+
+/** One page and one endpoint behind every kind of link with a secret. */
+const SECRET_LINKS = [
+  [
+    "/story/newsletter/unsubscribe/jana%40example.com",
+    ["newsletter", "unsubscribe"],
+    "POST",
+  ],
+  [
+    "/invoice/00000000-0000-4000-8000-000000000001?token=t",
+    ["payment", "invoice", "[invoiceId]", "public-view"],
+    "GET",
+  ],
+  [
+    "/quote/00000000-0000-4000-8000-000000000001?token=t",
+    ["payment", "estimate", "[estimateId]", "public-view"],
+    "GET",
+  ],
+  [
+    "/user/support/T-1?token=t",
+    ["contact", "tickets", "[ticketId]"],
+    "GET",
+  ],
+] as const;
+
 describe("an installation without a website", () => {
   beforeAll(() => switchOff("website"));
   afterAll(() => switchOff());
 
-  it("refuses every endpoint a guest can call, except sign-in", async () => {
-    expect(guestEndpoints.length).toBeGreaterThan(100);
+  it("refuses every endpoint a guest can call, except sign-in and links with a secret", async () => {
+    expect(publicEndpoints.length).toBeGreaterThan(100);
     const open: string[] = [];
-    for (const { path, method } of guestEndpoints) {
+    for (const { path, method } of publicEndpoints) {
       const answer = await callAsGuest(path, method, Platform.NEXT_API);
       if (answer.status !== 403 || answer.message !== signInRequired) {
         open.push(`${method} ${path.join("/")} ${answer.status}`);
@@ -140,7 +175,7 @@ describe("an installation without a website", () => {
     expect(
       open.map((line) => line.split(" ")[1]).toSorted(),
       open.join("\n"),
-    ).toEqual([...signInPaths].toSorted());
+    ).toEqual([...guestEndpoints].toSorted());
   });
 
   it("knows every route that answers without an endpoint definition", () => {
@@ -182,7 +217,6 @@ describe("an installation without a website", () => {
     "/en-US/story/privacy-policy",
     "/en-US/pricing",
     "/en-US/models/some-model",
-    "/en-US/refused",
     "/en-US/status",
     "/en-US/docs/api",
     "/en-US/help",
@@ -217,6 +251,65 @@ describe("an installation without a website", () => {
     }
   });
 
+  it("opens links from a mail: opt-out, invoice, quote and ticket", async () => {
+    for (const path of [
+      "/en-GLOBAL/story/newsletter/unsubscribe",
+      "/en-GLOBAL/story/newsletter/unsubscribe/jana%40example.com",
+      "/en-GLOBAL/invoice/00000000-0000-4000-8000-000000000001?token=t",
+      "/en-GLOBAL/quote/00000000-0000-4000-8000-000000000001?token=t",
+      "/en-GLOBAL/user/support/T-1?token=t",
+      "/en-GLOBAL/not-found",
+    ]) {
+      await expectOpen(path);
+    }
+  });
+
+  it("closes a link from a mail together with its module", async () => {
+    switchOff("website", "newsletter", "invoicing", "support");
+    for (const [page, endpoint, method] of SECRET_LINKS) {
+      const response = await visit(`/en-GLOBAL${page}`);
+      expect(new URL(response.headers.get("location") ?? "").pathname, page).toBe(
+        "/en-GLOBAL/not-found",
+      );
+      const answer = await callAsGuest(endpoint, method, Platform.NEXT_API);
+      expect(answer.status, endpoint.join("/")).toBe(403);
+      expect(answer.message).not.toBe(signInRequired);
+    }
+    switchOff("website");
+  });
+
+  it("asks page loaders the same as the page", async () => {
+    const request = new NextRequest(`${ORIGIN}/_serverFn/x`);
+    const signIn = "/en-GLOBAL/user/login";
+    for (const [file, answer] of [
+      ["__root.tsx", null],
+      ["$locale.tsx", null],
+      ["$locale.story.tsx", null],
+      ["$locale.user._auth.tsx", null],
+      ["$locale.user._auth.login.index.tsx?tss", null],
+      ["$locale.user._auth.reset-password.$token.index.tsx", null],
+      ["$locale.story.newsletter.unsubscribe.$email.index.tsx", null],
+      ["$locale.invoice.$invoiceId.index.tsx", null],
+      ["$locale.user._account.support.$ticketId.index.tsx", null],
+      ["$locale.index.tsx", signIn],
+      ["$locale.story.index.tsx", signIn],
+      ["$locale.story.newsletter.index.tsx", signIn],
+      ["$locale.user._account.support.index.tsx", signIn],
+      ["$locale.pricing.index.tsx", signIn],
+      ["$locale.threads.$.tsx", signIn],
+      ["$locale.$.tsx", signIn],
+    ] as const) {
+      expect(await loaderSignIn(request, `/x/routes/${file}`), file).toBe(answer);
+    }
+  });
+
+  it.each(["/en-GLOBAL/invoice", "/en-GLOBAL/story/newsletter", "/en-GLOBAL/quote/a/b", "/en-GLOBAL/user/support"])(
+    "keeps %s closed",
+    async (path) => {
+      expect((await visit(path)).status).toBe(307);
+    },
+  );
+
   it("tells search engines nothing", async () => {
     const robots = await visit("/robots.txt");
     expect(await robots.text()).toBe("User-agent: *\nDisallow: /\n");
@@ -237,6 +330,34 @@ describe("an installation without a website", () => {
   });
 });
 
+describe("the catalogue of modules", () => {
+  it("names pages and guest endpoints that exist, each in its own module", () => {
+    const paths = new Set(endpointsMeta.map(({ path }) => path.join("/")));
+    for (const id of installationModuleIds) {
+      const definition: ModuleParts = installationModules[id];
+      for (const page of definition.pages ?? []) {
+        expect(
+          SITE_PAGES.some((known) => known === page || known.startsWith(`${page}/`)) ||
+            page === "/tools/credits",
+          page,
+        ).toBe(true);
+      }
+      for (const link of definition.guestLinks ?? []) {
+        expect(
+          link.startsWith("/") ? SITE_PAGES.includes(link) : paths.has(link),
+          link,
+        ).toBe(true);
+        expect(
+          link.startsWith("/")
+            ? getPageModule(link)
+            : getEndpointModule(link.split("/")),
+          link,
+        ).toBe(id);
+      }
+    }
+  });
+});
+
 describe("an installation with a website", () => {
   beforeAll(() => switchOff());
   afterAll(() => switchOff());
@@ -250,6 +371,50 @@ describe("an installation with a website", () => {
       Platform.NEXT_API,
     );
     expect(answer.message).not.toBe(signInRequired);
+  });
+});
+
+describe("an installation without a newsletter", () => {
+  beforeAll(() => switchOff("newsletter"));
+  afterAll(() => switchOff());
+
+  it("has none of its pages and keeps the rest of the website", async () => {
+    for (const page of [
+      "/story/newsletter",
+      "/story/newsletter/jana%40example.com",
+      "/story/newsletter/confirm/token",
+      "/story/newsletter/unsubscribe",
+      "/story/newsletter/unsubscribe/jana%40example.com",
+    ]) {
+      const response = await visit(`/en-GLOBAL${page}`);
+      expect(new URL(response.headers.get("location") ?? "").pathname, page).toBe(
+        "/en-GLOBAL/not-found",
+      );
+    }
+    await expectOpen("/en-GLOBAL/story");
+    expect(
+      await loaderSignIn(
+        new NextRequest(`${ORIGIN}/_serverFn/x`),
+        "$locale.story.newsletter.index.tsx",
+      ),
+    ).toBe("/en-GLOBAL/not-found");
+  });
+
+  it("has none of its endpoints, also for an administrator", () => {
+    const own = endpointsMeta.filter(({ path }) =>
+      /^(?:newsletter|leads\/campaigns|leads\/lifecycle)\//.test(path.join("/")),
+    );
+    expect(own.length).toBeGreaterThan(20);
+    for (const endpoint of own) {
+      const access = permissionsRegistry.checkInstallationModuleAccess(
+        endpoint.path,
+        new Set(["newsletter"]),
+      );
+      expect(access, endpoint.path.join("/")).toEqual({
+        cause: "installationModuleDisabled",
+        moduleId: "newsletter",
+      });
+    }
   });
 });
 

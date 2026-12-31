@@ -145,21 +145,25 @@ export function UnsubscribeWidget({
           </Div>
 
           <Div className="mt-6 flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
-            {hasPage("story/newsletter") ? <Span>
-              {t("unsubscribe.page.subscribeText")}{" "}
+            {hasPage("story/newsletter") ? (
+              <Span>
+                {t("unsubscribe.page.subscribeText")}{" "}
+                <Link
+                  href={`/${locale}/story/newsletter`}
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {t("unsubscribe.page.subscribeLink")}
+                </Link>
+              </Span>
+            ) : null}
+            {hasPage("help") ? (
               <Link
-                href={`/${locale}/story/newsletter`}
+                href={`/${locale}/help`}
                 className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
               >
-                {t("unsubscribe.page.subscribeLink")}
+                {t("unsubscribe.page.alternatives.contact")}
               </Link>
-            </Span> : null}
-            {hasPage("help") ? <Link
-              href={`/${locale}/help`}
-              className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t("unsubscribe.page.alternatives.contact")}
-            </Link> : null}
+            ) : null}
           </Div>
         </Div>
       </Div>

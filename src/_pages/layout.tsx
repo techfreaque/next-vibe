@@ -21,7 +21,7 @@ import {
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "next-vibe/logger/document-lead-timing";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { isSignInOnlyPage } from "next-vibe/platforms/web/middleware/closed-website";
+import { isGuestPageWithoutWebsite } from "next-vibe/platforms/web/middleware/closed-website";
 import {
   LEADLESS_DOCUMENT_META_NAME,
   VERIFIED_CRAWLER_META_NAME,
@@ -172,18 +172,21 @@ export async function tanstackLoader({
   const availability = await getEnvAvailability();
   const verifiedCrawler = await isVerifiedCrawlerDocument();
   // Static pages have no request and are built without a database.
-  const signInOnly =
-    token === undefined && (await isSignInOnlyPage(await getPathname()));
+  const closedToGuests =
+    token === undefined &&
+    (await isGuestPageWithoutWebsite(await getPathname()));
   // Crawlers and overloaded moments get the page without extra reads.
   const plainDocument = verifiedCrawler || (await isDegradedPublicDocument());
   const visitor =
-    token !== undefined || jar.get(LEAD_ID_COOKIE_NAME) !== undefined;
+    closedToGuests ||
+    token !== undefined ||
+    jar.get(LEAD_ID_COOKIE_NAME) !== undefined;
   const disabledModules =
     visitor && !plainDocument
       ? await readDisabledModulesForScreens(createEndpointLogger(false, locale))
       : [];
-  const reportWebVitals = !signInOnly && !plainDocument;
-  const structuredData = signInOnly
+  const reportWebVitals = !closedToGuests && !plainDocument;
+  const structuredData = closedToGuests
     ? null
     : buildSiteStructuredData({
         locale,

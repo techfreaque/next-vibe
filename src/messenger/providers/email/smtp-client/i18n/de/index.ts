@@ -130,6 +130,8 @@ export const translations: typeof enTranslations = {
         title: "Kein Empfänger akzeptiert für {{recipient}}",
         defaultReason: "Keine Empfänger akzeptiert",
       },
+      newsletterOff:
+        "Der Newsletter ist ausgeschaltet. Der Abmeldelink in dieser Mail würde nicht funktionieren",
       inProgress: "Diese Mail wird gerade gesendet",
       paced: {
         title:

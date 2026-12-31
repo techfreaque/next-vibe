@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
         title: "Aucun destinataire accepté pour {{recipient}}",
         defaultReason: "Aucun destinataire accepté",
       },
+      newsletterOff:
+        "La newsletter est désactivée : le lien de désinscription de cet e-mail ne fonctionnerait pas",
       inProgress: "Cet e-mail est en cours d'envoi",
       paced: {
         title:

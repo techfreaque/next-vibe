@@ -77,8 +77,12 @@ export const translations = {
       description: "Track sales leads and contracts.",
     },
     marketing: {
-      name: "Newsletter and leads",
-      description: "Send newsletters and follow up with leads.",
+      name: "Leads and referrals",
+      description: "Follow up with leads and run your referral programme.",
+    },
+    newsletter: {
+      name: "Newsletter",
+      description: "Newsletters and mail series, with sign-up and unsubscribe.",
     },
     support: {
       name: "Support and mail",

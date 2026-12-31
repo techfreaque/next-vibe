@@ -52,17 +52,23 @@ export async function readInstallationModulePolicy(
   };
 }
 
+export async function isModuleOn(
+  id: InstallationModuleId,
+  reader?: Pick<typeof db, "select">,
+): Promise<boolean> {
+  return !(await readInstallationModulePolicy(reader)).disabled.has(id);
+}
+
 /** False on an installation that only its own accounts use. */
-export async function isWebsiteOn(): Promise<boolean> {
-  return !(await readInstallationModulePolicy()).disabled.has("website");
+export function isWebsiteOn(): Promise<boolean> {
+  return isModuleOn("website");
 }
 
 /** False where people ask an administrator for more instead of buying. */
-export async function isCreditSalesOn(
+export function isCreditSalesOn(
   reader?: Pick<typeof db, "select">,
 ): Promise<boolean> {
-  const { disabled } = await readInstallationModulePolicy(reader);
-  return !disabled.has("creditSales");
+  return isModuleOn("creditSales", reader);
 }
 
 /**

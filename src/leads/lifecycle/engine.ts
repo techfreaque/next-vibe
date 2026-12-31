@@ -31,7 +31,10 @@ import {
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { isCreditSalesOn } from "next-vibe/core/installation-modules/store.server";
+import {
+  isCreditSalesOn,
+  isModuleOn,
+} from "next-vibe/core/installation-modules/store.server";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -1190,23 +1193,29 @@ export async function runLifecycle(opts: {
   if (settings.paused || opts.dryRun || !(await isCreditSalesOn())) {
     return empty;
   }
-  const enrolled = await enrollNew({
-    now,
-    settings,
-    onlyEmails: opts.onlyEmails,
-    checkDomain: opts.checkDomain,
-  });
+  // Every journey mail carries an unsubscribe link. A billing notice has none.
+  const hasJourneys = await isModuleOn("newsletter");
+  const enrolled = hasJourneys
+    ? await enrollNew({
+        now,
+        settings,
+        onlyEmails: opts.onlyEmails,
+        checkDomain: opts.checkDomain,
+      })
+    : 0;
   const transport = opts.transport ?? smtpLifecycleTransport;
   const renderEmail = createLifecycleEmailRenderer();
-  const advanced = await advanceDue({
-    now,
-    settings,
-    transport,
-    logger: opts.logger,
-    renderEmail,
-    onlyEmails: opts.onlyEmails,
-    checkDomain: opts.checkDomain,
-  });
+  const advanced = hasJourneys
+    ? await advanceDue({
+        now,
+        settings,
+        transport,
+        logger: opts.logger,
+        renderEmail,
+        onlyEmails: opts.onlyEmails,
+        checkDomain: opts.checkDomain,
+      })
+    : { sent: 0, exited: 0, deferred: 0, failed: 0 };
   // Transactional: outside the journey cap and one-journey-at-a-time rule.
   const billing = await sendPaymentFailedNotices({
     now,

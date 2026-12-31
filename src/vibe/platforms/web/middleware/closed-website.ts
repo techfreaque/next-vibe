@@ -8,8 +8,15 @@ import {
   defaultLocale,
 } from "../../../core/i18n/core/config";
 import {
-  isCreditSalesOn,
+  getPageModule,
+  type InstallationModuleId,
+  isAroundGuestPage,
+  isGuestPage,
+  pagesOffTo,
+} from "../../../core/installation-modules/catalog";
+import {
   isWebsiteOn,
+  readInstallationModulePolicy,
 } from "../../../core/installation-modules/store.server";
 import { parseError } from "../../../core/utils/parse-error";
 import { authPageHref } from "../../../identity/auth/callback-url";
@@ -23,16 +30,17 @@ import {
   publicOriginOf,
 } from "./utils";
 
-/** Pages a guest can open while the website is off. */
-const SIGN_IN_PAGES = /^user\/(?:login|reset-password)(?:\/|$)/;
-
+/** The address without its locale, as the catalogue of modules writes it. */
 function pageOf(path: string): string {
-  return path.replace(/^\/[a-z]{2}(?:-[a-z]+)?(?=\/|$)/i, "").slice(1);
+  const page = path.replace(/^\/[a-z]{2}(?:-[a-z]+)?(?=\/|$)/i, "");
+  return page.replace(/\/+$/, "") || "/";
 }
 
-/** Pages for guests on an installation that has no website. */
-export async function isSignInOnlyPage(path: string): Promise<boolean> {
-  return SIGN_IN_PAGES.test(pageOf(path)) && !(await isWebsiteOn());
+/** One of the few pages for guests on an installation that has no website. */
+export async function isGuestPageWithoutWebsite(
+  path: string,
+): Promise<boolean> {
+  return isGuestPage(pageOf(path)) && !(await isWebsiteOn());
 }
 
 /** Routes without a definition that serve guests: no permission check runs there. */
@@ -42,15 +50,6 @@ export const WEBSITE_API_ROUTES =
 /** App icons, scripts and styles: the sign-in page needs them too. */
 const STATIC_FILES =
   /^\/(?:_next\/.*|.*\.(?:ico|png|jpe?g|svg|css|js|woff2?|ttf|eot))$/;
-
-/** Pages that belong to the website. Signed-in people land in the app instead. */
-const WEBSITE_PAGES =
-  /^(?:|creator|docs|models|pricing|status|story|track|user\/signup)(?:\/|$)/;
-
-/** Pages with prices. Where nobody buys credits, people have limits instead. */
-const SALES_PAGES =
-  /^(?:pricing|subscription|tools\/credits|user\/referral)(?:\/|$)/;
-const LIMITS_PAGE = "user/limits";
 
 const PRIVATE_HEADERS = {
   "Cache-Control": "private, no-store",
@@ -65,12 +64,31 @@ function rootDocument(path: string): NextResponse {
     : new NextResponse(null, { status: 404, headers: PRIVATE_HEADERS });
 }
 
-/** Page loaders a guest may call while the website is off (TanStack only). */
-const SIGN_IN_LOADERS =
-  /(?:__root|\$locale(?:\.user(?:\._auth(?:\.(?:login|reset-password)[^/]*)?)?)?)\.tsx(?:\?|$)/;
+/** Where the page leads because its module is off, null while it exists. */
+function closedPageTarget(
+  page: string,
+  disabled: ReadonlySet<InstallationModuleId>,
+): string | null {
+  const owner = getPageModule(page);
+  return owner !== undefined && disabled.has(owner) ? pagesOffTo(owner) : null;
+}
 
-const SALES_LOADERS =
-  /\$locale\.(?:pricing|subscription|user\._account\.referral)[./]/;
+/** `$locale.user._auth.login.index.tsx` is the page `/user/login`. */
+function pageOfLoader(file: string): { page: string; isLayout: boolean } {
+  const segments = (file.split("?")[0] ?? "")
+    .replace(/^.*\//, "")
+    .replace(/\.tsx$/, "")
+    .split(".")
+    .filter((part) => part !== "$locale" && !part.startsWith("_"));
+  const last = segments.at(-1);
+  return {
+    page: `/${segments
+      .filter((part) => part !== "index")
+      .map((part) => (part.startsWith("$") ? `[${part.slice(1)}]` : part))
+      .join("/")}`,
+    isLayout: last !== "index" && last !== "$",
+  };
+}
 
 /**
  * TanStack calls page loaders at an address of their own, past the page gate.
@@ -80,21 +98,27 @@ export async function loaderSignIn(
   request: NextRequest,
   loaderFile: string,
 ): Promise<string | null> {
-  if (SALES_LOADERS.test(loaderFile) && !(await isCreditSalesOn())) {
-    return `/${defaultLocale}/${LIMITS_PAGE}`;
-  }
-  if (SIGN_IN_LOADERS.test(loaderFile) || (await isWebsiteOn())) {
+  const { page, isLayout } = pageOfLoader(loaderFile);
+  // The page inside a layout is asked on its own.
+  if (isLayout && isAroundGuestPage(page)) {
     return null;
   }
-  const logger = createEndpointLogger(false, defaultLocale);
-  return (await signedInLeadId(request, defaultLocale, logger)) === null
-    ? `/${defaultLocale}/user/login`
-    : null;
+  const { disabled } = await readInstallationModulePolicy();
+  const isClosed =
+    disabled.has("website") &&
+    !isGuestPage(page) &&
+    (await signedInLeadId(
+      request,
+      defaultLocale,
+      createEndpointLogger(false, defaultLocale),
+    )) === null;
+  const target = isClosed ? "/user/login" : closedPageTarget(page, disabled);
+  return target === null ? null : `/${defaultLocale}${target}`;
 }
 
 /**
- * Pages of a module that is switched off. Without a website every address
- * leads to sign-in, without credit sales a price page leads to the limits.
+ * Pages of modules that are off lead where the module says. Without a website
+ * a guest reaches sign-in and pages with a secret in their link, nothing else.
  * Null hands the request on: the visitor may see the page, or it is an API
  * call, which the endpoint permissions decide (core/permissions/registry).
  */
@@ -114,51 +138,41 @@ export async function answerClosedPage(
     options.defaultLocale;
   const logger = createEndpointLogger(false, locale);
   try {
+    const { disabled } = await readInstallationModulePolicy();
     const page = pageOf(path);
-    const limits =
-      !isApi && SALES_PAGES.test(page) && !(await isCreditSalesOn())
-        ? NextResponse.redirect(
-            new URL(`/${locale}/${LIMITS_PAGE}`, publicOriginOf(request)),
-            { status: 307, headers: PRIVATE_HEADERS },
-          )
-        : null;
-    if (await isWebsiteOn()) {
-      return limits;
-    }
-    if (isPublicRootDocumentPath(path)) {
-      return rootDocument(path);
-    }
-    if (!named && STATIC_FILES.test(path)) {
-      return null;
-    }
-    if (SIGN_IN_PAGES.test(page)) {
-      return null;
-    }
-    if (isApi) {
-      return (await signedInLeadId(request, locale, logger)) === null
-        ? new NextResponse(null, { status: 404, headers: PRIVATE_HEADERS })
-        : null;
-    }
-    const isWebsitePage = WEBSITE_PAGES.test(page);
+    const target = isApi ? null : closedPageTarget(page, disabled);
     const origin = publicOriginOf(request);
-    const signedIn = (await signedInLeadId(request, locale, logger)) !== null;
-    if (signedIn && (limits || !isWebsitePage)) {
-      return limits;
-    }
-    const target = signedIn
-      ? `/${locale}/threads/private/new`
-      : authPageHref(
-          locale,
-          "login",
-          isWebsitePage ? null : `${path}${request.nextUrl.search}`,
-        );
-    return (
-      (signedIn ? null : await idleSessionRedirect(request, locale, origin)) ??
-      NextResponse.redirect(new URL(target, origin), {
+    const leadTo = (address: string): NextResponse =>
+      NextResponse.redirect(new URL(address, origin), {
         status: 307,
         headers: PRIVATE_HEADERS,
-      })
-    );
+      });
+    if (disabled.has("website")) {
+      if (isPublicRootDocumentPath(path)) {
+        return rootDocument(path);
+      }
+      if (!named && STATIC_FILES.test(path)) {
+        return null;
+      }
+      const isOpen =
+        (!isApi && isGuestPage(page)) ||
+        (await signedInLeadId(request, locale, logger)) !== null;
+      if (!isOpen) {
+        return isApi
+          ? new NextResponse(null, { status: 404, headers: PRIVATE_HEADERS })
+          : ((await idleSessionRedirect(request, locale, origin)) ??
+              leadTo(
+                authPageHref(
+                  locale,
+                  "login",
+                  getPageModule(page) === "website"
+                    ? null
+                    : `${path}${request.nextUrl.search}`,
+                ),
+              ));
+      }
+    }
+    return target === null ? null : leadTo(`/${locale}${target}`);
   } catch (error) {
     // The setting decides who may see a page, so an unknown setting shows none.
     logger.error("Could not read whether the website is on", parseError(error));

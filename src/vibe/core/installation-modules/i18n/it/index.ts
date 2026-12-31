@@ -81,8 +81,13 @@ export const translations: typeof enTranslations = {
       description: "Segui le opportunità di vendita e i contratti.",
     },
     marketing: {
-      name: "Newsletter e contatti commerciali",
-      description: "Invia newsletter e ricontatta i potenziali clienti.",
+      name: "Contatti commerciali e inviti",
+      description: "Ricontatta i potenziali clienti e premia chi ti consiglia.",
+    },
+    newsletter: {
+      name: "Newsletter",
+      description:
+        "Newsletter e serie di email, con iscrizione e disiscrizione.",
     },
     support: {
       name: "Assistenza e posta",

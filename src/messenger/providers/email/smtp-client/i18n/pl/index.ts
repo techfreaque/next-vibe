@@ -128,6 +128,8 @@ export const translations: typeof enTranslations = {
         title: "Nie zaakceptowano odbiorcy {{recipient}}",
         defaultReason: "Brak zaakceptowanych odbiorców",
       },
+      newsletterOff:
+        "Newsletter jest wyłączony, więc link do wypisania się z tej wiadomości by nie działał",
       inProgress: "Ta wiadomość jest właśnie wysyłana",
       paced: {
         title:

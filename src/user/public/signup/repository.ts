@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { isModuleOn } from "next-vibe/core/installation-modules/store.server";
 import { describeRequestForLog } from "next-vibe/core/route/next-response";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -202,7 +203,9 @@ export class SignupRepository {
       const confirmPassword = data.confirmPassword;
       const privateName = data.privateName;
       const publicName = data.publicName;
-      const subscribeToNewsletter = data.subscribeToNewsletter ?? false;
+      const subscribeToNewsletter =
+        (data.subscribeToNewsletter ?? false) &&
+        (await isModuleOn("newsletter"));
       const referralCode = data.referralCode;
 
       logger.debug("Starting signup", { email, platform });

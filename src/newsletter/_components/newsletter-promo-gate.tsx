@@ -10,7 +10,7 @@ import { useInlineNewsletterPromo } from "./use-inline-newsletter";
 
 /**
  * Wraps a whole newsletter promo block (heading, copy, form) and drops it for
- * confirmed subscribers, so no orphan heading or text is left behind.
+ * confirmed subscribers and where there is no newsletter, so no orphan heading or text is left behind.
  * Pending and not-subscribed visitors see the block; the inner
  * NewsletterSubscribeInline then renders the matching state.
  * Pass `initialStatus` from the server loader so SSR already knows.
@@ -30,7 +30,7 @@ export function NewsletterPromoGate({
   children: ReactNode;
 }): JSX.Element {
   const promo = useInlineNewsletterPromo(locale, user, initialStatus);
-  if (promo.state === "confirmed") {
+  if (promo.state === "off" || promo.state === "confirmed") {
     return <></>;
   }
   if (promo.state === "loading" && hideWhileLoading) {

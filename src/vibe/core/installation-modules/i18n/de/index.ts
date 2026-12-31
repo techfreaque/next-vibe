@@ -82,8 +82,12 @@ export const translations: typeof enTranslations = {
       description: "Verkaufschancen und Verträge verfolgen.",
     },
     marketing: {
-      name: "Newsletter und Interessenten",
-      description: "Newsletter versenden und bei Interessenten nachfassen.",
+      name: "Interessenten und Empfehlungen",
+      description: "Bei Interessenten nachfassen und Empfehlungen belohnen.",
+    },
+    newsletter: {
+      name: "Newsletter",
+      description: "Newsletter und Mailserien, mit An- und Abmeldung.",
     },
     support: {
       name: "Support und E-Mail",

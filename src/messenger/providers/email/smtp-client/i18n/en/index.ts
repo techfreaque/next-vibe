@@ -123,6 +123,8 @@ export const translations = {
         title: "No recipients accepted for {{recipient}}",
         defaultReason: "No recipients accepted",
       },
+      newsletterOff:
+        "The newsletter is switched off, so this mail would have no working unsubscribe link",
       inProgress: "This mail is being sent right now",
       paced: {
         title:

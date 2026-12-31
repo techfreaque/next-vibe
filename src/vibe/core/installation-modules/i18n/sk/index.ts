@@ -79,8 +79,12 @@ export const translations: typeof enTranslations = {
       description: "Sledujte obchodné príležitosti a zmluvy.",
     },
     marketing: {
-      name: "Newsletter a záujemcovia",
-      description: "Posielajte newslettery a oslovujte záujemcov.",
+      name: "Záujemcovia a odporúčania",
+      description: "Oslovujte záujemcov a odmeňujte odporúčania.",
+    },
+    newsletter: {
+      name: "Newsletter",
+      description: "Newslettery a série e-mailov, s prihlásením a odhlásením.",
     },
     support: {
       name: "Podpora a pošta",

@@ -89,6 +89,10 @@ export function NewsletterSubscribeInline({
 
   const isCard = variant === "card";
 
+  if (promo.state === "off") {
+    return <></>;
+  }
+
   if (promo.state === "loading") {
     return (
       <Div className={cn("flex w-full flex-col gap-3", className)}>

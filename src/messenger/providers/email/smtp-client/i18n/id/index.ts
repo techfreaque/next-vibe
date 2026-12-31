@@ -127,6 +127,8 @@ export const translations: typeof enTranslations = {
         title: "Server menolak semua alamat penerima untuk {{recipient}}",
         defaultReason: "Server menolak semua alamat penerima",
       },
+      newsletterOff:
+        "Buletin dimatikan, jadi tautan berhenti berlangganan di email ini tidak akan berfungsi",
       inProgress: "Email ini sedang dikirim",
       paced: {
         title:

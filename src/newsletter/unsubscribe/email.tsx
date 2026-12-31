@@ -101,30 +101,32 @@ function NewsletterUnsubscribeEmail({
         })}
       </div>
 
-      {hasPage(NEWSLETTER_PATH) ? (<>
-      <div
-        style={{
-          fontSize: "16px",
-          lineHeight: "1.6",
-          color: "#374151",
-          marginBottom: "24px",
-        }}
-      >
-        {t("email.unsubscribe.resubscribe_info")}
-      </div>
+      {hasPage(NEWSLETTER_PATH) ? (
+        <>
+          <div
+            style={{
+              fontSize: "16px",
+              lineHeight: "1.6",
+              color: "#374151",
+              marginBottom: "24px",
+            }}
+          >
+            {t("email.unsubscribe.resubscribe_info")}
+          </div>
 
-      <div style={{ textAlign: "center", marginTop: "8px" }}>
-        <Link
-          href={publicLink(NEWSLETTER_PATH, {
-            origin: coreEnv.NEXT_PUBLIC_APP_URL,
-            reader: locale,
-          })}
-          style={{ color: "#2563eb", fontSize: "14px" }}
-        >
-          {t("email.unsubscribe.resubscribe_button")}
-        </Link>
-      </div>
-      </>) : null}
+          <div style={{ textAlign: "center", marginTop: "8px" }}>
+            <Link
+              href={publicLink(NEWSLETTER_PATH, {
+                origin: coreEnv.NEXT_PUBLIC_APP_URL,
+                reader: locale,
+              })}
+              style={{ color: "#2563eb", fontSize: "14px" }}
+            >
+              {t("email.unsubscribe.resubscribe_button")}
+            </Link>
+          </div>
+        </>
+      ) : null}
     </EmailTemplate>
   );
 }

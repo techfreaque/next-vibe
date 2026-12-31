@@ -1,4 +1,5 @@
 import type { IconKey } from "../../unified-ui/widgets/form-fields/icon-field/icons";
+import { matchesPagePath } from "../site/page-path";
 
 interface ModuleDefinition {
   icon: IconKey;
@@ -7,6 +8,15 @@ interface ModuleDefinition {
   enabledAtSetup?: boolean;
   /** Reaches past the app. Screens show `modules.<id>.danger` before it is on. */
   dangerous?: boolean;
+  /** Its pages, each with everything below it. Without a locale. */
+  pages?: readonly string[];
+  /** Where its pages lead while it is off. Without one they do not exist. */
+  pagesOffTo?: string;
+  /**
+   * Pages ("/...") and endpoints that work without an account, by the secret
+   * in their link. While the module is on they stay open without a website.
+   */
+  guestLinks?: readonly string[];
 }
 
 /**
@@ -17,7 +27,7 @@ interface ModuleDefinition {
 export const installationModules = {
   /**
    * The public site and everything a visitor without an account can use.
-   * Off: guests reach only `signInPaths`, see permissions/registry.ts and
+   * Off: guests reach only `guestLinks`, see permissions/registry.ts and
    * platforms/web/middleware/closed-website.ts.
    */
   website: {
@@ -33,6 +43,17 @@ export const installationModules = {
       "vibe/agent/refusal-index",
       "vibe/agent/skills/moderation",
     ],
+    pages: [
+      "/",
+      "/creator",
+      "/docs",
+      "/models",
+      "/status",
+      "/story",
+      "/track",
+      "/user/signup",
+    ],
+    pagesOffTo: "/threads/private/new",
     requires: [],
     enabledAtSetup: true,
   },
@@ -49,6 +70,8 @@ export const installationModules = {
       "subscription/provider-switch",
       "subscription/update",
     ],
+    pages: ["/pricing", "/subscription", "/tools/credits", "/user/referral"],
+    pagesOffTo: "/user/limits",
     requires: [],
     enabledAtSetup: true,
   },
@@ -62,6 +85,15 @@ export const installationModules = {
       "payment/credit-control",
       "payment/payment-terms",
       "payment/customer-notice",
+    ],
+    pages: ["/invoice", "/quote"],
+    guestLinks: [
+      "/invoice/[invoiceId]",
+      "/quote/[estimateId]",
+      "payment/estimate/[estimateId]/public-accept",
+      "payment/estimate/[estimateId]/public-decline",
+      "payment/estimate/[estimateId]/public-view",
+      "payment/invoice/[invoiceId]/public-view",
     ],
     requires: [],
     enabledAtSetup: true,
@@ -138,12 +170,32 @@ export const installationModules = {
   },
   marketing: {
     icon: "megaphone",
-    pathPrefixes: ["newsletter", "leads", "lead-magnet", "referral", "social"],
+    pathPrefixes: ["leads", "lead-magnet", "referral", "social"],
+    requires: [],
+  },
+  /** Every mail with an unsubscribe link, and the way to unsubscribe. */
+  newsletter: {
+    icon: "send",
+    pathPrefixes: ["newsletter", "leads/campaigns", "leads/lifecycle"],
+    pages: ["/story/newsletter"],
+    guestLinks: [
+      "/story/newsletter/unsubscribe",
+      "/story/newsletter/unsubscribe/[email]",
+      "newsletter/unsubscribe",
+      "newsletter/unsubscribe/oneclick/[token]",
+    ],
     requires: [],
   },
   support: {
     icon: "help-circle",
     pathPrefixes: ["contact", "messenger"],
+    pages: ["/user/support"],
+    guestLinks: [
+      "/user/support/[ticketId]",
+      "contact/tickets/[ticketId]",
+      "contact/tickets/[ticketId]/reply",
+      "contact/tickets/[ticketId]/resolve",
+    ],
     requires: [],
   },
   documents: {
@@ -230,11 +282,9 @@ const corePrefixes = [
   "finance",
   "manifest",
   "messenger/system-mailbox/report",
-  "newsletter/unsubscribe",
   "notifications",
   "payment",
   "payment/invoice/[invoiceId]/checkout",
-  "payment/invoice/[invoiceId]/public-view",
   "seo",
   "ssh",
   "status",
@@ -257,14 +307,30 @@ const corePrefixes = [
   "vibe/tooling",
 ];
 
-/** All a guest can use while the website is off. */
-export const signInPaths: ReadonlySet<string> = new Set([
+/** The way in, and the page for addresses that do not exist. */
+const coreGuestLinks = [
+  "/not-found",
+  "/user/login",
+  "/user/reset-password",
+  "/user/reset-password/[token]",
   "user/public/login",
   "user/public/login/options",
   "user/public/reset-password/confirm",
   "user/public/reset-password/request",
   "user/public/reset-password/validate",
-]);
+];
+
+const guestLinks: readonly string[] = [
+  ...coreGuestLinks,
+  ...installationModuleIds.flatMap((id) => catalog[id].guestLinks ?? []),
+];
+
+const guestPages = guestLinks.filter((link) => link.startsWith("/"));
+
+/** Endpoints a guest can call while the website is off. */
+export const guestEndpoints: ReadonlySet<string> = new Set(
+  guestLinks.filter((link) => !link.startsWith("/")),
+);
 
 /** Longest matching prefix owns the endpoint. There is no catch-all prefix. */
 export const endpointModuleAssignments: ReadonlyArray<
@@ -298,11 +364,40 @@ export function getEndpointModule(
   return undefined;
 }
 
+const modulePages = installationModuleIds
+  .flatMap((id) => (catalog[id].pages ?? []).map((page) => ({ id, page })))
+  .toSorted((a, b) => b.page.length - a.page.length);
+
+/** Like endpoints: the longest address wins. Undefined: a page of the core. */
+export function getPageModule(page: string): InstallationModuleId | undefined {
+  return modulePages.find(
+    ({ page: own }) =>
+      page === own || (own !== "/" && page.startsWith(`${own}/`)),
+  )?.id;
+}
+
+export function pagesOffTo(id: InstallationModuleId): string {
+  return catalog[id].pagesOffTo ?? "/not-found";
+}
+
+/** Whether `page` works without an account while the website is off. */
+export function isGuestPage(page: string): boolean {
+  return guestPages.some((pattern) => matchesPagePath(pattern, page));
+}
+
+/** Whether `layout` is around a page that works without an account. */
+export function isAroundGuestPage(layout: string): boolean {
+  return (
+    layout === "/" || guestPages.some((page) => page.startsWith(`${layout}/`))
+  );
+}
+
 /** Modules the pages of a folder in `src/_pages` cannot work without. */
 const pageFolders: Readonly<Record<string, readonly InstallationModuleId[]>> = {
   "(account)": ["support"],
   "(ai)": ["ai"],
   "(invoices)": ["invoicing", "documents"],
+  "(newsletter)": ["newsletter"],
   "(shop)": ["creditSales", "marketing"],
 };
 
