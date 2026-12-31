@@ -409,9 +409,12 @@ class Evidence(unittest.TestCase):
         ], [
             ("error", "Peer origin refused a relayed request before dispatch", 2),
             ("error", "Peer origin refused a relayed request before dispatch", 1),
-            ("error", edge.MESSAGE, 1),
+            # Dispatched and failed at the peer: the ingress edge still answers
+            # the visitor, so only its own terminal 503 counts as one.
+            ("error", "Peer edge failed a relayed request", 1),
             ("error", edge.MESSAGE, 1),
         ])
+        self.assertEqual(reports[2]["metadata"][0]["surface"], "peer-relay-failure")
         refusal_record = reports[0]["metadata"][0]
         self.assertEqual(refusal_record["edgeAdmissionRefusalKind"], "foreign-listener-status-308")
         self.assertEqual(refusal_record["hostRuntimeReceipt"]["upstreamReadinessDetail"],

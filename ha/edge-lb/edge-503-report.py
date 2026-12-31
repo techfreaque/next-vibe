@@ -47,6 +47,7 @@ from pathlib import Path
 MESSAGE = "Edge answered 503 to user requests"
 ADMISSION_MESSAGE = "Edge admission check failed"
 RELAY_REFUSAL_MESSAGE = "Peer origin refused a relayed request before dispatch"
+RELAY_FAILURE_MESSAGE = "Peer edge failed a relayed request"
 # The other origin served these writes, so no user saw a 503. The refusal is
 # still a fault of the origin that was asked first (attempt.caddy).
 MOVED_WRITE_MESSAGE = "Origin refused writes, the other origin served them"
@@ -300,6 +301,11 @@ def group_key(event: dict) -> tuple[str, ...]:
             text(event.get("edge_error_class") or event.get("upstream_error_class")),
             "peer-relay-refusal", "", refusal_kind,
         )
+    elif event.get("edge_phase") == "peer-relay":
+        # Same hop after dispatch. The ingress peer serves the request itself or
+        # logs the visitor's failure: on 2026-12-31 at 23:00 three such 503s were
+        # reported as answers to users who had received a 200.
+        surface = "peer-relay-failure"
     moved = is_moved_write(event)
     if moved:
         surface = "moved-write"
@@ -488,6 +494,7 @@ def collect(
         message = {
             "peer-admission": ADMISSION_MESSAGE,
             "peer-relay-refusal": RELAY_REFUSAL_MESSAGE,
+            "peer-relay-failure": RELAY_FAILURE_MESSAGE,
             "moved-write": MOVED_WRITE_MESSAGE,
         }.get(str(record.get("surface")), MESSAGE)
         level = "error"
