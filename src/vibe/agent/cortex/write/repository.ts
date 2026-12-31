@@ -227,7 +227,7 @@ export class CortexWriteRepository {
               );
         if (!previous) {
           caller.changeScope?.made(path);
-        } else if (previous.content !== content) {
+        } else if (previous.partial || previous.content !== content) {
           const unnamed = await refuseUnnamed(caller, [path], "change");
           if (unnamed) {
             return unnamed;
@@ -306,7 +306,10 @@ export class CortexWriteRepository {
           updatedAt: new Date(),
           responseContent: content,
           revisionId,
-          diff: previous ? buildCortexDiff(previous.content, content) : null,
+          diff:
+            previous && !previous.partial
+              ? buildCortexDiff(previous.content, content)
+              : null,
         });
       } catch (error) {
         logger.error("Cortex virtual write failed", parseError(error), {

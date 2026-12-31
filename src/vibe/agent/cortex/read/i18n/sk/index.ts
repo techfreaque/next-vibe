@@ -61,6 +61,12 @@ export const translations: typeof enTranslations = {
     emptyFile: "Tento súbor je prázdny.",
     resolvedByName:
       "Na ceste {{requested}} nie je žiadny súbor. Jediný súbor s týmto názvom je {{path}} a zobrazuje sa tu. Odteraz používaj túto celú cestu.",
+    partial: {
+      tooLarge:
+        "Súbor je väčší než to, čo vidíš: toto je len jeho začiatok. Ďalšie časti prečítaš príkazom, napríklad sed -n alebo tail.",
+      notText:
+        "Tento súbor nie je text v UTF-8: niektoré znaky sa zobrazujú zle. Tu sa upraviť nedá.",
+    },
     response: {
       coverage: { content: "Prečítané v tejto konverzácii" },
       path: { content: "Cesta" },

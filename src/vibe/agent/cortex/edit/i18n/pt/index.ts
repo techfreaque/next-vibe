@@ -86,6 +86,10 @@ export const translations: typeof enTranslations = {
         'Texto não encontrado: "{{snippet}}" em {{path}}. Nada foi alterado. O trecho mais parecido do arquivo:\n{{closest}}\nCopie daqui para find o texto que quer alterar.',
       findMany:
         "Este texto aparece {{count}} vezes em {{path}}. Nada foi alterado. Copie para find mais texto ao redor do lugar certo, para que só coincida ali, ou envie replaceAll true para alterar todos. Os lugares:\n{{places}}",
+      tooLarge:
+        "{{path}} é grande demais para editar aqui. Nada foi alterado. Altere com um comando, por exemplo sed.",
+      notText:
+        "{{path}} não é texto UTF-8 e uma edição estragaria o arquivo. Nada foi alterado. Altere com um comando.",
       findNotFound:
         'Não encontramos "{{snippet}}" em {{path}}. Leia o arquivo com cortex-read e tente de novo com o texto exato.',
       server: {

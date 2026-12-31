@@ -859,7 +859,7 @@ export class CortexReadRepository {
         );
       }
 
-      const { chat } = result;
+      const { chat, partial } = result;
       const mediaPreview =
         includeMediaPreview && result.mediaUrl
           ? await readStoredMediaPreview(result.mediaUrl, {
@@ -879,8 +879,16 @@ export class CortexReadRepository {
           fileProbe,
           toolExecutionContext,
         ),
-        size: Buffer.byteLength(result.content, "utf8"),
-        readonly: !isVirtualWritable(path),
+        size: partial?.size ?? Buffer.byteLength(result.content, "utf8"),
+        ...(partial && {
+          truncated: true,
+          note: t(
+            partial.reason === "too-large"
+              ? "get.partial.tooLarge"
+              : "get.partial.notText",
+          ),
+        }),
+        readonly: !isVirtualWritable(path) || partial !== undefined,
         nodeType: result.nodeType,
         updatedAt: new Date(result.updatedAt),
       });

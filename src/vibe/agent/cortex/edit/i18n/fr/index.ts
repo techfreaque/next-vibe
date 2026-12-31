@@ -83,6 +83,10 @@ export const translations: typeof enTranslations = {
         "Texte introuvable : « {{snippet}} » dans {{path}}. Rien n'a été modifié. Le passage le plus proche du fichier :\n{{closest}}\nCopiez d'ici dans find le texte à modifier.",
       findMany:
         "Ce texte figure {{count}} fois dans {{path}}. Rien n'a été modifié. Copiez dans find davantage de texte autour du bon endroit pour qu'il ne corresponde que là, ou envoyez replaceAll true pour tout modifier. Les endroits :\n{{places}}",
+      tooLarge:
+        "{{path}} est trop volumineux pour être modifié ici. Rien n’a été changé. Modifiez-le avec une commande, par exemple sed.",
+      notText:
+        "{{path}} n’est pas du texte UTF-8 et une modification l’abîmerait. Rien n’a été changé. Modifiez-le avec une commande.",
       findNotFound:
         'Texte introuvable : "{{snippet}}" dans {{path}}. Lisez le fichier avec cortex-read, puis réessayez avec le texte exact.',
       server: {

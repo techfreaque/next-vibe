@@ -75,6 +75,10 @@ export const translations = {
         'Text not found: "{{snippet}}" in {{path}}. Nothing was changed. The closest place in the file now:\n{{closest}}\nCopy the text you want to change from here into find.',
       findMany:
         "This text is in {{path}} {{count}} times. Nothing was changed. Copy more of the text around the right place into find so that it fits only there, or send replaceAll true to change every place. The places:\n{{places}}",
+      tooLarge:
+        "{{path}} is too large to edit here. Nothing was changed. Change it with a command, for example sed.",
+      notText:
+        "{{path}} is not UTF-8 text, an edit would damage it. Nothing was changed. Change it with a command.",
       findNotFound:
         'Text not found: "{{snippet}}" in {{path}}. Read the file with cortex-read, then retry with the exact text.',
       server: { title: "Server Error", description: "Something broke" },

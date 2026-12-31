@@ -33,6 +33,7 @@ import { sshConnectionMounts, sshConnections } from "@/ssh/db";
 import { ClusterRole, SshAuthType } from "@/ssh/enum";
 import { scopedTranslation as sshScopedTranslation } from "@/ssh/i18n";
 
+import { decodeUtf8 } from "../../tools/run-code/file-types";
 import { getSessionsForConnection } from "../exec/pool";
 import type {
   VirtualDeleteResult,
@@ -44,6 +45,9 @@ import type {
 
 /** Minimal t() helper for client helpers — errors yield null returns */
 const stubT: ClientT = sshScopedTranslation.scopedT(defaultLocale).t;
+
+/** A larger file is read up to here and not edited. */
+export const MACHINE_TEXT_MAX_BYTES = 2 * 1024 * 1024;
 
 type SshRow = typeof sshConnections.$inferSelect;
 
@@ -563,18 +567,57 @@ function renderRemoteConnectionSummary(
 
 // ─── LOCAL filesystem ─────────────────────────────────────────────────────────
 
+/** What a file holds, and whether that is all of it as it is. */
+function machineFile(
+  bytes: Buffer,
+  size: number,
+  updatedAt: string,
+): VirtualReadResult {
+  if (size > bytes.length) {
+    return {
+      // Without the character the limit cuts through.
+      content: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes, {
+        stream: true,
+      }),
+      nodeType: "file",
+      updatedAt,
+      partial: { reason: "too-large", size },
+    };
+  }
+  const text = decodeUtf8(bytes);
+  return text === null
+    ? {
+        content: bytes.toString("utf8"),
+        nodeType: "file",
+        updatedAt,
+        partial: { reason: "not-text", size },
+      }
+    : { content: text, nodeType: "file", updatedAt };
+}
+
 async function readLocalFile(
   filePath: string,
 ): Promise<VirtualReadResult | null> {
-  const { readFile, stat } = await import(
-    /* turbopackIgnore: true */ "node:fs/promises"
-  );
+  const { open } = await import(/* turbopackIgnore: true */ "node:fs/promises");
   try {
-    const st = await stat(filePath);
-    const updatedAt = st.mtime.toISOString();
-    const raw = await readFile(filePath);
-    const content = raw.slice(0, 65536).toString("utf8");
-    return { content, nodeType: "file", updatedAt };
+    const file = await open(filePath);
+    try {
+      const { size, mtime } = await file.stat();
+      const bytes =
+        size > MACHINE_TEXT_MAX_BYTES
+          ? Buffer.alloc(MACHINE_TEXT_MAX_BYTES)
+          : await file.readFile();
+      if (size > MACHINE_TEXT_MAX_BYTES) {
+        await file.read(bytes, 0, bytes.length, 0);
+      }
+      return machineFile(
+        bytes,
+        Math.max(size, bytes.length),
+        mtime.toISOString(),
+      );
+    } finally {
+      await file.close();
+    }
   } catch {
     return null;
   }
@@ -654,12 +697,12 @@ async function readRemoteFile(
 
   const { client } = clientResult.data;
   try {
-    const result = await sftpReadFile(client, remotePath, 0, 65536);
-    return {
-      content: result.content,
-      nodeType: "file",
-      updatedAt: new Date().toISOString(),
-    };
+    const { bytes, size } = await sftpReadFile(
+      client,
+      remotePath,
+      MACHINE_TEXT_MAX_BYTES,
+    );
+    return machineFile(bytes, size, new Date().toISOString());
   } catch {
     return null;
   } finally {

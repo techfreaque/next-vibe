@@ -61,6 +61,12 @@ export const translations: typeof enTranslations = {
     emptyFile: "File ini kosong.",
     resolvedByName:
       "Tidak ada file di {{requested}}. Satu-satunya file dengan nama itu adalah {{path}}, yang ditampilkan di sini. Mulai sekarang gunakan jalur lengkap ini.",
+    partial: {
+      tooLarge:
+        "Berkas ini lebih besar dari yang ditampilkan: ini baru bagian awalnya. Baca bagian lain dengan perintah, misalnya sed -n atau tail.",
+      notText:
+        "Berkas ini bukan teks UTF-8: beberapa karakter tampil keliru. Berkas ini tidak bisa diedit di sini.",
+    },
     response: {
       coverage: { content: "Dibaca di percakapan ini" },
       path: { content: "Jalur" },

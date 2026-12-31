@@ -59,6 +59,12 @@ export const translations = {
     emptyFile: "This file is empty.",
     resolvedByName:
       "There is no file at {{requested}}. The only file with that name is {{path}}, shown here. Use this full path from now on.",
+    partial: {
+      tooLarge:
+        "The file is larger than what is shown: this is only its beginning. Read other parts with a command, for example sed -n or tail.",
+      notText:
+        "This file is not UTF-8 text: some characters are shown wrong. It cannot be edited here.",
+    },
     response: {
       coverage: { content: "Read in this chat" },
       path: { content: "Path" },

@@ -83,6 +83,10 @@ export const translations: typeof enTranslations = {
         "Text sa nenašiel: „{{snippet}}“ v {{path}}. Nič sa nezmenilo. Najpodobnejšie miesto v súbore:\n{{closest}}\nSkopíruj odtiaľto do find text, ktorý chceš zmeniť.",
       findMany:
         "Počet výskytov tohto textu v {{path}}: {{count}}. Nič sa nezmenilo. Skopíruj do find viac textu okolo správneho miesta, aby sedel len tam, alebo pošli replaceAll true a zmenia sa všetky. Miesta:\n{{places}}",
+      tooLarge:
+        "{{path}} je na úpravu tu príliš veľký. Nič sa nezmenilo. Zmeň ho príkazom, napríklad sed.",
+      notText:
+        "{{path}} nie je text v UTF-8 a úprava by ho poškodila. Nič sa nezmenilo. Zmeň ho príkazom.",
       findNotFound:
         "Text „{{snippet}}“ sa v {{path}} nenašiel. Načítaj súbor cez cortex-read a skús znova s presným textom.",
       server: { title: "Chyba servera", description: "Niečo sa pokazilo." },

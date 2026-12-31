@@ -718,6 +718,26 @@ export class CortexEditRepository {
       if (!current) {
         return { kind: "missing" as const };
       }
+      if (current.partial) {
+        const { reason } = current.partial;
+        return {
+          kind: "refused" as const,
+          failure: withRouteFailureSource(
+            fail({
+              message: t(
+                reason === "too-large"
+                  ? "patch.errors.tooLarge"
+                  : "patch.errors.notText",
+                { path },
+              ),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+            "handler-result",
+            `cortex-edit-target-${reason}`,
+            { size: current.partial.size },
+          ),
+        };
+      }
       const applied = CortexEditRepository.applyEdit({
         current: current.content,
         find,

@@ -39,6 +39,11 @@ export interface VirtualReadResult {
   content: string;
   nodeType: "file" | "dir";
   updatedAt: string;
+  /**
+   * `content` is not the whole file as it is: never write it back. Too large:
+   * it is the beginning. Not text: some bytes have no character.
+   */
+  partial?: { reason: "too-large" | "not-text"; size: number };
   /** The stored file it describes. */
   mediaUrl?: string;
   /** The chat it comes from. */

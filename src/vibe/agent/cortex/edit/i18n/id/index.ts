@@ -83,6 +83,10 @@ export const translations: typeof enTranslations = {
         'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Tidak ada yang diubah. Bagian file yang paling mirip:\n{{closest}}\nSalin teks yang ingin diubah dari sini ke find.',
       findMany:
         "Teks ini muncul {{count}} kali di {{path}}. Tidak ada yang diubah. Salin lebih banyak teks di sekitar tempat yang benar ke find agar hanya cocok di sana, atau kirim replaceAll true untuk mengubah semuanya. Tempatnya:\n{{places}}",
+      tooLarge:
+        "{{path}} terlalu besar untuk diedit di sini. Tidak ada yang diubah. Ubah dengan perintah, misalnya sed.",
+      notText:
+        "{{path}} bukan teks UTF-8 dan akan rusak kalau diedit. Tidak ada yang diubah. Ubah dengan perintah.",
       findNotFound:
         'Teks "{{snippet}}" tidak ditemukan di {{path}}. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
       server: { title: "Kesalahan server", description: "Terjadi kesalahan" },

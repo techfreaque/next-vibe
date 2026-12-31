@@ -60,6 +60,12 @@ export const translations: typeof enTranslations = {
     emptyFile: "Este arquivo está vazio.",
     resolvedByName:
       "Não há arquivo em {{requested}}. O único arquivo com esse nome é {{path}}, mostrado aqui. Use este caminho completo daqui em diante.",
+    partial: {
+      tooLarge:
+        "O arquivo é maior do que o que aparece aqui: este é só o começo. Leia as outras partes com um comando, por exemplo sed -n ou tail.",
+      notText:
+        "Este arquivo não é texto UTF-8: alguns caracteres aparecem errados. Não dá para editar aqui.",
+    },
     response: {
       coverage: { content: "Lido nesta conversa" },
       path: { content: "Caminho" },

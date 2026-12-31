@@ -380,14 +380,14 @@ export async function sftpListDir(
 }
 
 /**
- * SFTP: read file content (with offset and maxBytes).
+ * SFTP: read a file from its start, at most `maxBytes` of it. `size` is what the
+ * whole file has.
  */
 export async function sftpReadFile(
   client: Ssh2Client,
   filePath: string,
-  offset: number,
   maxBytes: number,
-): Promise<{ content: string; size: number; truncated: boolean }> {
+): Promise<{ bytes: Buffer; size: number }> {
   return new Promise((resolve, reject) => {
     client.sftp((err, sftp) => {
       if (err) {
@@ -400,27 +400,36 @@ export async function sftpReadFile(
           return;
         }
         const size = stats.size ?? 0;
-        const readSize = Math.min(maxBytes, size - offset);
-        if (readSize <= 0) {
-          resolve({ content: "", size, truncated: false });
-          return;
-        }
-        const buf = Buffer.alloc(readSize);
+        const buf = Buffer.alloc(Math.min(maxBytes, size));
         sftp.open(filePath, "r", (err3, handle) => {
           if (err3) {
             reject(err3);
             return;
           }
-          sftp.read(handle, buf, 0, readSize, offset, (err4) => {
-            sftp.close(handle, () => undefined);
-            if (err4) {
-              reject(err4);
+          // A server may answer with less than it was asked for.
+          const readFrom = (offset: number): void => {
+            if (offset >= buf.length) {
+              sftp.close(handle, () => undefined);
+              resolve({ bytes: buf, size });
               return;
             }
-            const content = buf.toString("utf8");
-            const truncated = offset + readSize < size;
-            resolve({ content, size, truncated });
-          });
+            sftp.read(
+              handle,
+              buf,
+              offset,
+              buf.length - offset,
+              offset,
+              (err4, bytesRead) => {
+                if (err4 || bytesRead === 0) {
+                  sftp.close(handle, () => undefined);
+                  reject(err4 ?? new Error("SFTP read ended early"));
+                  return;
+                }
+                readFrom(offset + bytesRead);
+              },
+            );
+          };
+          readFrom(0);
         });
       });
     });

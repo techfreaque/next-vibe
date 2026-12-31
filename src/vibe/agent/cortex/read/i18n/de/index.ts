@@ -60,6 +60,12 @@ export const translations: typeof enTranslations = {
     emptyFile: "Diese Datei ist leer.",
     resolvedByName:
       "Unter {{requested}} liegt keine Datei. Die einzige Datei mit diesem Namen ist {{path}}, sie wird hier gezeigt. Nutze ab jetzt diesen vollen Pfad.",
+    partial: {
+      tooLarge:
+        "Die Datei ist größer als das, was hier steht: Das ist nur ihr Anfang. Andere Teile liest du mit einem Befehl, zum Beispiel sed -n oder tail.",
+      notText:
+        "Diese Datei ist kein UTF-8-Text: Einige Zeichen werden falsch angezeigt. Sie lässt sich hier nicht bearbeiten.",
+    },
     response: {
       coverage: { content: "In diesem Gespräch gelesen" },
       path: { content: "Pfad" },

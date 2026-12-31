@@ -60,6 +60,12 @@ export const translations: typeof enTranslations = {
     emptyFile: "Ten plik jest pusty.",
     resolvedByName:
       "Pod {{requested}} nie ma pliku. Jedyny plik o tej nazwie to {{path}} i to on jest tutaj. Od teraz używaj tej pełnej ścieżki.",
+    partial: {
+      tooLarge:
+        "Plik jest większy niż to, co widać: to tylko jego początek. Dalsze części odczytasz poleceniem, na przykład sed -n albo tail.",
+      notText:
+        "Ten plik nie jest tekstem UTF-8: część znaków wyświetla się błędnie. Nie można go tutaj edytować.",
+    },
     response: {
       coverage: { content: "Przeczytane w tej rozmowie" },
       path: { content: "Ścieżka" },

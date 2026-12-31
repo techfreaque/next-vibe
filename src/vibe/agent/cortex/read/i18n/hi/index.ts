@@ -61,6 +61,12 @@ export const translations: typeof enTranslations = {
     emptyFile: "यह फ़ाइल खाली है।",
     resolvedByName:
       "{{requested}} पर कोई फ़ाइल नहीं है। इस नाम की अकेली फ़ाइल {{path}} है, वही यहाँ दिख रही है। आगे से यही पूरा पाथ इस्तेमाल करें।",
+    partial: {
+      tooLarge:
+        "फ़ाइल यहाँ दिख रहे हिस्से से बड़ी है: यह सिर्फ़ उसकी शुरुआत है। बाकी हिस्से किसी कमांड से पढ़ें, जैसे sed -n या tail।",
+      notText:
+        "यह फ़ाइल UTF-8 टेक्स्ट नहीं है: कुछ अक्षर गलत दिखते हैं। इसे यहाँ एडिट नहीं किया जा सकता।",
+    },
     response: {
       coverage: { content: "इस बातचीत में पढ़ा गया" },
       path: { content: "पाथ" },
