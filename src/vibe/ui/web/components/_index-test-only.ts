@@ -362,6 +362,9 @@ export { Pre } from "./pre";
 // progress
 export { Progress, ProgressIndicator } from "./progress";
 
+// choice-cards
+export { ChoiceCards } from "./choice-cards";
+
 // radio-group
 export { RadioGroup, RadioGroupItem } from "./radio-group";
 

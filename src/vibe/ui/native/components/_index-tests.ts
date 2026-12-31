@@ -427,6 +427,15 @@ export type TestProgress = AssertAssignable<
 >;
 export * from "./progress";
 
+// choice-cards
+import type * as webChoiceCards from "../../web/components/choice-cards";
+import type * as ChoiceCardsModule from "./choice-cards";
+export type TestChoiceCards = AssertAssignable<
+  typeof webChoiceCards,
+  typeof ChoiceCardsModule
+>;
+export * from "./choice-cards";
+
 // radio-group
 import type * as webRadioGroup from "../../web/components/radio-group";
 import type * as RadioGroup from "./radio-group";
