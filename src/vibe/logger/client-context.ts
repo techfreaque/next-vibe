@@ -279,6 +279,7 @@ export type FallbackCopyTransfer = {
   /** What our edge delivered to this page around the time the copy failed. */
   nearbyAssetEdgeTransfers?: number;
   nearbyAssetHttpErrors?: number;
+  onlyPicturesRefused?: boolean;
 };
 
 /**
@@ -323,6 +324,7 @@ export function externalFallbackCopyTransfer(
     ...(nearby && {
       nearbyAssetEdgeTransfers: nearby.nearbyAssetEdgeTransfers ?? 0,
       nearbyAssetHttpErrors: nearby.nearbyAssetHttpErrors ?? 0,
+      onlyPicturesRefused: nearby.onlyPicturesRefused ?? false,
     }),
   };
 }

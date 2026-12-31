@@ -60,6 +60,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "nearbyAssetHttpErrors",
   "nearbyAssetZeroStatus",
   "nearbyAssetEdgeTransfers",
+  "onlyPicturesRefused",
   "playbackReplaced",
   "playerPaused",
   "gesturePrimedElement",

@@ -97,6 +97,7 @@ const BLOCKED_BEFORE_REQUEST_MAX_MS = 50;
  * copy 120 ms): it still counts when the badge itself was refused at once and
  * our edge delivered the page's other assets around that time without errors.
  * A badge without a timing entry never started either (L2oIwuaIcj__qxJj).
+ * Time does not matter when the browser refused all pictures and only them.
  */
 export function isExternalImageBlockedByClient(details: {
   tag: string;
@@ -107,6 +108,7 @@ export function isExternalImageBlockedByClient(details: {
   copy: FallbackCopyTransfer | null;
 }): boolean {
   const { copy } = details;
+  const onlyPicturesRefused = copy?.onlyPicturesRefused === true;
   const badgeRefusedAtOnce =
     details.durationMs !== null &&
     details.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS;
@@ -115,7 +117,9 @@ export function isExternalImageBlockedByClient(details: {
     details.resourceOrigin === "cross-origin" &&
     (details.resourceFailureKind === "opaque-or-no-response" ||
       details.resourceFailureKind === "no-resource-timing") &&
-    (details.durationMs === null || badgeRefusedAtOnce) &&
+    (details.durationMs === null ||
+      badgeRefusedAtOnce ||
+      onlyPicturesRefused) &&
     details.externalImageFallback === "fallback-image-load-failed" &&
     copy !== null &&
     copy.sameOrigin &&
@@ -126,7 +130,7 @@ export function isExternalImageBlockedByClient(details: {
     copy.nextHopProtocol === null &&
     copy.durationMs !== null &&
     (copy.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS ||
-      (badgeRefusedAtOnce &&
+      ((badgeRefusedAtOnce || onlyPicturesRefused) &&
         (copy.nearbyAssetEdgeTransfers ?? 0) > 0 &&
         copy.nearbyAssetHttpErrors === 0))
   );
@@ -139,7 +143,8 @@ export function isExternalImageBlockedByClient(details: {
  * (prod W02o2NYy06N3aZDj 2026-12-20 03:10Z: `/images/badges/launchnest-dark.svg`
  * retry failed in 1 ms with 52 nearby edge transfers and 0 HTTP errors).
  * A missing file or edge failure always has a status, protocol, or network time
- * and stays a warning.
+ * and stays a warning. Time does not matter when the browser refused all
+ * pictures of the page and only them.
  */
 export function isSameOriginImageBlockedByClient(details: {
   tag: string;
@@ -158,17 +163,21 @@ export function isSameOriginImageBlockedByClient(details: {
     resourceTimingPhase: string;
     nearbyAssetEdgeTransfers?: number | null;
     nearbyAssetHttpErrors?: number | null;
+    onlyPicturesRefused?: boolean;
   } | null;
 }): boolean {
   const { retryTransfer } = details;
+  const refusedInTime = (elapsedMs: number | null): boolean =>
+    elapsedMs !== null &&
+    (elapsedMs <= BLOCKED_BEFORE_REQUEST_MAX_MS ||
+      retryTransfer?.onlyPicturesRefused === true);
   return (
     details.tag === "img" &&
     details.resourceOrigin === "same-origin" &&
     details.online &&
     details.visibilityAtFailure === "visible" &&
     details.retryOutcome === "error" &&
-    details.retryElapsedMs !== null &&
-    details.retryElapsedMs <= BLOCKED_BEFORE_REQUEST_MAX_MS &&
+    refusedInTime(details.retryElapsedMs) &&
     retryTransfer !== null &&
     retryTransfer.responseSource === "never-sent" &&
     retryTransfer.responseStatus === 0 &&
@@ -176,8 +185,7 @@ export function isSameOriginImageBlockedByClient(details: {
     retryTransfer.decodedBodySize === 0 &&
     retryTransfer.nextHopProtocol === null &&
     retryTransfer.resourceTimingPhase === "no-request-start" &&
-    retryTransfer.durationMs !== null &&
-    retryTransfer.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS &&
+    refusedInTime(retryTransfer.durationMs) &&
     (retryTransfer.nearbyAssetEdgeTransfers ?? 0) > 0 &&
     (retryTransfer.nearbyAssetHttpErrors ?? 0) === 0
   );

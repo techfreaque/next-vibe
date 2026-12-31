@@ -394,6 +394,8 @@ type ResourceTimingEvidence = {
   nearbyAssetHttpErrors?: number;
   nearbyAssetZeroStatus?: number;
   nearbyAssetEdgeTransfers?: number;
+  /** See `refusesOnlyPictures`. */
+  onlyPicturesRefused?: boolean;
   resourceTimingInitiator: string | null;
   resourceFailureKind: string;
   resourceTimingPhase:
@@ -458,6 +460,29 @@ export function classifyResponseSource(
   return null;
 }
 
+/** One or two lost pictures can be chance, a whole row of them is a rule. */
+const REFUSED_PICTURES_MIN = 3;
+
+/**
+ * The browser refuses this page's pictures and nothing else: several never left
+ * it, not one was answered, and every other file was (prod OFwxBfZl5s88rvMl
+ * 2026-12-31: 36 footer badges refused twice each while 117 files arrived). A
+ * lost line or a fault of ours never sorts a page's files by their kind.
+ */
+function refusesOnlyPictures(files: PerformanceResourceTiming[]): boolean {
+  const pictures = files.filter((file) => file.initiatorType === "img");
+  return (
+    new Set(pictures.map((file) => file.name)).size >= REFUSED_PICTURES_MIN &&
+    pictures.every(
+      (file) => file.responseStatus === 0 && file.requestStart === 0,
+    ) &&
+    pictures.length < files.length &&
+    files.every(
+      (file) => file.initiatorType === "img" || file.responseStatus !== 0,
+    )
+  );
+}
+
 /** Compare a failed asset to other assets that finished around the same time.
  * Only counts leave the browser. A cached response can retain Server-Timing,
  * so a successful edge transfer also needs a positive transfer size.
@@ -471,7 +496,9 @@ export function nearbyAssetEvidence(
   | "nearbyAssetHttpErrors"
   | "nearbyAssetZeroStatus"
   | "nearbyAssetEdgeTransfers"
+  | "onlyPicturesRefused"
 > {
+  const files: PerformanceResourceTiming[] = [];
   const counts = {
     nearbyAssetResponses: 0,
     nearbyAssetHttpErrors: 0,
@@ -489,6 +516,7 @@ export function nearbyAssetEvidence(
     ) {
       continue;
     }
+    files.push(entry);
     if (entry.responseStatus >= 200 && entry.responseStatus < 400) {
       counts.nearbyAssetResponses++;
       if (
@@ -506,7 +534,7 @@ export function nearbyAssetEvidence(
       counts.nearbyAssetZeroStatus++;
     }
   }
-  return counts;
+  return { ...counts, onlyPicturesRefused: refusesOnlyPictures(files) };
 }
 
 function navigationTimingEntry(): PerformanceNavigationTiming | null {

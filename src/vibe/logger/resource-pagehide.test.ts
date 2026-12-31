@@ -2271,6 +2271,23 @@ describe("isExternalImageBlockedByClient (prod 3A6zoOu_8NZ8t4sE 12-18)", () => {
     ).toBe(true);
   });
 
+  it("needs no quick refusal when only the page's pictures were refused (12-31)", () => {
+    const slow = { ...blocked, durationMs: 53 };
+    const copy = {
+      ...blocked.copy,
+      durationMs: 5,
+      nearbyAssetEdgeTransfers: 116,
+      nearbyAssetHttpErrors: 0,
+    };
+    expect(isExternalImageBlockedByClient({ ...slow, copy })).toBe(false);
+    expect(
+      isExternalImageBlockedByClient({
+        ...slow,
+        copy: { ...copy, onlyPicturesRefused: true },
+      }),
+    ).toBe(true);
+  });
+
   it("counts a late refusal of the copy only when our edge served the page (12-26)", () => {
     const late = { ...blocked.copy, durationMs: 120 };
     expect(isExternalImageBlockedByClient({ ...blocked, copy: late })).toBe(
@@ -2367,6 +2384,25 @@ describe("isSameOriginImageBlockedByClient (prod W02o2NYy06N3aZDj 12-20)", () =>
     expect(
       isClientOperationalOutcome(OperationalOutcome.IMAGE_BLOCKED_BY_CLIENT),
     ).toBe(true);
+  });
+
+  it("needs no quick refusal when only the page's pictures were refused (OFwxBfZl5s88rvMl 12-31)", () => {
+    const slow = {
+      ...blocked,
+      retryElapsedMs: 63,
+      retryTransfer: { ...blocked.retryTransfer, durationMs: 27 },
+    };
+    const refused = { ...slow.retryTransfer, onlyPicturesRefused: true };
+    expect(isSameOriginImageBlockedByClient(slow)).toBe(false);
+    expect(
+      isSameOriginImageBlockedByClient({ ...slow, retryTransfer: refused }),
+    ).toBe(true);
+    expect(
+      isSameOriginImageBlockedByClient({
+        ...slow,
+        retryTransfer: { ...refused, nearbyAssetEdgeTransfers: 0 },
+      }),
+    ).toBe(false);
   });
 
   it("keeps server errors, slow retries, offline loads, and pages with nearby HTTP errors as warnings", () => {

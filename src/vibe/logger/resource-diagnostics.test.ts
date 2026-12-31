@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import {
   readEdgeRequestTimingHeader,
@@ -27,6 +27,7 @@ import {
   isGoogleSpacerImage,
   isGoogleTranslateLogo,
   isGoogleTranslateStylesheet,
+  nearbyAssetEvidence,
   resourceSourceKind,
   resourceTiming,
   responseMediaType,
@@ -360,6 +361,54 @@ describe("browser failure attribution", () => {
     expect(readProxyTimingHeader(header)).toBe("upstream-timeout");
     expect(readEdgeTimingHeader('vibe-edge;desc="unknown"')).toBeNull();
     expect(readEdgeTimingHeader(null)).toBeNull();
+  });
+
+  it("tells a browser that refuses pictures from a lost line (OFwxBfZl5s88rvMl 12-31)", () => {
+    const originalTiming = globalThis.PerformanceResourceTiming;
+    class Timing {
+      readonly responseEnd = 100;
+      readonly transferSize = 0;
+      constructor(
+        readonly name: string,
+        readonly initiatorType: string,
+        readonly responseStatus: number,
+        readonly requestStart = 0,
+      ) {}
+    }
+    Object.assign(globalThis, { PerformanceResourceTiming: Timing });
+    const origin = "https://example.com";
+    const badge = (n: number): Timing =>
+      new Timing(`${origin}/images/badges/${n}.svg`, "img", 0);
+    const script = new Timing(`${origin}/a.js`, "script", 200, 50);
+    const entries = spyOn(performance, "getEntriesByType");
+    const onlyPictures = (files: Timing[]): boolean | undefined => {
+      const failed = badge(0);
+      if (!(failed instanceof PerformanceResourceTiming)) {
+        return undefined;
+      }
+      entries.mockReturnValue(
+        files.filter((file) => file instanceof PerformanceResourceTiming),
+      );
+      return nearbyAssetEvidence(failed, origin).onlyPicturesRefused;
+    };
+    try {
+      const refused = [badge(1), badge(2), badge(3)];
+      expect(onlyPictures([...refused, script])).toBe(true);
+      // The same picture again is no second one, and other files must arrive.
+      expect(onlyPictures([badge(1), badge(1), badge(1), script])).toBe(false);
+      expect(onlyPictures(refused)).toBe(false);
+      // One picture arrived, one was sent, one other file was lost too.
+      for (const file of [
+        new Timing(`${origin}/logo.svg`, "img", 200, 50),
+        new Timing(`${origin}/b.svg`, "img", 0, 50),
+        new Timing(`${origin}/b.js`, "script", 0),
+      ]) {
+        expect(onlyPictures([...refused, script, file])).toBe(false);
+      }
+    } finally {
+      entries.mockRestore();
+      Object.assign(globalThis, { PerformanceResourceTiming: originalTiming });
+    }
   });
 
   it("names who answered a failed asset, replaying prod 2026-11-26 reports", () => {
