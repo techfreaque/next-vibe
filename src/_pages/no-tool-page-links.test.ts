@@ -44,6 +44,7 @@ const ALLOWED_FILES: Record<string, string> = {
 
 /** These call sites send operator notifications. Check their public links too. */
 const ADMIN_MAIL_FILES = new Set([
+  join("_pages", "(vibewerk)", "cloud", "shared", "team-mail.tsx"),
   join("analytics", "api-reliability", "provider-cap-alert", "repository.ts"),
   join("api-keys", "unlock", "review-mail.ts"),
   join("api-keys", "unlock", "status.ts"),

@@ -3124,6 +3124,13 @@
       "when": 1798668609655,
       "tag": "20261230221009_credit_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 447,
+      "version": "7",
+      "when": 1798671336073,
+      "tag": "20261230225536_vibewerk_cloud",
+      "breakpoints": true
     }
   ]
 }
