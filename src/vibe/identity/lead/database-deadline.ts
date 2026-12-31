@@ -367,7 +367,7 @@ async function withBoundedCheckout<T>(
   work: (
     client: PoolClient,
     setPhase: (phase: LeadDatabasePhase) => void,
-    deadline: () => number,
+    remainingMs: () => number,
     isExpired: () => boolean,
     deadlineFailure: () => GuestLeadDatabaseDeadlineError,
   ) => Promise<T>,
@@ -550,6 +550,16 @@ async function withBoundedCheckout<T>(
     timer = setTimeout(expire, frozenMs);
     return true;
   };
+  /** Time left, with a freeze that is still to be given back. */
+  const remainingMs = (): number => {
+    const observedAt = performance.now();
+    noteRunning(observedAt);
+    const owedMs =
+      stallGraceMs === undefined && frozenTotalMs >= TIMER_STALL_MIN_MS
+        ? frozenTotalMs
+        : 0;
+    return Math.max(1, Math.floor(deadline - observedAt + owedMs));
+  };
   const isExpired = (): boolean => {
     if (expired) {
       return true;
@@ -609,7 +619,7 @@ async function withBoundedCheckout<T>(
       const result = await work(
         client,
         setPhase,
-        () => deadline,
+        remainingMs,
         isExpired,
         deadlineFailure,
       );
@@ -650,6 +660,10 @@ export function withLeadLookupDeadline<T>(
   });
 }
 
+function serverLimits(statementMs: number): string {
+  return `SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${Math.max(1, statementMs - 50)}`;
+}
+
 /** Reuse needs only a SELECT. Provisioning commits the insert and its guest
  * links together, and disconnecting rolls uncommitted writes back. */
 export function withLeadDatabaseDeadline<T>(
@@ -665,7 +679,7 @@ export function withLeadDatabaseDeadline<T>(
   return withBoundedCheckout(
     pool,
     deadlineMs,
-    async (client, setPhase, deadline, isExpired, deadlineFailure) => {
+    async (client, setPhase, remainingMs, isExpired, deadlineFailure) => {
       const connection = drizzle(client, { logger: pgDispatchLogger });
       if (findReusable) {
         setPhase("find-reusable-guest");
@@ -687,20 +701,22 @@ export function withLeadDatabaseDeadline<T>(
       // Anonymous guest-lead rows do not require synchronous disk fsync on
       // commit; SET LOCAL avoids 503s when host CPU steal stalls WAL fsync
       // while keeping the row immediately visible to all subsequent queries.
-      // Reuse lookup may have restored time after a freeze. Use the same
-      // live deadline for the database settings and the request timer.
-      const remainingMs = Math.max(
-        1,
-        Math.floor(deadline() - performance.now()),
-      );
-      const statementMs = Math.max(1, remainingMs - 50);
-      const lockMs = Math.max(1, statementMs - 50);
+      const statementMs = Math.max(1, remainingMs() - 50);
       setPhase("begin");
       await client.query(
-        `BEGIN; SET LOCAL synchronous_commit = off; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}`,
+        `BEGIN; SET LOCAL synchronous_commit = off; ${serverLimits(statementMs)}`,
       );
       if (isExpired()) {
         return Promise.reject(deadlineFailure());
+      }
+      // A freeze during BEGIN gives time back after the limits were sent: the
+      // insert had 1.2 s left here and 1 ms on the server (FtuGthxusWR6_abG).
+      const restoredMs = remainingMs() - 50;
+      if (restoredMs > statementMs) {
+        await client.query(serverLimits(restoredMs));
+        if (isExpired()) {
+          return Promise.reject(deadlineFailure());
+        }
       }
       setPhase("provision");
       const result = await work(connection, setPhase, isExpired);
