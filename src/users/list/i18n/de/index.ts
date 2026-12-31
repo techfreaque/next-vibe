@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       spentMin: {
         label: "Mindestens verbraucht",
         description:
-          "Verbrauchte Guthabenpunkte insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratispunkte verbrauchen.",
+          "Verbrauchte Credits insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratis-Credits verbrauchen.",
       },
       paidFrom: {
         label: "Bezahlt ab",
@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
       lastActive: "Zuletzt aktiv",
       credits: "Guthaben",
       totalPaid: "Gesamtumsatz",
-      creditsSpent: "Verbrauchte Guthabenpunkte",
+      creditsSpent: "Verbrauchte Credits",
       email: "E-Mail",
       name: "Name",
     },
@@ -270,7 +270,7 @@ export const translations: typeof enTranslations = {
       "Suche nach einem Namen oder einer E-Mail-Adresse und öffne das Konto.",
     accountActive: "Aktiv",
     accountInactive: "Inaktiv",
-    creditAmount: "{{count}} Guthabenpunkte",
+    creditAmount: "{{count}} Credits",
     spent30d: "{{count}} in 30 T.",
     notTracked: "nicht erfasst",
     oneOff: "Nur Guthaben",
@@ -311,7 +311,7 @@ export const translations: typeof enTranslations = {
       active: "aktiv {{when}}",
     },
     flags: {
-      freeBurn: "Gratispunkte verbraucht",
+      freeBurn: "Gratis-Credits verbraucht",
       admin: "Admin",
       banned: "Gesperrt",
       unverified: "E-Mail nicht bestätigt",
