@@ -29,6 +29,7 @@ import {
 } from "../shared/image-format";
 import { UPSCALE_IMAGE_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { UPSCALE_FACTORS } from "./models";
 
 const ImageUpscaleContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ImageUpscaleContainer })),
@@ -114,7 +115,9 @@ const { POST } = createEndpoint({
         columns: 6,
         schema: z.coerce
           .number()
-          .pipe(z.union([z.literal(2), z.literal(4)]))
+          // A model reads the input side: without this it sees any number.
+          .meta({ enum: [...UPSCALE_FACTORS] })
+          .pipe(z.literal(UPSCALE_FACTORS))
           .optional(),
       }),
       targetWidth: requestField(scopedTranslation, {

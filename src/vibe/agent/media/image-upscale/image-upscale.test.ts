@@ -22,6 +22,8 @@ import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { toolSchemaSummary } from "next-vibe/platforms/ai/tool-arguments";
+import { toolInputToJsonSchema } from "next-vibe/platforms/ai/tool-json-schema";
 import sharp from "sharp";
 
 import {
@@ -183,6 +185,15 @@ describe("upscale to an exact size", () => {
         { width: 1080, height: 1920 },
       ),
     ).toEqual({ width: 1080, height: 1920 });
+  });
+
+  it("shows a model the factors it can choose (prod 2K30wfWq: scale 3)", () => {
+    const schema = toolInputToJsonSchema(definition.POST.requestSchema);
+    expect(schema.properties?.scale).toMatchObject({ enum: [...UPSCALE_FACTORS] });
+    expect(toolSchemaSummary(schema)).toContain("scale?: 2|4");
+    const scale = definition.POST.requestSchema.shape.scale;
+    expect(scale.safeParse("4").data).toBe(4);
+    expect(scale.safeParse(3).success).toBe(false);
   });
 
   it("picks the smallest factor that covers the target", () => {
