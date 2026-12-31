@@ -20,6 +20,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { type JSX, type ReactNode, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { cn } from "../../../unified-ui/_shared/cn";
 import type { AnalyticsTone } from "../../../unified-ui/analytics/chart";
 import type { AnalyticsBucket } from "../../../unified-ui/analytics/enum";
 import { formatBucketLabel } from "../../../unified-ui/analytics/format";
@@ -630,7 +631,11 @@ function StatusList({
           {items.map((item) => (
             <ListItem
               key={item.key}
-              className={ROW}
+              // On a phone the button gets its own line below the text.
+              className={cn(
+                ROW,
+                "max-sm:flex-wrap max-sm:[&>[data-list-item-actions]]:basis-full",
+              )}
               title={item.label}
               wrapTitle
               wrapSubtitle
