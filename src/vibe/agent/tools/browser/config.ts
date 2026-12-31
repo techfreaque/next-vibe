@@ -7,6 +7,8 @@ import "server-only";
 
 import { createRequire } from "node:module";
 
+import { DEFAULT_ENDPOINT_TIMEOUT_MS } from "next-vibe/core/definition/create";
+
 import { browserEnv } from "./env";
 
 export interface ChromeMCPConfig {
@@ -17,7 +19,7 @@ export interface ChromeMCPConfig {
   /** Environment variables for the MCP server */
   env?: Record<string, string>;
   /** Timeout for MCP operations in milliseconds */
-  timeout?: number;
+  timeout: number;
   /** Whether to enable debug logging */
   debug?: boolean;
 }
@@ -101,7 +103,8 @@ export const chromeMCPConfig: ChromeMCPConfig = {
     CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: "true",
     CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS: "true",
   },
-  timeout: 120000,
+  // Below the route's own deadline, so that the tool can still say what hung.
+  timeout: DEFAULT_ENDPOINT_TIMEOUT_MS - 15_000,
   debug: false,
 };
 

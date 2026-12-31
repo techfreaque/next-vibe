@@ -308,16 +308,39 @@ function createMCPProcess(logger: EndpointLogger): MCPProcess {
   return mcp;
 }
 
-function sendRaw(mcp: MCPProcess, req: MCPRequest): Promise<MCPResponse> {
+/** The browser gave no answer in time. */
+class BrowserTimeoutError extends Error {
+  constructor(readonly timeoutMs: number) {
+    super(`chrome-devtools-mcp gave no answer within ${String(timeoutMs)}ms`);
+  }
+}
+
+export function sendRaw(
+  mcp: MCPProcess,
+  req: MCPRequest,
+): Promise<MCPResponse> {
   return new Promise((resolve, reject) => {
-    mcp.pending.set(req.id, { resolve, reject });
-    mcp.proc.stdin?.write(`${JSON.stringify(req)}\n`);
-    setTimeout(() => {
-      if (mcp.pending.has(req.id)) {
-        mcp.pending.delete(req.id);
-        reject(new Error(`chrome-devtools-mcp timeout: ${req.method}`));
+    const { timeout } = getChromeMCPConfig();
+    const timer = setTimeout(() => {
+      mcp.pending.delete(req.id);
+      // It can be stuck in this call: the next call starts a fresh process.
+      if (getSharedMCP() === mcp) {
+        setSharedMCP(null);
       }
-    }, 120_000);
+      mcp.proc.kill();
+      reject(new BrowserTimeoutError(timeout));
+    }, timeout);
+    mcp.pending.set(req.id, {
+      resolve: (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      },
+      reject: (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    });
+    mcp.proc.stdin?.write(`${JSON.stringify(req)}\n`);
   });
 }
 
@@ -932,7 +955,7 @@ async function openTab(
   mcp: MCPProcess,
   logger: EndpointLogger,
   timeout?: number,
-): Promise<OwnedTab | null> {
+): Promise<OwnedTab | { error: string }> {
   const args = { url, ...(timeout ? { timeout } : {}) };
   let reply = await callMCPTool(mcp, "new_page", args);
   if (!reply.ok) {
@@ -951,7 +974,7 @@ async function openTab(
   const created = reply.pages?.find((page) => page.selected);
   if (!reply.ok || !created) {
     logger.error("[Browser] new_page failed", { url, error: reply.text });
-    return null;
+    return { error: reply.text };
   }
   return claimTab(CHROME_REMOTE_DEBUG_PORT, created.targetId, owner);
 }
@@ -1154,9 +1177,11 @@ export class BrowserRepository {
               ? parsedArgs["timeout"]
               : undefined,
           );
-          if (!opened) {
+          if ("error" in opened) {
             return fail({
-              message: t("repository.mcp.tool.call.newPageFailed"),
+              message: t("repository.mcp.tool.call.newPageFailed", {
+                error: opened.error,
+              }),
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
             });
           }
@@ -1222,6 +1247,14 @@ export class BrowserRepository {
                 message: t("repository.mcp.connect.failedToInitialize"),
                 errorType: ErrorResponseTypes.INTERNAL_ERROR,
               });
+        }
+        if ("error" in tab) {
+          return fail({
+            message: t("repository.mcp.tool.call.newPageFailed", {
+              error: tab.error,
+            }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
         }
 
         // Chrome can stall viewport capture after resizing a background tab.
@@ -1324,9 +1357,15 @@ export class BrowserRepository {
         error: error instanceof Error ? error.message : String(error),
       });
       return fail({
-        message: t("repository.mcp.tool.call.executionFailed", {
-          error: error instanceof Error ? error.message : String(error),
-        }),
+        message:
+          error instanceof BrowserTimeoutError
+            ? t("repository.mcp.tool.call.timedOut", {
+                toolName: TOOL_NAME_MAP[data.tool] ?? data.tool,
+                seconds: Math.round(error.timeoutMs / 1000),
+              })
+            : t("repository.mcp.tool.call.executionFailed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }

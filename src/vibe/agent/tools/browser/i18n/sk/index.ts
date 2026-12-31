@@ -2423,7 +2423,9 @@ export const translations: typeof enTranslations = {
           error: "Chyba pri volaní nástroja MCP",
           invalidJsonArguments: "Neplatné argumenty JSON",
           executionFailed: "Vykonanie nástroja zlyhalo: {{error}}",
-          newPageFailed: "Novú kartu sa nepodarilo otvoriť",
+          newPageFailed: "Novú kartu sa nepodarilo otvoriť: {{error}}",
+          timedOut:
+            "{{toolName}} nedostal od prehliadača odpoveď do {{seconds}} sekúnd. Ďalšie volanie sa k prehliadaču pripojí nanovo. Skontroluj, či na stránke nebeží nekonečný skript alebo nie je otvorené dialógové okno.",
           toolExecutionFailed: "Nástroj {{toolName}} sa nepodarilo vykonať",
         },
       },

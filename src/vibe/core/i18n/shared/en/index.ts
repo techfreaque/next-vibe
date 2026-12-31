@@ -119,6 +119,8 @@ export const translations = {
       "You selected {{count}} large media files. One message can include up to {{limit}}.",
     streamBodyTooLargeDetail:
       "This chat request is {{size}} MB. The limit is {{limit}} MB. Shorten your message, remove an attachment, or start a new chat.",
+    handlerDeadlineDetail:
+      "No result within {{seconds}} seconds, so this call ended without one. The work may still be running: check before you repeat it.",
     internalDetail: "Internal error: {{error}}",
     idempotentRequestStillRunning:
       "Your earlier request for this is still running. Check your results in a few minutes before you start it again.",

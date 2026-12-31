@@ -2465,7 +2465,9 @@ export const translations: typeof enTranslations = {
           error: "Błąd podczas wywoływania narzędzia MCP",
           invalidJsonArguments: "Nieprawidłowe argumenty JSON",
           executionFailed: "Wykonanie narzędzia nie powiodło się: {{error}}",
-          newPageFailed: "Nie udało się otworzyć nowej strony",
+          newPageFailed: "Nie udało się otworzyć nowej strony: {{error}}",
+          timedOut:
+            "{{toolName}} nie dostało odpowiedzi z przeglądarki w ciągu {{seconds}} s. Następne wywołanie połączy się z przeglądarką od nowa. Sprawdź, czy na stronie nie działa skrypt bez końca albo nie czeka otwarte okno dialogowe.",
           toolExecutionFailed: "Nie udało się wykonać {{toolName}}",
         },
       },

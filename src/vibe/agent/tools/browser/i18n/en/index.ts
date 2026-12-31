@@ -2452,7 +2452,9 @@ export const translations = {
           error: "Error calling MCP tool",
           invalidJsonArguments: "Invalid JSON arguments",
           executionFailed: "Tool execution failed: {{error}}",
-          newPageFailed: "Could not open a new page",
+          newPageFailed: "Could not open a new page: {{error}}",
+          timedOut:
+            "{{toolName}} got no answer from the browser within {{seconds}} seconds. The connection to the browser starts again with the next call. Check the page for an endless script or an open dialog.",
           toolExecutionFailed: "Failed to execute {{toolName}}",
         },
       },

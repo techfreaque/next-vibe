@@ -119,6 +119,8 @@ export const translations: typeof enTranslations = {
       "Wybrano {{count}} duże pliki multimedialne. Jedna wiadomość może zawierać maksymalnie {{limit}}.",
     streamBodyTooLargeDetail:
       "Dane tego czatu zajmują {{size}} MB. Limit to {{limit}} MB. Skróć wiadomość, usuń załącznik lub rozpocznij nowy czat.",
+    handlerDeadlineDetail:
+      "Po {{seconds}} s nadal nie było wyniku, więc wywołanie zakończyło się bez niego. Praca może jeszcze trwać: sprawdź, zanim ją powtórzysz.",
     internalDetail: "Błąd wewnętrzny: {{error}}",
     idempotentRequestStillRunning:
       "Twoje poprzednie zlecenie wciąż trwa. Zajrzyj do wyników za kilka minut, zanim uruchomisz je ponownie.",

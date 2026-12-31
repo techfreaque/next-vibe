@@ -1,11 +1,25 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, jest } from "bun:test";
 
 import { DEFAULT_ENDPOINT_TIMEOUT_MS } from "next-vibe/core/definition/create";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { scopedTranslation } from "next-vibe/core/i18n/shared";
 import {
+  createGenericHandler,
   handlerDeadlineMs,
   trackHandlerAbort,
 } from "next-vibe/core/route/handler";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+
+import execDefinitions from "../../agent/cortex/exec/definition";
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe("handler deadline", () => {
   it("uses the route default for requests", () => {
@@ -27,6 +41,42 @@ describe("handler deadline", () => {
   it("keeps an explicit endpoint timeout, 0 meaning none", () => {
     expect(handlerDeadlineMs(30_000, Platform.CRON, "task-1")).toBe(30_000);
     expect(handlerDeadlineMs(0, Platform.NEXT_API, undefined)).toBeNull();
+  });
+
+  it("tells the caller how long it waited for a silent handler", async () => {
+    jest.useFakeTimers();
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: execDefinitions.POST,
+      handler: () => {
+        jest.advanceTimersByTime(DEFAULT_ENDPOINT_TIMEOUT_MS);
+        return Promise.withResolvers<never>().promise;
+      },
+    });
+    const logger = createEndpointLogger(false, defaultLocale);
+    logger.error = (): void => undefined;
+    const result = await handler({
+      data: { path: "/ssh/fixture", command: "sleep 100" },
+      urlPathParams: {},
+      locale: defaultLocale,
+      logger,
+      platform: Platform.AI,
+      user: {
+        isPublic: false,
+        id: "6f1d8a52-6b4c-4a35-9a0e-0d6c3c0f7a12",
+        leadId: "0b8a4f3e-1c2d-4e5f-8a9b-7c6d5e4f3a22",
+        roles: [UserPermissionRole.ADMIN],
+      },
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      message: scopedTranslation
+        .scopedT(defaultLocale)
+        .t("errors.handlerDeadlineDetail", {
+          seconds: DEFAULT_ENDPOINT_TIMEOUT_MS / 1000,
+        }),
+    });
+    expect(httpFailureSource(result)?.stage).toBe("handler-deadline");
   });
 
   it("measures request and tool aborts independently", () => {

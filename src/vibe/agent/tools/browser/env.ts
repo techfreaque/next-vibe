@@ -79,8 +79,8 @@ export const {
       .string()
       .optional()
       .transform((v) => (v ? parseInt(v, 10) : undefined)),
-    example: "120000",
-    comment: "Timeout in ms for Chrome MCP operations. Default: 120000.",
+    example: "75000",
+    comment: "Timeout in ms for Chrome MCP operations. Default: 75000.",
     commented: true,
   },
 });

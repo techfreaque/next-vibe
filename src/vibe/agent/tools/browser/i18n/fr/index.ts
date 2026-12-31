@@ -2488,7 +2488,9 @@ export const translations: typeof enTranslations = {
           error: "Erreur lors de l'appel de l'outil MCP",
           invalidJsonArguments: "Arguments JSON invalides",
           executionFailed: "Échec de l'exécution de l'outil : {{error}}",
-          newPageFailed: "Impossible d'ouvrir une nouvelle page",
+          newPageFailed: "Impossible d'ouvrir une nouvelle page : {{error}}",
+          timedOut:
+            "{{toolName}} n'a reçu aucune réponse du navigateur en {{seconds}} secondes. Le prochain appel rétablit la connexion au navigateur. Vérifiez si un script tourne sans fin ou si une boîte de dialogue est ouverte sur la page.",
           toolExecutionFailed: "Échec de l'exécution de {{toolName}}",
         },
       },

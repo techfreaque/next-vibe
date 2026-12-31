@@ -2460,7 +2460,9 @@ export const translations: typeof enTranslations = {
           error: "Gagal memanggil alat MCP",
           invalidJsonArguments: "Argumen JSON tidak valid",
           executionFailed: "Alat gagal dijalankan: {{error}}",
-          newPageFailed: "Gagal membuka halaman baru",
+          newPageFailed: "Gagal membuka halaman baru: {{error}}",
+          timedOut:
+            "{{toolName}} tidak mendapat jawaban dari browser dalam {{seconds}} detik. Panggilan berikutnya menyambungkan browser lagi. Periksa apakah ada skrip tanpa akhir atau dialog yang terbuka di halaman itu.",
           toolExecutionFailed: "Gagal menjalankan {{toolName}}",
         },
       },

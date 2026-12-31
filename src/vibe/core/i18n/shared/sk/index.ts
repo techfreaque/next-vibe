@@ -119,6 +119,8 @@ export const translations: typeof enTranslations = {
       "Vybrali ste {{count}} veľkých mediálnych súborov. Jedna správa môže obsahovať najviac {{limit}}.",
     streamBodyTooLargeDetail:
       "Táto požiadavka má {{size}} MB. Limit je {{limit}} MB. Skráť správu, odstráň prílohu alebo začni nový chat.",
+    handlerDeadlineDetail:
+      "Do {{seconds}} sekúnd neprišiel výsledok, preto sa volanie skončilo bez neho. Práca možno ešte beží: skontroluj to, skôr než ju zopakuješ.",
     internalDetail: "Interná chyba: {{error}}",
     idempotentRequestStillRunning:
       "Tvoja predchádzajúca požiadavka ešte beží. Pozri sa na výsledky o pár minút, kým ju spustíš znova.",

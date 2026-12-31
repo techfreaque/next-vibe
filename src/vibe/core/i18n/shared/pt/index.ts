@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       "Você selecionou {{count}} arquivos de mídia grandes. Uma mensagem pode incluir até {{limit}}.",
     streamBodyTooLargeDetail:
       "Sua solicitação tem {{size}} MB. O limite é de {{limit}} MB. Encurte a mensagem, remova um anexo ou abra uma nova conversa.",
+    handlerDeadlineDetail:
+      "Nenhum resultado em {{seconds}} segundos, então a chamada terminou sem ele. O trabalho ainda pode estar em andamento: verifique antes de repetir.",
     internalDetail: "Erro interno: {{error}}",
     idempotentRequestStillRunning:
       "Seu pedido anterior ainda está em andamento. Confira seus resultados em alguns minutos antes de iniciá-lo de novo.",

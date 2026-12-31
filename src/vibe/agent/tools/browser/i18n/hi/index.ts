@@ -2396,7 +2396,9 @@ export const translations: typeof enTranslations = {
           error: "MCP टूल कॉल करने में एरर",
           invalidJsonArguments: "गलत JSON आर्गुमेंट",
           executionFailed: "टूल एक्ज़ीक्यूशन फ़ेल हुआ: {{error}}",
-          newPageFailed: "नया पेज नहीं खोला जा सका",
+          newPageFailed: "नया पेज नहीं खोला जा सका: {{error}}",
+          timedOut:
+            "{{toolName}} को ब्राउज़र से {{seconds}} सेकंड में जवाब नहीं मिला। अगली कॉल पर ब्राउज़र से कनेक्शन फिर से बनेगा। देखें कि पेज पर कोई स्क्रिप्ट लगातार चल रही है या कोई डायलॉग खुला है।",
           toolExecutionFailed: "{{toolName}} चल नहीं सका",
         },
       },

@@ -2519,7 +2519,9 @@ export const translations: typeof enTranslations = {
           error: "Llamada de error herramienta MCP",
           invalidJsonArguments: "Inválidos argumentos JSON",
           executionFailed: "La ejecución de la herramienta falló: {{error}}",
-          newPageFailed: "No se puede abrir una página nueva",
+          newPageFailed: "No se pudo abrir una página nueva: {{error}}",
+          timedOut:
+            "{{toolName}} no recibió respuesta del navegador en {{seconds}} segundos. La próxima llamada vuelve a conectar con el navegador. Comprueba si la página tiene un script sin fin o un diálogo abierto.",
           toolExecutionFailed: "Fallado para ejecutar {{toolName}}",
         },
       },

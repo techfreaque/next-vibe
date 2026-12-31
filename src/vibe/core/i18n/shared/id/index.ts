@@ -123,6 +123,8 @@ export const translations: typeof enTranslations = {
       "Anda memilih {{count}} file media besar. Satu pesan dapat menyertakan hingga {{limit}}.",
     streamBodyTooLargeDetail:
       "Ukuran permintaan chat ini {{size}} MB. Batasnya {{limit}} MB. Persingkat pesan, hapus lampiran, atau mulai chat baru.",
+    handlerDeadlineDetail:
+      "Tidak ada hasil dalam {{seconds}} detik, jadi panggilan ini berakhir tanpa hasil. Pekerjaannya mungkin masih berjalan: periksa dulu sebelum mengulanginya.",
     internalDetail: "Kesalahan internal: {{error}}",
     idempotentRequestStillRunning:
       "Permintaanmu sebelumnya masih berjalan. Cek hasilnya beberapa menit lagi sebelum memulainya ulang.",

@@ -2572,7 +2572,9 @@ export const translations: typeof enTranslations = {
           error: "Fehler beim Aufrufen des MCP Tools",
           invalidJsonArguments: "Ungültige JSON-Argumente",
           executionFailed: "Tool-Ausführung fehlgeschlagen: {{error}}",
-          newPageFailed: "Neue Seite konnte nicht geöffnet werden",
+          newPageFailed: "Neue Seite konnte nicht geöffnet werden: {{error}}",
+          timedOut:
+            "{{toolName}} bekam {{seconds}} Sekunden lang keine Antwort vom Browser. Beim nächsten Aufruf wird die Verbindung zum Browser neu aufgebaut. Prüfe, ob auf der Seite ein Skript endlos läuft oder ein Dialog offen ist.",
           toolExecutionFailed: "Fehler beim Ausführen von {{toolName}}",
         },
       },

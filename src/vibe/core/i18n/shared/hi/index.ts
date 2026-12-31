@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
       "आपने {{count}} बड़ी मीडिया फ़ाइलें चुनी हैं। एक संदेश में अधिकतम {{limit}} शामिल की जा सकती हैं।",
     streamBodyTooLargeDetail:
       "इस चैट अनुरोध का आकार {{size}} MB है। सीमा {{limit}} MB है। संदेश छोटा करें, कोई अटैचमेंट हटाएँ या नई चैट शुरू करें।",
+    handlerDeadlineDetail:
+      "{{seconds}} सेकंड में कोई नतीजा नहीं आया, इसलिए यह कॉल बिना नतीजे के खत्म हुई। काम शायद अब भी चल रहा है: दोबारा करने से पहले जाँच लें।",
     internalDetail: "आंतरिक एरर: {{error}}",
     idempotentRequestStillRunning:
       "आपकी पिछली रिक्वेस्ट अभी चल रही है। दोबारा शुरू करने से पहले कुछ मिनट बाद अपने रिज़ल्ट देखें।",

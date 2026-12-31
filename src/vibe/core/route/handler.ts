@@ -1031,6 +1031,9 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         const result = await raced.catch((err: Error) => {
           const error = parseError(err);
           const timedOut = err instanceof HandlerTimeoutError;
+          const { t: sharedT } = sharedScopedTranslation.scopedT(
+            validationResult.data.locale,
+          );
           logger.error("[Generic Handler] Handler timed out or threw", {
             routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
             timeoutMs: effectiveTimeoutMs,
@@ -1052,9 +1055,12 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           });
           return withRouteFailureSource(
             fail({
-              message: sharedScopedTranslation
-                .scopedT(validationResult.data.locale)
-                .t("errorTypes.internal_error"),
+              message:
+                timedOut && effectiveTimeoutMs !== null
+                  ? sharedT("errors.handlerDeadlineDetail", {
+                      seconds: Math.round(effectiveTimeoutMs / 1000),
+                    })
+                  : sharedT("errorTypes.internal_error"),
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
             }),
             timedOut ? "handler-deadline" : "handler-exception",
