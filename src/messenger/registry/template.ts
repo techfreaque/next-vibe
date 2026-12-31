@@ -115,8 +115,6 @@ export interface EmailResolvedData {
   senderName?: string;
   leadId: string;
   unsubscribeUrl?: string;
-  /** A code or link someone waits for: never held back (send-budget.ts). */
-  carriesCode?: boolean;
 }
 
 /**

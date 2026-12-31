@@ -196,7 +196,6 @@ async function deliverChallenge(
       toEmail: pending.email,
       toName: pending.privateName,
       leadId: pending.leadId,
-      carriesCode: true,
       locale,
       subject,
       text,

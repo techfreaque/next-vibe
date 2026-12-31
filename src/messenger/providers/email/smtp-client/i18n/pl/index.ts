@@ -135,10 +135,6 @@ export const translations: typeof enTranslations = {
         title:
           "Wysyłka do {{group}} idzie w odstępach, następne okno za {{seconds}} s",
       },
-      app_hold: {
-        title:
-          "Ten e-mail nie został wysłany. W ostatniej godzinie wyszło za dużo e-maili, a ostatnie miejsca czekają na kody logowania. Wyślij go ponownie za kilka minut.",
-      },
       bulk_hold: {
         title:
           "W ostatniej godzinie wyszło za dużo e-maili. Newslettery i kampanie czekają i wyjdą później.",

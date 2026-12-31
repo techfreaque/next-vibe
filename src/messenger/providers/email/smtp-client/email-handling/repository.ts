@@ -101,7 +101,6 @@ export class EmailHandlingRepository {
                 senderName,
                 leadId,
                 unsubscribeUrl,
-                carriesCode,
                 mailLocale = data.locale,
               } = resolved.data;
 
@@ -134,7 +133,6 @@ export class EmailHandlingRepository {
                   replyToEmail,
                   replyToName,
                   unsubscribeUrl,
-                  carriesCode,
                   leadId,
                 },
                 logger,

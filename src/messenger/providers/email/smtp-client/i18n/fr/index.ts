@@ -136,10 +136,6 @@ export const translations: typeof enTranslations = {
         title:
           "Les envois vers {{group}} sont espacés, prochain créneau dans {{seconds}} s",
       },
-      app_hold: {
-        title:
-          "Cet e-mail n'a pas été envoyé. Trop d'e-mails sont partis au cours de la dernière heure et les dernières places sont réservées aux codes de connexion. Renvoyez-le dans quelques minutes.",
-      },
       bulk_hold: {
         title:
           "Trop d'e-mails sont partis au cours de la dernière heure. Les newsletters et les campagnes attendent et partiront plus tard.",

@@ -137,10 +137,6 @@ export const translations: typeof enTranslations = {
         title:
           "Odosielanie na {{group}} ide v odstupoch, ďalší slot o {{seconds}} s",
       },
-      app_hold: {
-        title:
-          "Tento e-mail sa neodoslal. Za poslednú hodinu odišlo priveľa e-mailov a posledné miesta sú pre prihlasovacie kódy. Pošlite ho znova o pár minút.",
-      },
       bulk_hold: {
         title:
           "Za poslednú hodinu odišlo priveľa e-mailov. Newslettery a kampane čakajú a odídu neskôr.",

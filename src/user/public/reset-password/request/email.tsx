@@ -297,7 +297,6 @@ export const passwordResetRequestEmailTemplate: EmailTemplateDefinition<
         toName: user.publicName,
         subject: t("email.subject", { appName: globalT("appName") }),
         leadId: user.leadId,
-        carriesCode: true,
         jsx: passwordResetRequestEmailTemplate.component({
           props: templateProps,
           t,

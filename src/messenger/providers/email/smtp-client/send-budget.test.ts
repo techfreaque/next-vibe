@@ -23,13 +23,7 @@ import { emails } from "@/messenger/messages/db";
 import * as mailSink from "../mail-sink";
 import { scopedTranslation } from "./i18n";
 import { SmtpRepository } from "./repository";
-import {
-  appRoom,
-  asksForPause,
-  bulkPerHour,
-  bulkRoom,
-  type MailKind,
-} from "./send-budget";
+import { asksForPause, bulkPerHour, bulkRoom } from "./send-budget";
 import { SmtpSendingRepository } from "./sending/repository";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -76,14 +70,13 @@ const sinkSpy = spyOn(mailSink, "createMailSinkTransport").mockImplementation(
   () => transport,
 );
 
-async function send(kind: MailKind, account = 0): Promise<boolean> {
+async function send(kind: "app" | "bulk", account = 0): Promise<boolean> {
   const result = await SmtpSendingRepository.sendEmail(
     {
       to: `${crypto.randomUUID()}@budget-${run}.example.com`,
       subject: kind,
       html: "<p>Mail</p>",
       senderName: "Test",
-      carriesCode: kind === "code",
       requiredAccountId: accounts[account],
       unsubscribeUrl:
         kind === "bulk" ? "https://example.com/unsubscribe" : undefined,
@@ -100,7 +93,7 @@ async function send(kind: MailKind, account = 0): Promise<boolean> {
   return result.success;
 }
 
-async function sendMany(kind: MailKind, times: number): Promise<number> {
+async function sendMany(kind: "app" | "bulk", times: number): Promise<number> {
   let sent = 0;
   for (let index = 0; index < times; index++) {
     sent += (await send(kind, index % 2)) ? 1 : 0;
@@ -148,17 +141,10 @@ it("leaves app mail its reserve and gives way when app mail needs more", () => {
   const sent = { app: 0, bulk: 0, paused: false };
   expect(bulkRoom(500, sent)).toBe(300);
   expect(bulkRoom(500, { ...sent, app: 200, bulk: 100 })).toBe(150);
-  expect(bulkRoom(500, { ...sent, app: 300, bulk: 100 })).toBe(50);
   expect(bulkRoom(500, { ...sent, app: 366, bulk: 100 })).toBe(0);
+  expect(bulkRoom(500, { ...sent, app: 440, bulk: 0 })).toBe(10);
   expect(bulkRoom(500, { ...sent, app: 366, bulk: 200 })).toBe(0);
   expect(bulkRoom(500, { ...sent, paused: true })).toBe(0);
-});
-
-it("keeps the last tenth of the hour for codes", () => {
-  const sent = { app: 366, bulk: 34, paused: false };
-  expect(appRoom(500, sent)).toBe(50);
-  expect(appRoom(500, { ...sent, paused: true })).toBe(50);
-  expect(appRoom(500, { ...sent, app: 416 })).toBe(0);
 });
 
 it("pauses for a busy server, not for a mailbox that is full", () => {
@@ -171,11 +157,10 @@ it("counts all accounts of a login together, by the lowest limit", async () => {
   expect(submitted).toBe(6);
 });
 
-it("lets app mail take the place of bulk mail, but not of codes", async () => {
+it("never holds app mail, and app mail takes the place of bulk mail", async () => {
   expect(await sendMany("app", 8)).toBe(8);
   expect(await sendMany("bulk", 3)).toBe(1);
-  expect(await sendMany("app", 5)).toBe(0);
-  expect(await sendMany("code", 5)).toBe(5);
+  expect(await sendMany("app", 5)).toBe(5);
 });
 
 it("stops bulk mail on every account after a 451, and app mail goes on", async () => {
