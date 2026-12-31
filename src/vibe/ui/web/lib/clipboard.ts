@@ -242,31 +242,45 @@ async function toPngBlob(blob: Blob): Promise<Blob> {
 export async function copyImageToClipboard(
   url: string,
   logger: EndpointLogger,
+  source?: ClipboardCopyContext,
 ): Promise<boolean> {
   let sourceType: string | null = null;
+  let imageStatus: number | null = null;
+  // A refusal by the browser does not say whether the promised picture itself
+  // failed (prod YlidOKDde4gziZtz), so what became of it is kept here.
+  let imageFailure: string | null = null;
   try {
     // The item gets the PNG as a promise so Safari keeps the click's user
     // activation while the image is fetched and re-encoded.
     const png = (async (): Promise<Blob> => {
       // oxlint-disable-next-line restricted/no-raw-fetch -- image bytes from our storage URL
       const res = await fetch(url);
+      imageStatus = res.status;
       const blob = await res.blob();
       sourceType = blob.type || null;
       return toPngBlob(blob);
     })();
     // The browser can refuse the clipboard write without reading the item.
-    void png.catch(() => undefined);
+    void png.catch((error) => {
+      imageFailure =
+        error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : String(error);
+    });
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     return true;
   } catch (error) {
     // Recovered: falls back to copying the URL as text
     logger.warn("Clipboard image write failed, falling back to URL text", {
+      ...source,
       operation: "copyImageToClipboard",
       error: error instanceof Error ? error.message : String(error),
       errorName: error instanceof Error ? error.name : undefined,
       sourceType,
+      imageStatus,
+      imageFailure,
     });
-    return copyToClipboard(url, logger);
+    return copyToClipboard(url, logger, source);
   }
 }
 

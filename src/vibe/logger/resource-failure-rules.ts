@@ -391,22 +391,34 @@ const MEDIA_SRC_NOT_SUPPORTED = 4;
 const MEDIA_NETWORK_NO_SOURCE = 3;
 
 /**
- * A local file the user picked (blob:) that this browser cannot decode
- * (e.g. QuickTime/HEVC in Chrome, prod 8M0Ot9FqoVLfyKXl), on one of our media
- * elements that swaps to the file row on that error. No server load failed.
- * Every network-sourced media failure keeps the warning.
+ * A file the person picked that this browser cannot decode (e.g.
+ * QuickTime/HEVC in Chrome, prod 8M0Ot9FqoVLfyKXl), on one of our media
+ * elements that swaps to the file row on that error. Before the upload it is a
+ * local blob:. After it, only a delivery of every stored byte proves that the
+ * file itself is the reason (prod 9Xh3bExgBYb5IuyN: a 2,254-byte test upload).
+ * Every other network-sourced media failure keeps the warning.
  */
-export function isHandledLocalMediaFormatFailure(details: {
+export function isUndecodablePickedMedia(details: {
   tag: string;
   resourceScheme: string | null;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  decodedBodySize: number | null;
   mediaErrorCode: number | null;
   formatFallback: boolean;
+  /** Stored size of the person's upload, null for any other file. */
+  pickedFileSize: number | null;
 }): boolean {
   return (
     (details.tag === "video" || details.tag === "audio") &&
     details.formatFallback &&
-    details.resourceScheme === "blob:" &&
-    details.mediaErrorCode === MEDIA_SRC_NOT_SUPPORTED
+    details.mediaErrorCode === MEDIA_SRC_NOT_SUPPORTED &&
+    (details.resourceScheme === "blob:" ||
+      (details.resourceOrigin === "same-origin" &&
+        details.responseSource === "edge" &&
+        details.pickedFileSize !== null &&
+        details.pickedFileSize > 0 &&
+        details.decodedBodySize === details.pickedFileSize))
   );
 }
 

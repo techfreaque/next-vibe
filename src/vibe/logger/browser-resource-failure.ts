@@ -61,7 +61,6 @@ import {
   isForeignSourcelessMedia,
   isGatewayOutsideOurEdges,
   isHandledExternalImagePreviewFallback,
-  isHandledLocalMediaFormatFailure,
   isHandledStoredMediaRefusal,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
@@ -77,6 +76,7 @@ import {
   isRetryableUnansweredSameOriginMedia,
   isRetryableUnansweredStylePreload,
   isSameOriginImageBlockedByClient,
+  isUndecodablePickedMedia,
   shouldLogResourceFailureAsInfo,
 } from "./resource-failure-rules";
 import {
@@ -717,19 +717,20 @@ export function handleResourceLoadError(
       });
       return;
     }
-    // The user's own local file (blob:) in a codec this browser cannot
-    // decode (MEDIA_ERR_SRC_NOT_SUPPORTED, e.g. a QuickTime/HEVC clip in
-    // Chrome, prod 8M0Ot9FqoVLfyKXl). Our attachment player marks itself
-    // with data-format-fallback and swaps to the file row; nothing failed
-    // to load from any server.
+    // The person's own file cannot be decoded by this browser. Our attachment
+    // player marks itself with data-format-fallback and swaps to the file row.
     if (
       event.isTrusted &&
       media instanceof HTMLMediaElement &&
-      isHandledLocalMediaFormatFailure({
+      isUndecodablePickedMedia({
         tag,
         resourceScheme: details.resourceScheme,
+        resourceOrigin: details.resourceOrigin,
+        responseSource: details.responseSource,
+        decodedBodySize: details.decodedBodySize,
         mediaErrorCode: media.error?.code ?? null,
         formatFallback: media.dataset["formatFallback"] === "true",
+        pickedFileSize: Number(media.dataset["pickedFileSize"]) || null,
       })
     ) {
       logger.info(OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED, {

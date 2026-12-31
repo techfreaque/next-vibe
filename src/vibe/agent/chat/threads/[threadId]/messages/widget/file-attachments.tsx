@@ -64,6 +64,8 @@ interface FileAttachment {
 interface FileAttachmentsProps {
   attachments: FileAttachment[];
   className?: string;
+  /** The files came with an answer, not from the person. */
+  fromAnswer?: boolean;
 }
 
 function formatFileSize(bytes: number): string {
@@ -110,6 +112,7 @@ function FileTypeIcon({
 export function FileAttachments({
   attachments,
   className,
+  fromAnswer = false,
 }: FileAttachmentsProps): JSX.Element | null {
   if (!attachments || attachments.length === 0) {
     return null;
@@ -118,7 +121,11 @@ export function FileAttachments({
   return (
     <Div className={cn("flex flex-col gap-2 mt-2", className)}>
       {attachments.map((attachment) => (
-        <FileAttachmentItem key={attachment.id} attachment={attachment} />
+        <FileAttachmentItem
+          key={attachment.id}
+          attachment={attachment}
+          fromAnswer={fromAnswer}
+        />
       ))}
     </Div>
   );
@@ -164,8 +171,10 @@ function createBlobUrlFromBase64(
  */
 function FileAttachmentItem({
   attachment,
+  fromAnswer,
 }: {
   attachment: FileAttachment;
+  fromAnswer: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -205,7 +214,13 @@ function FileAttachmentItem({
     return <ImageAttachment attachment={attachment} displayUrl={displayUrl} />;
   }
   if (isVideo(mimeType)) {
-    return <VideoAttachment attachment={attachment} displayUrl={displayUrl} />;
+    return (
+      <VideoAttachment
+        attachment={attachment}
+        displayUrl={displayUrl}
+        fromAnswer={fromAnswer}
+      />
+    );
   }
   if (isAudio(mimeType)) {
     return <AudioAttachment attachment={attachment} displayUrl={displayUrl} />;
@@ -267,9 +282,11 @@ function ImageAttachment({
 function VideoAttachment({
   attachment,
   displayUrl,
+  fromAnswer,
 }: {
   attachment: FileAttachment;
   displayUrl: string | null;
+  fromAnswer: boolean;
 }): JSX.Element {
   const playbackUrl = useSignedChatFileUrl(displayUrl);
   // A page that comes back from the background (frozen tab, back/forward
@@ -298,6 +315,7 @@ function VideoAttachment({
         className="w-full max-h-72 object-contain"
         style={{ display: "block" }}
         data-format-fallback="true"
+        data-picked-file-size={fromAnswer ? undefined : attachment.size}
         onLoadedMetadata={retry.onLoad}
         onError={(event): void => {
           if (

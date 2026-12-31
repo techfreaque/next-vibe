@@ -155,7 +155,6 @@ export {
   isForeignSourcelessMedia,
   isGatewayOutsideOurEdges,
   isHandledExternalImagePreviewFallback,
-  isHandledLocalMediaFormatFailure,
   isHandledStoredMediaRefusal,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
@@ -171,6 +170,7 @@ export {
   isRetryableUnansweredSameOriginMedia,
   isRetryableUnansweredStylePreload,
   isSameOriginImageBlockedByClient,
+  isUndecodablePickedMedia,
   shouldLogResourceFailureAsInfo,
 } from "./resource-failure-rules";
 

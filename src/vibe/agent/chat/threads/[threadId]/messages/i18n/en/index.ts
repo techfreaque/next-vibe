@@ -402,6 +402,7 @@ export const translations = {
       close: "Close",
       copyButton: {
         copied: "Copied!",
+        copyFailed: "Copy blocked",
         copyToClipboard: "Copy to clipboard",
         copyAsMarkdown: "Copy as Markdown",
         copyAsText: "Copy as plain text",

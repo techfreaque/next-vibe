@@ -12,6 +12,7 @@ import {
 } from "next-vibe/ui/components/dropdown-menu";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
+import { X } from "next-vibe/ui/components/icons/X";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import type { JSX } from "react";
 import { useState } from "react";
@@ -44,8 +45,24 @@ export function CopyButton({
   locale,
   logger,
 }: CopyButtonProps): JSX.Element {
-  const [copied, setCopied] = useState(false);
+  const [copyResult, setCopyResult] = useState<"copied" | "failed" | null>(
+    null,
+  );
   const { t } = scopedTranslation.scopedT(locale);
+  const title =
+    copyResult === "copied"
+      ? t("widget.common.copyButton.copied")
+      : copyResult === "failed"
+        ? t("widget.common.copyButton.copyFailed")
+        : t("widget.common.copyButton.copyToClipboard");
+  const icon =
+    copyResult === "copied" ? (
+      <Check className="h-4 w-4 md:h-3.5 md:w-3.5 text-success" />
+    ) : copyResult === "failed" ? (
+      <X className="h-4 w-4 md:h-3.5 md:w-3.5 text-destructive" />
+    ) : (
+      <Copy className="h-4 w-4 md:h-3.5 md:w-3.5" />
+    );
 
   // Check if we have dual format support
   const hasDualFormat =
@@ -66,11 +83,8 @@ export function CopyButton({
         component: "CopyButton",
         operation: "copyMessageContent",
       });
-      if (!copiedOk) {
-        return;
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), TIMING.COPY_FEEDBACK_DURATION);
+      setCopyResult(copiedOk ? "copied" : "failed");
+      setTimeout(() => setCopyResult(null), TIMING.COPY_FEEDBACK_DURATION);
     } catch (error) {
       logger.error("app.chat.actions.copyContent", parseError(error));
     }
@@ -85,17 +99,9 @@ export function CopyButton({
             variant={variant}
             size={size}
             className={className || "h-8 w-8 md:h-7 md:w-7"}
-            title={
-              copied
-                ? t("widget.common.copyButton.copied")
-                : t("widget.common.copyButton.copyToClipboard")
-            }
+            title={title}
           >
-            {copied ? (
-              <Check className="h-4 w-4 md:h-3.5 md:w-3.5 text-success" />
-            ) : (
-              <Copy className="h-4 w-4 md:h-3.5 md:w-3.5" />
-            )}
+            {icon}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
@@ -127,17 +133,9 @@ export function CopyButton({
       size={size}
       onClick={() => handleCopy("text")}
       className={className || "h-8 w-8 md:h-7 md:w-7"}
-      title={
-        copied
-          ? t("widget.common.copyButton.copied")
-          : t("widget.common.copyButton.copyToClipboard")
-      }
+      title={title}
     >
-      {copied ? (
-        <Check className="h-4 w-4 md:h-3.5 md:w-3.5 text-success" />
-      ) : (
-        <Copy className="h-4 w-4 md:h-3.5 md:w-3.5" />
-      )}
+      {icon}
     </Button>
   );
 }

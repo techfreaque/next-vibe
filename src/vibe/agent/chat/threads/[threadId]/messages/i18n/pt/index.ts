@@ -405,6 +405,7 @@ export const translations: typeof enTranslations = {
       close: "Fechar",
       copyButton: {
         copied: "Copiado!",
+        copyFailed: "Cópia bloqueada",
         copyToClipboard: "Copiar para a área de transferência",
         copyAsMarkdown: "Copiar como Markdown",
         copyAsText: "Copiar como texto simples",

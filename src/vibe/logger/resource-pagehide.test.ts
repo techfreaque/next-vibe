@@ -32,7 +32,7 @@ import {
   isForeignSourcelessImage,
   isForeignSourcelessMedia,
   isGoogleTranslateOpaqueScriptError,
-  isHandledLocalMediaFormatFailure,
+  isUndecodablePickedMedia,
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
@@ -1989,15 +1989,39 @@ describe("isInjectedSnippetHelperException", () => {
   });
 });
 
-describe("isHandledLocalMediaFormatFailure", () => {
+describe("isUndecodablePickedMedia", () => {
   const local = {
     tag: "video",
     resourceScheme: "blob:",
     mediaErrorCode: 4,
     formatFallback: true,
+    resourceOrigin: null,
+    responseSource: null,
+    decodedBodySize: null,
+    pickedFileSize: null,
   };
+  const stored = {
+    ...local,
+    resourceScheme: "https:",
+    resourceOrigin: "same-origin",
+    responseSource: "edge",
+    decodedBodySize: 2254,
+    pickedFileSize: 2254,
+  };
+  it("counts an upload that arrived whole and still does not decode", () => {
+    expect(isUndecodablePickedMedia(stored)).toBe(true);
+  });
+  it.each([
+    { decodedBodySize: 1024 },
+    { decodedBodySize: null },
+    { pickedFileSize: null },
+    { responseSource: null },
+    { resourceOrigin: "cross-origin" },
+  ])("keeps the warning for a stored file with %j", (change) => {
+    expect(isUndecodablePickedMedia({ ...stored, ...change })).toBe(false);
+  });
   it("counts an undecodable local file on a player with a file-row fallback", () => {
-    expect(isHandledLocalMediaFormatFailure(local)).toBe(true);
+    expect(isUndecodablePickedMedia(local)).toBe(true);
     expect(
       isClientOperationalOutcome(
         OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
@@ -2006,15 +2030,15 @@ describe("isHandledLocalMediaFormatFailure", () => {
   });
   it("keeps network media, other media errors and players without fallback as warnings", () => {
     expect(
-      isHandledLocalMediaFormatFailure({ ...local, resourceScheme: "https:" }),
+      isUndecodablePickedMedia({ ...local, resourceScheme: "https:" }),
     ).toBe(false);
     expect(
-      isHandledLocalMediaFormatFailure({ ...local, mediaErrorCode: 2 }),
+      isUndecodablePickedMedia({ ...local, mediaErrorCode: 2 }),
     ).toBe(false);
     expect(
-      isHandledLocalMediaFormatFailure({ ...local, formatFallback: false }),
+      isUndecodablePickedMedia({ ...local, formatFallback: false }),
     ).toBe(false);
-    expect(isHandledLocalMediaFormatFailure({ ...local, tag: "img" })).toBe(
+    expect(isUndecodablePickedMedia({ ...local, tag: "img" })).toBe(
       false,
     );
   });

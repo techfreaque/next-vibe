@@ -358,6 +358,52 @@ it("copies a WebP image as PNG, the only image type the clipboard accepts", asyn
   expect(warn).not.toHaveBeenCalled();
 });
 
+it("names the picture's own failure behind Safari's refusal, and who asked for the copy (prod YlidOKDde4gziZtz)", async () => {
+  Object.defineProperties(globalThis, {
+    fetch: {
+      configurable: true,
+      value: () => Promise.reject(new TypeError("Load failed")),
+    },
+    ClipboardItem: {
+      configurable: true,
+      value: class {
+        constructor(readonly items: Record<string, Promise<Blob>>) {}
+      },
+    },
+  });
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText,
+      write: async (
+        items: { items: Record<string, Promise<Blob>> }[],
+      ): Promise<void> => {
+        try {
+          await items[0]?.items["image/png"];
+        } catch {
+          return Promise.reject(
+            new DOMException("Clipboard denied", "NotAllowedError"),
+          );
+        }
+        return undefined;
+      },
+    },
+  });
+
+  await copyImageToClipboard("https://example.com/image.webp", logger, {
+    component: "MediaActions",
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "Clipboard image write failed, falling back to URL text",
+    expect.objectContaining({
+      component: "MediaActions",
+      errorName: "NotAllowedError",
+      imageStatus: null,
+      imageFailure: "TypeError: Load failed",
+    }),
+  );
+});
+
 it("keeps a failed image fetch handled when the clipboard rejects before reading it", async () => {
   const image = Promise.withResolvers<Response>();
   const write = mock(() =>

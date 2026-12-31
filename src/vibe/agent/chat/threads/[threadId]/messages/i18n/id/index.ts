@@ -404,6 +404,7 @@ export const translations: typeof enTranslations = {
       close: "Tutup",
       copyButton: {
         copied: "Disalin!",
+        copyFailed: "Penyalinan diblokir",
         copyToClipboard: "Salin ke papan klip",
         copyAsMarkdown: "Salin sebagai Markdown",
         copyAsText: "Salin sebagai teks biasa",

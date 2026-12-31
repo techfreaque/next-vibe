@@ -406,6 +406,7 @@ export const translations: typeof enTranslations = {
       close: "Zavrieť",
       copyButton: {
         copied: "Skopírované",
+        copyFailed: "Kopírovanie je zablokované",
         copyToClipboard: "Kopírovať do schránky",
         copyAsMarkdown: "Kopírovať ako Markdown",
         copyAsText: "Kopírovať ako obyčajný text",

@@ -402,6 +402,7 @@ export const translations: typeof enTranslations = {
       close: "बंद करें",
       copyButton: {
         copied: "कॉपी हो गया!",
+        copyFailed: "कॉपी रुक गई",
         copyToClipboard: "क्लिपबोर्ड पर कॉपी करें",
         copyAsMarkdown: "Markdown में कॉपी करें",
         copyAsText: "सादे टेक्स्ट में कॉपी करें",

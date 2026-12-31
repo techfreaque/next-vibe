@@ -17,6 +17,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
+import { X } from "next-vibe/ui/components/icons/X";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { ChatAnswerFiles, Markdown } from "next-vibe/ui/components/markdown";
@@ -274,25 +275,27 @@ function MediaActions({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
-  const [copied, setCopied] = useState(false);
+  const [copyResult, setCopyResult] = useState<"copied" | "failed" | null>(
+    null,
+  );
   // The download hands the file to the browser's downloader, which on
   // iOS/WebKit fetches it without our cookies: it needs the signed link.
   const downloadUrl = useSignedChatFileUrl(url);
 
   const handleCopy = useCallback((): void => {
+    const source = {
+      component: "MediaActions",
+      operation: `copyGenerated-${type}`,
+    };
     const copy =
       type === "image"
-        ? copyImageToClipboard(url, logger)
+        ? copyImageToClipboard(url, logger, source)
         : // The link only works in this browser, and the marker identifies
           // copied links when a later fetch arrives without cookies.
-          copyToClipboard(withAttachmentLinkVia(url, "copy"), logger);
+          copyToClipboard(withAttachmentLinkVia(url, "copy"), logger, source);
     void copy.then((copiedOk) => {
-      if (!copiedOk) {
-        setCopied(false);
-        return undefined;
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyResult(copiedOk ? "copied" : "failed");
+      setTimeout(() => setCopyResult(null), 2000);
       return undefined;
     });
   }, [url, type, logger]);
@@ -310,9 +313,12 @@ function MediaActions({
     return null;
   }
 
-  const copyLabel = copied
-    ? t("widget.common.generatedMediaActions.copied")
-    : t("widget.common.generatedMediaActions.copy");
+  const copyLabel =
+    copyResult === "copied"
+      ? t("widget.common.generatedMediaActions.copied")
+      : copyResult === "failed"
+        ? t("widget.common.copyButton.copyFailed")
+        : t("widget.common.generatedMediaActions.copy");
 
   const modelName = getMediaModelName(model);
 
@@ -325,8 +331,10 @@ function MediaActions({
         title={copyLabel}
         className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
       >
-        {copied ? (
+        {copyResult === "copied" ? (
           <Check className="h-3.5 w-3.5 text-success" />
+        ) : copyResult === "failed" ? (
+          <X className="h-3.5 w-3.5 text-destructive" />
         ) : (
           <Copy className="h-3.5 w-3.5" />
         )}
@@ -576,7 +584,10 @@ const AssistantContentMessage = memo(
         {/* File Attachments */}
         {message.metadata?.attachments &&
           message.metadata.attachments.length > 0 && (
-            <FileAttachments attachments={message.metadata.attachments} />
+            <FileAttachments
+              attachments={message.metadata.attachments}
+              fromAnswer
+            />
           )}
       </Div>
     );
