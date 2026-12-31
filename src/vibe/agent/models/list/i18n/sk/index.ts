@@ -26,8 +26,8 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Modely",
-    titleShort: "Modely AI",
+    title: "Katalóg modelov",
+    titleShort: "Katalóg modelov",
     description:
       "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne filtrovania obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Všetky výsledky prídu v jednej odpovedi, ďalšie stránky nie sú.",
     dynamicTitle: "Počet modelov: {{count}}",

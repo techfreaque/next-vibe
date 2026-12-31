@@ -26,8 +26,8 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Modelli",
-    titleShort: "Modelli AI",
+    title: "Catalogo dei modelli",
+    titleShort: "Catalogo dei modelli",
     description:
       "Esplora tutti i modelli IA e filtrali per tipo (testo, immagini, video o audio), livello dei contenuti o intelligenza. Per i modelli video supportedDurations elenca le durate valide in secondi, supportedAspectRatios indica le proporzioni disponibili e supportedFrameImages mostra i fotogrammi accettati (first_frame parte da un’immagine, last_frame anima la scena fino all’immagine finale). allowedPassthroughParameters elenca altri parametri accettati, ad esempio negative_prompt e cfg_scale, mentre generateAudio indica se il video include l’audio. Quando chiami generate_video, usa l’ID del modello come valore di model. Tutti i risultati arrivano in una sola risposta, senza altre pagine.",
     dynamicTitle: "Modelli {{count}}",

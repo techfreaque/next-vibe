@@ -16,6 +16,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { envAvailability } from "../availability/env-availability";
 import { stateDir } from "../ai-stream/providers/native-agent/runtime/paths";
 import {
   changeSourcePolicyRow,
@@ -172,6 +173,16 @@ export async function readSourcePolicy(
   } catch (error) {
     return policyReadFailure(locale, parseError(error));
   }
+}
+
+/** False where nobody connected a subscription: there is nothing to pace. */
+export async function usesSubscriptions(): Promise<boolean> {
+  return (
+    envAvailability.claudeCode ||
+    (await storedPolicies(db)).some(({ source }) =>
+      isSubscriptionPolicySource(source),
+    )
+  );
 }
 
 export async function readAllSourcePolicies(

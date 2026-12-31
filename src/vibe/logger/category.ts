@@ -415,7 +415,11 @@ export const category: CategoryDefinition = {
         pt: "Servidores",
         id: "Server",
       }),
-      items: ["ssh-connections-list", "ssh_linux_users_list_GET"],
+      items: [
+        "ssh-connections-list",
+        "ssh_linux_users_list_GET",
+        "cortex-terminals",
+      ],
     },
   },
 };

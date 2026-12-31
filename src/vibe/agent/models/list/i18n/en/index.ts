@@ -24,8 +24,8 @@ export const translations = {
     },
   },
   get: {
-    title: "Models",
-    titleShort: "AI Models",
+    title: "Model catalog",
+    titleShort: "Model catalog",
     description:
       "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. Every match comes in one answer, there are no pages.",
     dynamicTitle: "{{count}} models",

@@ -110,6 +110,7 @@ import type {
 import { scopedTranslation } from "./i18n";
 import { isSelfCatalogActor, scopeToolsPageCatalog } from "./jobs";
 import { readAccountPlan } from "./library/account-plan.server";
+import { readHiddenAgentMenuRoutes } from "./library/agent-menus.server";
 import { readHiddenCompanyMenuRoutes } from "./library/company-menus.server";
 import { narrowPublicPins, resolveAgentPins } from "./repository/agent-pins";
 import {
@@ -973,18 +974,22 @@ export class HelpRepository {
       isSelfCatalogActor(user, confirmedCompany !== undefined)
         ? await readAccountPlan(user.id, logger)
         : undefined;
-    const hiddenMenuRoutes =
-      showLibrary && confirmedCompany
-        ? await readHiddenCompanyMenuRoutes(confirmedCompany.id).catch(
-            (error: Error) => {
-              logger.error(
-                "Unable to resolve company menu availability",
-                parseError(error),
-              );
-              return [];
-            },
-          )
-        : [];
+    const hiddenMenuRoutes = showLibrary
+      ? await Promise.all([
+          confirmedCompany
+            ? readHiddenCompanyMenuRoutes(confirmedCompany.id)
+            : [],
+          isAdmin ? readHiddenAgentMenuRoutes() : [],
+        ])
+          .then((routes) => routes.flat())
+          .catch((error: Error) => {
+            logger.error(
+              "Unable to resolve menu availability",
+              parseError(error),
+            );
+            return [];
+          })
+      : [];
     const appPreferences =
       !viewAsRole && platform === Platform.MCP
         ? await readToolPreferences(user)
