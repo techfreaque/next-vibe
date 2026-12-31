@@ -324,6 +324,7 @@ function renderFieldInput<
   inputClassName: string,
   t: (key: string, params?: TParams) => TranslatedKeyType, // Adapted translation for definition keys (uses scopedT when available)
   widgetT: ReactHooksT, // Scoped translation for hardcoded framework keys
+  locale: CountryLanguage,
   disabled?: boolean,
 ): JSX.Element {
   switch (config.type) {
@@ -918,6 +919,7 @@ export function EndpointFormField<
                     styleClassName.inputClassName,
                     t,
                     widgetT,
+                    locale,
                     config.disabled || config.readonly,
                   )}
             </FormControl>

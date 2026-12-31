@@ -10,6 +10,9 @@
 
 export const FALLBACK_TIME_ZONE = "UTC";
 
+/** The browser's zone, so the server writes times like the browser. */
+export const TIME_ZONE_COOKIE_NAME = "time_zone";
+
 export function isValidTimeZone(value: string): boolean {
   try {
     Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions();

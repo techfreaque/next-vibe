@@ -16,6 +16,7 @@ import { htmlLang } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
 import { readDisabledModulesForScreens } from "next-vibe/core/installation-modules/store.server";
+import { TIME_ZONE_COOKIE_NAME } from "next-vibe/core/utils/time-zone";
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
   VERIFIED_CRAWLER_TIMING_METRIC,
@@ -50,7 +51,6 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
-  TIME_ZONE_COOKIE_NAME,
 } from "@/env/constants";
 import { scopedTranslation } from "@/seo/i18n";
 import { buildSiteStructuredData } from "@/seo/page-structured-data";

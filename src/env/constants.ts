@@ -38,8 +38,6 @@ export const PLATFORM_COUNT = ENDPOINT_PLATFORMS.length;
 
 export const LOCALE_COOKIE_NAME = "locale";
 export const COUNTRY_COOKIE_NAME = "country";
-/** The browser's IANA time zone, so the server writes times like the browser. */
-export const TIME_ZONE_COOKIE_NAME = "time_zone";
 
 /**
  * Returns a port suffix string like "_3001" in non-production when

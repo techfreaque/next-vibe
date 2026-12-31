@@ -1,7 +1,9 @@
-import { TIME_ZONE_COOKIE_NAME } from "@/env/constants";
+import { cookies } from "next-vibe/ui/lib/headers";
 
-import { isValidTimeZone } from "../../core/utils/time-zone";
-import { cookies } from "../../ui/lib/headers";
+import {
+  isValidTimeZone,
+  TIME_ZONE_COOKIE_NAME,
+} from "../../core/utils/time-zone";
 
 /** The viewer's own time zone on the server, once their browser has told us. */
 export async function readViewerTimeZone(): Promise<string | null> {
