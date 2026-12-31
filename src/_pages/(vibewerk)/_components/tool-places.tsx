@@ -3,6 +3,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { DemoContext } from "@/_pages/(unbottled)/story/_components/demo-context";
@@ -11,7 +12,9 @@ import { TaskListWidget } from "@/projects/task/list/widget";
 
 import { scopedTranslation } from "../i18n";
 import { site } from "../site";
+import { useChosenField } from "./chosen-field";
 import { JobsChatSample, ScheduleChatSample } from "./sample-chat";
+import { SAMPLE_COLOURS } from "./sample-colours";
 import { openJobs } from "./sample-data";
 import { SampleTabs } from "./sample-tabs";
 
@@ -26,9 +29,14 @@ function PlaceSample({
   place: Place;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { field } = useChosenField();
   if (place === "browser") {
     return (
-      <DemoContext endpoint={taskList.GET} data={openJobs(t)} locale={locale}>
+      <DemoContext
+        endpoint={taskList.GET}
+        data={openJobs(t, field)}
+        locale={locale}
+      >
         <TaskListWidget />
       </DemoContext>
     );
@@ -64,10 +72,18 @@ export function ToolPlaces({
         name: t(`places.tabs.${place}`),
         content: (
           <>
-            <P className="mb-4 text-base text-muted-foreground">
-              {t(`places.notes.${place}`)}
-            </P>
-            <Div className="min-w-0 overflow-hidden rounded-md border border-border bg-card">
+            <Div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6">
+              <P className="text-base text-muted-foreground">
+                {t(`places.notes.${place}`)}
+              </P>
+              <P className="text-sm text-muted-foreground">{t("ask.sample")}</P>
+            </Div>
+            <Div
+              className={cn(
+                SAMPLE_COLOURS,
+                "min-w-0 overflow-hidden rounded-md border border-border bg-card",
+              )}
+            >
               <PlaceSample locale={locale} place={place} />
             </Div>
           </>

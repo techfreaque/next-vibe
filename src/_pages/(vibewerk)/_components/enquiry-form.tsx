@@ -99,8 +99,8 @@ export function EnquiryForm({
       </P>
     ) : null;
 
-  const field = (name: "name" | "email" | "message"): string =>
-    cn(checked && invalid.has(name) && "border-destructive");
+  const mark = (field: "name" | "email" | "message"): string =>
+    cn(checked && invalid.has(field) && "border-destructive");
 
   return (
     <FormElement onSubmit={send} className="flex flex-col gap-5">
@@ -111,7 +111,7 @@ export function EnquiryForm({
           value={message}
           onChangeText={setMessage}
           rows={5}
-          className={cn("mt-1.5 text-base", field("message"))}
+          className={cn("mt-1.5 text-base", mark("message"))}
         />
         {problem("message")}
         <P className="mt-1.5 text-sm text-muted-foreground">
@@ -126,7 +126,7 @@ export function EnquiryForm({
             value={name}
             onChangeText={setName}
             autoComplete="name"
-            className={cn("mt-1.5 h-12 text-base", field("name"))}
+            className={cn("mt-1.5 h-12 text-base", mark("name"))}
           />
           {problem("name")}
         </Div>
@@ -138,7 +138,7 @@ export function EnquiryForm({
             value={email}
             onChangeText={setEmail}
             autoComplete="email"
-            className={cn("mt-1.5 h-12 text-base", field("email"))}
+            className={cn("mt-1.5 h-12 text-base", mark("email"))}
           />
           {problem("email")}
         </Div>

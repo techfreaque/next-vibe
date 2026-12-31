@@ -117,7 +117,7 @@ const { POST: siteReport } = createEndpoint({
   ...shared,
   path: ["samples", "site-report"],
   title: "tools.siteReport.title",
-  icon: "clipboard",
+  icon: "file-text",
   fields: objectField(scopedTranslation, {
     ...grid,
     children: {

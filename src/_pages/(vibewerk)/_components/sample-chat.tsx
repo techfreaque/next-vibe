@@ -30,8 +30,10 @@ import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type taskList from "@/projects/task/list/definition";
 
 import { scopedTranslation } from "../i18n";
+import { useChosenField } from "./chosen-field";
 import {
   closedJob,
+  type Field,
   morningSchedule,
   openJobs,
   SAMPLE_COMPANY_ID,
@@ -138,7 +140,20 @@ export function ApprovalSample({
 }: {
   locale: CountryLanguage;
 }): JSX.Element {
+  const { field } = useChosenField();
+  // Another field is another question: the answer starts open again.
+  return <Approval key={field} locale={locale} field={field} />;
+}
+
+function Approval({
+  locale,
+  field,
+}: {
+  locale: CountryLanguage;
+  field: Field;
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const task = t(`cases.groups.${field}.tasks.first.title`);
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
   const tool = useMemo(() => {
     const call = {
@@ -152,24 +167,24 @@ export function ApprovalSample({
       ? mkDemoToolMsg<typeof taskMove.POST>({
           ...call,
           id: "approval-done",
-          result: closedJob(t),
+          result: closedJob(t, field),
           executionTime: 80,
         })
       : mkDemoApprovalMsg({
           ...call,
           id: "approval-tool",
         });
-  }, [confirmed, t]);
+  }, [confirmed, field, t]);
   return (
     <SampleChat
       locale={locale}
       id="sample-approval"
-      request={t("ask.message")}
+      request={t("ask.message", { task })}
       tool={confirmed === false ? undefined : tool}
       answer={
         confirmed === null
           ? undefined
-          : t(confirmed ? "ask.confirmed" : "ask.denied")
+          : t(confirmed ? "ask.confirmed" : "ask.denied", { task })
       }
       onDecision={setConfirmed}
       platform={Platform.NEXT_PAGE}
@@ -184,6 +199,7 @@ export function JobsChatSample({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { field } = useChosenField();
   const tool = useMemo(
     () =>
       mkDemoToolMsg<typeof taskList.GET>({
@@ -198,10 +214,10 @@ export function JobsChatSample({
           page: 1,
           pageSize: 20,
         },
-        result: openJobs(t),
+        result: openJobs(t, field),
         executionTime: 120,
       }),
-    [t],
+    [field, t],
   );
   return (
     <SampleChat
@@ -209,7 +225,9 @@ export function JobsChatSample({
       id="sample-jobs"
       request={t("sample.question")}
       tool={tool}
-      answer={t("sample.answer")}
+      answer={t("sample.answer", {
+        task: t(`cases.groups.${field}.tasks.first.title`),
+      })}
       platform={Platform.CLI}
     />
   );

@@ -20,15 +20,12 @@ export const translations = {
     text: "{{name}} is the AI platform for town halls, trades businesses, law firms and security teams. You describe a job in your own words, and the AI builds the tool for it.",
     cta: "Plan your first tool",
     note: "No price per user. The source code is open.",
-    prices: "See the prices",
   },
   ask: {
     caption: "The AI prepares. You approve.",
     sample: "Example with sample data",
-    message:
-      "The heating in the kindergarten works again. Mark the job as done.",
-    confirmed:
-      "Done. The job “Bleed the heating in the kindergarten” is closed.",
+    message: "“{{task}}” is finished. Mark the job as done.",
+    confirmed: "Done. The job “{{task}}” is closed.",
     denied: "All right, I changed nothing. The job stays open.",
   },
   places: {
@@ -51,7 +48,7 @@ export const translations = {
   sample: {
     question: "Which jobs are still open?",
     answer:
-      "Three jobs are open. The most urgent is the kindergarten heating: Petra Lang has it, due on Wednesday.",
+      "Three jobs are open. The most urgent is “{{task}}”: Petra Lang is on it, due on Wednesday.",
     scheduleQuestion: "What runs automatically here?",
     scheduleAnswer:
       "One tool: “Open jobs in the morning”, every day at 7. Today it ran without an error.",
@@ -87,7 +84,7 @@ export const translations = {
           text: "Every decision gets a deadline and a name. Before the next meeting you see what is still open.",
         },
         second: {
-          title: "Monday's inbox is ready for you.",
+          title: "On Monday the inbox is already sorted.",
           text: "Urgent mail is at the top, and every request has a draft reply. You are the one who sends it.",
         },
       },
@@ -96,6 +93,20 @@ export const translations = {
         hook: "The daily report from the site",
         sentence:
           "“In the evening my people should enter where they were, for how long, what they fitted and what is still missing.”",
+        tasks: {
+          first: {
+            title: "Connect the wall charger at the Bergers",
+            project: "Electrics",
+          },
+          second: {
+            title: "Replace radiators at Pension Huber",
+            project: "Heating",
+          },
+          third: {
+            title: "Order cable for Autohaus Lindner",
+            project: "Purchasing",
+          },
+        },
         first: {
           title: "The quote is written on site.",
           text: "A photo and a voice message are enough for the draft. You check the prices and send it.",
@@ -110,6 +121,20 @@ export const translations = {
         hook: "New matters, properly recorded",
         sentence:
           "“For every new matter I need the client, the other side, the area of law and the day the claim expires.”",
+        tasks: {
+          first: {
+            title: "File the claim for Autohaus Lindner",
+            project: "Sales law",
+          },
+          second: {
+            title: "Request the file in the Huber case",
+            project: "Building law",
+          },
+          third: {
+            title: "Send the invoice to Monika Berger",
+            project: "Billing",
+          },
+        },
         first: {
           title: "No notice period slips by.",
           text: "Every contract shows the last day to cancel, when it ends and what it costs a month.",
@@ -121,11 +146,25 @@ export const translations = {
       },
       security: {
         name: "Security team",
-        hook: "Every weakness with a deadline",
+        hook: "Every vulnerability with a deadline",
         sentence:
-          "“For every weakness: which system, how severe, what exactly, and by when it must be fixed.”",
+          "“For every vulnerability: which system, how severe, what exactly, and by when it must be fixed.”",
+        tasks: {
+          first: {
+            title: "Close the open port on the mail server",
+            project: "January report",
+          },
+          second: {
+            title: "Lock old administrator accounts",
+            project: "January report",
+          },
+          third: {
+            title: "Test restoring the database",
+            project: "Emergency plan",
+          },
+        },
         first: {
-          title: "No weakness is forgotten.",
+          title: "No vulnerability is forgotten.",
           text: "You see what is open, who is working on it and what is already fixed. The history stays on record.",
         },
         second: {
@@ -138,10 +177,17 @@ export const translations = {
   tools: {
     tag: "Example",
     save: "Save",
-    note: "Try it. The example stores nothing.",
-    saved: "That is all it takes. The example stored nothing.",
+    note: "Try it. Your entry is gone when you reload the page.",
+    saved: "Saved.",
     failed: "That did not work.",
     keys: {
+      list: "Keys handed out",
+      until: "back by {{date}}",
+      paid: "{{amount}} deposit",
+      entries: {
+        first: { key: "Town hall, side entrance" },
+        second: { key: "Youth room", holder: "Music club" },
+      },
       title: "Hand out a key",
       key: "Key",
       holder: "Given to",
@@ -150,6 +196,21 @@ export const translations = {
       sample: { key: "Gym, main entrance", holder: "Sports club" },
     },
     siteReport: {
+      list: "Reports this week",
+      worked: "{{hours}} hours",
+      missing: "still missing: {{what}}",
+      entries: {
+        first: {
+          site: "Pension Huber, heating",
+          material: "3 radiators",
+          open: "one thermostat",
+        },
+        second: {
+          site: "Autohaus Lindner, workshop",
+          material: "8 LED lights",
+          open: "sign-off",
+        },
+      },
       title: "Daily report",
       site: "Site",
       hours: "Hours",
@@ -157,11 +218,18 @@ export const translations = {
       open: "Still missing",
       sample: {
         site: "Berger family, wall charger",
-        material: "12 m cable, 1 circuit breaker",
-        open: "Cover in the meter cabinet",
+        material: "12 m cable",
+        open: "the cover",
       },
     },
     matter: {
+      list: "Current matters",
+      against: "against {{name}}",
+      expires: "expires on {{date}}",
+      entries: {
+        first: { area: "Building law" },
+        second: { area: "Tenancy law" },
+      },
       title: "New matter",
       client: "Client",
       opponent: "Other side",
@@ -170,7 +238,16 @@ export const translations = {
       sample: { area: "Sales law" },
     },
     weakness: {
-      title: "Record a weakness",
+      list: "Open vulnerabilities",
+      until: "fix by {{date}}",
+      entries: {
+        first: {
+          system: "Directory service",
+          what: "Old administrator accounts",
+        },
+        second: { system: "Web server", what: "Certificate about to expire" },
+      },
+      title: "Record a vulnerability",
       system: "System",
       severity: "Severity",
       what: "Description",
@@ -180,7 +257,7 @@ export const translations = {
     },
   },
   check: {
-    title: "The AI builds.\nThe rules stay yours.",
+    title: "The AI builds.\nYou set the rules.",
     text: "When an AI writes software, it soon grows into a mess nobody can maintain. {{name}} prevents that.",
     steps: {
       build: {

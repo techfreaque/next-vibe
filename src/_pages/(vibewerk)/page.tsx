@@ -17,11 +17,13 @@ import type { JSX, ReactNode } from "react";
 import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-visual";
 import { GITHUB_REPO_URL } from "@/env/constants";
 
+import { ChosenFieldProvider } from "./_components/chosen-field";
 import { EnquiryForm } from "./_components/enquiry-form";
 import { FieldPicker, SECURITY_ID } from "./_components/field-picker";
 import { CONTACT_ID, CONTAINER, SiteFrame } from "./_components/frame";
 import { OperatorMail } from "./_components/operator";
 import { ApprovalSample } from "./_components/sample-chat";
+import { SAMPLE_COLOURS } from "./_components/sample-colours";
 import { SiteSection } from "./_components/section";
 import { ToolPlaces } from "./_components/tool-places";
 import { scopedTranslation } from "./i18n";
@@ -42,10 +44,6 @@ const CONTROL_ITEMS = [
 ] as const;
 
 const BUTTON = "h-auto min-h-12 w-full px-6 text-base sm:w-auto";
-
-/** The app asks in orange. On this page the question takes the one accent. */
-const APPROVAL_COLOURS =
-  "[--color-warning:#0b5563] [--color-amber-500:#0b5563] dark:[--color-warning:#6fbccb] dark:[--color-amber-500:#6fbccb]";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -140,212 +138,215 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
 
   return (
     <SiteFrame locale={locale} home>
-      <Section>
-        <Div className={cn(CONTAINER, "py-12 md:pt-16 md:pb-24")}>
-          <H1 className="text-4xl font-semibold leading-[1.08] tracking-tight whitespace-pre-line text-balance sm:text-5xl xl:text-6xl">
-            {t("hero.title")}
-          </H1>
-          <P className="mt-5 max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
-            {t("hero.text", site)}
-          </P>
-          <Div className="mt-7 mb-12 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
-            <Button asChild size="lg" className={BUTTON}>
-              <Link href={`#${CONTACT_ID}`}>{t("hero.cta")}</Link>
-            </Button>
-            <P className="text-sm text-muted-foreground">{t("hero.note")}</P>
-            <Link
-              href="#prices"
-              className="inline-flex min-h-11 items-center text-base text-primary underline underline-offset-4 md:hidden"
-            >
-              {t("hero.prices")}
-            </Link>
-          </Div>
-          <FieldPicker locale={locale} />
-        </Div>
-      </Section>
-
-      <SiteSection
-        id="places"
-        title={t("places.title")}
-        text={t("places.text", site)}
-        wide
-      >
-        <ToolPlaces locale={locale} />
-      </SiteSection>
-
-      <SiteSection id="control" title={t("control.title")} wide>
-        <Div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-          <Div>
-            <Div className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
-              {CONTROL_ITEMS.map((item) => (
-                <Div key={item}>
-                  <H3 className="text-lg font-semibold tracking-tight">
-                    {t(`control.items.${item}.title`)}
-                  </H3>
-                  <P className="mt-2 text-base leading-relaxed text-pretty text-muted-foreground">
-                    {t(`control.items.${item}.text`)}
-                  </P>
-                </Div>
-              ))}
+      <ChosenFieldProvider>
+        <Section>
+          <Div className={cn(CONTAINER, "py-12 md:pt-16 md:pb-24")}>
+            <H1 className="text-4xl font-semibold leading-[1.08] tracking-tight whitespace-pre-line text-balance sm:text-5xl xl:text-6xl">
+              {t("hero.title")}
+            </H1>
+            <P className="mt-5 max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
+              {t("hero.text", site)}
+            </P>
+            <Div className="mt-7 mb-12 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
+              <Button asChild size="lg" className={BUTTON}>
+                <Link href={`#${CONTACT_ID}`}>{t("hero.cta")}</Link>
+              </Button>
+              <P className="text-sm text-muted-foreground">{t("hero.note")}</P>
             </Div>
+            <FieldPicker locale={locale} />
           </Div>
-          <Div className="min-w-0">
-            <Div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3">
-              <P className="text-base font-medium">{t("ask.caption")}</P>
-              <P className="text-sm text-muted-foreground">{t("ask.sample")}</P>
-            </Div>
-            <Div className={cn(APPROVAL_COLOURS, "min-h-[28rem]")}>
-              <DeferredVisual placeholderClassName="min-h-[28rem]">
-                <ApprovalSample locale={locale} />
-              </DeferredVisual>
-            </Div>
-          </Div>
-        </Div>
-      </SiteSection>
+        </Section>
 
-      <SiteSection title={t("check.title")} text={t("check.text", site)}>
-        <Ul>
-          {CHECK_STEPS.map((step, index) => (
-            <Li
-              key={step}
-              className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-t border-border py-6 first:border-t-0 first:pt-1"
-            >
-              <Span className="text-lg font-semibold text-primary tabular-nums">
-                {index + 1}
-              </Span>
-              <Div>
-                <H3 className="text-lg font-semibold tracking-tight">
-                  {t(`check.steps.${step}.title`)}
-                </H3>
-                <P className="mt-1 text-base leading-relaxed text-muted-foreground">
-                  {t(`check.steps.${step}.text`)}
+        <SiteSection
+          id="places"
+          title={t("places.title")}
+          text={t("places.text", site)}
+          wide
+        >
+          <ToolPlaces locale={locale} />
+        </SiteSection>
+
+        <SiteSection id="control" title={t("control.title")} wide>
+          <Div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+            <Div>
+              <Div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 sm:gap-y-9">
+                {CONTROL_ITEMS.map((item) => (
+                  <Div key={item}>
+                    <H3 className="text-lg font-semibold tracking-tight">
+                      {t(`control.items.${item}.title`)}
+                    </H3>
+                    <P className="mt-2 text-base leading-relaxed text-pretty text-muted-foreground">
+                      {t(`control.items.${item}.text`)}
+                    </P>
+                  </Div>
+                ))}
+              </Div>
+            </Div>
+            <Div className="min-w-0">
+              <Div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3">
+                <P className="text-base font-medium">{t("ask.caption")}</P>
+                <P className="text-sm text-muted-foreground">
+                  {t("ask.sample")}
                 </P>
               </Div>
-            </Li>
-          ))}
-        </Ul>
-      </SiteSection>
-
-      <SiteSection
-        id="prices"
-        title={t("prices.title")}
-        text={t("prices.net")}
-        wide
-      >
-        <Div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
-          <PriceBlock
-            name={t("prices.cloud.name", site)}
-            text={t("prices.cloud.text", site)}
-            rows={[
-              { label: setupLabel, price: setupPrice },
-              {
-                label: t("prices.cloud.monthly"),
-                price: monthly(prices.ourServerMonthly),
-              },
-              firstYear(prices.ourServerMonthly),
-            ]}
-            action={
-              <Button asChild size="lg" className={BUTTON}>
-                <Link href={`/${locale}/${ORDER_PATH}`}>
-                  {t("prices.cloud.cta", site)}
-                </Link>
-              </Button>
-            }
-          />
-          <PriceBlock
-            name={t("prices.server.name", site)}
-            text={t("prices.server.text")}
-            rows={[
-              { label: setupLabel, price: setupPrice },
-              {
-                label: t("prices.server.monthly"),
-                price: monthly(prices.yourServerMonthly),
-              },
-              firstYear(prices.yourServerMonthly),
-            ]}
-            action={
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className={cn(BUTTON, "bg-card")}
+              <Div
+                className={cn(
+                  SAMPLE_COLOURS,
+                  "-mx-3 sm:-mx-4 lg:min-h-[28rem]",
+                )}
               >
-                <Link href={`#${CONTACT_ID}`}>{t("prices.server.cta")}</Link>
-              </Button>
-            }
-          />
-          <PriceBlock
-            name={t("prices.self.name")}
-            text={t("prices.self.text", site)}
-            rows={[
-              {
-                label: t("prices.self.label"),
-                price: t("prices.self.price"),
-              },
-            ]}
-            action={
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className={cn(BUTTON, "bg-card")}
-              >
-                <ExternalLink href={GITHUB_REPO_URL}>
-                  {t("prices.self.cta")}
-                </ExternalLink>
-              </Button>
-            }
-          />
-        </Div>
-        <Div className="mt-14 grid gap-x-12 gap-y-4 border-t border-border pt-6 text-base text-muted-foreground lg:grid-cols-3">
-          <P>{t("prices.usage")}</P>
-          <P>{t("prices.hour", { price: money.format(prices.hour) })}</P>
-          <P>{t("prices.pay")}</P>
-        </Div>
-      </SiteSection>
-
-      <SiteSection id={SECURITY_ID} title={t("security.title")}>
-        <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
-          {t("security.text")}
-        </P>
-        <Button
-          asChild
-          size="lg"
-          variant="outline"
-          className={cn(BUTTON, "mt-6 bg-card")}
-        >
-          <Link href={`#${CONTACT_ID}`}>{t("security.cta")}</Link>
-        </Button>
-      </SiteSection>
-
-      <SiteSection
-        id={CONTACT_ID}
-        title={t("contact.title")}
-        text={t("contact.text")}
-        aside={
-          <>
-            <Ul className="mt-5 flex flex-col gap-3">
-              {(["first", "second", "third"] as const).map((step, index) => (
-                <Li
-                  key={step}
-                  className="grid grid-cols-[1.75rem_1fr] text-base"
-                >
-                  <Span className="font-semibold text-primary tabular-nums">
-                    {index + 1}
-                  </Span>
-                  <Span>{t(`contact.steps.${step}`)}</Span>
-                </Li>
-              ))}
-            </Ul>
-            <Div className="mt-6 text-base">
-              <P className="text-muted-foreground">{t("contact.direct")}</P>
-              <OperatorMail locale={locale} />
+                <DeferredVisual placeholderClassName="min-h-[28rem]">
+                  <ApprovalSample locale={locale} />
+                </DeferredVisual>
+              </Div>
             </Div>
-          </>
-        }
-      >
-        <EnquiryForm locale={locale} />
-      </SiteSection>
+          </Div>
+        </SiteSection>
+
+        <SiteSection title={t("check.title")} text={t("check.text", site)}>
+          <Ul>
+            {CHECK_STEPS.map((step, index) => (
+              <Li
+                key={step}
+                className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-t border-border py-6 first:border-t-0 first:pt-1"
+              >
+                <Span className="text-lg font-semibold text-primary tabular-nums">
+                  {index + 1}
+                </Span>
+                <Div>
+                  <H3 className="text-lg font-semibold tracking-tight">
+                    {t(`check.steps.${step}.title`)}
+                  </H3>
+                  <P className="mt-1 text-base leading-relaxed text-muted-foreground">
+                    {t(`check.steps.${step}.text`)}
+                  </P>
+                </Div>
+              </Li>
+            ))}
+          </Ul>
+        </SiteSection>
+
+        <SiteSection
+          id="prices"
+          title={t("prices.title")}
+          text={t("prices.net")}
+          wide
+        >
+          <Div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
+            <PriceBlock
+              name={t("prices.cloud.name", site)}
+              text={t("prices.cloud.text", site)}
+              rows={[
+                { label: setupLabel, price: setupPrice },
+                {
+                  label: t("prices.cloud.monthly"),
+                  price: monthly(prices.ourServerMonthly),
+                },
+                firstYear(prices.ourServerMonthly),
+              ]}
+              action={
+                <Button asChild size="lg" className={BUTTON}>
+                  <Link href={`/${locale}/${ORDER_PATH}`}>
+                    {t("prices.cloud.cta", site)}
+                  </Link>
+                </Button>
+              }
+            />
+            <PriceBlock
+              name={t("prices.server.name", site)}
+              text={t("prices.server.text")}
+              rows={[
+                { label: setupLabel, price: setupPrice },
+                {
+                  label: t("prices.server.monthly"),
+                  price: monthly(prices.yourServerMonthly),
+                },
+                firstYear(prices.yourServerMonthly),
+              ]}
+              action={
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className={cn(BUTTON, "bg-card")}
+                >
+                  <Link href={`#${CONTACT_ID}`}>{t("prices.server.cta")}</Link>
+                </Button>
+              }
+            />
+            <PriceBlock
+              name={t("prices.self.name")}
+              text={t("prices.self.text", site)}
+              rows={[
+                {
+                  label: t("prices.self.label"),
+                  price: t("prices.self.price"),
+                },
+              ]}
+              action={
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className={cn(BUTTON, "bg-card")}
+                >
+                  <ExternalLink href={GITHUB_REPO_URL}>
+                    {t("prices.self.cta")}
+                  </ExternalLink>
+                </Button>
+              }
+            />
+          </Div>
+          <Div className="mt-14 grid gap-x-12 gap-y-4 border-t border-border pt-6 text-base text-muted-foreground lg:grid-cols-3">
+            <P>{t("prices.usage")}</P>
+            <P>{t("prices.hour", { price: money.format(prices.hour) })}</P>
+            <P>{t("prices.pay")}</P>
+          </Div>
+        </SiteSection>
+
+        <SiteSection id={SECURITY_ID} title={t("security.title")}>
+          <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
+            {t("security.text")}
+          </P>
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className={cn(BUTTON, "mt-6 bg-card")}
+          >
+            <Link href={`#${CONTACT_ID}`}>{t("security.cta")}</Link>
+          </Button>
+        </SiteSection>
+
+        <SiteSection
+          id={CONTACT_ID}
+          title={t("contact.title")}
+          text={t("contact.text")}
+          aside={
+            <>
+              <Ul className="mt-5 flex flex-col gap-3">
+                {(["first", "second", "third"] as const).map((step, index) => (
+                  <Li
+                    key={step}
+                    className="grid grid-cols-[1.75rem_1fr] text-base"
+                  >
+                    <Span className="font-semibold text-primary tabular-nums">
+                      {index + 1}
+                    </Span>
+                    <Span>{t(`contact.steps.${step}`)}</Span>
+                  </Li>
+                ))}
+              </Ul>
+              <Div className="mt-6 text-base">
+                <P className="text-muted-foreground">{t("contact.direct")}</P>
+                <OperatorMail locale={locale} />
+              </Div>
+            </>
+          }
+        >
+          <EnquiryForm locale={locale} />
+        </SiteSection>
+      </ChosenFieldProvider>
     </SiteFrame>
   );
 }

@@ -82,13 +82,13 @@ function jobList(tasks: Job[]): TaskListResponseOutput {
   };
 }
 
-/** The town hall: what the works yard has to do. */
-export function openJobs(t: SiteT): TaskListResponseOutput {
+/** The open jobs of a field. */
+export function openJobs(t: SiteT, field: Field): TaskListResponseOutput {
   const text = (
     item: "first" | "second" | "third",
   ): { title: string; project: string } => ({
-    title: t(`cases.groups.office.tasks.${item}.title`),
-    project: t(`cases.groups.office.tasks.${item}.project`),
+    title: t(`cases.groups.${field}.tasks.${item}.title`),
+    project: t(`cases.groups.${field}.tasks.${item}.project`),
   });
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
@@ -124,12 +124,12 @@ export function openJobs(t: SiteT): TaskListResponseOutput {
 }
 
 /** What the server answers once the person said yes. */
-export function closedJob(t: SiteT): TaskMoveResponseOutput {
+export function closedJob(t: SiteT, field: Field): TaskMoveResponseOutput {
   return {
     task: {
       id: SAMPLE_TASK_ID,
       projectId,
-      title: t("cases.groups.office.tasks.first.title"),
+      title: t(`cases.groups.${field}.tasks.first.title`),
       status: ProjectTaskStatus.DONE,
       completedAt: "2027-01-12T09:20:00.000Z",
     },

@@ -22,15 +22,12 @@ export const translations: typeof enTranslations = {
     text: "{{name}} ist die KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Sie beschreiben einen Ablauf in eigenen Worten, die KI baut das Werkzeug dafür.",
     cta: "Ihr erstes Werkzeug besprechen",
     note: "Kein Preis pro Benutzer. Der Quellcode ist offen.",
-    prices: "Preise ansehen",
   },
   ask: {
     caption: "Die KI bereitet vor. Sie geben frei.",
     sample: "Beispiel mit Musterdaten",
-    message:
-      "Die Heizung im Kindergarten läuft wieder. Setz den Auftrag auf erledigt.",
-    confirmed:
-      "Erledigt. Der Auftrag „Heizung im Kindergarten entlüften“ ist geschlossen.",
+    message: "„{{task}}“ ist fertig. Setz den Auftrag auf erledigt.",
+    confirmed: "Erledigt. Der Auftrag „{{task}}“ ist geschlossen.",
     denied: "Gut, ich ändere nichts. Der Auftrag bleibt offen.",
   },
   places: {
@@ -53,7 +50,7 @@ export const translations: typeof enTranslations = {
   sample: {
     question: "Welche Aufträge sind noch offen?",
     answer:
-      "Drei Aufträge sind offen. Am dringendsten ist die Heizung im Kindergarten: Petra Lang hat sie bis Mittwoch.",
+      "Drei Aufträge sind offen. Am dringendsten ist „{{task}}“: Petra Lang kümmert sich darum, fällig am Mittwoch.",
     scheduleQuestion: "Was läuft bei uns automatisch?",
     scheduleAnswer:
       "Ein Werkzeug: „Offene Aufträge am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
@@ -89,7 +86,7 @@ export const translations: typeof enTranslations = {
           text: "Jeder Beschluss bekommt eine Frist und einen Namen. Vor der nächsten Sitzung sehen Sie, was noch offen ist.",
         },
         second: {
-          title: "Das Postfach vom Wochenende ist vorbereitet.",
+          title: "Am Montag ist das Postfach schon sortiert.",
           text: "Dringendes steht oben, zu jeder Anfrage liegt ein Entwurf bereit. Abgeschickt wird er von Ihnen.",
         },
       },
@@ -98,6 +95,20 @@ export const translations: typeof enTranslations = {
         hook: "Der Tagesbericht von der Baustelle",
         sentence:
           "„Meine Leute sollen abends eintragen, wo sie waren, wie lange, was sie verbaut haben und was noch fehlt.“",
+        tasks: {
+          first: {
+            title: "Wallbox bei Familie Berger anschließen",
+            project: "Elektro",
+          },
+          second: {
+            title: "Heizkörper in der Pension Huber tauschen",
+            project: "Heizung",
+          },
+          third: {
+            title: "Kabel für Autohaus Lindner bestellen",
+            project: "Einkauf",
+          },
+        },
         first: {
           title: "Das Angebot entsteht noch auf der Baustelle.",
           text: "Foto und Sprachnachricht genügen für den Entwurf. Sie prüfen die Preise und schicken ihn ab.",
@@ -112,6 +123,20 @@ export const translations: typeof enTranslations = {
         hook: "Neue Mandate, sauber erfasst",
         sentence:
           "„Bei jedem neuen Mandat brauche ich Mandant, Gegenseite, Rechtsgebiet und den Tag, an dem der Anspruch verjährt.“",
+        tasks: {
+          first: {
+            title: "Klage für Autohaus Lindner einreichen",
+            project: "Kaufrecht",
+          },
+          second: {
+            title: "Akte im Fall Huber anfordern",
+            project: "Baurecht",
+          },
+          third: {
+            title: "Rechnung an Monika Berger schicken",
+            project: "Abrechnung",
+          },
+        },
         first: {
           title: "Keine Kündigungsfrist geht unter.",
           text: "Bei jedem Vertrag steht, bis wann Sie kündigen müssen, wann er endet und was er im Monat kostet.",
@@ -126,6 +151,20 @@ export const translations: typeof enTranslations = {
         hook: "Jede Schwachstelle mit Frist",
         sentence:
           "„Zu jeder Schwachstelle: welches System, wie schwer, was genau, und bis wann sie behoben sein muss.“",
+        tasks: {
+          first: {
+            title: "Offenen Port am Mailserver schließen",
+            project: "Prüfbericht Januar",
+          },
+          second: {
+            title: "Alte Administratorkonten sperren",
+            project: "Prüfbericht Januar",
+          },
+          third: {
+            title: "Rücksicherung der Datenbank testen",
+            project: "Notfallplan",
+          },
+        },
         first: {
           title: "Keine Schwachstelle bleibt liegen.",
           text: "Sie sehen, was offen ist, wer daran arbeitet und was schon behoben wurde. Der Verlauf bleibt nachlesbar.",
@@ -140,10 +179,17 @@ export const translations: typeof enTranslations = {
   tools: {
     tag: "Beispiel",
     save: "Speichern",
-    note: "Probieren Sie es aus. Das Beispiel speichert nichts.",
-    saved: "So einfach ist es. Das Beispiel hat nichts gespeichert.",
+    note: "Probieren Sie es aus. Nach dem Neuladen ist Ihr Eintrag wieder weg.",
+    saved: "Gespeichert.",
     failed: "Das hat nicht geklappt.",
     keys: {
+      list: "Ausgegebene Schlüssel",
+      until: "zurück bis {{date}}",
+      paid: "{{amount}} Pfand",
+      entries: {
+        first: { key: "Rathaus, Seiteneingang" },
+        second: { key: "Jugendraum", holder: "Musikverein" },
+      },
       title: "Schlüssel ausgeben",
       key: "Schlüssel",
       holder: "Ausgegeben an",
@@ -152,6 +198,21 @@ export const translations: typeof enTranslations = {
       sample: { key: "Turnhalle, Haupteingang", holder: "Sportverein" },
     },
     siteReport: {
+      list: "Berichte dieser Woche",
+      worked: "{{hours}} Stunden",
+      missing: "fehlt noch: {{what}}",
+      entries: {
+        first: {
+          site: "Pension Huber, Heizung",
+          material: "3 Heizkörper",
+          open: "ein Thermostat",
+        },
+        second: {
+          site: "Autohaus Lindner, Werkstatt",
+          material: "8 LED-Leuchten",
+          open: "Abnahme",
+        },
+      },
       title: "Tagesbericht",
       site: "Baustelle",
       hours: "Stunden",
@@ -159,11 +220,15 @@ export const translations: typeof enTranslations = {
       open: "Was noch fehlt",
       sample: {
         site: "Familie Berger, Wallbox",
-        material: "12 m Kabel, 1 Schutzschalter",
-        open: "Abdeckung im Zählerschrank",
+        material: "12 m Kabel",
+        open: "die Abdeckung",
       },
     },
     matter: {
+      list: "Laufende Mandate",
+      against: "gegen {{name}}",
+      expires: "verjährt am {{date}}",
+      entries: { first: { area: "Baurecht" }, second: { area: "Mietrecht" } },
       title: "Neues Mandat",
       client: "Mandant",
       opponent: "Gegenseite",
@@ -172,6 +237,15 @@ export const translations: typeof enTranslations = {
       sample: { area: "Kaufrecht" },
     },
     weakness: {
+      list: "Offene Schwachstellen",
+      until: "behoben bis {{date}}",
+      entries: {
+        first: {
+          system: "Verzeichnisdienst",
+          what: "Alte Administratorkonten",
+        },
+        second: { system: "Webserver", what: "Zertifikat läuft ab" },
+      },
       title: "Schwachstelle erfassen",
       system: "System",
       severity: "Schweregrad",
@@ -182,7 +256,7 @@ export const translations: typeof enTranslations = {
     },
   },
   check: {
-    title: "Die KI baut.\nDie Regeln bleiben Ihre.",
+    title: "Die KI baut.\nDie Regeln machen Sie.",
     text: "Wenn eine KI Software schreibt, entsteht schnell Wildwuchs, den später niemand warten kann. {{name}} verhindert das.",
     steps: {
       build: {
@@ -230,7 +304,7 @@ export const translations: typeof enTranslations = {
   },
   security: {
     title: "Security Pack: nur für Sicherheitsteams",
-    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Das Security Pack ergänzt unzensierte Modelle. Es ist ab Werk ausgeschaltet, und nur Ihre Administration kann es einschalten.",
+    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Mit dem Security Pack kommen unzensierte Modelle dazu. Es ist ab Werk ausgeschaltet, und nur Ihre Administration kann es einschalten.",
     cta: "Security Pack anfragen",
   },
   prices: {

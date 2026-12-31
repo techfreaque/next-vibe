@@ -106,6 +106,22 @@ export function SiteFrame({
           </Div>
         </Div>
       </Div>
+      {home && (
+        <Nav
+          aria-label={t("nav.label")}
+          className="flex justify-between border-b border-border px-5 md:hidden"
+        >
+          {SECTIONS.map((id) => (
+            <Link
+              key={id}
+              href={`#${id}`}
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground"
+            >
+              {t(`nav.${id}`)}
+            </Link>
+          ))}
+        </Nav>
+      )}
       <Main id="content">{children}</Main>
       <Div className="border-t border-border">
         <Div
@@ -114,7 +130,12 @@ export function SiteFrame({
             "flex flex-col gap-4 py-8 md:flex-row md:items-center md:justify-between",
           )}
         >
-          <Wordmark />
+          <Div className="flex items-center justify-between">
+            <Wordmark />
+            <Div className="sm:hidden">
+              <ThemeToggle locale={locale} />
+            </Div>
+          </Div>
           <Div className="flex flex-col gap-x-8 md:flex-row md:items-center">
             <Div className="flex flex-wrap gap-x-5">
               <FooterLink href={`${start}#prices`} label={t("nav.prices")} />

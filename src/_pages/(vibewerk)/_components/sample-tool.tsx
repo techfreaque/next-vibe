@@ -3,8 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
+import { ListItem } from "next-vibe/ui/components/list-item";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { EndpointFormValues } from "next-vibe/unified-ui/_shared/react-types";
@@ -17,46 +19,79 @@ import { useForm } from "react-hook-form";
 import { STORY_DEMO_VISITOR } from "@/_pages/(unbottled)/story/_components/demo-visitor";
 
 import { scopedTranslation } from "../i18n";
+import { prices } from "../offer";
 import type { Field } from "./sample-data";
 import { sampleTools, Severity } from "./sample-tools";
 
-/** A tool as the app draws it. Saving checks the fields and keeps nothing. */
-function ToolForm<TEndpoint extends CreateApiEndpointAny>({
+interface Entry {
+  title: string;
+  facts: readonly string[];
+}
+
+/** A tool as the app draws it: its entries and its form. Nothing leaves the page. */
+function Tool<TEndpoint extends CreateApiEndpointAny>({
   locale,
   endpoint,
-  values,
+  listTitle,
+  entries,
+  draft,
+  empty,
+  describe,
 }: {
   locale: CountryLanguage;
   endpoint: TEndpoint;
-  values: EndpointFormValues<TEndpoint>;
+  listTitle: string;
+  /** What is in the list before the visitor adds something. */
+  entries: readonly EndpointFormValues<TEndpoint>[];
+  /** What stands in the form at first, and what is left after saving. */
+  draft: EndpointFormValues<TEndpoint>;
+  empty: EndpointFormValues<TEndpoint>;
+  describe: (values: EndpointFormValues<TEndpoint>) => Entry;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
-  const [saved, setSaved] = useState(false);
+  const [added, setAdded] = useState<EndpointFormValues<TEndpoint>[]>([]);
   const form = useForm<EndpointFormValues<TEndpoint>>({
     resolver: zodResolver(endpoint.formSchema),
-    values,
+    values: added.length === 0 ? draft : empty,
   });
   return (
-    <Div className="p-5 sm:p-6">
-      <H3 className="mb-4 text-xl font-semibold tracking-tight">
-        {endpoint.scopedTranslation.scopedT(locale).t(endpoint.title)}
-      </H3>
-      <NavigationStackProvider>
-        <EndpointRenderer
-          endpoint={endpoint}
-          locale={locale}
-          form={form}
-          onSubmit={() => setSaved(true)}
-          response={undefined}
-          logger={logger}
-          user={STORY_DEMO_VISITOR}
-          platform={Platform.NEXT_PAGE}
-        />
-      </NavigationStackProvider>
-      <P aria-live="polite" className="mt-3 text-sm text-muted-foreground">
-        {t(saved ? "tools.saved" : "tools.note")}
-      </P>
+    <Div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <Div className="border-b border-border p-5 sm:p-6 lg:border-r lg:border-b-0">
+        <H3 className="mb-4 text-lg font-semibold tracking-tight">
+          {listTitle}
+        </H3>
+        <Div aria-live="polite" className="flex flex-col gap-2">
+          {[...added, ...entries].slice(0, 3).map((values, position) => {
+            const { title, facts } = describe(values);
+            return (
+              <ListItem
+                key={added.length - position}
+                title={title}
+                subtitle={facts.join(" · ")}
+              />
+            );
+          })}
+        </Div>
+      </Div>
+      <Div className="p-5 sm:p-6">
+        <H3 className="mb-4 text-lg font-semibold tracking-tight">
+          {endpoint.scopedTranslation.scopedT(locale).t(endpoint.title)}
+        </H3>
+        <NavigationStackProvider>
+          <EndpointRenderer
+            endpoint={endpoint}
+            locale={locale}
+            form={form}
+            onSubmit={(values) => setAdded((before) => [values, ...before])}
+            response={undefined}
+            logger={logger}
+            user={STORY_DEMO_VISITOR}
+            platform={Platform.NEXT_PAGE}
+          />
+        </NavigationStackProvider>
+        <P className="mt-3 text-sm text-muted-foreground">{t("tools.note")}</P>
+      </Div>
     </Div>
   );
 }
@@ -70,57 +105,165 @@ export function SampleTool({
   field: Field;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const day = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const money = new Intl.NumberFormat(toIntlLocale(locale), {
+    style: "currency",
+    currency: prices.currency,
+    maximumFractionDigits: 0,
+  });
+  const date = (value: string): string => day.format(new Date(value));
   switch (field) {
     case "office":
       return (
-        <ToolForm
+        <Tool
           locale={locale}
           endpoint={sampleTools.keys}
-          values={{
+          listTitle={t("tools.keys.list")}
+          draft={{
             key: t("tools.keys.sample.key"),
             holder: t("tools.keys.sample.holder"),
             back: "2027-01-22",
             deposit: 20,
           }}
+          empty={{ key: "", holder: "", back: "", deposit: 0 }}
+          entries={[
+            {
+              key: t("tools.keys.entries.first.key"),
+              holder: "Petra Lang",
+              back: "2027-01-15",
+              deposit: 10,
+            },
+            {
+              key: t("tools.keys.entries.second.key"),
+              holder: t("tools.keys.entries.second.holder"),
+              back: "2027-01-18",
+              deposit: 50,
+            },
+          ]}
+          describe={({ key, holder, back, deposit }) => ({
+            title: key,
+            facts: [
+              holder,
+              t("tools.keys.until", { date: date(back) }),
+              t("tools.keys.paid", { amount: money.format(Number(deposit)) }),
+            ],
+          })}
         />
       );
     case "trade":
       return (
-        <ToolForm
+        <Tool
           locale={locale}
           endpoint={sampleTools.siteReport}
-          values={{
+          listTitle={t("tools.siteReport.list")}
+          draft={{
             site: t("tools.siteReport.sample.site"),
             hours: 3,
             material: t("tools.siteReport.sample.material"),
             open: t("tools.siteReport.sample.open"),
           }}
+          empty={{ site: "", hours: 0, material: "", open: "" }}
+          entries={[
+            {
+              site: t("tools.siteReport.entries.first.site"),
+              hours: 6,
+              material: t("tools.siteReport.entries.first.material"),
+              open: t("tools.siteReport.entries.first.open"),
+            },
+            {
+              site: t("tools.siteReport.entries.second.site"),
+              hours: 4,
+              material: t("tools.siteReport.entries.second.material"),
+              open: t("tools.siteReport.entries.second.open"),
+            },
+          ]}
+          describe={({ site, hours, material, open }) => ({
+            title: site,
+            facts: [
+              t("tools.siteReport.worked", { hours: Number(hours) }),
+              material,
+              t("tools.siteReport.missing", { what: open }),
+            ],
+          })}
         />
       );
     case "firm":
       return (
-        <ToolForm
+        <Tool
           locale={locale}
           endpoint={sampleTools.matter}
-          values={{
+          listTitle={t("tools.matter.list")}
+          draft={{
             client: "Autohaus Lindner",
             opponent: "Reifen Nord",
             area: t("tools.matter.sample.area"),
             limitation: "2027-12-31",
           }}
+          empty={{ client: "", opponent: "", area: "", limitation: "" }}
+          entries={[
+            {
+              client: "Pension Huber",
+              opponent: "Bau Krämer",
+              area: t("tools.matter.entries.first.area"),
+              limitation: "2027-03-19",
+            },
+            {
+              client: "Monika Berger",
+              opponent: "Immobilien Adler",
+              area: t("tools.matter.entries.second.area"),
+              limitation: "2027-06-30",
+            },
+          ]}
+          describe={({ client, opponent, area, limitation }) => ({
+            title: client,
+            facts: [
+              t("tools.matter.against", { name: opponent }),
+              area,
+              t("tools.matter.expires", { date: date(limitation) }),
+            ],
+          })}
         />
       );
     case "security":
       return (
-        <ToolForm
+        <Tool
           locale={locale}
           endpoint={sampleTools.weakness}
-          values={{
+          listTitle={t("tools.weakness.list")}
+          draft={{
             system: t("tools.weakness.sample.system"),
             severity: Severity.HIGH,
             what: t("tools.weakness.sample.what"),
             due: "2027-01-12",
           }}
+          empty={{ system: "", severity: Severity.MEDIUM, what: "", due: "" }}
+          entries={[
+            {
+              system: t("tools.weakness.entries.first.system"),
+              severity: Severity.HIGH,
+              what: t("tools.weakness.entries.first.what"),
+              due: "2027-01-14",
+            },
+            {
+              system: t("tools.weakness.entries.second.system"),
+              severity: Severity.MEDIUM,
+              what: t("tools.weakness.entries.second.what"),
+              due: "2027-01-29",
+            },
+          ]}
+          describe={({ system, severity, what, due }) => ({
+            title: what,
+            facts: [
+              system,
+              t(severity),
+              t("tools.weakness.until", { date: date(due) }),
+            ],
+          })}
         />
       );
   }

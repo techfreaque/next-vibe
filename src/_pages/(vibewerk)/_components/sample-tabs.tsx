@@ -15,6 +15,8 @@ export function SampleTabs({
   label,
   tabs,
   className,
+  value,
+  onChange,
 }: {
   label: string;
   tabs: ReadonlyArray<{
@@ -26,9 +28,12 @@ export function SampleTabs({
   }>;
   /** Columns of the tab bar. */
   className: string;
+  /** Both, when something outside follows the choice. */
+  value?: string;
+  onChange?: (id: string) => void;
 }): JSX.Element {
   return (
-    <Tabs defaultValue={tabs[0]?.id}>
+    <Tabs defaultValue={tabs[0]?.id} value={value} onValueChange={onChange}>
       <TabsList
         aria-label={label}
         className={cn("grid h-auto w-full gap-1 rounded-md", className)}

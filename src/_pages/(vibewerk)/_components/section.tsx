@@ -29,7 +29,7 @@ export function SiteSection({
       <Div
         className={cn(
           CONTAINER,
-          "grid gap-x-16 gap-y-10 py-16 md:py-24",
+          "grid gap-x-16 gap-y-8 py-12 md:gap-y-10 md:py-24",
           !wide && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
         )}
       >

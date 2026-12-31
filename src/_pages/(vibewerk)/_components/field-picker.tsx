@@ -7,6 +7,7 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
+import { useChosenField } from "./chosen-field";
 import { type Field, FIELDS } from "./sample-data";
 import { SampleTabs } from "./sample-tabs";
 import { SampleTool } from "./sample-tool";
@@ -20,8 +21,16 @@ export function FieldPicker({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { field: chosen, choose } = useChosenField();
   return (
     <SampleTabs
+      value={chosen}
+      onChange={(id) => {
+        const next = FIELDS.find((field) => field === id);
+        if (next) {
+          choose(next);
+        }
+      }}
       label={t("cases.pick")}
       className="grid-cols-2 md:grid-cols-4"
       tabs={FIELDS.map((field) => ({
@@ -44,21 +53,17 @@ function FieldSample({
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <>
-      <Div className="grid gap-x-14 gap-y-7 pt-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Div>
-          <P className="text-sm text-muted-foreground">{t("cases.say")}</P>
-          <P className="mt-2 text-xl leading-snug font-medium text-pretty md:text-2xl">
-            {t(`cases.groups.${field}.sentence`)}
-          </P>
-        </Div>
-        <Div className="min-w-0">
-          <P className="mb-2 text-sm text-muted-foreground">{t("cases.get")}</P>
-          <Div className="overflow-hidden rounded-md border border-border bg-card">
-            <SampleTool locale={locale} field={field} />
-          </Div>
-        </Div>
+      <P className="text-sm text-muted-foreground">{t("cases.say")}</P>
+      <P className="mt-1 max-w-4xl text-xl leading-snug font-medium text-pretty md:text-2xl">
+        {t(`cases.groups.${field}.sentence`)}
+      </P>
+      <P className="mt-5 mb-2 text-sm text-muted-foreground">
+        {t("cases.get")}
+      </P>
+      <Div className="overflow-hidden rounded-md border border-border bg-card">
+        <SampleTool locale={locale} field={field} />
       </Div>
-      <Div className="mt-12 grid gap-x-12 gap-y-6 md:grid-cols-2">
+      <Div className="mt-10 grid gap-x-12 gap-y-6 md:grid-cols-2">
         {(["first", "second"] as const).map((item) => (
           <Div key={item} className="border-t border-border pt-5">
             <P className="text-lg leading-snug font-semibold text-balance">
