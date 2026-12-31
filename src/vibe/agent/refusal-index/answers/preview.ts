@@ -14,6 +14,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 export function refusedPagesOpen(reader?: JwtPayloadType): boolean {
   return (
     coreEnv.NODE_ENV === Environment.DEVELOPMENT ||
-    reader?.roles.includes(UserPermissionRole.ADMIN) === true
+    (reader !== undefined &&
+      !reader.isPublic &&
+      reader.roles.includes(UserPermissionRole.ADMIN))
   );
 }
