@@ -9,6 +9,7 @@ import {
   deleteE2EUser,
   type E2EAccount,
 } from "../../chat/testing/e2e-seed";
+import { getStorageAdapter } from "../../chat/storage";
 import * as workspaceFiles from "../../cortex/_shared/workspace-files";
 import { cortexNodes } from "../../cortex/db";
 import { CortexNodeType } from "../../cortex/enum";
@@ -231,6 +232,64 @@ describe("planMounts native prefix optimization", () => {
       }
     } finally {
       loadSpy.mockRestore();
+    }
+  });
+
+  it("loads the small files of a folder before its archives", async () => {
+    const account = await createE2EUser(
+      `run-code-mount-${crypto.randomUUID()}@example.com`,
+    );
+    createdUsers.push(account);
+    const { user } = account;
+    const third = Math.floor(RUN_CODE_LIMITS.inputTotalBytes / 3);
+    const sizes = new Map([
+      ["a.zip", third],
+      ["b.zip", third],
+      ["c.zip", third],
+      ["main.c", 4096],
+    ]);
+    await db.insert(cortexNodes).values(
+      [...sizes.keys()].map((name) => ({
+        userId: user.id,
+        path: `/documents/project/${name}`,
+        nodeType: CortexNodeType.FILE,
+        content: "",
+        frontmatter: {
+          mediaUrl: `/api/en-US/vibe/agent/chat/threads/files/00000000-0000-4000-8000-000000000001/${name}`,
+        },
+        // The pointer's size, the same for every file.
+        size: 500,
+      })),
+    );
+    const sizeOf = (name: string): number => sizes.get(name) ?? 0;
+    const sizeSpy = spyOn(getStorageAdapter(), "getFileSize").mockImplementation(
+      (...[, filename]) => Promise.resolve(sizeOf(filename)),
+    );
+    const loadSpy = spyOn(
+      workspaceFiles,
+      "loadWorkspaceFileBytes",
+    ).mockImplementation(({ node }) =>
+      Promise.resolve({
+        bytes: Buffer.alloc(sizeOf(node.path.split("/").at(-1) ?? "")),
+        mimeType: "application/octet-stream",
+        stored: true,
+      }),
+    );
+    try {
+      const plan = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'for f in os.listdir("/documents/project"): open(f)',
+        requested: [],
+        incognito: false,
+        logger,
+      });
+      expect(plan.files[0]?.path).toBe("/documents/project/main.c");
+      expect(plan.files).toHaveLength(3);
+      expect(plan.refused.map(({ reason }) => reason)).toEqual(["too-large"]);
+    } finally {
+      loadSpy.mockRestore();
+      sizeSpy.mockRestore();
     }
   });
 

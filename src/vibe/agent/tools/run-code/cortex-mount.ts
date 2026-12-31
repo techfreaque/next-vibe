@@ -22,6 +22,7 @@ import "server-only";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -37,7 +38,7 @@ import {
   saveWorkspaceFile,
   workspaceBinaryPointer,
 } from "../../cortex/_shared/workspace-files";
-import { cortexNodes } from "../../cortex/db";
+import { type CortexNode, cortexNodes } from "../../cortex/db";
 import { CortexNodeType } from "../../cortex/enum";
 import {
   escapeLikePattern,
@@ -293,6 +294,24 @@ async function mountStorageUrl(
   builder.add(url, `${sandboxDir}/${name}`, file.bytes, true);
 }
 
+/**
+ * The nodes with the size of the file each one points to. The row's own size is
+ * that of the pointer.
+ */
+async function withStoredSizes<
+  Node extends Pick<CortexNode, "path" | "frontmatter" | "nodeType" | "size">,
+>(nodes: readonly Node[]): Promise<(Node & { size: number })[]> {
+  const storage = getStorageAdapter();
+  return mapWithConcurrency(nodes, MOUNT_STORAGE_CONCURRENCY, async (node) => {
+    const pointer = workspaceBinaryPointer(node);
+    const ref = pointer && parseStorageFileRef(pointer.mediaUrl);
+    const size = ref
+      ? await storage.getFileSize(ref.threadId, ref.filename)
+      : null;
+    return { ...node, size: size ?? node.size ?? 0 };
+  });
+}
+
 async function mountNativePrefix(
   context: MountContext,
   path: string,
@@ -393,10 +412,15 @@ async function mountNativePrefix(
     }
   }
 
-  // Load stored binary files with bounded concurrency, skipping any file whose
-  // recorded size already exceeds the remaining sandbox input budget.
-  for (let i = 0; i < binaryNodes.length; i += MOUNT_STORAGE_CONCURRENCY) {
-    const chunk = binaryNodes.slice(i, i + MOUNT_STORAGE_CONCURRENCY);
+  // Small files first: a folder's archives used up the budget and a source file
+  // of the same folder was missing (prod 2026-12-31 7gX1cGcx).
+  const storedFiles = (await withStoredSizes(binaryNodes)).toSorted(
+    (left, right) => left.size - right.size,
+  );
+  // Load them with bounded concurrency, skipping any file that is larger than
+  // the remaining sandbox input budget.
+  for (let i = 0; i < storedFiles.length; i += MOUNT_STORAGE_CONCURRENCY) {
+    const chunk = storedFiles.slice(i, i + MOUNT_STORAGE_CONCURRENCY);
     const remainingBudget =
       RUN_CODE_LIMITS.inputTotalBytes - builder.totalBytes;
     if (remainingBudget <= 0) {
@@ -408,7 +432,7 @@ async function mountNativePrefix(
     const fetchable: typeof chunk = [];
     const oversized = new Set<string>();
     for (const node of chunk) {
-      if ((node.size ?? 0) > remainingBudget) {
+      if (node.size > remainingBudget) {
         oversized.add(node.path);
       } else {
         fetchable.push(node);
