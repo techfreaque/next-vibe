@@ -16,6 +16,8 @@ export const translations: typeof enTranslations = {
   unavailable: "Esta instância não oferece aumento de resolução de vídeo.",
   sourceFailed:
     "Abra um vídeo que você possa acessar e que tenha até {{limit}} MB.",
+  sourceTooLarge:
+    "O vídeo tem {{size}} MB. O aumento de resolução aceita arquivos de até {{limit}} MB.",
   invalidClip: "Escolha um clipe MP4, MOV ou WebM de até {{seconds}} segundos.",
   quoteChanged:
     "O preço estimado agora é de {{credits}} créditos. Consulte o valor novamente.",

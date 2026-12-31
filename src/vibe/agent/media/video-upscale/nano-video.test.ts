@@ -54,6 +54,19 @@ describe("NanoGPT video upscale", () => {
     expect(fixture.calls.slice(1, 3).map((call) => new URL(call.url).searchParams.get("requestId"))).toEqual(["vid_test", "vid_test"]);
   });
 
+  it("opens NanoGPT's own link, which has no host, and keeps the cost of the submit answer", async () => {
+    const file = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
+    const link = "/api/generate-video/content?runId=vid_test&variant=video-0&sig=v2.test";
+    const fixture = replay(
+      json({ status: "pending", runId: "vid_test", cost: 0.1 }, 202),
+      json({ data: { status: "COMPLETED", request_id: "vid_test", video_url: link, output: { video: { url: link } } } }),
+      new Response(file, { headers: { "content-type": "video/mp4" } }),
+    );
+
+    expect(await fixture.run()).toEqual({ jobId: "vid_test", costUsd: 0.1, bytes: Buffer.from(file) });
+    expect(fixture.calls.at(-1)?.url).toBe(`https://api.nano-gpt.com${link}`);
+  });
+
   it("returns no result for a failed job even if it includes a video URL", async () => {
     const fixture = replay(
       json({ status: "queued", id: "vid_test" }, 202),

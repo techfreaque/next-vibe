@@ -16,6 +16,8 @@ export const translations: typeof enTranslations = {
   unavailable:
     "Zwiększanie rozdzielczości filmów jest niedostępne w tej instancji.",
   sourceFailed: "Wybierz dostępny dla Ciebie film o rozmiarze do {{limit}} MB.",
+  sourceTooLarge:
+    "Wideo ma {{size}} MB. Zwiększanie rozdzielczości działa dla plików do {{limit}} MB.",
   invalidClip:
     "Wybierz klip w formacie MP4, MOV lub WebM o długości do {{seconds}} s.",
   quoteChanged: "Nowa cena to {{credits}} kredytów. Sprawdź koszt ponownie.",

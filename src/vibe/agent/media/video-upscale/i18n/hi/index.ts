@@ -14,6 +14,8 @@ export const translations: typeof enTranslations = {
   unavailable: "इस इंस्टेंस पर वीडियो का रिज़ॉल्यूशन बढ़ाने की सुविधा उपलब्ध नहीं है।",
   sourceFailed:
     "ऐसा वीडियो खोलें जिसे देखने की अनुमति आपके पास हो और जिसका आकार {{limit}} MB तक हो।",
+  sourceTooLarge:
+    "वीडियो {{size}} MB का है। रिज़ॉल्यूशन बढ़ाने के लिए फ़ाइल {{limit}} MB तक की हो सकती है।",
   invalidClip: "{{seconds}} सेकंड तक का MP4, MOV या WebM वीडियो चुनें।",
   quoteChanged: "नया अनुमान {{credits}} क्रेडिट है। कीमत फिर से देखें।",
   preview: "कीमत देखें",

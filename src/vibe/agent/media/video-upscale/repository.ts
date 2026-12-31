@@ -136,7 +136,7 @@ async function upscaleVideo(
       publicUrl: { maxBytes: VIDEO_UPSCALE_MAX_BYTES, fetchImpl },
       onFailure: sourceFailure.onFailure,
     });
-    if (!source || source.bytes.byteLength > VIDEO_UPSCALE_MAX_BYTES) {
+    if (!source) {
       return sourceFailure.refusal(
         fail({
           message: sourceFailure.withHint(
@@ -147,6 +147,16 @@ async function upscaleVideo(
         }),
         "video-upscale-source-unreadable",
       );
+    }
+    if (source.bytes.byteLength > VIDEO_UPSCALE_MAX_BYTES) {
+      return fail({
+        message: t("sourceTooLarge", {
+          // Rounded up, so a file just over the limit never reads as the limit.
+          size: Math.ceil(source.bytes.byteLength / 100_000) / 10,
+          limit: MAX_MB,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
     }
     const input = await inspectVideo(source.bytes, logger);
     const mime = input && videoMime(input.formatName);

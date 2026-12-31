@@ -12,6 +12,8 @@ export const translations = {
   failed: "The video could not be upscaled.",
   unavailable: "Video upscaling is unavailable on this instance.",
   sourceFailed: "Open a video you can access, up to {{limit}} MB.",
+  sourceTooLarge:
+    "The video is {{size}} MB. Upscaling takes files up to {{limit}} MB.",
   invalidClip:
     "Choose an MP4, MOV or WebM clip up to {{seconds}} seconds long.",
   quoteChanged: "The quote is now {{credits}} credits. Check the price again.",

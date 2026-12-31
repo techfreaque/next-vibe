@@ -41,12 +41,13 @@ const MEDIA_EXTENSION_SOURCE =
   "(?:png|jpe?g|gif|webp|avif|svg|bmp|mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|mp4|webm|mov|m4v|mkv|pdf)";
 
 /**
- * The form models MANGLE a storage URL into: the `/files` segment dropped
- * (`/threads/{threadId}/{fileId}.mp3`). Strict on purpose so it can never
- * catch a real thread route (`/threads/{id}/messages`): both ids must be
- * UUIDs and the filename must carry a media extension. Groups as above.
+ * The forms models MANGLE a storage URL into: the `/files` or the `/chat`
+ * segment dropped (`/chat/threads/{threadId}/{fileId}.mp3`,
+ * `/threads/files/{threadId}/{fileId}.mp4`), or both. Strict on purpose so it
+ * can never catch a real thread route (`/threads/{id}/messages`): both ids
+ * must be UUIDs and the filename must carry a media extension. Groups as above.
  */
-const MANGLED_STORAGE_URL_SOURCE = `(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/chat\\/threads\\/(${UUID_SOURCE})\\/(${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE})(?![A-Za-z0-9_-])`;
+const MANGLED_STORAGE_URL_SOURCE = `(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/(?:chat\\/threads|threads(?:\\/files)?)\\/(${UUID_SOURCE})\\/(${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE})(?![A-Za-z0-9_-])`;
 
 const MANGLED_STORAGE_URL_EXACT = new RegExp(
   `^${MANGLED_STORAGE_URL_SOURCE}(?=[?#]|$)`,
@@ -58,7 +59,7 @@ function matchStorageUrl(url: string): RegExpExecArray | null {
 }
 
 /**
- * Canonical storage path for a MANGLED storage URL (`/files` dropped), keeping
+ * Canonical storage path for a MANGLED storage URL (segment dropped), keeping
  * any query/fragment; null for anything else (incl. canonical URLs). Used to
  * redirect such requests and to repair such links in answer text.
  */

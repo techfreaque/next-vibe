@@ -16,6 +16,8 @@ export const translations: typeof enTranslations = {
   unavailable:
     "L’amélioration de la résolution vidéo est indisponible sur cette instance.",
   sourceFailed: "Choisissez une vidéo accessible de {{limit}} Mo maximum.",
+  sourceTooLarge:
+    "La vidéo pèse {{size}} Mo. L'agrandissement accepte jusqu'à {{limit}} Mo.",
   invalidClip:
     "Choisissez un clip MP4, MOV ou WebM de {{seconds}} secondes maximum.",
   quoteChanged:

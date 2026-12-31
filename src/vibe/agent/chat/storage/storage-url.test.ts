@@ -200,10 +200,10 @@ describe("mediaUrlSchema", () => {
 });
 
 /**
- * Models mangled media links by dropping `/files`
- * (`/threads/{threadId}/{fileId}.mp3`): users got broken links.
+ * Models mangled media links by dropping `/files` or `/chat`: users got broken
+ * links, and tools refused their own files.
  */
-describe("mangled storage URLs (/files dropped)", () => {
+describe("mangled storage URLs (a segment dropped)", () => {
   const AUDIO = "5f0c2a8e-1b7d-4c3e-9a6f-2d8b1e4c7a90.mp3";
   const MANGLED = `/api/de-DE/vibe/agent/chat/threads/${THREAD}/${AUDIO}`;
   const CANONICAL = `/api/en-GLOBAL/vibe/agent/chat/threads/files/${THREAD}/${AUDIO}`;
@@ -221,9 +221,24 @@ describe("mangled storage URLs (/files dropped)", () => {
     });
   });
 
+  it("maps links without /chat to the same file", () => {
+    for (const path of [
+      `/api/en-GLOBAL/vibe/agent/threads/files/${THREAD}/${AUDIO}`,
+      `https://unbottled.ai/api/en-GLOBAL/vibe/agent/threads/${THREAD}/${AUDIO}`,
+    ]) {
+      expect(repairMangledStorageUrl(path)).toBe(CANONICAL);
+      expect(parseStorageFileRef(path)).toEqual({
+        threadId: THREAD,
+        filename: AUDIO,
+      });
+    }
+  });
+
   it("never matches real thread routes or non-media files", () => {
     for (const path of [
       CANONICAL,
+      `/api/en-US/vibe/agent/threads/${THREAD}/messages`,
+      `/api/en-US/vibe/agent/threads/files/${THREAD}/notes.txt`,
       `/api/en-US/vibe/agent/chat/threads/${THREAD}/messages`,
       `/api/en-US/vibe/agent/chat/threads/${THREAD}/permissions`,
       `/api/en-US/vibe/agent/chat/threads/${THREAD}/notes.txt`,

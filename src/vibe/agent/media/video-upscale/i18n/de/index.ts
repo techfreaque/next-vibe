@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     "Auf dieser Instanz ist das Hochskalieren von Videos nicht verfügbar.",
   sourceFailed:
     "Wähle ein Video, auf das du Zugriff hast und das höchstens {{limit}} MB groß ist.",
+  sourceTooLarge:
+    "Das Video ist {{size}} MB groß. Hochskalieren geht bis {{limit}} MB.",
   invalidClip:
     "Wähle einen MP4-, MOV- oder WebM-Clip mit höchstens {{seconds}} Sekunden Laufzeit.",
   quoteChanged:

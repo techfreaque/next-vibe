@@ -83,22 +83,40 @@ export async function upscaleWithNano({
     if (jobId) {
       await recordProviderJobId?.(jobId, VIDEO_UPSCALE_ROUTE.apiProvider);
     }
+    // Only the submit answer states the cost; the finished job leaves it out.
+    const submittedCostUsd = job?.cost;
     const poll = new MediaJobPoll(5_000);
     while (job && poll.open) {
       const status = job.status?.toUpperCase();
       const url = job.video_url ?? job.output?.video?.url;
       if (url && (status === "COMPLETED" || status === undefined)) {
-        const video = await fetchPublicUrl(url, fetchImpl, { signal });
+        // NanoGPT returns its own signed link without a host.
+        const videoUrl = URL.parse(url, NANO_API)?.href ?? url;
+        let refusal: string | null = null;
+        const video = await fetchPublicUrl(
+          videoUrl,
+          fetchImpl,
+          { signal },
+          (outcome) => {
+            refusal = outcome.refusal;
+          },
+        );
         if (!video?.ok) {
           logger.error("[VideoUpscale] NanoGPT delivery failed", {
             jobId,
             status: video?.status,
+            host: URL.parse(videoUrl)?.hostname,
+            refusal,
           });
           return null;
         }
         const body = await readBoundedRequestBody(video.body, OUTPUT_MAX_BYTES);
         if (!body.tooLarge && body.bytes.byteLength > 0) {
-          return { bytes: Buffer.from(body.bytes), jobId, costUsd: job.cost };
+          return {
+            bytes: Buffer.from(body.bytes),
+            jobId,
+            costUsd: job.cost ?? submittedCostUsd,
+          };
         }
         logger.error(
           "[VideoUpscale] NanoGPT delivered empty or oversized media",

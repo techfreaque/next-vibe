@@ -16,6 +16,8 @@ export const translations: typeof enTranslations = {
   unavailable: "Zvyšovanie rozlíšenia videa nie je v tejto inštancii dostupné.",
   sourceFailed:
     "Vyberte video, ku ktorému máte prístup, s veľkosťou najviac {{limit}} MB.",
+  sourceTooLarge:
+    "Video má {{size}} MB. Zvýšiť rozlíšenie sa dá pri súboroch do {{limit}} MB.",
   invalidClip:
     "Vyberte video MP4, MOV alebo WebM s dĺžkou do {{seconds}} sekúnd.",
   quoteChanged:

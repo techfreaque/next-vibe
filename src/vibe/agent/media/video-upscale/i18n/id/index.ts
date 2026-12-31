@@ -16,6 +16,8 @@ export const translations: typeof enTranslations = {
   unavailable: "Peningkatan resolusi video belum tersedia di instans ini.",
   sourceFailed:
     "Buka video yang dapat Anda akses dengan ukuran maksimal {{limit}} MB.",
+  sourceTooLarge:
+    "Ukuran video {{size}} MB. Peningkatan resolusi menerima file hingga {{limit}} MB.",
   invalidClip:
     "Pilih klip MP4, MOV, atau WebM dengan durasi maksimal {{seconds}} detik.",
   quoteChanged:
