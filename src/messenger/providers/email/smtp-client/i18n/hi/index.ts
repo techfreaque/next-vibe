@@ -129,9 +129,9 @@ export const translations: typeof enTranslations = {
         title:
           "{{group}} पर भेजना धीमा रखा गया है, अगला स्लॉट {{seconds}} s में खुलेगा",
       },
-      rate_limit: {
+      bulk_hold: {
         title:
-          "{{accountName}} पर घंटे की रेट लिमिट पूरी हुई: {{current}}/{{limit}} भेजे, {{remainingCapacity}} बाक़ी",
+          "पिछले एक घंटे में बहुत ज़्यादा ईमेल जा चुके हैं। न्यूज़लेटर और कैंपेन ईमेल रुके हैं और बाद में भेजे जाएँगे।",
       },
       capacity: {
         title: "क्षमता की जाँच फ़ेल हुई: {{error}}",

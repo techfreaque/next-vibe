@@ -137,9 +137,9 @@ export const translations: typeof enTranslations = {
         title:
           "Odosielanie na {{group}} ide v odstupoch, ďalší slot o {{seconds}} s",
       },
-      rate_limit: {
+      bulk_hold: {
         title:
-          "Účet {{accountName}} dosiahol hodinový limit. Odoslané: {{current}} z {{limit}}. Zostáva: {{remainingCapacity}}.",
+          "Za poslednú hodinu odišlo priveľa e-mailov. Newslettery a kampane čakajú a odídu neskôr.",
       },
       capacity: {
         title: "Kontrola kapacity zlyhala: {{error}}",

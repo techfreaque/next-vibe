@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CampaignType } from "@/messenger/accounts/enum";
 import { scopedTranslation as smtpScopedTranslation } from "@/messenger/providers/email/smtp-client/i18n";
+import { SmtpRepository } from "@/messenger/providers/email/smtp-client/repository";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
 
@@ -46,10 +47,16 @@ export interface LifecycleTransport {
     mail: LifecycleMail,
     logger: EndpointLogger,
   ): Promise<ResponseType<{ messageId: string }>>;
+  /** Mails the mail logins take right now; left out = no limit. */
+  room?(): Promise<number>;
 }
 
 /** Production transport: SMTP account selection by campaign type (messenger_accounts). */
 export const smtpLifecycleTransport: LifecycleTransport = {
+  async room() {
+    return (await SmtpRepository.bulkCapacityFor(CampaignType.NOTIFICATION))
+      .room;
+  },
   async send(mail, logger) {
     const { language, country } = getLanguageAndCountryFromLocale(mail.locale);
     const smtpT = smtpScopedTranslation.scopedT(mail.locale).t;

@@ -221,7 +221,8 @@ export const translations: typeof enTranslations = {
     },
     smtpRateLimitPerHour: {
       label: "Limite de envio",
-      description: "Número máximo de e-mails por hora",
+      description:
+        "E-mails por hora que o servidor aceita deste login. Contas com o mesmo login dividem o limite, e vale o número mais baixo.",
     },
     apiKey: {
       label: "Chave de API",

@@ -270,6 +270,9 @@ export const OperationalOutcome = {
   // The destination group's next send slot was too far away (send-pace.ts):
   // nothing was sent and the caller keeps the mail for its next run.
   MAIL_SEND_PACED: "Mail held back by the destination group's send pace",
+  // Newsletters, journey and campaign mails wait while app mail needs the
+  // login's hourly limit or the mail server asked for a rest (send-budget.ts).
+  MAIL_BULK_HELD: "Bulk mail waits for the mail login's hourly budget",
   LIFECYCLE_STALE_STEPS_SKIPPED:
     "Lifecycle skipped signup steps that were no longer timely",
   SIGNUP_PENDING_UNAVAILABLE:

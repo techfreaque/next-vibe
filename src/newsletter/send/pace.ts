@@ -36,6 +36,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** A run takes this many minutes' share at most, so a pause ends without a flood. */
 const CATCH_UP_MINUTES = 4;
+/** The rest of the bulk mail budget is for journey mails, which are due at a time. */
+const NEWSLETTER_SHARE = 0.8;
 /** A plan that needs longer than this is not worth showing. */
 const PLAN_DAYS = 7;
 
@@ -51,6 +53,20 @@ const WIDE_COUNTRIES: Readonly<Record<string, readonly string[]>> = {
   BR: ["America/Sao_Paulo", "America/Manaus"],
   MX: ["America/Mexico_City", "America/Tijuana"],
 };
+
+/** The pace the mail logins allow; a number set by a person can only lower it. */
+export function sendingLimits(
+  wanted: { maxPerHour?: number; firstHour: number },
+  bulkPerHour: number,
+): SendingLimits {
+  return {
+    maxPerHour: Math.min(
+      wanted.maxPerHour ?? Number.POSITIVE_INFINITY,
+      Math.max(1, Math.floor(bulkPerHour * NEWSLETTER_SHARE)),
+    ),
+    firstHour: wanted.firstHour,
+  };
+}
 
 const zonesByCountry = new Map<string, readonly string[]>();
 

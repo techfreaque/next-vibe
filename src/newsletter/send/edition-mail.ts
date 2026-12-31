@@ -9,6 +9,7 @@ import {
   isNotNull,
   like,
   min,
+  ne,
   sql,
 } from "drizzle-orm";
 import { db } from "next-vibe/database";
@@ -85,7 +86,7 @@ export async function loadEditionState(
   };
 }
 
-/** When the mails of all newsletters since `since` were attempted. */
+/** When the mails of all newsletters since `since` left. A refused mail is none. */
 export async function loadNewsletterSendTimes(since: Date): Promise<Date[]> {
   const rows = await db
     .select({ claimedAt: emailSendLog.claimedAt })
@@ -94,6 +95,7 @@ export async function loadNewsletterSendTimes(since: Date): Promise<Date[]> {
       and(
         like(emailSendLog.journeyVariant, newsletterClaimScope("%")),
         gt(emailSendLog.claimedAt, since),
+        ne(emailSendLog.status, MessageStatus.FAILED),
       ),
     );
   return rows.map(({ claimedAt }) => claimedAt);

@@ -825,8 +825,9 @@ export class EmailCampaignsRepository {
               sent: false,
               error: errorMsg,
             });
-            if (edition && SmtpRepository.isDeferredFailure(sendResult)) {
-              // Held by the send pace, nothing was tried: next minute again.
+            if (SmtpRepository.isDeferredFailure(sendResult)) {
+              // Nobody got it and nothing is wrong with it: the row stays
+              // pending for the next run and keeps its retries.
               continue;
             }
             const retried = await campaignSchedulerService.scheduleRetry(

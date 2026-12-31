@@ -132,7 +132,6 @@ export async function sendPaymentAnomalyAlert(
           toName: to,
           locale: alert.locale,
           campaignType: CampaignType.SYSTEM,
-          skipRateLimitCheck: true,
         },
         logger,
         alert.locale,

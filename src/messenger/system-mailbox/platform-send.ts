@@ -31,7 +31,6 @@ export type PlatformMailInput = {
   attachments?: ComposeInput["attachments"];
   replyToEmail?: string;
   reply?: ComposeInput["reply"];
-  skipRateLimitCheck?: boolean;
   captureSentCopy?: boolean;
 } & ({ text: string; jsx?: never } | { text?: string; jsx: JSX.Element });
 
@@ -76,7 +75,6 @@ export async function sendViaPlatformMailer(
       replyToEmail: input.replyToEmail,
       reply: input.reply,
       ...(input.attachments?.length && { attachments: [...input.attachments] }),
-      skipRateLimitCheck: input.skipRateLimitCheck ?? true,
       singleAttempt: {
         fromEmail: PLATFORM_SENDER,
         ...(input.captureSentCopy && { captureSentCopy: true }),

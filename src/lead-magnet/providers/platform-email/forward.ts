@@ -79,7 +79,6 @@ export const forwardLead: ForwardLeadFn = async (
       toName: notifyEmailName ?? "Creator",
       locale: mailLocale,
       campaignType: CampaignType.TRANSACTIONAL,
-      skipRateLimitCheck: true,
     },
     logger,
     mailLocale,

@@ -137,9 +137,9 @@ export const translations: typeof enTranslations = {
         title:
           "Versand an {{group}} wird gedrosselt, nächster Versand in {{seconds}} s möglich",
       },
-      rate_limit: {
+      bulk_hold: {
         title:
-          "Stundenlimit von {{accountName}} erreicht: {{current}}/{{limit}} versendet, {{remainingCapacity}} verbleibend",
+          "In der letzten Stunde gingen zu viele E-Mails raus. Newsletter und Kampagnen-Mails warten und gehen später raus.",
       },
       capacity: {
         title: "Kapazitätsprüfung fehlgeschlagen: {{error}}",

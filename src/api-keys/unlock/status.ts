@@ -806,7 +806,6 @@ export async function reportLockedCapReached(
           toName: to,
           locale,
           campaignType: CampaignType.SYSTEM,
-          skipRateLimitCheck: true,
         },
         logger,
         locale,

@@ -204,7 +204,6 @@ export async function sendCustomerMail(
       senderName: site.name,
       locale: order.locale,
       campaignType: CampaignType.SYSTEM,
-      skipRateLimitCheck: true,
     },
     logger,
     order.locale,

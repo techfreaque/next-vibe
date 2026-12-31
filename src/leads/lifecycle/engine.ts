@@ -660,8 +660,11 @@ export async function advanceDue(opts: {
   const onlyEmails = opts.onlyEmails?.map(normalizeEmail);
   // One email per contact per run, even if the frequency cap were 0.
   const handledEmails = new Set<string>();
-  const capReached = (): boolean =>
-    result.sent + result.failed >= opts.settings.maxSendsPerRun;
+  const budget = Math.min(
+    opts.settings.maxSendsPerRun,
+    (await opts.transport.room?.()) ?? Number.POSITIVE_INFINITY,
+  );
+  const capReached = (): boolean => result.sent + result.failed >= budget;
   const firstDue = sql`coalesce(${lifecycleEnrollments.firstDueAt}, ${lifecycleEnrollments.nextDueAt})`;
   // Rows that only get deferred (frequency cap) or exited leave the due set
   // without using the send budget. With one page of maxSendsPerRun * 4 rows,

@@ -55,7 +55,6 @@ export async function sendConversionAdminMail(
           toName: to,
           locale,
           campaignType: CampaignType.SYSTEM,
-          skipRateLimitCheck: true,
         },
         logger,
         locale,

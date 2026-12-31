@@ -134,9 +134,9 @@ export const translations: typeof enTranslations = {
         title:
           "Gli invii a {{group}} sono distanziati, il prossimo slot tra {{seconds}} s",
       },
-      rate_limit: {
+      bulk_hold: {
         title:
-          "Limite di velocità oraria colpito su {{accountName}}: {{current}} / {{limit}} inviato, {{remainingCapacity}} sinistra",
+          "Nell'ultima ora sono partite troppe email. Newsletter e campagne aspettano e partiranno più tardi.",
       },
       capacity: {
         title: "Controllo della capacità non riuscito: {{error}}",

@@ -504,7 +504,6 @@ export class ModelCatalogScanRepository {
               toName: to,
               locale: mailLocale,
               campaignType: CampaignType.SYSTEM,
-              skipRateLimitCheck: true,
             },
             logger,
             mailLocale,

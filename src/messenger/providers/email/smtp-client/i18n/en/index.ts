@@ -130,9 +130,9 @@ export const translations = {
         title:
           "Sending to {{group}} is paced, the next slot opens in {{seconds}} s",
       },
-      rate_limit: {
+      bulk_hold: {
         title:
-          "Hourly rate limit hit on {{accountName}}: {{current}}/{{limit}} sent, {{remainingCapacity}} left",
+          "Too many mails left in the last hour. Newsletters and campaign mails wait and go out later.",
       },
       capacity: {
         title: "Capacity check failed: {{error}}",

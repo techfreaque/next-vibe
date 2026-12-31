@@ -254,7 +254,6 @@ export async function maybeSendBurstAlert(
           toName: to,
           locale,
           campaignType: CampaignType.SYSTEM,
-          skipRateLimitCheck: true,
         },
         logger,
         locale,

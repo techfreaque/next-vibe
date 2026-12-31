@@ -580,7 +580,6 @@ export async function sendCancellationAlertOnce(
           toName: to,
           locale,
           campaignType: CampaignType.SYSTEM,
-          skipRateLimitCheck: true,
         },
         logger,
         locale,

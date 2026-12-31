@@ -212,7 +212,8 @@ export const translations = {
     },
     smtpRateLimitPerHour: {
       label: "Rate Limit",
-      description: "Maximum emails per hour",
+      description:
+        "Mails per hour the mail server accepts from this login. Accounts with the same login share it, and the lowest number counts.",
     },
     apiKey: {
       label: "API Key",

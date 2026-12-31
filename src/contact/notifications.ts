@@ -51,7 +51,7 @@ export async function sendContactNotifications(
     const deliveries = await Promise.allSettled(
       CONTACT_NOTIFICATION_RECIPIENTS.map((to) =>
         sendViaPlatformMailer(
-          { to, jsx, subject, replyToEmail, skipRateLimitCheck: false },
+          { to, jsx, subject, replyToEmail },
           logger,
           mailLocale ?? locale,
         ),

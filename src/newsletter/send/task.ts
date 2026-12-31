@@ -24,7 +24,6 @@ const newsletterSendTask = createCronTask(definitions.POST, tools.POST, {
   timeout: TASK_TIMEOUTS.MEDIUM,
   taskInput: {
     dryRun: false,
-    maxPerHour: 600,
     firstHour: 200,
     checkAfter: 200,
     maxBouncePercent: 3,

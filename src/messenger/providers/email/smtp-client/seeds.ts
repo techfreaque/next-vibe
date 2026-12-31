@@ -26,7 +26,10 @@ import {
   MessengerAccountStatus,
   MessengerProvider,
 } from "../../../accounts/enum";
-import { systemMailAccount } from "../../../accounts/system/account";
+import {
+  SMTP_RATE_LIMIT_PER_HOUR,
+  systemMailAccount,
+} from "../../../accounts/system/account";
 import { messengerEnv } from "../../../env";
 import { EmailImapAuthMethod, EmailSecurityType } from "../enum";
 import { ImapSpecialUseType } from "../imap-client/enum";
@@ -160,7 +163,7 @@ function getLeadsAccountConfig(
     smtpFromName: fromName,
     smtpConnectionTimeout: 30000,
     smtpMaxConnections: 5,
-    smtpRateLimitPerHour: 1000,
+    smtpRateLimitPerHour: SMTP_RATE_LIMIT_PER_HOUR,
     // IMAP inbound (same account)
     imapHost,
     imapPort,

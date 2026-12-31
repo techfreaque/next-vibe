@@ -33,6 +33,7 @@ import {
 import { CampaignType } from "@/messenger/accounts/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
+import { SmtpRepository } from "@/messenger/providers/email/smtp-client/repository";
 import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
 
 import type { ReaderGroup } from "../write/reader-group";
@@ -46,7 +47,13 @@ import {
   loadNewsletterSendTimes,
 } from "./edition-mail";
 import type { NewsletterSendT } from "./i18n";
-import { mailsDue, openNow, planSending } from "./pace";
+import {
+  mailsDue,
+  openNow,
+  planSending,
+  type SendingLimits,
+  sendingLimits,
+} from "./pace";
 import { loadReaderGroups } from "./reader-groups";
 
 const HOUR = 60 * 60_000;
@@ -172,12 +179,16 @@ export class NewsletterSendRepository {
             ),
           );
 
+      const { perHour } = await SmtpRepository.bulkCapacityFor(
+        CampaignType.NEWSLETTER,
+      );
+      const limits = sendingLimits(data, perHour);
       if (data.dryRun) {
         return success({
           sent: 0,
           waiting: waiting.length,
           paused: paused.join(", ") || undefined,
-          plan: await this.plan(waiting, now, startedAt, data),
+          plan: await this.plan(waiting, now, startedAt, limits),
         });
       }
 
@@ -205,12 +216,11 @@ export class NewsletterSendRepository {
       // One run at a time over all servers: the next one counts its mails.
       const batch = await withRunLock("newsletter-send", async () => {
         const at = new Date();
-        const quota = mailsDue(
-          startedAt,
-          await loadNewsletterSendTimes(new Date(at.getTime() - HOUR)),
-          at,
-          data,
-        );
+        const [sent, { room }] = await Promise.all([
+          loadNewsletterSendTimes(new Date(at.getTime() - HOUR)),
+          SmtpRepository.bulkCapacityFor(CampaignType.NEWSLETTER),
+        ]);
+        const quota = Math.min(room, mailsDue(startedAt, sent, at, limits));
         const ids = openNow(waiting, at)
           .slice(0, quota)
           .map(({ id }) => id);
@@ -253,7 +263,7 @@ export class NewsletterSendRepository {
     waiting: (WaitingMail & { group: ReaderGroup })[],
     now: Date,
     startedAt: Date,
-    data: NewsletterSendRequestOutput,
+    limits: SendingLimits,
   ): Promise<NewsletterSendResponseOutput["plan"]> {
     const locales = new Map(
       waiting.length
@@ -289,7 +299,7 @@ export class NewsletterSendRepository {
     return planSending(
       [...buckets.values()],
       now,
-      data,
+      limits,
       first ? undefined : startedAt,
       await loadNewsletterSendTimes(new Date(now.getTime() - HOUR)),
     ).map(({ hour, counts }) => ({

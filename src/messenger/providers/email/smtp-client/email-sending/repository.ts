@@ -70,7 +70,6 @@ type SendEmailParams = SendEmailContent & {
   leadId?: string;
   campaignId?: string;
   selectionCriteriaOverride?: SmtpSelectionCriteria;
-  skipRateLimitCheck?: boolean;
   singleAttempt?: SmtpSendParams["singleAttempt"];
   onceKey?: SmtpSendParams["onceKey"];
   recoverableMail?: SmtpSendParams["recoverableMail"];
@@ -225,7 +224,6 @@ export class EmailSendingRepository {
           unsubscribeUrl: params.unsubscribeUrl,
           senderName: params.senderName ?? configT("appName"),
           selectionCriteria,
-          skipRateLimitCheck: params.skipRateLimitCheck,
           singleAttempt: params.singleAttempt,
           onceKey: params.onceKey,
           recoverableMail: params.recoverableMail,

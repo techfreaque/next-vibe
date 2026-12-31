@@ -8,7 +8,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, min, sql } from "drizzle-orm";
 import type { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { isModuleOn } from "next-vibe/core/installation-modules/store.server";
@@ -68,6 +68,16 @@ import type { SmtpClientT } from "./i18n";
 import { prepareSmtpEmailLogo } from "./inline-logo";
 import { resolvePlainText } from "./plain-text";
 import {
+  asksForPause,
+  bulkPerHour,
+  mailLogin,
+  pauseBulkMail,
+  readBulkRoom,
+  returnToBudget,
+  type SendBudget,
+  takeFromBudget,
+} from "./send-budget";
+import {
   beginRecoverableSubmission,
   claimSendOnce,
   mailWasNotSubmitted,
@@ -115,7 +125,6 @@ export interface SmtpSendParams {
   unsubscribeUrl?: string;
   senderName: string;
   selectionCriteria: SmtpSelectionCriteria;
-  skipRateLimitCheck?: boolean;
   /** Explicit messenger account selected by the caller. */
   requiredAccountId?: string;
   /** Submit once through a matching campaign account using this exact sender. */
@@ -175,7 +184,6 @@ interface SmtpAccountShape {
   fromEmail: string;
   fromName: MessengerAccount["smtpFromName"];
   connectionTimeout: MessengerAccount["smtpConnectionTimeout"];
-  rateLimitPerHour: MessengerAccount["smtpRateLimitPerHour"];
   status: MessengerAccount["status"];
   isDefault: MessengerAccount["isDefault"];
   priority: MessengerAccount["priority"];
@@ -208,6 +216,9 @@ interface SubmittedEmail {
   templateId?: string;
   templateName?: string;
 }
+
+/** Stands for "no limit" where mails are added up. */
+const UNLIMITED_MAILS = 1_000_000;
 
 interface TestConnectionResult {
   success: boolean;
@@ -250,7 +261,6 @@ export class SmtpRepository {
       fromEmail: row.smtpFromEmail ?? "",
       fromName: row.smtpFromName,
       connectionTimeout: row.smtpConnectionTimeout,
-      rateLimitPerHour: row.smtpRateLimitPerHour,
       status: row.status,
       isDefault: row.isDefault,
       priority: row.priority,
@@ -286,7 +296,6 @@ export class SmtpRepository {
         ...data,
         ccEmail: undefined,
         accountOverride: undefined,
-        skipRateLimitCheck: false,
         singleAttempt: { fromEmail: data.fromEmail },
       },
       user,
@@ -628,28 +637,10 @@ export class SmtpRepository {
         return success({ totalCapacity: 0, remainingCapacity: 0 });
       }
 
-      const accounts = rows.map((r) => SmtpRepository.toSmtpShape(r));
-      let totalCapacity = 0;
-      let totalRemainingCapacity = 0;
-
-      for (const account of accounts) {
-        const accountCapacity = account.rateLimitPerHour || 0;
-        totalCapacity += accountCapacity;
-
-        const rateLimitCheck = await SmtpRepository.checkRateLimit(
-          account,
-          logger,
-          t,
-        );
-        if (rateLimitCheck.success) {
-          totalRemainingCapacity += rateLimitCheck.data.remainingCapacity;
-        }
-      }
-
-      return success({
-        totalCapacity,
-        remainingCapacity: totalRemainingCapacity,
-      });
+      const { perHour, room } = await SmtpRepository.bulkCapacity(
+        rows.map((row) => SmtpRepository.toSmtpShape(row)),
+      );
+      return success({ totalCapacity: perHour, remainingCapacity: room });
     } catch (error) {
       logger.error("Error getting total sending capacity", parseError(error));
       return fail({
@@ -659,6 +650,87 @@ export class SmtpRepository {
         errorType: ErrorResponseTypes.EMAIL_ERROR,
       });
     }
+  }
+
+  /** What a login may send an hour: the lowest limit among its accounts. */
+  private static async sendBudget(
+    account: Pick<SmtpAccountShape, "host" | "username">,
+  ): Promise<SendBudget> {
+    const [row] = await db
+      .select({ limit: min(messengerAccounts.smtpRateLimitPerHour) })
+      .from(messengerAccounts)
+      .where(
+        and(
+          ...SmtpRepository.SMTP_ACTIVE_CONDITIONS,
+          sql`lower(${messengerAccounts.smtpHost}) = lower(${account.host})`,
+          sql`lower(${messengerAccounts.smtpUsername}) = lower(${account.username})`,
+          gt(messengerAccounts.smtpRateLimitPerHour, 0),
+        ),
+      );
+    return {
+      login: mailLogin(account.host, account.username),
+      limitPerHour: row?.limit ?? null,
+    };
+  }
+
+  /** Bulk mails an hour and right now, each login counted once. */
+  private static async bulkCapacity(
+    accounts: readonly SmtpAccountShape[],
+  ): Promise<{ perHour: number; room: number }> {
+    const logins = new Map(
+      accounts.map((account) => [
+        mailLogin(account.host, account.username),
+        account,
+      ]),
+    );
+    let perHour = 0;
+    let room = 0;
+    for (const account of logins.values()) {
+      const budget = await SmtpRepository.sendBudget(account);
+      const free = await readBulkRoom(budget);
+      perHour +=
+        budget.limitPerHour === null
+          ? UNLIMITED_MAILS
+          : bulkPerHour(budget.limitPerHour);
+      room += free ?? UNLIMITED_MAILS;
+    }
+    return { perHour, room };
+  }
+
+  /** Bulk mails the accounts of this campaign type may send, for jobs that plan ahead. */
+  static async bulkCapacityFor(
+    campaignType: typeof CampaignTypeValue,
+  ): Promise<{ perHour: number; room: number }> {
+    const rows = await db
+      .select()
+      .from(messengerAccounts)
+      .where(
+        and(
+          ...SmtpRepository.SMTP_ACTIVE_CONDITIONS,
+          sql`${messengerAccounts.campaignTypes} @> ${JSON.stringify([campaignType])}`,
+        ),
+      );
+    // Without an account of its own a mail leaves through a fallback account.
+    return rows.length
+      ? SmtpRepository.bulkCapacity(
+          rows.map((row) => SmtpRepository.toSmtpShape(row)),
+        )
+      : { perHour: UNLIMITED_MAILS, room: UNLIMITED_MAILS };
+  }
+
+  /**
+   * Bulk mail is what a reader can unsubscribe from, or what a campaign sends.
+   * Everything else is app mail: somebody waits for it.
+   */
+  private static isBulkMail(params: SmtpSendParams): boolean {
+    const type = SmtpRepository.getEmailTypeFromCampaign(
+      params.selectionCriteria.campaignType,
+    );
+    return (
+      params.unsubscribeUrl !== undefined ||
+      type === MessageType.MARKETING ||
+      type === MessageType.LEAD_CAMPAIGN
+    );
   }
 
   /**
@@ -1377,41 +1449,29 @@ export class SmtpRepository {
     t: SmtpClientT,
     observe?: SubmissionObserver,
   ): Promise<ResponseType<SmtpSendResult>> {
-    let stage:
-      | "rate-limit"
-      | "transport"
-      | "compose"
-      | "smtp-send"
-      | "post-send" = "rate-limit";
+    let stage: "budget" | "transport" | "compose" | "smtp-send" | "post-send" =
+      "budget";
+    let login = "";
+    let budgetId: string | undefined;
     let onceId: string | undefined;
     let recoverableId: string | undefined;
     let recoverableMessageId: string | undefined;
     try {
-      if (!params.skipRateLimitCheck) {
-        const rateLimitCheck = await SmtpRepository.checkRateLimit(
-          account,
-          logger,
-          t,
-        );
-        if (!rateLimitCheck.success) {
-          // The inner failure now carries its own detail in the message text, so
-          // forwarding it verbatim keeps everything the params used to add.
-          return fail({
-            message: rateLimitCheck.message,
-            errorType: rateLimitCheck.errorType,
-            cause: rateLimitCheck,
-          });
-        }
-
-        if (rateLimitCheck.data.remainingCapacity < 10) {
-          logger.info("Rate limit approaching", {
-            accountId: account.id,
-            accountName: account.name,
-            remainingCapacity: rateLimitCheck.data.remainingCapacity,
-            currentUsage: rateLimitCheck.data.currentUsage,
-            limit: account.rateLimitPerHour,
-          });
-        }
+      const budget = await SmtpRepository.sendBudget(account);
+      login = budget.login;
+      budgetId = await takeFromBudget(
+        budget,
+        SmtpRepository.isBulkMail(params),
+      );
+      if (!budgetId) {
+        logger.info(OperationalOutcome.MAIL_BULK_HELD, {
+          accountId: account.id,
+          limitPerHour: budget.limitPerHour,
+        });
+        return fail({
+          message: t("sending.errors.bulk_hold.title"),
+          errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+        });
       }
 
       stage = "transport";
@@ -1554,6 +1614,9 @@ export class SmtpRepository {
         transport.sendMail(rawOptions ?? mailOptions),
       );
       stage = "post-send";
+      if (result.accepted?.length) {
+        budgetId = undefined;
+      }
       observe?.(
         observeSmtpAcceptance(
           params.to,
@@ -1735,7 +1798,14 @@ export class SmtpRepository {
           ? smtpError.responseCode
           : undefined;
       const errorMessage = parsed.message;
+      // The answer got lost: the mail server may have counted the mail.
+      if (submission?.kind === "unknown") {
+        budgetId = undefined;
+      }
       if (smtpStatus !== undefined && smtpStatus >= 400 && smtpStatus < 500) {
+        if (asksForPause(smtpStatus)) {
+          await pauseBulkMail(login);
+        }
         return SmtpRepository.deferredReply(
           { id: account.id, name: account.name },
           { stage, command, status: smtpStatus },
@@ -1774,81 +1844,10 @@ export class SmtpRepository {
         SmtpRepository.smtpReplyFailures.add(failure);
       }
       return SmtpRepository.markRetryableSmtpSetupFailure(failure, submission);
-    }
-  }
-
-  /**
-   * Check rate limits for account with database validation
-   */
-  private static async checkRateLimit(
-    account: SmtpAccountShape,
-    logger: EndpointLogger,
-    t: SmtpClientT,
-  ): Promise<
-    ResponseType<{
-      canSend: boolean;
-      remainingCapacity: number;
-      currentUsage: number;
-    }>
-  > {
-    try {
-      if (!account.rateLimitPerHour) {
-        return success({
-          canSend: true,
-          remainingCapacity: Number.MAX_SAFE_INTEGER,
-          currentUsage: 0,
-        });
+    } finally {
+      if (budgetId) {
+        await returnToBudget(login, budgetId);
       }
-
-      const currentHour = new Date();
-      currentHour.setMinutes(0, 0, 0);
-
-      const emailsCount = await db
-        .select({ count: sql<number>`COUNT(*)::int` })
-        .from(emails)
-        .where(
-          and(
-            eq(emails.accountId, account.id),
-            gte(emails.sentAt, currentHour),
-            eq(emails.channel, MessageChannel.EMAIL),
-            isNull(emails.uid),
-            isNotNull(emails.messageId),
-          ),
-        );
-
-      const emailsSentThisHour = emailsCount[0]?.count || 0;
-      const remainingCapacity = Math.max(
-        0,
-        account.rateLimitPerHour - emailsSentThisHour,
-      );
-      const canSend = remainingCapacity > 0;
-
-      if (!canSend) {
-        logger.warn("[SMTP] Account hourly rate limit reached, mail deferred", {
-          accountId: account.id,
-          limit: account.rateLimitPerHour,
-        });
-        const deferred = fail({
-          message: t("sending.errors.rate_limit.title", {
-            accountName: account.name,
-            limit: account.rateLimitPerHour.toString(),
-            current: emailsSentThisHour.toString(),
-            remainingCapacity: "0",
-          }),
-          errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
-        });
-        SmtpRepository.smtpReplyFailures.add(deferred);
-        return deferred;
-      }
-
-      return success({
-        canSend,
-        remainingCapacity,
-        currentUsage: emailsSentThisHour,
-      });
-    } catch (error) {
-      logger.error("Error checking rate limit", parseError(error));
-      return success({ canSend: true, remainingCapacity: 10, currentUsage: 0 });
     }
   }
 

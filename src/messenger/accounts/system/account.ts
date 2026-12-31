@@ -13,6 +13,9 @@ import {
 /** The account of the app itself. Seeds and the mail setup find it by name. */
 export const SYSTEM_MAIL_ACCOUNT_NAME = "System Email";
 
+/** Mails an hour a mail server takes from one login unless an account says otherwise. */
+export const SMTP_RATE_LIMIT_PER_HOUR = 500;
+
 export interface SystemMailLogin {
   smtpHost: string;
   smtpPort: number;
@@ -34,7 +37,7 @@ export function systemMailAccount(
     ...login,
     smtpConnectionTimeout: 30000,
     smtpMaxConnections: 5,
-    smtpRateLimitPerHour: 1000,
+    smtpRateLimitPerHour: SMTP_RATE_LIMIT_PER_HOUR,
     status: MessengerAccountStatus.ACTIVE,
     isDefault: false,
     priority: 90,

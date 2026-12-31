@@ -113,7 +113,6 @@ export class EmailPreviewSendTestRepository {
           toName: data.recipientEmail,
           locale,
           campaignType: CampaignType.SYSTEM,
-          skipRateLimitCheck: true,
         },
         logger,
         locale,

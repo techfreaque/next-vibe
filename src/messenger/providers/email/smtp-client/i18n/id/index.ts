@@ -134,9 +134,9 @@ export const translations: typeof enTranslations = {
         title:
           "Pengiriman ke {{group}} diatur jaraknya, slot berikutnya dalam {{seconds}} dtk",
       },
-      rate_limit: {
+      bulk_hold: {
         title:
-          "{{accountName}} mencapai batas pengiriman per jam: {{current}}/{{limit}} terkirim, tersisa {{remainingCapacity}}",
+          "Terlalu banyak email terkirim dalam satu jam terakhir. Newsletter dan email kampanye menunggu dan dikirim nanti.",
       },
       capacity: {
         title: "Pemeriksaan kapasitas gagal: {{error}}",

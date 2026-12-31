@@ -5,6 +5,7 @@ import {
   minutesLeft,
   openNow,
   planSending,
+  sendingLimits,
   type WaitingReaders,
 } from "./pace";
 
@@ -23,6 +24,19 @@ describe("newsletter pace", () => {
     expect(minutesLeft("US", at("18:00"))).toBe(300);
     expect(minutesLeft("US", at("23:00"))).toBeNull();
     expect(minutesLeft(null, at("10:00"))).toBe(480);
+  });
+
+  it("takes its pace from the mail login and leaves room for journey mails", () => {
+    expect(sendingLimits({ firstHour: 200 }, 300)).toEqual({
+      maxPerHour: 240,
+      firstHour: 200,
+    });
+    expect(
+      sendingLimits({ maxPerHour: 600, firstHour: 200 }, 300).maxPerHour,
+    ).toBe(240);
+    expect(
+      sendingLimits({ maxPerHour: 100, firstHour: 200 }, 300).maxPerHour,
+    ).toBe(100);
   });
 
   /** Runs the job at these seconds after the start; each mail takes a second. */

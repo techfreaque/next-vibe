@@ -48,7 +48,6 @@ export function buildSevereReportEmail(
     toName: "",
     locale,
     campaignType: CampaignType.SYSTEM,
-    skipRateLimitCheck: true,
     singleAttempt: { fromEmail: "hi@unbottled.ai" },
     subject,
     text: [action, body, href, link].join("\n\n"),

@@ -259,7 +259,6 @@ export async function sendOperationalAlert(
         toName: "",
         locale,
         campaignType: CampaignType.SYSTEM,
-        skipRateLimitCheck: true,
         singleAttempt: { fromEmail: ALERT_SENDER },
       },
       logger,

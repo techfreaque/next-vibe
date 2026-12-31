@@ -216,7 +216,6 @@ export async function alertOnDeliveryBlock(
         action,
         buttons: [{ label, href }],
       }),
-      skipRateLimitCheck: true,
       singleAttempt: { fromEmail: recipients.platform },
     },
     logger,

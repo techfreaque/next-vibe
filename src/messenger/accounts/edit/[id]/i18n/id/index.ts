@@ -214,7 +214,8 @@ export const translations: typeof enTranslations = {
     },
     smtpRateLimitPerHour: {
       label: "Batas pengiriman",
-      description: "Jumlah maksimum email per jam",
+      description:
+        "Jumlah email per jam yang diterima server dari login ini. Akun dengan login yang sama berbagi batas ini, dan angka terendah yang berlaku.",
     },
     apiKey: {
       label: "Kunci API",

@@ -200,7 +200,8 @@ export const translations: typeof enTranslations = {
     },
     smtpRateLimitPerHour: {
       label: "Limit frekvencie",
-      description: "Maximálny počet e-mailov za hodinu",
+      description:
+        "Toľko e-mailov za hodinu prijme server z tohto prihlásenia. Účty s rovnakým prihlásením majú spoločný limit a platí najnižšie číslo.",
     },
     // API credentials
     apiKey: {

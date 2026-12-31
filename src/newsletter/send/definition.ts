@@ -58,14 +58,14 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.NUMBER,
         label: "maxPerHour",
         columns: 6,
-        schema: z.number().int().min(1).max(600).default(600),
+        schema: z.number().int().min(1).optional(),
       }),
       firstHour: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "firstHour",
         columns: 6,
-        schema: z.number().int().min(1).max(600).default(200),
+        schema: z.number().int().min(1).default(200),
       }),
       checkAfter: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

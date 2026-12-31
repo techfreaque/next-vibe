@@ -214,7 +214,8 @@ export const translations: typeof enTranslations = {
     },
     smtpRateLimitPerHour: {
       label: "रेट लिमिट",
-      description: "प्रति घंटा अधिकतम ईमेल",
+      description:
+        "मेल सर्वर इस लॉगिन से प्रति घंटा इतने ईमेल लेता है। एक ही लॉगिन वाले अकाउंट यह लिमिट साझा करते हैं और सबसे छोटी संख्या लागू होती है।",
     },
     apiKey: {
       label: "API Key",
