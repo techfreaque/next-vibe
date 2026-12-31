@@ -67,6 +67,7 @@ export class HealthCheckRepository {
       title: t("get.title"),
       actor,
       companyId: () => null,
+      canShare: true,
       sourceParams: { detailed, includeDatabase, includeTasks, includeSystem },
       logger,
       result: ({ checks }) => ({

@@ -60,6 +60,7 @@ import {
   resolveModelProvider,
 } from "@/finance/cost-providers";
 import { financeProviderSnapshots, financeThresholds } from "@/finance/db";
+import { managesCompany } from "@/finance/document-company-scope";
 import { type FinanceSourceValue, ProviderSources } from "@/finance/enum";
 import {
   AUTO_TOP_UP_THRESHOLDS,
@@ -150,7 +151,7 @@ export class DigitalStockRepository {
       title: t("get.title"),
       actor,
       companyId: data.companyId,
-      canShare: false,
+      canShare: await managesCompany(actor.user.id, data.companyId),
       period: data.period,
       defaultRange: {
         from: new Date(Date.UTC(yearOut, 0, 1)),

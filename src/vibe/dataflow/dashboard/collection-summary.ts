@@ -194,6 +194,7 @@ export async function openCollectionSummary<
   title,
   actor,
   companyId,
+  canShare = false,
   sourceParams,
   logger,
   result,
@@ -205,6 +206,8 @@ export async function openCollectionSummary<
   title: string;
   actor: SenseActor;
   companyId: (data: T) => string | null;
+  /** Whether the viewer may set the layout for the whole company. */
+  canShare?: boolean | ((data: T) => boolean | Promise<boolean>);
   sourceParams?: GraphNodeConfig["params"];
   logger: EndpointLogger;
   result: (data: T) => Records;
@@ -246,7 +249,7 @@ export async function openCollectionSummary<
       report: report.data,
       summary: result(report.data),
     },
-    () =>
+    async () =>
       SenseDashboardRepository.open({
         shipped: {
           dashboard: alias,
@@ -263,7 +266,10 @@ export async function openCollectionSummary<
         title,
         actor,
         companyId: scope,
-        canShare: false,
+        canShare:
+          typeof canShare === "function"
+            ? await canShare(report.data)
+            : canShare,
         period: request.period,
         editing: request.editing,
         sourceParams,

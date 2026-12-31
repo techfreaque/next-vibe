@@ -116,6 +116,7 @@ export class ClusterStatusRepository {
       title: t("cluster.status.get.title"),
       actor,
       companyId: () => null,
+    canShare: true,
       logger,
       result: (status) => clusterStatusFigure(status, t),
     });

@@ -422,7 +422,7 @@ export class RevenueReportRepository {
         title: t("get.title"),
         actor: { user, locale },
         companyId: null,
-        canShare: false,
+        canShare: true,
         editing: data.editing,
         period: data.period,
         defaultRange: { from: new Date(`${from}T00:00:00.000Z`), to: end },

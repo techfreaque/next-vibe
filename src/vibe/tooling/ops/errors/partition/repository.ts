@@ -112,6 +112,7 @@ export function openErrorPartitionStatus(
     title: t("title"),
     actor,
     companyId: () => null,
+    canShare: true,
     logger,
     result: ({ partitions }) => ({
       kind: "records",

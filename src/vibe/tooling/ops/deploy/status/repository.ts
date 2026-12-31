@@ -122,6 +122,7 @@ export function openDeployStatus(
     title: t("title"),
     actor,
     companyId: () => null,
+    canShare: true,
     logger,
     result: ({ nodes, smoke }) => ({
       kind: "records",

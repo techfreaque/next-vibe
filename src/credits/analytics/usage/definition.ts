@@ -32,6 +32,7 @@ import { reportAnalyticsWindowFields } from "@/finance/report-analytics-fields";
 import { personLimitsSchema } from "../../limits/fields";
 import { CREDIT_USAGE_REPORT_ALIAS } from "./constants";
 import {
+  PEOPLE_COLUMNS,
   UsageActor,
   UsageActorOptions,
   UsageCreditKind,
@@ -142,12 +143,303 @@ export const creditUsageFilterFields = {
     columns: 3,
     schema: z.boolean().default(false),
   }),
+  peopleBy: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.peopleBy.label" as const,
+    description: "get.fields.peopleBy.description" as const,
+    columns: 3,
+    schema: z.enum(PEOPLE_COLUMNS).default("costUsd"),
+  }),
+  peopleDescending: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.BOOLEAN,
+    label: "get.fields.peopleDescending.label" as const,
+    description: "get.fields.peopleDescending.description" as const,
+    columns: 3,
+    schema: z.boolean().default(true),
+  }),
 };
 
 const { view: dashboardView, ...dashboardRequest } = dashboardFields(
   scopedTranslation,
   { period: "analytics.range.label" },
 );
+
+/** The usage report and the margin report ask and answer the same. */
+export const creditReportFields = customWidgetObject({
+  render: CreditUsageReportWidget,
+  usage: { request: "data", response: true } as const,
+  children: {
+    ...reportAnalyticsWindowFields,
+    ...creditUsageFilterFields,
+    ...dashboardRequest,
+    view: { ...dashboardView, schema: dashboardView.schema.optional() },
+    window: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.window" as const,
+      schema: analyticsWindowSchema,
+    }),
+    personLimits: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.personLimits" as const,
+      schema: personLimitsSchema.optional(),
+    }),
+    appliedFilters: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.appliedFilters" as const,
+      schema: z.object({
+        actor: z.enum(UsageActor),
+        creditKind: z.enum(UsageCreditKind),
+        model: z.string().nullable(),
+        feature: z.string().nullable(),
+        provider: z.string().nullable(),
+        person: z.string().nullable(),
+        includeInternal: z.boolean(),
+      }),
+    }),
+    kpis: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.kpis" as const,
+      schema: creditUsageKpisSchema,
+    }),
+    spendByActor: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.spendByActor" as const,
+      schema: timeSeriesSchema,
+    }),
+    spendByFunding: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "widget.extra.fundingChart" as const,
+      schema: timeSeriesSchema,
+    }),
+    spendByKind: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.spendByKind" as const,
+      schema: timeSeriesSchema,
+    }),
+    costVsSpend: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.costVsSpend" as const,
+      schema: timeSeriesSchema,
+    }),
+    byModel: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.byModel" as const,
+      schema: breakdownSchema,
+    }),
+    byFeature: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.byFeature" as const,
+      schema: breakdownSchema,
+    }),
+    byProvider: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.byProvider" as const,
+      schema: breakdownSchema,
+    }),
+    featureLabels: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.featureLabels" as const,
+      schema: z.record(z.string(), z.string()),
+    }),
+    topSpenders: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.topSpenders" as const,
+      schema: z.array(topSpenderSchema),
+    }),
+  },
+});
+
+export const creditReportErrorTypes = {
+  [EndpointErrorTypes.VALIDATION_FAILED]: {
+    title: "get.errors.validation.title" as const,
+    description: "get.errors.validation.description" as const,
+  },
+  [EndpointErrorTypes.UNAUTHORIZED]: {
+    title: "get.errors.unauthorized.title" as const,
+    description: "get.errors.unauthorized.description" as const,
+  },
+  [EndpointErrorTypes.FORBIDDEN]: {
+    title: "get.errors.forbidden.title" as const,
+    description: "get.errors.forbidden.description" as const,
+  },
+  [EndpointErrorTypes.NOT_FOUND]: {
+    title: "get.errors.notFound.title" as const,
+    description: "get.errors.notFound.description" as const,
+  },
+  [EndpointErrorTypes.SERVER_ERROR]: {
+    title: "get.errors.server.title" as const,
+    description: "get.errors.server.description" as const,
+  },
+  [EndpointErrorTypes.UNKNOWN_ERROR]: {
+    title: "get.errors.unknown.title" as const,
+    description: "get.errors.unknown.description" as const,
+  },
+  [EndpointErrorTypes.NETWORK_ERROR]: {
+    title: "get.errors.network.title" as const,
+    description: "get.errors.network.description" as const,
+  },
+  [EndpointErrorTypes.UNSAVED_CHANGES]: {
+    title: "get.errors.unsavedChanges.title" as const,
+    description: "get.errors.unsavedChanges.description" as const,
+  },
+  [EndpointErrorTypes.CONFLICT]: {
+    title: "get.errors.conflict.title" as const,
+    description: "get.errors.conflict.description" as const,
+  },
+};
+
+export const creditReportExamples = {
+  requests: {
+    default: {},
+    guestsFree: {
+      actor: UsageActor.GUESTS,
+      creditKind: UsageCreditKind.FREE,
+    },
+  },
+  responses: {
+    default: {
+      view: {
+        dashboard: CREDIT_USAGE_REPORT_ALIAS,
+        title: "Credit Usage",
+        companyId: null,
+        origin: "default",
+        canShare: true,
+        period: null,
+        range: null,
+        actions: [],
+        links: [],
+        blocks: [],
+      },
+      window: {
+        from: "2026-10-23",
+        to: "2026-11-21",
+        previousFrom: "2026-09-23",
+        previousTo: "2026-10-22",
+        bucket: "day",
+      },
+      appliedFilters: {
+        actor: UsageActor.ALL,
+        creditKind: UsageCreditKind.ALL,
+        model: null,
+        feature: null,
+        provider: null,
+        person: null,
+        includeInternal: false,
+      },
+      kpis: {
+        creditsSpent: { value: 12840, previous: 9100 },
+        spendUsd: { value: 128.4, previous: 91 },
+        guestShare: { value: 0.38, previous: 0.41 },
+        freeShare: { value: 0.52, previous: 0.55 },
+        upstreamCostUsd: { value: 61.2, previous: 44.5 },
+        costedSpendUsd: { value: 125.3, previous: 88.3 },
+        freeCostUsd: { value: 29.4, previous: 21.1 },
+        paidShare: { value: 0.41, previous: 0.38 },
+        originMissingShare: { value: 0.05, previous: 0.04 },
+        freeCredits: { value: 6677, previous: 5005 },
+        freeCostCoverage: { value: 0.9, previous: 0.88 },
+        marginUsd: { value: 64.1, previous: 44.9 },
+        marginPct: { value: 0.51, previous: 0.5 },
+        costCoverage: { value: 0.98, previous: 0.97 },
+        activeSpenders: { value: 214, previous: 180 },
+        answers: { value: 4120, previous: 3300 },
+      },
+      spendByActor: {
+        buckets: ["2026-11-20", "2026-11-21"],
+        series: [
+          { key: "users", values: [310, 280] },
+          { key: "guests", values: [190, 160] },
+        ],
+      },
+      spendByFunding: {
+        buckets: ["2026-11-20", "2026-11-21"],
+        series: [
+          { key: "allowance", values: [260, 220] },
+          { key: "purchased", values: [120, 110] },
+          { key: "subscription", values: [100, 90] },
+          { key: "adminGrant", values: [20, 20] },
+          { key: "packUnknown", values: [0, 0] },
+        ],
+      },
+      spendByKind: {
+        buckets: ["2026-11-20", "2026-11-21"],
+        series: [
+          { key: "free", values: [260, 220] },
+          { key: "pack", values: [240, 220] },
+        ],
+      },
+      costVsSpend: {
+        buckets: ["2026-11-20", "2026-11-21"],
+        series: [
+          { key: "spendUsd", values: [5, 4.4] },
+          { key: "upstreamCostUsd", values: [2.4, 2.1] },
+        ],
+      },
+      byModel: [
+        {
+          key: "deepseek-v4.1-flash",
+          metrics: {
+            credits: 6200,
+            usd: 62,
+            costUsd: 28,
+            marginPct: 0.55,
+            spenders: 140,
+            guestShare: 0.44,
+          },
+        },
+      ],
+      byFeature: [
+        {
+          key: "chat",
+          metrics: {
+            credits: 11000,
+            usd: 110,
+            costUsd: 52,
+            marginPct: 0.53,
+            spenders: 200,
+            guestShare: 0.4,
+          },
+        },
+      ],
+      byProvider: [
+        {
+          key: "Ionstream",
+          metrics: {
+            credits: 5000,
+            usd: 50,
+            costUsd: 22,
+            marginPct: 0.56,
+            spenders: 120,
+            guestShare: 0.45,
+          },
+        },
+      ],
+      featureLabels: { generate_image: "Generate Image" },
+      topSpenders: [
+        {
+          userId: "123e4567-e89b-12d3-a456-426614174000",
+          leadId: null,
+          email: "buyer@example.com",
+          credits: 1400,
+          usd: 14,
+          freeShare: 0.1,
+          costUsd: 6.2,
+          marginPct: 0.55,
+          purchasedShare: 0.6,
+          subscriptionShare: 0.3,
+          grantsShare: 0,
+          unknownShare: 0,
+          topModel: "deepseek-v4.1-flash",
+          transactions: 220,
+          answers: 180,
+          lastActivity: "2026-11-21T10:00:00.000Z",
+        },
+      ],
+    },
+  },
+};
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -166,282 +458,13 @@ const { GET } = createEndpoint({
   defaultWebPinned: [UserRole.ADMIN] as const,
   options: { formOptions: { autoSubmit: true, debounceMs: 0 } },
 
-  fields: customWidgetObject({
-    render: CreditUsageReportWidget,
-    usage: { request: "data", response: true } as const,
-    children: {
-      ...reportAnalyticsWindowFields,
-      ...creditUsageFilterFields,
-      ...dashboardRequest,
-      view: { ...dashboardView, schema: dashboardView.schema.optional() },
-      window: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.window" as const,
-        schema: analyticsWindowSchema,
-      }),
-      personLimits: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.personLimits" as const,
-        schema: personLimitsSchema.optional(),
-      }),
-      appliedFilters: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.appliedFilters" as const,
-        schema: z.object({
-          actor: z.enum(UsageActor),
-          creditKind: z.enum(UsageCreditKind),
-          model: z.string().nullable(),
-          feature: z.string().nullable(),
-          provider: z.string().nullable(),
-          person: z.string().nullable(),
-          includeInternal: z.boolean(),
-        }),
-      }),
-      kpis: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.kpis" as const,
-        schema: creditUsageKpisSchema,
-      }),
-      spendByActor: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.spendByActor" as const,
-        schema: timeSeriesSchema,
-      }),
-      spendByFunding: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.extra.fundingChart" as const,
-        schema: timeSeriesSchema,
-      }),
-      spendByKind: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.spendByKind" as const,
-        schema: timeSeriesSchema,
-      }),
-      costVsSpend: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.costVsSpend" as const,
-        schema: timeSeriesSchema,
-      }),
-      byModel: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.byModel" as const,
-        schema: breakdownSchema,
-      }),
-      byFeature: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.byFeature" as const,
-        schema: breakdownSchema,
-      }),
-      byProvider: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.byProvider" as const,
-        schema: breakdownSchema,
-      }),
-      featureLabels: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.featureLabels" as const,
-        schema: z.record(z.string(), z.string()),
-      }),
-      topSpenders: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.topSpenders" as const,
-        schema: z.array(topSpenderSchema),
-      }),
-    },
-  }),
-
-  errorTypes: {
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "get.errors.validation.title" as const,
-      description: "get.errors.validation.description" as const,
-    },
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "get.errors.unauthorized.title" as const,
-      description: "get.errors.unauthorized.description" as const,
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "get.errors.forbidden.title" as const,
-      description: "get.errors.forbidden.description" as const,
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "get.errors.notFound.title" as const,
-      description: "get.errors.notFound.description" as const,
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "get.errors.server.title" as const,
-      description: "get.errors.server.description" as const,
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "get.errors.unknown.title" as const,
-      description: "get.errors.unknown.description" as const,
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "get.errors.network.title" as const,
-      description: "get.errors.network.description" as const,
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "get.errors.unsavedChanges.title" as const,
-      description: "get.errors.unsavedChanges.description" as const,
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "get.errors.conflict.title" as const,
-      description: "get.errors.conflict.description" as const,
-    },
-  },
+  fields: creditReportFields,
+  errorTypes: creditReportErrorTypes,
   successTypes: {
     title: "get.success.title" as const,
     description: "get.success.description" as const,
   },
-  examples: {
-    requests: {
-      default: {},
-      guestsFree: {
-        actor: UsageActor.GUESTS,
-        creditKind: UsageCreditKind.FREE,
-      },
-    },
-    responses: {
-      default: {
-        view: {
-          dashboard: CREDIT_USAGE_REPORT_ALIAS,
-          title: "Credit Usage",
-          companyId: null,
-          origin: "default",
-          canShare: true,
-          period: null,
-          range: null,
-          actions: [],
-          links: [],
-          blocks: [],
-        },
-        window: {
-          from: "2026-10-23",
-          to: "2026-11-21",
-          previousFrom: "2026-09-23",
-          previousTo: "2026-10-22",
-          bucket: "day",
-        },
-        appliedFilters: {
-          actor: UsageActor.ALL,
-          creditKind: UsageCreditKind.ALL,
-          model: null,
-          feature: null,
-          provider: null,
-          person: null,
-          includeInternal: false,
-        },
-        kpis: {
-          creditsSpent: { value: 12840, previous: 9100 },
-          spendUsd: { value: 128.4, previous: 91 },
-          guestShare: { value: 0.38, previous: 0.41 },
-          freeShare: { value: 0.52, previous: 0.55 },
-          upstreamCostUsd: { value: 61.2, previous: 44.5 },
-          costedSpendUsd: { value: 125.3, previous: 88.3 },
-          freeCostUsd: { value: 29.4, previous: 21.1 },
-          paidShare: { value: 0.41, previous: 0.38 },
-          originMissingShare: { value: 0.05, previous: 0.04 },
-          freeCredits: { value: 6677, previous: 5005 },
-          freeCostCoverage: { value: 0.9, previous: 0.88 },
-          marginUsd: { value: 64.1, previous: 44.9 },
-          marginPct: { value: 0.51, previous: 0.5 },
-          costCoverage: { value: 0.98, previous: 0.97 },
-          activeSpenders: { value: 214, previous: 180 },
-          answers: { value: 4120, previous: 3300 },
-        },
-        spendByActor: {
-          buckets: ["2026-11-20", "2026-11-21"],
-          series: [
-            { key: "users", values: [310, 280] },
-            { key: "guests", values: [190, 160] },
-          ],
-        },
-        spendByFunding: {
-          buckets: ["2026-11-20", "2026-11-21"],
-          series: [
-            { key: "allowance", values: [260, 220] },
-            { key: "purchased", values: [120, 110] },
-            { key: "subscription", values: [100, 90] },
-            { key: "adminGrant", values: [20, 20] },
-            { key: "packUnknown", values: [0, 0] },
-          ],
-        },
-        spendByKind: {
-          buckets: ["2026-11-20", "2026-11-21"],
-          series: [
-            { key: "free", values: [260, 220] },
-            { key: "pack", values: [240, 220] },
-          ],
-        },
-        costVsSpend: {
-          buckets: ["2026-11-20", "2026-11-21"],
-          series: [
-            { key: "spendUsd", values: [5, 4.4] },
-            { key: "upstreamCostUsd", values: [2.4, 2.1] },
-          ],
-        },
-        byModel: [
-          {
-            key: "deepseek-v4.1-flash",
-            metrics: {
-              credits: 6200,
-              usd: 62,
-              costUsd: 28,
-              marginPct: 0.55,
-              spenders: 140,
-              guestShare: 0.44,
-            },
-          },
-        ],
-        byFeature: [
-          {
-            key: "chat",
-            metrics: {
-              credits: 11000,
-              usd: 110,
-              costUsd: 52,
-              marginPct: 0.53,
-              spenders: 200,
-              guestShare: 0.4,
-            },
-          },
-        ],
-        byProvider: [
-          {
-            key: "Ionstream",
-            metrics: {
-              credits: 5000,
-              usd: 50,
-              costUsd: 22,
-              marginPct: 0.56,
-              spenders: 120,
-              guestShare: 0.45,
-            },
-          },
-        ],
-        featureLabels: { generate_image: "Generate Image" },
-        topSpenders: [
-          {
-            userId: "123e4567-e89b-12d3-a456-426614174000",
-            leadId: null,
-            email: "buyer@example.com",
-            credits: 1400,
-            usd: 14,
-            freeShare: 0.1,
-            costUsd: 6.2,
-            marginPct: 0.55,
-            purchasedShare: 0.6,
-            subscriptionShare: 0.3,
-            grantsShare: 0,
-            unknownShare: 0,
-            topModel: "deepseek-v4.1-flash",
-            transactions: 220,
-            answers: 180,
-            lastActivity: "2026-11-21T10:00:00.000Z",
-          },
-        ],
-      },
-    },
-  },
+  examples: creditReportExamples,
 });
 
 export type CreditUsageReportRequestOutput = typeof GET.types.RequestOutput;

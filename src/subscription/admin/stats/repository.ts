@@ -94,7 +94,7 @@ export class SubscriptionAdminStatsRepository {
       shipped: subscriptionAdminStatsDashboard,
       title: t("get.title"),
       companyId: null,
-      canShare: false,
+      canShare: true,
       range: data.range,
       defaultRange,
       period: data.period,

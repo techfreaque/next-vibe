@@ -27,9 +27,9 @@ export class SubscriptionDashboardRepository {
       shipped: subscriptionDashboard,
       title: t("get.title"),
       actor: { user, locale },
-      // Belongs to a person: there is no company to share a layout with.
+      // Belongs to a person: an administrator sets the layout for everyone.
       companyId: null,
-      canShare: false,
+      canShare: user.roles.includes(UserPermissionRole.ADMIN),
       period,
       editing,
       logger,

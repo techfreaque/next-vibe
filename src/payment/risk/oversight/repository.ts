@@ -148,7 +148,7 @@ export class PaymentRiskOversightRepository {
       shipped: paymentRiskDashboard,
       title: t("holdTiming"),
       companyId: null,
-      canShare: false,
+      canShare: true,
       range: data.range,
       defaultSourceParams: { lifetime: true },
       period: data.period,

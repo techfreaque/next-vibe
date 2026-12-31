@@ -596,7 +596,7 @@ export class PublicCapRepository {
       shipped: publicCapDashboard,
       title: t("get.container.title"),
       companyId: null,
-      canShare: false,
+      canShare: true,
       range: data.range,
       defaultRange,
       period: data.period,

@@ -127,7 +127,7 @@ export class SubscriptionAdminReferralsRepository {
       shipped: subscriptionReferralsDashboard,
       title: t("get.title"),
       companyId: null,
-      canShare: false,
+      canShare: true,
       range: data.range,
       defaultSourceParams: { lifetime: true },
       period: data.period,

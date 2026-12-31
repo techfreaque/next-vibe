@@ -36,6 +36,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { recordAttachments } from "@/documents/db";
 import { accountingOriginals } from "@/finance/document-archive/db";
+import { managesCompany } from "@/finance/document-company-scope";
 import {
   monthKey,
   monthRange,
@@ -87,7 +88,7 @@ export class StorageUsageRepository {
       title: t("title"),
       actor,
       companyId: data.companyId,
-      canShare: false,
+      canShare: await managesCompany(user.id, data.companyId),
       period: data.period,
       editing: data.editing,
       defaultRange: storageGrowthRange(

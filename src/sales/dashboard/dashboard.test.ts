@@ -28,6 +28,7 @@ import { warehouses } from "@/inventory/db";
 import { paymentEstimates } from "@/payment/db";
 import { EstimateStatus } from "@/payment/enum";
 
+import ordersDefinition from "../order/list/definition";
 import dashboardDefinition from "./definition";
 import { salesDashboard } from "./layout";
 
@@ -263,6 +264,26 @@ test(
         success: false,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+    }
+  },
+  TIMEOUT,
+);
+
+test(
+  "the owner sets the layout of a list for everyone, a viewer does not",
+  async () => {
+    for (const [name, canShare] of [
+      ["owner", true],
+      ["viewer", false],
+    ] as const) {
+      const orders = await sendTestRequest({
+        endpoint: ordersDefinition.GET,
+        data: { companyId: company },
+        user: person(name),
+        toolExecutionContext: undefined,
+      });
+      assert(orders.success);
+      expect(orders.data.view?.canShare).toBe(canShare);
     }
   },
   TIMEOUT,

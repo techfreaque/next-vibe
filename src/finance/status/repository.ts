@@ -44,7 +44,7 @@ export class FinanceStatusRepository {
       title: t("status.title"),
       actor: { user, locale },
       companyId: null,
-      canShare: false,
+      canShare: true,
       defaultRange: range,
       defaultSourceParams: { defaultStatusWindow: true },
       editing: data.editing,

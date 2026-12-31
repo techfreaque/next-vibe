@@ -56,7 +56,7 @@ export class RemoteConnectionListRepository {
       title: t("fleet.title"),
       actor: { user, locale },
       companyId: null,
-      canShare: false,
+      canShare: user.roles.includes(UserPermissionRole.ADMIN),
       editing: data.editing,
       period: data.period,
       defaultRange: {

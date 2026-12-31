@@ -91,6 +91,7 @@ export class CronHistoryRepository {
       title: t("get.title"),
       actor: { user, locale },
       companyId: () => null,
+      canShare: user.roles.includes(UserPermissionRole.ADMIN),
       sourceParams: {
         ...(taskId ? { taskId } : {}),
         ...(taskName ? { taskName } : {}),
