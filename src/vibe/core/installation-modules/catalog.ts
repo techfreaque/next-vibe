@@ -5,6 +5,8 @@ interface ModuleDefinition {
   pathPrefixes: readonly string[];
   requires: readonly string[];
   enabledAtSetup?: boolean;
+  /** Only the site of this name has it. Until a site lists its own modules. */
+  site?: string;
 }
 
 /**
@@ -13,6 +15,43 @@ interface ModuleDefinition {
  * category label or alias alone cannot identify a module.
  */
 export const installationModules = {
+  /**
+   * The public site and everything a visitor without an account can use.
+   * Off: guests reach only `signInPaths`, see permissions/registry.ts and
+   * platforms/web/middleware/closed-website.ts.
+   */
+  website: {
+    icon: "globe",
+    pathPrefixes: [
+      "diary.xml",
+      "llms-full.txt",
+      "llms.txt",
+      "models-changelog.xml",
+      "sitemap.xml",
+      "user/public/signup",
+      "vibe/agent/chat/moderation",
+      "vibe/agent/refusal-index",
+      "vibe/agent/skills/moderation",
+    ],
+    requires: [],
+    enabledAtSetup: true,
+  },
+  /**
+   * People buy credits. Off: they use the limits an administrator sets and
+   * ask for more. Cancelling a plan that still runs stays possible.
+   */
+  creditSales: {
+    icon: "coins",
+    pathPrefixes: [
+      "credits/purchase",
+      "subscription/company",
+      "subscription/create",
+      "subscription/provider-switch",
+      "subscription/update",
+    ],
+    requires: [],
+    enabledAtSetup: true,
+  },
   invoicing: {
     icon: "receipt",
     pathPrefixes: [
@@ -132,6 +171,12 @@ export const installationModules = {
     ],
     requires: [],
   },
+  vibewerkCloud: {
+    icon: "cloud",
+    pathPrefixes: ["vibewerk/cloud"],
+    requires: ["invoicing"],
+    site: "vibewerk",
+  },
 } satisfies Record<string, ModuleDefinition>;
 
 export type InstallationModuleId = keyof typeof installationModules;
@@ -159,20 +204,15 @@ const corePrefixes = [
   "companies",
   "credits",
   "desktop",
-  "diary.xml",
   "finance",
-  "llms-full.txt",
-  "llms.txt",
   "manifest",
   "messenger/system-mailbox/report",
-  "models-changelog.xml",
   "newsletter/unsubscribe",
   "notifications",
   "payment",
   "payment/invoice/[invoiceId]/checkout",
   "payment/invoice/[invoiceId]/public-view",
   "seo",
-  "sitemap.xml",
   "ssh",
   "status",
   "subscription",
@@ -193,6 +233,15 @@ const corePrefixes = [
   "vibe/tasks",
   "vibe/tooling",
 ];
+
+/** All a guest can use while the website is off. */
+export const signInPaths: ReadonlySet<string> = new Set([
+  "user/public/login",
+  "user/public/login/options",
+  "user/public/reset-password/confirm",
+  "user/public/reset-password/request",
+  "user/public/reset-password/validate",
+]);
 
 /** Longest matching prefix owns the endpoint. There is no catch-all prefix. */
 export const endpointModuleAssignments: ReadonlyArray<
@@ -224,6 +273,12 @@ export function getEndpointModule(
     prefix = separator < 0 ? "" : prefix.slice(0, separator);
   }
   return undefined;
+}
+
+export function modulesOfOtherSites(site: string): InstallationModuleId[] {
+  return installationModuleIds.filter(
+    (id) => (catalog[id].site ?? site) !== site,
+  );
 }
 
 export function moduleRequirements(

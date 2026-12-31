@@ -21,12 +21,23 @@ export const translations: typeof enTranslations = {
   unavailable: "Pengaturan modul tidak tersedia.",
   denied:
     "Modul {{module}} sedang nonaktif. Admin dapat mengaktifkannya di Pengaturan > Modul.",
+  signInRequired: "Masuk untuk memakai ini.",
   preview: "Tinjau perubahan",
   back: "Kembali",
   continue: "Lanjut",
   skip: "Lewati dulu",
   retry: "Coba lagi",
   modules: {
+    website: {
+      name: "Situs web",
+      description:
+        "Halaman publik, pendaftaran, dan pemakaian tanpa akun. Jika nonaktif, semua alamat mengarah ke halaman masuk dan Anda yang membuat pengguna.",
+    },
+    creditSales: {
+      name: "Penjualan kredit",
+      description:
+        "Semua orang melihat harga dan paket lalu membeli kredit. Jika nonaktif, semua orang memakai batas yang Anda atur dan meminta tambahan ke Anda.",
+    },
     invoicing: {
       name: "Pelanggan dan faktur",
       description: "Penagihan rutin dan pengingat pembayaran tetap berjalan.",
@@ -86,6 +97,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Laporan",
       description: "Tinjau anggaran dan kinerja bisnis.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Pesanan dan instalasi Vibewerk Cloud. Hanya di situs Vibewerk.",
     },
   },
 };

@@ -13,6 +13,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -255,10 +256,12 @@ export function ModelCreditDisplay({
     findModel(modelId);
 
   // Credit value in the visitor's checkout currency (credit pack price)
-  const creditValue = formatCreditUnitPrice(locale);
-  const creditValueLine = t("creditDisplay.creditValue", {
-    value: creditValue,
-  });
+  const sellsCredits = useCreditSalesOn();
+  const creditValueNote = sellsCredits ? (
+    <Span className="text-xs text-muted-foreground block">
+      {t("creditDisplay.creditValue", { value: formatCreditUnitPrice(locale) })}
+    </Span>
+  ) : null;
 
   // ─── Billing shape narrowing & cost text ────────────────────────────────────
 
@@ -318,11 +321,9 @@ export function ModelCreditDisplay({
             {t("creditDisplay.media.imageDescription")}
           </Span>
         </Div>
-        <Div className="pt-3 border-t">
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
-        </Div>
+        {creditValueNote && (
+          <Div className="pt-3 border-t">{creditValueNote}</Div>
+        )}
       </Div>
     );
   } else if (model.creditCostPerClip !== undefined) {
@@ -350,11 +351,9 @@ export function ModelCreditDisplay({
             {t("creditDisplay.media.clipDescription")}
           </Span>
         </Div>
-        <Div className="pt-3 border-t">
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
-        </Div>
+        {creditValueNote && (
+          <Div className="pt-3 border-t">{creditValueNote}</Div>
+        )}
       </Div>
     );
   } else if (
@@ -401,11 +400,9 @@ export function ModelCreditDisplay({
             })}
           </Span>
         </Div>
-        <Div className="pt-3 border-t">
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
-        </Div>
+        {creditValueNote && (
+          <Div className="pt-3 border-t">{creditValueNote}</Div>
+        )}
       </Div>
     );
   } else if (model.creditCostPerCharacter !== undefined) {
@@ -484,9 +481,7 @@ export function ModelCreditDisplay({
           <Span className="text-xs text-muted-foreground block leading-relaxed">
             {t("creditDisplay.media.ttsDescription")}
           </Span>
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
+          {creditValueNote}
         </Div>
       </Div>
     );
@@ -583,9 +578,7 @@ export function ModelCreditDisplay({
               {t("creditDisplay.media.sttVariablePrice")}
             </Span>
           )}
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
+          {creditValueNote}
         </Div>
       </Div>
     );
@@ -642,9 +635,7 @@ export function ModelCreditDisplay({
         <Span className="text-xs text-muted-foreground block">
           {t("creditDisplay.tokenBased.explanation")}
         </Span>
-        <Span className="text-xs text-muted-foreground block">
-          {creditValueLine}
-        </Span>
+        {creditValueNote}
       </Div>
     );
   } else {
@@ -709,11 +700,9 @@ export function ModelCreditDisplay({
         </Div>
 
         {/* Footer */}
-        <Div className="pt-3 border-t">
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
-        </Div>
+        {creditValueNote && (
+          <Div className="pt-3 border-t">{creditValueNote}</Div>
+        )}
       </Div>
     );
   }
@@ -730,7 +719,7 @@ export function ModelCreditDisplay({
 
   // Human scale next to the credit price: "≈ $0.04" in the checkout currency
   const moneyText =
-    showMoney && !perMessage && subscription === null
+    showMoney && sellsCredits && !perMessage && subscription === null
       ? formatCreditsAsMoney(costCredits, priceLocale)
       : null;
   const moneySuffix = moneyText ? (
@@ -739,7 +728,7 @@ export function ModelCreditDisplay({
     </Span>
   ) : null;
   const freeAnswers =
-    perMessage && average !== undefined
+    sellsCredits && perMessage && average !== undefined
       ? averageUses(FREE_CREDIT_SIGNED_IN_TOTAL, average)
       : 0;
 

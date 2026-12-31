@@ -2,6 +2,7 @@ import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import { HUB_HISTORY_PAGE_SIZE } from "next-vibe/agent/media/media-studio/studio-constants";
 import { StudioHistory } from "next-vibe/agent/media/media-studio/studio-history";
+import { CreditSalesOnly } from "next-vibe/core/installation-modules/client-modules";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Link } from "next-vibe/ui/components/link";
@@ -81,9 +82,11 @@ function StudioCard({
                   : t("hub.free")}
               </Span>
               {money && (
-                <Span className="text-xs tabular-nums text-muted-foreground">
-                  {money}
-                </Span>
+                <CreditSalesOnly>
+                  <Span className="text-xs tabular-nums text-muted-foreground">
+                    {money}
+                  </Span>
+                </CreditSalesOnly>
               )}
             </>
           ) : (

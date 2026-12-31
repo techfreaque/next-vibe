@@ -49,6 +49,7 @@ export const translations = {
     unbottledHome: "Stories",
     subscription: "Subscription",
     referral: "Referral",
+    limits: "Your limits",
     apiKeys: "API Keys",
   },
   newsletter: {

@@ -6,13 +6,13 @@
  * run on every server request - matching the Next.js edge middleware behaviour.
  */
 
-import { isNotFound, isRedirect } from "@tanstack/react-router";
+import { isNotFound, isRedirect, redirect } from "@tanstack/react-router";
 import {
   createCsrfMiddleware,
   createMiddleware,
   createStart,
 } from "@tanstack/react-start";
-import { setResponseHeader } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { NextRequest } from "next/server";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { shouldUseColors } from "next-vibe/logger/colors";
@@ -260,7 +260,8 @@ const proxyMiddleware = createMiddleware().server(async ({ next, request }) => {
   const proxyResponse = await proxy(nextRequest);
 
   // If the proxy returned a redirect or error (non-2xx), short-circuit
-  if (proxyResponse.status !== 200) {
+  // A 200 with a body is final too, e.g. robots.txt while the website is off
+  if (proxyResponse.status !== 200 || proxyResponse.body) {
     const total = Date.now() - requestStart;
     logRequest(request, path, proxyResponse.status, total, 0);
     return proxyResponse;
@@ -334,6 +335,23 @@ const fnErrorLogMiddleware = createMiddleware({ type: "function" }).server(
   },
 );
 
+// A closed website keeps page loaders for people who are signed in.
+const loaderAccessMiddleware = createMiddleware({ type: "function" }).server(
+  async ({ next, serverFnMeta }) => {
+    const { loaderSignIn } =
+      await import("next-vibe/platforms/web/middleware/closed-website");
+    const signIn = await loaderSignIn(
+      new NextRequest(getRequest().url, { headers: getRequest().headers }),
+      serverFnMeta.filename,
+    );
+    if (signIn) {
+      // oxlint-disable-next-line oxlint-plugin-restricted/restricted-syntax -- TanStack redirects by throwing
+      throw redirect({ href: signIn });
+    }
+    return next();
+  },
+);
+
 const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
@@ -373,6 +391,6 @@ export const startInstance = createStart(() => ({
     proxyMiddleware,
     csrfMiddleware,
   ],
-  functionMiddleware: [fnErrorLogMiddleware],
+  functionMiddleware: [fnErrorLogMiddleware, loaderAccessMiddleware],
   serverFns: { fetch: fetchServerFunction },
 }));

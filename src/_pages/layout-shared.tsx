@@ -7,6 +7,8 @@ import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-avai
 import { RootAgentAvailability } from "next-vibe/agent/availability/root-agent-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { TranslationProvider } from "next-vibe/core/i18n/core/translation-provider";
+import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
+import { DisabledModulesProvider } from "next-vibe/core/installation-modules/client-modules";
 import { TabIdentitySync } from "next-vibe/identity/auth/tab-identity-sync";
 import { ErrorBoundary } from "next-vibe/ui/components/error-boundary";
 import {
@@ -26,12 +28,15 @@ export function RootProviders({
   locale,
   theme,
   availability,
+  disabledModules = [],
   reportWebVitals = true,
   children,
 }: {
   locale: CountryLanguage;
   theme?: ThemePreference;
   availability: AgentEnvAvailability;
+  /** What this installation switched off (server value). */
+  disabledModules?: readonly InstallationModuleId[];
   reportWebVitals?: boolean;
   children: ReactNode;
 }): JSX.Element {
@@ -47,13 +52,15 @@ export function RootProviders({
         >
           <TranslationProvider currentLocale={locale}>
             <LocaleQueryRefresh />
-            <RootAgentAvailability availability={availability}>
-              <ErrorBoundary locale={locale}>{children}</ErrorBoundary>
-              {reportWebVitals && <WebVitalsProvider locale={locale} />}
-              <TabIdentitySync />
-              <Toaster />
-              <UpdateNotice locale={locale} />
-            </RootAgentAvailability>
+            <DisabledModulesProvider modules={disabledModules}>
+              <RootAgentAvailability availability={availability}>
+                <ErrorBoundary locale={locale}>{children}</ErrorBoundary>
+                {reportWebVitals && <WebVitalsProvider locale={locale} />}
+                <TabIdentitySync />
+                <Toaster />
+                <UpdateNotice locale={locale} />
+              </RootAgentAvailability>
+            </DisabledModulesProvider>
           </TranslationProvider>
         </ThemeProvider>
       </LoggerProvider>

@@ -24,12 +24,23 @@ export const translations: typeof enTranslations = {
   unavailable: "Die Moduleinstellungen sind derzeit nicht verfügbar.",
   denied:
     "Das Modul {{module}} ist ausgeschaltet. Ein Administrator kann es unter Einstellungen > Module einschalten.",
+  signInRequired: "Melden Sie sich an, um das zu nutzen.",
   preview: "Änderung prüfen",
   back: "Zurück",
   continue: "Weiter",
   skip: "Vorerst überspringen",
   retry: "Erneut versuchen",
   modules: {
+    website: {
+      name: "Webseite",
+      description:
+        "Öffentliche Seiten, Registrierung und Nutzung ohne Konto. Ausgeschaltet führt jede Adresse zur Anmeldung, und Sie legen die Benutzer an.",
+    },
+    creditSales: {
+      name: "Verkauf von Credits",
+      description:
+        "Alle sehen Preise und Pakete und kaufen Credits. Ausgeschaltet arbeiten alle mit den Limits, die Sie festlegen, und bitten Sie um mehr.",
+    },
     invoicing: {
       name: "Kunden und Rechnungen",
       description: "Serienrechnungen und Zahlungserinnerungen laufen weiter.",
@@ -89,6 +100,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Berichte",
       description: "Budgets und Geschäftszahlen prüfen.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Bestellungen und Installationen der Vibewerk Cloud. Nur auf der Vibewerk-Seite.",
     },
   },
 };

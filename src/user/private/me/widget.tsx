@@ -1,5 +1,7 @@
 "use client";
 
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
+import { CodingAgentRow } from "next-vibe/agent/chat/settings/coding-agent-row";
 import { turnStepLimitSchema } from "next-vibe/agent/chat/settings/constants";
 import chatSettingsDef from "next-vibe/agent/chat/settings/definition";
 import {
@@ -10,13 +12,11 @@ import {
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
-import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
-import { CodingAgentRow } from "next-vibe/agent/chat/settings/coding-agent-row";
+import { TurnCreditLimitInput } from "next-vibe/agent/media/shared/turn-credit-limit-input";
 import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
-import { TurnCreditLimitInput } from "next-vibe/agent/media/shared/turn-credit-limit-input";
 import skillsDef from "next-vibe/agent/skills/definition";
 import { SkillSourceFilter } from "next-vibe/agent/skills/enum";
 import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
@@ -30,6 +30,10 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import { platform as envPlatform } from "next-vibe/core/env-client";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  useCreditSalesOn,
+  useWebsiteOn,
+} from "next-vibe/core/installation-modules/client-modules";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as userRoleScopedTranslation } from "next-vibe/identity/roles/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -1255,6 +1259,8 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     typedEmail !== profile.email;
   // Same own-status source as every other newsletter prompt
   const newsletterPromo = useNewsletterPromo(user);
+  const websiteOn = useWebsiteOn();
+  const sellsCredits = useCreditSalesOn();
 
   const [editing, setEditing] = useState(false);
   const [liveAvatarUrl, setLiveAvatarUrl] = useState<string | null>(null);
@@ -1834,42 +1840,44 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             label={t("widget.sections.billing")}
             hint={t("widget.sections.billingHint")}
           />
-          <HubRow
-            icon={<CreditCard className={iconClass} />}
-            title={
-              subscription?.plan
-                ? subscriptionT(subscription.plan)
-                : t("widget.sections.noSubscription")
-            }
-            subtitle={
-              subscription?.currentPeriodEnd
-                ? new Date(subscription.currentPeriodEnd).toLocaleDateString(
-                    locale,
-                  )
-                : t("widget.sections.subscriptionHint")
-            }
-            badge={
-              subscription?.status ? (
-                <StatusPill
-                  status={subscriptionT(subscription.status)}
-                  variant={
-                    subscription.status === SubscriptionStatus.ACTIVE
-                      ? "success"
-                      : "warning"
-                  }
-                />
-              ) : (
-                <Badge className="px-2 py-0.5 text-[11px]">
-                  {t("widget.sections.upgrade")}
-                </Badge>
-              )
-            }
-            href={
-              subscription
-                ? `/${locale}/subscription/overview`
-                : `/${locale}/subscription/buy`
-            }
-          />
+          {sellsCredits && (
+            <HubRow
+              icon={<CreditCard className={iconClass} />}
+              title={
+                subscription?.plan
+                  ? subscriptionT(subscription.plan)
+                  : t("widget.sections.noSubscription")
+              }
+              subtitle={
+                subscription?.currentPeriodEnd
+                  ? new Date(subscription.currentPeriodEnd).toLocaleDateString(
+                      locale,
+                    )
+                  : t("widget.sections.subscriptionHint")
+              }
+              badge={
+                subscription?.status ? (
+                  <StatusPill
+                    status={subscriptionT(subscription.status)}
+                    variant={
+                      subscription.status === SubscriptionStatus.ACTIVE
+                        ? "success"
+                        : "warning"
+                    }
+                  />
+                ) : (
+                  <Badge className="px-2 py-0.5 text-[11px]">
+                    {t("widget.sections.upgrade")}
+                  </Badge>
+                )
+              }
+              href={
+                subscription
+                  ? `/${locale}/subscription/overview`
+                  : `/${locale}/subscription/buy`
+              }
+            />
+          )}
           <HubRow
             icon={<Zap className={iconClass} />}
             title={t("widget.sections.credits")}
@@ -1883,7 +1891,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             href={
               !credits && creditsError
                 ? undefined
-                : `/${locale}/subscription/overview`
+                : `/${locale}/${sellsCredits ? "subscription/overview" : "user/limits"}`
             }
             onClick={(): void => {
               void refetchCredits();
@@ -1989,27 +1997,29 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
       </Div>
 
       {/* ── NEWSLETTER ── */}
-      <HubSection
-        title={t("widget.newsletter.title")}
-        subtitle={
-          newsletterPromo.state === "none" ||
-          newsletterPromo.state === "pending"
-            ? t("widget.newsletter.subtitle", {
-                bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-              })
-            : t("widget.newsletter.subtitleNeutral")
-        }
-      >
-        <Div className="p-3.5">
-          <NewsletterSubscribeInline
-            locale={locale}
-            user={user}
-            userEmail={profile?.email}
-            variant="card"
-            showSubscribedNotice
-          />
-        </Div>
-      </HubSection>
+      {sellsCredits && websiteOn && (
+        <HubSection
+          title={t("widget.newsletter.title")}
+          subtitle={
+            newsletterPromo.state === "none" ||
+            newsletterPromo.state === "pending"
+              ? t("widget.newsletter.subtitle", {
+                  bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+                })
+              : t("widget.newsletter.subtitleNeutral")
+          }
+        >
+          <Div className="p-3.5">
+            <NewsletterSubscribeInline
+              locale={locale}
+              user={user}
+              userEmail={profile?.email}
+              variant="card"
+              showSubscribedNotice
+            />
+          </Div>
+        </HubSection>
+      )}
 
       {/* ── CREATOR ── */}
       <HubSection
@@ -2022,12 +2032,14 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
           subtitle={t("widget.emailCard.description")}
           opens={{ endpoint: configDef.GET }}
         />
-        <HubRow
-          icon={<TrendingUp className={iconClass} />}
-          title={t("widget.sections.referral")}
-          subtitle={t("widget.sections.referralHint")}
-          href={`/${locale}/user/referral`}
-        />
+        {sellsCredits && (
+          <HubRow
+            icon={<TrendingUp className={iconClass} />}
+            title={t("widget.sections.referral")}
+            subtitle={t("widget.sections.referralHint")}
+            href={`/${locale}/user/referral`}
+          />
+        )}
       </HubSection>
 
       {/* ── SIGN OUT ── */}

@@ -21,12 +21,23 @@ export const translations: typeof enTranslations = {
   unavailable: "Nastavenia modulov nie sú dostupné.",
   denied:
     "Modul {{module}} je vypnutý. Správca ho môže zapnúť v časti Nastavenia > Moduly.",
+  signInRequired: "Ak to chcete použiť, prihláste sa.",
   preview: "Skontrolovať zmenu",
   back: "Späť",
   continue: "Pokračovať",
   skip: "Zatiaľ preskočiť",
   retry: "Skúsiť znova",
   modules: {
+    website: {
+      name: "Webová stránka",
+      description:
+        "Verejné stránky, registrácia a používanie bez účtu. Po vypnutí vedie každá adresa na prihlásenie a používateľov vytvárate vy.",
+    },
+    creditSales: {
+      name: "Predaj kreditov",
+      description:
+        "Všetci vidia ceny a balíky a kupujú si kredity. Po vypnutí každý pracuje s limitmi, ktoré nastavíte, a o viac požiada vás.",
+    },
     invoicing: {
       name: "Zákazníci a faktúry",
       description: "Opakovaná fakturácia a pripomienky platieb fungujú ďalej.",
@@ -86,6 +97,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Prehľady",
       description: "Sledujte rozpočty a výsledky firmy.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Objednávky a inštalácie Vibewerk Cloud. Len na stránke Vibewerk.",
     },
   },
 };

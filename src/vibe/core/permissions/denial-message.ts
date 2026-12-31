@@ -67,6 +67,15 @@ export function resolveEndpointAccessDenial(
     });
   }
 
+  if (denial.cause === "signInRequired") {
+    return fail({
+      message: modulesTranslation.scopedT(locale).t("signInRequired"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+      expected: true,
+      publicRoleDenial: true,
+    });
+  }
+
   const { t: tRoles } = userRolesScopedTranslation.scopedT(locale);
   const requiredRoles = denial.requiredRoles
     .map((role) => tRoles(role))

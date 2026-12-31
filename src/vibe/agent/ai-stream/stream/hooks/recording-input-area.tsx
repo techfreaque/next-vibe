@@ -6,6 +6,7 @@
  * Used by both ChatInput and MessageEditor
  */
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import { AudioWaveform } from "next-vibe/ui/components/audio-waveform";
 import { Button } from "next-vibe/ui/components/button";
@@ -85,6 +86,7 @@ export function RecordingInputArea({
   onDownloadAudio,
   locale,
 }: RecordingModalProps): JSX.Element | null {
+  const sellsCredits = useCreditSalesOn();
   const { t } = aiStreamScopedTranslation.scopedT(locale);
   const returnPath = useChatReturnPath(locale);
 
@@ -239,7 +241,7 @@ export function RecordingInputArea({
                     </Link>
                   </Button>
                 </>
-              ) : (
+              ) : sellsCredits ? (
                 <Button asChild size="default">
                   <Link
                     href={`/${locale}/subscription/buy`}
@@ -251,7 +253,7 @@ export function RecordingInputArea({
                       .t("purchase.post.title")}
                   </Link>
                 </Button>
-              ))}
+              ) : null)}
             <Button
               type="button"
               size="default"

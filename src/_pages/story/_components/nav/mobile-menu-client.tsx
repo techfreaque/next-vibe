@@ -21,6 +21,7 @@ import { scopedTranslation } from "../i18n";
 import { navLabelTranslation } from "../i18n/nav-labels";
 import { useSiteIsPublic } from "../site-session";
 import type { NavItemType } from "./nav-constants";
+import { useOpenNavItems } from "./open-nav-items";
 
 interface MobileMenuClientProps {
   locale: CountryLanguage;
@@ -65,9 +66,10 @@ function getBadgeClasses(variant: BadgeVariant | null): string {
 
 export function MobileMenuClient({
   locale,
-  navigationItems,
+  navigationItems: allItems,
   isPublic: serverIsPublic,
 }: MobileMenuClientProps): JSX.Element {
+  const navigationItems = useOpenNavItems(allItems);
   const isPublic = useSiteIsPublic(serverIsPublic);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: navLabel } = navLabelTranslation.scopedT(locale);

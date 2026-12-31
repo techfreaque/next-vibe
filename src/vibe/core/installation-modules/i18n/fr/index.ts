@@ -21,12 +21,23 @@ export const translations: typeof enTranslations = {
   unavailable: "Les paramètres des modules sont indisponibles.",
   denied:
     "Le module {{module}} est désactivé. Un administrateur peut le réactiver dans Paramètres > Modules.",
+  signInRequired: "Connectez-vous pour utiliser cette fonction.",
   preview: "Vérifier la modification",
   back: "Retour",
   continue: "Continuer",
   skip: "Passer pour l’instant",
   retry: "Réessayer",
   modules: {
+    website: {
+      name: "Site web",
+      description:
+        "Pages publiques, inscription et utilisation sans compte. Désactivé, toutes les adresses mènent à la connexion et vous créez les utilisateurs.",
+    },
+    creditSales: {
+      name: "Vente de crédits",
+      description:
+        "Chacun voit les prix et les offres et achète des crédits. Désactivée, chacun utilise les limites que vous fixez et vous en demande plus.",
+    },
     invoicing: {
       name: "Clients et factures",
       description:
@@ -87,6 +98,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Rapports",
       description: "Suivez vos budgets et les résultats de l’entreprise.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Commandes et installations de Vibewerk Cloud. Uniquement sur le site Vibewerk.",
     },
   },
 };

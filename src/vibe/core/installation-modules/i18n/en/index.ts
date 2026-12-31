@@ -19,12 +19,23 @@ export const translations = {
   unavailable: "Module settings are unavailable.",
   denied:
     "The module {{module}} is switched off. An admin can switch it on under Settings > Modules.",
+  signInRequired: "Sign in to use this.",
   preview: "Preview change",
   back: "Back",
   continue: "Continue",
   skip: "Skip for now",
   retry: "Retry",
   modules: {
+    website: {
+      name: "Website",
+      description:
+        "The public pages, sign-up and use without an account. Off: every address leads to sign-in, and you create the users.",
+    },
+    creditSales: {
+      name: "Selling credits",
+      description:
+        "People see prices and plans and buy credits. Off: everybody works within the limits you set and asks you for more.",
+    },
     invoicing: {
       name: "Customers and invoices",
       description: "Recurring billing and payment reminders continue.",
@@ -84,6 +95,11 @@ export const translations = {
     reports: {
       name: "Reports",
       description: "Review budgets and business performance.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Orders and instances of Vibewerk Cloud. Only on the Vibewerk site.",
     },
   },
 };

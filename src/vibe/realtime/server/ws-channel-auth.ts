@@ -941,6 +941,13 @@ export async function authorizeWsChannel(
     locale,
     requestId,
   );
+  if (access.allowed && user.isPublic) {
+    const { isWebsiteOn } =
+      await import("../../core/installation-modules/store.server");
+    if (!(await isWebsiteOn())) {
+      return { allowed: false, reason: "sign-in-required" };
+    }
+  }
   if (access.allowed && !user.isPublic) {
     const { recordWsSessionActivity } =
       await import("../../identity/auth/ws-auth");

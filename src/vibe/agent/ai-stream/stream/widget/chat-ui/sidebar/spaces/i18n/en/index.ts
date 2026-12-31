@@ -7,6 +7,7 @@ export const translations = {
   part: "Some left",
   ample: "Plenty left",
   topUp: "Top up credits",
+  limits: "Your limits",
   account: "Account",
   guest: "Guest",
   notSignedIn: "Not signed in",

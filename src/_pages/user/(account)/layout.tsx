@@ -4,6 +4,7 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { WebsiteOnly } from "next-vibe/core/installation-modules/client-modules";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -118,15 +119,17 @@ export function TanstackPage({
             totalModelCount={totalModelCount}
           />
           {children}
-          <Footer
-            locale={locale}
-            projectUrl={projectUrl}
-            totalModelCount={totalModelCount}
-            isPublic={user.isPublic}
-            user={user}
-            userEmail={userProfile?.email}
-            newsletterStatus={newsletterStatus}
-          />
+          <WebsiteOnly>
+            <Footer
+              locale={locale}
+              projectUrl={projectUrl}
+              totalModelCount={totalModelCount}
+              isPublic={user.isPublic}
+              user={user}
+              userEmail={userProfile?.email}
+              newsletterStatus={newsletterStatus}
+            />
+          </WebsiteOnly>
         </Main>
       </PageLayout>
     </NewsletterStatusProvider>

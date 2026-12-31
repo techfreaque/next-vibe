@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
     unbottledHome: "Articles",
     subscription: "Abonnement",
     referral: "Parrainage",
+    limits: "Vos limites",
     apiKeys: "Clés API",
   },
   newsletter: {

@@ -8,6 +8,7 @@ import {
   metadataGenerator,
   NOINDEX_FOLLOW_ROBOTS,
 } from "next-vibe/core/i18n/core/metadata";
+import { isWebsiteOn } from "next-vibe/core/installation-modules/store.server";
 import { Environment } from "next-vibe/env/env-util";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -53,7 +54,7 @@ export interface LoginPageData {
   /** Email to prefill (the desktop installer opens the page with the admin email). */
   prefillEmail: string;
   sessionExpired: boolean;
-  /** True only for installer-managed local copies where self-signup is hidden. */
+  /** Installer-managed local copies and installations without a website have no sign-up. */
   hideSignUp: boolean;
   user: JwtPayloadType | null;
   loginOptions: LoginOptions | null;
@@ -127,12 +128,13 @@ export async function tanstackLoader({
   const { t } = pageT.scopedT(locale);
   const { t: loginT } = loginScopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
-  const hideSignUp = isInstallerManagedLocalCopy({
-    nodeEnv: coreEnv.NODE_ENV,
-    vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
-    setupState: identityEnv.VIBE_SETUP_STATE,
-    devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
-  });
+  const hideSignUp =
+    isInstallerManagedLocalCopy({
+      nodeEnv: coreEnv.NODE_ENV,
+      vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
+      setupState: identityEnv.VIBE_SETUP_STATE,
+      devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
+    }) || !(await isWebsiteOn());
 
   // Check if user is already logged in using repository-first pattern
   // Allow both PUBLIC and CUSTOMER roles for login page

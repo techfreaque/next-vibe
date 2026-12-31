@@ -34,6 +34,7 @@ export type NavPaths =
   | "/admin"
   | "/threads/incognito/new"
   | "/user/settings"
+  | "/user/limits"
   | "/user/referral"
   | "/user/api-keys"
   | "/user/notifications";

@@ -536,6 +536,7 @@ type ErrorTypes =
   | "PAYMENT_REQUIRED"
   | "PURCHASED_MODEL_REQUIRED"
   | "SHARED_ALLOWANCE_REACHED"
+  | "SPEND_LIMIT_REACHED"
   | "TOO_MANY_REQUESTS"
   | "CONSENT_REQUIRED"
   | "PUBLIC_RULES_CONSENT_REQUIRED"
@@ -562,6 +563,11 @@ export const ErrorResponseTypes: ErrorResponseTypesElements = {
   },
   SHARED_ALLOWANCE_REACHED: {
     errorKey: "errorTypes.shared_allowance_reached",
+    errorCode: 402,
+  },
+  /** A daily, weekly or monthly limit an administrator set is used up. */
+  SPEND_LIMIT_REACHED: {
+    errorKey: "errorTypes.spend_limit_reached",
     errorCode: 402,
   },
   PAYMENT_REQUIRED: {

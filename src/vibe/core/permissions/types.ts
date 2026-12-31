@@ -34,6 +34,8 @@ export interface PlatformAccessResult {
 export type EndpointAccessDenial =
   | { cause: "allowedRolesMissing" }
   | { cause: "installationModuleDisabled"; moduleId: InstallationModuleId }
+  /** The website is off: without an account only sign-in is open. */
+  | { cause: "signInRequired" }
   | {
       cause: "platformDenied";
       platform: Platform;

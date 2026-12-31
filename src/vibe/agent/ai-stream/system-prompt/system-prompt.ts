@@ -6,6 +6,7 @@ import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import { languageConfig } from "next-vibe/core/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { isCreditSalesOn } from "next-vibe/core/installation-modules/store.server";
 import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
@@ -382,8 +383,9 @@ export const platformOverviewFragment: SystemPromptFragment = {
     );
     const uncensoredNames = FEATURED_MODELS.uncensored.join(", ");
 
-    const creditLines =
-      vibeMode === VibeMode.AGENT
+    const creditLines = !(await isCreditSalesOn())
+      ? `- **Credits:** What work costs. Nobody buys credits here: everybody has limits per day, week or month. Usage, limits and the form to ask an administrator for more: ${envClient.NEXT_PUBLIC_APP_URL}/user/limits. Never mention prices, plans or credit packs.`
+      : vibeMode === VibeMode.AGENT
         ? `- **Credits:** 1 credit = $0.01. Cost varies by model.`
         : `- **Credits:** 1 credit = $0.01. Cost varies by model.
 - **Free tier (monthly):** no account: ${freeTierCredits} (via browser ID). Free account: ${FREE_CREDIT_SIGNED_IN_TOTAL}. Account + confirmed newsletter subscription: ${FREE_CREDIT_MAX_TOTAL}. Guests never get the newsletter bonus.

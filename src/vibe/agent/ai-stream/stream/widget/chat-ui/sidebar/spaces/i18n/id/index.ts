@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   part: "Masih tersisa",
   ample: "Masih banyak",
   topUp: "Isi ulang kredit",
+  limits: "Batasmu",
   account: "Akun",
   guest: "Tamu",
   notSignedIn: "Belum masuk",

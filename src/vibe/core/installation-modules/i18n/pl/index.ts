@@ -21,12 +21,23 @@ export const translations: typeof enTranslations = {
   unavailable: "Ustawienia modułów są niedostępne.",
   denied:
     "Moduł {{module}} jest wyłączony. Administrator może go włączyć w sekcji Ustawienia > Moduły.",
+  signInRequired: "Zaloguj się, aby z tego skorzystać.",
   preview: "Sprawdź zmianę",
   back: "Wstecz",
   continue: "Dalej",
   skip: "Na razie pomiń",
   retry: "Spróbuj ponownie",
   modules: {
+    website: {
+      name: "Strona internetowa",
+      description:
+        "Strony publiczne, rejestracja i korzystanie bez konta. Po wyłączeniu każdy adres prowadzi do logowania, a użytkowników dodajesz Ty.",
+    },
+    creditSales: {
+      name: "Sprzedaż kredytów",
+      description:
+        "Wszyscy widzą ceny i plany i kupują kredyty. Po wyłączeniu każdy korzysta z limitów, które ustawisz, i prosi Cię o więcej.",
+    },
     invoicing: {
       name: "Klienci i faktury",
       description:
@@ -88,6 +99,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Raporty",
       description: "Sprawdzaj budżety i wyniki firmy.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Zamówienia i instalacje Vibewerk Cloud. Tylko na stronie Vibewerk.",
     },
   },
 };

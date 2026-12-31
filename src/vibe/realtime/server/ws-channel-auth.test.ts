@@ -451,6 +451,11 @@ describe("WebSocket browser session authorization", () => {
       .map((column) => `${column.name} ${column.getSQLType()}`)
       .join(", ");
     await pg.exec(`
+      CREATE TABLE installation_module_settings (
+        singleton boolean PRIMARY KEY DEFAULT true,
+        disabled text[] NOT NULL,
+        revision uuid NOT NULL DEFAULT gen_random_uuid()
+      );
       CREATE TABLE users (
         id uuid PRIMARY KEY, is_active boolean DEFAULT true, is_banned boolean DEFAULT false,
         uncensored_consent_at timestamp, uncensored_consent_version integer,

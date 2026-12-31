@@ -28,6 +28,7 @@ import { scopedTranslation } from "../i18n";
 import { navLabelTranslation } from "../i18n/nav-labels";
 import { useSiteModelCount } from "../site-session";
 import type { NavChildItem, NavItemType } from "./nav-constants";
+import { useOpenNavItems } from "./open-nav-items";
 
 interface OverflowNavProps {
   navigationItems: NavItemType[];
@@ -195,10 +196,11 @@ function InlineNavItem({
 const MORE_BTN_WIDTH = 44; // width of the "..." button incl gap
 
 export function OverflowNav({
-  navigationItems,
+  navigationItems: allItems,
   locale,
   totalModelCount: serverModelCount,
 }: OverflowNavProps): JSX.Element {
+  const navigationItems = useOpenNavItems(allItems);
   const totalModelCount = useSiteModelCount(serverModelCount);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: navLabel } = navLabelTranslation.scopedT(locale);

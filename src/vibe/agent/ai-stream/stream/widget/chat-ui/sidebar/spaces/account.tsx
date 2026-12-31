@@ -2,6 +2,10 @@
 
 import { scopedTranslation as studio } from "next-vibe/agent/media/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  useCreditSalesOn,
+  useWebsiteOn,
+} from "next-vibe/core/installation-modules/client-modules";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -10,6 +14,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { ChevronUp } from "next-vibe/ui/components/icons/ChevronUp";
+import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
 import { Handshake } from "next-vibe/ui/components/icons/Handshake";
 import { HelpCircle } from "next-vibe/ui/components/icons/HelpCircle";
@@ -169,7 +174,11 @@ function useDestinations({
   user,
 }: SidebarAccountProps): DestinationGroups {
   const { t } = threads.scopedT(locale);
-  const newsletter = useNewsletterPromo(user).state === "none";
+  const websiteOn = useWebsiteOn();
+  const sellsCredits = useCreditSalesOn();
+  // It promises free credits, which mean nothing where limits decide.
+  const newsletter =
+    useNewsletterPromo(user).state === "none" && websiteOn && sellsCredits;
   return {
     account: [
       {
@@ -179,16 +188,26 @@ function useDestinations({
         ),
         icon: Settings,
       },
-      {
-        path: "subscription/overview",
-        label: t("components.navigation.subscription"),
-        icon: ShoppingCart,
-      },
-      {
-        path: "user/referral",
-        label: t("components.navigation.partnerDashboard"),
-        icon: Handshake,
-      },
+      ...(sellsCredits
+        ? [
+            {
+              path: "subscription/overview",
+              label: t("components.navigation.subscription"),
+              icon: ShoppingCart,
+            },
+            {
+              path: "user/referral",
+              label: t("components.navigation.partnerDashboard"),
+              icon: Handshake,
+            },
+          ]
+        : [
+            {
+              path: "user/limits",
+              label: scopedTranslation.scopedT(locale).t("limits"),
+              icon: Coins,
+            },
+          ]),
       {
         path: user.isPublic ? "docs/api" : "user/api-keys",
         label: t("components.navigation.apiKeys"),
@@ -206,11 +225,15 @@ function useDestinations({
         label: t("components.navigation.help"),
         icon: HelpCircle,
       },
-      {
-        path: "story",
-        label: scopedTranslation.scopedT(locale).t("websiteBlog"),
-        icon: Globe,
-      },
+      ...(websiteOn
+        ? [
+            {
+              path: "story",
+              label: scopedTranslation.scopedT(locale).t("websiteBlog"),
+              icon: Globe,
+            },
+          ]
+        : []),
       ...(newsletter
         ? [
             {
@@ -522,6 +545,7 @@ export function AccountPanel({
   const credits = useCreditState(props);
   const identity = useIdentity(props);
   const groups = useDestinations(props);
+  const sellsCredits = useCreditSalesOn();
   return (
     <Div
       className={cn(
@@ -549,7 +573,7 @@ export function AccountPanel({
             </Div>
           )}
           <Link
-            href={`/${locale}/subscription/overview`}
+            href={`/${locale}/${sellsCredits ? "subscription/overview" : "user/limits"}`}
             title={credits.label}
             className="mx-1 mt-1 block rounded-lg border border-border bg-background px-3 py-2.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -561,7 +585,13 @@ export function AccountPanel({
             )}
             {!user.isPublic && (
               <Span className="mt-2 flex items-center gap-1 text-xs font-medium text-primary">
-                {t(credits.warn ? "topUpNow" : "topUp")}
+                {t(
+                  !sellsCredits
+                    ? "limits"
+                    : credits.warn
+                      ? "topUpNow"
+                      : "topUp",
+                )}
                 <ChevronRight className="size-3.5" />
               </Span>
             )}

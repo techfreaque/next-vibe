@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { Avatar, AvatarFallback } from "next-vibe/ui/components/avatar";
@@ -45,6 +46,7 @@ export function UserMenu({
   locale,
 }: UserMenuProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const sellsCredits = useCreditSalesOn();
   const logger = useLogger();
   const logout = useLogout(logger, user);
 
@@ -91,9 +93,11 @@ export function UserMenu({
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild className="cursor-pointer">
-          <Link href={`/${locale}/subscription/overview`}>
+          <Link
+            href={`/${locale}/${sellsCredits ? "subscription/overview" : "user/limits"}`}
+          >
             <Tag className="mr-2 h-4 w-4" />
-            <Span>{t("nav.pricing")}</Span>
+            <Span>{t(sellsCredits ? "nav.pricing" : "nav.limits")}</Span>
           </Link>
         </DropdownMenuItem>
         {!user.isPublic && (

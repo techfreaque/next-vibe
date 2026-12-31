@@ -29,6 +29,7 @@ import {
 } from "./vibe/platforms/vibe-frame/frame-identity";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
+import { answerClosedPage } from "./vibe/platforms/web/middleware/closed-website";
 import { privateWhenSettingCookies } from "./vibe/platforms/web/middleware/cookie-cache-control";
 import { answerLostCookieProbe } from "./vibe/platforms/web/middleware/cookie-probe";
 import { applySessionHint } from "./vibe/platforms/web/middleware/document-hints";
@@ -65,9 +66,11 @@ const supportedLocales: CountryLanguage[] = availableCountries.flatMap(
  * Middleware implementation
  */
 export async function proxy(incoming: NextRequest): Promise<NextResponse> {
-  if (isRootEndpointPath(incoming.nextUrl.pathname)) {
-    return NextResponseClass.next();
-  }
+  const localeOptions = {
+    supportedLocales,
+    defaultLocale,
+    allowMixedLocales: true,
+  };
   // Identity of an embedded frame, resolved before anything reads a cookie.
   const frameCookie = frameIdentityCookieHeader(
     incoming.headers,
@@ -82,6 +85,13 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       method: incoming.method,
     });
   }
+  const closedPage = await answerClosedPage(request, localeOptions);
+  if (closedPage) {
+    return closedPage;
+  }
+  if (isRootEndpointPath(request.nextUrl.pathname)) {
+    return NextResponseClass.next();
+  }
   const nativeForm = answerNativeForm(request);
   if (nativeForm) {
     return nativeForm;
@@ -90,11 +100,7 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
   if (lostProbe) {
     return lostProbe;
   }
-  const response = await middleware(request, {
-    supportedLocales,
-    defaultLocale,
-    allowMixedLocales: true,
-  });
+  const response = await middleware(request, localeOptions);
 
   // For passthrough responses (NextResponse.next(), not redirects/errors or a
   // final answer like the 204 CORS preflight), inject x-pathname so server
@@ -203,6 +209,6 @@ export const config = {
     "/",
     // Retired link preview pictures (src/seo/retired-images.ts): redirected.
     "/images/(careers-hero|home-hero|imprint-hero|not-found|privacy-hero|terms-hero)\\.jpg",
-    "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|robots\\.txt|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
+    "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
   ],
 };

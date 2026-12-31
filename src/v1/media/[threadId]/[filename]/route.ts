@@ -11,6 +11,11 @@ export const { GET, HEAD, tools } = endpointsHandler({
   endpoint: v1MediaFileEndpoints,
   [Methods.GET]: {
     email: undefined,
+    // The handler checks the signature and answers 404 when it is wrong.
+    guestCredential: (request) => {
+      const { searchParams } = new URL(request.url);
+      return searchParams.has("expires") && searchParams.has("sig");
+    },
     handler: ({ data, urlPathParams, user, locale, logger, request, t }) =>
       V1MediaFileRepository.download({
         threadId: urlPathParams.threadId,

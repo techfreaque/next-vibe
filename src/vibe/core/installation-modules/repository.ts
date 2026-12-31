@@ -8,17 +8,14 @@ import {
   type ResponseType,
   success,
 } from "../route/response.schema";
-import {
-  installationModuleIds,
-  planModuleChange,
-  setupModuleIds,
-} from "./catalog";
+import { planModuleChange, setupModuleIds } from "./catalog";
 import type endpoints from "./definition";
 import type { scopedTranslation } from "./i18n";
 import {
   type InstallationModulePolicy,
   readInstallationModulePolicy,
   saveModuleSelection,
+  siteModuleIds,
 } from "./store.server";
 
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
@@ -26,9 +23,10 @@ type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 function settingsResponse(
   policy: InstallationModulePolicy,
 ): typeof endpoints.GET.types.ResponseOutput {
+  const available = siteModuleIds();
   return {
-    available: installationModuleIds,
-    enabled: installationModuleIds.filter((id) => !policy.disabled.has(id)),
+    available,
+    enabled: available.filter((id) => !policy.disabled.has(id)),
     revision: policy.revision ?? "initial",
     locked: policy.locked,
   };

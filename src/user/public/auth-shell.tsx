@@ -9,9 +9,9 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { startTransition, useEffect, useState } from "react";
 
-import { Logo } from "@/vibe/ui/branding/logo";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { scopedTranslation } from "@/user/public/i18n";
+import { Logo } from "@/vibe/ui/branding/logo";
 
 /**
  * Focused auth shell: back link, centred logo, one card, quiet legal footer.
@@ -21,10 +21,12 @@ export function AuthShell({
   children,
   locale,
   hideBackToHome = false,
+  hideLegalLinks = false,
 }: {
   children?: ReactNode;
   locale: CountryLanguage;
   hideBackToHome?: boolean;
+  hideLegalLinks?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [hydrated, setHydrated] = useState(false);
@@ -34,11 +36,13 @@ export function AuthShell({
     startTransition(() => setHydrated(true));
   }, []);
   const navigationTranslation = hydrated ? undefined : "no";
-  const legalLinks = [
-    { href: `/${locale}/story/terms-of-service`, label: t("terms") },
-    { href: `/${locale}/story/privacy-policy`, label: t("privacy") },
-    { href: `/${locale}/story/imprint`, label: t("imprint") },
-  ];
+  const legalLinks = hideLegalLinks
+    ? []
+    : [
+        { href: `/${locale}/story/terms-of-service`, label: t("terms") },
+        { href: `/${locale}/story/privacy-policy`, label: t("privacy") },
+        { href: `/${locale}/story/imprint`, label: t("imprint") },
+      ];
 
   return (
     <Main className="flex min-h-screen flex-col bg-background">

@@ -202,6 +202,11 @@ export type MethodHandlerConfig<TEndpoint extends CreateApiEndpointAny> = {
    */
   dbPool?: "long-running";
   /**
+   * True when a request without an account proves its own right, for example
+   * with a signed file link. Such a request stays open while the website is off.
+   */
+  guestCredential?: (request: NextRequest) => boolean;
+  /**
    * Pre-parse defaults. Runs BEFORE Zod validation. The returned patch is
    * merged over the raw request so missing required fields can be filled in
    * (validation catches anything still absent). The patch always wins — use
@@ -229,6 +234,11 @@ export interface ApiHandlerOptions<
    * never holds the request pool's connections (see runOnLongRunningPool).
    */
   dbPool?: "long-running";
+  /**
+   * True when a request without an account proves its own right, for example
+   * with a signed file link. Such a request stays open while the website is off.
+   */
+  guestCredential?: (request: NextRequest) => boolean;
   /**
    * Pre-parse defaults. Runs BEFORE Zod validation. The returned patch is
    * merged over the raw request so missing required fields can be filled in
@@ -396,7 +406,14 @@ function authorizeHandlerUser(
 export function createGenericHandler<T extends CreateApiEndpointAny>(
   options: ApiHandlerOptions<T>,
 ): GenericHandlerReturnType<T> {
-  const { endpoint, handler, requestDefaults, fieldDefaults, dbPool } = options;
+  const {
+    endpoint,
+    handler,
+    requestDefaults,
+    fieldDefaults,
+    dbPool,
+    guestCredential,
+  } = options;
 
   const genericHandler: GenericHandlerReturnType<T> = async (
     params,
@@ -502,8 +519,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
     // 2. Validate endpoint access before defaults, billing and repository calls.
     const moduleId = getEndpointModule(endpoint.path);
+    const needsWebsite =
+      requestUser.isPublic &&
+      !permissionsRegistry.runsWithoutAccount(endpoint.allowedRoles, platform);
     const modulePolicy =
-      moduleId && moduleId !== "core"
+      needsWebsite || (moduleId && moduleId !== "core")
         ? await import("../installation-modules/store.server").then(
             ({ readInstallationModulePolicy }) =>
               readInstallationModulePolicy(),
@@ -517,6 +537,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         remoteInbound: toolExecutionContext.remoteInbound === true,
         disabledModules: modulePolicy?.disabled,
         moduleBackgroundJob: cronTaskId !== undefined,
+        guestCredential:
+          request !== undefined && guestCredential?.(request) === true,
       },
     );
 

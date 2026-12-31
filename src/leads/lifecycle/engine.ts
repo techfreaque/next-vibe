@@ -31,6 +31,7 @@ import {
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { isCreditSalesOn } from "next-vibe/core/installation-modules/store.server";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -1185,7 +1186,8 @@ export async function runLifecycle(opts: {
     deferred: 0,
     failed: 0,
   };
-  if (settings.paused || opts.dryRun) {
+  // These mails sell plans and credits, which nobody buys here.
+  if (settings.paused || opts.dryRun || !(await isCreditSalesOn())) {
     return empty;
   }
   const enrolled = await enrollNew({

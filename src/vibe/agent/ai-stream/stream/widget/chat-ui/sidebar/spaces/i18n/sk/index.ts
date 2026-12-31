@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   part: "Ešte zostáva",
   ample: "Dostatok",
   topUp: "Dobiť kredity",
+  limits: "Tvoje limity",
   account: "Účet",
   guest: "Hosť",
   notSignedIn: "Nie si prihlásený",

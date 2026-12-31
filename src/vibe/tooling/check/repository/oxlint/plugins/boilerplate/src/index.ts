@@ -168,7 +168,7 @@ const DEFAULT_MESSAGES: BoilerplateMessages = {
   routeHandlerHasBlock:
     "Handler body must be a single expression (no block body `=> { ... }`), no logic allowed.",
   routeHandlerExtraProperty:
-    "Handler object may only contain 'handler', 'email', 'sms', 'requestDefaults', 'fieldDefaults', 'resolveChannel', 'onRemoteEvent', and 'dbPool' properties.",
+    "Handler object may only contain 'handler', 'email', 'sms', 'requestDefaults', 'fieldDefaults', 'resolveChannel', 'onRemoteEvent', 'dbPool', and 'guestCredential' properties.",
   routeOnRemoteEventNotObject:
     'onRemoteEvent must be an object literal `{ "event-name": (payload, ctx) => Repo.method(payload, ctx) }`.',
   routeOnRemoteEventHandlerNotArrow:
@@ -675,6 +675,7 @@ const routePatternRule = {
               "resolveChannel",
               "onRemoteEvent",
               "dbPool",
+              "guestCredential",
             ]);
             if (!ALLOWED_HANDLER_PROPS.has(keyName)) {
               context.report({

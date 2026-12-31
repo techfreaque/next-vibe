@@ -14,6 +14,7 @@ import { coreClientEnv as envClient } from "../env-client";
 import {
   getEndpointModule,
   type InstallationModuleId,
+  signInPaths,
 } from "../installation-modules/catalog";
 import type {
   EndpointAccessDenial,
@@ -35,6 +36,8 @@ export interface EndpointAccessOptions {
   disabledModules?: ReadonlySet<InstallationModuleId>;
   /** Trusted background execution can continue only for the listed routes. */
   moduleBackgroundJob?: boolean;
+  /** The request proves its own right, for example with a signed file link. */
+  guestCredential?: boolean;
   /**
    * The call arrived from a connected peer instance (execute-tool inbound).
    * On a production build such a call reaches a dev-only (PRODUCTION_OFF)
@@ -348,6 +351,15 @@ class PermissionsRegistry implements IPermissionsRegistry {
     }
 
     const disabledModules = options?.disabledModules;
+    if (
+      user.isPublic &&
+      disabledModules?.has("website") &&
+      options?.guestCredential !== true &&
+      !signInPaths.has(endpoint.path?.join("/") ?? "") &&
+      !this.runsWithoutAccount(endpoint.allowedRoles, platform)
+    ) {
+      return { allowed: false, denial: { cause: "signInRequired" } };
+    }
     const denial =
       disabledModules && endpoint.path
         ? this.checkInstallationModuleAccess(
@@ -357,6 +369,19 @@ class PermissionsRegistry implements IPermissionsRegistry {
           )
         : undefined;
     return denial ? { allowed: false, denial } : { allowed: true };
+  }
+
+  /** Commands such as help and the installer run in a shell on the server. */
+  runsWithoutAccount(
+    allowedRoles: readonly UserRoleValue[],
+    platform: Platform,
+  ): boolean {
+    return (
+      (platform === Platform.CLI || platform === Platform.CLI_PACKAGE) &&
+      filterPlatformMarkers(allowedRoles).includes(
+        PlatformMarker.CLI_AUTH_BYPASS,
+      )
+    );
   }
 
   checkRolePermission(

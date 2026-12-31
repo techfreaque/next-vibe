@@ -20,12 +20,23 @@ export const translations: typeof enTranslations = {
   changed: "मॉड्यूल की सेटिंग बदल गई है। उसे देखकर फिर कोशिश करें।",
   unavailable: "मॉड्यूल की सेटिंग उपलब्ध नहीं है।",
   denied: "{{module}} मॉड्यूल बंद है। एडमिन इसे सेटिंग > मॉड्यूल में चालू कर सकते हैं।",
+  signInRequired: "इसे इस्तेमाल करने के लिए साइन इन करें।",
   preview: "बदलाव देखें",
   back: "वापस",
   continue: "आगे बढ़ें",
   skip: "अभी छोड़ें",
   retry: "फिर से कोशिश करें",
   modules: {
+    website: {
+      name: "वेबसाइट",
+      description:
+        "सार्वजनिक पेज, साइन अप और बिना खाते के इस्तेमाल। बंद करने पर हर पता साइन इन पर ले जाता है और यूज़र आप बनाते हैं।",
+    },
+    creditSales: {
+      name: "क्रेडिट की बिक्री",
+      description:
+        "सब लोग कीमतें और प्लान देखते हैं और क्रेडिट खरीदते हैं। बंद करने पर सब आपकी तय लिमिट में काम करते हैं और ज़्यादा आपसे माँगते हैं।",
+    },
     invoicing: {
       name: "ग्राहक और इनवॉइस",
       description: "नियमित बिल बनते रहेंगे और भुगतान के रिमाइंडर जाते रहेंगे।",
@@ -85,6 +96,10 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "रिपोर्ट",
       description: "बजट और कारोबार के नतीजे देखें।",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description: "Vibewerk Cloud के ऑर्डर और इंस्टॉलेशन। केवल Vibewerk साइट पर।",
     },
   },
 };

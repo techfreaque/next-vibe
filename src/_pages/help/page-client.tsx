@@ -9,6 +9,11 @@ import { FIRST_STEPS_SKILL_ID } from "next-vibe/agent/skills/constants";
 import { scopedTranslation as skillsT } from "next-vibe/agent/skills/i18n";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
+import {
+  useCreditSalesOn,
+  useWebsiteOn,
+} from "next-vibe/core/installation-modules/client-modules";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
@@ -48,6 +53,14 @@ interface FaqEntry {
   answer: string;
   /** Localized href of the page that goes deeper. */
   href?: string;
+  /** Left out where this installation switched the module off. */
+  about?: InstallationModuleId;
+}
+
+function isWebsitePath(href: string | undefined): boolean {
+  return (
+    href !== undefined && /^\/[^/]+\/(?:docs|models|story)(?:\/|$)/.test(href)
+  );
 }
 
 export default function HelpPageClient({
@@ -63,7 +76,9 @@ export default function HelpPageClient({
   const appName = configT("appName");
   const pricing = getPricingParams(locale);
 
-  const faq: FaqEntry[] = [
+  const websiteOn = useWebsiteOn();
+  const sellsCredits = useCreditSalesOn();
+  const questions: FaqEntry[] = [
     {
       question: t("pages.help.faq.questions.q1.question", { appName }),
       answer: t("pages.help.faq.questions.q1.answer", { appName, modelCount }),
@@ -72,6 +87,7 @@ export default function HelpPageClient({
     {
       question: t("pages.help.faq.questions.q5.question"),
       answer: t("pages.help.faq.questions.q5.answer", { ...pricing }),
+      about: "website",
       href: `/${locale}/story/uncensored-ai`,
     },
     {
@@ -81,10 +97,12 @@ export default function HelpPageClient({
         modelCount,
       }),
       href: `/${locale}/subscription/overview`,
+      about: "creditSales",
     },
     {
       question: t("pages.help.faq.questions.q2.question"),
       answer: t("pages.help.faq.questions.q2.answer", { ...pricing }),
+      about: "creditSales",
     },
     {
       question: t("pages.help.faq.questions.q6.question"),
@@ -131,6 +149,17 @@ export default function HelpPageClient({
       href: `/${locale}/story/framework`,
     },
   ];
+
+  const faq = questions.flatMap(({ about, href, ...entry }) => {
+    if (
+      (about === "website" && !(websiteOn && sellsCredits)) ||
+      (about === "creditSales" && !sellsCredits)
+    ) {
+      return [];
+    }
+    const open = websiteOn || !isWebsitePath(href);
+    return [{ ...entry, href: open ? href : undefined }];
+  });
 
   const { t: skillT } = skillsT.scopedT(locale);
   const guideFolder = user.isPublic
@@ -210,13 +239,15 @@ export default function HelpPageClient({
               <SiDiscord className="h-4 w-4 text-primary" />
               {t("pages.help.info.discord")}
             </Link>
-            <Link
-              href={`/${locale}/status`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <Activity className="h-4 w-4 text-primary" />
-              {t("pages.help.directSupport.statusCta")}
-            </Link>
+            {websiteOn && (
+              <Link
+                href={`/${locale}/status`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Activity className="h-4 w-4 text-primary" />
+                {t("pages.help.directSupport.statusCta")}
+              </Link>
+            )}
           </Div>
         </Div>
       </Section>
@@ -273,22 +304,26 @@ export default function HelpPageClient({
         <P className="mt-0 mb-4 text-gray-600 dark:text-gray-300">
           {t("pages.help.notAllowed.consequences")}
         </P>
-        <Link
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          href={`/${locale}/story/terms-of-service#illegal-use`}
-        >
-          {t("pages.help.notAllowed.link")}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        {websiteOn && (
+          <Link
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            href={`/${locale}/story/terms-of-service#illegal-use`}
+          >
+            {t("pages.help.notAllowed.link")}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
       </Section>
 
       {/* Guides */}
-      <Section className="mb-16">
-        <H2 className="mb-6 border-none p-0 text-2xl font-bold">
-          {t("pages.help.guides.title")}
-        </H2>
-        {guides}
-      </Section>
+      {websiteOn && (
+        <Section className="mb-16">
+          <H2 className="mb-6 border-none p-0 text-2xl font-bold">
+            {t("pages.help.guides.title")}
+          </H2>
+          {guides}
+        </Section>
+      )}
 
       {/* Contact */}
       <Section id="contact" className="scroll-mt-24">

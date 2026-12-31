@@ -21,12 +21,23 @@ export const translations: typeof enTranslations = {
   unavailable: "As configurações dos módulos estão indisponíveis.",
   denied:
     "O módulo {{module}} está desativado. Um administrador pode ativá-lo em Configurações > Módulos.",
+  signInRequired: "Entre na sua conta para usar isto.",
   preview: "Revisar alteração",
   back: "Voltar",
   continue: "Continuar",
   skip: "Pular por enquanto",
   retry: "Tentar novamente",
   modules: {
+    website: {
+      name: "Site",
+      description:
+        "Páginas públicas, cadastro e uso sem conta. Desativado, todo endereço leva ao login e você cria os usuários.",
+    },
+    creditSales: {
+      name: "Venda de créditos",
+      description:
+        "Todos veem preços e planos e compram créditos. Desativada, cada um usa os limites que você define e pede mais a você.",
+    },
     invoicing: {
       name: "Clientes e faturas",
       description:
@@ -89,6 +100,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Relatórios",
       description: "Acompanhe orçamentos e resultados do negócio.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Pedidos e instalações do Vibewerk Cloud. Só no site do Vibewerk.",
     },
   },
 };

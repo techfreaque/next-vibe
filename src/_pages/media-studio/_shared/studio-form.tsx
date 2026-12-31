@@ -36,6 +36,7 @@ import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-conse
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import {
   AlertDialog,
@@ -352,6 +353,7 @@ export function StudioForm({
     model !== undefined &&
     hasVariableSttPrice(model.id, model.providerApi ?? undefined);
   const displayedCost = variablePrice ? undefined : cost;
+  const sellsCredits = useCreditSalesOn();
   const isAsync = kind === "video" || kind === "music" || kind === "sound";
   useEffect(() => {
     if (!submitting || !isAsync) {
@@ -558,7 +560,8 @@ export function StudioForm({
                         amount: formatCreditPrice(rate ?? model.rate, locale),
                       })
                     : t("estimatePending")}
-              {displayedCost !== undefined &&
+              {sellsCredits &&
+                displayedCost !== undefined &&
                 formatCreditsAsMoney(displayedCost, locale) && (
                   <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
                     {formatCreditsAsMoney(displayedCost, locale)}

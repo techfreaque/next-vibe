@@ -14,6 +14,7 @@ export const { GET, HEAD, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
+    guestCredential: (request) => ChatFileRepository.isSignedLink(request.url),
     handler: ({ urlPathParams, user, logger, t, locale, request }) =>
       ChatFileRepository.getFileResponse(
         urlPathParams,

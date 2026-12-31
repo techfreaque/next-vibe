@@ -51,7 +51,7 @@ describe("installation modules", () => {
   });
 
   test("sets up the requested modules without extra requirements", () => {
-    expect(setupModuleIds).toEqual(["invoicing", "purchasing", "bank", "ai"]);
+    expect(setupModuleIds).toEqual(["website", "creditSales", "invoicing", "purchasing", "bank", "ai"]);
     expect(enableModuleRequirements(setupModuleIds)).toEqual(setupModuleIds);
   });
 

@@ -14,10 +14,14 @@ import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { htmlLang } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
+import { readDisabledModulesForScreens } from "next-vibe/core/installation-modules/store.server";
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "next-vibe/logger/document-lead-timing";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { isSignInOnlyPage } from "next-vibe/platforms/web/middleware/closed-website";
 import {
   LEADLESS_DOCUMENT_META_NAME,
   VERIFIED_CRAWLER_META_NAME,
@@ -38,12 +42,13 @@ import { Script } from "next-vibe/ui/components/script";
 import { Scripts } from "next-vibe/ui/components/scripts";
 import type { ThemePreference } from "next-vibe/ui/components/theme-provider";
 import { FORM_SUBMIT_QUEUE_SCRIPT } from "next-vibe/ui/lib/form-submit-queue";
-import { cookies } from "next-vibe/ui/lib/headers";
+import { cookies, getPathname } from "next-vibe/ui/lib/headers";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX, ReactNode } from "react";
 
 import {
   AUTH_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
   TIME_ZONE_COOKIE_NAME,
 } from "@/env/constants";
@@ -132,12 +137,14 @@ interface RootLayoutProps {
 
 interface RootLayoutData {
   locale: CountryLanguage;
-  structuredData: JsonLdNode;
+  structuredData: JsonLdNode | null;
   emailNotice: Awaited<ReturnType<typeof sessionNoticeRecipient>>;
   /** The server saw an auth cookie (false on static pages, rendered once). */
   sessionCookie: boolean;
   theme: ThemePreference;
   availability: AgentEnvAvailability;
+  /** Empty on a first visit and on static pages, built without a database. */
+  disabledModules: InstallationModuleId[];
   verifiedCrawler: boolean;
   reportWebVitals: boolean;
   children?: ReactNode;
@@ -164,19 +171,32 @@ export async function tanstackLoader({
     themeCookie === "light" || themeCookie === "system" ? themeCookie : "dark";
   const availability = await getEnvAvailability();
   const verifiedCrawler = await isVerifiedCrawlerDocument();
-  const reportWebVitals =
-    !verifiedCrawler && !(await isDegradedPublicDocument());
-  const structuredData = buildSiteStructuredData({
-    locale,
-    modelCount: getAvailableChatModelCount(false, availability),
-    providerCount: getAvailableChatProviderCount(false, availability),
-  });
+  // Static pages have no request and are built without a database.
+  const signInOnly =
+    token === undefined && (await isSignInOnlyPage(await getPathname()));
+  // Crawlers and overloaded moments get the page without extra reads.
+  const plainDocument = verifiedCrawler || (await isDegradedPublicDocument());
+  const visitor =
+    token !== undefined || jar.get(LEAD_ID_COOKIE_NAME) !== undefined;
+  const disabledModules =
+    visitor && !plainDocument
+      ? await readDisabledModulesForScreens(createEndpointLogger(false, locale))
+      : [];
+  const reportWebVitals = !signInOnly && !plainDocument;
+  const structuredData = signInOnly
+    ? null
+    : buildSiteStructuredData({
+        locale,
+        modelCount: getAvailableChatModelCount(false, availability),
+        providerCount: getAvailableChatProviderCount(false, availability),
+      });
 
   return {
     locale,
     structuredData,
     theme,
     availability,
+    disabledModules,
     emailNotice,
     sessionCookie: token !== undefined,
     verifiedCrawler,
@@ -191,6 +211,7 @@ export function TanstackPage({
   sessionCookie,
   theme,
   availability,
+  disabledModules,
   verifiedCrawler,
   reportWebVitals,
   children,
@@ -243,6 +264,7 @@ export function TanstackPage({
           locale={locale}
           theme={theme}
           availability={availability}
+          disabledModules={disabledModules}
           reportWebVitals={reportWebVitals}
         >
           {emailNotice ? (
@@ -257,7 +279,9 @@ export function TanstackPage({
           <Outlet>{children}</Outlet>
         </RootProviders>
         <Scripts />
-        <JsonLd id="structured-data" data={structuredData} />
+        {structuredData && (
+          <JsonLd id="structured-data" data={structuredData} />
+        )}
       </Body>
     </Html>
   );

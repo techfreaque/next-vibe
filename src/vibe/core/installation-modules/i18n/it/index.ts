@@ -22,12 +22,23 @@ export const translations: typeof enTranslations = {
   unavailable: "Le impostazioni dei moduli non sono disponibili.",
   denied:
     "Il modulo {{module}} è disattivato. Un amministratore può attivarlo in Impostazioni > Moduli.",
+  signInRequired: "Accedi per usare questa funzione.",
   preview: "Controlla modifica",
   back: "Indietro",
   continue: "Avanti",
   skip: "Salta per ora",
   retry: "Riprova",
   modules: {
+    website: {
+      name: "Sito web",
+      description:
+        "Pagine pubbliche, registrazione e uso senza account. Se è disattivato, ogni indirizzo porta all’accesso e gli utenti li crei tu.",
+    },
+    creditSales: {
+      name: "Vendita di crediti",
+      description:
+        "Tutti vedono prezzi e piani e comprano crediti. Se è disattivata, ognuno usa i limiti che imposti e ne chiede altri a te.",
+    },
     invoicing: {
       name: "Clienti e fatture",
       description:
@@ -88,6 +99,11 @@ export const translations: typeof enTranslations = {
     reports: {
       name: "Report",
       description: "Controlla i budget e i risultati aziendali.",
+    },
+    vibewerkCloud: {
+      name: "Vibewerk Cloud",
+      description:
+        "Ordini e installazioni di Vibewerk Cloud. Solo sul sito Vibewerk.",
     },
   },
 };
