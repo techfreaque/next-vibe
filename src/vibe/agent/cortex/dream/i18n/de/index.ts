@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "Was die KI zuletzt gelesen und an deinen Erinnerungen geändert hat. Alles lässt sich zurücknehmen.",
     },
   },
+  post: {
+    title: "Erinnerungen aufräumen",
+    titleShort: "Gedächtnislauf",
+    description:
+      "Liest, was in den Chats und Dateien der Person neu ist, und bringt ihre Erinnerungen auf den neuesten Stand. Läuft als ihre nächtliche Aufgabe.",
+    favoriteId: "Favorit mit dem Modell",
+    subFolderId: "Ordner für die Chats des Laufs",
+    text: "Was der Lauf berichtet",
+    creditCost: "Verbrauchte Credits",
+    memoryRun: "Was gelesen und geändert wurde",
+    failed: "Der Gedächtnislauf wurde nicht fertig.",
+    taskOnly:
+      "Ein Gedächtnislauf startet nur über seine Aufgabe: nach Zeitplan oder wenn du die Aufgabe selbst ausführst.",
+    done: "Gedächtnislauf fertig",
+  },
 };

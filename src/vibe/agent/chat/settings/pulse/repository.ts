@@ -15,6 +15,7 @@ import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import { DREAM_SKILL_ID } from "../../../cortex/dream/constants";
 import { ensureStandardFolder } from "../../folders/standard";
 import type { ChatSettings } from "../db";
 import {
@@ -138,7 +139,7 @@ export async function ensureDreamTask(
   // Never store the bare skill slug as a favoriteId (legacy tasks did this
   // and failed resolveFavorite on every scheduled Dreaming run).
   const favoriteId =
-    rawFavoriteId && rawFavoriteId !== "thea-dreamer"
+    rawFavoriteId && rawFavoriteId !== DREAM_SKILL_ID
       ? rawFavoriteId
       : undefined;
   const prompt = settings.dreamerPrompt ?? DREAM_DEFAULT_PROMPT;
@@ -147,7 +148,7 @@ export async function ensureDreamTask(
 
   const taskInput: Record<string, WidgetData> = {
     favoriteId: favoriteId ?? undefined,
-    skill: "thea-dreamer",
+    skill: DREAM_SKILL_ID,
     prompt,
     maxTurns: DREAM_MAX_TURNS,
     rootFolderId: DefaultFolderId.BACKGROUND,

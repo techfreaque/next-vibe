@@ -52,4 +52,19 @@ export const translations = {
         "What the AI read and changed in your memories last time, with undo.",
     },
   },
+  post: {
+    title: "Tidy Memories",
+    titleShort: "Memory run",
+    description:
+      "Reads what is new in the chats and files of the person and updates their memories. Runs as their nightly task.",
+    favoriteId: "Favorite with the model",
+    subFolderId: "Folder for the chats of the run",
+    text: "What it told",
+    creditCost: "Credits spent",
+    memoryRun: "What it read and changed",
+    failed: "The memory run did not finish.",
+    taskOnly:
+      "A memory run only starts from its task: on schedule, or when you run the task yourself.",
+    done: "Memory run finished",
+  },
 };

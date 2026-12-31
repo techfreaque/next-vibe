@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "Qué leyó y cambió la IA en tus recuerdos la última vez. Puedes deshacerlo.",
     },
   },
+  post: {
+    title: "Ordenar los recuerdos",
+    titleShort: "Revisión de memoria",
+    description:
+      "Lee lo nuevo en los chats y archivos de la persona y pone al día sus recuerdos. Funciona como su tarea nocturna.",
+    favoriteId: "Favorito con el modelo",
+    subFolderId: "Carpeta para los chats de la revisión",
+    text: "Lo que contó",
+    creditCost: "Créditos gastados",
+    memoryRun: "Lo que leyó y cambió",
+    failed: "La revisión de memoria no terminó.",
+    taskOnly:
+      "Una revisión de memoria solo empieza desde su tarea: a su hora o cuando ejecutas la tarea tú mismo.",
+    done: "Revisión de memoria terminada",
+  },
 };

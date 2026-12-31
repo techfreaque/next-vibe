@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "O que a IA leu e mudou nas suas memórias da última vez. Dá para desfazer tudo.",
     },
   },
+  post: {
+    title: "Organizar as memórias",
+    titleShort: "Revisão da memória",
+    description:
+      "Lê o que há de novo nos chats e arquivos da pessoa e atualiza as memórias dela. Roda como tarefa noturna.",
+    favoriteId: "Favorito com o modelo",
+    subFolderId: "Pasta para os chats da revisão",
+    text: "O que ela contou",
+    creditCost: "Créditos gastos",
+    memoryRun: "O que leu e mudou",
+    failed: "A revisão da memória não chegou ao fim.",
+    taskOnly:
+      "Uma revisão da memória só começa pela tarefa dela: no horário marcado ou quando você mesmo executa a tarefa.",
+    done: "Revisão da memória concluída",
+  },
 };

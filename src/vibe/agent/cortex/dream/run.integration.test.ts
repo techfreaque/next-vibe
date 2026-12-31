@@ -36,7 +36,10 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { HeadlessRun } from "../../ai-stream/run/headless-run";
-import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
+import aiRunEndpoints, {
+  type AiStreamRunPostResponseOutput,
+} from "../../ai-stream/run/definition";
+import { AiStreamRunRepository } from "../../ai-stream/run/repository";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
@@ -56,6 +59,7 @@ import { scopedTranslation as lineTranslation } from "./line/i18n";
 import { CortexDreamLineRepository } from "./line/repository";
 import { FROM_OTHERS } from "./paths";
 import * as proposals from "./proposal";
+import { CortexDreamRepository } from "./repository";
 import { runDream } from "./run";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -715,5 +719,79 @@ describe("a nightly memory run", () => {
     search.mockRestore();
     expect(asked).toHaveLength(1);
     expect(await note(letter)).not.toContain("May");
+  }, 60_000);
+});
+
+describe("the memory run as its own endpoint", () => {
+  const viaEndpoint = (
+    cronTaskId: string | undefined,
+  ): ReturnType<typeof CortexDreamRepository.run> =>
+    CortexDreamRepository.run({
+      data: {},
+      user: account.user,
+      locale: defaultLocale,
+      logger,
+      toolExecutionContext: {
+        ...makeHeadlessContext(new AbortController().signal, undefined, "UTC"),
+        cronTaskId,
+      },
+    });
+  /** What every task of today does. */
+  const viaAiRun = (): ReturnType<typeof AiStreamRunRepository.run> =>
+    AiStreamRunRepository.run({
+      data: aiRunEndpoints.POST.requestSchema.parse({
+        skill: "thea-dreamer",
+        prompt: DREAM_DEFAULT_PROMPT,
+      }),
+      user: account.user,
+      locale: defaultLocale,
+      logger,
+      platform: Platform.CRON,
+      t: aiStreamTranslation.scopedT(defaultLocale).t,
+      toolExecutionContext: {
+        ...makeHeadlessContext(new AbortController().signal, undefined, "UTC"),
+        cronTaskId: taskId,
+      },
+    });
+  /** The same night both ways. Only the mark and the ids are new each time. */
+  const night = async (
+    start: () => Promise<
+      ResponseType<
+        Pick<AiStreamRunPostResponseOutput, "text" | "creditCost" | "memoryRun">
+      >
+    >,
+  ) => {
+    await said("The pond is ready.");
+    asked.length = 0;
+    answers = [
+      answer(['<write path="/memories/pond.md">\nA pond.\n</write>'], "Pond."),
+    ];
+    const result = await start();
+    if (!result.success) {
+      expect.unreachable(result.message);
+    }
+    const { text, creditCost, memoryRun } = result.data;
+    return {
+      text,
+      creditCost,
+      requests: asked.length,
+      memoryRun: { ...memoryRun, changeId: typeof memoryRun?.changeId },
+    };
+  };
+
+  it("gives the same result as the run through ai-run", async () => {
+    await night(viaAiRun);
+    const old = await night(viaAiRun);
+    expect(old).toMatchObject({ text: "Pond.", creditCost: 2, requests: 1 });
+    expect(await night(() => viaEndpoint(taskId))).toEqual(old);
+  }, 60_000);
+
+  it("refuses a call without a scheduled task and reads nothing", async () => {
+    await said("Nobody asked for this.");
+    const refused = await viaEndpoint(undefined);
+    expect(!refused.success && refused.errorType).toBe(
+      ErrorResponseTypes.FORBIDDEN,
+    );
+    expect(asked).toEqual([]);
   }, 60_000);
 });

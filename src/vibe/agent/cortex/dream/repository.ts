@@ -2,16 +2,36 @@ import "server-only";
 
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTaskExecutions, cronTasks } from "next-vibe/tasks/cron/db";
 
-import { type MemoryRunLine, memoryRunSchema } from "./constants";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
+import { DREAM_DEFAULT_PROMPT } from "../../chat/settings/pulse/constants";
+import {
+  DREAM_SKILL_ID,
+  type MemoryRunLine,
+  memoryRunSchema,
+} from "./constants";
 import { cortexDreamLines, cortexDreamPieces } from "./db";
-import type { CortexDreamResponseOutput, LastMemoryRun } from "./definition";
+import type {
+  CortexDreamResponseOutput,
+  DreamRunRequestOutput,
+  DreamRunResponseOutput,
+  LastMemoryRun,
+} from "./definition";
+import { scopedTranslation } from "./i18n";
 
 /**
  * What was finished of a run that never came to its end: a release or a crash
@@ -158,5 +178,51 @@ export class CortexDreamRepository {
     user: JwtPrivatePayloadType,
   ): Promise<ResponseType<CortexDreamResponseOutput>> {
     return success({ last: await lastMemoryRun(await dreamTaskId(user.id)) });
+  }
+
+  /** The run itself. Its task carries the budget, the spend and the history. */
+  static async run({
+    data,
+    user,
+    locale,
+    logger,
+    toolExecutionContext,
+  }: {
+    data: DreamRunRequestOutput;
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    toolExecutionContext: ToolExecutionContext;
+  }): Promise<ResponseType<DreamRunResponseOutput>> {
+    const { cronTaskId } = toolExecutionContext;
+    if (!cronTaskId) {
+      return fail({
+        message: scopedTranslation.scopedT(locale).t("post.taskOnly"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const { runDream } = await import("./run");
+    const result = await runDream({
+      data: {
+        favoriteId: data.favoriteId,
+        subFolderId: data.subFolderId,
+        skill: DREAM_SKILL_ID,
+        prompt: DREAM_DEFAULT_PROMPT,
+        rootFolderId: DefaultFolderId.BACKGROUND,
+        appendThreadId: undefined,
+        excludeMemories: false,
+      },
+      user,
+      locale,
+      logger,
+      t: aiStreamTranslation.scopedT(locale).t,
+      toolExecutionContext,
+      taskId: cronTaskId,
+    });
+    if (!result.success) {
+      return result;
+    }
+    const { text, creditCost, memoryRun } = result.data;
+    return success({ text, creditCost, memoryRun });
   }
 }

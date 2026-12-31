@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "Čo AI naposledy prečítala a zmenila v tvojich spomienkach. Všetko sa dá vrátiť.",
     },
   },
+  post: {
+    title: "Upratať spomienky",
+    titleShort: "Beh pamäte",
+    description:
+      "Prečíta, čo je nové v chatoch a súboroch danej osoby, a aktualizuje jej spomienky. Beží ako jej nočná úloha.",
+    favoriteId: "Obľúbená položka s modelom",
+    subFolderId: "Priečinok pre chaty behu",
+    text: "Čo oznámil",
+    creditCost: "Minuté kredity",
+    memoryRun: "Čo prečítal a zmenil",
+    failed: "Beh pamäte sa nedokončil.",
+    taskOnly:
+      "Beh pamäte sa spúšťa len zo svojej úlohy: podľa plánu, alebo keď úlohu spustíš ty.",
+    done: "Beh pamäte dokončený",
+  },
 };

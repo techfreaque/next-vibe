@@ -28,6 +28,7 @@ import { type CortexCaller, cortexCaller } from "../store/store";
 import { DreamAsker, type DreamRunParams, noRoom } from "./ask";
 import type { MemoryRunDocument, MemoryRunLine } from "./constants";
 import { cortexDreamLines, cortexDreamPieces } from "./db";
+import type { DreamRunResponseOutput } from "./definition";
 import { updateDocuments } from "./documents";
 import { dreamFiles } from "./files";
 import { dreamInput, dreamProgress } from "./input";
@@ -50,9 +51,13 @@ import {
 const PIECE_TOKENS = 40_000;
 const MAX_PIECES = 10;
 
+/** The fields of an AI run, because old tasks still come in as one. */
+type DreamRunResult = AiStreamRunPostResponseOutput &
+  Pick<DreamRunResponseOutput, "memoryRun">;
+
 export async function runDream(
   params: DreamRunParams,
-): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
+): Promise<ResponseType<DreamRunResult>> {
   const { data, user, locale, logger, toolExecutionContext, taskId } = params;
   const { t } = scopedTranslation.scopedT(locale);
   const now = new Date();

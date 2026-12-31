@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "Co AI ostatnio przeczytała i zmieniła w Twoich wspomnieniach. Wszystko możesz cofnąć.",
     },
   },
+  post: {
+    title: "Uporządkuj wspomnienia",
+    titleShort: "Przebieg pamięci",
+    description:
+      "Czyta, co nowego jest w czatach i plikach danej osoby, i aktualizuje jej wspomnienia. Działa jako jej nocne zadanie.",
+    favoriteId: "Ulubiony z modelem",
+    subFolderId: "Folder na czaty przebiegu",
+    text: "Co przekazał",
+    creditCost: "Zużyte kredyty",
+    memoryRun: "Co przeczytał i zmienił",
+    failed: "Przebieg pamięci nie dobiegł końca.",
+    taskOnly:
+      "Przebieg pamięci rusza tylko ze swojego zadania: według harmonogramu albo gdy sam uruchomisz to zadanie.",
+    done: "Przebieg pamięci zakończony",
+  },
 };

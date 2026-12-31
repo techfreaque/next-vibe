@@ -6,6 +6,8 @@ import "server-only";
  */
 import type { WidgetData } from "next-vibe/core/utils/json";
 
+import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import { CORTEX_DREAM_RUN_ALIAS } from "../../../cortex/dream/constants";
 import {
   dreamInput,
   dreamProgress,
@@ -13,8 +15,23 @@ import {
 } from "../../../cortex/dream/input";
 
 export interface ScheduledRun {
+  routeId: string;
   userId: string | null;
   taskInput: Record<string, WidgetData>;
+}
+
+/** The Dreamer with its own instructions, by its route or as an AI run. */
+function isMemoryRun({
+  routeId,
+  taskInput: { skill, prompt },
+}: ScheduledRun): boolean {
+  return (
+    routeId === CORTEX_DREAM_RUN_ALIAS ||
+    (routeId === AI_RUN_ALIAS &&
+      typeof skill === "string" &&
+      typeof prompt === "string" &&
+      isDreamRun({ skill, prompt }))
+  );
 }
 
 /**
@@ -22,15 +39,11 @@ export interface ScheduledRun {
  * of its own always goes ahead: what it needs is up to them.
  */
 export async function hasNothingNew(
-  { userId, taskInput: { skill, prompt } }: ScheduledRun,
+  task: ScheduledRun,
   now: Date,
 ): Promise<boolean> {
-  if (
-    userId === null ||
-    typeof skill !== "string" ||
-    typeof prompt !== "string" ||
-    !isDreamRun({ skill, prompt })
-  ) {
+  const { userId } = task;
+  if (userId === null || !isMemoryRun(task)) {
     return false;
   }
   const { items } = await dreamInput(

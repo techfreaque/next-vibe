@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "Ce que l'IA a lu et modifié dans tes souvenirs la dernière fois. Tout peut être annulé.",
     },
   },
+  post: {
+    title: "Ranger les souvenirs",
+    titleShort: "Passage de mémoire",
+    description:
+      "Lit ce qu'il y a de nouveau dans les chats et les fichiers de la personne et met ses souvenirs à jour. Tourne comme sa tâche de nuit.",
+    favoriteId: "Favori avec le modèle",
+    subFolderId: "Dossier pour les chats du passage",
+    text: "Ce qu'il a raconté",
+    creditCost: "Crédits dépensés",
+    memoryRun: "Ce qu'il a lu et modifié",
+    failed: "Le passage de mémoire n'est pas allé au bout.",
+    taskOnly:
+      "Un passage de mémoire ne démarre que par sa tâche : à l'heure prévue, ou quand tu lances la tâche toi-même.",
+    done: "Passage de mémoire terminé",
+  },
 };

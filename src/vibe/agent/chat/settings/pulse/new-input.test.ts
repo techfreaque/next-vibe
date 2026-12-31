@@ -7,7 +7,9 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
+import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { cortexNodeRevisions, cortexNodes } from "../../../cortex/db";
+import { CORTEX_DREAM_RUN_ALIAS } from "../../../cortex/dream/constants";
 import { cortexDreamPieces } from "../../../cortex/dream/db";
 import { dreamInput, dreamProgress } from "../../../cortex/dream/input";
 import { CortexNodeType } from "../../../cortex/enum";
@@ -26,6 +28,7 @@ const daysAgo = (days: number): Date => new Date(now.getTime() - days * DAY);
 let userId = "";
 
 const task = (input: ScheduledRun["taskInput"] = {}): ScheduledRun => ({
+  routeId: AI_RUN_ALIAS,
   userId,
   taskInput: { skill: "thea-dreamer", prompt: DREAM_DEFAULT_PROMPT, ...input },
 });
@@ -152,6 +155,14 @@ it("runs for a message, an answer in a background chat or a changed file", async
     await add();
     expect(await hasNothingNew(task(), now)).toBe(false);
   }
+});
+
+it("knows the memory run by its own route, too", async () => {
+  await reset();
+  const run = { routeId: CORTEX_DREAM_RUN_ALIAS, userId, taskInput: {} };
+  expect(await hasNothingNew(run, now)).toBe(true);
+  await wrote(daysAgo(0.5), DefaultFolderId.PRIVATE, ChatMessageRole.USER);
+  expect(await hasNothingNew(run, now)).toBe(false);
 });
 
 it("always runs with own instructions, and for skills that work on their own", async () => {

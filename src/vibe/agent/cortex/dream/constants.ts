@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+/** The nightly memory run as a task's route. */
+export const CORTEX_DREAM_RUN_ALIAS = "cortex-dream-run";
+/** The skill that picks its model when the person picked none. */
+export const DREAM_SKILL_ID = "thea-dreamer";
+
 /** Open: only its source says so. Fact: the person said so too. */
 export const DREAM_LINE_STATES = ["open", "fact", "deleted"] as const;
 

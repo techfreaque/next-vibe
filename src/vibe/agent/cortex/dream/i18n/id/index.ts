@@ -54,4 +54,19 @@ export const translations: typeof enTranslations = {
         "Apa yang terakhir dibaca dan diubah AI di memori Anda. Semuanya bisa dibatalkan.",
     },
   },
+  post: {
+    title: "Rapikan memori",
+    titleShort: "Proses memori",
+    description:
+      "Membaca hal baru di chat dan file orang tersebut lalu memperbarui memorinya. Berjalan sebagai tugas malamnya.",
+    favoriteId: "Favorit dengan modelnya",
+    subFolderId: "Folder untuk chat proses ini",
+    text: "Yang disampaikan",
+    creditCost: "Kredit terpakai",
+    memoryRun: "Yang dibaca dan diubah",
+    failed: "Proses memori tidak selesai.",
+    taskOnly:
+      "Proses memori hanya dimulai dari tugasnya: sesuai jadwal, atau saat Anda menjalankan tugas itu sendiri.",
+    done: "Proses memori selesai",
+  },
 };

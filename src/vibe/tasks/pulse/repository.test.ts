@@ -7,6 +7,7 @@ import { notifications } from "@/notifications/db";
 import { NotificationType } from "@/notifications/enum";
 
 import { AI_RUN_ALIAS } from "../../agent/ai-stream/run/constants";
+import { CORTEX_DREAM_RUN_ALIAS } from "../../agent/cortex/dream/constants";
 import { scopedTranslation as streamTranslation } from "../../agent/ai-stream/stream/i18n";
 import { defaultLocale } from "../../core/i18n/core/config";
 import {
@@ -132,7 +133,9 @@ mock.module("@/generated/routes/handlers", () => ({
         return success({ ran: true });
       };
     }
-    return path === AI_RUN_ALIAS ? failedForumRun : sweep;
+    return path === AI_RUN_ALIAS || path === CORTEX_DREAM_RUN_ALIAS
+      ? failedForumRun
+      : sweep;
   },
 }));
 
@@ -1011,12 +1014,12 @@ test("a task whose claim fails stays due and does not stop the others", async ()
   }
 });
 
-test("a scheduled AI run with nothing new is recorded without asking a model", async () => {
+test.each([AI_RUN_ALIAS, CORTEX_DREAM_RUN_ALIAS])("a scheduled %s with nothing new is recorded without asking a model", async (routeId) => {
   const { PulseHealthRepository } = await import("./repository");
   await db.insert(cronTasks).values({
     id: idleTaskId,
     shortId: idleTaskId,
-    routeId: AI_RUN_ALIAS,
+    routeId,
     displayName: "Dreaming",
     category: TaskCategory.SYSTEM,
     priority: CronTaskPriority.LOW,
@@ -1026,7 +1029,7 @@ test("a scheduled AI run with nothing new is recorded without asking a model", a
   });
   try {
     const result = await PulseHealthRepository.executePulse(
-      { taskNames: [AI_RUN_ALIAS], systemLocale: defaultLocale },
+      { taskNames: [routeId], systemLocale: defaultLocale },
       logger,
       defaultLocale,
     );
