@@ -264,6 +264,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "Menyiapkan batch pembayaran tidak pernah mengubah saldo tagihan AP atau jurnal buku besar.",
       savedAccount: "Tersimpan di data pemasok",
+      missingAccount: "Belum ada, isi di sini",
     },
   },
   get: {

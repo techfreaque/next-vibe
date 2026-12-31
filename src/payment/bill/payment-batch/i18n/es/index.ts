@@ -270,6 +270,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "Preparar un lote de pagos nunca modifica los saldos de facturas ni los asientos del libro mayor.",
       savedAccount: "Guardado con el proveedor",
+      missingAccount: "Falta, escríbelo aquí",
     },
   },
   get: {

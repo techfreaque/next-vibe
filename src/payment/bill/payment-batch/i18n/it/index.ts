@@ -269,6 +269,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "La preparazione di una distinta non modifica mai i saldi fornitori né le scritture in contabilità generale.",
       savedAccount: "Salvato con il fornitore",
+      missingAccount: "Manca, inseriscilo qui",
     },
   },
   get: {

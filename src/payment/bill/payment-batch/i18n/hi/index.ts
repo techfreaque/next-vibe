@@ -250,6 +250,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "भुगतान बैच तैयार करने से AP बिल शेष या बहीखाता प्रविष्टियां कभी नहीं बदलतीं।",
       savedAccount: "सप्लायर के साथ सहेजा हुआ",
+      missingAccount: "नहीं है, यहाँ लिखें",
     },
   },
   get: {

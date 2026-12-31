@@ -329,10 +329,10 @@ export function PaymentBatchGetWidget({
         {data.status !== "CANCELLED" ? (
           <P className="text-sm text-muted-foreground">
             {[
+              awaitingApproval ? t("get.widget.exportAfterApproval") : null,
               exportFormat === "sepa_pain001"
                 ? t("get.widget.sepaExportExplanation")
                 : null,
-              awaitingApproval ? t("get.widget.exportAfterApproval") : null,
               t("get.widget.exportFormatHint", {
                 format: t(`enums.exportFormat.${exportFormat}`),
               }),

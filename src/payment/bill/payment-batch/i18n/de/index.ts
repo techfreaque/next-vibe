@@ -271,6 +271,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "Die Vorbereitung eines Zahlungsstapels verändert weder Kreditorensalden noch Hauptbuchbuchungen.",
       savedAccount: "Beim Lieferanten hinterlegt",
+      missingAccount: "Fehlt, hier eintragen",
     },
   },
   get: {

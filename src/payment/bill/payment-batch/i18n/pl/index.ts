@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "Przygotowanie paczki przelewów nigdy nie zmienia sald faktur AP ani zapisów w księdze głównej.",
       savedAccount: "Zapisany u dostawcy",
+      missingAccount: "Brak, wpisz tutaj",
     },
   },
   get: {

@@ -269,6 +269,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "La préparation d'un lot de paiement ne modifie jamais les soldes fournisseurs ni le grand livre.",
       savedAccount: "Enregistré chez le fournisseur",
+      missingAccount: "Manquant, à saisir ici",
     },
   },
   get: {

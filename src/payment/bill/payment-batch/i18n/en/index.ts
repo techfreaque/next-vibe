@@ -258,6 +258,7 @@ export const translations = {
       noGlMutationNotice:
         "Preparing a payment batch never alters AP bill balances or general ledger entries.",
       savedAccount: "Saved with the supplier",
+      missingAccount: "Missing, enter it here",
     },
   },
   get: {

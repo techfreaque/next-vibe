@@ -372,7 +372,11 @@ export function PaymentBatchCreateWidget({
                         </Label>
                         <Input
                           value={entry.creditorIban}
-                          placeholder={t("create.widget.savedAccount")}
+                          placeholder={t(
+                            planRow?.hasIban === false
+                              ? "create.widget.missingAccount"
+                              : "create.widget.savedAccount",
+                          )}
                           onChange={(e) =>
                             updateBillDraft(bill.id, bill.billNumber, {
                               creditorIban: e.target.value,
@@ -386,7 +390,11 @@ export function PaymentBatchCreateWidget({
                         </Label>
                         <Input
                           value={entry.creditorBic}
-                          placeholder={t("create.widget.savedAccount")}
+                          placeholder={
+                            planRow?.hasIban === false
+                              ? undefined
+                              : t("create.widget.savedAccount")
+                          }
                           onChange={(e) =>
                             updateBillDraft(bill.id, bill.billNumber, {
                               creditorBic: e.target.value,

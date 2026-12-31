@@ -266,6 +266,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "Preparar um lote de pagamentos nunca altera saldos de contas a pagar nem lançamentos contabilísticos.",
       savedAccount: "Salvo no fornecedor",
+      missingAccount: "Falta, digite aqui",
     },
   },
   get: {

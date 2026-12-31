@@ -260,6 +260,7 @@ export const translations: typeof enTranslations = {
       noGlMutationNotice:
         "Príprava platobného balíka nikdy nemení zostatky dodávateľských faktúr ani zápisy v hlavnej knihe.",
       savedAccount: "Uložené pri dodávateľovi",
+      missingAccount: "Chýba, zadaj ho sem",
     },
   },
   get: {
