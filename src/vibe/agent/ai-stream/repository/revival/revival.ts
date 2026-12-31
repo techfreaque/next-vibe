@@ -36,6 +36,7 @@ import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { createFixtureFetch } from "../../testing/fetch-cache";
+import { withCreditsLeft } from "../context/live-tool-output";
 import {
   buildToolResultOutput,
   toolOutputForModel,
@@ -221,14 +222,18 @@ export async function injectPendingWakeUpResults(params: {
     // next full-context turn.
     const names = chatMediaNames(toolExecutionContext);
     const output = await toolOutputForModel(
-      await buildToolResultOutput(
-        logger,
+      await withCreditsLeft(
+        await buildToolResultOutput(
+          logger,
+          payload.wakeUpResult,
+          toolName,
+          modelConfig,
+          true,
+          createFixtureFetch(toolExecutionContext, logger),
+          names,
+        ),
         payload.wakeUpResult,
-        toolName,
-        modelConfig,
-        true,
-        createFixtureFetch(toolExecutionContext, logger),
-        names,
+        { user, locale: ctx.locale, logger, toolExecutionContext },
       ),
       names,
       modelConfig.contextWindow,

@@ -170,7 +170,7 @@ function toToolResultImagePart(
   };
 }
 
-type ShapedToolResultOutput =
+export type ShapedToolResultOutput =
   | {
       type: "json";
       value: JSONValue;
@@ -196,7 +196,7 @@ const storedContentPartSchema = z.discriminatedUnion("type", [
 ]);
 const liveMediaParts = z.array(storedContentPartSchema);
 
-function isResultRecord(
+export function isResultRecord(
   value: WidgetData,
 ): value is Record<string, WidgetData> {
   return (
@@ -233,7 +233,7 @@ function limitStoredFetchUrlResult(value: WidgetData): WidgetData {
 }
 
 /** The executor's envelope around a result, and what stands inside it. */
-function unwrapResult(result: Record<string, WidgetData>): {
+export function unwrapResult(result: Record<string, WidgetData>): {
   inner: Record<string, WidgetData>;
   envelope: Record<string, WidgetData>;
 } {

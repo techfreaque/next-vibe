@@ -31,7 +31,7 @@ import type { StreamLoopParams } from "../../repository/loop/state";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { scopedTranslation } from "../i18n";
 
-const BALANCE = /The user has ([\d.]+) credits now/;
+const BALANCE = /The user had ([\d.]+) credits when this answer started/;
 const cleanups: Array<() => Promise<void> | void> = [];
 
 afterEach(async () => {

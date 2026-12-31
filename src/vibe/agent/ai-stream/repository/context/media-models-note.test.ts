@@ -78,12 +78,12 @@ it("names price and balance, and says when the balance is too low", () => {
   }
   const low = note({ video, balance: 20.76 });
   expect(low).toContain("more than the user has");
-  expect(low).toContain("The user has 20.7 credits now");
+  expect(low).toContain("The user had 20.7 credits when this answer started");
   expect(low).toContain("do not call it");
   const enough = note({ video, balance: getModelPrice(video) + 1 });
   expect(enough).not.toContain("more than the user has");
   // An owner's runs are never refused for credits: price only.
   const metered = note({ video });
   expect(metered).toContain("Costs about");
-  expect(metered).not.toContain("The user has");
+  expect(metered).not.toContain("The user had");
 });

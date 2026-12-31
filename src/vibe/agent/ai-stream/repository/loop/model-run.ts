@@ -19,16 +19,11 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 
-import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { type ChatModelOption } from "../../models";
 import { ATTEMPT_REPLACE_HEADER } from "../../providers/openrouter/replacement-attempts";
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
-import { createFixtureFetch } from "../../testing/fetch-cache";
 import type { RunMeter } from "../billing/run-meter";
-import {
-  liveExecuteToolOutput,
-  toolOutputForModel,
-} from "../context/tool-output";
+import { liveToolOutputForModel } from "../context/live-tool-output";
 import { continuesBrokenAnswers } from "../model-choice/route-refusal-failover";
 import {
   chatReasoningEffort,
@@ -162,9 +157,6 @@ export class ModelRuns {
    * own toModelOutput today; one that does keeps it unchanged.
    */
   boundTools(loadedTools: ToolSet): ToolSet {
-    const { logger, modelConfig, toolExecutionContext } = this.p;
-    const mediaNames = chatMediaNames(toolExecutionContext);
-    const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
     return Object.fromEntries(
       Object.entries(loadedTools).map(([name, loadedTool]) => [
         name,
@@ -173,17 +165,7 @@ export class ModelRuns {
           : {
               ...loadedTool,
               toModelOutput: async ({ output }: { output: WidgetData }) =>
-                toolOutputForModel(
-                  await liveExecuteToolOutput(
-                    output,
-                    modelConfig,
-                    logger,
-                    mediaNames,
-                    fetchImpl,
-                  ),
-                  mediaNames,
-                  modelConfig.contextWindow,
-                ),
+                liveToolOutputForModel(output, this.p),
             },
       ]),
     );

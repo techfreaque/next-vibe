@@ -40,10 +40,13 @@ function priceNote(
     : `${price}.`;
 }
 
+/** Rounded down: a balance shown too high would promise a call that is refused. */
+export function shownBalance(balance: number): number {
+  return Math.floor(balance * 10) / 10;
+}
+
 function balanceRule(balance: number): string {
-  // Rounded down: a balance shown too high would promise a call that is refused.
-  const left = String(Math.floor(balance * 10) / 10);
-  return `The user has ${left} credits now, and every answer costs some too. A paid tool that costs more than they have is refused before it starts: nothing is made and nothing is charged for it. So do not call it, also when they ask again: say the price and their balance, and offer what fits, for example a shorter clip or a cheaper model (the models tool lists prices), or how to get more credits.`;
+  return `The user had ${String(shownBalance(balance))} credits when this answer started, and every answer costs some too. The result of a paid call names its creditCost and the creditsLeft after it: from then on the newest creditsLeft counts. A paid tool that costs more than they have is refused before it starts: nothing is made and nothing is charged for it. So do not call it, also when they ask again: say the price and their balance, and offer what fits, for example a shorter clip or a cheaper model (the models tool lists prices), or how to get more credits.`;
 }
 
 /**

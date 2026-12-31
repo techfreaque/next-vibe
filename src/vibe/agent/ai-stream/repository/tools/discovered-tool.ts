@@ -22,16 +22,9 @@ import {
 } from "next-vibe/platforms/ai/tool-arguments";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import {
-  chatMediaNames,
-  inheritChatMediaNames,
-} from "../../../chat/storage/chat-media-names";
+import { inheritChatMediaNames } from "../../../chat/storage/chat-media-names";
 import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
-import { createFixtureFetch } from "../../testing/fetch-cache";
-import {
-  liveExecuteToolOutput,
-  toolOutputForModel,
-} from "../context/tool-output";
+import { liveToolOutputForModel } from "../context/live-tool-output";
 import type { StreamLoopState } from "../loop/state";
 import {
   describeExecuteToolInputEncoding,
@@ -54,9 +47,6 @@ export async function settleFallbackOutput(
   toolCallId: string,
   outcome: WidgetData | ErrorResponseType,
 ): Promise<void> {
-  const { modelConfig, logger, toolExecutionContext } = state.p;
-  const mediaNames = chatMediaNames(toolExecutionContext);
-  const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
   const value = WidgetDataSchema.safeParse(
     JSON.parse(JSON.stringify(outcome ?? null)),
   );
@@ -65,17 +55,7 @@ export async function settleFallbackOutput(
   state.fallbackToolOutputs.settle(
     toolCallId,
     value.success
-      ? await toolOutputForModel(
-          await liveExecuteToolOutput(
-            value.data,
-            modelConfig,
-            logger,
-            mediaNames,
-            fetchImpl,
-          ),
-          mediaNames,
-          modelConfig.contextWindow,
-        )
+      ? await liveToolOutputForModel(value.data, state.p)
       : null,
     failedErrorKey === undefined
       ? undefined
