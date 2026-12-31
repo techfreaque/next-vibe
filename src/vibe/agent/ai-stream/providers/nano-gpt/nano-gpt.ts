@@ -1097,8 +1097,7 @@ export function createNanoGPT(
             bodyChanged = true;
           }
           if (reasoningClaude) {
-            const { reasoning_effort: effort } =
-              claudeReasoningFields(parsed);
+            const { reasoning_effort: effort } = claudeReasoningFields(parsed);
             if (effort !== undefined) {
               parsed["reasoning_effort"] = effort;
               bodyChanged = true;

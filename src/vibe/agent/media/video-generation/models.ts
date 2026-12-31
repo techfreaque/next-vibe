@@ -3390,7 +3390,11 @@ export const videoGenModelDefinitions: Record<
         ], // updated: 2026-12-31 from openrouter.ai
       },
     ],
-    utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE, ModelUtility.FAST],
+    utilities: [
+      ModelUtility.VIDEO_GEN,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
