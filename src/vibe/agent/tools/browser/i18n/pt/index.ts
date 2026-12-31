@@ -907,7 +907,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nova página",
     dynamicTitle: "Abrir {{url}} em nova aba",
     description:
-      "Abra uma URL em uma nova aba. A sessão passa a usar essa aba em todas as chamadas seguintes.",
+      "Abre uma URL em uma nova aba do navegador compartilhado. As chamadas seguintes usam essa aba. Como visitante: incognito=true. Tamanho de celular: browser-emulate com viewport. Imagem: browser-take-screenshot.",
     form: {
       label: "Nova página",
       description: "Crie uma página no navegador e carregue uma URL",
@@ -920,6 +920,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Substituir página",
           description: "Feche as páginas abertas antes de abrir a nova",
+        },
+        incognito: {
+          label: "Anônima",
+          description:
+            "Abra como visitante: sem cookies, sem login e com o armazenamento vazio. A sessão termina com a última aba",
         },
         background: {
           label: "Segundo plano",
@@ -1065,7 +1070,7 @@ export const translations: typeof enTranslations = {
     title: "Emular",
     titleShort: "Emular",
     description:
-      "Emule as condições de rede (offline/3G/4G) ou limite a CPU na página atual. Cada chamada restaura os campos omitidos. A mudança no user agent só vale a partir da próxima navegação. Recarregue a página depois de definir o valor.",
+      "Defina o tamanho da tela (viewport, por exemplo um celular), o modo claro ou escuro, as condições de rede (offline/3G/4G) ou o limite de CPU na página atual. Cada chamada restaura os campos omitidos. A mudança no user agent só vale a partir da próxima navegação. Recarregue a página depois de definir o valor.",
     dynamicTitle: "Emular {{config}}",
     form: {
       label: "Emular dispositivo",

@@ -907,7 +907,7 @@ export const translations = {
     titleShort: "New Page",
     dynamicTitle: "New page: {{url}}",
     description:
-      "Open a new browser tab at a URL. The session adopts the new tab — all subsequent calls operate on it.",
+      "Open a URL in a new tab of the shared browser. All later calls work in this tab. Guest: incognito=true. Phone size: browser-emulate with viewport. Picture: browser-take-screenshot.",
     form: {
       label: "New Page",
       description: "Create a new browser page and load a URL",
@@ -920,6 +920,11 @@ export const translations = {
         replacePage: {
           label: "Replace Page",
           description: "Close existing pages before opening the new one",
+        },
+        incognito: {
+          label: "Incognito",
+          description:
+            "Open as a guest: no cookies, no login, empty storage. The session ends when its last tab closes",
         },
         background: {
           label: "Background",
@@ -1064,7 +1069,7 @@ export const translations = {
     title: "Emulate",
     titleShort: "Emulate",
     description:
-      "Emulate network conditions (offline/3G/4G) or CPU throttling on the current page. Each call is absolute: omitted fields are reset. A user agent override applies from the next navigation, so reload the page after setting it.",
+      "Set screen size (viewport, for example a phone), light or dark mode, network conditions (offline/3G/4G) or CPU throttling for the current page. Each call is absolute: omitted fields are reset. A user agent override applies from the next navigation, so reload the page after setting it.",
     dynamicTitle: "Emulate: {{config}}",
     form: {
       label: "Emulate Device",

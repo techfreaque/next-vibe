@@ -43,18 +43,19 @@ import {
 } from "next-vibe/tooling/testing/production-guard.mjs";
 import { z } from "zod";
 
+import { sendCdp, whileDrawing } from "./cdp";
 import { CHROME_REMOTE_DEBUG_PORT, getChromeMCPConfig } from "./config";
 import { BrowserTool, BrowserToolStatus } from "./enum";
 import { browserEnv } from "./env";
 import type { BrowserT } from "./i18n";
 import {
   activeTab,
-  claimTab,
   closeTab,
   closeTabsOfEndedAgents,
   closeTabsOfThreads,
   findOwnTab,
   listOwnTabs,
+  openTab,
   otherThreadsWithTabs,
   type OwnedTab,
   processOwner,
@@ -150,10 +151,6 @@ const cdpTargetsSchema = z.array(
   }),
 );
 
-const cdpMessageIdSchema = z.object({
-  id: z.number().optional(),
-});
-
 const parsedArgsSchema = z.record(z.string(), WidgetDataSchema);
 
 interface PendingRequest {
@@ -175,6 +172,8 @@ interface MCPProcess {
    * (CLI call, restart) starts with none - see {@link resolveCallerUids}.
    */
   liveSnapshots: Map<string, Map<string, string>>;
+  /** What this process emulates in which tab, see {@link restoreEmulation}. */
+  liveEmulations: Map<string, string>;
 }
 
 /** One `uid=… ` line of an a11y snapshot: the uid and the rest of its line. */
@@ -230,6 +229,7 @@ function createMCPProcess(logger: EndpointLogger): MCPProcess {
     initialized: false,
     mutex: Promise.resolve(),
     liveSnapshots: new Map(),
+    liveEmulations: new Map(),
   };
 
   let buf = "";
@@ -631,6 +631,9 @@ async function listCDPTargets(): Promise<CDPTarget[]> {
 // chrome-devtools-mcp calls
 // ---------------------------------------------------------------------------
 
+/** How navigate_page words a load that failed. */
+const NAVIGATION_FAILED = "Unable to navigate in the selected page";
+
 interface MCPToolReply {
   ok: boolean;
   content: NonNullable<MCPToolResult["content"]>;
@@ -780,6 +783,38 @@ async function resolveCallerUids(
   return remap ? remapUidArgs(args, remap) : args;
 }
 
+/**
+ * Give the tab its screen size, color scheme and other emulated settings back.
+ * Chrome drops them when the process that set them ends, so after every CLI
+ * call. The page is not reloaded.
+ */
+async function restoreEmulation(mcp: MCPProcess, tab: OwnedTab): Promise<void> {
+  const wanted = JSON.stringify(tab.emulation);
+  if (tab.emulation && mcp.liveEmulations.get(tab.targetId) !== wanted) {
+    await callMCPTool(mcp, "emulate", { ...tab.emulation, restore: true });
+    mcp.liveEmulations.set(tab.targetId, wanted);
+  }
+}
+
+/**
+ * The size as an emulated viewport. chrome-devtools-mcp would resize the
+ * window instead, which all agents and a person share, and unminimize it.
+ */
+function viewportEmulation(
+  tab: OwnedTab,
+  args: Record<string, WidgetData>,
+): Record<string, WidgetData> {
+  const size = `${Number(args["width"])}x${Number(args["height"])}`;
+  const viewport = tab.emulation?.["viewport"];
+  return {
+    ...tab.emulation,
+    viewport:
+      typeof viewport === "string"
+        ? viewport.replace(/^\d+x\d+/, size)
+        : `${size}x1`,
+  };
+}
+
 interface CDPCookie {
   name: string;
   value: string;
@@ -790,43 +825,18 @@ interface CDPCookie {
 }
 
 /**
- * Inject cookies into a Chrome tab via raw CDP Network.setCookies.
- * Works for httpOnly cookies (unlike document.cookie).
- * targetId comes from the CDPTarget returned by listCDPTargets().
+ * Set cookies in a tab's session, also httpOnly ones (unlike document.cookie).
  */
 export async function setCookiesViaCDP(
   targetId: string,
   cookies: CDPCookie[],
 ): Promise<void> {
-  const targets = await listCDPTargets();
-  const target = targets.find((t) => t.id === targetId);
-  if (!target) {
-    return;
-  }
-  await new Promise<void>((resolve) => {
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
-    ws.addEventListener("open", () => {
-      ws.send(
-        JSON.stringify({
-          id: 1,
-          method: "Network.setCookies",
-          params: { cookies },
-        }),
-      );
-    });
-    ws.addEventListener("message", () => {
-      ws.close();
-      resolve();
-    });
-    ws.addEventListener("error", () => {
-      ws.close();
-      resolve();
-    });
-    setTimeout(() => {
-      ws.close();
-      resolve();
-    }, 3000);
-  });
+  await sendCdp(
+    CHROME_REMOTE_DEBUG_PORT,
+    "Network.setCookies",
+    { cookies: cookies.map((cookie) => ({ ...cookie })) },
+    { targetId },
+  );
 }
 
 /** Chrome target id of the tab this process opened under an `instanceId`. */
@@ -845,7 +855,7 @@ export async function getCDPPageWebSocketUrl(
 }
 
 /**
- * Navigate a tab to a URL via raw CDP Page.navigate (does not wait for load event).
+ * Navigate a tab to a URL (does not wait for the load event).
  * Cookie injection must happen before calling this.
  */
 export async function cdpNavigatePage(
@@ -853,42 +863,12 @@ export async function cdpNavigatePage(
   url: string,
   waitMs = 30_000,
 ): Promise<void> {
-  const targets = await listCDPTargets();
-  const target = targets.find((t) => t.id === targetId);
-  if (!target) {
-    return;
-  }
-  await new Promise<void>((resolve) => {
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
-    ws.addEventListener("open", () => {
-      ws.send(
-        JSON.stringify({
-          id: 1,
-          method: "Page.navigate",
-          params: { url },
-        }),
-      );
-    });
-    ws.addEventListener("message", (ev: MessageEvent) => {
-      try {
-        const msg = cdpMessageIdSchema.safeParse(JSON.parse(String(ev.data)));
-        if (msg.success && msg.data.id === 1) {
-          ws.close();
-          resolve();
-        }
-      } catch {
-        // ignore non-JSON messages
-      }
-    });
-    ws.addEventListener("error", () => {
-      ws.close();
-      resolve();
-    });
-    setTimeout(() => {
-      ws.close();
-      resolve();
-    }, waitMs);
-  });
+  await sendCdp(
+    CHROME_REMOTE_DEBUG_PORT,
+    "Page.navigate",
+    { url },
+    { targetId, timeoutMs: waitMs },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -948,35 +928,38 @@ async function closeAbandonedTabs(
   }
 }
 
-/** Open a tab and record it under the id Chrome gave this very tab. */
-async function openTab(
+/** Open a tab of the caller and load a URL in it. A failed load closes it. */
+async function openPage(
   owner: TabOwner,
   url: string,
   mcp: MCPProcess,
   logger: EndpointLogger,
-  timeout?: number,
+  options: { incognito?: boolean; toFront?: boolean; timeout?: number } = {},
 ): Promise<OwnedTab | { error: string }> {
-  const args = { url, ...(timeout ? { timeout } : {}) };
-  let reply = await callMCPTool(mcp, "new_page", args);
-  if (!reply.ok) {
-    // Right after a tab close (replacePage) chrome-devtools-mcp can still hold
-    // the closed page as selected and rejects new_page once. Listing the pages
-    // resyncs its state, then a single retry succeeds.
-    logger.warn("[Browser] new_page failed, resyncing pages and retrying", {
+  const tab = await openTab(
+    CHROME_REMOTE_DEBUG_PORT,
+    owner,
+    options.incognito ?? false,
+  );
+  if (!tab) {
+    logger.error("[Browser] Chrome opened no tab", { url });
+    return { error: "Chrome opened no tab" };
+  }
+  let reply = await selectTab(mcp, tab, options.toFront ?? false);
+  if (reply.ok && url !== "about:blank") {
+    reply = await callMCPTool(mcp, "navigate_page", {
+      type: "url",
       url,
-      error: reply.text,
+      ...(options.timeout ? { timeout: options.timeout } : {}),
     });
-    await callMCPTool(mcp, "list_pages", {});
-    reply = await callMCPTool(mcp, "new_page", args);
   }
-  // new_page selects the page it created, and nobody else selects in this
-  // process, so the selected entry is the new tab.
-  const created = reply.pages?.find((page) => page.selected);
-  if (!reply.ok || !created) {
-    logger.error("[Browser] new_page failed", { url, error: reply.text });
-    return { error: reply.text };
+  // navigate_page reports a page that did not load as a normal answer.
+  if (!reply.ok || reply.text.includes(NAVIGATION_FAILED)) {
+    logger.error("[Browser] New page failed", { url, error: reply.text });
+    await closeTab(CHROME_REMOTE_DEBUG_PORT, tab);
+    return { error: reply.text.split("\n## Pages")[0] ?? reply.text };
   }
-  return claimTab(CHROME_REMOTE_DEBUG_PORT, created.targetId, owner);
+  return tab;
 }
 
 /** Make a tab the selected one in chrome-devtools-mcp, found by its own id. */
@@ -985,8 +968,16 @@ async function selectTab(
   tab: OwnedTab,
   bringToFront: boolean,
 ): Promise<MCPToolReply> {
-  const listed = await callMCPTool(mcp, "list_pages", {});
-  const page = listed.pages?.find((entry) => entry.targetId === tab.targetId);
+  let listed = await callMCPTool(mcp, "list_pages", {});
+  let page = listed.pages?.find((entry) => entry.targetId === tab.targetId);
+  // chrome-devtools-mcp hears of a tab that was just opened a moment later.
+  for (let attempt = 0; !page && attempt < 20; attempt++) {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 100);
+    });
+    listed = await callMCPTool(mcp, "list_pages", {});
+    page = listed.pages?.find((entry) => entry.targetId === tab.targetId);
+  }
   if (!page) {
     return { ...listed, ok: false };
   }
@@ -1005,7 +996,9 @@ function formatOwnPages(tabs: OwnedTab[], pages: MCPPage[]): string[] {
       return [];
     }
     const label = page.title ? `${page.title} (${page.url})` : page.url;
-    return [`${tab.pageId}: ${label}${tab === active ? " [selected]" : ""}`];
+    return [
+      `${tab.pageId}: ${label}${tab.contextId ? " [incognito]" : ""}${tab === active ? " [selected]" : ""}`,
+    ];
   });
 }
 
@@ -1163,19 +1156,24 @@ export class BrowserRepository {
         if (mcpToolName === "new_page") {
           if (parsedArgs["replacePage"] !== false) {
             for (const tab of tabs) {
-              await closeTab(CHROME_REMOTE_DEBUG_PORT, tab.targetId);
+              await closeTab(CHROME_REMOTE_DEBUG_PORT, tab);
             }
           }
-          const opened = await openTab(
+          const opened = await openPage(
             owner,
             typeof parsedArgs["url"] === "string"
               ? parsedArgs["url"]
               : "about:blank",
             mcp,
             logger,
-            typeof parsedArgs["timeout"] === "number"
-              ? parsedArgs["timeout"]
-              : undefined,
+            {
+              incognito: parsedArgs["incognito"] === true,
+              toFront: parsedArgs["background"] === false,
+              timeout:
+                typeof parsedArgs["timeout"] === "number"
+                  ? parsedArgs["timeout"]
+                  : undefined,
+            },
           );
           if ("error" in opened) {
             return fail({
@@ -1210,7 +1208,7 @@ export class BrowserRepository {
               }),
             );
           }
-          if (!(await closeTab(CHROME_REMOTE_DEBUG_PORT, tab.targetId))) {
+          if (!(await closeTab(CHROME_REMOTE_DEBUG_PORT, tab))) {
             return fail({
               message: t("repository.mcp.connect.failedToInitialize"),
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -1234,7 +1232,7 @@ export class BrowserRepository {
           isSelectPage && requestedPageId !== undefined
             ? tabs.find((entry) => entry.pageId === requestedPageId)
             : (activeTab(tabs) ??
-              (await openTab(owner, "about:blank", mcp, logger)));
+              (await openPage(owner, "about:blank", mcp, logger)));
         if (!tab) {
           return isSelectPage && requestedPageId !== undefined
             ? textResponse(
@@ -1257,13 +1255,10 @@ export class BrowserRepository {
           });
         }
 
-        // Chrome can stall viewport capture after resizing a background tab.
-        // Give the screenshot target a foreground surface before capturing.
         const selection = await selectTab(
           mcp,
           tab,
-          mcpToolName === "take_screenshot" ||
-            (isSelectPage && parsedArgs["bringToFront"] === true),
+          isSelectPage && parsedArgs["bringToFront"] === true,
         );
         if (!selection.ok) {
           // Going on would run the tool in whichever tab is selected now.
@@ -1283,15 +1278,29 @@ export class BrowserRepository {
           saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
         }
 
+        const isResize = mcpToolName === "resize_page";
+        const isEmulation = isResize || mcpToolName === "emulate";
+        if (!isEmulation) {
+          await restoreEmulation(mcp, tab);
+        }
+        const toolArgs = isResize
+          ? viewportEmulation(tab, parsedArgs)
+          : UID_TOOLS.has(mcpToolName)
+            ? await resolveCallerUids(mcp, tab, parsedArgs)
+            : parsedArgs;
+        const run = (): Promise<MCPToolReply> =>
+          callMCPTool(mcp, isEmulation ? "emulate" : mcpToolName, toolArgs);
         const reply = isSelectPage
           ? selection
-          : await callMCPTool(
-              mcp,
-              mcpToolName,
-              UID_TOOLS.has(mcpToolName)
-                ? await resolveCallerUids(mcp, tab, parsedArgs)
-                : parsedArgs,
-            );
+          : mcpToolName === "take_screenshot"
+            ? await whileDrawing(CHROME_REMOTE_DEBUG_PORT, tab.targetId, run)
+            : await run();
+
+        if (isEmulation && reply.ok) {
+          tab.emulation = toolArgs;
+          mcp.liveEmulations.set(tab.targetId, JSON.stringify(toolArgs));
+          saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
+        }
 
         // A snapshot the caller saw (take_snapshot, or a tool that returns one)
         // becomes the uid baseline: persisted for later processes, live here.

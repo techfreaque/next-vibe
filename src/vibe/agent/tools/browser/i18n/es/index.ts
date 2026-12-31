@@ -934,7 +934,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nueva página",
     dynamicTitle: "Nueva página: {{url}}",
     description:
-      "Abra una nueva pestaña del navegador en un URL. La sesión adopta la nueva pestaña: todas las llamadas posteriores funcionan en ella.",
+      "Abre una URL en una pestaña nueva del navegador compartido. Las llamadas siguientes trabajan en esa pestaña. Como invitado: incognito=true. Tamaño de móvil: browser-emulate con viewport. Imagen: browser-take-screenshot.",
     form: {
       label: "Nueva página",
       description: "Crear una nueva página del navegador y cargar un URL",
@@ -947,6 +947,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Sustituir la página",
           description: "Cerrar las páginas existentes antes de abrir la nueva",
+        },
+        incognito: {
+          label: "Incógnito",
+          description:
+            "Abrir como invitado: sin cookies, sin sesión iniciada y con el almacenamiento vacío. La sesión termina al cerrar su última pestaña",
         },
         background: {
           label: "Antecedentes",
@@ -1092,7 +1097,7 @@ export const translations: typeof enTranslations = {
     title: "Emulate",
     titleShort: "Emulate",
     description:
-      "Emulate network conditions (offline/3G/4G) or CPU throttling on the current page. Cada llamada es absoluta: los campos omitidos son reajustados. Una anulación de agente de usuario se aplica desde la siguiente navegación, así que vuelva a cargar la página después de configurarla.",
+      "Ajusta el tamaño de pantalla (viewport, por ejemplo un móvil), el modo claro u oscuro, las condiciones de red (offline/3G/4G) o la limitación de CPU en la página actual. Cada llamada es absoluta: los campos omitidos son reajustados. Una anulación de agente de usuario se aplica desde la siguiente navegación, así que vuelva a cargar la página después de configurarla.",
     dynamicTitle: "Emulate: {{config}}",
     form: {
       label: "Emulate Device",

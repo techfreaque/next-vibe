@@ -896,7 +896,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nová karta",
     dynamicTitle: "Nová karta: {{url}}",
     description:
-      "Otvorí novú kartu prehliadača na zadanej adrese URL. Relácia prevezme novú kartu a ďalšie volania budú pracovať s ňou.",
+      "Otvorí URL v novej karte spoločného prehliadača. Ďalšie volania pracujú v tejto karte. Ako hosť: incognito=true. Veľkosť telefónu: browser-emulate s viewport. Obrázok: browser-take-screenshot.",
     form: {
       label: "Nová karta",
       description: "Vytvorí novú kartu prehliadača a načíta na nej URL",
@@ -909,6 +909,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Nahradiť kartu",
           description: "Pred otvorením novej karty zavrie existujúce karty",
+        },
+        incognito: {
+          label: "Inkognito",
+          description:
+            "Otvorí kartu ako hosť: bez cookies, bez prihlásenia, s prázdnym úložiskom. Relácia sa skončí s poslednou kartou",
         },
         background: {
           label: "Na pozadí",
@@ -1052,7 +1057,7 @@ export const translations: typeof enTranslations = {
     title: "Emulovať",
     titleShort: "Emulovať",
     description:
-      "Simuluje sieťové podmienky (offline/3G/4G) alebo spomalenie CPU na aktuálnej stránke. Každé volanie nastaví hodnoty nanovo. Vynechané polia sa obnovia na predvolené hodnoty. Zmena identifikátora klienta (user agent) platí od ďalšej navigácie. Po zmene obnovte stránku.",
+      "Nastaví veľkosť obrazovky (viewport, napríklad telefón), svetlý alebo tmavý režim, sieťové podmienky (offline/3G/4G) alebo spomalenie CPU na aktuálnej stránke. Každé volanie nastaví hodnoty nanovo. Vynechané polia sa obnovia na predvolené hodnoty. Zmena identifikátora klienta (user agent) platí od ďalšej navigácie. Po zmene obnovte stránku.",
     dynamicTitle: "Emulovať: {{config}}",
     form: {
       label: "Emulovať zariadenie",

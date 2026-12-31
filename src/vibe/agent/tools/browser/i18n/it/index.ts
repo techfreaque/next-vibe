@@ -946,7 +946,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nuova pagina",
     dynamicTitle: "Nuova pagina: {{url}}",
     description:
-      "Aprire una nuova scheda del browser a URL. La sessione adotta la nuova scheda. tutte le chiamate successive operano su di essa.",
+      "Apre un URL in una nuova scheda del browser condiviso. Tutte le chiamate successive lavorano in questa scheda. Come ospite: incognito=true. Formato telefono: browser-emulate con viewport. Immagine: browser-take-screenshot.",
     form: {
       label: "Nuova pagina",
       description: "Creare una nuova pagina del browser e caricare un URL",
@@ -959,6 +959,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Sostituisci la pagina",
           description: "Chiudere le pagine esistenti prima di aprire il nuovo",
+        },
+        incognito: {
+          label: "In incognito",
+          description:
+            "Apri come ospite: niente cookie, nessun accesso, memoria vuota. La sessione finisce con la sua ultima scheda",
         },
         background: {
           label: "Sfondo",
@@ -1111,7 +1116,7 @@ export const translations: typeof enTranslations = {
     title: "Emulate",
     titleShort: "Emulate",
     description:
-      "Inserisci le condizioni di rete (offline/3G/4G) o CPU throttling nella pagina corrente. Ogni chiamata è assoluta: i campi omessi vengono ripristinati. Un override dell'agente utente si applica dalla successiva navigazione, quindi ricaricare la pagina dopo impostarla.",
+      "Imposta le dimensioni dello schermo (viewport, per esempio un telefono), la modalità chiara o scura, le condizioni di rete (offline/3G/4G) o il rallentamento della CPU per la pagina corrente. Ogni chiamata è assoluta: i campi omessi vengono ripristinati. Un override dell'agente utente si applica dalla successiva navigazione, quindi ricaricare la pagina dopo impostarla.",
     dynamicTitle: "Emulazione: {{config}}",
     form: {
       label: "Dispositivo di emulazione",

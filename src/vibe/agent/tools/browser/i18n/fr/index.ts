@@ -907,7 +907,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nouvelle page",
     dynamicTitle: "Nouvelle page : {{url}}",
     description:
-      "Ouvre un nouvel onglet du navigateur sur une URL. La session adopte ce nouvel onglet : tous les appels suivants s'y appliquent.",
+      "Ouvre une URL dans un nouvel onglet du navigateur partagé. Tous les appels suivants utilisent cet onglet. En invité : incognito=true. Taille mobile : browser-emulate avec viewport. Image : browser-take-screenshot.",
     form: {
       label: "Nouvelle page",
       description: "Créer une nouvelle page du navigateur et charger une URL",
@@ -920,6 +920,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Remplacer la page",
           description: "Fermer les pages existantes avant d'ouvrir la nouvelle",
+        },
+        incognito: {
+          label: "Navigation privée",
+          description:
+            "Ouvrir en invité : aucun cookie, aucune connexion, stockage vide. La session se termine avec son dernier onglet",
         },
         background: {
           label: "Arrière-plan",
@@ -1072,7 +1077,7 @@ export const translations: typeof enTranslations = {
     title: "Émuler",
     titleShort: "Émuler",
     description:
-      "Émule des conditions réseau (hors ligne/3G/4G) ou un ralentissement du CPU sur la page en cours. Chaque appel est absolu : les champs omis sont réinitialisés. Un user agent personnalisé s'applique à partir de la navigation suivante, rechargez donc la page après l'avoir défini.",
+      "Règle la taille d'écran (viewport, par exemple un téléphone), le mode clair ou sombre, les conditions réseau (hors ligne/3G/4G) ou le ralentissement du CPU sur la page en cours. Chaque appel est absolu : les champs omis sont réinitialisés. Un user agent personnalisé s'applique à partir de la navigation suivante, rechargez donc la page après l'avoir défini.",
     dynamicTitle: "Émulation : {{config}}",
     form: {
       label: "Émuler un appareil",

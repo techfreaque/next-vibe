@@ -906,7 +906,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Halaman baru",
     dynamicTitle: "Halaman baru: {{url}}",
     description:
-      "Buka URL di tab browser baru. Sesi beralih ke tab baru, lalu semua panggilan berikutnya berjalan di tab itu.",
+      "Buka URL di tab baru pada browser bersama. Semua panggilan berikutnya berjalan di tab itu. Sebagai tamu: incognito=true. Ukuran ponsel: browser-emulate dengan viewport. Gambar: browser-take-screenshot.",
     form: {
       label: "Halaman baru",
       description: "Buat halaman browser baru dan buka URL",
@@ -920,6 +920,11 @@ export const translations: typeof enTranslations = {
           label: "Ganti halaman",
           description:
             "Tutup halaman yang sudah ada sebelum membuka halaman baru",
+        },
+        incognito: {
+          label: "Samaran",
+          description:
+            "Buka sebagai tamu: tanpa cookie, tanpa login, penyimpanan kosong. Sesi berakhir saat tab terakhirnya ditutup",
         },
         background: {
           label: "Latar belakang",
@@ -1065,7 +1070,7 @@ export const translations: typeof enTranslations = {
     title: "Simulasikan",
     titleShort: "Simulasikan",
     description:
-      "Simulasikan kondisi jaringan (offline/3G/4G) atau perlambatan CPU di halaman aktif. Setiap panggilan mengatur ulang kolom yang tidak diisi. Perubahan user agent berlaku saat navigasi berikutnya. Muat ulang halaman setelah mengaturnya.",
+      "Atur ukuran layar (viewport, misalnya ponsel), mode terang atau gelap, kondisi jaringan (offline/3G/4G), atau perlambatan CPU di halaman aktif. Setiap panggilan mengatur ulang kolom yang tidak diisi. Perubahan user agent berlaku saat navigasi berikutnya. Muat ulang halaman setelah mengaturnya.",
     dynamicTitle: "Simulasikan: {{config}}",
     form: {
       label: "Simulasikan perangkat",

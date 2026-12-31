@@ -83,17 +83,32 @@ const { POST } = createEndpoint({
             "When true (default), closes all existing pages for this session before opening the new one — one tab per session. Set to false to accumulate pages (open an additional tab regardless of existing ones). This never affects other sessions.",
           ),
       }),
-      background: requestField(scopedTranslation, {
+      incognito: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
-        label: "new-page.form.fields.url.label",
-        description: "new-page.form.fields.url.description",
+        label: "new-page.form.fields.incognito.label",
+        description: "new-page.form.fields.incognito.description",
         columns: 4,
         schema: z
           .boolean()
           .optional()
+          .default(false)
           .describe(
-            "Whether to open the page in the background without bringing it to the front. Default is false (foreground).",
+            "Open the page as a guest, in a session of your own without cookies, login or storage. All other browser tools work in it. Every new page starts clean. With replacePage=false it shares the session of your open incognito pages. The session ends when its last page closes.",
+          ),
+      }),
+      background: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "new-page.form.fields.background.label",
+        description: "new-page.form.fields.background.description",
+        columns: 4,
+        schema: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe(
+            "Leave the page behind the tab a person looks at (default). Every tool and screenshot works there. Set to false only when a person has to see the page: it raises the browser window and takes the focus.",
           ),
       }),
       timeout: requestField(scopedTranslation, {
@@ -153,6 +168,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: { url: "https://example.com", replacePage: true },
+      guest: { url: "https://example.com", incognito: true },
     },
     responses: {
       default: {

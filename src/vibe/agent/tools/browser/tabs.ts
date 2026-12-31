@@ -19,12 +19,14 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
+import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { z } from "zod";
 
 import {
   isProcessLive,
   processIdentity,
 } from "../../ai-stream/providers/native-agent/supervision/process-identity";
+import { sendCdp } from "./cdp";
 
 /** One folder per debugging port: target ids are only valid in one browser. */
 const TABS_ROOT =
@@ -47,8 +49,12 @@ const ownedTabSchema = z.object({
   owner: tabOwnerSchema,
   /** The page number the agent sees. It stays the same in every process. */
   pageId: z.number(),
+  /** Chrome's id of the incognito session, for a tab that belongs to one. */
+  contextId: z.string().optional(),
   /** The tab with the latest value is the active one of its owner. */
   activeAt: z.number(),
+  /** Arguments of the last `emulate`, which Chrome drops with its process. */
+  emulation: z.record(z.string(), WidgetDataSchema).optional(),
   /** Last snapshot the agent saw, as [uid, rest of the line]. */
   snapshot: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
@@ -56,26 +62,19 @@ const ownedTabSchema = z.object({
 export type TabOwner = z.infer<typeof tabOwnerSchema>;
 export type OwnedTab = z.infer<typeof ownedTabSchema>;
 
-const browserVersionSchema = z.object({ webSocketDebuggerUrl: z.string() });
-
-const targetsReplySchema = z.object({
-  result: z.object({
-    targetInfos: z.array(
-      z.object({
-        targetId: z.string(),
-        type: z.string(),
-        url: z.string(),
-        openerId: z.string().optional(),
-      }),
-    ),
-  }),
+const targetSchema = z.object({
+  targetId: z.string(),
+  type: z.string(),
+  url: z.string(),
+  openerId: z.string().optional(),
+  browserContextId: z.string().optional(),
 });
+const targetsSchema = z.object({ targetInfos: z.array(targetSchema) });
+const contextsSchema = z.object({ browserContextIds: z.array(z.string()) });
+const newContextSchema = z.object({ browserContextId: z.string() });
+const newTargetSchema = z.object({ targetId: z.string() });
 
-interface BrowserTarget {
-  targetId: string;
-  url: string;
-  openerId?: string;
-}
+type BrowserTarget = z.infer<typeof targetSchema>;
 
 export function processOwner(pid: number): string {
   return processIdentity(pid);
@@ -133,58 +132,32 @@ function sameOwner(first: TabOwner, second: TabOwner): boolean {
 
 /** Every open tab of the browser, or null when the browser did not answer. */
 async function listTargets(port: number): Promise<BrowserTarget[] | null> {
-  let url: string;
-  try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- local Chrome DevTools Protocol
-    const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
-      signal: AbortSignal.timeout(5000),
+  const reply = targetsSchema.safeParse(
+    await sendCdp(port, "Target.getTargets"),
+  );
+  return reply.success
+    ? reply.data.targetInfos.filter((target) => target.type === "page")
+    : null;
+}
+
+/** End an incognito session: Chrome forgets its cookies, storage and window. */
+async function endSessionIfUnused(
+  port: number,
+  contextId: string | undefined,
+): Promise<void> {
+  if (contextId && !readTabs(port).some((tab) => tab.contextId === contextId)) {
+    await sendCdp(port, "Target.disposeBrowserContext", {
+      browserContextId: contextId,
     });
-    url = browserVersionSchema.parse(
-      await response.json(),
-    ).webSocketDebuggerUrl;
-  } catch {
-    return null;
   }
-  return new Promise((resolve) => {
-    const socket = new WebSocket(url);
-    const finish = (targets: BrowserTarget[] | null): void => {
-      clearTimeout(timer);
-      socket.close();
-      resolve(targets);
-    };
-    const timer = setTimeout(() => finish(null), 5000);
-    socket.addEventListener("open", () =>
-      socket.send(JSON.stringify({ id: 1, method: "Target.getTargets" })),
-    );
-    socket.addEventListener("error", () => finish(null));
-    socket.addEventListener("message", (event: MessageEvent) => {
-      try {
-        const reply = targetsReplySchema.safeParse(
-          JSON.parse(String(event.data)),
-        );
-        finish(
-          reply.success
-            ? reply.data.result.targetInfos.filter(
-                (target) => target.type === "page",
-              )
-            : null,
-        );
-      } catch {
-        finish(null);
-      }
-    });
-  });
 }
 
 /** Close one tab by its own id. True once it is gone. */
-export async function closeTab(
-  port: number,
-  targetId: string,
-): Promise<boolean> {
+export async function closeTab(port: number, tab: OwnedTab): Promise<boolean> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- local Chrome DevTools Protocol
     const response = await fetch(
-      `http://127.0.0.1:${port}/json/close/${targetId}`,
+      `http://127.0.0.1:${port}/json/close/${tab.targetId}`,
       { signal: AbortSignal.timeout(5000) },
     );
     if (!response.ok && response.status !== 404) {
@@ -193,7 +166,8 @@ export async function closeTab(
   } catch {
     return false;
   }
-  forgetTab(port, targetId);
+  forgetTab(port, tab.targetId);
+  await endSessionIfUnused(port, tab.contextId);
   return true;
 }
 
@@ -227,6 +201,7 @@ async function reconcileTabs(port: number): Promise<OwnedTab[] | null> {
           targetId: target.targetId,
           owner: opener.owner,
           pageId: nextPageId(tabs, opener.owner),
+          contextId: opener.contextId,
           activeAt: 0,
         };
         saveTab(port, tab);
@@ -234,6 +209,12 @@ async function reconcileTabs(port: number): Promise<OwnedTab[] | null> {
         tabs.push(tab);
         found = true;
       }
+    }
+  }
+  // After the windows were assigned: one of them may keep the session alive.
+  for (const tab of records) {
+    if (!open.has(tab.targetId)) {
+      await endSessionIfUnused(port, tab.contextId);
     }
   }
   return tabs;
@@ -265,16 +246,66 @@ export function activeTab(tabs: readonly OwnedTab[]): OwnedTab | undefined {
   );
 }
 
-/** Record a tab the agent just opened and make it the agent's active one. */
-export function claimTab(
+/**
+ * Open an empty tab, record it and make it the owner's active one. Null when
+ * Chrome refused. It opens behind the tab a person looks at, and a window it
+ * needs starts minimized, so no agent takes the focus.
+ *
+ * An incognito tab joins the session of the owner's open incognito tabs, or
+ * starts a clean one. Chrome gives each session a window of its own.
+ */
+export async function openTab(
   port: number,
-  targetId: string,
   owner: TabOwner,
-): OwnedTab {
+  incognito: boolean,
+): Promise<OwnedTab | null> {
+  const own = readTabs(port).filter((tab) => sameOwner(tab.owner, owner));
+  let contextId = incognito
+    ? own.find((tab) => tab.contextId)?.contextId
+    : undefined;
+  let needsWindow = false;
+  if (incognito) {
+    if (!contextId) {
+      const created = newContextSchema.safeParse(
+        await sendCdp(port, "Target.createBrowserContext"),
+      );
+      if (!created.success) {
+        return null;
+      }
+      contextId = created.data.browserContextId;
+      needsWindow = true;
+    }
+  } else {
+    const sessions = contextsSchema.safeParse(
+      await sendCdp(port, "Target.getBrowserContexts"),
+    );
+    const targets = await listTargets(port);
+    needsWindow =
+      sessions.success &&
+      targets !== null &&
+      targets.every(
+        ({ browserContextId }) =>
+          browserContextId !== undefined &&
+          sessions.data.browserContextIds.includes(browserContextId),
+      );
+  }
+  const created = newTargetSchema.safeParse(
+    await sendCdp(port, "Target.createTarget", {
+      url: "about:blank",
+      background: true,
+      browserContextId: contextId,
+      ...(needsWindow && { newWindow: true, windowState: "minimized" }),
+    }),
+  );
+  if (!created.success) {
+    await endSessionIfUnused(port, contextId);
+    return null;
+  }
   const tab: OwnedTab = {
-    targetId,
+    targetId: created.data.targetId,
     owner,
-    pageId: nextPageId(readTabs(port), owner),
+    pageId: nextPageId(own, owner),
+    contextId,
     activeAt: Date.now(),
   };
   saveTab(port, tab);
@@ -314,7 +345,7 @@ async function closeTabsWhere(
   const tabs = await reconcileTabs(port);
   let closed = 0;
   for (const tab of tabs ?? []) {
-    if (ended(tab.owner) && (await closeTab(port, tab.targetId))) {
+    if (ended(tab.owner) && (await closeTab(port, tab))) {
       closed++;
     }
   }

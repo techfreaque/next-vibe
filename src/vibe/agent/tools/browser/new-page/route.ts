@@ -19,6 +19,7 @@ export const { POST, tools } = endpointsHandler({
           args: BrowserSharedRepository.filterUndefinedArgs({
             url: data.url,
             replacePage: data.replacePage ?? true,
+            incognito: data.incognito,
             background: data.background,
             timeout: data.timeout,
           }),

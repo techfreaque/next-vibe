@@ -953,7 +953,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Neue Seite",
     dynamicTitle: "Neue Seite: {{url}}",
     description:
-      "Neuen Browser-Tab öffnen. Die Sitzung übernimmt den Tab — alle Folgeaufrufe operieren auf ihm.",
+      "Öffnet eine URL in einem neuen Tab des gemeinsamen Browsers. Alle weiteren Aufrufe arbeiten in diesem Tab. Als Gast: incognito=true. Handygröße: browser-emulate mit viewport. Bild: browser-take-screenshot.",
     form: {
       label: "Neue Seite",
       description: "Eine neue Browser-Seite erstellen und eine URL laden",
@@ -966,6 +966,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Seite ersetzen",
           description: "Vorhandene Seiten vor dem Öffnen der neuen schließen",
+        },
+        incognito: {
+          label: "Inkognito",
+          description:
+            "Als Gast öffnen: keine Cookies, keine Anmeldung, leerer Speicher. Die Sitzung endet mit ihrem letzten Tab",
         },
         background: {
           label: "Hintergrund",
@@ -1119,7 +1124,7 @@ export const translations: typeof enTranslations = {
     title: "Emulieren",
     titleShort: "Emulieren",
     description:
-      "Netzwerkbedingungen (offline/3G/4G) oder CPU-Drosselung auf der aktuellen Seite emulieren. Jeder Aufruf ist absolut: nicht gesetzte Felder werden zurückgesetzt. Ein User-Agent-Override gilt ab der nächsten Navigation, die Seite danach neu laden.",
+      "Bildschirmgröße (viewport, zum Beispiel ein Handy), helles oder dunkles Design, Netzwerkbedingungen (offline/3G/4G) oder CPU-Drosselung für die aktuelle Seite einstellen. Jeder Aufruf ist absolut: nicht gesetzte Felder werden zurückgesetzt. Ein User-Agent-Override gilt ab der nächsten Navigation, die Seite danach neu laden.",
     dynamicTitle: "Emulieren: {{config}}",
     form: {
       label: "Gerät emulieren",

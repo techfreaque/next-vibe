@@ -1,3 +1,15 @@
+diff --git a/build/src/McpPage.js b/build/src/McpPage.js
+--- a/build/src/McpPage.js
++++ b/build/src/McpPage.js
+@@ -1103,7 +1103,7 @@
+         // This should happen after updating the page timeouts.
+         // Setting the viewport can trigger a reload which we don't want to timeout.
+         try {
+-            await page.setViewport(newSettings.viewport ?? null);
++            await page.setViewport(newSettings.viewport ?? null, { reload: !options.restore });
+         }
+         catch (error) {
+             if (previousViewport) {
 diff --git a/build/src/McpResponse.js b/build/src/McpResponse.js
 --- a/build/src/McpResponse.js
 +++ b/build/src/McpResponse.js
@@ -22,3 +34,28 @@ diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
                  matchedNetworkConditions: [
                      {
                          urlPattern: '',
+@@ -61382,10 +61384,10 @@
+     async emulateVisionDeficiency(type) {
+         return await this.#emulationManager.emulateVisionDeficiency(type);
+     }
+-    async setViewport(viewport) {
++    async setViewport(viewport, { reload = true } = {}) {
+         const needsReload = await this.#emulationManager.emulateViewport(viewport);
+         this.#viewport = viewport;
+-        if (needsReload) {
++        if (needsReload && reload) {
+             await this.reload();
+         }
+     }
+diff --git a/build/src/tools/emulation.js b/build/src/tools/emulation.js
+--- a/build/src/tools/emulation.js
++++ b/build/src/tools/emulation.js
+@@ -40,6 +40,8 @@
+         readOnlyHint: false,
+     },
+     schema: {
++        // The page already had these settings in an earlier process: no reload.
++        restore: zod.boolean().optional(),
+         networkConditions: zod
+             .enum(throttlingOptions)
+             .optional()

@@ -910,7 +910,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nowa strona",
     dynamicTitle: "Nowa strona: {{url}}",
     description:
-      "Otwórz nową kartę pod danym URL. Sesja przejmuje kartę — wszystkie kolejne wywołania działają na niej.",
+      "Otwiera URL w nowej karcie wspólnej przeglądarki. Kolejne wywołania działają w tej karcie. Jako gość: incognito=true. Rozmiar telefonu: browser-emulate z viewport. Zdjęcie: browser-take-screenshot.",
     form: {
       label: "Nowa strona",
       description: "Utwórz nową stronę przeglądarki i załaduj URL",
@@ -923,6 +923,11 @@ export const translations: typeof enTranslations = {
         replacePage: {
           label: "Zastąp stronę",
           description: "Zamknij istniejące strony przed otwarciem nowej",
+        },
+        incognito: {
+          label: "Incognito",
+          description:
+            "Otwórz jako gość: bez ciasteczek, bez logowania, z pustą pamięcią. Sesja kończy się z ostatnią kartą",
         },
         background: {
           label: "Tło",
@@ -1068,7 +1073,7 @@ export const translations: typeof enTranslations = {
     title: "Emuluj",
     titleShort: "Emuluj",
     description:
-      "Emuluj warunki sieciowe (offline/3G/4G) lub throttling CPU na bieżącej stronie. Każde wywołanie jest bezwzględne: pominięte pola są resetowane. Nadpisanie user agenta działa od następnej nawigacji, więc po ustawieniu odśwież stronę.",
+      "Ustaw rozmiar ekranu (viewport, na przykład telefon), jasny lub ciemny motyw, warunki sieciowe (offline/3G/4G) albo spowolnienie CPU na bieżącej stronie. Każde wywołanie jest bezwzględne: pominięte pola są resetowane. Nadpisanie user agenta działa od następnej nawigacji, więc po ustawieniu odśwież stronę.",
     dynamicTitle: "Emuluj: {{config}}",
     form: {
       label: "Emuluj urządzenie",

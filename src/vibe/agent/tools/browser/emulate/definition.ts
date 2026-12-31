@@ -279,6 +279,16 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: { networkConditions: "Fast 3G", cpuThrottlingRate: 2 },
+      phone: {
+        viewport: {
+          width: 390,
+          height: 844,
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+        },
+        colorScheme: "dark",
+      },
     },
     responses: {
       default: {
