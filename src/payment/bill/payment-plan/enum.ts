@@ -6,17 +6,20 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 
 import { scopedTranslation } from "./i18n";
 
-/** Where a bill stands in the payment plan (derived, never stored). */
+/**
+ * Where a bill stands in the payment plan (derived, never stored). Only
+ * planned bills count towards the money that still has to go out.
+ */
 export const { enum: PlanStatus, options: PlanStatusOptions } =
   createEnumOptions(scopedTranslation, {
     PLANNED: "enums.planStatus.planned",
-    OVERDUE: "enums.planStatus.overdue",
+    AWAITING_BANK: "enums.planStatus.awaitingBank",
     HELD: "enums.planStatus.held",
     IN_BATCH: "enums.planStatus.inBatch",
   });
 export const PlanStatusDB = [
   PlanStatus.PLANNED,
-  PlanStatus.OVERDUE,
+  PlanStatus.AWAITING_BANK,
   PlanStatus.HELD,
   PlanStatus.IN_BATCH,
 ] as const;

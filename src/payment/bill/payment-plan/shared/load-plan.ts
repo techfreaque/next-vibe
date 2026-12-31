@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
+import { supplierPaymentReceipt } from "@/finance/supplier-evidence/awaiting-bank";
 import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
 import { loadTerms } from "@/payment/payment-terms/shared";
@@ -16,6 +17,7 @@ import {
   type PaymentBatchStatusValue,
 } from "../../payment-batch/enum";
 import { loadBillOpenSnapshots } from "../../payment-batch/model";
+import { overdueBill } from "../../shared/overdue";
 import { paymentBillSchedules } from "../db";
 import type { PlanDateSourceValue, PlanStatusValue } from "../enum";
 import type { PlanRowOut } from "./endpoint-basics";
@@ -50,6 +52,8 @@ export interface PlanRow {
   discountCents: number | null;
   discountUntil: string | null;
   status: PlanStatusValue;
+  /** Past its due date, whatever its place in the plan. */
+  overdue: boolean;
   onHold: boolean;
   holdReason: string | null;
   note: string | null;
@@ -76,6 +80,8 @@ export async function loadPaymentPlan(
       billDate: paymentBills.billDate,
       dueDate: paymentBills.dueDate,
       total: paymentBills.total,
+      overdue: overdueBill(today),
+      supplierPaid: supplierPaymentReceipt(),
     })
     .from(paymentBills)
     .where(
@@ -206,10 +212,10 @@ export async function loadPaymentPlan(
       discountUntil: date.discountUntil,
       status: planStatus({
         inBatch: batch !== undefined,
+        supplierPaid: bill.supplierPaid,
         onHold,
-        plannedDate: date.plannedDate,
-        today,
       }),
+      overdue: bill.overdue,
       onHold,
       holdReason: schedule?.holdReason ?? null,
       note: schedule?.note ?? null,
@@ -262,6 +268,7 @@ export function planRowOut(row: PlanRow): PlanRowOut {
       row.discountCents === null ? null : centsToAmount(row.discountCents),
     discountUntil: row.discountUntil,
     status: row.status,
+    overdue: row.overdue,
     holdReason: row.holdReason,
     note: row.note,
     manualAmount: row.manualAmount,

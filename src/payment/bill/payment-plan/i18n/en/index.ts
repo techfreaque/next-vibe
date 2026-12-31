@@ -2,9 +2,9 @@ export const translations = {
   enums: {
     planStatus: {
       planned: "Planned",
-      overdue: "Overdue",
       held: "On hold",
       inBatch: "In payment run",
+      awaitingBank: "Paid, waiting for the bank",
     },
     dateSource: {
       dueDate: "Due date",
@@ -55,6 +55,7 @@ export const translations = {
       "Bills: {{count}}, {{amount}}, execution date {{date}}. It now waits for approval.",
     openBatch: "Open payment run",
     reasons: {
+      alreadyPaid: "already paid according to the receipt",
       held: "on hold",
       notApproved: "not approved yet",
       noIban: "no bank account",
@@ -100,6 +101,10 @@ export const translations = {
     executionDate: "Execution date",
     skipped: "Left out",
     overdue: "Of that overdue",
+    isOverdue: "Overdue",
+    isOverdueHint:
+      "Every open bill past its due date, also in a payment run or on hold.",
+    leftOut: "Not included: {{reason}}",
     discounts: "Discounts still available",
     amount: "Amount",
     supplier: "Supplier",

@@ -103,6 +103,14 @@ const fields = customWidgetObject({
       options: PlanStatusOptions,
       schema: z.enum(PlanStatusDB).optional(),
     }),
+    overdue: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "fields.isOverdue" as const,
+      description: "fields.isOverdueHint" as const,
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
     blocked: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
@@ -139,7 +147,7 @@ const fields = customWidgetObject({
     }),
     overdueCount: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
-      label: "enums.planStatus.overdue" as const,
+      label: "fields.isOverdue" as const,
       schema: z.number().int().nonnegative(),
     }),
     heldCount: responseField(scopedTranslation, {
@@ -241,6 +249,11 @@ const fields = customWidgetObject({
             options: [...PlanStatusOptions],
             schema: planRowSchema.shape.status,
           }),
+          overdue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.overdue,
+          }),
           approved: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             hidden: true,
@@ -326,16 +339,16 @@ const { GET } = createEndpoint({
         { field: "openAmount", currency: "currency" },
         { field: "discountAmount", currency: "currency" },
       ],
-      filters: ["until", "status", "blocked"],
+      filters: ["until", "status", "overdue", "blocked"],
       paging: { kind: "complete", max: 5000 },
       calendar: { basis: "date", field: "plannedDate" },
       company: { request: "companyId" },
-      savable: ["status", "blocked"],
+      savable: ["status", "overdue", "blocked"],
       presets: [
         {
           id: "overdue",
-          title: "enums.planStatus.overdue",
-          request: { status: PlanStatus.OVERDUE },
+          title: "fields.isOverdue",
+          request: { overdue: true },
           count: "overdueCount",
         },
         {
@@ -404,6 +417,7 @@ const { GET } = createEndpoint({
             overdue: "0.00",
             held: "0.00",
             inBatch: "0.00",
+            awaitingBank: "0.00",
             discounts: "24.00",
           },
         ],
@@ -426,6 +440,7 @@ const { GET } = createEndpoint({
             discountAmount: "24.00",
             discountUntil: "2026-12-18",
             status: PlanStatus.PLANNED,
+            overdue: false,
             holdReason: null,
             note: null,
             manualAmount: false,

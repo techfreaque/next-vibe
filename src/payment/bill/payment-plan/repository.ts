@@ -27,6 +27,7 @@ import {
   centsToAmount,
   loadCompanyCurrency,
   loadPaymentPlan,
+  type PlanRow,
   planRowOut,
   todayIso,
 } from "./shared/load-plan";
@@ -36,6 +37,13 @@ function defaultUntil(today: string): string {
   const date = new Date(`${today}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + 28);
   return date.toISOString().slice(0, 10);
+}
+
+/** Somebody has to do something first. A bill already paid waits for nobody. */
+function isBlocked(row: PlanRow): boolean {
+  return (
+    row.status !== PlanStatus.AWAITING_BANK && planBlockers(row).length > 0
+  );
 }
 
 export class PaymentPlanRepository {
@@ -72,6 +80,7 @@ export class PaymentPlanRepository {
       sourceParams: {
         until: plan.data.untilOut,
         ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.overdue === undefined ? {} : { overdue: data.overdue }),
         ...(data.blocked === undefined ? {} : { blocked: data.blocked }),
       },
       logger,
@@ -110,16 +119,20 @@ export class PaymentPlanRepository {
       const all = await db.transaction((tx) =>
         loadPaymentPlan(tx, data.companyId, today),
       );
-      // In the horizon: everything due by `until`, plus every held, batched
-      // or overdue bill (those need a decision whatever their date).
+      // In the horizon: everything due by `until`, plus every overdue bill and
+      // every one that is not simply planned, whatever its date.
       const rows = all.filter(
-        (row) => row.plannedDate <= until || row.status !== PlanStatus.PLANNED,
+        (row) =>
+          row.plannedDate <= until ||
+          row.overdue ||
+          row.status !== PlanStatus.PLANNED,
       );
 
       const shown = rows.filter(
         (row) =>
           (!data.status || row.status === data.status) &&
-          (!data.blocked || planBlockers(row).length > 0),
+          (!data.overdue || row.overdue) &&
+          (!data.blocked || isBlocked(row)),
       );
       const totals = new Map<
         string,
@@ -128,6 +141,7 @@ export class PaymentPlanRepository {
           overdue: number;
           held: number;
           inBatch: number;
+          awaitingBank: number;
           discounts: number;
         }
       >();
@@ -141,6 +155,7 @@ export class PaymentPlanRepository {
           overdue: 0,
           held: 0,
           inBatch: 0,
+          awaitingBank: 0,
           discounts: 0,
         };
         switch (row.status) {
@@ -150,29 +165,20 @@ export class PaymentPlanRepository {
           case PlanStatus.IN_BATCH:
             total.inBatch += row.plannedCents;
             break;
-          case PlanStatus.OVERDUE:
-            total.overdue += row.plannedCents;
-            total.due += row.plannedCents;
+          case PlanStatus.AWAITING_BANK:
+            total.awaitingBank += row.plannedCents;
             break;
           default:
             total.due += row.plannedCents;
-        }
-        if (
-          row.discountCents !== null &&
-          (row.status === PlanStatus.PLANNED ||
-            row.status === PlanStatus.OVERDUE)
-        ) {
-          total.discounts += row.discountCents;
+            total.overdue += row.overdue ? row.plannedCents : 0;
+            total.discounts += row.discountCents ?? 0;
         }
         totals.set(row.currency, total);
       }
 
       for (const row of shown) {
-        if (
-          row.status === PlanStatus.PLANNED ||
-          row.status === PlanStatus.OVERDUE
-        ) {
-          // Overdue bills land on today: that is when they can still go out.
+        if (row.status === PlanStatus.PLANNED) {
+          // A day that is over lands on today: the bill can still go out then.
           const date = row.plannedDate < today ? today : row.plannedDate;
           const key = `${date}|${row.currency}`;
           const day = days.get(key) ?? {
@@ -196,9 +202,9 @@ export class PaymentPlanRepository {
         untilOut: until,
         companyCurrency: await loadCompanyCurrency(data.companyId),
         canManage,
-        overdueCount: withStatus(PlanStatus.OVERDUE),
+        overdueCount: rows.filter((row) => row.overdue).length,
         heldCount: withStatus(PlanStatus.HELD),
-        blockedCount: rows.filter((row) => planBlockers(row).length > 0).length,
+        blockedCount: rows.filter(isBlocked).length,
         totals: [...totals.entries()]
           .toSorted(([left], [right]) => left.localeCompare(right))
           .map(([currency, total]) => ({
@@ -207,6 +213,7 @@ export class PaymentPlanRepository {
             overdue: centsToAmount(total.overdue),
             held: centsToAmount(total.held),
             inBatch: centsToAmount(total.inBatch),
+            awaitingBank: centsToAmount(total.awaitingBank),
             discounts: centsToAmount(total.discounts),
           })),
         days: [...days.values()]
@@ -223,7 +230,10 @@ export class PaymentPlanRepository {
           })),
         rows: shown.map((row) => ({
           ...planRowOut(row),
-          canChange: canManage && row.status !== PlanStatus.IN_BATCH,
+          canChange:
+            canManage &&
+            row.status !== PlanStatus.IN_BATCH &&
+            row.status !== PlanStatus.AWAITING_BANK,
         })),
       });
     } catch (error) {

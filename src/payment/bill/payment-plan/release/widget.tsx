@@ -40,6 +40,7 @@ import { useSolveBlocker } from "../shared/use-solve-blocker";
 import type definition from "./definition";
 
 const SOLVE_KEYS = {
+  alreadyPaid: "release.solve.notApproved",
   held: "schedule.title",
   notApproved: "release.solve.notApproved",
   noIban: "plan.addIban",

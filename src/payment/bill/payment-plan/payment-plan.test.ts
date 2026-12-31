@@ -229,6 +229,9 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.exec(
+    "CREATE TABLE IF NOT EXISTS supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
+  );
+  await pg.exec(
     "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text",
   );
   await runMigrationFor("payment_bill_schedules");
@@ -392,10 +395,11 @@ describe("payment plan", () => {
     expect(skonto?.status).toBe(PlanStatus.PLANNED);
 
     const overdue = byNumber.get("B-OVERDUE");
-    expect(overdue?.status).toBe(PlanStatus.OVERDUE);
+    expect(overdue?.status).toBe(PlanStatus.PLANNED);
+    expect(overdue?.overdue).toBe(true);
     expect(overdue?.dateSource).toBe(PlanDateSource.DUE_DATE);
     const overduePlan = await PaymentPlanRepository.plan(
-      { companyId, status: PlanStatus.OVERDUE },
+      { companyId, overdue: true },
       viewerId,
       logger,
       locale,
@@ -501,6 +505,8 @@ describe("payment plan", () => {
       expect(moved.data.row.dateSource).toBe(PlanDateSource.MANUAL);
       expect(moved.data.row.plannedAmount).toBe("120.00");
       expect(moved.data.row.status).toBe(PlanStatus.PLANNED);
+      // A later pay day does not move the due date.
+      expect(moved.data.row.overdue).toBe(true);
     }
 
     const held = await PaymentPlanScheduleRepository.schedule(
@@ -615,9 +621,22 @@ describe("payment plan", () => {
 
   it("never adds up two currencies in the figures", async () => {
     const { paymentPlanFigures } = await import("./figures");
-    const { default: endpoint } = await import("./definition");
-    const plan = endpoint.GET.examples.responses.default;
-    const total = { due: "10.00", overdue: "0.00", discounts: "0.00", inBatch: "0.00" };
+    const { PaymentPlanRepository } = await import("./repository");
+    const loaded = await PaymentPlanRepository.plan(
+      { companyId },
+      viewerId,
+      logger,
+      locale,
+    );
+    if (!loaded.success) {
+      expect.unreachable(loaded.message);
+      return;
+    }
+    const plan = loaded.data;
+    const total = { due: "10.00", overdue: "0.00", discounts: "0.00", inBatch: "0.00",
+      held: "0.00",
+      awaitingBank: "0.00",
+    };
     const { planTotals, planDays } = paymentPlanFigures(
       {
         ...plan,
@@ -735,5 +754,73 @@ describe("payment plan", () => {
       locale,
     );
     expect(again.success).toBe(false);
+  });
+
+  it("means the same bills by overdue as the bill list and names what it leaves out", async () => {
+    const { db } = await import("next-vibe/database");
+    const { and, eq } = await import("drizzle-orm");
+    const { paymentBills } = await import("@/payment/db");
+    const { overdueBill: isOverdue } = await import("../shared/overdue");
+    const { PaymentPlanRepository } = await import("./repository");
+    const { paymentPlanFigures } = await import("./figures");
+    const late = { total: 40, billDate: day(-50), dueDate: day(-20) };
+    const status = BillStatus.APPROVED;
+    const paidByCard = await insertBill({
+      ...late,
+      billNumber: "B-CARD",
+      status,
+    });
+    await pg.query(
+      "INSERT INTO supplier_evidence_records VALUES ($1, $2, $3, 'fundBill')",
+      [crypto.randomUUID(), companyId, paidByCard],
+    );
+    const noDueDate = await insertBill({
+      billNumber: "B-NODUE",
+      status,
+      total: 7,
+      billDate: day(-50),
+    });
+
+    const plan = await PaymentPlanRepository.plan(
+      { companyId, overdue: true },
+      accountantId,
+      logger,
+      locale,
+    );
+    const all = await PaymentPlanRepository.plan(
+      { companyId },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(plan.success && all.success).toBe(true);
+    if (!plan.success || !all.success) {
+      return;
+    }
+    const listed = await db
+      .select({ id: paymentBills.id })
+      .from(paymentBills)
+      .where(and(eq(paymentBills.companyId, companyId), isOverdue(day(0))));
+    // Waiting in a run does not make it less overdue.
+    expect(plan.data.rows.map((row) => [row.billId, row.status])).toEqual([
+      [overdueBill, PlanStatus.IN_BATCH],
+    ]);
+    expect(listed.map(({ id }) => id)).toEqual([overdueBill]);
+    expect(plan.data.overdueCount).toBe(1);
+
+    const states = new Map(
+      all.data.rows.map((row) => [row.billId, row.status]),
+    );
+    expect(states.get(paidByCard)).toBe(PlanStatus.AWAITING_BANK);
+    expect(states.get(noDueDate)).toBe(PlanStatus.PLANNED);
+    const [total] = all.data.totals;
+    expect(total?.awaitingBank).toBe("40.00");
+    const cells = paymentPlanFigures(all.data, locale).planTotals?.rows[0]
+      ?.cells;
+    expect(cells).toMatchObject({
+      "sum.inBatch": total?.inBatch,
+      "sum.awaitingBank": "40.00",
+    });
+    expect(cells).not.toHaveProperty("sum.held");
   });
 });

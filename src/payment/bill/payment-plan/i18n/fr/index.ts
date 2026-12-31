@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   enums: {
     planStatus: {
       planned: "Planifié",
-      overdue: "En retard",
       held: "Suspendu",
       inBatch: "Dans un lot de paiement",
+      awaitingBank: "Payé, en attente du relevé bancaire",
     },
     dateSource: {
       dueDate: "Échéance",
@@ -57,6 +57,7 @@ export const translations: typeof enTranslations = {
       "Factures : {{count}}, {{amount}}, exécution le {{date}}. Le lot attend maintenant la validation.",
     openBatch: "Ouvrir le lot",
     reasons: {
+      alreadyPaid: "déjà payée d'après le reçu",
       held: "suspendue",
       notApproved: "pas encore validée",
       noIban: "compte bancaire manquant",
@@ -102,6 +103,10 @@ export const translations: typeof enTranslations = {
     executionDate: "Date d'exécution",
     skipped: "Écartées",
     overdue: "Dont en retard",
+    isOverdue: "En retard",
+    isOverdueHint:
+      "Toute facture ouverte dont l'échéance est passée, même dans un lot ou suspendue.",
+    leftOut: "Non compris : {{reason}}",
     discounts: "Escomptes encore possibles",
     amount: "Montant",
     supplier: "Fournisseur",

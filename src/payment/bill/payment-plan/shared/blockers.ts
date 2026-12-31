@@ -6,10 +6,16 @@
 import { PlanStatus } from "../enum";
 import type { PlanRowOut } from "./endpoint-basics";
 
-export const PLAN_BLOCKERS = ["held", "notApproved", "noIban"] as const;
+export const PLAN_BLOCKERS = [
+  "alreadyPaid",
+  "held",
+  "notApproved",
+  "noIban",
+] as const;
 export type PlanBlocker = (typeof PLAN_BLOCKERS)[number];
 
 export const PLAN_BLOCKER_KEYS = {
+  alreadyPaid: "release.reasons.alreadyPaid",
   held: "release.reasons.held",
   notApproved: "release.reasons.notApproved",
   noIban: "release.reasons.noIban",
@@ -22,9 +28,13 @@ export function planBlockers(
   if (row.status === PlanStatus.IN_BATCH) {
     return [];
   }
+  if (row.status === PlanStatus.AWAITING_BANK) {
+    return ["alreadyPaid"];
+  }
   return PLAN_BLOCKERS.filter(
     (blocker) =>
       ({
+        alreadyPaid: false,
         held: row.status === PlanStatus.HELD,
         notApproved: !row.approved,
         noIban: !row.hasIban,

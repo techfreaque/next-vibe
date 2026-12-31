@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   enums: {
     planStatus: {
       planned: "प्लान किया गया",
-      overdue: "बकाया",
       held: "रोका गया",
       inBatch: "पेमेंट रन में",
+      awaitingBank: "भुगतान हुआ, बैंक रिकॉर्ड का इंतज़ार",
     },
     dateSource: {
       dueDate: "ड्यू डेट",
@@ -57,6 +57,7 @@ export const translations: typeof enTranslations = {
       "बिल: {{count}}, {{amount}}, भुगतान की तारीख़ {{date}}। अब यह मंज़ूरी का इंतज़ार कर रहा है।",
     openBatch: "पेमेंट रन खोलें",
     reasons: {
+      alreadyPaid: "रसीद के अनुसार पहले ही चुकाया गया",
       held: "रोका गया",
       notApproved: "अभी मंज़ूर नहीं",
       noIban: "बैंक खाता नहीं है",
@@ -99,6 +100,10 @@ export const translations: typeof enTranslations = {
     executionDate: "भुगतान की तारीख़",
     skipped: "छोड़े गए",
     overdue: "इसमें से बकाया",
+    isOverdue: "बकाया",
+    isOverdueHint:
+      "हर खुला बिल जिसकी नियत तारीख निकल चुकी है, पेमेंट रन में या रोका गया हो तब भी।",
+    leftOut: "शामिल नहीं: {{reason}}",
     discounts: "अभी मिल सकने वाला डिस्काउंट",
     amount: "रकम",
     supplier: "सप्लायर",

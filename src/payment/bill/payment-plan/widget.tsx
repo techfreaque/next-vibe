@@ -29,7 +29,7 @@ import type { PlanRowOut } from "./shared/endpoint-basics";
 
 const STATUS_VARIANTS = {
   [PlanStatus.PLANNED]: "info",
-  [PlanStatus.OVERDUE]: "danger",
+  [PlanStatus.AWAITING_BANK]: "success",
   [PlanStatus.HELD]: "warning",
   [PlanStatus.IN_BATCH]: "success",
 } as const satisfies Record<PlanStatusValue, string>;
@@ -57,11 +57,23 @@ function usePlanWords(): {
     obstacles: (row) =>
       planBlockers(row)
         .map((blocker) =>
-          blocker === "held" ? row.holdReason : t(PLAN_BLOCKER_KEYS[blocker]),
+          blocker === "held"
+            ? row.holdReason
+            : // The pill says it already.
+              blocker === "alreadyPaid"
+              ? null
+              : t(PLAN_BLOCKER_KEYS[blocker]),
         )
         .filter(Boolean)
         .join(" · "),
-    status: (row) => [t(row.status), row.batchNumber].filter(Boolean).join(" "),
+    status: (row) =>
+      [
+        row.overdue ? t("fields.isOverdue") : null,
+        row.overdue && row.status === PlanStatus.PLANNED ? null : t(row.status),
+        row.batchNumber,
+      ]
+        .filter(Boolean)
+        .join(" "),
   };
 }
 
@@ -169,11 +181,22 @@ export function PaymentPlanControls({
         const { batchId } = row;
         return (
           <Div className="min-w-0">
-            <StatusPill
-              status={row.status}
-              label={t(row.status)}
-              variant={STATUS_VARIANTS[row.status]}
-            />
+            <Div className="flex flex-wrap gap-1">
+              {row.overdue ? (
+                <StatusPill
+                  status="overdue"
+                  label={t("fields.isOverdue")}
+                  variant="danger"
+                />
+              ) : null}
+              {row.overdue && row.status === PlanStatus.PLANNED ? null : (
+                <StatusPill
+                  status={row.status}
+                  label={t(row.status)}
+                  variant={STATUS_VARIANTS[row.status]}
+                />
+              )}
+            </Div>
             {batchId ? (
               <Button
                 type="button"

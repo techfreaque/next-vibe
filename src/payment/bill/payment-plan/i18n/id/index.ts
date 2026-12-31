@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   enums: {
     planStatus: {
       planned: "Terjadwal",
-      overdue: "Lewat jatuh tempo",
       held: "Ditahan",
       inBatch: "Dalam batch pembayaran",
+      awaitingBank: "Sudah dibayar, menunggu mutasi bank",
     },
     dateSource: {
       dueDate: "Jatuh tempo",
@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
       "Tagihan: {{count}}, {{amount}}, tanggal eksekusi {{date}}. Sekarang menunggu persetujuan.",
     openBatch: "Buka batch",
     reasons: {
+      alreadyPaid: "sudah dibayar menurut bukti",
       held: "ditahan",
       notApproved: "belum disetujui",
       noIban: "rekening bank belum ada",
@@ -105,6 +106,10 @@ export const translations: typeof enTranslations = {
     executionDate: "Tanggal eksekusi",
     skipped: "Tidak dimasukkan",
     overdue: "Di antaranya terlambat",
+    isOverdue: "Lewat jatuh tempo",
+    isOverdueHint:
+      "Semua tagihan terbuka yang lewat jatuh tempo, juga yang ada di batch atau ditahan.",
+    leftOut: "Tidak termasuk: {{reason}}",
     discounts: "Diskon yang masih bisa didapat",
     amount: "Jumlah",
     supplier: "Pemasok",

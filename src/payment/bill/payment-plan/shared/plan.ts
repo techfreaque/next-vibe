@@ -120,17 +120,14 @@ export function choosePlanDate(input: PlanDateInput): PlanDate {
 
 export function planStatus(input: {
   inBatch: boolean;
+  supplierPaid: boolean;
   onHold: boolean;
-  plannedDate: string;
-  today: string;
 }): PlanStatusValue {
   if (input.inBatch) {
     return PlanStatus.IN_BATCH;
   }
-  if (input.onHold) {
-    return PlanStatus.HELD;
+  if (input.supplierPaid) {
+    return PlanStatus.AWAITING_BANK;
   }
-  return input.plannedDate < input.today
-    ? PlanStatus.OVERDUE
-    : PlanStatus.PLANNED;
+  return input.onHold ? PlanStatus.HELD : PlanStatus.PLANNED;
 }

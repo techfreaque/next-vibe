@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   enums: {
     planStatus: {
       planned: "Geplant",
-      overdue: "Überfällig",
       held: "Zurückgestellt",
       inBatch: "Im Zahlungslauf",
+      awaitingBank: "Bezahlt, wartet auf den Bankabgleich",
     },
     dateSource: {
       dueDate: "Fälligkeit",
@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
       "Rechnungen: {{count}}, {{amount}}, Ausführung am {{date}}. Der Zahlungslauf wartet jetzt auf Freigabe.",
     openBatch: "Zahlungslauf öffnen",
     reasons: {
+      alreadyPaid: "laut Beleg schon bezahlt",
       held: "zurückgestellt",
       notApproved: "noch nicht freigegeben",
       noIban: "Bankkonto fehlt",
@@ -104,6 +105,10 @@ export const translations: typeof enTranslations = {
     executionDate: "Ausführungsdatum",
     skipped: "Nicht aufgenommen",
     overdue: "Davon überfällig",
+    isOverdue: "Überfällig",
+    isOverdueHint:
+      "Jede offene Rechnung nach ihrer Fälligkeit, auch im Zahlungslauf oder zurückgestellt.",
+    leftOut: "Nicht eingerechnet: {{reason}}",
     discounts: "Noch mögliches Skonto",
     amount: "Betrag",
     supplier: "Lieferant",

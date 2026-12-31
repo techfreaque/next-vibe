@@ -142,6 +142,7 @@ const { POST } = createEndpoint({
           discountAmount: null,
           discountUntil: "2026-12-18",
           status: PlanStatus.PLANNED,
+          overdue: false,
           holdReason: null,
           note: null,
           manualAmount: false,

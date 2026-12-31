@@ -72,6 +72,7 @@ import {
   readBillWriteOffUnits,
 } from "../shared/credit-cost";
 import { readBillDuplicates } from "../shared/duplicates";
+import { overdueBill, payableBill } from "../shared/overdue";
 import { UNPAID_BILL } from "../shared/unpaid";
 import {
   billCollectionColumns,
@@ -285,13 +286,8 @@ export class BillListRepository {
       const companyIds = [...companyNames.keys()];
       const receipt = supplierPaymentReceipt();
       const awaitingBank = awaitingSupplierBankPayment();
-      const payable = and(
-        inArray(paymentBills.status, [
-          BillStatus.RECEIVED,
-          BillStatus.APPROVED,
-        ]),
-        sql`not ${receipt}`,
-      );
+      const payable = payableBill();
+      const overdue = overdueBill(dueFrom);
       const status =
         data.status === BillListStatus.AWAITING_BANK
           ? awaitingBank
@@ -302,9 +298,8 @@ export class BillListRepository {
               )
             : undefined;
       const dueThisWeek = sql`${paymentBills.dueDate} >= ${dueFrom}::date and ${paymentBills.dueDate} < ${dueToExclusive}::date`;
-      const pastDue = sql`${paymentBills.dueDate} < ${dueFrom}::date`;
       const priority = sql`case
-        when ${payable} and ${pastDue} then 0
+        when ${overdue} then 0
         when ${payable} and ${dueThisWeek} then 1
         when ${paymentBills.status} = ${BillStatus.DRAFT} then 2
         else 3
@@ -331,7 +326,7 @@ export class BillListRepository {
         data.dateTo
           ? lt(paymentBills.billDate, nextAccountingDay(new Date(data.dateTo)))
           : undefined,
-        data.overdue ? and(payable, pastDue) : undefined,
+        data.overdue ? overdue : undefined,
         data.dueInSevenDays ? and(payable, dueThisWeek) : undefined,
         pattern
           ? or(
@@ -406,6 +401,7 @@ export class BillListRepository {
             totalExact: sql<string>`${paymentBills.total}::text`,
             status: paymentBills.status,
             awaitingBank,
+            isOverdue: overdue,
             openExact: sql<string | null>`(${openAmount})::text`,
             createdAt: paymentBills.createdAt,
           })
@@ -504,11 +500,6 @@ export class BillListRepository {
             actualCost: costs.get(row.id),
             openAmount: openExact === null ? null : Number(openExact),
             companyName: companyNames.get(row.companyId) ?? null,
-            isOverdue:
-              (row.status === BillStatus.RECEIVED ||
-                row.status === BillStatus.APPROVED) &&
-              row.dueDate !== null &&
-              row.dueDate < today,
           }),
         ),
       });

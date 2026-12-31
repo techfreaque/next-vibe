@@ -8,6 +8,7 @@ import {
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
 import type { PaymentPlanResponse } from "./definition";
+import { PlanStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { PAYMENT_PLAN_ALIAS } from "./layout";
 
@@ -26,8 +27,19 @@ export function paymentPlanFigures(
     due: t("plan.dueBy", { date: formatDocDate(untilOut, locale) }),
     overdue: t("fields.overdue"),
     discounts: t("fields.discounts"),
+    inBatch: t("fields.leftOut", { reason: t(PlanStatus.IN_BATCH) }),
+    held: t("fields.leftOut", { reason: t(PlanStatus.HELD) }),
+    awaitingBank: t("fields.leftOut", { reason: t(PlanStatus.AWAITING_BANK) }),
   };
-  const kinds = ["due", "overdue", "discounts"] as const;
+  // What the amount to pay leaves out is named only when there is some.
+  const kinds = [
+    "due" as const,
+    "overdue" as const,
+    "discounts" as const,
+    ...(["inBatch", "held", "awaitingBank"] as const).filter((kind) =>
+      totals.some((total) => Number(total[kind]) > 0),
+    ),
+  ];
   return {
     planTotals: {
       ...collectionSummaryResult({

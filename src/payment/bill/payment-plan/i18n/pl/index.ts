@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   enums: {
     planStatus: {
       planned: "Zaplanowane",
-      overdue: "Po terminie",
       held: "Wstrzymane",
       inBatch: "W przelewach zbiorczych",
+      awaitingBank: "Zapłacono, czeka na wyciąg",
     },
     dateSource: {
       dueDate: "Termin płatności",
@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
       "Rachunki: {{count}}, {{amount}}, data realizacji {{date}}. Paczka czeka teraz na akceptację.",
     openBatch: "Otwórz paczkę",
     reasons: {
+      alreadyPaid: "według potwierdzenia już zapłacony",
       held: "wstrzymany",
       notApproved: "jeszcze niezaakceptowany",
       noIban: "brak konta bankowego",
@@ -104,6 +105,10 @@ export const translations: typeof enTranslations = {
     executionDate: "Data realizacji",
     skipped: "Pominięte",
     overdue: "W tym po terminie",
+    isOverdue: "Po terminie",
+    isOverdueHint:
+      "Każdy otwarty rachunek po terminie, także w przelewach zbiorczych lub wstrzymany.",
+    leftOut: "Nie wliczono: {{reason}}",
     discounts: "Skonto do wykorzystania",
     amount: "Kwota",
     supplier: "Dostawca",

@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   enums: {
     planStatus: {
       planned: "Naplánované",
-      overdue: "Po splatnosti",
       held: "Pozastavené",
       inBatch: "V platobnej dávke",
+      awaitingBank: "Zaplatené, čaká na výpis z banky",
     },
     dateSource: {
       dueDate: "Splatnosť",
@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
       "Faktúry: {{count}}, {{amount}}, vykonanie {{date}}. Dávka teraz čaká na schválenie.",
     openBatch: "Otvoriť dávku",
     reasons: {
+      alreadyPaid: "podľa dokladu už zaplatená",
       held: "pozdržaná",
       notApproved: "ešte neschválená",
       noIban: "chýba bankový účet",
@@ -103,6 +104,10 @@ export const translations: typeof enTranslations = {
     executionDate: "Dátum vykonania",
     skipped: "Vynechané",
     overdue: "Z toho po splatnosti",
+    isOverdue: "Po splatnosti",
+    isOverdueHint:
+      "Každá otvorená faktúra po splatnosti, aj v platobnej dávke alebo pozdržaná.",
+    leftOut: "Nezapočítané: {{reason}}",
     discounts: "Skonto, ktoré ešte stihnete",
     amount: "Suma",
     supplier: "Dodávateľ",

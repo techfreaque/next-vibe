@@ -74,6 +74,7 @@ export const planRowSchema = z.object({
   discountAmount: z.string().nullable(),
   discountUntil: z.string().nullable(),
   status: z.enum(PlanStatusDB),
+  overdue: z.boolean(),
   holdReason: z.string().nullable(),
   note: z.string().nullable(),
   manualAmount: z.boolean(),
@@ -96,6 +97,7 @@ export const planTotalSchema = z.object({
   overdue: z.string(),
   held: z.string(),
   inBatch: z.string(),
+  awaitingBank: z.string(),
   discounts: z.string(),
 });
 
