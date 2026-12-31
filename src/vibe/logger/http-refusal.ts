@@ -199,7 +199,9 @@ const HTTP_TOOL_USER_AGENT =
  * same-origin request, so a request without it was not made by our client
  * code: someone replays or forges the request from another tool with browser
  * headers. Images, documents and beacons (no-cors / navigate) cannot carry
- * custom headers and are not matched. Prod 2026-12-09 05:55 and 06:07: two
+ * custom headers and are not matched, except one impossible document: opened
+ * from the address bar (site `none`) and yet sent by our page (our Origin and
+ * Referer). Prod 2026-12-09 05:55 and 06:07: two
  * ai-stream POSTs with `threadId: null` and with only `threadId` and
  * `userMessageId`, same IP, a fresh lead per request (the first request of
  * the context, no page load before it). Safari counts only when it reports the
@@ -216,10 +218,14 @@ export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
         caller.userId === null)) &&
     caller.reportedPageBuildId === null &&
     context.documentReceiptPresent !== true &&
-    context.fetchSite === "same-origin" &&
-    context.fetchMode === "cors" &&
-    context.fetchDestination === "empty" &&
     context.origin === "app" &&
+    ((context.fetchSite === "same-origin" &&
+      context.fetchMode === "cors" &&
+      context.fetchDestination === "empty") ||
+      (context.fetchSite === "none" &&
+        context.fetchMode === "navigate" &&
+        context.fetchDestination === "document" &&
+        context.referer === "app")) &&
     !context.electronUserAgent
   );
 }

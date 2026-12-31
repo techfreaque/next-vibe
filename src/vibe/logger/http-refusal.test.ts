@@ -528,6 +528,22 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   expect(foreignScriptRejectionOutcome(describe(forgedFetch))).toBe(
     OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
   );
+  // Opened from the address bar, yet sent by our page: no browser does both.
+  const impossibleDocument = {
+    ...forgedFetch,
+    referer: `${forgedFetch.origin}/en-GLOBAL/user/signup`,
+    "sec-fetch-site": "none",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+  };
+  expect(foreignScriptRejectionOutcome(describe(impossibleDocument))).toBe(
+    OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+  );
+  expect(
+    foreignScriptRejectionOutcome(
+      describe({ ...impossibleDocument, "sec-fetch-site": "same-origin" }),
+    ),
+  ).toBeNull();
   for (const headers of [
     {
       ...forgedFetch,
