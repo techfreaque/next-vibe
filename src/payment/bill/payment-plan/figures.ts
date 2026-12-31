@@ -15,16 +15,13 @@ import { PAYMENT_PLAN_ALIAS } from "./layout";
 export function paymentPlanFigures(
   { scopeCompanyId, untilOut, totals, days }: PaymentPlanResponse,
   locale: CountryLanguage,
-  linked = true,
 ): Pick<PaymentPlanResponse, "planTotals" | "planDays"> {
   const { t } = scopedTranslation.scopedT(locale);
-  const link = linked
-    ? {
-        tool: PAYMENT_PLAN_ALIAS,
-        label: t("plan.title"),
-        data: { companyId: scopeCompanyId, until: untilOut },
-      }
-    : undefined;
+  const link = {
+    tool: PAYMENT_PLAN_ALIAS,
+    label: t("plan.title"),
+    data: { companyId: scopeCompanyId, until: untilOut },
+  };
   const labels = {
     due: t("plan.dueBy", { date: formatDocDate(untilOut, locale) }),
     overdue: t("fields.overdue"),
