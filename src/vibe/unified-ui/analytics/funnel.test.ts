@@ -12,8 +12,14 @@ test("a step larger than the one before is no part of it", () => {
     40 / 309,
     0,
   ]);
-  expect(shares.map(({ ofFirst }) => ofFirst)).toEqual([1, null, 0.4, 0]);
+  expect(shares.map(({ ofFirst }) => ofFirst)).toEqual([null, null, null, null]);
   expect(shares[1]?.bar).toBe(1);
+});
+
+test("a funnel that only loses people counts every step from the first", () => {
+  expect(
+    funnelShares([{ value: 200 }, { value: 50 }]).map(({ ofFirst }) => ofFirst),
+  ).toEqual([1, 0.25]);
 });
 
 test("an empty funnel has no shares", () => {

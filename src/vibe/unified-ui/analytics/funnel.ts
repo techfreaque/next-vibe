@@ -1,5 +1,5 @@
 export interface FunnelShare {
-  /** Of the first step. Nothing where the step is larger than the first. */
+  /** Of the first step. Nothing where people joined after that one. */
   ofFirst: number | null;
   /** Of the step before. Nothing where the step is larger than that one. */
   ofPrevious: number | null;
@@ -18,8 +18,10 @@ export function funnelShares(
   steps: readonly { value: number }[],
 ): FunnelShare[] {
   const largest = Math.max(0, ...steps.map(({ value }) => value));
+  // Once people joined further down, nobody knows how many started at the first.
+  const first = steps[0]?.value === largest ? largest : undefined;
   return steps.map(({ value }, index) => ({
-    ofFirst: part(value, steps[0]?.value),
+    ofFirst: part(value, first),
     ofPrevious: index > 0 ? part(value, steps[index - 1]?.value) : null,
     bar: part(value, largest) ?? 0,
   }));
