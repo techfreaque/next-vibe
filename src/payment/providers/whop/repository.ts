@@ -49,6 +49,8 @@ import type {
   CheckoutSessionParams,
   CheckoutSessionResult,
   CustomerResult,
+  InvoiceCheckoutOpening,
+  InvoiceCheckoutParams,
   PaymentProvider,
   WebhookEvent,
 } from "../types";
@@ -64,7 +66,11 @@ import {
 import type { CardFormMetadata } from "./card-form/repository";
 import { cardFormUrl } from "./card-form/urls";
 import { isCardFormReady } from "./card-form/wallet-domain";
-import { ensureWhopVariant, whopVariantSpec } from "./catalog";
+import {
+  ensureWhopVariant,
+  WHOP_VARIANT_VISIBILITY,
+  whopVariantSpec,
+} from "./catalog";
 import { getWhopCredentials, isWhopConfigured } from "./config";
 import {
   mapWhopWebhook,
@@ -374,6 +380,84 @@ export class WhopProvider implements PaymentProvider {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
+  }
+
+  /**
+   * One payment for the open amount of a company invoice. The variant is made
+   * inline and hidden: an invoice is no product of the shop catalogue.
+   */
+  async createInvoiceCheckout(
+    params: InvoiceCheckoutParams,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InvoiceCheckoutOpening>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const { denied, snapshot } = await evaluateHostedCardCheckout(
+      {
+        userId: params.userId,
+        checkoutIp: params.checkoutIp,
+        interval: "one_time",
+        productId: null,
+        price: { amountMinor: params.amountMinor, currency: params.currency },
+      },
+      PaymentProviderEnum.WHOP,
+      locale,
+      logger,
+    );
+    if (denied) {
+      return denied;
+    }
+    const accountId = await getWhopAccountId();
+    if (!accountId.ok) {
+      return fail({
+        message: t("errors.checkoutFailed", { error: accountId.message }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const returnUrl = whopRedirectUrl(params.returnUrl);
+    const checkout = await whopRequest({
+      method: "POST",
+      path: "/checkout_configurations",
+      schema: whopCheckoutConfigurationSchema,
+      idempotencyKey: `ub-invoice-${params.idempotencyKey}`,
+      body: {
+        account_id: accountId.data,
+        variant: {
+          title: params.title.slice(0, 80),
+          billing_type: "one_time",
+          initial_price: Number(minorToDecimal(params.amountMinor)),
+          currency: params.currency.toLowerCase(),
+          visibility: WHOP_VARIANT_VISIBILITY,
+          unlimited_stock: true,
+          force_create_new_plan: true,
+        },
+        ...(returnUrl.startsWith("https://")
+          ? { redirect_url: returnUrl }
+          : {}),
+        metadata: { ...params.metadata, provider: PaymentProviderEnum.WHOP },
+      },
+    });
+    if (!checkout.ok) {
+      logger.error("Whop invoice checkout failed", {
+        status: checkout.status,
+        error: checkout.message,
+      });
+      return fail({
+        message: t("errors.checkoutFailed", { error: checkout.message }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    return success({
+      sessionId: checkout.data.id,
+      url: checkout.data.purchase_url,
+      buyerUrl: await whopPrefilledUrl(
+        checkout.data.purchase_url,
+        params.userId,
+      ),
+      transactionMetadata: {
+        [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: { checkout: snapshot },
+      },
+    });
   }
 
   /**

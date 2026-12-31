@@ -21,7 +21,7 @@ import {
   paymentInvoiceReceipts,
   paymentInvoices,
 } from "@/payment/db";
-import { InvoiceStatus } from "@/payment/enum";
+import { InvoiceStatus, PaymentProvider } from "@/payment/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
@@ -30,7 +30,7 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 // Loaded in beforeAll, after the database mock is registered.
-let checkout: typeof import("./stripe-checkout");
+let checkout: typeof import("./online-checkout") & typeof import("./online-settlement");
 
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
@@ -40,7 +40,7 @@ const bankAccountId = crypto.randomUUID();
 const arAccountId = crypto.randomUUID();
 
 beforeAll(async () => {
-  checkout = await import("./stripe-checkout");
+  checkout = { ...(await import("./online-checkout")), ...(await import("./online-settlement")) };
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
@@ -170,11 +170,11 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     };
 
     // First prepare creates a new checkout session
-    const first = await checkout.prepareInvoiceStripeCheckout(
+    const first = await checkout.prepareInvoiceCheckout(
       invoiceId,
       logger,
       defaultLocale,
-      mockStripe,
+      { stripeClient: mockStripe },
     );
     expect(first.success).toBe(true);
     if (!first.success) {
@@ -186,11 +186,11 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     expect(stripeCalls).toBe(1);
 
     // Second prepare reuses the exact same session when open balance matches
-    const second = await checkout.prepareInvoiceStripeCheckout(
+    const second = await checkout.prepareInvoiceCheckout(
       invoiceId,
       logger,
       defaultLocale,
-      mockStripe,
+      { stripeClient: mockStripe },
     );
     expect(second.success).toBe(true);
     if (!second.success) {
@@ -217,8 +217,9 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     );
 
     // Settle via webhook -> marks PAID and posts balanced journal entry
-    const settled = await checkout.settleErpInvoiceFromStripeWebhook(
+    const settled = await checkout.settleErpInvoicePayment(
       webhookEvent,
+      PaymentProvider.STRIPE,
       logger,
     );
     expect(settled.success).toBe(true);
@@ -237,8 +238,9 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     expect(paidRow?.status).toBe(InvoiceStatus.PAID);
 
     // Replay of the exact same session is idempotent (no duplicate receipts or conflict)
-    const replay = await checkout.settleErpInvoiceFromStripeWebhook(
+    const replay = await checkout.settleErpInvoicePayment(
       webhookEvent,
+      PaymentProvider.STRIPE,
       logger,
     );
     expect(replay.success).toBe(true);
@@ -255,8 +257,9 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     expect(receipts.length).toBe(1);
 
     // A DIFFERENT checkout session hitting the already-paid invoice flags a conflict
-    const duplicatePay = await checkout.settleErpInvoiceFromStripeWebhook(
+    const duplicatePay = await checkout.settleErpInvoicePayment(
       { ...webhookEvent, id: "cs_test_duplicate_2" },
+      PaymentProvider.STRIPE,
       logger,
     );
     expect(duplicatePay.success).toBe(true);

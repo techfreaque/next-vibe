@@ -29,6 +29,7 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
   partnerPaymentTermsId,
   scheduleForTerm,
@@ -206,6 +207,7 @@ export class InvoiceSendRepository {
           let legalSnapshot: LegalSnapshot | null = null;
           let legalNotes: string[] = [];
           let invoiceNumber = invoice.invoiceNumber;
+          let sequence = invoice.invoiceSequenceNumber;
           let journalEntryId: string | null = null;
           let schedule: Awaited<ReturnType<typeof scheduleForTerm>> = null;
           if (invoice.companyId) {
@@ -299,7 +301,12 @@ export class InvoiceSendRepository {
               : null;
 
             const existingNumber = invoiceNumber?.trim();
-            const sequence = invoice.invoiceSequenceNumber;
+            // An online order gets its number only now that it is paid.
+            sequence =
+              invoice.invoiceSequenceNumber ??
+              (existingNumber
+                ? null
+                : await nextCompanyInvoiceSequence(tx, invoice.companyId));
             const reference =
               existingNumber ||
               (sequence && sequence > 0 ? `INV-${sequence}` : "");
@@ -464,6 +471,7 @@ export class InvoiceSendRepository {
                 },
               )}::jsonb`,
               invoiceNumber,
+              invoiceSequenceNumber: sequence,
               // Issued today: the invoice date is the issue day.
               invoiceDate: today.toISOString().slice(0, 10),
               journalEntryId,
@@ -492,9 +500,9 @@ export class InvoiceSendRepository {
           if (result.success) {
             // Best-effort Stripe Checkout link preparation if enabled for the company.
             // Never fails invoice issuance when Stripe is unavailable or unconfigured.
-            const { prepareInvoiceStripeCheckout } =
-              await import("../../shared/stripe-checkout");
-            await prepareInvoiceStripeCheckout(
+            const { prepareInvoiceCheckout } =
+              await import("../../shared/online-checkout");
+            await prepareInvoiceCheckout(
               urlPathParams.invoiceId,
               logger,
               locale,

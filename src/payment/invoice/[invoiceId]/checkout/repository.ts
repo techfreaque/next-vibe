@@ -15,7 +15,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
 
 import { scopedTranslation } from "../../recurring/i18n";
-import { prepareInvoiceStripeCheckout } from "../../shared/stripe-checkout";
+import { prepareInvoiceCheckout } from "../../shared/online-checkout";
 import type {
   InvoiceCheckoutPath,
   InvoiceCheckoutResponse,
@@ -50,7 +50,7 @@ export class InvoiceCheckoutRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
-    const prepared = await prepareInvoiceStripeCheckout(
+    const prepared = await prepareInvoiceCheckout(
       urlPathParams.invoiceId,
       logger,
       locale,

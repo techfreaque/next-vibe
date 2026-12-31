@@ -16,6 +16,9 @@ export const translations: typeof enTranslations = {
     reused: "Použitý existujúci odkaz",
     action: "Pripraviť platobný odkaz",
     openPay: "Zaplatiť online",
+    invoiceTitle: "Faktúra {{number}}",
+    orderTitle: "Vaša objednávka",
+    refundReason: "Vrátenie platby cez {{provider}}",
   },
   enums: {
     status: {

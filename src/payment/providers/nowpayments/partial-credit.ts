@@ -240,6 +240,18 @@ export async function settleNowPaymentsPartialCredit(
   ) {
     return "unchanged";
   }
+  const received = partialPaymentAmounts(payment);
+  const { settleErpInvoicePartialPayment } =
+    await import("../../invoice/shared/online-settlement");
+  const invoiceShare = await settleErpInvoicePartialPayment(
+    event,
+    payment,
+    received ? Number(received.received) / Number(received.expected) : null,
+    logger,
+  );
+  if (invoiceShare) {
+    return invoiceShare;
+  }
   const { t } = scopedTranslation.scopedT(locale);
   const { ProviderSwitchRepository } =
     await import("@/subscription/provider-switch/repository");

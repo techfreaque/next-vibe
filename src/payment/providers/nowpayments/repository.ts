@@ -37,15 +37,21 @@ import {
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
 import { paymentEnv } from "../../env";
+import { minorToDecimal } from "../../money";
 import type {
   CheckoutSessionParams,
   CheckoutSessionResult,
   CustomerResult,
+  InvoiceCheckoutOpening,
+  InvoiceCheckoutParams,
   PaymentProvider,
   WebhookEvent,
 } from "../types";
 import { scopedTranslation } from "./i18n";
-import { buildNowPaymentsInvoicePayload } from "./invoice-payload";
+import {
+  buildNowPaymentsInvoicePayload,
+  type NowPaymentsInvoicePayload,
+} from "./invoice-payload";
 import { checkCryptoAmount } from "./min-amounts";
 
 /**
@@ -288,11 +294,6 @@ export class NOWPaymentsProvider implements PaymentProvider {
     partialReturnUrl.searchParams.delete("cbtoken");
     partialReturnUrl.searchParams.set("payment", "partial");
 
-    const callbackDomain = paymentEnv.NOWPAYMENTS_CALLBACK_DOMAIN;
-    const webhookBase = callbackDomain
-      ? callbackDomain.replace(/\/$/, "")
-      : coreEnv.NEXT_PUBLIC_APP_URL;
-
     // Only a confirmed address prefills the ChangeNOW Pro signup for card
     // payers; guests, unconfirmed accounts and buyers who unticked "fill in
     // my email" at checkout send none.
@@ -307,7 +308,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         price_currency: product.currency.toLowerCase(),
         order_id: `${params.userId}_${Date.now()}`,
         order_description: `${params.productId} - ${totalCredits} credits`,
-        ipn_callback_url: `${webhookBase}/api/${params.locale}/payment/providers/nowpayments/webhook`,
+        ipn_callback_url: NOWPaymentsProvider.ipnCallbackUrl(params.locale),
         success_url: successUrlWithoutPlaceholder,
         cancel_url: params.cancelUrl,
         partially_paid_url: partialReturnUrl.toString(),
@@ -317,79 +318,16 @@ export class NOWPaymentsProvider implements PaymentProvider {
       params.prefillEmail !== false,
     );
 
-    const { customer_email: customerEmail, ...loggedInvoice } = invoiceData;
-    logger.info("Creating NOWPayments invoice with data", {
-      invoiceData: loggedInvoice,
-      hasCustomerEmail: Boolean(customerEmail),
-      emailPrefillOptOut: params.prefillEmail === false,
-      apiUrl: this.apiUrl,
-    });
-
-    const response = await fetchProviderForRequest(`${this.apiUrl}/invoice`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...this.getAuthHeaders(),
-      },
-      body: JSON.stringify(invoiceData),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-
-      // Parse error response
-      let errorDetails: { code?: string; message?: string } = {};
-      try {
-        const parsedError = nowPaymentsErrorSchema.safeParse(
-          JSON.parse(errorText),
-        );
-        errorDetails = parsedError.success
-          ? parsedError.data
-          : { message: errorText };
-      } catch {
-        // If parsing fails, use raw error text
-        errorDetails = { message: errorText };
-      }
-
-      logger.error("NOWPayments API error", {
-        status: response.status,
-        statusText: response.statusText,
-        error: errorText,
-        errorCode: errorDetails.code,
-        errorMessage: errorDetails.message,
-      });
-
-      // Provide specific error messages for common issues
-      if (errorDetails.code === "INVALID_API_KEY" || response.status === 403) {
-        return fail({
-          message: t("errors.invalidApiKey.detail"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      }
-      return fail({
-        message: t("errors.invoiceCreationFailed.detail", { error: errorText }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
-
-    const parsedInvoice = nowPaymentsInvoiceResponseSchema.safeParse(
-      await response.json(),
+    const opened = await this.openHostedInvoice(
+      invoiceData,
+      params.prefillEmail === false,
+      logger,
+      params.locale,
     );
-    if (!parsedInvoice.success) {
-      logger.error("Unexpected NOWPayments invoice response", {
-        issues: parsedInvoice.error.issues.map(({ code, path }) => ({
-          code,
-          path: path.map(String).join("."),
-        })),
-      });
-      return fail({
-        message: t("errors.invoiceCreationFailed.detail", {
-          error: "Unexpected NOWPayments invoice response",
-        }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+    if (!opened.success) {
+      return opened;
     }
-    const invoice = parsedInvoice.data;
+    const invoice = opened.data;
     const checkoutMetadata = {
       ...params.metadata,
       nowpaymentsOrderId: invoiceData.order_id,
@@ -461,6 +399,150 @@ export class NOWPaymentsProvider implements PaymentProvider {
         providerPriceId: invoice.price_amount,
       }),
       providerProductId: params.productId,
+    });
+  }
+
+  /** The hosted payment page for one amount. */
+  private async openHostedInvoice(
+    invoiceData: NowPaymentsInvoicePayload,
+    emailPrefillOptOut: boolean,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<z.infer<typeof nowPaymentsInvoiceResponseSchema>>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const { customer_email: customerEmail, ...loggedInvoice } = invoiceData;
+    logger.info("Creating NOWPayments invoice with data", {
+      invoiceData: loggedInvoice,
+      hasCustomerEmail: Boolean(customerEmail),
+      emailPrefillOptOut,
+      apiUrl: this.apiUrl,
+    });
+
+    const response = await fetchProviderForRequest(`${this.apiUrl}/invoice`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...this.getAuthHeaders(),
+      },
+      body: JSON.stringify(invoiceData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      // Parse error response
+      let errorDetails: { code?: string; message?: string } = {};
+      try {
+        const parsedError = nowPaymentsErrorSchema.safeParse(
+          JSON.parse(errorText),
+        );
+        errorDetails = parsedError.success
+          ? parsedError.data
+          : { message: errorText };
+      } catch {
+        // If parsing fails, use raw error text
+        errorDetails = { message: errorText };
+      }
+
+      logger.error("NOWPayments API error", {
+        status: response.status,
+        statusText: response.statusText,
+        error: errorText,
+        errorCode: errorDetails.code,
+        errorMessage: errorDetails.message,
+      });
+
+      // Provide specific error messages for common issues
+      if (errorDetails.code === "INVALID_API_KEY" || response.status === 403) {
+        return fail({
+          message: t("errors.invalidApiKey.detail"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+      return fail({
+        message: t("errors.invoiceCreationFailed.detail", { error: errorText }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
+    const parsedInvoice = nowPaymentsInvoiceResponseSchema.safeParse(
+      await response.json(),
+    );
+    if (!parsedInvoice.success) {
+      logger.error("Unexpected NOWPayments invoice response", {
+        issues: parsedInvoice.error.issues.map(({ code, path }) => ({
+          code,
+          path: path.map(String).join("."),
+        })),
+      });
+      return fail({
+        message: t("errors.invoiceCreationFailed.detail", {
+          error: "Unexpected NOWPayments invoice response",
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    return success(parsedInvoice.data);
+  }
+
+  private static ipnCallbackUrl(locale: CountryLanguage): string {
+    const webhookBase =
+      paymentEnv.NOWPAYMENTS_CALLBACK_DOMAIN?.replace(/\/$/, "") ||
+      coreEnv.NEXT_PUBLIC_APP_URL;
+    return `${webhookBase}/api/${locale}/payment/providers/nowpayments/webhook`;
+  }
+
+  /** One crypto payment for the open amount of a company invoice. */
+  async createInvoiceCheckout(
+    params: InvoiceCheckoutParams,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InvoiceCheckoutOpening>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    if (!this.isConfigured()) {
+      return fail({
+        message: t("errors.notConfigured.title"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const [buyer] = await db
+      .select({ email: users.email, emailVerified: users.emailVerified })
+      .from(users)
+      .where(eq(users.id, params.userId))
+      .limit(1);
+    const partialReturnUrl = new URL(params.returnUrl);
+    partialReturnUrl.searchParams.set("payment", "partial");
+    const orderId = `${params.userId}_${Date.now()}`;
+    const opened = await this.openHostedInvoice(
+      buildNowPaymentsInvoicePayload(
+        {
+          price_amount: Number(minorToDecimal(params.amountMinor)),
+          price_currency: params.currency.toLowerCase(),
+          order_id: orderId,
+          order_description: params.title,
+          ipn_callback_url: NOWPaymentsProvider.ipnCallbackUrl(locale),
+          success_url: params.returnUrl,
+          cancel_url: params.returnUrl,
+          partially_paid_url: partialReturnUrl.toString(),
+          is_fee_paid_by_user:
+            paymentEnv.NOWPAYMENTS_FEE_PAID_BY_USER === "true",
+        },
+        buyer,
+        true,
+      ),
+      false,
+      logger,
+      locale,
+    );
+    if (!opened.success) {
+      return opened;
+    }
+    const { id, invoice_url: url } = opened.data;
+    return success({
+      sessionId: id,
+      url,
+      buyerUrl: url,
+      transactionMetadata: { nowpaymentsOrderId: orderId },
     });
   }
 
@@ -780,9 +862,31 @@ export class NOWPaymentsProvider implements PaymentProvider {
           .where(eq(paymentInvoices.providerInvoiceId, invoiceId))
           .limit(1);
 
-        if (invoice?.metadata && typeof invoice.metadata === "object") {
+        // A company invoice keeps its own number there, so its checkout is
+        // found by the payment row.
+        const [checkout] = invoice
+          ? [invoice]
+          : await db
+              .select({ metadata: paymentTransactions.metadata })
+              .from(paymentTransactions)
+              .where(
+                and(
+                  eq(
+                    paymentTransactions.provider,
+                    PaymentProviderEnum.NOWPAYMENTS,
+                  ),
+                  eq(paymentTransactions.providerSessionId, invoiceId),
+                ),
+              )
+              .limit(1);
+        const metadata = checkout?.metadata;
+        if (metadata && typeof metadata === "object") {
           storedMetadata = Object.fromEntries(
-            Object.entries(invoice.metadata).map(([k, v]) => [k, String(v)]),
+            Object.entries(metadata).flatMap(([key, value]) =>
+              typeof value === "object" && value !== null
+                ? []
+                : [[key, String(value)]],
+            ),
           );
           logger.debug("Retrieved stored invoice metadata", {
             invoiceId,

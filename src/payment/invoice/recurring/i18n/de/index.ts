@@ -16,6 +16,9 @@ export const translations: typeof enTranslations = {
     reused: "Vorhandener Link wiederverwendet",
     action: "Zahlungslink erstellen",
     openPay: "Online bezahlen",
+    invoiceTitle: "Rechnung {{number}}",
+    orderTitle: "Ihre Bestellung",
+    refundReason: "Rückzahlung über {{provider}}",
   },
   enums: {
     status: {

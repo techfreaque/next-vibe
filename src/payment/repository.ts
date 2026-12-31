@@ -873,11 +873,12 @@ export class PaymentRepository {
             });
             break;
           }
-          const { isErpInvoiceWebhook, settleErpInvoiceFromStripeWebhook } =
-            await import("./invoice/shared/stripe-checkout");
+          const { isErpInvoiceWebhook, settleErpInvoicePayment } =
+            await import("./invoice/shared/online-settlement");
           if (isErpInvoiceWebhook(eventData)) {
-            const settled = await settleErpInvoiceFromStripeWebhook(
+            const settled = await settleErpInvoicePayment(
               eventData,
+              provider,
               logger,
             );
             if (!settled.success) {
@@ -1280,8 +1281,11 @@ export class PaymentRepository {
   ): Promise<void> {
     const { PaymentAccountingCaptureRepository } =
       await import("./accounting/capture-retry/repository");
+    const { isErpInvoiceEvent } =
+      await import("./invoice/shared/online-payment");
     if (
       withheld ||
+      (await isErpInvoiceEvent(provider, event)) ||
       !(await PaymentAccountingCaptureRepository.captureEnabled())
     ) {
       return;
@@ -1466,6 +1470,23 @@ export class PaymentRepository {
         },
         logger,
       );
+      if (result.data.transactionId) {
+        const { bookErpInvoiceRefund } =
+          await import("./invoice/shared/online-settlement");
+        const booked = await bookErpInvoiceRefund(
+          {
+            transactionId: result.data.transactionId,
+            providerRefundId: data.id,
+            amountMinor: isNowPayments
+              ? null
+              : (data.refund?.amountMinor ?? data.amount_refunded ?? null),
+          },
+          logger,
+        );
+        if (!booked.success) {
+          return booked;
+        }
+      }
       if (data.disputeAlerted === true && result.data.transactionId) {
         // The issuer flagged the payment and the provider refunded at once
         // (Whop dispute protection): no dispute object follows, so record

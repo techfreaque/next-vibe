@@ -16,6 +16,9 @@ export const translations: typeof enTranslations = {
     reused: "Tautan yang sudah ada dipakai ulang",
     action: "Siapkan tautan pembayaran",
     openPay: "Bayar online",
+    invoiceTitle: "Faktur {{number}}",
+    orderTitle: "Pesanan Anda",
+    refundReason: "Pengembalian dana melalui {{provider}}",
   },
   enums: {
     status: {

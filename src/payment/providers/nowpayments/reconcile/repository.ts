@@ -12,6 +12,7 @@ import {
   gt,
   inArray,
   isNotNull,
+  not,
   notExists,
   sql,
 } from "drizzle-orm";
@@ -32,6 +33,7 @@ import { PaymentAccountingCaptureRepository } from "../../../accounting/capture-
 import { paymentAccountingPostings } from "../../../accounting/db";
 import { paymentTransactions } from "../../../db";
 import { PaymentProvider, PaymentStatus } from "../../../enum";
+import { isErpInvoiceTransaction } from "../../../invoice/shared/online-payment";
 import { PaymentRepository } from "../../../repository";
 import {
   registerManualPartialCredits,
@@ -88,6 +90,7 @@ export class NowPaymentsReconcileRepository {
           eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
           isNotNull(paymentTransactions.providerSessionId),
           isNotNull(paymentTransactions.providerPaymentIntentId),
+          not(isErpInvoiceTransaction),
           notExists(
             db
               .select({ id: paymentAccountingPostings.id })

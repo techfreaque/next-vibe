@@ -14,6 +14,7 @@ import type Stripe from "stripe";
 
 import type { ProductIds } from "../../products/repository-client";
 import type { PaymentProviderValue } from "../enum";
+import type { PreCaptureCheckoutSnapshot } from "../risk/pre-capture-snapshot";
 import type { WhopAttemptEvidence } from "./whop/attempt-evidence";
 
 export type PaymentInterval = "month" | "year" | "one_time";
@@ -45,6 +46,32 @@ export interface CheckoutSessionResult {
   // Provider-specific IDs (returned for recurring subscriptions to save in DB)
   providerPriceId?: string;
   providerProductId?: string;
+}
+
+/** A card or crypto checkout for the open amount of a company invoice. */
+export interface InvoiceCheckoutParams {
+  userId: string;
+  amountMinor: number;
+  currency: string;
+  /** Shown to the buyer on the provider's page. */
+  title: string;
+  returnUrl: string;
+  idempotencyKey: string;
+  checkoutIp?: string;
+  metadata: Record<string, string>;
+}
+
+export interface InvoiceCheckoutOpening {
+  sessionId: string;
+  /** Link that may stand on the invoice. */
+  url: string;
+  /** Link for the signed-in buyer, may carry their name and address. */
+  buyerUrl: string;
+  /** Local evidence for the payment row. */
+  transactionMetadata?: Record<
+    string,
+    string | { checkout: PreCaptureCheckoutSnapshot }
+  >;
 }
 
 export interface CustomerResult {

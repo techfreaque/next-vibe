@@ -14,6 +14,9 @@ export const translations = {
     reused: "Existing link reused",
     action: "Prepare payment link",
     openPay: "Pay online",
+    invoiceTitle: "Invoice {{number}}",
+    orderTitle: "Your order",
+    refundReason: "Refund through {{provider}}",
   },
   enums: {
     status: {
