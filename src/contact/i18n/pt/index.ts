@@ -384,15 +384,6 @@ export const translations: typeof enTranslations = {
     description: "Sua mensagem chegou à equipe de suporte.",
   },
 
-  aiPrompt: {
-    confirmBeforeSend:
-      "Sempre peça confirmação antes de enviar um formulário de contato em nome do usuário.",
-    humanHelp:
-      "Se o usuário parecer frustrado, chateado ou sem saber como seguir, ofereça ajuda de uma pessoa da equipe de suporte pelo formulário de contato.",
-    emailFallback:
-      "Se o usuário já entrou na conta, use o e-mail cadastrado. Não é preciso pedir de novo.",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {

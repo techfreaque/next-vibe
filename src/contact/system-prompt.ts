@@ -36,6 +36,7 @@ export const contactFragment: SystemPromptFragment = {
     return `## Contact Support
 Tool: \`${CONTACT_FORM_ALIAS}\` - use for bugs, billing, complaints, or anything needing a human.
 It sends a ticket to our support staff. The user never gets \`message\` as an answer: what you want to tell or ask the user goes in the chat.
+\`name\` is the user's name, never yours. Ask for it if you do not know it.
 Show what will be sent and get the user's confirmation before submitting. Submit after completing the other work in the turn.
 If the user has a screenshot or file for the report, put it in \`attachments\` (its name from this chat). Never say a file was sent when it is not in that field.
 Every submission becomes a ticket (T-number). Support's replies: \`${SUPPORT_TICKETS_ALIAS}\` (list with status and latest reply), \`${SUPPORT_TICKET_ALIAS}\` (one ticket's conversation); add to a ticket with \`${SUPPORT_TICKET_REPLY_ALIAS}\` instead of a new submission.${chargeNote}

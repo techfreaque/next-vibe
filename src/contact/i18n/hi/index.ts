@@ -371,14 +371,6 @@ export const translations: typeof enTranslations = {
     description: "आपका मैसेज हमारी सपोर्ट टीम को मिल गया है।",
   },
 
-  aiPrompt: {
-    confirmBeforeSend: "यूज़र की ओर से कॉन्टैक्ट फ़ॉर्म भेजने से पहले हमेशा उनसे पुष्टि करें।",
-    humanHelp:
-      "अगर यूज़र परेशान, नाराज़ या अटका हुआ लगे, तो खुद आगे बढ़कर कॉन्टैक्ट फ़ॉर्म के ज़रिए हमारी सपोर्ट टीम के किसी इंसान से जोड़ने का ऑफ़र दें।",
-    emailFallback:
-      "अगर यूज़र लॉग इन है, तो उसका ईमेल पहले से हमारे पास है। उसे दोबारा देने की ज़रूरत नहीं।",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {

@@ -382,15 +382,6 @@ export const translations: typeof enTranslations = {
     description: "Deine Nachricht ist bei unserem Support-Team angekommen.",
   },
 
-  aiPrompt: {
-    confirmBeforeSend:
-      "Vor dem Absenden eines Kontaktformulars immer die Bestätigung des Nutzers einholen.",
-    humanHelp:
-      "Wenn der Nutzer frustriert oder verärgert ist oder nicht weiterkommt, biete von dir aus an, über das Kontaktformular jemanden vom Support zu erreichen.",
-    emailFallback:
-      "Ist der Nutzer angemeldet, liegt seine E-Mail-Adresse bereits vor. Er muss sie nicht erneut angeben.",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {

@@ -386,15 +386,6 @@ export const translations: typeof enTranslations = {
     description: "Tvoja správa dorazila nášmu tímu podpory.",
   },
 
-  aiPrompt: {
-    confirmBeforeSend:
-      "Pred odoslaním kontaktného formulára v mene používateľa si vždy vyžiadaj jeho potvrdenie.",
-    humanHelp:
-      "Ak je používateľ frustrovaný, rozrušený alebo nevie pokračovať, ponúkni mu spojenie s človekom z podpory cez kontaktný formulár.",
-    emailFallback:
-      "Ak je používateľ prihlásený, jeho e-mail už máme. Nemusí ho zadávať znova.",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {

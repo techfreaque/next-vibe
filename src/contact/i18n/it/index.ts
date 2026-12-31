@@ -391,15 +391,6 @@ export const translations: typeof enTranslations = {
     description: "Il tuo messaggio è arrivato al nostro team di assistenza.",
   },
 
-  aiPrompt: {
-    confirmBeforeSend:
-      "Confermare sempre con l'utente prima di inviare un modulo di contatto per loro conto.",
-    humanHelp:
-      "Se l'utente sembra frustrato, sconvolto o bloccato - proattivamente offrono di collegarli con un umano sul nostro team di supporto tramite il modulo di contatto.",
-    emailFallback:
-      "Se l'utente è connesso, la loro email è già sul file - non hanno bisogno di fornire di nuovo.",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {

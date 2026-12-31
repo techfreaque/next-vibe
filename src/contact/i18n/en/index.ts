@@ -373,15 +373,6 @@ export const translations = {
     description: "Your message reached our support team.",
   },
 
-  aiPrompt: {
-    confirmBeforeSend:
-      "Always confirm with the user before submitting a contact form on their behalf.",
-    humanHelp:
-      "If the user seems frustrated, upset, or stuck - proactively offer to connect them with a human on our support team via the contact form.",
-    emailFallback:
-      "If the user is logged in, their email is already on file - they don't need to provide it again.",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {

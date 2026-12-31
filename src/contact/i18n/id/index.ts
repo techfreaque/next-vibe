@@ -385,15 +385,6 @@ export const translations: typeof enTranslations = {
     description: "Tim bantuan kami sudah menerima pesan Anda.",
   },
 
-  aiPrompt: {
-    confirmBeforeSend:
-      "Selalu minta konfirmasi pengguna sebelum mengirim formulir kontak atas nama mereka.",
-    humanHelp:
-      "Jika pengguna terlihat kesal, tertekan, atau menemui jalan buntu, tawarkan untuk menghubungkan mereka dengan anggota tim bantuan lewat formulir kontak.",
-    emailFallback:
-      "Jika pengguna sudah masuk, alamat emailnya sudah tercatat. Pengguna tidak perlu mengisinya lagi.",
-  },
-
   email: {
     // Legacy keys for existing email template compatibility
     partner: {
