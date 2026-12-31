@@ -7,7 +7,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   decodeAttachmentText,
-  decodeStrictAttachmentText,
+  decodeSearchableAttachmentText,
   detectAttachmentTextEncoding,
   stripPromptUnsafeControls,
 } from "./attachment-text";
@@ -67,7 +67,7 @@ describe("decodeAttachmentText", () => {
     ]);
     const expected = { text: "Äpfel – 3 €", encoding: "windows-1252" };
     expect(decodeAttachmentText(bytes)).toMatchObject(expected);
-    expect(decodeStrictAttachmentText(bytes)).toEqual({
+    expect(decodeSearchableAttachmentText(bytes)).toEqual({
       text: expected.text,
       encoding: "windows-1252",
     });
@@ -82,8 +82,12 @@ describe("decodeAttachmentText", () => {
       text: "Äpfel, Öl, Übung \uFFFD",
       encoding: "utf-8",
     });
+    expect(decodeSearchableAttachmentText(damaged)).toEqual({
+      text: "Äpfel, Öl, Übung \uFFFD",
+      encoding: "utf-8",
+    });
     expect(
-      decodeStrictAttachmentText(
+      decodeSearchableAttachmentText(
         Buffer.from([0x41, 0x42, 0x43, 0x44, 0x00, 0xff, 0xfe, 0x45]),
       ),
     ).toEqual({ text: null, encoding: "utf-8" });

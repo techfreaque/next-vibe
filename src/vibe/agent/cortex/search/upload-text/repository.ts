@@ -11,7 +11,7 @@ import {
   hasZipEndOfCentralDirectory,
   isDocumentMimeType,
 } from "../../../ai-stream/repository/attachments/attachments";
-import { decodeStrictAttachmentText } from "../../../ai-stream/repository/context/attachment-text";
+import { decodeSearchableAttachmentText } from "../../../ai-stream/repository/context/attachment-text";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { bufferStoredFile, getStorageAdapter } from "../../../chat/storage";
@@ -102,7 +102,7 @@ async function extract(
     const { text, encoding } =
       mime === POWERPOINT_MIME
         ? { text: readPowerPointText(bytes), encoding: null }
-        : decodeStrictAttachmentText(bytes);
+        : decodeSearchableAttachmentText(bytes);
     if (text === null) {
       logger.error("Upload text extraction rejected the file", {
         mime,

@@ -129,14 +129,21 @@ function decodeAttachmentBytes(
     : new TextDecoder(encoding, { fatal }).decode(bytes);
 }
 
-/** Decode the detected encoding without replacing malformed characters. */
-export function decodeStrictAttachmentText(bytes: Uint8Array): {
+/**
+ * The text of a file for search, or null for binary data under a text name.
+ * A few damaged bytes in a text without NUL cost only their own characters.
+ */
+export function decodeSearchableAttachmentText(bytes: Uint8Array): {
   text: string | null;
   encoding: AttachmentTextEncoding;
 } {
   const encoding = detectAttachmentTextEncoding(bytes);
+  const damagedTextIsReadable = encoding === "utf-8" && !bytes.includes(0);
   try {
-    return { text: decodeAttachmentBytes(bytes, encoding, true), encoding };
+    return {
+      text: decodeAttachmentBytes(bytes, encoding, !damagedTextIsReadable),
+      encoding,
+    };
   } catch {
     return { text: null, encoding };
   }
