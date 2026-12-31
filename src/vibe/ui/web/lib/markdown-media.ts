@@ -1,3 +1,4 @@
+import { isDamagedStorageUrl } from "next-vibe/agent/chat/storage/storage-url";
 import { coreClientEnv } from "next-vibe/core/env-client";
 
 /**
@@ -19,12 +20,15 @@ export function isIncompleteMarkdownUploadPath(src: string): boolean {
 }
 
 /**
- * `/files/{name}` is a storage link whose thread the model left out. We serve
+ * A storage link whose thread the model left out (`/files/{name}`, prod
+ * nQqMsFLKQQ3dTfkR `/api/files/{name}`) or garbled. We serve
  * nothing there. The stored answer gets the thread back when it ends
  * (repairGarbledStorageThreadIdsInText); until then there is nothing to load.
  */
-function isThreadlessFilePath(pathname: string): boolean {
-  return /^\/files\/[^/]+$/.test(pathname);
+function lacksFileThread(pathname: string): boolean {
+  return (
+    /^(?:\/api)?\/files\/[^/]+$/.test(pathname) || isDamagedStorageUrl(pathname)
+  );
 }
 
 /**
@@ -43,7 +47,7 @@ function isMediaPath(pathname: string): boolean {
   return (
     pathname.length > 1 &&
     !isIncompleteMarkdownUploadPath(pathname) &&
-    !isThreadlessFilePath(pathname) &&
+    !lacksFileThread(pathname) &&
     !isPagePath(pathname) &&
     !hasPlaceholderEllipsisSegment(pathname)
   );

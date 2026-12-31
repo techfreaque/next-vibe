@@ -311,6 +311,8 @@ describe("repairGarbledStorageThreadIdsInText", () => {
       `https://unbottled.example/api/es-ES/vibe/agent/chat/threads/files/${FILE}`,
       // Our own address in front (prod WaSou_65KiPHnxdk 12-28).
       `${APP}/files/${FILE}`,
+      `/api/files/${FILE}`,
+      `${APP}/api/files/${FILE}`,
     ]) {
       expect(
         repairGarbledStorageThreadIdsInText(`![a](${link}) and ${link}`, THREAD, APP),
@@ -320,6 +322,7 @@ describe("repairGarbledStorageThreadIdsInText", () => {
     }
     for (const other of [
       `https://example.org/files/${FILE}`,
+      `https://example.org/api/files/${FILE}`,
       `/assets/files/${FILE}`,
       "/files/report.webp",
       `/files/${FILE}/preview`,

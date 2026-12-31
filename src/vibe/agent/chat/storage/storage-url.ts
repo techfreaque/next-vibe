@@ -97,13 +97,13 @@ export function isStorageThreadUuid(threadId: string): boolean {
 }
 
 /**
- * The storage link without its thread: `/files/{fileId}.webp`, alone or on the
- * storage route. A bare `/files/...` counts only without a host or with our own
- * (another site may have such a path) and only for a file id with a media
- * extension.
+ * The storage link without its thread: `/files/{fileId}.webp`, alone, under
+ * `/api` (prod nQqMsFLKQQ3dTfkR) or on the storage route. A bare `/files/...`
+ * counts only without a host or with our own (another site may have such a
+ * path) and only for a file id with a media extension.
  */
 const threadlessStorageUrlSource = (appUrl: string): string =>
-  `(?<![A-Za-z0-9_./-])(?:${escapeRegExp(appUrl.replace(/\/+$/, ""))}|(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/chat\\/threads)?\\/files\\/${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE}(?![A-Za-z0-9_/-])`;
+  `(?<![A-Za-z0-9_./-])(?:${escapeRegExp(appUrl.replace(/\/+$/, ""))}|(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/chat\\/threads)?(?:\\/api)?\\/files\\/${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE}(?![A-Za-z0-9_/-])`;
 
 /**
  * Storage links in an answer whose thread segment is not a UUID while the

@@ -120,6 +120,12 @@ describe("Markdown media", () => {
         "/files/9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.webp",
       ),
     ).toBe(false);
+    for (const damaged of [
+      "/api/files/9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.png",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e/9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.webp",
+    ]) {
+      expect(isRenderableMarkdownMediaSrc(damaged)).toBe(false);
+    }
     expect(isRenderableMarkdownMediaSrc("/api/chat/files/a/b.webp")).toBe(true);
     // Our own address in front of the same path changes nothing; another site's does.
     const app = "https://app.example";
