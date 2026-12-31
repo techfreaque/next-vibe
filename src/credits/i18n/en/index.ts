@@ -147,6 +147,7 @@ export const translations = {
       adminGrant: "Admin grant",
       freeUnknown: "Free, tier not recorded",
       packUnknown: "Pack, origin not recorded",
+      limit: "Limit set by an administrator",
     },
     packType: {
       subscription: "Subscription",

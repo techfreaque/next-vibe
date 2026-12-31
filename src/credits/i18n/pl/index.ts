@@ -225,6 +225,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "Przyznane przez admina",
       freeUnknown: "Darmowe, poziom nieznany",
       packUnknown: "Pakiet, źródło nieznane",
+      limit: "Limit ustawiony przez administratora",
     },
     packType: {
       subscription: "Subskrypcja",

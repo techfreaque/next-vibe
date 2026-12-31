@@ -223,6 +223,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "Admin-Gutschrift",
       freeUnknown: "Gratis, Stufe nicht erfasst",
       packUnknown: "Paket, Herkunft nicht erfasst",
+      limit: "Vom Administrator gesetztes Limit",
     },
     packType: {
       subscription: "Abo",

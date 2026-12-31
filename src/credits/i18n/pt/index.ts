@@ -150,6 +150,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "Créditos concedidos pela administração",
       freeUnknown: "Grátis, plano sem registro",
       packUnknown: "Pacote, origem sem registro",
+      limit: "Limite definido por um administrador",
     },
     packType: {
       subscription: "Assinatura",

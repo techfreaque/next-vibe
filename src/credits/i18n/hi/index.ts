@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "एडमिन ग्रांट",
       freeUnknown: "फ़्री, टियर दर्ज नहीं",
       packUnknown: "पैक, स्रोत दर्ज नहीं",
+      limit: "एडमिन की तय की हुई लिमिट",
     },
     packType: {
       subscription: "सब्सक्रिप्शन",

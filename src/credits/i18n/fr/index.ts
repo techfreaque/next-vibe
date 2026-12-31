@@ -151,6 +151,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "Attribution admin",
       freeUnknown: "Gratuit, palier non enregistré",
       packUnknown: "Pack, origine non enregistrée",
+      limit: "Limite fixée par un administrateur",
     },
     packType: {
       subscription: "Abonnement",

@@ -148,6 +148,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "Pridelené správcom",
       freeUnknown: "Bezplatné kredity bez evidovanej kategórie",
       packUnknown: "Balík bez evidovaného pôvodu",
+      limit: "Limit nastavený správcom",
     },
     packType: {
       subscription: "Predplatné",

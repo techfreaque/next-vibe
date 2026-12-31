@@ -149,6 +149,7 @@ export const translations: typeof enTranslations = {
       adminGrant: "Pemberian kredit oleh admin",
       freeUnknown: "Gratis, jenis paket tidak tercatat",
       packUnknown: "Paket, asal tidak tercatat",
+      limit: "Batas yang diatur admin",
     },
     packType: {
       subscription: "Langganan",
