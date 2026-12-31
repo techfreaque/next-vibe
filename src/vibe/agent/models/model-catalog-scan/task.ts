@@ -38,7 +38,8 @@ const modelCatalogScanTask = createCronTask(definitions.POST, tools.POST, {
     coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
   hidden: true,
   priority: CronTaskPriority.LOW,
-  timeout: TASK_TIMEOUTS.MEDIUM,
+  // The sources are read one after another, each with its own limit of 60 s.
+  timeout: TASK_TIMEOUTS.EXTENDED,
   taskInput: { force: false, sendEmail: true },
 });
 

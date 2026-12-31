@@ -401,16 +401,17 @@ export class ModelCatalogScanRepository {
           )
         : new Date(now.getTime() - FIRST_SCAN_LOOKBACK_DAYS * DAY_MS);
 
-      const [listings, priceResults, costSamples, dailyUse] = await Promise.all(
-        [
-          fetchUpstreamListings(logger),
-          Promise.all(
-            PRICE_FETCHERS.map((fetcher) => runFetcher(fetcher, logger)),
-          ),
-          loadObservedCostSamples(now, logger),
-          loadProviderUsdPerDay(now, logger),
-        ],
-      );
+      const [listings, costSamples, dailyUse] = await Promise.all([
+        fetchUpstreamListings(logger),
+        loadObservedCostSamples(now, logger),
+        loadProviderUsdPerDay(now, logger),
+      ]);
+      // One after another: 21 price lists parsed at once held the main thread
+      // for 0.6 s, one alone for at most 0.1 s (2kUJ_y6gGsGEaGsz).
+      const priceResults: ProviderPriceResult[] = [];
+      for (const fetcher of PRICE_FETCHERS) {
+        priceResults.push(await runFetcher(fetcher, logger));
+      }
 
       const refs = collectCatalogRefs();
       const sources: CatalogSourceStatus[] = [

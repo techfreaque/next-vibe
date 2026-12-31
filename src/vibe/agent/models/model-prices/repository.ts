@@ -847,9 +847,11 @@ export class ModelPricesRepository {
   static async fetchProviderPrices(
     logger: EndpointLogger,
   ): Promise<ProviderPriceResult[]> {
-    const base = await Promise.all(
-      PRICE_FETCHERS.map((fetcher) => fetcher.fetch(logger)),
-    );
+    // One after another, like the catalog scan: parsing all at once blocks.
+    const base: ProviderPriceResult[] = [];
+    for (const fetcher of PRICE_FETCHERS) {
+      base.push(await fetcher.fetch(logger));
+    }
     // Relay rows are priced from this run's fresh primary prices.
     return [...base, await UNBOTTLED_FETCHER.fetch(logger, base)];
   }
