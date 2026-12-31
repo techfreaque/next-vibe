@@ -193,6 +193,8 @@ describe("signup newsletter opt-in", () => {
   it("a verification link issued before the subscription never confirms it", async () => {
     const { user, email } = await signup("late", false);
     const oldToken = createVerificationToken(user.id, email, Date.now() - 60_000) ?? "";
+    // While the address is unconfirmed the newsletter waits for its own link
+    await db.update(users).set({ emailVerified: false }).where(eq(users.id, user.id));
     const claimed = await sendTestRequest({
       endpoint: creditBonusEndpoints.POST,
       user,
@@ -200,10 +202,12 @@ describe("signup newsletter opt-in", () => {
     });
     expect(claimed.success, JSON.stringify(claimed)).toBe(true);
     expect(await getOffer(user)).toBe(NewsletterCreditOffer.PENDING_CONFIRMATION);
+    await db.update(users).set({ emailVerified: true }).where(eq(users.id, user.id));
 
     await verify(oldToken, user.leadId);
     const [sub] = await subscriptionsFor(email);
     expect(sub?.confirmedAt).toBeNull();
-    expect(await getOffer(user)).toBe(NewsletterCreditOffer.PENDING_CONFIRMATION);
+    // The address is confirmed now, so one tap is enough
+    expect(await getOffer(user)).toBe(NewsletterCreditOffer.AVAILABLE);
   }, 60_000);
 });

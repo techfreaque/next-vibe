@@ -19,6 +19,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { db } from "../../vibe/database";
+import { NewsletterConfirmRepository } from "../confirm/repository";
 import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
 import type { StatusGetResponseOutput } from "./definition";
@@ -146,16 +147,23 @@ export class NewsletterStatusRepository {
       return { ...NOT_SUBSCRIBED, subscriptionEmail: accountEmail };
     }
     const subscribed = best.status === NewsletterSubscriptionStatus.SUBSCRIBED;
+    const pending = subscribed && best.confirmedAt === null;
+    const confirmsAtOnce =
+      pending &&
+      !user.isPublic &&
+      (await NewsletterConfirmRepository.confirmsAtOnce(user.id, logger));
     return {
       subscribed,
       status: best.status,
-      confirmed: subscribed && best.confirmedAt !== null,
+      confirmed: subscribed && !pending,
+      ...(confirmsAtOnce && { confirmsAtOnce }),
       // A pending row needs its address for "resend"; otherwise the account email
-      subscriptionEmail: !subscribed
-        ? accountEmail
-        : ownsRow(best)
-          ? best.email
-          : undefined,
+      subscriptionEmail:
+        !subscribed || confirmsAtOnce
+          ? accountEmail
+          : ownsRow(best)
+            ? best.email
+            : undefined,
     };
   }
 

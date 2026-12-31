@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
     subscribed: "Stav odberu",
     status: "Aktuálny stav",
     confirmed: "Potvrdené",
+    confirmsAtOnce: "Potvrdenie bez odkazu v e-maile",
     email: "E-mailová adresa",
   },
   errors: {

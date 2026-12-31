@@ -7,8 +7,8 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 import { scopedTranslation } from "./i18n";
 
 /**
- * - AVAILABLE: not subscribed, never had the bonus: offer it
- * - PENDING_CONFIRMATION: subscribed, confirm link not clicked yet
+ * - AVAILABLE: never had the bonus and one claim gets it: offer it
+ * - PENDING_CONFIRMATION: subscribed, only the link in the mail confirms it
  * - ACTIVE: confirmed subscription in the account's pool, bonus is live
  * - NOT_ELIGIBLE: had the bonus before, or the account
  *   email's subscription belongs to someone else. Never offered again.

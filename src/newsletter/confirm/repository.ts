@@ -19,9 +19,12 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { users } from "next-vibe/identity/user/db";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { resolveRelatedFreePool } from "@/credits/anti-farming/related-pool";
+import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import {
@@ -140,11 +143,61 @@ export class NewsletterConfirmRepository {
     }
   }
   /**
-   * Signup opt-in: confirming the account address confirms the newsletter too
-   * (one email, not two). Touches only the account's own subscription for its
-   * current email. A verification link passes the time it was issued: only a
-   * subscription that existed by then was named in that email. The signup code
-   * passes none, its opt-in was saved before the code went out.
+   * The one rule for who never confirms the newsletter in a second mail: an
+   * account whose own address is confirmed. An account in a shared free pool
+   * or of a signup wave still clicks the link, because each confirmation
+   * unlocks bonus credits.
+   */
+  static async confirmsAtOnce(
+    userId: string,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    const [account] = await db
+      .select({ verified: users.emailVerified })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!account?.verified) {
+      return false;
+    }
+    const member = `user:${userId}`;
+    const pool = await resolveRelatedFreePool(member, logger);
+    // An account that shares with nobody is its own pool.
+    if (pool && pool.anchor !== member) {
+      return false;
+    }
+    return !(await signedUpInWave(userId, logger));
+  }
+
+  /**
+   * Confirms the subscription of a signed-in account for its own confirmed
+   * address. False leaves it waiting for the click in its mail.
+   */
+  static async confirmOwnAddress(
+    { userId, email }: { userId: string; email: string },
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    const [account] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (
+      account?.email.toLowerCase() !== email.toLowerCase() ||
+      !(await NewsletterConfirmRepository.confirmsAtOnce(userId, logger))
+    ) {
+      return false;
+    }
+    return await NewsletterConfirmRepository.confirmForVerifiedAccount(
+      { userId, email },
+      logger,
+    );
+  }
+
+  /**
+   * Confirms the account's own subscription for its current, proven address.
+   * A verification link passes the time it was issued: only a subscription
+   * that existed by then was named in that email.
    * Returns whether the subscription is confirmed, including on repeat visits.
    */
   static async confirmForVerifiedAccount(

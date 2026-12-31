@@ -63,6 +63,11 @@ const { GET } = createEndpoint({
         label: "response.confirmed",
         schema: z.boolean(),
       }),
+      confirmsAtOnce: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.confirmsAtOnce",
+        schema: z.boolean().optional(),
+      }),
       subscriptionEmail: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.email",

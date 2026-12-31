@@ -92,12 +92,12 @@ export const translations: typeof enTranslations = {
       cta: "Zaregistrovať sa zadarmo",
     },
     newsletter: {
-      title: "Potvrď newsletter: +{{bonus}} kreditov mesačne",
+      title: "Newsletter: +{{bonus}} kreditov mesačne",
       benefit: "Newsletter ti každý mesiac pridá na účet {{bonus}} kreditov.",
       limited:
         "Špička: účet má {{limit}} bezplatných kreditov denne, s newsletterom {{next}}.",
       consent:
-        "Prihlási {{email}} na odber. Jedným klikom v e-maile ho potvrdíš, jedným klikom sa odhlásiš.",
+        "Prihlási {{email}} na odber. Odhlásiš sa kedykoľvek jedným klikom.",
       cta: "Získať +{{bonus}} kreditov",
       claiming: "Prihlasuje sa...",
       pending: "Už len krok: klikni na odkaz, ktorý sme poslali na {{email}}.",

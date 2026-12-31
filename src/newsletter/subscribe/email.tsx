@@ -255,7 +255,7 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
   typeof scopedTranslation,
   NewsletterSubscriptionType,
   NewsletterSubscriptionResponseType,
-  never,
+  undefined,
   typeof definition.POST.allowedRoles
 > = {
   meta: {

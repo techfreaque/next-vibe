@@ -10,8 +10,8 @@
  *   FREE_CREDIT_ALLOWANCE.guest + FREE_CREDIT_ALLOWANCE.signedIn = lead 20 + user 20
  *   = 40 base.
  * - User pool +FREE_CREDIT_ALLOWANCE.newsletterBonus once it holds a CONFIRMED
- *   newsletter subscription (ticked at signup and confirmed with the signup
- *   code, or the link in its mail clicked) and its network still has a
+ *   newsletter subscription (newsletter/confirm: the account's own confirmed
+ *   address, else the link in its mail clicked) and its network still has a
  *   newsletter slot this month
  *   (anti-farming/quota.ts resolveNewsletterBonus): 40 -> 90. Account first:
  *   guest pools never get the bonus. A guest's confirmed subscription stays on its

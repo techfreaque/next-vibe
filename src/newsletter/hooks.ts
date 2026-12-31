@@ -57,7 +57,7 @@ const showConfirmUnsubscribeKey = createCustomStateKey<boolean>(
  * - loading: unknown yet. Render nothing promo-shaped (or a same-size skeleton).
  * - confirmed: subscribed and confirmed. Hide every promo.
  * - pending: subscribed, confirm link not clicked. "Check your inbox" + resend.
- * - none: not subscribed. Show the form.
+ * - none: not subscribed, or subscribing again confirms it at once. Show the form.
  */
 export interface NewsletterPromo {
   state: NewsletterPromoState;

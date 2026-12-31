@@ -66,9 +66,7 @@ export const translations: typeof enTranslations = {
   widget: {
     available:
       "Účty, ktoré spĺňajú podmienky, môžu mesačne získať {{bonusCredits}} bezplatných kreditov navyše",
-    availableHint:
-      "Prihlás adresu {{email}} na odber newslettera. Najprv pošleme potvrdzovací odkaz.",
-    claim: "Potvrď odber noviniek",
+    availableHint: "Prihlás adresu {{email}} na odber newslettera.",
     pending:
       "V schránke {{email}} nájdeš odkaz na potvrdenie. Po potvrdení si môžeš overiť, či sa bonus pripísal.",
     notEligible: "Pre tento účet bonus za newsletter nie je dostupný.",

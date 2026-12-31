@@ -11,6 +11,7 @@ export const translations = {
     subscribed: "Subscription Status",
     status: "Current Status",
     confirmed: "Confirmed",
+    confirmsAtOnce: "Confirms without a link in a mail",
     email: "Email Address",
   },
   errors: {

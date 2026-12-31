@@ -93,12 +93,12 @@ export const translations: typeof enTranslations = {
       cta: "Załóż darmowe konto",
     },
     newsletter: {
-      title: "Potwierdź newsletter: +{{bonus}} kredytów co miesiąc",
+      title: "Newsletter: +{{bonus}} kredytów co miesiąc",
       benefit: "Newsletter dorzuca Ci co miesiąc {{bonus}} kredytów na konto.",
       limited:
         "Godzina szczytu: konto ma {{limit}} darmowych kredytów dziennie, z newsletterem aż {{next}}.",
       consent:
-        "Zapisujemy {{email}}. Potwierdzasz jednym kliknięciem w mailu, wypisujesz się też jednym.",
+        "Zapisujemy {{email}}. Wypiszesz się jednym kliknięciem, kiedy chcesz.",
       cta: "Odbierz +{{bonus}} kredytów",
       claiming: "Zapisuję...",
       pending: "Jeszcze chwila: kliknij link, który wysłaliśmy na {{email}}.",

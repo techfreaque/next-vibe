@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     credits:
       "Hingga {{freeCredits}} kredit gratis per bulan dengan email terverifikasi, bukan {{guestCredits}}.",
     newsletter:
-      "Konfirmasi newsletter dan total bulanan naik menjadi {{maxCredits}}: bonus {{newsletterBonus}} kredit di atasnya.",
+      "Berlangganan newsletter dan total bulanan naik menjadi {{maxCredits}}: bonus {{newsletterBonus}} kredit di atasnya.",
     sync: "Chat tersimpan di folder pribadi Anda, di setiap perangkat tempat Anda masuk.",
     control:
       "Ekspor semua data Anda sebagai JSON atau hapus akun dari Pengaturan. Penghapusan menghapus data pribadi Anda.",

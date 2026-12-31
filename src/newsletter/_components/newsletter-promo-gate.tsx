@@ -6,6 +6,7 @@ import type { JSX, ReactNode } from "react";
 
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 
+import { useNewsletterJustConfirmed } from "../promo-state";
 import { useInlineNewsletterPromo } from "./use-inline-newsletter";
 
 /**
@@ -30,7 +31,13 @@ export function NewsletterPromoGate({
   children: ReactNode;
 }): JSX.Element {
   const promo = useInlineNewsletterPromo(locale, user, initialStatus);
-  if (promo.state === "off" || promo.state === "confirmed") {
+  const justConfirmed = useNewsletterJustConfirmed(
+    (state) => state.justConfirmed,
+  );
+  if (
+    promo.state === "off" ||
+    (promo.state === "confirmed" && !justConfirmed)
+  ) {
     return <></>;
   }
   if (promo.state === "loading" && hideWhileLoading) {

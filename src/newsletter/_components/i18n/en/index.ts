@@ -8,7 +8,7 @@ export const translations = {
     "Up to {{freeCreditsSignedIn}} free credits a month with an account, or {{freeCreditsMax}} with the newsletter bonus.",
   bonusGuestLink: "Sign up free",
   bonusAccount:
-    "Eligible accounts can get {{bonusCredits}} extra free credits a month with a confirmed subscription, up to {{freeCreditsMax}} free credits in total.",
+    "Eligible accounts can get {{bonusCredits}} extra free credits a month with the newsletter, up to {{freeCreditsMax}} free credits in total.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Enter a valid email address.",
   subscribe: "Subscribe",

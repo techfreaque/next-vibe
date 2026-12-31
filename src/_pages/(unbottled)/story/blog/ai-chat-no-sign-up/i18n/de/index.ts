@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     credits:
       "Bis zu {{freeCredits}} Gratis-Credits im Monat mit bestätigter E-Mail statt {{guestCredits}}.",
     newsletter:
-      "Bestätige den Newsletter, und aus dem Monatskontingent werden {{maxCredits}} Credits: {{newsletterBonus}} Bonus-Credits obendrauf.",
+      "Abonniere den Newsletter, und aus dem Monatskontingent werden {{maxCredits}} Credits: {{newsletterBonus}} Bonus-Credits obendrauf.",
     sync: "Chats in deinen privaten Ordnern, auf jedem Gerät, auf dem du angemeldet bist.",
     control:
       "Alle deine Daten als JSON exportieren oder das Konto in den Einstellungen löschen. Die Löschung entfernt deine personenbezogenen Daten.",

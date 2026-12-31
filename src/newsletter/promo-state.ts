@@ -12,6 +12,15 @@ export const useNewsletterEmail = create<{
   setEmail: (email: string) => void;
 }>((set) => ({ email: "", setEmail: (email): void => set({ email }) }));
 
+/** Set when a prompt on this page just finished the subscription, so it can say so before it goes. */
+export const useNewsletterJustConfirmed = create<{
+  justConfirmed: boolean;
+  markConfirmed: () => void;
+}>((set) => ({
+  justConfirmed: false,
+  markConfirmed: (): void => set({ justConfirmed: true }),
+}));
+
 /** off: this installation has no newsletter, so nothing asks for a sign-up. */
 export type NewsletterPromoState =
   | "off"
@@ -47,5 +56,9 @@ export function toNewsletterPromoState(
   if (!status.subscribed) {
     return "none";
   }
-  return status.confirmed ? "confirmed" : "pending";
+  if (status.confirmed) {
+    return "confirmed";
+  }
+  // Subscribing again confirms it without a mail, so offer the form.
+  return status.confirmsAtOnce ? "none" : "pending";
 }

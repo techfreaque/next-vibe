@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     subscribed: "Status langganan",
     status: "Status saat ini",
     confirmed: "Terkonfirmasi",
+    confirmsAtOnce: "Terkonfirmasi tanpa tautan email",
     email: "Alamat email",
   },
   errors: {

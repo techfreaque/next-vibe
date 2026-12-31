@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     "S účtom až {{freeCreditsSignedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{freeCreditsMax}}.",
   bonusGuestLink: "Registrovať sa zadarmo",
   bonusAccount:
-    "Účty, ktoré spĺňajú podmienky a majú potvrdený odber, môžu mesačne získať {{bonusCredits}} bezplatných kreditov navyše, spolu až {{freeCreditsMax}}.",
+    "Účty, ktoré spĺňajú podmienky, môžu s newsletterom mesačne získať {{bonusCredits}} bezplatných kreditov navyše, spolu až {{freeCreditsMax}}.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Zadaj platnú e-mailovú adresu.",
   subscribe: "Prihlásiť sa na odber",

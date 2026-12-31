@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   parentalConsent:
-    "Si vous avez moins de 16 ans, il vous faut l’accord d’un titulaire de consulta l’autorité parentale pour vous abonner à la newsletter.",
+    "Si vous avez moins de 16 ans, il vous faut l’accord d’un titulaire de l’autorité parentale pour vous abonner à la newsletter.",
   heading: "Abonnez-vous à la newsletter",
   subheadingPublic:
     "Nouveaux modèles non censurés, nouveautés produit, zéro spam.",
@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     "Jusqu’à {{freeCreditsSignedIn}} crédits gratuits par mois avec un compte, ou {{freeCreditsMax}} avec le bonus de la newsletter.",
   bonusGuestLink: "Inscription gratuite",
   bonusAccount:
-    "Les comptes éligibles peuvent recevoir {{bonusCredits}} crédits gratuits supplémentaires par mois avec une inscription confirmée, soit jusqu’à {{freeCreditsMax}} au total.",
+    "Avec la newsletter, les comptes éligibles peuvent recevoir {{bonusCredits}} crédits gratuits supplémentaires par mois, soit jusqu’à {{freeCreditsMax}} au total.",
   emailPlaceholder: "vous@exemple.fr",
   invalidEmail: "Saisissez une adresse e-mail valide.",
   subscribe: "S'abonner",

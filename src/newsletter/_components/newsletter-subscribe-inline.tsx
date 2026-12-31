@@ -21,7 +21,10 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useId } from "react";
 
-import { useNewsletterEmail } from "@/newsletter/promo-state";
+import {
+  useNewsletterEmail,
+  useNewsletterJustConfirmed,
+} from "@/newsletter/promo-state";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -47,7 +50,8 @@ import {
  * - none: the subscribe form with tier-correct credit copy
  * - loading: a same-size skeleton, so nothing flashes or jumps
  *
- * Subscribing uses the dedicated newsletter page's double opt-in endpoint.
+ * Subscribing uses the endpoint of the newsletter page. A confirmed account
+ * address is confirmed at once, everybody else gets a mail with a link.
  */
 interface NewsletterSubscribeInlineProps {
   locale: CountryLanguage;
@@ -81,6 +85,9 @@ export function NewsletterSubscribeInline({
   const promo = useInlineNewsletterPromo(locale, user, initialStatus);
   const manualEmail = useNewsletterEmail((state) => state.email);
   const setManualEmail = useNewsletterEmail((state) => state.setEmail);
+  const justConfirmed = useNewsletterJustConfirmed(
+    (state) => state.justConfirmed,
+  );
   const validationMessageId = useId();
   const email = userEmail || manualEmail;
   const isLoggedIn = !user.isPublic;
@@ -104,7 +111,7 @@ export function NewsletterSubscribeInline({
   }
 
   if (promo.state === "confirmed") {
-    if (!showSubscribedNotice) {
+    if (!showSubscribedNotice && !justConfirmed) {
       return <></>;
     }
     return (

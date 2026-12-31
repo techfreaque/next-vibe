@@ -1459,14 +1459,15 @@ export class SignupRepository {
       const { scopedTranslation: subscribeScopedTranslation } =
         await import("@/newsletter/subscribe/i18n");
       const { t: subscribeT } = subscribeScopedTranslation.scopedT(locale);
+      const user = {
+        id: account.id,
+        leadId: account.leadId,
+        isPublic: false as const,
+        roles: account.roles,
+      };
       const subscribed = await NewsletterSubscribeRepository.subscribe(
         { email },
-        {
-          id: account.id,
-          leadId: account.leadId,
-          isPublic: false as const,
-          roles: account.roles,
-        },
+        user,
         locale,
         logger,
         subscribeT,
@@ -1478,13 +1479,10 @@ export class SignupRepository {
         });
         return;
       }
+      const { NewsletterCreditBonus } = await import("@/newsletter/enum");
       if (
-        !deferVerification &&
-        (await SignupRepository.confirmNewsletterWithSignup(
-          email,
-          account.id,
-          logger,
-        ))
+        subscribed.data.creditBonus === NewsletterCreditBonus.ACTIVE ||
+        subscribed.data.creditBonus === NewsletterCreditBonus.UNAVAILABLE
       ) {
         return;
       }
@@ -1495,15 +1493,15 @@ export class SignupRepository {
         });
         return;
       }
+      const { signedUpInWave } =
+        await import("@/credits/anti-farming/signup-waves/members");
+      if (await signedUpInWave(account.id, logger)) {
+        return;
+      }
       const { sendNewsletterWelcomeMail } =
         await import("@/newsletter/subscribe/welcome-mail");
       await sendNewsletterWelcomeMail(
-        {
-          email,
-          subscriptionId: subscribed.data.subscriptionId,
-          leadId: account.leadId,
-          userId: account.id,
-        },
+        { email, user, subscribed: subscribed.data },
         locale,
         logger,
       );
@@ -1518,33 +1516,6 @@ export class SignupRepository {
         error: parseError(error).message,
       });
     }
-  }
-
-  /** False leaves the subscription waiting for the click in its own mail. */
-  private static async confirmNewsletterWithSignup(
-    email: string,
-    userId: string,
-    logger: EndpointLogger,
-  ): Promise<boolean> {
-    const { signedUpInWave } =
-      await import("@/credits/anti-farming/signup-waves/members");
-    const { resolveRelatedFreePool } =
-      await import("@/credits/anti-farming/related-pool");
-    const member = `user:${userId}`;
-    const pool = await resolveRelatedFreePool(member, logger);
-    // An account that shares with nobody is its own pool.
-    if (
-      (pool && pool.anchor !== member) ||
-      (await signedUpInWave(userId, logger))
-    ) {
-      return false;
-    }
-    const { NewsletterConfirmRepository } =
-      await import("@/newsletter/confirm/repository");
-    return await NewsletterConfirmRepository.confirmForVerifiedAccount(
-      { userId, email },
-      logger,
-    );
   }
 
   /** Client subnet key (IPv4 /24, IPv6 /64) from proxy headers, or null */

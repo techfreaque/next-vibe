@@ -1,8 +1,8 @@
 /**
  * Newsletter Credit Bonus API Endpoint Definition
  * Account-only: GET tells a signed-in account whether the monthly newsletter
- * credit bonus is still on offer; POST subscribes the account email (double
- * opt-in) to claim it. Guests get no newsletter bonus (credits/free-allowance.ts).
+ * credit bonus is still on offer; POST subscribes the account email to
+ * claim it. Guests get no newsletter bonus (credits/free-allowance.ts).
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -18,7 +18,10 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import {
+  FREE_CREDIT_ALLOWANCE,
+  FREE_CREDIT_MAX_TOTAL,
+} from "@/products/constants";
 
 import { NewsletterCreditOffer, NewsletterCreditOfferOptions } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -193,7 +196,8 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         ...exampleResponse,
-        offer: NewsletterCreditOffer.PENDING_CONFIRMATION,
+        offer: NewsletterCreditOffer.ACTIVE,
+        balance: FREE_CREDIT_MAX_TOTAL,
       },
     },
   },

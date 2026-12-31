@@ -10,10 +10,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRef, useState, useSyncExternalStore } from "react";
 
+import { NewsletterCreditBonus } from "../enum";
 import {
   type NewsletterPromoState,
   OWN_NEWSLETTER_STATUS_QUERY_KEY,
   toNewsletterPromoState,
+  useNewsletterJustConfirmed,
 } from "../promo-state";
 import type { StatusGetResponseOutput } from "../status/definition";
 import type subscribeEndpoints from "../subscribe/definition";
@@ -111,6 +113,9 @@ export function useInlineNewsletterSubscription(
   refreshStatus: () => Promise<void>,
 ): InlineSubscription {
   const logger = useLogger();
+  const markConfirmed = useNewsletterJustConfirmed(
+    (state) => state.markConfirmed,
+  );
   const submitting = useRef(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [invalidEmail, setInvalidEmail] = useState<string | null>(null);
@@ -135,6 +140,12 @@ export function useInlineNewsletterSubscription(
     },
     onSuccess: async (response) => {
       if (response.success) {
+        if (
+          response.data.creditBonus === NewsletterCreditBonus.ACTIVE ||
+          response.data.creditBonus === NewsletterCreditBonus.UNAVAILABLE
+        ) {
+          markConfirmed();
+        }
         await refreshStatus();
       }
     },

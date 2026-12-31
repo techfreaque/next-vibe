@@ -92,12 +92,11 @@ export const translations: typeof enTranslations = {
       cta: "Daftar gratis",
     },
     newsletter: {
-      title: "Konfirmasi buletin: +{{bonus}} kredit tiap bulan",
+      title: "Buletin: +{{bonus}} kredit tiap bulan",
       benefit: "Buletin menambah {{bonus}} kredit ke akun Anda setiap bulan.",
       limited:
         "Jam ramai: akun bisa memakai {{limit}} kredit gratis per hari. Dengan buletin, jadi {{next}}.",
-      consent:
-        "Mendaftarkan {{email}}. Satu klik di email untuk konfirmasi, satu klik untuk berhenti langganan.",
+      consent: "Mendaftarkan {{email}}. Berhenti kapan saja dengan satu klik.",
       cta: "Ambil +{{bonus}} kredit",
       claiming: "Mendaftarkan...",
       pending: "Sedikit lagi: klik tautan yang kami kirim ke {{email}}.",

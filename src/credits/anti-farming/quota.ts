@@ -248,7 +248,7 @@ export async function resolveAccountFreeAccess(
 
 /**
  * Does the account get its newsletter bonus? Needs a confirmed subscription
- * (with the signup code or the link in its mail). A subscription confirmed since
+ * (newsletter/confirm: own confirmed address, else the link in its mail). A subscription confirmed since
  * NEWSLETTER_BONUS_CLAIMS_START on an account created under the anti-farming
  * rules also needs a slot in its network's monthly newsletter budget
  * (NEWSLETTER_BONUSES_PER_NETWORK_PER_MONTH; network = hosting ASN, else the

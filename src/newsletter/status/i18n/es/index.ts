@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     subscribed: "Suscrito",
     status: "Estado actual",
     confirmed: "Confirmado",
+    confirmsAtOnce: "Se confirma sin enlace por correo",
     email: "Correo electrónico",
   },
   errors: {

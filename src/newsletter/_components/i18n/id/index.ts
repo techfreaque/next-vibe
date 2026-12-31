@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     "Hingga {{freeCreditsSignedIn}} kredit gratis per bulan dengan akun, atau hingga {{freeCreditsMax}} dengan bonus buletin.",
   bonusGuestLink: "Buat akun gratis",
   bonusAccount:
-    "Akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan setelah mengonfirmasi langganan, dengan total hingga {{freeCreditsMax}} kredit.",
+    "Dengan buletin, akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan, dengan total hingga {{freeCreditsMax}} kredit.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Masukkan alamat email yang valid.",
   subscribe: "Berlangganan",

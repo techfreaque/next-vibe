@@ -6,8 +6,8 @@
  * the claim always uses the account's own email, a subscription owned by another
  * pool is never re-assigned, and an account that ever had the bonus is never
  * offered it again, so unsubscribe/resubscribe cannot farm it. Ticking the
- * newsletter box at signup creates a real (pending) subscription, so it shows
- * up here as PENDING_CONFIRMATION / ACTIVE like any other.
+ * newsletter box at signup creates a real subscription, so it shows up here like
+ * any other.
  */
 
 import "server-only";
@@ -33,13 +33,11 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { userPoolLeadIdsSql } from "@/credits/pool-members";
-import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
+import { NewsletterConfirmRepository } from "../confirm/repository";
 import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
-import type { SubscribePostResponseOutput } from "../subscribe/definition";
-import { newsletterWelcomeEmailTemplate } from "../subscribe/email";
 import { scopedTranslation as subscribeScopedTranslation } from "../subscribe/i18n";
 import { NewsletterSubscribeRepository } from "../subscribe/repository";
 import { readNewsletterCreditBalance } from "./balance";
@@ -197,10 +195,14 @@ export class NewsletterCreditBonusRepository {
         return subscribed;
       }
 
-      // Double opt-in: the welcome email carries the confirm link
-      await NewsletterCreditBonusRepository.sendWelcomeEmail(
-        account.data,
-        subscribed.data,
+      const { sendNewsletterWelcomeMail } =
+        await import("../subscribe/welcome-mail");
+      await sendNewsletterWelcomeMail(
+        {
+          email: account.data.email,
+          user: account.data.user,
+          subscribed: subscribed.data,
+        },
         locale,
         logger,
       );
@@ -219,76 +221,6 @@ export class NewsletterCreditBonusRepository {
       return fail({
         message: t("errors.internal.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-  }
-
-  /** Same welcome email the newsletter subscribe route sends, to the account email. */
-  private static async sendWelcomeEmail(
-    account: AccountContext,
-    subscribed: SubscribePostResponseOutput,
-    locale: CountryLanguage,
-    logger: EndpointLogger,
-  ): Promise<void> {
-    try {
-      const { hasRecipientDeliveryFailure } =
-        await import("@/messenger/messages/recipient-delivery");
-      if (await hasRecipientDeliveryFailure(account.email)) {
-        return;
-      }
-      const confirmationToken =
-        await NewsletterSubscribeRepository.getPendingConfirmationToken(
-          subscribed.subscriptionId,
-        );
-      const { t: subscribeT } = subscribeScopedTranslation.scopedT(locale);
-      const { t: configT } = configScopedTranslation.scopedT(locale);
-      const { EmailSendingRepository } =
-        await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-      const { createTrackingContext } =
-        await import("@/messenger/providers/email/smtp-client/components/tracking_context.email");
-      const jsx = newsletterWelcomeEmailTemplate.component({
-        props: {
-          email: account.email,
-          leadId: subscribed.leadId,
-          userId: account.userId,
-          confirmationToken: confirmationToken ?? undefined,
-        },
-        t: subscribeT,
-        locale,
-        recipientEmail: account.email,
-        tracking: createTrackingContext(
-          locale,
-          subscribed.leadId,
-          account.userId,
-        ),
-      });
-      const sent = await EmailSendingRepository.sendEmail(
-        {
-          jsx,
-          // Same rule as the subscribe route: a mail that asks for the
-          // confirming click says so in its subject.
-          subject: confirmationToken
-            ? subscribeT("emailTemplate.welcome.confirm_subject")
-            : subscribeT("emailTemplate.welcome.subject", {
-                appName: configT("appName"),
-              }),
-          toEmail: account.email,
-          toName: account.email,
-          locale,
-        },
-        logger,
-        locale,
-      );
-      if (!sent.success) {
-        logger.error("Newsletter credit bonus: welcome email failed", {
-          userId: account.userId,
-          error: sent.message,
-        });
-      }
-    } catch (error) {
-      logger.error("Newsletter credit bonus: welcome email failed", {
-        userId: account.userId,
-        error: parseError(error).message,
       });
     }
   }
@@ -391,12 +323,18 @@ export class NewsletterCreditBonusRepository {
           ),
         ),
       );
-    const offer = decideCreditOffer({
+    const decided = decideCreditOffer({
       rows,
       userId: account.userId,
       leadIds: account.leadIds,
       accountEmail: account.email,
     });
+    // One tap finishes it, so nobody is sent to look for a link.
+    const offer =
+      decided === NewsletterCreditOffer.PENDING_CONFIRMATION &&
+      (await NewsletterConfirmRepository.confirmsAtOnce(account.userId, logger))
+        ? NewsletterCreditOffer.AVAILABLE
+        : decided;
     if (offer !== NewsletterCreditOffer.ACTIVE) {
       return success(
         NewsletterCreditBonusRepository.toResponse(account, offer, null),

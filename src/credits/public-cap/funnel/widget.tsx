@@ -41,6 +41,7 @@ import { type JSX, useEffect, useState } from "react";
 
 import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
 import { useNewsletterCreditBonus } from "@/newsletter/credit-bonus/hooks";
+import { newsletterOfferReceipt } from "@/newsletter/credit-bonus/receipt";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { formatCreditAmount } from "@/products/credit-money";
 import { getPricingParams } from "@/products/repository-client";
@@ -215,6 +216,12 @@ export function FreeTierPromptView({
   const email = newsletter.data?.email ?? "";
   const pending =
     newsletter.data?.offer === NewsletterCreditOffer.PENDING_CONFIRMATION;
+  const claimed = newsletter.data
+    ? newsletterOfferReceipt(locale, newsletter.data)
+    : null;
+  const claimResult = pending
+    ? t("prompt.newsletter.pending", { email })
+    : claimed;
 
   return (
     <Div
@@ -249,7 +256,7 @@ export function FreeTierPromptView({
             <P className="m-0 text-sm leading-snug text-muted-foreground">
               {description}
             </P>
-            {prompt === "newsletter" && !pending && email && (
+            {prompt === "newsletter" && !claimResult && email && (
               <P className="m-0 text-xs leading-snug text-muted-foreground">
                 {t("prompt.newsletter.consent", { email })}
               </P>
@@ -291,13 +298,17 @@ export function FreeTierPromptView({
             </Button>
           )}
           {prompt === "newsletter" &&
-            (pending ? (
+            (claimResult ? (
               <P
-                data-testid="free-tier-prompt-pending"
+                data-testid={
+                  pending
+                    ? "free-tier-prompt-pending"
+                    : "free-tier-prompt-claimed"
+                }
                 className="m-0 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground"
               >
                 <Mail className="mt-px h-3.5 w-3.5 flex-shrink-0 text-primary" />
-                <Span>{t("prompt.newsletter.pending", { email })}</Span>
+                <Span>{claimResult}</Span>
               </P>
             ) : (
               <Button

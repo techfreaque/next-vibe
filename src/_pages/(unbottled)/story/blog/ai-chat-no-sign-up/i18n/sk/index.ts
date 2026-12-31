@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     credits:
       "S overeným e-mailom až {{freeCredits}} kred. zadarmo mesačne. Bez účtu je prídel {{guestCredits}}.",
     newsletter:
-      "Potvrď newsletter a mesačný prídel stúpne na {{maxCredits}} kred.: bonus {{newsletterBonus}} kred. navyše.",
+      "Prihlás sa na newsletter a mesačný prídel stúpne na {{maxCredits}} kred.: bonus {{newsletterBonus}} kred. navyše.",
     sync: "Čety sa ukladajú do súkromných priečinkov. Nájdeš ich na každom zariadení, na ktorom sa prihlásiš.",
     control:
       "V nastaveniach môžeš exportovať všetky údaje vo formáte JSON alebo zmazať účet. Zmazaním účtu sa odstránia tvoje osobné údaje.",

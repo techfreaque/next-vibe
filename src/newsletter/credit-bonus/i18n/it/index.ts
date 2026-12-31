@@ -65,9 +65,7 @@ export const translations: typeof enTranslations = {
   widget: {
     available:
       "Gli account idonei possono ricevere {{bonusCredits}} crediti gratuiti in più al mese",
-    availableHint:
-      "Iscrivi {{email}} alla newsletter. Prima ti invieremo un link di conferma.",
-    claim: "Conferma l’iscrizione alla newsletter",
+    availableHint: "Iscrivi {{email}} alla newsletter.",
     pending:
       "Cerca il link di conferma in {{email}}. Dopo la conferma puoi controllare se il bonus è stato applicato.",
     notEligible: "Bonus newsletter non disponibile per questo account.",

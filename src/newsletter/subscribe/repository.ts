@@ -26,6 +26,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
+import { NewsletterConfirmRepository } from "../confirm/repository";
 import {
   ownsNewsletterSubscription,
   readNewsletterCreditBalance,
@@ -179,7 +180,7 @@ export class NewsletterSubscribeRepository {
             leadId,
             subscriptionId: existingSubscription.id,
             userId: ownUserId,
-            creditBonus: await NewsletterSubscribeRepository.getCreditBonus(
+            creditBonus: await NewsletterSubscribeRepository.settleCreditBonus(
               claimed,
               user,
               locale,
@@ -216,7 +217,7 @@ export class NewsletterSubscribeRepository {
           leadId,
           subscriptionId: existingSubscription.id,
           userId: ownUserId,
-          creditBonus: await NewsletterSubscribeRepository.getCreditBonus(
+          creditBonus: await NewsletterSubscribeRepository.settleCreditBonus(
             claimed,
             user,
             locale,
@@ -303,11 +304,12 @@ export class NewsletterSubscribeRepository {
         leadId,
         subscriptionId: newSubscription[0].id,
         userId: newSubscription[0].userId || undefined,
-        // Fresh rows are never confirmed - the welcome email carries the link.
-        // Guests get the newsletter but no credits: the bonus is account-only.
-        creditBonus: user.isPublic
-          ? NewsletterCreditBonus.ACCOUNT_REQUIRED
-          : NewsletterCreditBonus.PENDING_CONFIRMATION,
+        creditBonus: await NewsletterSubscribeRepository.settleCreditBonus(
+          newSubscription[0],
+          user,
+          locale,
+          logger,
+        ),
         bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
       });
     } catch (error) {
@@ -409,10 +411,11 @@ export class NewsletterSubscribeRepository {
   }
 
   /**
-   * Where the free-credit bonus stands for this visitor.
+   * Confirm the subscription where no mail has to do it, then say where the
+   * free-credit bonus stands for this visitor.
    * Account first: guests never earn the bonus (credits/free-allowance.ts).
    */
-  private static async getCreditBonus(
+  private static async settleCreditBonus(
     subscription: NewsletterSubscriptionRow,
     user: JwtPayloadType,
     locale: CountryLanguage,
@@ -424,10 +427,21 @@ export class NewsletterSubscribeRepository {
     if (!(await ownsNewsletterSubscription(user.id, subscription))) {
       return NewsletterCreditBonus.CLAIMED_ELSEWHERE;
     }
-    if (!subscription.confirmedAt) {
+    const newlyConfirmed =
+      !subscription.confirmedAt &&
+      (await NewsletterConfirmRepository.confirmOwnAddress(
+        { userId: user.id, email: subscription.email },
+        logger,
+      ));
+    if (!subscription.confirmedAt && !newlyConfirmed) {
       return NewsletterCreditBonus.PENDING_CONFIRMATION;
     }
-    const balance = await readNewsletterCreditBalance(user, locale, logger);
+    const balance = await readNewsletterCreditBalance(
+      user,
+      locale,
+      logger,
+      newlyConfirmed,
+    );
     return balance?.applied
       ? NewsletterCreditBonus.ACTIVE
       : NewsletterCreditBonus.UNAVAILABLE;

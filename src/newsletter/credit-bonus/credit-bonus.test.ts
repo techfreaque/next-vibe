@@ -2,12 +2,14 @@
  * Newsletter credit bonus is account-only and once per account:
  * - guests are rejected by GET and POST (the old guest email-for-credits path)
  * - an account that never subscribed is offered it; claiming subscribes the
- *   ACCOUNT email (double opt-in), confirming makes it live on the user pool
+ *   ACCOUNT email. A confirmed address has the bonus at once, any other
+ *   account waits for the link in its mail
  * - after unsubscribing it is never offered again, and a second claim grants nothing
  * - a legacy signup opt-in (consent recorded, no subscription row) can still claim
  * Requires the dev DB.
  */
 
+import { render } from "@react-email/render";
 import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -23,15 +25,21 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
+import * as relatedPool from "@/credits/anti-farming/related-pool";
+import * as waveMembers from "@/credits/anti-farming/signup-waves/members";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import confirmEndpoints from "../confirm/definition";
 import { newsletterSubscriptions } from "../db";
-import { NewsletterSubscriptionStatus } from "../enum";
+import { NewsletterCreditBonus, NewsletterSubscriptionStatus } from "../enum";
+import { NewsletterStatusRepository } from "../status/repository";
+import { scopedTranslation as subscribeTranslation } from "../subscribe/i18n";
+import { NewsletterSubscribeRepository } from "../subscribe/repository";
 import creditBonusEndpoints from "./definition";
 import { NewsletterCreditOffer } from "./enum";
 import { decideCreditOffer, type SubscriptionRow } from "./repository";
@@ -77,11 +85,12 @@ async function createAccount(tag: string): Promise<JwtPayloadType | null> {
   }
   createdUserIds.push(created.data.user.id);
   // Account tiers need a verified email
-  await db
-    .update(users)
-    .set({ emailVerified: true })
-    .where(eq(users.id, created.data.user.id));
+  await setVerified(created.data.user.id, true);
   return created.data.user;
+}
+
+async function setVerified(id: string, emailVerified: boolean): Promise<void> {
+  await db.update(users).set({ emailVerified }).where(eq(users.id, id));
 }
 
 async function getOffer(user: JwtPayloadType): Promise<string | undefined> {
@@ -209,13 +218,119 @@ describe("newsletter credit bonus endpoint (DB)", () => {
     expect(row).toBeUndefined();
   });
 
-  it("account: offer -> claim (pending) -> confirm (active, +bonus) -> unsubscribe -> never again", async () => {
+  it("confirmed address: one claim, bonus at once, mail without a confirm link", async () => {
+    const user = await createAccount("direct");
+    if (!user || user.isPublic) {
+      return;
+    }
+    const send = vi.spyOn(EmailSendingRepository, "sendEmail");
+    try {
+      expect(await freeBalance(user)).toBe(userBase);
+      expect(await claim(user)).toBe(NewsletterCreditOffer.ACTIVE);
+      expect(await freeBalance(user)).toBe(
+        userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus,
+      );
+      const [sub] = await db
+        .select()
+        .from(newsletterSubscriptions)
+        .where(eq(newsletterSubscriptions.userId, user.id));
+      expect(sub?.confirmedAt).toBeInstanceOf(Date);
+      expect(sub?.marketingConsent).toBe(true);
+      const mails = send.mock.calls.filter(
+        ([mail]) => mail.toEmail === sub?.email,
+      );
+      expect(mails).toHaveLength(1);
+      expect(await render(mails[0][0].jsx)).not.toContain(
+        "/newsletter/confirm/",
+      );
+      // A second claim grants nothing and mails nothing.
+      expect(await claim(user)).toBe(NewsletterCreditOffer.ACTIVE);
+      expect(await freeBalance(user)).toBe(
+        userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus,
+      );
+      expect(mails).toHaveLength(1);
+    } finally {
+      send.mockRestore();
+    }
+  });
+
+  it("subscription from before the rule: offered again, one claim confirms it", async () => {
+    const user = await createAccount("older");
+    if (!user || user.isPublic) {
+      return;
+    }
+    const [account] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, user.id));
+    await db.insert(newsletterSubscriptions).values({
+      email: account.email,
+      userId: user.id,
+      leadId: user.leadId,
+      status: NewsletterSubscriptionStatus.SUBSCRIBED,
+      confirmationToken: crypto.randomUUID(),
+    });
+    expect(
+      await NewsletterStatusRepository.getOwnStatus(user, logger),
+    ).toMatchObject({ confirmed: false, confirmsAtOnce: true });
+    expect(await getOffer(user)).toBe(NewsletterCreditOffer.AVAILABLE);
+    expect(await claim(user)).toBe(NewsletterCreditOffer.ACTIVE);
+  });
+
+  it("another address, a shared pool and a signup wave still wait for the link", async () => {
+    const user = await createAccount("strict");
+    if (!user || user.isPublic) {
+      return;
+    }
+    const [account] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, user.id));
+    const { t } = subscribeTranslation.scopedT(defaultLocale);
+    const subscribe = async (email: string): Promise<string | undefined> => {
+      const res = await NewsletterSubscribeRepository.subscribe(
+        { email },
+        user,
+        defaultLocale,
+        logger,
+        t,
+      );
+      return res.success ? res.data.creditBonus : undefined;
+    };
+    const other = uniqueEmail("other");
+    createdEmails.push(other);
+    expect(await subscribe(other)).toBe(
+      NewsletterCreditBonus.PENDING_CONFIRMATION,
+    );
+    const member = `user:${user.id}`;
+    const pool = vi.spyOn(relatedPool, "resolveRelatedFreePool").mockResolvedValue(
+      { anchor: "asn:64496", member, period: "2026-12" },
+    );
+    const wave = vi.spyOn(waveMembers, "signedUpInWave").mockResolvedValue(false);
+    try {
+      expect(await subscribe(account.email)).toBe(
+        NewsletterCreditBonus.PENDING_CONFIRMATION,
+      );
+      pool.mockResolvedValue({ anchor: member, member, period: "2026-12" });
+      wave.mockResolvedValue(true);
+      expect(await subscribe(account.email)).toBe(
+        NewsletterCreditBonus.PENDING_CONFIRMATION,
+      );
+    } finally {
+      pool.mockRestore();
+      wave.mockRestore();
+    }
+    expect(await freeBalance(user)).toBe(userBase);
+  });
+
+  it("unconfirmed account: claim (pending) -> confirm (active, +bonus) -> unsubscribe -> never again", async () => {
     const user = await createAccount("flow");
     if (!user || user.isPublic) {
       return;
     }
     expect(await getOffer(user)).toBe(NewsletterCreditOffer.AVAILABLE);
     expect(await freeBalance(user)).toBe(userBase);
+    await setVerified(user.id, false);
 
     expect(await claim(user)).toBe(NewsletterCreditOffer.PENDING_CONFIRMATION);
     const [account] = await db
@@ -228,7 +343,6 @@ describe("newsletter credit bonus endpoint (DB)", () => {
       .where(eq(newsletterSubscriptions.email, account.email));
     expect(sub?.userId).toBe(user.id);
     expect(sub?.confirmedAt).toBeNull();
-    expect(await freeBalance(user)).toBe(userBase);
     // A second click before confirming changes nothing
     expect(await claim(user)).toBe(NewsletterCreditOffer.PENDING_CONFIRMATION);
 
@@ -243,6 +357,7 @@ describe("newsletter credit bonus endpoint (DB)", () => {
       toolExecutionContext: undefined,
     });
     expect(confirmed.success, JSON.stringify(confirmed)).toBe(true);
+    await setVerified(user.id, true);
     expect(await getOffer(user)).toBe(NewsletterCreditOffer.ACTIVE);
     expect(await freeBalance(user)).toBe(
       userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus,

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     "Mit einem Konto bis zu {{freeCreditsSignedIn}} Gratis-Credits im Monat, mit Newsletter-Bonus bis zu {{freeCreditsMax}}.",
   bonusGuestLink: "Gratis registrieren",
   bonusAccount:
-    "Berechtigte Konten können mit einem bestätigten Abo monatlich {{bonusCredits}} zusätzliche Gratis-Credits erhalten, insgesamt bis zu {{freeCreditsMax}}.",
+    "Berechtigte Konten können mit dem Newsletter monatlich {{bonusCredits}} zusätzliche Gratis-Credits erhalten, insgesamt bis zu {{freeCreditsMax}}.",
   emailPlaceholder: "du@beispiel.de",
   invalidEmail: "Gib eine gültige E-Mail-Adresse ein.",
   subscribe: "Abonnieren",

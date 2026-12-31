@@ -2661,11 +2661,8 @@ it("asks for a newsletter click only when the signup code could not confirm it",
       typeof UserPermissionRole.CUSTOMER,
     ],
   };
-  const subscribeSpy = spyOn(
-    NewsletterSubscribeRepository,
-    "subscribe",
-  ).mockResolvedValue({
-    success: true,
+  const pending = {
+    success: true as const,
     data: {
       success: true,
       message: subscribeT("post.success.title"),
@@ -2675,28 +2672,17 @@ it("asks for a newsletter click only when the signup code could not confirm it",
       creditBonus: NewsletterCreditBonus.PENDING_CONFIRMATION,
       bonusCredits: 0,
     },
-  });
+  };
+  const subscribeSpy = spyOn(
+    NewsletterSubscribeRepository,
+    "subscribe",
+  ).mockResolvedValue(pending);
   const sendWelcomeSpy = spyOn(
     welcomeMailModule,
     "sendNewsletterWelcomeMail",
   ).mockResolvedValue(true);
-  const { NewsletterConfirmRepository } =
-    await import("@/newsletter/confirm/repository");
-  const poolModule = await import("@/credits/anti-farming/related-pool");
   const waveModule =
     await import("@/credits/anti-farming/signup-waves/members");
-  const confirmSpy = spyOn(
-    NewsletterConfirmRepository,
-    "confirmForVerifiedAccount",
-  ).mockResolvedValue(true);
-  const ownPool = {
-    anchor: `user:${account.id}`,
-    member: `user:${account.id}`,
-    period: "2026-12",
-  };
-  const poolSpy = spyOn(poolModule, "resolveRelatedFreePool").mockResolvedValue(
-    ownPool,
-  );
   const waveSpy = spyOn(waveModule, "signedUpInWave").mockResolvedValue(false);
   const signUpConfirmed = (): Promise<void> =>
     SignupRepository.subscribeToNewsletterAtSignup(
@@ -2725,24 +2711,26 @@ it("asks for a newsletter click only when the signup code could not confirm it",
       }),
     );
 
-    expect(confirmSpy).not.toHaveBeenCalled();
-
-    await signUpConfirmed();
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    for (const creditBonus of [
+      NewsletterCreditBonus.ACTIVE,
+      NewsletterCreditBonus.UNAVAILABLE,
+    ]) {
+      subscribeSpy.mockResolvedValueOnce({
+        ...pending,
+        data: { ...pending.data, creditBonus },
+      });
+      await signUpConfirmed();
+    }
     expect(sendWelcomeSpy).not.toHaveBeenCalled();
 
-    // Shared pool, signup wave, or an address somebody else subscribed.
-    poolSpy.mockResolvedValueOnce({ ...ownPool, anchor: "asn:64496" });
-    await signUpConfirmed();
     waveSpy.mockResolvedValueOnce(true);
     await signUpConfirmed();
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
-    confirmSpy.mockResolvedValueOnce(false);
+    expect(sendWelcomeSpy).not.toHaveBeenCalled();
+
+    // Shared pool, or an address somebody else subscribed.
     await signUpConfirmed();
-    expect(sendWelcomeSpy).toHaveBeenCalledTimes(3);
+    expect(sendWelcomeSpy).toHaveBeenCalledTimes(1);
   } finally {
-    confirmSpy.mockRestore();
-    poolSpy.mockRestore();
     waveSpy.mockRestore();
     subscribeSpy.mockRestore();
     sendWelcomeSpy.mockRestore();

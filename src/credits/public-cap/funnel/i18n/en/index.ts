@@ -90,13 +90,12 @@ export const translations = {
       cta: "Sign up free",
     },
     newsletter: {
-      title: "Confirm the newsletter: +{{bonus}} credits monthly",
+      title: "Newsletter: +{{bonus}} credits monthly",
       benefit:
         "The newsletter adds {{bonus}} credits to your account every month.",
       limited:
         "Busy hour: accounts can use {{limit}} free credits a day. With the newsletter it's {{next}}.",
-      consent:
-        "Subscribes {{email}}. One click in the mail confirms it, one click unsubscribes.",
+      consent: "Subscribes {{email}}. One click unsubscribes, any time.",
       cta: "Get +{{bonus}} credits",
       claiming: "Subscribing...",
       pending: "Almost there: click the link we sent to {{email}}.",

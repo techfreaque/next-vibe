@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     "खाते के साथ हर महीने {{freeCreditsSignedIn}} तक मुफ़्त क्रेडिट, या न्यूज़लेटर बोनस के साथ {{freeCreditsMax}} तक।",
   bonusGuestLink: "फ़्री में साइन अप करें",
   bonusAccount:
-    "सदस्यता की पुष्टि के बाद पात्र खातों को हर महीने {{bonusCredits}} अतिरिक्त मुफ़्त क्रेडिट मिल सकते हैं, यानी कुल {{freeCreditsMax}} तक।",
+    "न्यूज़लेटर के साथ पात्र खातों को हर महीने {{bonusCredits}} अतिरिक्त मुफ़्त क्रेडिट मिल सकते हैं, यानी कुल {{freeCreditsMax}} तक।",
   emailPlaceholder: "you@example.com",
   invalidEmail: "सही ईमेल पता डालें।",
   subscribe: "सब्सक्राइब करें",

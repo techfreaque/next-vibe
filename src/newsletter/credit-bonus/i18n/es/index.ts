@@ -65,9 +65,7 @@ export const translations: typeof enTranslations = {
   widget: {
     available:
       "Las cuentas que cumplan los requisitos pueden recibir {{bonusCredits}} créditos gratuitos extra al mes",
-    availableHint:
-      "Suscribe {{email}} al boletín. Primero te enviaremos un enlace de confirmación.",
-    claim: "Confirma tu suscripción al boletín",
+    availableHint: "Suscribe {{email}} al boletín.",
     pending:
       "Busca el enlace de confirmación en {{email}}. Después de confirmar, podrás comprobar si se aplicó el bono.",
     notEligible: "El bono no está disponible para esta cuenta.",

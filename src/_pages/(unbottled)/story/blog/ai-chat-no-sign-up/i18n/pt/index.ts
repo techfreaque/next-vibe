@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     credits:
       "Até {{freeCredits}} créditos grátis por mês com e-mail verificado, em vez de {{guestCredits}}.",
     newsletter:
-      "Confirme a newsletter e o total mensal sobe para {{maxCredits}}: um bônus de {{newsletterBonus}} créditos por cima.",
+      "Assine a newsletter e o total mensal sobe para {{maxCredits}}: um bônus de {{newsletterBonus}} créditos por cima.",
     sync: "Conversas salvas nas suas pastas privadas, em todo dispositivo em que você entrar.",
     control:
       "Exporte todos os seus dados em JSON ou exclua sua conta nas Configurações. A exclusão apaga seus dados pessoais.",

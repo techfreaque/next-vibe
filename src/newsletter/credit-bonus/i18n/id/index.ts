@@ -64,9 +64,7 @@ export const translations: typeof enTranslations = {
   widget: {
     available:
       "Akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan",
-    availableHint:
-      "Daftarkan {{email}} ke buletin. Kami akan mengirim tautan konfirmasi terlebih dahulu.",
-    claim: "Konfirmasi langganan buletinmu",
+    availableHint: "Daftarkan {{email}} ke buletin.",
     pending:
       "Cek tautan konfirmasi di {{email}}. Setelah konfirmasi, kamu bisa melihat apakah bonus sudah masuk.",
     notEligible: "Bonus buletin tidak tersedia untuk akun ini.",

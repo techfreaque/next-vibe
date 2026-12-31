@@ -63,9 +63,7 @@ export const translations = {
   widget: {
     available:
       "Eligible accounts can get +{{bonusCredits}} free credits a month",
-    availableHint:
-      "Subscribe {{email}} to the newsletter. We'll send a confirm link first.",
-    claim: "Confirm your newsletter subscription",
+    availableHint: "Subscribe {{email}} to the newsletter.",
     pending:
       "Check {{email}} for the confirmation link. Once you confirm, you can check whether the bonus was applied.",
     notEligible: "Newsletter bonus not available for this account.",
