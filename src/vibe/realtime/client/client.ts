@@ -3145,6 +3145,21 @@ function scheduleIdentityGraceResubscribe(): void {
   }, IDENTITY_RESUBSCRIBE_GRACE_MS);
 }
 
+/**
+ * Our server ended this login. The next socket is a guest's and may not join
+ * the account's channels, so the page renews its identity first; what is still
+ * mounted after that subscribes again. Asking at once left a channel waiting
+ * for an answer nobody gives (prod BJ1ZWdlmsyAzSq0A).
+ */
+function renewEndedIdentity(): void {
+  for (const state of channels.values()) {
+    state.identityStale = true;
+  }
+  for (const handler of guestIdentityChangeHandlers) {
+    handler();
+  }
+}
+
 function clearVisibilityResumeTimer(): void {
   if (visibilityResumeTimer !== null) {
     clearTimeout(visibilityResumeTimer);
@@ -4042,6 +4057,13 @@ function openSocket(
         closeUnusedRaceSocket(alternate, null);
       }
       return;
+    }
+    if (
+      event.code === WS_LOGIN_ENDED_CODE &&
+      event.wasClean &&
+      !pageUnloading
+    ) {
+      renewEndedIdentity();
     }
     // Transport choice for the next attempt. A WebSocket handshake that
     // never opened in a visible, online tab counts toward the fallback; an
