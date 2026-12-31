@@ -66,7 +66,7 @@ const { GET } = createEndpoint({
       }),
       activeSpenders: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.activeSpenders",
-        description: "widget.hint.activeSpenders",
+        description: "widget.hint.peopleAll",
       }),
       answers: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.answers",
@@ -86,6 +86,10 @@ const { GET } = createEndpoint({
       upstreamCostUsd: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.upstreamCostUsd",
         description: "widget.chart.costNote",
+      }),
+      planValueUsd: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.planValueUsd",
+        description: "widget.hint.planValueUsd",
       }),
       freeCostUsd: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.extra.freeCost",

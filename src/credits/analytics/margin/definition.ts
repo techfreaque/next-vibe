@@ -6,6 +6,7 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import { Methods } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { z } from "zod";
 
 import {
   creditReportErrorTypes,
@@ -30,7 +31,17 @@ const { GET } = createEndpoint({
   tags: ["get.tags.margin"],
   allowedRoles: [UserRole.ADMIN],
   options: { formOptions: { autoSubmit: true, debounceMs: 0 } },
-  fields: creditReportFields,
+  fields: {
+    ...creditReportFields,
+    children: {
+      ...creditReportFields.children,
+      // What the business earns leaves its own administrators out.
+      includeInternal: {
+        ...creditReportFields.children.includeInternal,
+        schema: z.boolean().default(false),
+      },
+    },
+  },
   errorTypes: creditReportErrorTypes,
   successTypes: { title: "margin.title", description: "margin.description" },
   examples: creditReportExamples,

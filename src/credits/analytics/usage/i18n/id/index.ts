@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       },
       includeInternal: {
         label: "Sertakan akun admin",
-        description: "Hitung juga pemakaian dari akun admin",
+        description: "Hitung juga pemakaian administrator",
       },
     },
     response: {
@@ -115,6 +115,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    counted: "Yang dihitung: {{groups}}",
+    group: {
+      admins: "Administrator",
+      noAdmins: "tanpa administrator",
+    },
     extra: {
       creditsPurchased: "Kredit yang dibeli",
       creditsUnused: "Kredit berbayar yang belum dipakai",
@@ -171,6 +176,7 @@ export const translations: typeof enTranslations = {
       before: "semula {{value}}",
     },
     kpi: {
+      planValueUsd: "Dipakai lewat langganan",
       answers: "Jawaban",
       creditsSpent: "Kredit terpakai",
       spendUsd: "Nilai pemakaian",
@@ -182,6 +188,13 @@ export const translations: typeof enTranslations = {
       activeSpenders: "Orang",
     },
     hint: {
+      peopleAll: "Akun, administrator, dan tamu yang memakai AI",
+      planValueUsd:
+        "Harga resmi dari pemakaian lewat langganan Anda sendiri. Tidak masuk biaya AI: langganan tidak menagih per permintaan.",
+      costMadeOf:
+        "{{reported}} dilaporkan penyedia, {{calculated}} dihitung dari daftar harga mereka",
+      costWithoutPlan:
+        "{{value}} menurut harga resmi berjalan lewat langganan dan tidak termasuk",
       answers: "Jawaban yang diterima di chat",
       spendUsd:
         "Nilai katalog sebesar {{creditValue}} per kredit. Angka ini tidak menunjukkan penerimaan kas",
@@ -191,7 +204,6 @@ export const translations: typeof enTranslations = {
       marginUsd:
         "Nilai dikurangi biaya penyedia pada baris yang memuat data biaya",
       marginPct: "Dari nilai pemakaian yang memiliki data biaya",
-      activeSpenders: "Akun dan tamu yang memakai AI",
     },
     chart: {
       creditsByDay: "Kredit per hari",
@@ -213,6 +225,9 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Biaya AI",
     },
     breakdown: {
+      deletedHint: "Biaya mencakup akun yang dihapus, jumlah orang tidak",
+      deletedPeopleHint:
+        "Buka satu baris untuk melihat orangnya. Akun yang dihapus digabung dalam satu baris: pemakaiannya tetap tercatat, orangnya sudah tidak ada.",
       model: "Model",
       feature: "Fitur",
       provider: "Penyedia",
@@ -225,6 +240,7 @@ export const translations: typeof enTranslations = {
       drillHint: "Buka satu baris untuk mempersempit laporan.",
     },
     column: {
+      planValueUsd: "Lewat langganan",
       answers: "Jawaban",
       topModel: "Paling sering",
       last: "Terakhir",
@@ -238,7 +254,6 @@ export const translations: typeof enTranslations = {
       transactions: "Pemotongan kredit",
     },
     label: {
-      unknownGuest: "Tanpa orang tercatat",
       noModel: "Alat tanpa model",
       noFeature: "Tidak tercatat",
       noProvider: "Tidak tercatat",
@@ -251,7 +266,7 @@ export const translations: typeof enTranslations = {
       model: "Model",
       feature: "Fitur",
       provider: "Penyedia",
-      internal: "Admin disertakan",
+      notCounted: "tidak dihitung",
     },
     empty: "Tidak ada pemakaian kredit pada periode ini.",
     findPerson: "Cari orang",
@@ -264,6 +279,7 @@ export const translations: typeof enTranslations = {
       all: "Semua orang",
       users: "Akun",
       guests: "Tamu",
+      deleted: "Akun yang dihapus",
     },
     creditKind: {
       all: "Semua kredit",

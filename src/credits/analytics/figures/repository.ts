@@ -50,6 +50,7 @@ import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 import { TOOL_COST_PROVIDERS } from "../../tool-cost-providers";
 import { getCreditTotals } from "../totals";
 import { CREDIT_USAGE_REPORT_ALIAS } from "../usage/constants";
+import { countedGroups } from "../usage/counted";
 import usageDefinition from "../usage/definition";
 import { UsageActor, UsageCreditKind } from "../usage/enum";
 import type { CreditUsageReportT } from "../usage/i18n";
@@ -80,6 +81,7 @@ const NUMBERS = {
   originMissingShare: [SHARE, "lower"],
   costCoverage: [SHARE, "higher"],
   upstreamCostUsd: [DOLLARS, "lower"],
+  planValueUsd: [DOLLARS, undefined],
   freeCostUsd: [DOLLARS, "lower"],
   marginUsd: [DOLLARS, "higher"],
   marginPct: [SHARE, "higher"],
@@ -108,10 +110,12 @@ function isToolService(model: string | null): boolean {
   return TOOL_SERVICES.has(model);
 }
 
-/** What costs the most leads, a row without a cost goes last. */
+/** What costs the most leads, then what runs on a subscription. */
 function byCost(rows: readonly BreakdownRow[]): BreakdownRow[] {
   return rows.toSorted(
-    (a, b) => (b.metrics.costUsd ?? -1) - (a.metrics.costUsd ?? -1),
+    (a, b) =>
+      (b.metrics.costUsd ?? -1) - (a.metrics.costUsd ?? -1) ||
+      (b.metrics.planValueUsd ?? -1) - (a.metrics.planValueUsd ?? -1),
   );
 }
 
@@ -175,14 +179,21 @@ export class CreditFiguresRepository {
       return answer;
     }
     const report = answer.data;
+    const { kpis } = report;
     const closedColumns = new Set([
+      ...(kpis.planValueUsd.value > 0 ? [] : ["planValueUsd"]),
       ...(creditSalesOn ? [] : SALES_COLUMNS),
       ...(websiteOn && !data.person ? [] : ["guestShare"]),
       ...(data.person ? ["spenders"] : []),
     ]);
     const openColumns = (columns: SenseColumn[]): SenseColumn[] =>
       columns.filter(({ id }) => !closedColumns.has(id));
-    const { kpis } = report;
+    const deletedCount =
+      report.spendByActor.series
+        .find(({ key }) => key === "deleted")
+        ?.values.some((value) => value > 0) ?? false;
+    const dollars = (value: number): string =>
+      formatAnalyticsValue(value, { format: "currency", locale });
     const coverage = formatAnalyticsValue(kpis.costCoverage.value, {
       format: "percent",
       locale,
@@ -191,10 +202,30 @@ export class CreditFiguresRepository {
       format: "currency",
       locale,
     });
-    const costed = formatAnalyticsValue(kpis.costedSpendUsd.value, {
-      format: "currency",
-      locale,
-    });
+    const costed = dollars(kpis.costedSpendUsd.value);
+    const calculated = kpis.calculatedCostUsd.value;
+    /** What the cost is made of, so nobody takes an estimate for a bill. */
+    const costNote = [
+      calculated > 0
+        ? t("widget.hint.costMadeOf", {
+            reported: dollars(
+              Math.max(0, kpis.upstreamCostUsd.value - calculated),
+            ),
+            calculated: dollars(calculated),
+          })
+        : null,
+      kpis.costCoverage.value < 1
+        ? t("widget.hint.upstreamCostUsd", { coverage })
+        : null,
+      // The report shows this as a figure of its own.
+      !data.onReport && kpis.planValueUsd.value > 0
+        ? t("widget.hint.costWithoutPlan", {
+            value: dollars(kpis.planValueUsd.value),
+          })
+        : null,
+    ]
+      .filter((part) => part !== null)
+      .join(" · ");
     const usageTrend = report.spendByKind.series.reduce<number[]>(
       (sums, series) =>
         series.values.map((value, index) => value + (sums[index] ?? 0)),
@@ -301,6 +332,10 @@ export class CreditFiguresRepository {
         kind: "groups",
         range: coveredDays(win),
         link,
+        note:
+          deletedCount && !data.person && data.actor === UsageActor.ALL
+            ? t("widget.breakdown.deletedHint")
+            : undefined,
         filteredTotal: rows.length,
         nextCursor: null,
         columns: openColumns([
@@ -309,6 +344,11 @@ export class CreditFiguresRepository {
           numberColumn("change", t("widget.extra.change"), SHARE),
           numberColumn("usd", t("widget.column.usd"), DOLLARS),
           numberColumn("costUsd", t("widget.column.costUsd"), DOLLARS),
+          numberColumn(
+            "planValueUsd",
+            t("widget.column.planValueUsd"),
+            DOLLARS,
+          ),
           numberColumn("costCoverage", t("widget.extra.costedPct"), SHARE),
           numberColumn("marginPct", t("widget.column.marginPct"), SHARE),
           numberColumn("spenders", t("widget.column.spenders")),
@@ -322,6 +362,7 @@ export class CreditFiguresRepository {
             change: changeCell(metrics),
             usd: metrics.usd ?? 0,
             costUsd: metrics.costUsd ?? null,
+            planValueUsd: metrics.planValueUsd ?? null,
             costCoverage: metrics.costCoverage ?? null,
             marginPct: marginCell(metrics.marginPct, metrics.costUsd),
             spenders: metrics.spenders ?? 0,
@@ -335,7 +376,11 @@ export class CreditFiguresRepository {
       ? {
           kind: "records",
           range: coveredDays(win),
-          note: t("widget.breakdown.topSpendersHint"),
+          note: t(
+            deletedCount
+              ? "widget.breakdown.deletedPeopleHint"
+              : "widget.breakdown.topSpendersHint",
+          ),
           columns: openColumns([
             textColumn("spender", t("widget.breakdown.spender")),
             {
@@ -350,6 +395,11 @@ export class CreditFiguresRepository {
             numberColumn("credits", t("widget.column.credits")),
             numberColumn("usd", t("widget.column.usd"), DOLLARS),
             numberColumn("costUsd", t("widget.column.costUsd"), DOLLARS),
+            numberColumn(
+              "planValueUsd",
+              t("widget.column.planValueUsd"),
+              DOLLARS,
+            ),
             numberColumn("marginPct", t("widget.column.marginPct"), SHARE),
             numberColumn("freeShare", t("widget.extra.freePct"), SHARE),
             numberColumn("purchasedShare", t("widget.extra.boughtPct"), SHARE),
@@ -364,9 +414,9 @@ export class CreditFiguresRepository {
               userId ??
               (leadId
                 ? t("widget.label.guest", { id: leadId.slice(0, 8) })
-                : t("widget.label.unknownGuest"));
+                : t("enums.actor.deleted"));
             return {
-              key: userId ?? leadId ?? "unknown",
+              key: userId ?? leadId ?? "deleted",
               cells: {
                 spender: label,
                 topModel: row.topModel ? displayName(row.topModel) : null,
@@ -375,6 +425,7 @@ export class CreditFiguresRepository {
                 credits: row.credits,
                 usd: row.usd,
                 costUsd: row.costUsd,
+                planValueUsd: row.planValueUsd,
                 marginPct: marginCell(row.marginPct, row.costUsd),
                 freeShare: row.freeShare,
                 purchasedShare: row.purchasedShare,
@@ -389,7 +440,9 @@ export class CreditFiguresRepository {
                   : drill({ person: userId })
                 : leadId
                   ? { tool: "leads_id_GET", urlPathParams: { id: leadId } }
-                  : undefined,
+                  : data.actor === UsageActor.DELETED
+                    ? undefined
+                    : drill({ actor: UsageActor.DELETED }),
             };
           }),
           filteredTotal: Math.max(
@@ -424,7 +477,14 @@ export class CreditFiguresRepository {
             }),
       ),
       spendUsd: number("spendUsd", t("widget.hint.spendUsd", { creditValue })),
-      activeSpenders: number("activeSpenders", t("widget.hint.activeSpenders")),
+      activeSpenders: number(
+        "activeSpenders",
+        data.actor === UsageActor.DELETED
+          ? t("widget.breakdown.deletedHint")
+          : t("widget.counted", {
+              groups: countedGroups({ ...data, deleted: false, websiteOn }, t),
+            }),
+      ),
       answers: number("answers", t("widget.hint.answers")),
       guestShare: number(
         "guestShare",
@@ -452,12 +512,8 @@ export class CreditFiguresRepository {
         "costedSpendUsd",
         t("widget.hint.upstreamCostUsd", { coverage }),
       ),
-      upstreamCostUsd: number(
-        "upstreamCostUsd",
-        kpis.costCoverage.value < 1
-          ? t("widget.hint.upstreamCostUsd", { coverage })
-          : undefined,
-      ),
+      upstreamCostUsd: number("upstreamCostUsd", costNote || undefined),
+      planValueUsd: number("planValueUsd", t("widget.hint.planValueUsd")),
       freeCostUsd: number(
         "freeCostUsd",
         t("widget.extra.freeCostHint3", {
@@ -484,6 +540,7 @@ export class CreditFiguresRepository {
       spendByActor: lines("spendByActor", report.spendByActor, COUNT, {
         users: t("widget.series.users"),
         guests: t("widget.series.guests"),
+        deleted: t("enums.actor.deleted"),
       }),
       spendByFunding: lines(
         "spendByFunding",

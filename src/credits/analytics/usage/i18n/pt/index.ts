@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       includeInternal: {
         label: "Incluir contas de administradores",
-        description: "Conte também o consumo das contas de administradores",
+        description: "Contar também o que os administradores usam",
       },
     },
     response: {
@@ -116,6 +116,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    counted: "São contados: {{groups}}",
+    group: {
+      admins: "Administradores",
+      noAdmins: "sem administradores",
+    },
     extra: {
       creditsPurchased: "Créditos comprados",
       creditsUnused: "Créditos pagos ainda disponíveis",
@@ -174,6 +179,7 @@ export const translations: typeof enTranslations = {
       before: "era {{value}}",
     },
     kpi: {
+      planValueUsd: "Usado através de assinaturas",
       answers: "Respostas",
       creditsSpent: "Créditos consumidos",
       spendUsd: "Valor do consumo",
@@ -185,6 +191,13 @@ export const translations: typeof enTranslations = {
       activeSpenders: "Pessoas",
     },
     hint: {
+      peopleAll: "Contas, administradores e visitantes que usaram a IA",
+      planValueUsd:
+        "Preço de tabela do que passou pelas suas próprias assinaturas. Não faz parte do custo da IA: uma assinatura não custa nada por pedido.",
+      costMadeOf:
+        "{{reported}} comunicados pelos fornecedores, {{calculated}} calculados pelas tabelas de preços deles",
+      costWithoutPlan:
+        "{{value}} a preço de tabela passaram por assinaturas e não estão incluídos",
       answers: "Respostas recebidas no chat",
       spendUsd:
         "Valor de tabela a {{creditValue}} por crédito, sem representar receita recebida",
@@ -194,7 +207,6 @@ export const translations: typeof enTranslations = {
       marginUsd:
         "Valor menos o custo do provedor nos registros que incluem esse custo",
       marginPct: "Sobre o valor do consumo com custo registrado",
-      activeSpenders: "Contas e visitantes que usaram a IA",
     },
     chart: {
       creditsByDay: "Créditos por dia",
@@ -216,6 +228,9 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Custo da IA",
     },
     breakdown: {
+      deletedHint: "O custo inclui contas eliminadas, o número de pessoas não",
+      deletedPeopleHint:
+        "Abra uma linha para ver quem é. As contas eliminadas partilham uma linha: o uso fica, a pessoa já não existe.",
       model: "Modelo",
       feature: "Recurso",
       provider: "Provedor",
@@ -228,6 +243,7 @@ export const translations: typeof enTranslations = {
       drillHint: "Abra uma linha para restringir o relatório.",
     },
     column: {
+      planValueUsd: "Na assinatura",
       answers: "Respostas",
       topModel: "Usa mais",
       last: "Último uso",
@@ -241,7 +257,6 @@ export const translations: typeof enTranslations = {
       transactions: "Cobranças",
     },
     label: {
-      unknownGuest: "Sem pessoa associada",
       noModel: "Ferramentas sem modelo",
       noFeature: "Sem registro",
       noProvider: "Sem registro",
@@ -254,7 +269,7 @@ export const translations: typeof enTranslations = {
       model: "Modelo",
       feature: "Recurso",
       provider: "Provedor",
-      internal: "Administradores incluídos",
+      notCounted: "não contados",
     },
     empty: "Nenhum consumo de créditos no período.",
     findPerson: "Encontrar uma pessoa",
@@ -267,6 +282,7 @@ export const translations: typeof enTranslations = {
       all: "Todos",
       users: "Contas",
       guests: "Visitantes",
+      deleted: "Contas eliminadas",
     },
     creditKind: {
       all: "Todos os créditos",

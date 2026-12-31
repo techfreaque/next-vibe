@@ -24,6 +24,7 @@ import {
   AnalyticsToolbar,
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
+import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetContext,
   useWidgetForm,
@@ -47,6 +48,7 @@ import { scopedTranslation as limitsTranslation } from "../../limits/i18n";
 import { PersonLimits } from "../../limits/parts";
 import { CREDIT_FIGURES_ALIAS } from "../figures/constants";
 import { CREDIT_USAGE_REPORT_ALIAS } from "./constants";
+import { countedGroups } from "./counted";
 import type definitions from "./definition";
 import {
   PEOPLE_COLUMNS,
@@ -56,7 +58,12 @@ import {
   type UsageCreditKindValue,
 } from "./enum";
 
-const ACTORS = [UsageActor.ALL, UsageActor.USERS, UsageActor.GUESTS] as const;
+const ACTORS = [
+  UsageActor.ALL,
+  UsageActor.USERS,
+  UsageActor.GUESTS,
+  UsageActor.DELETED,
+] as const;
 const KINDS = [
   UsageCreditKind.ALL,
   UsageCreditKind.FREE,
@@ -104,7 +111,7 @@ export function CreditUsageReportWidget(): JSX.Element {
     : form.watch("provider");
   const person = applied ? (applied.person ?? undefined) : form.watch("person");
   const includeInternal =
-    applied?.includeInternal ?? form.watch("includeInternal") ?? false;
+    applied?.includeInternal ?? form.watch("includeInternal") ?? true;
 
   /** Ledger id of a feature, model or provider -> label in the viewer's locale (server-translated). */
   const displayName = (id: string): string =>
@@ -160,6 +167,7 @@ export function CreditUsageReportWidget(): JSX.Element {
   );
   const [allFilters, setAllFilters] = useState(false);
   const filters: AnalyticsFilterChip[] = [];
+  const all = actor === UsageActor.ALL;
   if (actor !== UsageActor.ALL) {
     filters.push({
       key: "actor",
@@ -208,12 +216,13 @@ export function CreditUsageReportWidget(): JSX.Element {
       onRemove: () => setText("person", undefined),
     });
   }
-  if (includeInternal) {
+  // Leaving somebody out is the filter, counting everybody is not.
+  if (!includeInternal && !person && (all || actor === UsageActor.USERS)) {
     filters.push({
       key: "internal",
-      label: t("widget.filter.internal"),
-      value: "✓",
-      onRemove: () => setInternal(false),
+      label: t("widget.group.admins"),
+      value: t("widget.filter.notCounted"),
+      onRemove: () => setInternal(true),
     });
   }
   const clearFilters = (): void => {
@@ -223,7 +232,7 @@ export function CreditUsageReportWidget(): JSX.Element {
     form.setValue("feature", undefined, { shouldDirty: true });
     form.setValue("provider", undefined, { shouldDirty: true });
     form.setValue("person", undefined, { shouldDirty: true });
-    form.setValue("includeInternal", false, { shouldDirty: true });
+    form.setValue("includeInternal", true, { shouldDirty: true });
     submit();
   };
 
@@ -421,12 +430,14 @@ export function CreditUsageReportWidget(): JSX.Element {
             >
               {isInteractive && (
                 <>
-                  {websiteOn && !person && (
+                  {!person && (
                     <AnalyticsSegmented
                       label={t("widget.filter.actor")}
                       value={actor}
                       onSelect={setActor}
-                      options={ACTORS.map((option) => ({
+                      options={ACTORS.filter(
+                        (option) => websiteOn || option !== UsageActor.GUESTS,
+                      ).map((option) => ({
                         value: option,
                         label: t(option),
                       }))}
@@ -483,6 +494,16 @@ export function CreditUsageReportWidget(): JSX.Element {
                 </>
               )}
             </AnalyticsToolbar>
+            {!person && value && (
+              <P className="text-sm text-muted-foreground">
+                {t("widget.counted", {
+                  groups: countedGroups(
+                    { actor, includeInternal, deleted: true, websiteOn },
+                    t,
+                  ),
+                })}
+              </P>
+            )}
           </>
         }
       />

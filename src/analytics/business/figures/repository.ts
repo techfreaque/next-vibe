@@ -272,7 +272,7 @@ function moneyFigures(
   const { marginUsd: margin, costedSpendUsd: costed } = kpis;
   const marginRate = ratio(margin.value, costed.value);
   const revenue = open(REVENUE_REPORT_ALIAS);
-  const usage = open(CREDIT_USAGE_REPORT_ALIAS);
+  const usage = open(CREDIT_USAGE_REPORT_ALIAS, { includeInternal: false });
   return {
     payers: comparedFigure(kpis.payingCustomers, COUNT, {
       range: win,

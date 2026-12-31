@@ -90,7 +90,7 @@ describe("Usage headline on Atlas", () => {
     const input = { range: AnalyticsRange.CUSTOM, from: "2002-04-02", to: "2002-04-02" };
     const response = await getAtlasFixture(
       `${fixture.baseUrl}/api/en-US/credits/analytics/usage`,
-      input,
+      { ...input, includeInternal: "false" },
       headers,
     );
     expect(response.ok).toBe(true);

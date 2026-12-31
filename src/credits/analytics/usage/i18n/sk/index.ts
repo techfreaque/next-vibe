@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       includeInternal: {
         label: "Zahrnúť účty správcov",
-        description: "Započítať aj spotrebu účtov správcov",
+        description: "Započítať aj to, čo používajú správcovia",
       },
     },
     response: {
@@ -116,6 +116,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    counted: "Započítané: {{groups}}",
+    group: {
+      admins: "Správcovia",
+      noAdmins: "bez správcov",
+    },
     extra: {
       creditsPurchased: "Kúpené kredity",
       creditsUnused: "Nevyužité zaplatené kredity",
@@ -174,6 +179,7 @@ export const translations: typeof enTranslations = {
       before: "bolo {{value}}",
     },
     kpi: {
+      planValueUsd: "Použité cez predplatné",
       answers: "Odpovede",
       creditsSpent: "Minuté kredity",
       spendUsd: "Hodnota spotreby",
@@ -185,6 +191,13 @@ export const translations: typeof enTranslations = {
       activeSpenders: "Ľudia",
     },
     hint: {
+      peopleAll: "Účty, správcovia a návštevníci bez účtu, ktorí použili AI",
+      planValueUsd:
+        "Cenníková cena toho, čo prešlo cez vlastné predplatné. Nie je súčasťou nákladov na AI: predplatné nestojí za požiadavku nič.",
+      costMadeOf:
+        "{{reported}} podľa poskytovateľov, {{calculated}} vypočítané z ich cenníkov",
+      costWithoutPlan:
+        "{{value}} v cenníkových cenách prešlo cez predplatné a nie je zahrnuté",
       answers: "Odpovede v chate",
       spendUsd:
         "Cenníková hodnota pri {{creditValue}} za kredit. Vyjadruje hodnotu spotreby bez ohľadu na prijaté platby.",
@@ -194,7 +207,6 @@ export const translations: typeof enTranslations = {
       marginUsd:
         "Rozdiel hodnoty spotreby a nákladov u poskytovateľov pri položkách so známymi nákladmi",
       marginPct: "Z hodnoty spotreby so známymi nákladmi",
-      activeSpenders: "Účty a hostia, ktorí použili AI",
     },
     chart: {
       creditsByDay: "Kredity za deň",
@@ -216,6 +228,9 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Náklady na AI",
     },
     breakdown: {
+      deletedHint: "Náklady zahŕňajú zmazané účty, počet ľudí nie",
+      deletedPeopleHint:
+        "Otvorte riadok a uvidíte, kto to je. Zmazané účty majú spoločný riadok: použitie zostáva, človek už nie.",
       model: "Model",
       feature: "Funkcia",
       provider: "Poskytovateľ",
@@ -228,6 +243,7 @@ export const translations: typeof enTranslations = {
       drillHint: "Otvorte riadok a prehľad sa zúži.",
     },
     column: {
+      planValueUsd: "V predplatnom",
       answers: "Odpovede",
       topModel: "Najčastejšie",
       last: "Naposledy",
@@ -241,7 +257,6 @@ export const translations: typeof enTranslations = {
       transactions: "Odpočty",
     },
     label: {
-      unknownGuest: "Bez priradenej osoby",
       noModel: "Nástroje bez modelu",
       noFeature: "Nezaznamenané",
       noProvider: "Nezaznamenané",
@@ -254,7 +269,7 @@ export const translations: typeof enTranslations = {
       model: "Model",
       feature: "Funkcia",
       provider: "Poskytovateľ",
-      internal: "Vrátane správcov",
+      notCounted: "nezapočítaní",
     },
     empty: "V tomto období sa neminuli žiadne kredity.",
     findPerson: "Nájsť osobu",
@@ -267,6 +282,7 @@ export const translations: typeof enTranslations = {
       all: "Všetci",
       users: "Účty",
       guests: "Návštevníci bez účtu",
+      deleted: "Zmazané účty",
     },
     creditKind: {
       all: "Všetky kredity",

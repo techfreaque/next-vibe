@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       includeInternal: {
         label: "एडमिन अकाउंट शामिल करें",
-        description: "एडमिन अकाउंट का खर्च भी गिनें",
+        description: "एडमिन का इस्तेमाल भी गिनें",
       },
     },
     response: {
@@ -114,6 +114,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    counted: "इनकी गिनती है: {{groups}}",
+    group: {
+      admins: "एडमिन",
+      noAdmins: "एडमिन के बिना",
+    },
     extra: {
       creditsPurchased: "ख़रीदे गए क्रेडिट",
       creditsUnused: "बिना इस्तेमाल के पेड क्रेडिट",
@@ -169,6 +174,7 @@ export const translations: typeof enTranslations = {
       before: "{{value}} था",
     },
     kpi: {
+      planValueUsd: "सब्सक्रिप्शन से इस्तेमाल",
       answers: "जवाब",
       creditsSpent: "खर्च हुए क्रेडिट",
       spendUsd: "खर्च मूल्य",
@@ -180,6 +186,13 @@ export const translations: typeof enTranslations = {
       activeSpenders: "लोग",
     },
     hint: {
+      peopleAll: "AI इस्तेमाल करने वाले अकाउंट, एडमिन और गेस्ट",
+      planValueUsd:
+        "आपके अपने सब्सक्रिप्शन से जो चला, उसकी लिस्ट कीमत। यह AI के खर्च में शामिल नहीं है: सब्सक्रिप्शन में हर अनुरोध का अलग पैसा नहीं लगता।",
+      costMadeOf:
+        "{{reported}} प्रोवाइडर ने बताया, {{calculated}} उनकी कीमत सूची से निकाला गया",
+      costWithoutPlan:
+        "लिस्ट कीमत पर {{value}} सब्सक्रिप्शन से चला और इसमें शामिल नहीं है",
       answers: "चैट में मिले जवाब",
       spendUsd: "लिस्ट मूल्य {{creditValue}} प्रति क्रेडिट पर, मिला हुआ नकद नहीं",
       guestShare: "बिना अकाउंट वाले विज़िटर का खर्च",
@@ -187,7 +200,6 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "{{coverage}} इस्तेमाल का खर्च पता है",
       marginUsd: "मूल्य घटा प्रोवाइडर लागत, लागत डेटा वाली रो पर",
       marginPct: "लागत डेटा वाले खर्च मूल्य का",
-      activeSpenders: "AI इस्तेमाल करने वाले अकाउंट और मेहमान",
     },
     chart: {
       creditsByDay: "हर दिन के क्रेडिट",
@@ -207,6 +219,9 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "AI का खर्च",
     },
     breakdown: {
+      deletedHint: "खर्च में हटाए गए अकाउंट शामिल हैं, लोगों की संख्या में नहीं",
+      deletedPeopleHint:
+        "कौन है, यह देखने के लिए रो खोलें। हटाए गए अकाउंट एक ही रो में हैं: उनका इस्तेमाल दर्ज है, व्यक्ति अब नहीं है।",
       model: "मॉडल",
       feature: "फ़ीचर",
       provider: "प्रोवाइडर",
@@ -219,6 +234,7 @@ export const translations: typeof enTranslations = {
       drillHint: "रिपोर्ट को सीमित करने के लिए रो खोलें।",
     },
     column: {
+      planValueUsd: "सब्सक्रिप्शन में",
       answers: "जवाब",
       topModel: "ज़्यादातर इस्तेमाल",
       last: "पिछली बार",
@@ -232,7 +248,6 @@ export const translations: typeof enTranslations = {
       transactions: "चार्ज",
     },
     label: {
-      unknownGuest: "किसी व्यक्ति से जुड़ा नहीं",
       noModel: "बिना मॉडल वाले टूल",
       noFeature: "दर्ज नहीं",
       noProvider: "दर्ज नहीं",
@@ -245,7 +260,7 @@ export const translations: typeof enTranslations = {
       model: "मॉडल",
       feature: "फ़ीचर",
       provider: "प्रोवाइडर",
-      internal: "एडमिन शामिल",
+      notCounted: "नहीं गिने गए",
     },
     empty: "इस अवधि में कोई क्रेडिट खर्च नहीं।",
     findPerson: "व्यक्ति खोजें",
@@ -258,6 +273,7 @@ export const translations: typeof enTranslations = {
       all: "सब",
       users: "अकाउंट",
       guests: "गेस्ट",
+      deleted: "हटाए गए अकाउंट",
     },
     creditKind: {
       all: "सभी क्रेडिट",

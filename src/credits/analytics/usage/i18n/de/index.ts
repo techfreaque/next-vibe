@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       },
       includeInternal: {
         label: "Admin-Konten einbeziehen",
-        description: "Ausgaben von Admin-Konten mitzählen",
+        description: "Auch mitzählen, was Administratoren nutzen",
       },
     },
     response: {
@@ -118,6 +118,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    counted: "Gezählt: {{groups}}",
+    group: {
+      admins: "Administratoren",
+      noAdmins: "ohne Administratoren",
+    },
     extra: {
       creditsPurchased: "Gekaufte Credits",
       creditsUnused: "Ungenutzte bezahlte Credits",
@@ -175,6 +180,7 @@ export const translations: typeof enTranslations = {
       before: "war {{value}}",
     },
     kpi: {
+      planValueUsd: "Über Abos genutzt",
       answers: "Antworten",
       creditsSpent: "Verbrauchte Credits",
       spendUsd: "Ausgabenwert",
@@ -186,6 +192,13 @@ export const translations: typeof enTranslations = {
       activeSpenders: "Personen",
     },
     hint: {
+      peopleAll: "Konten, Administratoren und Gäste, die KI genutzt haben",
+      planValueUsd:
+        "Listenpreis dessen, was über eigene Abos lief. Nicht in den KI-Kosten: Ein Abo kostet nichts pro Anfrage.",
+      costMadeOf:
+        "{{reported}} von Anbietern gemeldet, {{calculated}} nach deren Preisliste berechnet",
+      costWithoutPlan:
+        "{{value}} zum Listenpreis liefen über Abos und sind nicht enthalten",
       answers: "Antworten im Chat",
       spendUsd: "Listenwert zu {{creditValue}} pro Credit, kein Geldeingang",
       guestShare: "Von Besuchern ohne Konto verbraucht",
@@ -193,7 +206,6 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Bekannt für {{coverage}} der Nutzung",
       marginUsd: "Wert minus Anbieterkosten, nur Zeilen mit Kostendaten",
       marginPct: "Vom Ausgabenwert mit Kostendaten",
-      activeSpenders: "Konten und Gäste, die KI genutzt haben",
     },
     chart: {
       creditsByDay: "Credits pro Tag",
@@ -213,6 +225,10 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "KI-Kosten",
     },
     breakdown: {
+      deletedHint:
+        "Die Kosten enthalten gelöschte Konten, die Zahl der Personen nicht",
+      deletedPeopleHint:
+        "Öffne eine Zeile, um zu sehen, wer es ist. Gelöschte Konten stehen in einer Zeile: Die Nutzung bleibt, die Person ist weg.",
       model: "Modell",
       feature: "Funktion",
       provider: "Anbieter",
@@ -225,6 +241,7 @@ export const translations: typeof enTranslations = {
       drillHint: "Öffne eine Zeile, um den Bericht einzugrenzen.",
     },
     column: {
+      planValueUsd: "Im Abo",
       answers: "Antworten",
       topModel: "Meist genutzt",
       last: "Zuletzt",
@@ -238,7 +255,6 @@ export const translations: typeof enTranslations = {
       transactions: "Abbuchungen",
     },
     label: {
-      unknownGuest: "Ohne Person",
       noModel: "Werkzeuge ohne Modell",
       noFeature: "Nicht erfasst",
       noProvider: "Nicht erfasst",
@@ -251,7 +267,7 @@ export const translations: typeof enTranslations = {
       model: "Modell",
       feature: "Funktion",
       provider: "Anbieter",
-      internal: "Inkl. Admins",
+      notCounted: "nicht mitgezählt",
     },
     empty: "Keine Credit-Ausgaben in diesem Zeitraum.",
     findPerson: "Person suchen",
@@ -264,6 +280,7 @@ export const translations: typeof enTranslations = {
       all: "Alle",
       users: "Konten",
       guests: "Gäste",
+      deleted: "Gelöschte Konten",
     },
     creditKind: {
       all: "Alle Credits",

@@ -6,7 +6,8 @@
  *   carryover rows (they mirror guest spend already counted on the guest wallet).
  * - Account vs guest: a row is account spend when the wallet belongs to a user,
  *   or the spending lead (metadata.actorLeadId, else the wallet lead) was linked
- *   to a user at the time of the spend. Everything else is guest spend.
+ *   to a user at the time of the spend. A visitor who still has a record is a
+ *   guest. The rest belongs to accounts and visitors that were deleted.
  * - Funding: credit_transactions.funding_type, stamped at write time by the
  *   deduction walk (free allowance, signup/newsletter bonus, referral,
  *   purchased pack, subscription, admin grant). Historical rows were
@@ -14,15 +15,18 @@
  *   without a stamp fall back to the pack join (origin missing when gone).
  * - Spend USD = credits x CREDIT_VALUE_USD (list value, not cash received).
  * - Upstream cost = metadata.upstreamCostUsd + fallbackCostUsd, only on rows
- *   that recorded it. Margin is computed over those rows only; costCoverage is
+ *   that recorded it and are paid per use. Runs on a subscription of the owner
+ *   cost nothing per request: their list price is a figure of its own. Margin is computed over those rows only; costCoverage is
  *   the share of spend that has cost data. A row shows a margin only when
  *   `costCarriesMargin`.
- * - Admin (internal) accounts are excluded unless includeInternal is set.
+ * - Admin (internal) accounts count unless includeInternal is off. The money
+ *   figures of the business leave them out.
  */
 
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
+import { SUBSCRIPTION_API_PROVIDERS } from "next-vibe/agent/models/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   isCreditSalesOn,
@@ -145,8 +149,9 @@ const PEOPLE_ORDER: Record<PeopleColumn, SQL> = {
   credits: sql`credits`,
   usd: sql`credits`,
   costUsd: sql`cost`,
+  planValueUsd: sql`plan_value`,
   // The same rule as costCarriesMargin.
-  marginPct: sql`CASE WHEN costed > credits / 2 THEN -cost / costed END`,
+  marginPct: sql`CASE WHEN costed > (credits - plan_credits) / 2 THEN -cost / costed END`,
   freeShare: sql`free / credits`,
   purchasedShare: sql`COALESCE(purchased, 0) / credits`,
   subscriptionShare: sql`COALESCE(subscription, 0) / credits`,
@@ -175,22 +180,29 @@ function ts(date: Date): SQL {
   return sql`(${date.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
 }
 
-const hasRecordedCost = sql`(t.metadata->>'upstreamCostUsd' IS NOT NULL
-  OR t.metadata->>'fallbackCostUsd' IS NOT NULL)`;
+const onSubscription = sql`(COALESCE(t.metadata->>'apiProvider', '') IN (${sql.join(
+  SUBSCRIPTION_API_PROVIDERS.map((provider) => sql`${provider}`),
+  sql`, `,
+)}))`;
+const hasRecordedCost = sql`(NOT ${onSubscription} AND (
+  t.metadata->>'upstreamCostUsd' IS NOT NULL
+  OR t.metadata->>'fallbackCostUsd' IS NOT NULL))`;
 const recordedCostUsd = sql`(COALESCE((t.metadata->>'upstreamCostUsd')::numeric, 0)
   + COALESCE((t.metadata->>'fallbackCostUsd')::numeric, 0))`;
+/** The part of the recorded cost no provider reported: worked out from its price list. */
+const calculatedCostUsd = sql`(COALESCE((t.metadata->>'fallbackCostUsd')::numeric, 0)
+  + COALESCE((t.metadata->>'estimatedUpstreamCostUsd')::numeric, 0))`;
 const spendingUserId = sql`COALESCE(w.user_id, link.user_id)`;
 
 const usageWalletAndActor = sql`
   JOIN credit_wallets w ON w.id = t.wallet_id
-  LEFT JOIN LATERAL (
-    SELECT CASE WHEN t.metadata->>'actorLeadId' ~ '^[0-9a-fA-F-]{36}$'
-      THEN (t.metadata->>'actorLeadId')::uuid END AS lead_id
-  ) actor ON true
+  LEFT JOIN leads actor ON actor.id =
+    CASE WHEN t.metadata->>'actorLeadId' ~ '^[0-9a-fA-F-]{36}$'
+      THEN (t.metadata->>'actorLeadId')::uuid END
   LEFT JOIN LATERAL (
     SELECT l.user_id FROM user_lead_links l
     WHERE w.user_id IS NULL
-      AND l.lead_id = COALESCE(actor.lead_id, w.lead_id)
+      AND l.lead_id = COALESCE(actor.id, w.lead_id)
       AND l.linked_at <= t.created_at
     ORDER BY l.linked_at
     LIMIT 1
@@ -262,10 +274,12 @@ export function creditUsageCte(
       : sql.raw("0");
   const actorFilter =
     filters.actor === UsageActor.GUESTS
-      ? sql`AND b.user_id IS NULL`
+      ? sql`AND b.lead_id IS NOT NULL`
       : filters.actor === UsageActor.USERS
         ? sql`AND b.user_id IS NOT NULL`
-        : sql``;
+        : filters.actor === UsageActor.DELETED
+          ? sql`AND b.user_id IS NULL AND b.lead_id IS NULL`
+          : sql``;
   const internalFilter =
     filters.includeInternal || filters.person
       ? sql``
@@ -296,10 +310,12 @@ export function creditUsageCte(
         t.metadata->>'messageId' AS answer_id,
         NULLIF(t.metadata->>'upstreamProvider', '') AS provider,
         ${hasRecordedCost} AS has_cost,
+        ${onSubscription} AS on_plan,
         ${recordedCostUsd} AS cost_usd,
+        ${calculatedCostUsd} AS calculated_usd,
         ${spendingUserId} AS user_id,
         CASE WHEN ${spendingUserId} IS NULL
-          THEN COALESCE(actor.lead_id, w.lead_id) END AS lead_id
+          THEN COALESCE(actor.id, w.lead_id) END AS lead_id
       FROM credit_transactions t
       ${usageWalletAndActor}
       LEFT JOIN credit_packs pk ON pk.id = t.pack_id
@@ -319,10 +335,11 @@ export function creditUsageCte(
     ),
     f AS (
       SELECT
-        b.at, b.model, b.feature, b.answer_id, b.provider, b.has_cost, b.user_id, b.lead_id, b.bucket,
+        b.at, b.model, b.feature, b.answer_id, b.provider, b.has_cost, b.user_id, b.lead_id, b.bucket, b.on_plan,
         ${credits} AS c,
         LEAST(${credits}, ${freePart}) AS fc,
-        CASE WHEN b.credits > 0 THEN b.cost_usd * ${credits} / b.credits ELSE 0 END AS cost
+        CASE WHEN b.credits > 0 THEN b.cost_usd * ${credits} / b.credits ELSE 0 END AS cost,
+        CASE WHEN b.credits > 0 THEN b.calculated_usd * ${credits} / b.credits ELSE 0 END AS calculated
       FROM base b
       WHERE ${credits} > 0
         ${actorFilter} ${internalFilter} ${modelFilter} ${featureFilter} ${providerFilter} ${personFilter}
@@ -332,9 +349,16 @@ export function creditUsageCte(
 interface UsageTotals {
   credits: number;
   guestCredits: number;
+  /** Used by accounts and visitors that were deleted since. */
+  deletedCredits: number;
   freeCredits: number;
   costUsd: number;
+  /** Part of costUsd worked out from a price list. */
+  calculatedCostUsd: number;
   costedCredits: number;
+  /** Credits and list price of runs on a subscription of the owner. */
+  planCredits: number;
+  planValueUsd: number;
   /** Provider cost of the free-allowance part of spend (rows with cost data). */
   freeCostUsd: number;
   /** Credits drawn from purchased or subscription packs. */
@@ -471,6 +495,7 @@ export class CreditUsageReportRepository {
       shipped: creditReportDashboard(report, {
         websiteOn: await isWebsiteOn(),
         person: person !== undefined,
+        subscriptionUsed: answer.data.kpis.planValueUsd.value > 0,
       }),
       title: limits?.success
         ? limits.data.name
@@ -588,9 +613,13 @@ export class CreditUsageReportRepository {
         period: string;
         credits: NumLike;
         guest: NumLike;
+        deleted: NumLike;
         free: NumLike;
         cost: NumLike;
+        calculated: NumLike;
         costed: NumLike;
+        plan_credits: NumLike;
+        plan_value: NumLike;
         free_cost: NumLike;
         paid: NumLike;
         unknown: NumLike;
@@ -602,10 +631,14 @@ export class CreditUsageReportRepository {
       SELECT
         CASE WHEN at >= ${from} THEN 'current' ELSE 'previous' END AS period,
         sum(c) AS credits,
-        sum(c) FILTER (WHERE user_id IS NULL) AS guest,
+        sum(c) FILTER (WHERE lead_id IS NOT NULL) AS guest,
+        sum(c) FILTER (WHERE user_id IS NULL AND lead_id IS NULL) AS deleted,
         sum(fc) AS free,
         sum(cost) FILTER (WHERE has_cost) AS cost,
+        sum(calculated) FILTER (WHERE has_cost) AS calculated,
         sum(c) FILTER (WHERE has_cost) AS costed,
+        sum(c) FILTER (WHERE on_plan) AS plan_credits,
+        sum(cost) FILTER (WHERE on_plan) AS plan_value,
         sum(CASE WHEN c > 0 THEN cost * fc / c ELSE 0 END) FILTER (WHERE has_cost) AS free_cost,
         ${fundingSum(["purchased", "subscription"])} AS paid,
         ${fundingSum(["packUnknown"])} AS unknown,
@@ -619,9 +652,13 @@ export class CreditUsageReportRepository {
       return {
         credits: num(row?.credits),
         guestCredits: num(row?.guest),
+        deletedCredits: num(row?.deleted),
         freeCredits: num(row?.free),
         costUsd: num(row?.cost),
+        calculatedCostUsd: num(row?.calculated),
         costedCredits: num(row?.costed),
+        planCredits: num(row?.plan_credits),
+        planValueUsd: num(row?.plan_value),
         freeCostUsd: num(row?.free_cost),
         paidCredits: num(row?.paid),
         unknownCredits: num(row?.unknown),
@@ -654,6 +691,7 @@ export class CreditUsageReportRepository {
           bucket: string;
           users: NumLike;
           guests: NumLike;
+          deleted: NumLike;
           free: NumLike;
           pack: NumLike;
           spend: NumLike;
@@ -663,7 +701,8 @@ export class CreditUsageReportRepository {
       >(sql`${cte}
         SELECT ${bucket} AS bucket,
           sum(c) FILTER (WHERE user_id IS NOT NULL) AS users,
-          sum(c) FILTER (WHERE user_id IS NULL) AS guests,
+          sum(c) FILTER (WHERE lead_id IS NOT NULL) AS guests,
+          sum(c) FILTER (WHERE user_id IS NULL AND lead_id IS NULL) AS deleted,
           sum(fc) AS free,
           sum(c - fc) AS pack,
           ${sql.join(
@@ -683,6 +722,7 @@ export class CreditUsageReportRepository {
       key:
         | "users"
         | "guests"
+        | "deleted"
         | "free"
         | "pack"
         | "spend"
@@ -732,6 +772,11 @@ export class CreditUsageReportRepository {
           4,
         ),
         upstreamCostUsd: kpi(cur.costUsd, prevCost?.costUsd ?? null),
+        calculatedCostUsd: kpi(
+          cur.calculatedCostUsd,
+          prevCost?.calculatedCostUsd ?? null,
+        ),
+        planValueUsd: kpi(cur.planValueUsd, prev?.planValueUsd ?? null),
         freeCostUsd: kpi(cur.freeCostUsd, prevCost?.freeCostUsd ?? null),
         // Share of spend with a known funding source (origin-missing excluded).
         paidShare: kpi(
@@ -771,8 +816,10 @@ export class CreditUsageReportRepository {
           4,
         ),
         costCoverage: kpi(
-          ratio(cur.costedCredits, cur.credits),
-          prev ? ratio(prev.costedCredits, prev.credits) : null,
+          ratio(cur.costedCredits, cur.credits - cur.planCredits),
+          prev
+            ? ratio(prev.costedCredits, prev.credits - prev.planCredits)
+            : null,
           4,
         ),
         activeSpenders: kpi(cur.spenders, prev?.spenders ?? null, 0),
@@ -781,14 +828,19 @@ export class CreditUsageReportRepository {
       spendByActor: {
         buckets: win.buckets,
         series: [
-          ...(filters.actor === UsageActor.GUESTS
+          ...(filters.actor === UsageActor.GUESTS ||
+          filters.actor === UsageActor.DELETED
             ? []
             : [{ key: "users", values: pickSeries("users") }]),
           ...(filters.actor === UsageActor.USERS ||
+          filters.actor === UsageActor.DELETED ||
           filters.creditKind === UsageCreditKind.PURCHASED ||
           filters.creditKind === UsageCreditKind.SUBSCRIPTION
             ? []
             : [{ key: "guests", values: pickSeries("guests") }]),
+          ...(cur.deletedCredits > 0
+            ? [{ key: "deleted", values: pickSeries("deleted") }]
+            : []),
         ],
       },
       spendByFunding: {
@@ -848,7 +900,9 @@ export class CreditUsageReportRepository {
         sum(c) FILTER (WHERE NOT (${inCurrent})) AS prev,
         sum(cost) FILTER (WHERE has_cost AND ${inCurrent}) AS cost,
         sum(c) FILTER (WHERE has_cost AND ${inCurrent}) AS costed,
-        sum(c) FILTER (WHERE user_id IS NULL AND ${inCurrent}) AS guest,
+        sum(c) FILTER (WHERE on_plan AND ${inCurrent}) AS plan_credits,
+        sum(cost) FILTER (WHERE on_plan AND ${inCurrent}) AS plan_value,
+        sum(c) FILTER (WHERE lead_id IS NOT NULL AND ${inCurrent}) AS guest,
         count(DISTINCT COALESCE(user_id::text, 'lead:' || lead_id::text)) FILTER (WHERE ${inCurrent}) AS spenders
       FROM f GROUP BY 1
       HAVING COALESCE(sum(c), 0) > 0
@@ -861,6 +915,8 @@ export class CreditUsageReportRepository {
       prev: NumLike;
       cost: NumLike;
       costed: NumLike;
+      plan_credits: NumLike;
+      plan_value: NumLike;
       guest: NumLike;
       spenders: NumLike;
     };
@@ -887,6 +943,8 @@ export class CreditUsageReportRepository {
           answers: NumLike;
           cost: NumLike;
           costed: NumLike;
+          plan_credits: NumLike;
+          plan_value: NumLike;
           purchased: NumLike;
           subscription: NumLike;
           grants: NumLike;
@@ -900,6 +958,8 @@ export class CreditUsageReportRepository {
             ${ANSWERS} AS answers,
             sum(f.cost) FILTER (WHERE f.has_cost) AS cost,
             sum(f.c) FILTER (WHERE f.has_cost) AS costed,
+            COALESCE(sum(f.c) FILTER (WHERE f.on_plan), 0) AS plan_credits,
+            sum(f.cost) FILTER (WHERE f.on_plan) AS plan_value,
             ${fundingSum(["purchased"], "f.")} AS purchased,
             ${fundingSum(["subscription"], "f.")} AS subscription,
             ${fundingSum(GRANT_FUNDING, "f.")} AS grants,
@@ -925,20 +985,24 @@ export class CreditUsageReportRepository {
         // Rows with previous spend but none now show as -100% declines.
         const cost = num(r.cost);
         const costedUsd = costed * CREDIT_VALUE_USD;
+        const coverage = ratio(costed, credits - num(r.plan_credits));
         return {
           key: r.key,
           metrics: {
             credits: toLedgerCredits(credits),
             usd: round(credits * CREDIT_VALUE_USD),
             ...(costed > 0 ? { costUsd: round(cost, 4) } : {}),
-            costCoverage: round(ratio(costed, credits), 4),
+            ...(num(r.plan_credits) > 0
+              ? { planValueUsd: round(num(r.plan_value), 4) }
+              : {}),
+            costCoverage: round(coverage, 4),
             ...(win.previousFrom
               ? { previousCredits: toLedgerCredits(num(r.prev)) }
               : {}),
             ...(win.previousFrom && num(r.prev) > 0
               ? { change: round((credits - num(r.prev)) / num(r.prev), 4) }
               : {}),
-            ...(costCarriesMargin(ratio(costed, credits))
+            ...(costCarriesMargin(coverage)
               ? { marginPct: round(ratio(costedUsd - cost, costedUsd), 4) }
               : {}),
             spenders: num(r.spenders),
@@ -975,7 +1039,11 @@ export class CreditUsageReportRepository {
           usd: round(credits * CREDIT_VALUE_USD),
           freeShare: round(ratio(num(r.free), credits), 4),
           costUsd: r.cost === null ? null : round(num(r.cost)),
-          marginPct: costCarriesMargin(ratio(num(r.costed), credits))
+          planValueUsd:
+            num(r.plan_credits) > 0 ? round(num(r.plan_value)) : null,
+          marginPct: costCarriesMargin(
+            ratio(num(r.costed), credits - num(r.plan_credits)),
+          )
             ? round(
                 ratio(
                   num(r.costed) * CREDIT_VALUE_USD - num(r.cost),

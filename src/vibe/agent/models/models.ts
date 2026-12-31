@@ -802,6 +802,12 @@ export function isOwnerViewer(user: JwtPayloadType): boolean {
   return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
 }
 
+/** Providers behind a subscription of the owner: a request costs nothing extra. */
+export const SUBSCRIPTION_API_PROVIDERS = [
+  ApiProvider.CLAUDE_CODE,
+  ApiProvider.NATIVE_AGENT,
+] as const;
+
 /** Subscription names by native agent route prefix (`codex:gpt-...`). */
 // eslint-disable-next-line i18next/no-literal-string -- product names
 const NATIVE_SUBSCRIPTION_NAMES: Readonly<Record<string, string>> = {

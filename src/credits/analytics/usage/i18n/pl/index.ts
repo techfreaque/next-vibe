@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       includeInternal: {
         label: "Uwzględnij konta adminów",
-        description: "Licz też wydatki kont adminów",
+        description: "Wliczaj też to, z czego korzystają administratorzy",
       },
     },
     response: {
@@ -115,6 +115,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    counted: "Liczymy: {{groups}}",
+    group: {
+      admins: "Administratorzy",
+      noAdmins: "bez administratorów",
+    },
     extra: {
       creditsPurchased: "Kupione kredyty",
       creditsUnused: "Niewykorzystane opłacone kredyty",
@@ -172,6 +177,7 @@ export const translations: typeof enTranslations = {
       before: "było {{value}}",
     },
     kpi: {
+      planValueUsd: "Użyte w ramach subskrypcji",
       answers: "Odpowiedzi",
       creditsSpent: "Wydane kredyty",
       spendUsd: "Wartość wydatków",
@@ -183,6 +189,13 @@ export const translations: typeof enTranslations = {
       activeSpenders: "Osoby",
     },
     hint: {
+      peopleAll: "Konta, administratorzy i goście, którzy korzystali z AI",
+      planValueUsd:
+        "Cena katalogowa tego, co poszło przez własne subskrypcje. Nie wchodzi w koszt AI: subskrypcja nie kosztuje nic za zapytanie.",
+      costMadeOf:
+        "{{reported}} według dostawców, {{calculated}} wyliczone z ich cenników",
+      costWithoutPlan:
+        "{{value}} w cenach katalogowych poszło przez subskrypcje i nie jest tu wliczone",
       answers: "Odpowiedzi na czacie",
       spendUsd: "Wartość katalogowa {{creditValue}} za kredyt, nie wpływy",
       guestShare: "Wydane przez odwiedzających bez konta",
@@ -190,7 +203,6 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Znany dla {{coverage}} zużycia",
       marginUsd: "Wartość minus koszt dostawcy, tylko wiersze z kosztem",
       marginPct: "Z wartości wydatków z danymi o koszcie",
-      activeSpenders: "Konta i goście, którzy korzystali z AI",
     },
     chart: {
       creditsByDay: "Kredyty dziennie",
@@ -211,6 +223,9 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Koszt AI",
     },
     breakdown: {
+      deletedHint: "Koszt obejmuje usunięte konta, liczba osób nie",
+      deletedPeopleHint:
+        "Otwórz wiersz, żeby zobaczyć, kto to. Usunięte konta mają jeden wspólny wiersz: użycie zostaje, osoby już nie ma.",
       model: "Model",
       feature: "Funkcja",
       provider: "Dostawca",
@@ -223,6 +238,7 @@ export const translations: typeof enTranslations = {
       drillHint: "Otwórz wiersz, żeby zawęzić raport.",
     },
     column: {
+      planValueUsd: "W subskrypcji",
       answers: "Odpowiedzi",
       topModel: "Najczęściej",
       last: "Ostatnio",
@@ -236,7 +252,6 @@ export const translations: typeof enTranslations = {
       transactions: "Obciążenia",
     },
     label: {
-      unknownGuest: "Bez przypisanej osoby",
       noModel: "Narzędzia bez modelu",
       noFeature: "Nie zapisano",
       noProvider: "Nie zapisano",
@@ -249,7 +264,7 @@ export const translations: typeof enTranslations = {
       model: "Model",
       feature: "Funkcja",
       provider: "Dostawca",
-      internal: "Z adminami",
+      notCounted: "nie wliczono",
     },
     empty: "Brak wydatków kredytów w tym okresie.",
     findPerson: "Znajdź osobę",
@@ -262,6 +277,7 @@ export const translations: typeof enTranslations = {
       all: "Wszyscy",
       users: "Konta",
       guests: "Goście",
+      deleted: "Usunięte konta",
     },
     creditKind: {
       all: "Wszystkie kredyty",

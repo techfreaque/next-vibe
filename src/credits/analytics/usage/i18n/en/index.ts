@@ -50,7 +50,7 @@ export const translations = {
       },
       includeInternal: {
         label: "Include admin accounts",
-        description: "Count spend by admin accounts too",
+        description: "Count what administrators use too",
       },
     },
     response: {
@@ -111,6 +111,11 @@ export const translations = {
     },
   },
   widget: {
+    counted: "Counted: {{groups}}",
+    group: {
+      admins: "Administrators",
+      noAdmins: "without administrators",
+    },
     extra: {
       creditsPurchased: "Credits bought",
       creditsUnused: "Paid credits not used yet",
@@ -167,6 +172,7 @@ export const translations = {
       before: "was {{value}}",
     },
     kpi: {
+      planValueUsd: "Used through subscriptions",
       answers: "Answers",
       creditsSpent: "Credits spent",
       spendUsd: "Spend value",
@@ -178,6 +184,13 @@ export const translations = {
       activeSpenders: "People",
     },
     hint: {
+      peopleAll: "Accounts, administrators and guests who used AI",
+      planValueUsd:
+        "List price of what ran on your own subscriptions. Not part of the AI cost: a subscription costs nothing per request.",
+      costMadeOf:
+        "{{reported}} reported by providers, {{calculated}} calculated from their price lists",
+      costWithoutPlan:
+        "{{value}} at list price ran on subscriptions and is not included",
       answers: "Answers people got in the chat",
       spendUsd: "List value at {{creditValue}} per credit, not cash received",
       guestShare: "Spent by visitors without an account",
@@ -185,7 +198,6 @@ export const translations = {
       upstreamCostUsd: "Known for {{coverage}} of the usage",
       marginUsd: "Value minus provider cost, on rows with cost data",
       marginPct: "Of spend value with cost data",
-      activeSpenders: "Accounts and guests who used AI",
     },
     chart: {
       creditsByDay: "Credits by day",
@@ -205,6 +217,10 @@ export const translations = {
       upstreamCostUsd: "AI cost",
     },
     breakdown: {
+      deletedHint:
+        "The cost includes deleted accounts, the number of people does not",
+      deletedPeopleHint:
+        "Open a row to see who it is. Deleted accounts share one row: their usage stays, the person is gone.",
       model: "Model",
       feature: "Feature",
       provider: "Provider",
@@ -217,6 +233,7 @@ export const translations = {
       drillHint: "Open a row to filter the report.",
     },
     column: {
+      planValueUsd: "In subscription",
       answers: "Answers",
       topModel: "Mostly uses",
       last: "Last used",
@@ -230,7 +247,6 @@ export const translations = {
       transactions: "Charges",
     },
     label: {
-      unknownGuest: "No person recorded",
       noModel: "Tools without a model",
       noFeature: "Not recorded",
       noProvider: "Not recorded",
@@ -243,7 +259,7 @@ export const translations = {
       model: "Model",
       feature: "Feature",
       provider: "Provider",
-      internal: "Admins included",
+      notCounted: "not counted",
     },
     empty: "No credit spend in this period.",
     findPerson: "Find a person",
@@ -256,6 +272,7 @@ export const translations = {
       all: "Everyone",
       users: "Accounts",
       guests: "Guests",
+      deleted: "Deleted accounts",
     },
     creditKind: {
       all: "All credits",

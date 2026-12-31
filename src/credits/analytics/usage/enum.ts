@@ -6,7 +6,7 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 
 import { scopedTranslation } from "./i18n";
 
-/** Who spent the credits: signed-in accounts or anonymous guests (leads). */
+/** Who spent the credits: signed-in accounts, anonymous guests (leads) or people deleted since. */
 export const {
   enum: UsageActor,
   options: UsageActorOptions,
@@ -15,6 +15,7 @@ export const {
   ALL: "enums.actor.all",
   USERS: "enums.actor.users",
   GUESTS: "enums.actor.guests",
+  DELETED: "enums.actor.deleted",
 });
 
 /** Columns the list of people can be sorted by, over everybody. */
@@ -25,6 +26,7 @@ export const PEOPLE_COLUMNS = [
   "credits",
   "usd",
   "costUsd",
+  "planValueUsd",
   "marginPct",
   "freeShare",
   "purchasedShare",

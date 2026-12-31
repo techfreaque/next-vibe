@@ -27,8 +27,14 @@ const PEOPLE_BLOCK = short("topSpenders", [
   "topModel",
   "answers",
   "costUsd",
+  "planValueUsd",
 ]);
-const MODELS_BLOCK = short("byModel", ["name", "spenders", "costUsd"]);
+const MODELS_BLOCK = short("byModel", [
+  "name",
+  "spenders",
+  "costUsd",
+  "planValueUsd",
+]);
 const DAYS_BLOCK = block("costByDay", "bar");
 const CREDITS_BLOCK: SenseBlock = {
   ...block("creditsSpent", "tile", 4),
@@ -38,7 +44,10 @@ const CREDITS_BLOCK: SenseBlock = {
 const PERSON_BLOCKS: ReadonlyMap<SenseBlock, SenseBlock> = new Map([
   [CREDITS_BLOCK, block("creditsSpent", "tile", 4)],
   [DAYS_BLOCK, block("creditsByDay", "bar")],
-  [MODELS_BLOCK, short("byModel", ["name", "credits", "costUsd"])],
+  [
+    MODELS_BLOCK,
+    short("byModel", ["name", "credits", "costUsd", "planValueUsd"]),
+  ],
 ]);
 
 /** People without an account, who only come through the public website. */
@@ -64,6 +73,7 @@ const REPORTS: Record<CreditReport, DashboardDefault> = {
     sources: [CREDIT_FIGURES_ALIAS],
     blocks: [
       block("upstreamCostUsd", "tile", 4),
+      block("planValueUsd", "tile", 4),
       block("activeSpenders", "tile", 4),
       CREDITS_BLOCK,
       block("answers", "tile", 4),
@@ -103,8 +113,11 @@ export function creditReportDashboard(
   {
     websiteOn,
     person = false,
+    subscriptionUsed = false,
   }: {
     websiteOn: boolean;
+    /** Runs on a subscription of the owner fall into the period. */
+    subscriptionUsed?: boolean;
     /** Only what one person used. */
     person?: boolean;
   },
@@ -116,8 +129,15 @@ export function creditReportDashboard(
       .filter(
         ({ id }) =>
           (websiteOn || !GUEST_FIGURES.has(id)) &&
+          (subscriptionUsed || id !== "planValueUsd") &&
           !(person && EVERYBODY_FIGURES.has(id)),
       )
-      .map((entry) => (person ? (PERSON_BLOCKS.get(entry) ?? entry) : entry)),
+      .map((entry) => (person ? (PERSON_BLOCKS.get(entry) ?? entry) : entry))
+      // Four tiles share the row that three fill otherwise.
+      .map((entry) =>
+        subscriptionUsed && entry.display === "tile" && !entry.more
+          ? { ...entry, width: 3 }
+          : entry,
+      ),
   };
 }

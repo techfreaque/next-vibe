@@ -52,6 +52,10 @@ export const creditUsageKpisSchema = z.object({
   guestShare: kpiSchema,
   freeShare: kpiSchema,
   upstreamCostUsd: kpiSchema,
+  /** Part of the cost worked out from a price list. */
+  calculatedCostUsd: kpiSchema,
+  /** List price of runs on a subscription of the owner, not part of the cost. */
+  planValueUsd: kpiSchema,
   costedSpendUsd: kpiSchema,
   freeCostUsd: kpiSchema,
   paidShare: kpiSchema,
@@ -73,6 +77,7 @@ export const topSpenderSchema = z.object({
   usd: z.number(),
   freeShare: z.number(),
   costUsd: z.number().nullable(),
+  planValueUsd: z.number().nullable(),
   marginPct: z.number().nullable(),
   purchasedShare: z.number(),
   subscriptionShare: z.number(),
@@ -141,7 +146,7 @@ export const creditUsageFilterFields = {
     label: "get.fields.includeInternal.label" as const,
     description: "get.fields.includeInternal.description" as const,
     columns: 3,
-    schema: z.boolean().default(false),
+    schema: z.boolean().default(true),
   }),
   peopleBy: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -326,7 +331,7 @@ export const creditReportExamples = {
         feature: null,
         provider: null,
         person: null,
-        includeInternal: false,
+        includeInternal: true,
       },
       kpis: {
         creditsSpent: { value: 12840, previous: 9100 },
@@ -334,6 +339,8 @@ export const creditReportExamples = {
         guestShare: { value: 0.38, previous: 0.41 },
         freeShare: { value: 0.52, previous: 0.55 },
         upstreamCostUsd: { value: 61.2, previous: 44.5 },
+        calculatedCostUsd: { value: 8.4, previous: 6.1 },
+        planValueUsd: { value: 0, previous: 0 },
         costedSpendUsd: { value: 125.3, previous: 88.3 },
         freeCostUsd: { value: 29.4, previous: 21.1 },
         paidShare: { value: 0.41, previous: 0.38 },
@@ -426,6 +433,7 @@ export const creditReportExamples = {
           usd: 14,
           freeShare: 0.1,
           costUsd: 6.2,
+          planValueUsd: null,
           marginPct: 0.55,
           purchasedShare: 0.6,
           subscriptionShare: 0.3,

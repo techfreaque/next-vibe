@@ -103,7 +103,7 @@ export function attentionItems({
         t("get.widget.alerts.costCoverage", {
           coverage: write.share(coverage),
         }),
-        open(CREDIT_USAGE_REPORT_ALIAS),
+        open(CREDIT_USAGE_REPORT_ALIAS, { includeInternal: false }),
       ),
     );
   }

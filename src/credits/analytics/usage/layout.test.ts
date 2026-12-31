@@ -20,6 +20,9 @@ test("the usage report holds no prices and margins, they have their own report",
     "byFeatureShort",
   ]);
   expect(ids("usage", { websiteOn: true })).toContain("guestShare");
+  expect(ids("usage", { websiteOn: true, subscriptionUsed: true })).toContain(
+    "planValueUsd",
+  );
   expect(ids("margin", { websiteOn: true })).toEqual(
     expect.arrayContaining(["marginPct", "spendByFunding", "topSpenders"]),
   );

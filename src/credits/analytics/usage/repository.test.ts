@@ -8,8 +8,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { userLeadLinks } from "next-vibe/identity/lead/db";
+import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -36,6 +38,7 @@ beforeAll(async () => {
     creditPacks,
     creditTransactions,
     creditWallets,
+    leads,
     userLeadLinks,
     userRoles,
     users,
@@ -180,7 +183,7 @@ describe("credit usage report", () => {
         amount: index === 0 ? -1 : -(index + 10),
         fundingType: CreditFundingType.FREE_ALLOWANCE,
         modelId: ChatModelId.GLM_5_3_UNCENSORED,
-        metadata: index === 0 ? { upstreamCostUsd: 5 } : {},
+        metadata: index === 0 ? { cost: 1, upstreamCostUsd: 5 } : { cost: index + 10 },
       })),
     );
     const period = { range: AnalyticsRange.CUSTOM, from: "2026-02-10", to: "2026-02-10" };
@@ -194,5 +197,65 @@ describe("credit usage report", () => {
     const most = await report({ ...period, peopleBy: "credits" });
     expect(most.topSpenders[0]?.credits).toBe(130);
     expect(most.topSpenders.some(({ leadId }) => leadId === dearest)).toBe(false);
+  }, 30_000);
+
+  it("counts administrators, keeps deleted accounts apart from guests and subscriptions out of the cost", async () => {
+    const admin = crypto.randomUUID();
+    const [adminWallet, guestWallet, deletedWallet] = [
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+    ];
+    await ledger
+      .insert(userRoles)
+      .values({ userId: admin, role: UserPermissionRole.ADMIN });
+    await ledger.insert(creditWallets).values([
+      { id: adminWallet, userId: admin },
+      { id: guestWallet, leadId: crypto.randomUUID() },
+      { id: deletedWallet },
+    ]);
+    const usage = {
+      type: CreditTransactionType.USAGE,
+      balanceAfter: 0,
+      createdAt: new Date("2026-03-10T12:00:00Z"),
+      modelId: ChatModelId.GLM_5_3_UNCENSORED,
+      fundingType: CreditFundingType.FREE_ALLOWANCE,
+    };
+    await ledger.insert(creditTransactions).values([
+      { ...usage, walletId: adminWallet, amount: -10, metadata: { cost: 10, upstreamCostUsd: 2, fallbackCostUsd: 1 } },
+      { ...usage, walletId: guestWallet, amount: -20, metadata: { cost: 20, upstreamCostUsd: 4 } },
+      // The visitor behind this charge was deleted together with the wallet's owner.
+      {
+        ...usage,
+        walletId: deletedWallet,
+        amount: -30,
+        metadata: { cost: 30, upstreamCostUsd: 8, actorLeadId: crypto.randomUUID() },
+      },
+      {
+        ...usage,
+        walletId: deletedWallet,
+        amount: -40,
+        metadata: { cost: 40, fallbackCostUsd: 100, apiProvider: ApiProvider.NATIVE_AGENT },
+      },
+    ]);
+    const period = { range: AnalyticsRange.CUSTOM, from: "2026-03-10", to: "2026-03-10" };
+    const all = await report(period);
+    expect(all.kpis.upstreamCostUsd.value).toBe(15);
+    expect(all.kpis.calculatedCostUsd.value).toBe(1);
+    expect(all.kpis.planValueUsd.value).toBe(100);
+    expect(all.kpis.costCoverage.value).toBe(1);
+    expect(all.kpis.activeSpenders.value).toBe(2);
+    expect(all.kpis.guestShare.value).toBe(0.2);
+    expect(all.byModel[0]?.metrics).toMatchObject({ costUsd: 15, planValueUsd: 100, spenders: 2 });
+    expect(all.topSpenders[0]).toMatchObject({ userId: null, leadId: null, costUsd: 8, planValueUsd: 100 });
+    expect(all.topSpenders).toHaveLength(3);
+
+    const withoutAdmins = await report({ ...period, includeInternal: false });
+    expect(withoutAdmins.kpis.upstreamCostUsd.value).toBe(12);
+    const guests = await report({ ...period, actor: UsageActor.GUESTS });
+    expect(guests.kpis.creditsSpent.value).toBe(20);
+    const deleted = await report({ ...period, actor: UsageActor.DELETED });
+    expect(deleted.kpis.creditsSpent.value).toBe(70);
+    expect(deleted.spendByActor.series.map(({ key }) => key)).toEqual(["deleted"]);
   }, 30_000);
 });
