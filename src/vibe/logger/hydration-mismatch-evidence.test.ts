@@ -77,7 +77,7 @@ describe("compareRejectedText", () => {
         path: "div>a>span",
         length: 14,
         shape: "text",
-        childTags: ["mark"],
+        inside: ["#text", "mark[class]", "#text"],
         serverLengths: [11],
       },
     ]);
@@ -96,7 +96,43 @@ describe("compareRejectedText", () => {
       serverCount: 1,
       changed: [],
       restructured: [],
+      added: null,
     });
+  });
+
+  // Prod aJOWq8DA8tBEPZxv: the e-mail field of /user/signup came back with a
+  // button our server never sends.
+  const field = (extra: string, hint = "Only for signing in."): string =>
+    `<form><div class="card"><div class="header"><p>Create</p></div><div class="content"><div class="field"><div class="label">E-mail</div><input class="input"><p class="hint">${hint}</p>${extra}</div><div class="field"><div class="label">Password</div><input class="input"></div></div></div></form>`;
+  const fieldStack =
+    "\n    at div (<anonymous>)\n    at div (<anonymous>)\n    at div (<anonymous>)\n    at form (<anonymous>)";
+  const added = (rejected: string, served = field("")): string[] | null =>
+    compareRejectedText(
+      [...page(rejected).body.children],
+      page(served),
+      fieldStack,
+    )?.added ?? null;
+
+  it("names the node an add-on put into a field we sent whole", () => {
+    expect(
+      added(field('<button class="mask-icon" type="button">New mask</button>')),
+    ).toEqual(["button[class,type]"]);
+  });
+
+  it("keeps every mismatch that can be ours", () => {
+    const button = '<button class="mask-icon">New mask</button>';
+    expect(added(field(""))).toBeNull();
+    // Our own classes, or no class that could tell whose node it is.
+    expect(added(field('<p class="hint">Taken</p>'))).toBeNull();
+    expect(added(field("<button>New mask</button>"))).toBeNull();
+    expect(
+      added(field('<div class="x"><p class="hint">Taken</p></div>')),
+    ).toBeNull();
+    // Something we sent is worded differently or missing beside the add-on's.
+    expect(added(field(button, "Another hint."))).toBeNull();
+    expect(
+      added(field(button).replace('<p class="hint">Only for signing in.</p>', "")),
+    ).toBeNull();
   });
 
   it("names a node without text beside or inside the rejected element", () => {

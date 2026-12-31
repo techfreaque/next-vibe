@@ -538,8 +538,8 @@ export type RejectedServerText = {
     path: string;
     length: number;
     shape: TextShape;
-    /** Elements inside the text: a highlighter, translator or link add-on. */
-    childTags: string[];
+    /** Nodes inside it: a highlighter, translator, link or mask add-on. */
+    inside: string[];
     serverLengths: number[];
   }[];
   /**
@@ -547,6 +547,11 @@ export type RejectedServerText = {
    * extension put into or beside a link has no text (prod K1ZmtfRGk9TtjWbk).
    */
   restructured: { path: string; inside: string[]; beside: string[] }[];
+  /**
+   * The nodes somebody else put into our markup, when they are the whole
+   * difference (prod aJOWq8DA8tBEPZxv: a button in the e-mail field).
+   */
+  added: string[] | null;
 };
 
 const MAX_REPORTED_NODES = 12;
@@ -569,16 +574,103 @@ function markupSignature(element: Element): string {
 }
 
 /** `img[data-x,style]`: the names tell who added a node, values can be private. */
+function describeNode(element: Element): string {
+  return `${element.localName}[${element.getAttributeNames().join(",")}]`;
+}
+
 function describeNodes(parent: Element | null): string[] {
   const elements = [...(parent?.children ?? [])];
   return nodesIn(parent)
     .slice(0, MAX_REPORTED_NODES)
     .map((node) => {
       const element = elements.find((candidate) => candidate === node);
-      return element
-        ? `${element.localName}[${element.getAttributeNames().join(",")}]`
-        : node.nodeName;
+      return element ? describeNode(element) : node.nodeName;
     });
+}
+
+function classTokens(root: ParentNode): string[] {
+  return [...root.querySelectorAll("[class]")].flatMap((element) => [
+    ...element.classList,
+  ]);
+}
+
+/**
+ * What `live` holds beyond `sent`, or null as soon as anything we sent is
+ * missing, moved or worded differently: that is a mismatch of our own.
+ */
+function nodesBeyond(sent: Element, live: Element): Element[] | null {
+  const extra: Element[] = [];
+  const elements = [...live.children];
+  const awaited = nodesIn(sent);
+  const sentElements = [...sent.children];
+  for (const node of nodesIn(live)) {
+    const expected = awaited[0];
+    const element = elements.find((candidate) => candidate === node);
+    if (expected && expected.nodeName === node.nodeName) {
+      const sentElement = sentElements.find(
+        (candidate) => candidate === expected,
+      );
+      const inside =
+        element && sentElement
+          ? nodesBeyond(sentElement, element)
+          : expected.textContent === node.textContent
+            ? []
+            : null;
+      if (inside !== null) {
+        extra.push(...inside);
+        awaited.shift();
+        continue;
+      }
+    }
+    if (!element) {
+      return null;
+    }
+    extra.push(element);
+  }
+  return awaited.length === 0 ? extra : null;
+}
+
+/**
+ * The page can differ between two requests, so a node counts as added by
+ * somebody else only when it has classes and none of them is in our page.
+ */
+function nodesAddedByOthers(
+  live: readonly Element[],
+  sent: readonly Element[],
+  server: Document,
+): Element[] | null {
+  const ours = new Set(classTokens(server));
+  const foreign = (element: Element): boolean => {
+    const tokens = [...element.classList, ...classTokens(element)];
+    return tokens.length > 0 && !tokens.some((token) => ours.has(token));
+  };
+  const explain = (
+    element: Element | null,
+    counterparts: readonly (Element | null)[],
+  ): Element[] | null => {
+    for (const counterpart of element ? counterparts : []) {
+      const extra =
+        element && counterpart ? nodesBeyond(counterpart, element) : null;
+      if (extra && extra.length > 0 && extra.every(foreign)) {
+        return extra;
+      }
+    }
+    return null;
+  };
+  const added = new Set<Element>();
+  for (const element of live) {
+    const extra =
+      explain(element, sent) ??
+      explain(
+        element.parentElement,
+        sent.map(({ parentElement }) => parentElement),
+      );
+    if (extra === null) {
+      return null;
+    }
+    extra.forEach((node) => added.add(node));
+  }
+  return added.size > 0 ? [...added] : null;
 }
 
 /** What stood in the element React rejected, without its text. */
@@ -597,8 +689,18 @@ export function compareRejectedText(
   const found = rejected.flatMap((root) =>
     [...root.querySelectorAll(chain)].map((element) => ({ element, root })),
   );
+  const added = nodesAddedByOthers(
+    found
+      .map(({ element }) => element)
+      .filter((element) => !servedMarkup.has(markupSignature(element))),
+    servedElements,
+    server,
+  );
   return {
     chain,
+    added:
+      added?.slice(0, MAX_REPORTED_NODES).map((node) => describeNode(node)) ??
+      null,
     rejectedCount: found.length,
     serverCount: served.length,
     changed: found
@@ -608,9 +710,7 @@ export function compareRejectedText(
         path: elementPath(element, root),
         length: (element.textContent ?? "").length,
         shape: textShape(element.textContent ?? ""),
-        childTags: [...element.children]
-          .slice(0, MAX_REPORTED)
-          .map(({ localName }) => localName),
+        inside: describeNodes(element),
         serverLengths: served
           .slice(0, MAX_REPORTED)
           .map(({ length }) => length),

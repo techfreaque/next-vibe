@@ -46,6 +46,7 @@ import {
   observeMediaPlays,
   ownPromiseName,
   recentMediaPlayEvidence,
+  reportOnceWith,
   reportWithScriptCopies,
   scriptCopyFacts,
   scriptElementRequestEvidence,
@@ -1961,10 +1962,21 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }),
         position,
       );
-    } else {
+    } else if (!dom || !isHydrationTextMismatch(error.message)) {
       logger.error(report.text, error, metadata);
-    }
-    if (dom && isHydrationTextMismatch(error.message)) {
+    } else {
+      // Only a fresh copy of the page tells a node an add-on put into it from
+      // a node of ours, so the report waits for that copy.
+      const settle = reportOnceWith<string[]>((foreignNodes) => {
+        if (foreignNodes === null) {
+          logger.error(report.text, error, metadata);
+          return;
+        }
+        logger.info(OperationalOutcome.EXTENSION_HYDRATION_MISMATCH, {
+          source: "hydration-locate",
+          foreignElement: foreignNodes.join(" "),
+        });
+      });
       // An untranslated page failed hydration: name the node (structure
       // only, no text) so the next row says which component to fix.
       const route = getCurrentPathname();
@@ -1985,6 +1997,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               differenceCount: evidence.differenceCount,
               inPlaceScriptTranslated: true,
             });
+            settle(null);
+            return;
+          }
+          const foreignNodes =
+            event.isTrusted && mismatchKind === "html" && !buildMismatch
+              ? (rejectedText?.added ?? null)
+              : null;
+          settle(foreignNodes);
+          if (foreignNodes !== null) {
             return;
           }
           logger.warn("[client] Hydration mismatch located", {
@@ -2013,6 +2034,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           });
         },
         componentStack ? { dom: rejectedDom, componentStack } : null,
+      ).then(
+        () => settle(null),
+        () => settle(null),
       );
     }
     return;

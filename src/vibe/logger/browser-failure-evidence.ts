@@ -417,24 +417,31 @@ export async function compareScriptCopies(
 }
 
 /**
- * Report once with the comparison, or without it when the page leaves first:
+ * Report once with the evidence, or without it when the page leaves first:
  * collecting evidence must never cost the report itself.
  */
-export function reportWithScriptCopies(
-  assets: readonly string[],
-  report: (copies: ScriptCopyEvidence[] | null) => void,
-  position?: ScriptErrorPosition,
-): void {
+export function reportOnceWith<Evidence>(
+  report: (evidence: Evidence | null) => void,
+): (evidence: Evidence | null) => void {
   let reported = false;
-  const settle = (copies: ScriptCopyEvidence[] | null): void => {
+  const settle = (evidence: Evidence | null): void => {
     if (reported) {
       return;
     }
     reported = true;
     stopWaiting();
-    report(copies);
+    report(evidence);
   };
   const stopWaiting = addWindowListener("pagehide", () => settle(null));
+  return settle;
+}
+
+export function reportWithScriptCopies(
+  assets: readonly string[],
+  report: (copies: ScriptCopyEvidence[] | null) => void,
+  position?: ScriptErrorPosition,
+): void {
+  const settle = reportOnceWith(report);
   void compareScriptCopies(assets, position).then(settle, () => settle(null));
 }
 
