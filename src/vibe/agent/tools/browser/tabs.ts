@@ -55,8 +55,6 @@ const ownedTabSchema = z.object({
   activeAt: z.number(),
   /** Arguments of the last `emulate`, which Chrome drops with its process. */
   emulation: z.record(z.string(), WidgetDataSchema).optional(),
-  /** Last snapshot the agent saw, as [uid, rest of the line]. */
-  snapshot: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 
 export type TabOwner = z.infer<typeof tabOwnerSchema>;

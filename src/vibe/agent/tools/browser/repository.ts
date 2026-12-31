@@ -165,19 +165,9 @@ interface MCPProcess {
   pending: Map<number, PendingRequest>;
   initialized: boolean;
   mutex: Promise<void>;
-  /**
-   * Tabs (by Chrome target id) that have a snapshot inside THIS chrome-devtools-mcp
-   * process, mapped to caller uid → live uid. An empty map means the caller's
-   * uids are live as-is. Snapshots exist only in MCP memory, so a fresh process
-   * (CLI call, restart) starts with none - see {@link resolveCallerUids}.
-   */
-  liveSnapshots: Map<string, Map<string, string>>;
   /** What this process emulates in which tab, see {@link restoreEmulation}. */
   liveEmulations: Map<string, string>;
 }
-
-/** One `uid=… ` line of an a11y snapshot: the uid and the rest of its line. */
-type SnapshotEntry = [uid: string, signature: string];
 
 // ---------------------------------------------------------------------------
 // Shared chrome-devtools-mcp process singleton
@@ -228,7 +218,6 @@ function createMCPProcess(logger: EndpointLogger): MCPProcess {
     pending: new Map(),
     initialized: false,
     mutex: Promise.resolve(),
-    liveSnapshots: new Map(),
     liveEmulations: new Map(),
   };
 
@@ -672,115 +661,26 @@ async function callMCPTool(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Snapshot uids across chrome-devtools-mcp processes
-// ---------------------------------------------------------------------------
-
-/** MCP tools whose arguments reference snapshot uids. */
-const UID_TOOLS = new Set([
-  "click",
-  "hover",
-  "fill",
-  "fill_form",
-  "drag",
-  "upload_file",
-]);
+/** chrome-devtools-mcp has not seen this uid: it knows only its own snapshots. */
+const UNKNOWN_UID = /No snapshot found for page|uid "[^"]*" not found on page/;
 
 /**
- * Parse the `uid=…` lines of a tool response, or null if it holds no snapshot.
- * The signature keeps the indentation so identical rows at different depths
- * stay distinct.
+ * Run a tool. A uid names the same element in every process, but a process
+ * finds it only after a snapshot of its own, and every CLI call is a new one.
+ * The uid is looked up before anything happens on the page, so running again
+ * is safe. An element that is gone stays unknown, no other one is taken.
  */
-function parseSnapshot(text: string): SnapshotEntry[] | null {
-  const entries: SnapshotEntry[] = [];
-  for (const line of text.split(/\r?\n/)) {
-    const match = /^(\s*)uid=(\S+) (.*)$/.exec(line);
-    if (match?.[2] !== undefined) {
-      entries.push([match[2], `${match[1] ?? ""}${match[3] ?? ""}`]);
-    }
-  }
-  return entries.length > 0 ? entries : null;
-}
-
-/**
- * Map caller uids (from `previous`) onto a fresh snapshot of the same page: the
- * n-th row with a given signature maps to the n-th row with that signature.
- * Rows that no longer exist stay unmapped, so MCP reports them as gone.
- */
-function mapSnapshotUids(
-  previous: SnapshotEntry[],
-  fresh: SnapshotEntry[],
-): Map<string, string> {
-  const freshBySignature = new Map<string, string[]>();
-  for (const [uid, signature] of fresh) {
-    const uids = freshBySignature.get(signature) ?? [];
-    uids.push(uid);
-    freshBySignature.set(signature, uids);
-  }
-  const seen = new Map<string, number>();
-  const remap = new Map<string, string>();
-  for (const [uid, signature] of previous) {
-    const occurrence = seen.get(signature) ?? 0;
-    seen.set(signature, occurrence + 1);
-    const freshUid = freshBySignature.get(signature)?.[occurrence];
-    if (freshUid !== undefined) {
-      remap.set(uid, freshUid);
-    }
-  }
-  return remap;
-}
-
-/** Replace caller uids in a uid tool's arguments with their live uids. */
-function remapUidArgs(
-  args: Record<string, WidgetData>,
-  remap: Map<string, string>,
-): Record<string, WidgetData> {
-  if (remap.size === 0) {
-    return args;
-  }
-  const live = (value: WidgetData): WidgetData =>
-    typeof value === "string" ? (remap.get(value) ?? value) : value;
-  const next: Record<string, WidgetData> = { ...args };
-  for (const key of ["uid", "from_uid", "to_uid"]) {
-    if (key in next) {
-      next[key] = live(next[key]);
-    }
-  }
-  const elements = next["elements"];
-  if (Array.isArray(elements)) {
-    next["elements"] = elements.map((element) =>
-      element !== null &&
-      typeof element === "object" &&
-      !Array.isArray(element) &&
-      !(element instanceof Date)
-        ? { ...element, uid: live(element["uid"]) }
-        : element,
-    );
-  }
-  return next;
-}
-
-/**
- * Make the caller's snapshot uids usable in this MCP process. Snapshots live in
- * MCP memory only, so a uid from an earlier process (every CLI call spawns
- * one) fails with "No snapshot found". When this process has no snapshot of
- * the page yet, take one and map the caller's last snapshot onto it.
- */
-async function resolveCallerUids(
+async function callWithUids(
   mcp: MCPProcess,
-  tab: OwnedTab,
+  name: string,
   args: Record<string, WidgetData>,
-): Promise<Record<string, WidgetData>> {
-  let remap = mcp.liveSnapshots.get(tab.targetId);
-  if (!remap && tab.snapshot) {
-    const { text } = await callMCPTool(mcp, "take_snapshot", {});
-    const fresh = parseSnapshot(text);
-    if (fresh) {
-      remap = mapSnapshotUids(tab.snapshot, fresh);
-      mcp.liveSnapshots.set(tab.targetId, remap);
-    }
+): Promise<MCPToolReply> {
+  const reply = await callMCPTool(mcp, name, args);
+  if (reply.ok || !UNKNOWN_UID.test(reply.text)) {
+    return reply;
   }
-  return remap ? remapUidArgs(args, remap) : args;
+  await callMCPTool(mcp, "take_snapshot", { verbose: true });
+  return callMCPTool(mcp, name, args);
 }
 
 /**
@@ -1285,11 +1185,9 @@ export class BrowserRepository {
         }
         const toolArgs = isResize
           ? viewportEmulation(tab, parsedArgs)
-          : UID_TOOLS.has(mcpToolName)
-            ? await resolveCallerUids(mcp, tab, parsedArgs)
-            : parsedArgs;
+          : parsedArgs;
         const run = (): Promise<MCPToolReply> =>
-          callMCPTool(mcp, isEmulation ? "emulate" : mcpToolName, toolArgs);
+          callWithUids(mcp, isEmulation ? "emulate" : mcpToolName, toolArgs);
         const reply = isSelectPage
           ? selection
           : mcpToolName === "take_screenshot"
@@ -1299,15 +1197,6 @@ export class BrowserRepository {
         if (isEmulation && reply.ok) {
           tab.emulation = toolArgs;
           mcp.liveEmulations.set(tab.targetId, JSON.stringify(toolArgs));
-          saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
-        }
-
-        // A snapshot the caller saw (take_snapshot, or a tool that returns one)
-        // becomes the uid baseline: persisted for later processes, live here.
-        const snapshot = reply.ok ? parseSnapshot(reply.text) : null;
-        if (snapshot) {
-          tab.snapshot = snapshot;
-          mcp.liveSnapshots.set(tab.targetId, new Map());
           saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
         }
 

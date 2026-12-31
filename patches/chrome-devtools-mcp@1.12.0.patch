@@ -22,10 +22,32 @@ diff --git a/build/src/McpResponse.js b/build/src/McpResponse.js
          url: mcpPage.url(),
          title,
          selected: context.isPageSelected(mcpPage),
+diff --git a/build/src/TextSnapshot.js b/build/src/TextSnapshot.js
+--- a/build/src/TextSnapshot.js
++++ b/build/src/TextSnapshot.js
+@@ -119,7 +119,8 @@
+                 }
+                 else {
+                     // Only generate a new ID if we have not seen the node before.
+-                    id = `${snapshotId}_${idCounter++}`;
++                    // Document and node, so a uid means the same element in every process.
++                    id = `${String(node.loaderId).slice(0, 4)}_${backendNodeId}`;
+                     uniqueBackendNodeIdToMcpId.set(uniqueBackendId, id);
+                 }
+                 seenUniqueIds.add(uniqueBackendId);
 diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
 --- a/build/src/third_party/index.js
 +++ b/build/src/third_party/index.js
-@@ -58380,6 +58380,8 @@
+@@ -57359,6 +57359,8 @@
+         _navigated(framePayload) {
+             this._name = framePayload.name;
+             this.#url = `${framePayload.url}${framePayload.urlFragment || ''}`;
++            // Only an event sets it, which a page that was already loaded never sends.
++            this._loaderId ||= framePayload.loaderId;
+         }
+         _navigatedWithinDocument(url) {
+             this.#url = url;
+@@ -58380,6 +58382,8 @@
                  downloadThroughput: this.#emulatedNetworkConditions.download,
              });
              await client.send('Network.emulateNetworkConditionsByRule', {
@@ -34,7 +56,7 @@ diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
                  matchedNetworkConditions: [
                      {
                          urlPattern: '',
-@@ -61382,10 +61384,10 @@
+@@ -61382,10 +61386,10 @@
      async emulateVisionDeficiency(type) {
          return await this.#emulationManager.emulateVisionDeficiency(type);
      }
