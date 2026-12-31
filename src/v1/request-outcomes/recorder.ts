@@ -9,7 +9,8 @@
  * as the handler returns.
  *
  * The insert runs fire-and-forget after the response is ready: it never
- * delays or fails the API call. Insert errors are logged.
+ * delays or fails the API call. It waits out a short database outage; an
+ * insert that still fails is logged.
  */
 
 import "server-only";
@@ -17,6 +18,8 @@ import "server-only";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { runThroughPgOutages } from "next-vibe/database/query-context";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -30,6 +33,8 @@ import { v1RequestOutcomes } from "./db";
 
 const CODE_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 const MAX_MODEL_LENGTH = 128;
+/** Longer than a restart of the database server, about three minutes. */
+const OUTCOME_OUTAGE_WAIT_MS = 5 * 60_000;
 
 /** Error code or type of an OpenAI or Anthropic error envelope. */
 const errorEnvelopeSchema = z.object({
@@ -183,6 +188,9 @@ export class V1Outcome {
     const verdict = this.verdict;
     const endedAt = Date.now();
     const row = {
+      // Fixed here, so that a repeated insert is the same row.
+      id: crypto.randomUUID(),
+      createdAt: new Date(endedAt),
       endpoint: this.start.endpoint,
       model: this.model,
       apiProvider: this.apiProvider,
@@ -217,12 +225,22 @@ export class V1Outcome {
         ? await ApiKeyAuth.keyForRequest(request, logger)
         : undefined;
       const key = resolution?.status === "ok" ? resolution.key : undefined;
-      await db.insert(v1RequestOutcomes).values({
+      const values = {
         ...row,
         errorCode: safeCode(code),
         apiKeyId: key?.id ?? null,
         userId: key?.userId ?? (user.isPublic ? null : user.id),
-      });
+      };
+      await runThroughPgOutages(
+        AbortSignal.timeout(OUTCOME_OUTAGE_WAIT_MS),
+        () =>
+          repeatDatabaseCall(
+            "v1 request outcome",
+            () =>
+              db.insert(v1RequestOutcomes).values(values).onConflictDoNothing(),
+            logger,
+          ),
+      );
     } catch (error) {
       logger.error("[v1] Failed to record request outcome", parseError(error), {
         endpoint: row.endpoint,

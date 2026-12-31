@@ -1,5 +1,13 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   ChatModelId,
@@ -175,6 +183,35 @@ it("records a non-streaming success with model, provider and billing from the pi
     error_class: null,
     error_code: null,
   });
+});
+
+it("keeps the row when the database is away for a moment", async () => {
+  const warnings = mock<EndpointLogger["warn"]>();
+  const lost = Object.assign(new Error("connect ECONNREFUSED"), {
+    code: "ECONNREFUSED",
+  });
+  const query = spyOn(pg, "query")
+    .mockImplementationOnce(() => Promise.reject(lost))
+    .mockImplementationOnce(() => Promise.reject(lost));
+  try {
+    const request = new Request("http://localhost/v1/chat/completions");
+    await withV1Outcome(
+      { ...start(request), logger: { ...logger, warn: warnings } },
+      async () => openAiJson({ ok: true }),
+    );
+    // Reading the table earlier would use up the failures meant for the insert.
+    for (
+      let attempt = 0;
+      attempt < 100 && warnings.mock.calls.length < 2;
+      attempt++
+    ) {
+      await Bun.sleep(10);
+    }
+    expect(warnings).toHaveBeenCalledTimes(2);
+    expect(await rows()).toMatchObject([{ status: "ok", http_status: 200 }]);
+  } finally {
+    query.mockRestore();
+  }
 });
 
 it("never fails the request when the insert fails", async () => {
