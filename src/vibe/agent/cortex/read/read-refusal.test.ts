@@ -92,7 +92,7 @@ it("reports the rejected path class or directory lookup without storing the path
     const encoded = await CortexReadRepository.readOrDownload({
       user,
       userId: user.id,
-      path: "/documents/private%20fixture.md",
+      path: "/ssh/box/private%20fixture.md",
       locale: defaultLocale,
       platform: Platform.NEXT_API,
       request: new Request("https://example.test/api/cortex-read", {

@@ -75,6 +75,21 @@ it.each([
   }
 });
 
+it("reads URL escapes in a path as the characters they stand for (prod j7i6WoXT44Skd7Sc)", async () => {
+  const { getPathValidationError, normalizePath } =
+    await import("../repository");
+  const decoded = normalizePath("documents/my%20notes/%C3%9Cbersicht.md");
+  expect(decoded).toBe("/documents/my notes/Übersicht.md");
+  expect(getPathValidationError(decoded)).toBeNull();
+  expect(normalizePath("/documents/%2e%2e/memories/a.md")).toBe(
+    "/memories/a.md",
+  );
+  expect(normalizePath("/documents/100%.md")).toBe("/documents/100%.md");
+  expect(normalizePath("/ssh/box/my%20notes.md")).toBe(
+    "/ssh/box/my%20notes.md",
+  );
+});
+
 it("accepts underscores in Cortex paths and escapes SQL LIKE wildcards", async () => {
   const { escapeLikePattern, getPathValidationError, isValidPath } =
     await import("../repository");

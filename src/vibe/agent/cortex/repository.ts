@@ -129,11 +129,27 @@ export function normalizeToCanonicalPath(
 }
 
 /**
- * Normalize a path: resolve "..", ensure leading "/", remove trailing "/", collapse "//"
+ * A path copied out of a link carries URL escapes (`my%20notes.md`). No Cortex
+ * name contains "%", so the decoded path is the only file it can mean. A
+ * connected machine may have such names: its paths stay as written.
+ */
+function decodeUrlEscapes(path: string): string {
+  if (!path.includes("%") || path.startsWith("/ssh/")) {
+    return path;
+  }
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * Normalize a path: decode URL escapes, resolve "..", ensure leading "/", remove trailing "/", collapse "//"
  */
 export function normalizePath(raw: string): string {
   // Ensure leading slash
-  let path = raw.startsWith("/") ? raw : `/${raw}`;
+  let path = decodeUrlEscapes(raw.startsWith("/") ? raw : `/${raw}`);
 
   // Collapse multiple slashes
   path = path.replaceAll(/\/+/g, "/");
