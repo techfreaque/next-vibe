@@ -1813,7 +1813,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_TARA,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:tara",
-        creditCostPerCharacter: 0.0015, // updated: 2026-11-24 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },
@@ -10519,7 +10519,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_LEAH,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:leah",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },
@@ -10548,7 +10548,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_JESS,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:jess",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },
@@ -10577,7 +10577,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_LEO,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:leo",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },
@@ -10606,7 +10606,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_DAN,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:dan",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },
@@ -10635,7 +10635,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_MIA,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:mia",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },
@@ -10664,7 +10664,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_ZAC,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:zac",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
+        creditCostPerCharacter: 0.0007, // updated: 2026-12-31 from openrouter-endpoints ($7/1M chars)
       },
     ],
   },

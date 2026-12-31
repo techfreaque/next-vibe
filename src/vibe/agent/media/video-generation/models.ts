@@ -2270,8 +2270,8 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.FLUX_3_VIDEO,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux-3-video",
-        creditCostPerSecond: 17, // updated: 2026-08-16 from openrouter-api ($0.17/sec → 17 credits)
-        pricingByResolution: { "720p": 17, "1080p": 29, "2K": 28, "4K": 41 }, // updated: 2026-11-15 from openrouter.ai
+        creditCostPerSecond: 15, // updated: 2026-12-31 from openrouter.ai
+        pricingByResolution: { "720p": 15, "1080p": 24, "2K": 28, "4K": 41 }, // updated: 2026-12-31 from openrouter.ai
         allowedPassthroughParameters: ["safety_tolerance", "version", "draft"], // updated: 2026-11-09 from openrouter.ai
         generateAudio: true, // updated: 2026-11-09 from openrouter.ai
         supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-11-09 from openrouter.ai

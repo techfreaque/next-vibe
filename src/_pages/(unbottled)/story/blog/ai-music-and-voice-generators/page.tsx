@@ -583,7 +583,7 @@ const STT_PICKS: readonly {
     models: [
       SttModelId.WHISPER_LARGE_V3,
       SttModelId.NEMOTRON_ASR,
-      SttModelId.VOXTRAL_MINI_TRANSCRIBE,
+      SttModelId.VOXTRAL_MINI_TRANSCRIBE_3_1,
     ],
   },
   {

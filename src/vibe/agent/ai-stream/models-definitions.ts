@@ -11322,7 +11322,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.02, // updated: 2026-12-27 from venice-api
-        maxOutputTokens: 262144,
+        maxOutputTokens: 256000, // updated: 2026-12-31 from venice-api
         maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
       },
       {
@@ -11382,7 +11382,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-27 from venice-api
-        maxOutputTokens: 262144,
+        maxOutputTokens: 256000, // updated: 2026-12-31 from venice-api
         maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
       },
       {

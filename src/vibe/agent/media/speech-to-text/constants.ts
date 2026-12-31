@@ -62,11 +62,13 @@ export const STT_LANGUAGES = [
  * Measured 2026-11-27 on a 25 s Brazilian Portuguese clip: Qwen3 ASR 0.6B
  * (cheapest, the old default) wrote it as Spanish with or without a
  * language hint; Whisper Large V3 was readable with errors; Voxtral Mini
- * was near perfect at $0.0039/min.
+ * was near perfect at $0.0039/min. Its successor 3.1 wrote a spoken Portuguese
+ * sentence word for word (2026-12-31) and costs less.
  */
 export const STT_MULTILINGUAL_MODEL_IDS: readonly SttModelId[] = [
+  SttModelId.VOXTRAL_MINI_TRANSCRIBE_3_1,
+  SttModelId.VOXTRAL_SMALL_TRANSCRIBE_3_1,
   SttModelId.VOXTRAL_MINI_TRANSCRIBE,
-  SttModelId.VOXTRAL_SMALL_TRANSCRIBE,
   SttModelId.WHISPER_LARGE_V3,
   SttModelId.OPENAI_WHISPER,
 ];
