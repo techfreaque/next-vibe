@@ -15,13 +15,13 @@ import {
   formatMetadata,
   usesCompactMetadata,
 } from "./formatters";
+import { printLoggerLine } from "./logger-line";
 import {
   boundedOutcomeCount,
   HOST_CPU_STEAL_DAILY_WARNING,
   isOperationalOutcome,
   type OperationalOutcomeName,
 } from "./operational-outcomes";
-import { printLoggerLine } from "./logger-line";
 import { outcomeDimensionForSample } from "./outcome-dimension";
 import { serializeLogRecord, serializeLogValue } from "./serialize";
 import { redactLogLine } from "./telemetry-privacy";

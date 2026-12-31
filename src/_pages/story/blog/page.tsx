@@ -370,24 +370,26 @@ export function TanstackPage({
           }
         />
       ) : (
-        hasNewsletter && (<CtaBand
-          title={t("cta.title")}
-          subtitle={t("cta.subtitle")}
-          actions={
-            <>
-              <Cta
-                href={`/${locale}/story/newsletter`}
-                label={t("cta.newsletter")}
-                icon={Mail}
-              />
-              <Cta
-                href={`/${locale}/story/framework`}
-                label={t("cta.framework")}
-                variant="secondary"
-              />
-            </>
-          }
-        />)
+        hasNewsletter && (
+          <CtaBand
+            title={t("cta.title")}
+            subtitle={t("cta.subtitle")}
+            actions={
+              <>
+                <Cta
+                  href={`/${locale}/story/newsletter`}
+                  label={t("cta.newsletter")}
+                  icon={Mail}
+                />
+                <Cta
+                  href={`/${locale}/story/framework`}
+                  label={t("cta.framework")}
+                  variant="secondary"
+                />
+              </>
+            }
+          />
+        )
       )}
     </Div>
   );

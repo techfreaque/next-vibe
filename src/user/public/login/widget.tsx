@@ -5,7 +5,6 @@
 "use client";
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { authPageHref, CALLBACK_URL_PARAM } from "./callback-url";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
 import { Button } from "next-vibe/ui/components/button";
 import {
@@ -50,6 +49,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { suggestSignupEmail } from "../signup/email-suggestion";
 import { scopedTranslation as signupTranslation } from "../signup/i18n";
+import { authPageHref, CALLBACK_URL_PARAM } from "./callback-url";
 import type definition from "./definition";
 import { useLoginPresentation } from "./presentation-context";
 

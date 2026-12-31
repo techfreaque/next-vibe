@@ -413,69 +413,71 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         {!accountOnly &&
           newsletterPromo.state !== "off" &&
           newsletterPromo.state !== "confirmed" && (
-          <FormField
-            control={form.control}
-            name="subscribeToNewsletter"
-            render={({ field: formField }) => (
-              <FormItem className="space-y-2">
-                <Div className="flex items-start gap-3">
-                  <FormControl>
-                    <Checkbox
-                      ref={formField.ref}
-                      id={formField.name}
-                      name={formField.name}
-                      checked={formField.value}
-                      onCheckedChange={(checked) => formField.onChange(checked)}
-                      className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                    />
-                  </FormControl>
-                  <Div className="flex flex-col gap-0.5">
-                    <Div className="flex items-start gap-1.5">
+            <FormField
+              control={form.control}
+              name="subscribeToNewsletter"
+              render={({ field: formField }) => (
+                <FormItem className="space-y-2">
+                  <Div className="flex items-start gap-3">
+                    <FormControl>
+                      <Checkbox
+                        ref={formField.ref}
+                        id={formField.name}
+                        name={formField.name}
+                        checked={formField.value}
+                        onCheckedChange={(checked) =>
+                          formField.onChange(checked)
+                        }
+                        className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      />
+                    </FormControl>
+                    <Div className="flex flex-col gap-0.5">
+                      <Div className="flex items-start gap-1.5">
+                        <Label
+                          htmlFor={formField.name}
+                          className="cursor-pointer text-sm font-medium leading-snug"
+                        >
+                          {t("fields.subscribeToNewsletter.checkboxLabel")}
+                        </Label>
+                        <TooltipProvider delayDuration={300}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="mt-0.5 inline-flex h-auto shrink-0 cursor-help p-0"
+                                aria-label={t(
+                                  "fields.subscribeToNewsletter.tooltip",
+                                  newsletterCredits,
+                                )}
+                              >
+                                <Info className="h-3.5 w-3.5 text-muted-foreground transition-colors hover:text-foreground" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-[260px]">
+                              <Span className="text-sm">
+                                {t(
+                                  "fields.subscribeToNewsletter.tooltip",
+                                  newsletterCredits,
+                                )}
+                              </Span>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </Div>
                       <Label
                         htmlFor={formField.name}
-                        className="cursor-pointer text-sm font-medium leading-snug"
+                        className="cursor-pointer text-xs font-normal leading-snug text-muted-foreground"
                       >
-                        {t("fields.subscribeToNewsletter.checkboxLabel")}
+                        {t("fields.subscribeToNewsletter.hint")}{" "}
+                        {tNewsletter("parentalConsent")}
                       </Label>
-                      <TooltipProvider delayDuration={300}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="mt-0.5 inline-flex h-auto shrink-0 cursor-help p-0"
-                              aria-label={t(
-                                "fields.subscribeToNewsletter.tooltip",
-                                newsletterCredits,
-                              )}
-                            >
-                              <Info className="h-3.5 w-3.5 text-muted-foreground transition-colors hover:text-foreground" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-[260px]">
-                            <Span className="text-sm">
-                              {t(
-                                "fields.subscribeToNewsletter.tooltip",
-                                newsletterCredits,
-                              )}
-                            </Span>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
                     </Div>
-                    <Label
-                      htmlFor={formField.name}
-                      className="cursor-pointer text-xs font-normal leading-snug text-muted-foreground"
-                    >
-                      {t("fields.subscribeToNewsletter.hint")}{" "}
-                      {tNewsletter("parentalConsent")}
-                    </Label>
                   </Div>
-                </Div>
-              </FormItem>
-            )}
-          />
-        )}
+                </FormItem>
+              )}
+            />
+          )}
         {/* Accept Terms - same layout as the newsletter opt-in, with linked terms/conditions */}
         <FormField
           control={form.control}

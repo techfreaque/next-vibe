@@ -24,9 +24,9 @@ import {
 } from "../../../core/utils/process-shutdown";
 import { recordDerivedEnvKeys } from "../../../env/derived-env";
 import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../../env/site";
+import { captureConsole } from "../../../logger/console-capture";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
-import { captureConsole } from "../../../logger/console-capture";
 import {
   appendRawToServerLog,
   noteServerExitReason,
@@ -34,7 +34,6 @@ import {
   truncateClientLogs,
   writeServerLogOfflineHint,
 } from "../../../logger/file";
-import { printLoggerLine } from "../../../logger/logger-line";
 import {
   formatConfig,
   formatHint,
@@ -43,6 +42,7 @@ import {
   formatTask,
   formatWarning,
 } from "../../../logger/formatters";
+import { printLoggerLine } from "../../../logger/logger-line";
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import { DEV_WATCHER_TASK_NAME } from "../../../tasks/dev-watcher/constants";
 import type { DevPulseDispatch } from "../../../tasks/pulse/dev-dispatch";
