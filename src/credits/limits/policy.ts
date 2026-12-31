@@ -65,13 +65,15 @@ function spentSince(from: Date): ReturnType<typeof sql<string>> {
   return sql<string>`coalesce(-sum(${creditTransactions.amount}) filter (where ${gte(creditTransactions.createdAt, from)}), 0)`;
 }
 
+type LimitAmount = Omit<LimitState, "used">;
+
 /** Each period on its own: the person's value, else the installation's. */
-export async function readLimits(
+async function readAmounts(
   userId: string,
   now: Date,
   settings: LimitSettings,
-  reader: Reader = db,
-): Promise<LimitState[]> {
+  reader: Reader,
+): Promise<LimitAmount[]> {
   if (settings.locked) {
     return [];
   }
@@ -85,7 +87,7 @@ export async function readLimits(
     [LimitWindow.WEEK]: perWeek,
     [LimitWindow.MONTH]: perMonth,
   };
-  const states = LimitWindowDB.map((window) => {
+  return LimitWindowDB.map((window) => {
     const own = rows.find((row) => row.window === window);
     const defaultAmount = defaults[window];
     const source =
@@ -102,13 +104,23 @@ export async function readLimits(
       ...limitPeriod(window, now, settings.timeZone),
     };
   });
-  const [day, week, month] = states;
+}
+
+/** What the account spent in each period. */
+async function withUsage<T extends LimitAmount>(
+  userId: string,
+  limits: readonly T[],
+  reader: Reader,
+): Promise<(T & Pick<LimitState, "used">)[]> {
+  if (limits.length === 0) {
+    return [];
+  }
   const [spent] = await reader
-    .select({
-      day: spentSince(day.startsAt),
-      week: spentSince(week.startsAt),
-      month: spentSince(month.startsAt),
-    })
+    .select(
+      Object.fromEntries(
+        limits.map(({ window, startsAt }) => [window, spentSince(startsAt)]),
+      ),
+    )
     .from(creditTransactions)
     .where(
       and(
@@ -118,16 +130,32 @@ export async function readLimits(
         gte(
           creditTransactions.createdAt,
           // A week can start in the month before.
-          week.startsAt < month.startsAt ? week.startsAt : month.startsAt,
+          new Date(
+            Math.min(...limits.map(({ startsAt }) => startsAt.getTime())),
+          ),
         ),
       ),
     );
-  const used = [spent?.day, spent?.week, spent?.month];
-  return states.map((state, i) => ({
-    ...state,
-    used: toLedgerCredits(Number(used[i] ?? 0)),
+  return limits.map((limit) => ({
+    ...limit,
+    used: toLedgerCredits(Number(spent?.[limit.window] ?? 0)),
   }));
 }
+
+/** Every period with its limit, if it has one, and what was spent in it. */
+export async function readLimits(
+  userId: string,
+  now: Date,
+  settings: LimitSettings,
+  reader: Reader = db,
+): Promise<LimitState[]> {
+  const limits = await readAmounts(userId, now, settings, reader);
+  return withUsage(userId, limits, reader);
+}
+
+const hasAmount = <T extends LimitAmount>(
+  limit: T,
+): limit is T & { amount: number } => limit.amount !== null;
 
 /** Credits that answers still running have set aside for one account. */
 async function heldCredits(
@@ -166,9 +194,8 @@ export async function limitRefusal(
   if (settings.locked) {
     return null;
   }
-  const limited = (await readLimits(userId, now, settings, reader)).filter(
-    (state): state is LimitState & { amount: number } => state.amount !== null,
-  );
+  const limits = await readAmounts(userId, now, settings, reader);
+  const limited = await withUsage(userId, limits.filter(hasAmount), reader);
   if (limited.length === 0) {
     return null;
   }
@@ -224,17 +251,14 @@ export async function limitRefusal(
 export async function limitBalance(
   userId: string,
 ): Promise<{ left: number; amount: number } | null> {
-  const limits = await readLimits(
-    userId,
-    new Date(),
-    await readLimitSettings(),
-  );
-  const [tightest] = limits
-    .flatMap(({ amount, used }) =>
-      amount === null
-        ? []
-        : [{ amount, left: Math.max(0, toLedgerCredits(amount - used)) }],
-    )
+  const settings = await readLimitSettings();
+  const limits = await readAmounts(userId, new Date(), settings, db);
+  const limited = await withUsage(userId, limits.filter(hasAmount), db);
+  const [tightest] = limited
+    .map(({ amount, used }) => ({
+      amount,
+      left: Math.max(0, toLedgerCredits(amount - used)),
+    }))
     .toSorted((a, b) => a.left - b.left);
   return tightest ?? null;
 }
