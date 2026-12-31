@@ -1,5 +1,6 @@
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 
+import { withHandledFileType } from "../../../chat/incognito/file-type-from-name";
 import { usesLargeUpload } from "../../../chat/uploads/constants";
 import { isBackingFileGone } from "./attachment-readability";
 
@@ -40,10 +41,12 @@ export async function copyPickedFiles(
     try {
       const bytes = await file.arrayBuffer();
       files.push(
-        new File([bytes], file.name, {
-          type: file.type,
-          lastModified: file.lastModified,
-        }),
+        await withHandledFileType(
+          new File([bytes], file.name, {
+            type: file.type,
+            lastModified: file.lastModified,
+          }),
+        ),
       );
     } catch (error) {
       const errorName = error instanceof Error ? error.name : null;

@@ -24,9 +24,17 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { attachmentMimeType } from "../incognito/file-type-from-name";
+import {
+  attachmentMimeType,
+  PICTURE_START_BYTES,
+  pictureTypeFromStart,
+} from "../incognito/file-type-from-name";
 import { isAllowedFileType } from "../incognito/file-utils";
-import { type FileMetadata, getStorageAdapter } from "../storage/index";
+import {
+  bufferStoredFile,
+  type FileMetadata,
+  getStorageAdapter,
+} from "../storage/index";
 import { enqueueStoragePurge } from "../storage/storage-purge/enqueue";
 import { CHAT_IMPORT_MAX_BYTES } from "../threads/import/constants";
 import {
@@ -404,9 +412,13 @@ export class ChatUploadsRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
+      stored.metadata.mimeType = await ChatUploadsRepository.typeByContent(
+        stored.metadata,
+        logger,
+      );
       logger.debug(`${LOG_TAG} Upload completed`, {
         threadId: session.data.threadId,
-        mimeType: session.data.mimeType,
+        mimeType: stored.metadata.mimeType,
         size: stored.metadata.size,
       });
       return success(stored);
@@ -433,6 +445,30 @@ export class ChatUploadsRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** The type was announced before the first byte: a picture has to be one. */
+  private static async typeByContent(
+    metadata: FileMetadata,
+    logger: EndpointLogger,
+  ): Promise<string> {
+    if (!metadata.mimeType.startsWith("image/") || metadata.size === 0) {
+      return metadata.mimeType;
+    }
+    const adapter = getStorageAdapter();
+    const start = await adapter.readFileContent(
+      metadata.threadId,
+      metadata.filename,
+      { start: 0, end: Math.min(PICTURE_START_BYTES, metadata.size) - 1 },
+    );
+    const bytes = start && (await bufferStoredFile(start, logger));
+    const mimeType = bytes
+      ? pictureTypeFromStart(bytes, metadata.mimeType)
+      : metadata.mimeType;
+    if (mimeType !== metadata.mimeType) {
+      await adapter.writeFileMetadata({ ...metadata, mimeType });
+    }
+    return mimeType;
   }
 
   private static readSession(

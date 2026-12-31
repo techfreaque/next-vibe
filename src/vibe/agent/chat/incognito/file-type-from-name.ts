@@ -1,4 +1,6 @@
-import { isAllowedFileType } from "./file-utils";
+import { sniffImageMediaType } from "../../ai-stream/repository/context/image-media-type";
+import { fileTypeFromStart } from "../storage/inline-media";
+import { isAllowedFileType, UNKNOWN_FILE_TYPE } from "./file-utils";
 
 /**
  * Browsers leave `File.type` empty for extensions the OS has no MIME entry
@@ -138,6 +140,53 @@ export function withDeclaredFileType(file: File): File | undefined {
   return new File([file], file.name, { type, lastModified: file.lastModified });
 }
 
+/** Enough of a file to tell text from other bytes. */
+export const PICTURE_START_BYTES = 512;
+
+/**
+ * Pictures the chat has no name for, but some browser draws whatever the file
+ * is called: HEIC and AVIF (iPhones name them .jpg), BMP, TIFF, icons, JPEG XL.
+ */
+const OTHER_PICTURE_START =
+  /^(?:.{4}ftyp(?:hei[cmsx]|hev[cmsx]|mif1|msf1|avi[fs])|BM.{4}\0{4}|II\*\0|MM\0\*|\0\0\x01\0|\xff\x0a|\0{3}\x0cJXL )/s;
+
+// oxlint-disable-next-line no-control-regex -- control characters are the subject
+const NOT_TEXT = /[\0-\x08\x0e-\x1a\x1c-\x1f]/;
+
+/**
+ * The type of a file that is declared a picture, by its first bytes. A file
+ * whose name alone says .jpg was drawn as a broken picture and sent to the
+ * model as one (prod q-kQTvQms1zSwVHO). Every other declared type stays.
+ */
+export function pictureTypeFromStart(
+  start: Uint8Array,
+  declared: string,
+): string {
+  const mediaType = declared.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (
+    !mediaType.startsWith("image/") ||
+    mediaType === "image/svg+xml" ||
+    start.length === 0
+  ) {
+    return declared;
+  }
+  const picture = sniffImageMediaType(start);
+  if (picture) {
+    return picture === mediaType.replace(/^image\/jpg$/, "image/jpeg")
+      ? declared
+      : picture;
+  }
+  const head = String.fromCharCode(...start.subarray(0, PICTURE_START_BYTES));
+  if (OTHER_PICTURE_START.test(head)) {
+    return declared;
+  }
+  const other = fileTypeFromStart(btoa(head.slice(0, 30)));
+  if (other && isAllowedFileType(other)) {
+    return other;
+  }
+  return other || NOT_TEXT.test(head) ? UNKNOWN_FILE_TYPE : "text/plain";
+}
+
 /** The track list of a WebM file stands before its first frame. */
 const WEBM_TRACK_LIST_BYTES = 64 * 1024;
 
@@ -162,12 +211,25 @@ function isSoundOnlyWebm(start: Uint8Array): boolean {
 }
 
 /**
- * The file under the type it is handled as. Browsers and Bun's form parser
+ * The file under the type it is handled as: its bytes decide where a name or a
+ * browser can be wrong. Browsers and Bun's form parser
  * call every .webm a video, also a voice recording, and a video model refuses
  * a video without a picture (prod 2026-12-31 U1YZPxqe).
  */
 export async function withHandledFileType(file: File): Promise<File> {
   const typed = withDeclaredFileType(file) ?? file;
+  if (typed.type.startsWith("image/")) {
+    const type = pictureTypeFromStart(
+      new Uint8Array(await typed.slice(0, PICTURE_START_BYTES).arrayBuffer()),
+      typed.type,
+    );
+    return type === typed.type
+      ? typed
+      : new File([typed], typed.name, {
+          type,
+          lastModified: typed.lastModified,
+        });
+  }
   if (typed.type.split(";", 1)[0] !== "video/webm") {
     return typed;
   }

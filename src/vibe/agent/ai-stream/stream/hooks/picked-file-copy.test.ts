@@ -30,9 +30,21 @@ class BrokenFile extends File {
   }
 }
 
+const PHOTO = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46]);
+
 describe("copyPickedFiles", () => {
+  it("shows a file that is only named like a picture as a file from the start", async () => {
+    const { files } = await copyPickedFiles([
+      new File([new Uint8Array([0x4d, 0x5a, 0x90, 0])], "photo.jpg", {
+        type: "image/jpeg",
+      }),
+    ]);
+    expect(files[0]?.type).toBe("application/x-unknown");
+    expect(files[0]?.name).toBe("photo.jpg");
+  });
+
   it("copies the bytes at pick time, so a later lapse of the grant loses nothing", async () => {
-    const picked = new LapsingGrantFile(["photo-bytes"], "photo.jpg", {
+    const picked = new LapsingGrantFile([PHOTO], "photo.jpg", {
       type: "image/jpeg",
       lastModified: 1_797_600_000_000,
     });
@@ -45,8 +57,8 @@ describe("copyPickedFiles", () => {
     expect(copy?.lastModified).toBe(1_797_600_000_000);
     // The original now fails, the copy still reads (send, draft, resend).
     expect(picked.arrayBuffer()).rejects.toThrow();
-    expect(await copy?.text()).toBe("photo-bytes");
-    expect(await copy?.text()).toBe("photo-bytes");
+    expect(await copy?.bytes()).toEqual(PHOTO);
+    expect(await copy?.bytes()).toEqual(PHOTO);
   });
 
   it("reports a file the browser cannot read even at the pick, and keeps the others", async () => {

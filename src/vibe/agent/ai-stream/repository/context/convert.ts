@@ -23,6 +23,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { pictureTypeFromStart } from "../../../chat/incognito/file-type-from-name";
 import {
   type ChatMediaNames,
   chatMediaNames,
@@ -831,7 +832,20 @@ export async function toAiSdkMessage(
             );
           }
           if (media) {
-            if (isImage) {
+            if (
+              isImage &&
+              !pictureTypeFromStart(media.head, attachment.mimeType).startsWith(
+                "image/",
+              )
+            ) {
+              // Stored before files were typed by their bytes.
+              parts.push(
+                unreadableAttachment(
+                  attachment.filename,
+                  "it is named like a picture, but it is none",
+                ),
+              );
+            } else if (isImage) {
               if (mediaLabelPart) {
                 const size = await probeImage(media.bytes);
                 if (size) {
@@ -1062,6 +1076,13 @@ export async function toAiSdkMessage(
                   ),
                 );
               }
+            } else {
+              parts.push(
+                unreadableAttachment(
+                  attachment.filename,
+                  "its content is in no format this chat can read",
+                ),
+              );
             }
           }
           return parts;

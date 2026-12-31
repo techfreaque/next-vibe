@@ -21,6 +21,7 @@ import { AudioAttachmentMode } from "../../ai-stream/stream/audio-attachment-mod
 import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
 import { chatThreads } from "../db";
 import { ChatMessageRole } from "../enum";
+import { UNKNOWN_FILE_TYPE } from "../incognito/file-utils";
 import { getStorageAdapter } from "../storage/index";
 import { parseStorageFileRef } from "../storage/storage-url";
 import { CHAT_LARGE_UPLOAD_PART_BYTES } from "./constants";
@@ -445,6 +446,26 @@ describe("large chat uploads", () => {
           }
         }
       }
+
+      // Announced as a picture, but the stored bytes are none.
+      const named = await uploadWhole({
+        user: owner,
+        threadId,
+        rootFolderId: DefaultFolderId.PRIVATE,
+        size: 2000,
+        file: { filename: "photo.jpg", mimeType: "image/jpeg" },
+      });
+      cleanups.push(() =>
+        getStorageAdapter().deleteFile(named.fileId, threadId),
+      );
+      const typed = await resolveStoredAttachments({
+        storedAttachments: [{ url: named.fileUrl }],
+        threadId,
+        user: owner,
+        logger,
+        t: streamT,
+      });
+      expect(typed.success && typed.data[0]?.mimeType).toBe(UNKNOWN_FILE_TYPE);
 
       const oversizedPdf = await sendTestRequest({
         endpoint: definitions.POST,

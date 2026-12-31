@@ -596,6 +596,34 @@ describe("toAiSdkMessage oversized inline image compaction", () => {
   });
 });
 
+it.each(["image/jpeg", "application/x-unknown"])(
+  "tells the model that a file named like a picture is none (%s)",
+  async (mimeType) => {
+    const bytes = Buffer.from([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0]);
+    const converted = await toAiSdkMessage(
+      {
+        ...chatMessage(ChatMessageRole.USER, "what is on it?"),
+        metadata: {
+          attachments: [
+            {
+              id: "att-named-1",
+              url: "",
+              filename: "photo.jpg",
+              mimeType,
+              size: bytes.byteLength,
+              data: bytes.toString("base64"),
+            },
+          ],
+        },
+      },
+      createEndpointLogger(false, defaultLocale),
+    );
+    const content = JSON.stringify(converted);
+    expect(content).toContain("[File: photo.jpg — it");
+    expect(content).not.toContain('"type":"image"');
+  },
+);
+
 it("gives a tool model a short reference to an inline image", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const toolModel = chatModelOptionsPool.find(

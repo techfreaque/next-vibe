@@ -17,9 +17,17 @@ export interface IncognitoAttachment {
 }
 
 /**
+ * A file that says it is a picture and holds something no reader here knows.
+ * Not application/octet-stream: that is what a browser calls any file it does
+ * not know, and those stay refused.
+ */
+export const UNKNOWN_FILE_TYPE = "application/x-unknown";
+
+/**
  * Allowed file types for chat attachments
  */
 const ALLOWED_MIME_TYPES = [
+  UNKNOWN_FILE_TYPE,
   // Images
   "image/jpeg",
   "image/jpg",

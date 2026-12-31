@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { decodeAttachmentText } from "../../ai-stream/repository/context/attachment-text";
-import { isAllowedFileType } from "./file-utils";
+import { isAllowedFileType, UNKNOWN_FILE_TYPE } from "./file-utils";
 import {
   fileExtensionFromName,
   mimeTypeFromFileName,
@@ -131,5 +131,57 @@ describe("withHandledFileType", () => {
     expect(await withHandledFileType(clip)).toBe(clip);
     const broken = webm("GkXfow==", "video/webm");
     expect(await withHandledFileType(broken)).toBe(broken);
+  });
+});
+
+describe("a file that says it is a picture", () => {
+  const bytes = (...parts: (string | number[])[]): Buffer =>
+    Buffer.concat(
+      parts.map((part) =>
+        typeof part === "string"
+          ? Buffer.from(part, "latin1")
+          : Buffer.from(part),
+      ),
+    );
+  const PNG = bytes([0x89], "PNG\r\n", [0x1a, 0x0a, 0, 0, 0, 13]);
+  const JPEG = bytes([0xff, 0xd8, 0xff, 0xe0, 0, 16], "JFIF");
+  const typeOf = async (start: Buffer, type: string): Promise<string> =>
+    (await withHandledFileType(new File([start], "photo.jpg", { type }))).type;
+
+  it.each([
+    ["a JPEG", JPEG, "image/jpeg"],
+    ["a PNG named .jpg", PNG, "image/png"],
+    ["a WebP named .jpg", bytes("RIFF", [1, 0, 0, 0], "WEBP"), "image/webp"],
+    ["an iPhone photo", bytes([0, 0, 0, 24], "ftypheic"), "image/jpeg"],
+    ["an AVIF", bytes([0, 0, 0, 24], "ftypavif"), "image/jpeg"],
+    ["a BMP", bytes("BM", [9, 9, 0, 0, 0, 0, 0, 0, 54]), "image/jpeg"],
+    ["a TIFF", bytes("II*", [0, 8, 0, 0, 0]), "image/jpeg"],
+    ["a video", bytes([0, 0, 0, 24], "ftypisom0000"), "video/mp4"],
+    ["a PDF", bytes("%PDF-1.7 rest"), "application/pdf"],
+    ["a saved web page", bytes("<!doctype html><p>gone"), "text/plain"],
+    ["a program", bytes("MZ", [0x90, 0, 3, 0, 0, 0]), UNKNOWN_FILE_TYPE],
+    ["an old Office file", bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), UNKNOWN_FILE_TYPE],
+    ["a ZIP", bytes("PK", [3, 4, 20, 0, 0, 0]), UNKNOWN_FILE_TYPE],
+    ["an empty file", bytes(""), "image/jpeg"],
+  ])("handles %s by its bytes", async (...[, start, expected]) => {
+    const type = await typeOf(start, "image/jpeg");
+    expect(type.split(";", 1)[0]).toBe(expected);
+    expect(isAllowedFileType(type)).toBe(true);
+    // Every way in asks again: the answer has to stay.
+    expect(await typeOf(start, type)).toBe(type);
+  });
+
+  it("leaves other declared types and SVG alone", async () => {
+    expect(await typeOf(bytes("<svg/>"), "image/svg+xml")).toBe(
+      "image/svg+xml",
+    );
+    expect(await typeOf(PNG, "application/pdf")).toBe("application/pdf");
+    expect(await typeOf(JPEG, "image/jpg")).toBe("image/jpg");
+  });
+
+  it("still refuses a file no browser has a type for", () => {
+    const file = new File([PNG], "a.exe", { type: "application/octet-stream" });
+    expect(withDeclaredFileType(file)).toBeUndefined();
+    expect(isAllowedFileType("application/octet-stream")).toBe(false);
   });
 });
