@@ -9,6 +9,6 @@ export const paymentPlanDashboard: DashboardDefault = {
     id: figure,
     source: { tool: PAYMENT_PLAN_ALIAS, figure },
     display: "table",
-    width: 12,
+    width: 6,
   })),
 };

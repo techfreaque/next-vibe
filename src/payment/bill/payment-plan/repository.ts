@@ -53,7 +53,8 @@ export class PaymentPlanRepository {
     if (data.figures?.length) {
       return success({
         ...plan.data,
-        ...paymentPlanFigures(plan.data, locale),
+        // Only this screen names the day: there a link to it leads nowhere.
+        ...paymentPlanFigures(plan.data, locale, data.until === undefined),
       });
     }
     const dashboard = await SenseDashboardRepository.open({
