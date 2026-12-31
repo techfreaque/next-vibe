@@ -27,6 +27,7 @@ import { tasksEnv } from "../env";
 import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 import { DEV_WATCHER_TASK_NAME } from "./constants";
+import { keepWatching } from "./keep-watching";
 import { waitForRegenerationKeys } from "./regeneration-keys";
 
 export { DEV_WATCHER_TASK_NAME } from "./constants";
@@ -131,15 +132,19 @@ const startSmartFileWatcher = async (
     only: ReadonlySet<string>,
     force = false,
   ): Promise<boolean> => {
-    generatorRun = generatorRun.then(() =>
-      runGeneratorsInChildProcess({
-        logger,
-        only,
-        force,
-        signal,
-        viteOwnsRouteTree,
-      }),
-    );
+    generatorRun = generatorRun.then(async () => {
+      let generated = false;
+      await keepWatching(logger, "generating", async () => {
+        generated = await runGeneratorsInChildProcess({
+          logger,
+          only,
+          force,
+          signal,
+          viteOwnsRouteTree,
+        });
+      });
+      return generated;
+    });
     return generatorRun;
   };
 
@@ -258,7 +263,7 @@ const startSmartFileWatcher = async (
     }
     debounceTimer = setTimeout(() => {
       if (!signal.aborted) {
-        void runDirtyGenerators();
+        void keepWatching(logger, "choosing generators", runDirtyGenerators);
       }
     }, DEBOUNCE_MS);
   };
@@ -271,54 +276,57 @@ const startSmartFileWatcher = async (
   // Use template string to prevent Turbopack from statically tracing paths
   // eslint-disable-next-line i18next/no-literal-string
   const watchRoot = `${cwd}/src`;
+  const onChange = (eventType: "rename" | "change", filename: string): void => {
+    // Resolve to absolute path.
+    // Use string concat instead of join() - Turbopack's static analysis
+    // treats join(watchRoot, ...) as a broad glob over src/_pages/.
+    const sep = watchRoot.endsWith("/") ? "" : "/";
+    const absPath = watchRoot + sep + filename;
+
+    // classifyFile filters irrelevant files (node_modules, generated, etc.)
+    const fileClass = classifyFile(filename);
+    if (!fileClass) {
+      if (eventType === "rename") {
+        const added = addDirectoryToLiveIndex(liveIndex, filename, absPath);
+        if (!added) {
+          removeDirectoryRoutesFromLiveIndex(liveIndex, filename, absPath);
+        }
+        if (
+          liveIndex.dirty.apiRouteRegistration ||
+          liveIndex.dirty.pageRouteMembership ||
+          (continuous && added)
+        ) {
+          debouncedRun();
+        }
+      }
+      return;
+    }
+
+    if (!continuous && !fileClass.endpoints && !fileClass.platformRoutes) {
+      return;
+    }
+
+    logger.debug(`📝 File changed: ${filename} (${eventType})`);
+
+    // Surgically update the live index
+    updateLiveIndex(liveIndex, eventType, absPath);
+
+    if (
+      continuous ||
+      liveIndex.dirty.apiRouteRegistration ||
+      liveIndex.dirty.pageRouteMembership
+    ) {
+      debouncedRun();
+    }
+  };
   const watcher = fs.watch(
     watchRoot,
     { recursive: true },
     (eventType, filename) => {
-      if (!filename) {
-        return;
-      }
-
-      // Resolve to absolute path.
-      // Use string concat instead of join() - Turbopack's static analysis
-      // treats join(watchRoot, ...) as a broad glob over src/_pages/.
-      const sep = watchRoot.endsWith("/") ? "" : "/";
-      const absPath = watchRoot + sep + filename;
-
-      // classifyFile filters irrelevant files (node_modules, generated, etc.)
-      const fileClass = classifyFile(filename);
-      if (!fileClass) {
-        if (eventType === "rename") {
-          const added = addDirectoryToLiveIndex(liveIndex, filename, absPath);
-          if (!added) {
-            removeDirectoryRoutesFromLiveIndex(liveIndex, filename, absPath);
-          }
-          if (
-            liveIndex.dirty.apiRouteRegistration ||
-            liveIndex.dirty.pageRouteMembership ||
-            (continuous && added)
-          ) {
-            debouncedRun();
-          }
-        }
-        return;
-      }
-
-      if (!continuous && !fileClass.endpoints && !fileClass.platformRoutes) {
-        return;
-      }
-
-      logger.debug(`📝 File changed: ${filename} (${eventType})`);
-
-      // Surgically update the live index
-      updateLiveIndex(liveIndex, eventType, absPath);
-
-      if (
-        continuous ||
-        liveIndex.dirty.apiRouteRegistration ||
-        liveIndex.dirty.pageRouteMembership
-      ) {
-        debouncedRun();
+      if (filename) {
+        void keepWatching(logger, `reading the change of ${filename}`, () =>
+          onChange(eventType, filename),
+        );
       }
     },
   );
