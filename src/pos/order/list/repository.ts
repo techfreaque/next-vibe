@@ -84,6 +84,13 @@ export class PosOrderListRepository {
       title: t("orderList.get.title"),
       actor,
       companyId: (result) => result.selectedCompanyId ?? null,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(input.sessionId ? { summarySessionId: input.sessionId } : {}),
         ...(input.status ? { summaryStatus: input.status } : {}),

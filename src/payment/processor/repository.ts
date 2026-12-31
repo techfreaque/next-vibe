@@ -251,6 +251,8 @@ export class PaymentProcessorRepository {
       title: t("title"),
       actor,
       companyId: () => null,
+      // Only administrators may open this page.
+      canShare: true,
       sourceParams: { ...sourceParams, page },
       logger,
       result: ({ total, totals }) =>

@@ -93,6 +93,13 @@ export class CreditControlLimitsRepository {
       title: t("limits.title"),
       actor,
       companyId: (result) => result.selectedCompanyId,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(data.currency === undefined ? {} : { currency: data.currency }),
         ...(data.onlyAlerts === undefined

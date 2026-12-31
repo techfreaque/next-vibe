@@ -38,6 +38,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import {
@@ -88,6 +89,13 @@ export class InvoiceListRepository {
       title: t("get.title"),
       actor,
       companyId: (result) => result.selectedCompanyId ?? null,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(data.search === undefined ? {} : { search: data.search }),
         ...(data.status === undefined ? {} : { status: data.status }),

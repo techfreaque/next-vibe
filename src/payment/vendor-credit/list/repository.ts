@@ -42,6 +42,7 @@ import {
   companies,
   companyMembers,
 } from "@/companies/db";
+import { CompanyAuthRepository } from "@/companies/repository";
 import {
   getVendorCreditRemainingSubquery,
   vendorCreditRemaining,
@@ -91,6 +92,13 @@ export class VendorCreditListRepository {
       title: t("list.title"),
       actor,
       companyId: (result) => result.selectedCompanyId ?? null,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(data.search === undefined ? {} : { search: data.search }),
         ...(data.status === undefined ? {} : { status: data.status }),

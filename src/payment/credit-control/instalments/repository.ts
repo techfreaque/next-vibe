@@ -121,6 +121,13 @@ export class CreditControlInstalmentsRepository {
       title: t("instalments.title"),
       actor,
       companyId: (result) => result.selectedCompanyId,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(data.status === undefined ? {} : { status: data.status }),
         ...(data.invoiceId === undefined ? {} : { invoiceId: data.invoiceId }),

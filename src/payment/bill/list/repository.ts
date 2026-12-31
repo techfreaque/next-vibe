@@ -117,6 +117,13 @@ export class BillListRepository {
       title: t("get.title"),
       actor,
       companyId: (result) => result.selectedCompanyId ?? null,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(data.search === undefined ? {} : { search: data.search }),
         ...(data.status === undefined ? {} : { status: data.status }),
