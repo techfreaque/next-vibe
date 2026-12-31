@@ -137,7 +137,8 @@ One checkout can run two local instances and reach any number of connected ones.
 
 - Port: `grep "^PORT:" <pid file>`. A last log line `--- server offline ---` means stopped.
 - `vibe dev --site=<site>` runs another website beside it, with its own files in `.tmp/sites/<site>/` and the same database.
-- Each folder has one server per role and site. Starting it again replaces the running one, so check first and never replace one that others use. A start in another folder leaves it alone and takes the next free port.
+- Each folder has one server per role and site, whatever `--port` says. Starting it again replaces the running one, so check first and never replace one that others use.
+- Port 3000 for Atlas, 3002 for Hermes. If another site, folder or program uses it: 10 more (3010, 3020).
 - Dev servers hot-reload. The exceptions are under Gotchas.
 - Hermes prod and connected instances: only for a task that names them. Production is read-only unless the task says otherwise, and never a place for tests. Raw `sql` over `--remote` is blocked on purpose.
 
