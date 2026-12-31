@@ -186,6 +186,16 @@ export function shouldLogCancelFailureAsError(
 }
 
 /**
+ * After the 18+ consent the composer sends its text by itself. A recording is
+ * no text: what is typed next to it was never sent and must not go out.
+ */
+export function sendsDraftAfterConsent(
+  data: Pick<AiStreamPostRequestOutput, "operation" | "audioInput">,
+): boolean {
+  return data.operation === "send" && !data.audioInput?.file;
+}
+
+/**
  * When `callApi` already logged the canonical client error row for this exact
  * `requestId` (via `onTransportFailureReported`, covering both `Endpoint
  * transport failed: POST request` and 5xx `Endpoint call failed` such as a
@@ -789,7 +799,7 @@ export function useAIStream(): UseAIStreamReturn {
       useUncensoredConsentGate.getState().request({
         prompt: "send",
         modelName,
-        resendOnAgree: data.operation === "send",
+        resendOnAgree: sendsDraftAfterConsent(data),
       });
     },
     [logger],
