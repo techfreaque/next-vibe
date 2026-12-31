@@ -273,6 +273,8 @@ export async function funnelFigures(
               values:
                 value.trend.series.find((item) => item.key === key)?.values ??
                 [],
+              // A person who comes back in another bucket counts once.
+              total: lead(key),
             })),
           { range: win, note: t("widget.trendSubtitle") },
         )

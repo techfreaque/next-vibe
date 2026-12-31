@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
         "Klik, pendaftaran, pendapatan, dan komisi per kode mitra dibanding periode sebelumnya.",
       kpi: {
         clicks: "Klik",
+        funnelNote:
+          "Lead dan pendaftaran juga bisa datang dari kode tanpa klik yang tercatat.",
         clicksHint: "Kunjungan browser membawa kode",
         leads: "Prospek",
         leadsHint: "Pengunjung yang tercatat ke kode",

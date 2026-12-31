@@ -425,7 +425,6 @@ export const translations: typeof enTranslations = {
     chart: {
       noEndpoint: "Brak zapisanego endpointu",
       emptyFiltered: "Brak wystąpień pasujących do filtrów w tym okresie.",
-      trendTitle: "Wystąpienia",
       trendSubtitle: "Kliknij słupek, aby zawęzić okres",
       endpointTitle: "Gdzie się sypie",
       endpointSubtitle:

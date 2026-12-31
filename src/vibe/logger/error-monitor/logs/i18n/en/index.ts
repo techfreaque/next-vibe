@@ -418,7 +418,6 @@ export const translations = {
     chart: {
       noEndpoint: "No endpoint recorded",
       emptyFiltered: "No occurrences match these filters in this period.",
-      trendTitle: "Occurrences",
       trendSubtitle: "Click a bar to narrow the period",
       endpointTitle: "Where it breaks",
       endpointSubtitle:

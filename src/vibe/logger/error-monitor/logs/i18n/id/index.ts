@@ -426,7 +426,6 @@ export const translations: typeof enTranslations = {
       noEndpoint: "Endpoint tidak tercatat",
       emptyFiltered:
         "Tidak ada kejadian yang cocok dengan filter ini pada periode terpilih.",
-      trendTitle: "Kejadian",
       trendSubtitle: "Klik batang grafik untuk mempersempit periode",
       endpointTitle: "Lokasi kesalahan",
       endpointSubtitle:

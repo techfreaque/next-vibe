@@ -429,7 +429,6 @@ export const translations: typeof enTranslations = {
       noEndpoint: "Nessun endpoint registrato",
       emptyFiltered:
         "Nessuna occorrenza corrisponde ai filtri in questo periodo.",
-      trendTitle: "Occorrenze",
       trendSubtitle: "Clicca una barra per restringere il periodo",
       endpointTitle: "Dove si rompe",
       endpointSubtitle:

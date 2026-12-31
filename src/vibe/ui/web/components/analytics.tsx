@@ -48,6 +48,7 @@ import {
   kpiChange,
   seriesTotal,
 } from "../../../unified-ui/analytics/format";
+import { funnelShares } from "../../../unified-ui/analytics/funnel";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type { AnalyticsWindowEcho } from "../../../unified-ui/analytics/schema";
 import type { StyleType } from "../utils/style-type";
@@ -850,7 +851,7 @@ export function FunnelChart({
   style,
 }: FunnelChartProps): React.JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const first = steps[0]?.value ?? 0;
+  const shares = funnelShares(steps);
   return (
     <div
       className={cn(
@@ -874,9 +875,7 @@ export function FunnelChart({
       ) : null}
       <ol className="flex flex-col gap-0 px-4 py-3">
         {steps.map((step, index) => {
-          const prev = index > 0 ? steps[index - 1].value : null;
-          const ofFirst = first > 0 ? step.value / first : 0;
-          const ofPrev = prev !== null && prev > 0 ? step.value / prev : null;
+          const { ofFirst, ofPrevious, bar } = shares[index];
           const row = (
             <>
               <span className="flex items-baseline justify-between gap-3">
@@ -893,7 +892,7 @@ export function FunnelChart({
                     {formatAnalyticsValue(step.value, { locale })}
                   </span>
                   <span className="w-12 text-end text-xs text-muted-foreground">
-                    {index < 2
+                    {index < 2 || ofFirst === null
                       ? ""
                       : formatAnalyticsValue(ofFirst, {
                           format: "percent",
@@ -906,7 +905,7 @@ export function FunnelChart({
                 <span
                   className="block h-full rounded-full"
                   style={{
-                    width: `${Math.max(step.value > 0 ? 1 : 0, ofFirst * 100)}%`,
+                    width: `${Math.max(step.value > 0 ? 1 : 0, bar * 100)}%`,
                     backgroundColor: "hsl(var(--chart-1))",
                     opacity: 1 - index * 0.1,
                   }}
@@ -916,11 +915,11 @@ export function FunnelChart({
           );
           return (
             <li key={step.key} className="flex flex-col">
-              {ofPrev !== null ? (
+              {ofPrevious !== null ? (
                 <span className="flex items-center gap-1.5 py-1 ps-2 text-xs text-muted-foreground">
                   <span aria-hidden="true">{ARROW_DOWN}</span>
                   <span className="font-medium tabular-nums text-foreground">
-                    {formatAnalyticsValue(ofPrev, {
+                    {formatAnalyticsValue(ofPrevious, {
                       format: "percent",
                       locale,
                     })}

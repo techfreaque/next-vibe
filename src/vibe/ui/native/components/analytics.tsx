@@ -32,6 +32,7 @@ import {
   kpiChange,
   seriesTotal,
 } from "../../../unified-ui/analytics/format";
+import { funnelShares } from "../../../unified-ui/analytics/funnel";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type {
   AnalyticsSegmentedProps,
@@ -461,12 +462,13 @@ export function TimeSeriesChart({
 
 export function FunnelChart({
   title,
+  subtitle,
   steps,
   locale,
   className,
 }: FunnelChartProps): React.JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const first = steps[0]?.value ?? 0;
+  const shares = funnelShares(steps);
   return (
     <StyledView
       className={cn(
@@ -475,10 +477,11 @@ export function FunnelChart({
       )}
     >
       {title ? <Text className="text-sm font-semibold">{title}</Text> : null}
+      {subtitle ? (
+        <Text className="text-xs text-muted-foreground">{subtitle}</Text>
+      ) : null}
       {steps.map((step, index) => {
-        const prev = index > 0 ? steps[index - 1].value : null;
-        const ofFirst = first > 0 ? step.value / first : 0;
-        const ofPrev = prev !== null && prev > 0 ? step.value / prev : null;
+        const { ofPrevious, bar } = shares[index];
         return (
           <StyledPressable
             key={step.key}
@@ -486,9 +489,9 @@ export function FunnelChart({
             disabled={!step.onClick}
             className="flex-col gap-1"
           >
-            {ofPrev !== null ? (
+            {ofPrevious !== null ? (
               <Text className="text-xs text-muted-foreground">
-                {`↓ ${formatAnalyticsValue(ofPrev, { format: "percent", locale })} ${t("analytics.chart.ofPrevious")}`}
+                {`↓ ${formatAnalyticsValue(ofPrevious, { format: "percent", locale })} ${t("analytics.chart.ofPrevious")}`}
               </Text>
             ) : null}
             <StyledView className="flex-row justify-between">
@@ -501,7 +504,7 @@ export function FunnelChart({
               <StyledView
                 className="h-full rounded-full"
                 style={{
-                  width: `${ofFirst * 100}%`,
+                  width: `${bar * 100}%`,
                   backgroundColor: colorAt(0),
                 }}
               />

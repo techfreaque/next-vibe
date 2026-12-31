@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
         "Kliknutia, registrácie, tržby a provízie podľa partnerského kódu v porovnaní s predchádzajúcim obdobím.",
       kpi: {
         clicks: "Kliknutia",
+        funnelNote:
+          "Leady a registrácie môžu prísť z kódu aj bez zaznamenaného kliknutia.",
         clicksHint: "Návštevy z prehliadača s kódom",
         leads: "Kontakty",
         leadsHint: "Návštevníci pripísaní ku kódu",

@@ -25,6 +25,7 @@ import {
   sparkline,
   textBar,
 } from "../../../unified-ui/analytics/format";
+import { funnelShares } from "../../../unified-ui/analytics/funnel";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type {
   AnalyticsSegmentedProps,
@@ -381,38 +382,41 @@ export function TimeSeriesChart({
 
 export function FunnelChart({
   title,
+  subtitle,
   steps,
   locale,
 }: FunnelChartProps): JSX.Element {
   const isMcp = useIsMcp();
   const { t } = scopedTranslation.scopedT(locale);
-  const first = steps[0]?.value ?? 0;
+  const shares = funnelShares(steps);
   const labelWidth = Math.max(10, ...steps.map((s) => s.label.length));
   return (
     <Box flexDirection="column" marginBottom={isMcp ? 0 : 1}>
       {title ? <Text bold>{title}</Text> : null}
+      {subtitle ? <Text dimColor>{subtitle}</Text> : null}
       {steps.map((step, index) => {
-        const prev = index > 0 ? steps[index - 1].value : null;
-        const ofFirst = first > 0 ? step.value / first : 0;
-        const ofPrev = prev !== null && prev > 0 ? step.value / prev : null;
+        const { ofFirst, ofPrevious, bar } = shares[index];
         const count = formatAnalyticsValue(step.value, { locale });
-        const pctFirst = formatAnalyticsValue(ofFirst, {
-          format: "percent",
-          locale,
-        });
-        const pctPrev =
-          ofPrev === null
+        const percent = (share: number | null): string =>
+          share === null
             ? ""
-            : `${formatAnalyticsValue(ofPrev, { format: "percent", locale })} ${t("analytics.chart.ofPrevious")}`;
+            : formatAnalyticsValue(share, { format: "percent", locale });
+        const pctFirst = percent(ofFirst);
+        const pctPrev =
+          ofPrevious === null
+            ? ""
+            : `${percent(ofPrevious)} ${t("analytics.chart.ofPrevious")}`;
         if (isMcp) {
+          const notes = [
+            index > 1 && pctFirst
+              ? `${pctFirst} ${t("analytics.chart.ofFirst")}`
+              : "",
+            pctPrev,
+          ].filter(Boolean);
           return (
             <Text key={step.key}>
               {index + 1}. {step.label}: {count}
-              {index === 1
-                ? ` (${pctPrev})`
-                : index > 1
-                  ? ` (${pctFirst} ${t("analytics.chart.ofFirst")}, ${pctPrev})`
-                  : ""}
+              {notes.length > 0 ? ` (${notes.join(", ")})` : ""}
             </Text>
           );
         }
@@ -420,7 +424,7 @@ export function FunnelChart({
           <Text key={step.key}>
             <Text>{`${pad(step.label, labelWidth)} `}</Text>
             <Text bold>{`${pad(count, 9, true)}  `}</Text>
-            <Text color="cyan">{textBar(ofFirst, 20)}</Text>
+            <Text color="cyan">{textBar(bar, 20)}</Text>
             <Text
               dimColor
             >{` ${pad(index < 2 ? "" : pctFirst, 6, true)}  `}</Text>

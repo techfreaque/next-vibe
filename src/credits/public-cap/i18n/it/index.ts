@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    publicCap: "pubblico-cap",
+    publicCap: "limite-gratuito",
     admin: "admin",
   },
   get: {
@@ -114,19 +114,19 @@ export const translations: typeof enTranslations = {
       "Visitatori che in quella fase hanno visto un avviso o una scheda. Una conversione conta se il passo è arrivato dopo il primo avviso.",
     topSpenders: { content: "Chi ha speso di più oggi" },
     recentEvents: { content: "Ultimi blocchi e avvisi" },
-    noData: "Ancora oggi niente.",
+    noData: "Oggi ancora niente.",
     success: {
-      title: "Cap Status recuperato",
-      description: "Stato di cappuccio libero pubblico recuperato con successo",
+      title: "Limite gratuito caricato",
+      description: "Vedi quanto è stato usato oggi",
     },
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Parametri della richiesta non validi",
+        description: "Controlla i valori inseriti",
       },
       network: {
         title: "Errore di rete",
-        description: "Collegamento di rete fallito",
+        description: "Controlla la connessione e riprova",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -134,27 +134,27 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso all'amministratore richiesto",
+        description: "Solo gli amministratori possono farlo",
       },
       notFound: {
         title: "Non trovato",
-        description: "Configurazione del tappo non trovata",
+        description: "Nessun limite gratuito impostato",
       },
       server: {
         title: "Errore del server",
-        description: "Non recuperato lo stato del cappuccio",
+        description: "Il limite non è stato caricato. Riprova.",
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore imprevisto",
+        description: "Qualcosa non ha funzionato. Riprova.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Hai modifiche non salvate",
+        description: "Prima salva o annulla le modifiche",
       },
       conflict: {
         title: "Conflitto",
-        description: "Il conflitto di risorse",
+        description: "Nel frattempo il limite è cambiato. Ricarica la pagina.",
       },
     },
   },
@@ -202,33 +202,34 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     decrease: "Riduci di 100",
     increase: "Aumenta di 100",
-    title: "Aggiornamento pubblico Free-Tier Cap",
-    titleShort: "Aggiornamento Cap",
+    title: "Modifica il limite gratuito",
+    titleShort: "Modifica limite",
     description:
-      "Aggiornare il berretto giornaliero di spesa di credito globale per gli utenti non paganti",
+      "Stabilisci quanti crediti al giorno possono usare insieme gli utenti senza acquisti",
     capAmount: {
-      label: "Daily Cap (crediti)",
+      label: "Limite giornaliero (crediti)",
       description:
-        "Crediti massimi utenti non paganti possono spendere collettivamente al giorno",
-      placeholder: "ad esempio 500",
+        "Crediti che tutti gli utenti senza acquisti possono usare insieme in un giorno",
+      placeholder: "es. 500",
     },
     perLeadCap: {
-      label: "Per-Lead Daily Cap (crediti)",
+      label: "Limite per visitatore (crediti al giorno)",
       description:
-        "Max crediti gratuiti un ospite / carico può bruciare al giorno",
-      placeholder: "per esempio 20",
+        "Crediti gratuiti che un singolo visitatore può usare in un giorno",
+      placeholder: "es. 20",
     },
     perIpCap: {
-      label: "Per- IP Daily Cap (crediti)",
-      description: "Max crediti gratuiti uno IP può bruciare al giorno",
-      placeholder: "ad esempio 40",
+      label: "Limite per IP (crediti al giorno)",
+      description:
+        "Crediti gratuiti che un singolo indirizzo IP può usare in un giorno",
+      placeholder: "es. 40",
     },
     message: {
       content: "Risultato",
     },
     success: {
-      title: "Cap Aggiornato",
-      description: "Tappo giornaliero aggiornato con successo",
+      title: "Limite salvato",
+      description: "Il nuovo limite giornaliero vale da subito",
     },
     errors: {
       validation: {
@@ -238,7 +239,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Collegamento di rete fallito",
+        description: "Controlla la connessione e riprova",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -246,42 +247,40 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso all'amministratore richiesto",
+        description: "Solo gli amministratori possono farlo",
       },
       notFound: {
         title: "Non trovato",
-        description: "Configurazione del tappo non trovata",
+        description: "Nessun limite gratuito impostato",
       },
       server: {
         title: "Errore del server",
-        description: "Non è riuscito ad aggiornare il tappo",
+        description: "Il limite non è stato salvato. Riprova.",
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore imprevisto",
+        description: "Qualcosa non ha funzionato. Riprova.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Hai modifiche non salvate",
+        description: "Prima salva o annulla le modifiche",
       },
       conflict: {
         title: "Conflitto",
-        description: "Il conflitto di risorse",
+        description: "Nel frattempo il limite è cambiato. Ricarica la pagina.",
       },
     },
   },
   repository: {
     capAmountOverflow:
       "Uno dei limiti è troppo alto. Inserisci un importo più basso.",
-    capUpdated: "Tappo giornaliero impostato su crediti {{capAmount}}",
+    capUpdated: "Limite giornaliero impostato a {{capAmount}} crediti",
     heldByRunningReply:
       "Le richieste in corso tengono ancora impegnati i tuoi crediti. Aspetta che finiscano, poi invia di nuovo.",
     capUnavailable:
       "I crediti gratuiti sono temporaneamente indisponibili. Riprova più tardi.",
-    getCapFailed:
-      "Non riuscita a recuperare la configurazione del cappuccio free-tier",
-    updateCapFailed:
-      "Non è riuscito ad aggiornare il tappo di livello gratuito",
-    incrementFailed: "Non ha registrato la spesa free-tier",
+    getCapFailed: "Il limite gratuito non è stato caricato. Riprova.",
+    updateCapFailed: "Il limite gratuito non è stato salvato. Riprova.",
+    incrementFailed: "L'uso dei crediti gratuiti non è stato registrato",
   },
 };

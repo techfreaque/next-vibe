@@ -167,6 +167,7 @@ export class ReferralProgramFiguresRepository {
         ? {
             kind: "funnel",
             range: coveredDays(win),
+            note: t("get.widget.kpi.funnelNote"),
             steps: (["clicks", "leads", "signups", "payers"] as const).map(
               (key) => ({
                 key,
@@ -237,6 +238,8 @@ export class ReferralProgramFiguresRepository {
               label: t(`get.widget.series.${key}`),
               unit: COUNT,
               values: values(key),
+              // A person who comes back in another bucket counts once.
+              total: kpis[key].value,
             })),
             { range: win, link, note: t("get.widget.chart.trafficSub") },
           )
@@ -348,6 +351,8 @@ export class ReferralProgramFiguresRepository {
               label: t(`get.widget.series.${key}`),
               unit: COUNT,
               values: values(key),
+              // A person who comes back in another bucket counts once.
+              total: kpis[key].value,
             })),
             { range: win, link, note: t("get.widget.chart.conversionsSub") },
           )

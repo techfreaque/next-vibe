@@ -418,7 +418,6 @@ export const translations: typeof enTranslations = {
     chart: {
       noEndpoint: "कोई endpoint दर्ज नहीं",
       emptyFiltered: "इस अवधि में इन फ़िल्टर से कोई घटना मेल नहीं खाती।",
-      trendTitle: "घटनाएँ",
       trendSubtitle: "अवधि घटाने के लिए किसी बार पर क्लिक करें",
       endpointTitle: "कहाँ टूटता है",
       endpointSubtitle:

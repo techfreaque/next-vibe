@@ -64,6 +64,8 @@ export const translations = {
         "Clicks, signups, revenue and commission per partner code, against the previous period.",
       kpi: {
         clicks: "Clicks",
+        funnelNote:
+          "Leads and signups can also come from a code without a recorded click.",
         clicksHint: "Browser arrivals with a code",
         leads: "Leads",
         leadsHint: "Visitors credited to a code",

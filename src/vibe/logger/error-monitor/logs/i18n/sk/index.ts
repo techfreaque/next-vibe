@@ -425,7 +425,6 @@ export const translations: typeof enTranslations = {
     chart: {
       noEndpoint: "Koncový bod nebol zaznamenaný",
       emptyFiltered: "V tomto období filtrom nezodpovedá žiadny výskyt.",
-      trendTitle: "Výskyty",
       trendSubtitle: "Výberom stĺpca zúžite obdobie.",
       endpointTitle: "Kde nastávajú chyby",
       endpointSubtitle:

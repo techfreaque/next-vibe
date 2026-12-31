@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
       subtitle: "पिछली अवधि के मुक़ाबले हर पार्टनर कोड के क्लिक, साइनअप, आय और कमीशन।",
       kpi: {
         clicks: "क्लिक",
+        funnelNote: "बिना दर्ज क्लिक के भी किसी कोड से लीड और साइनअप आ सकते हैं।",
         clicksHint: "कोड के साथ ब्राउज़र आगमन",
         leads: "लीड",
         leadsHint: "कोड को श्रेय पाने वाले विज़िटर",

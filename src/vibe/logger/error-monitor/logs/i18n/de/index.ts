@@ -427,7 +427,6 @@ export const translations: typeof enTranslations = {
       noEndpoint: "Kein Endpunkt erfasst",
       emptyFiltered:
         "Keine Vorkommen passen in diesem Zeitraum zu den Filtern.",
-      trendTitle: "Vorkommen",
       trendSubtitle: "Balken anklicken, um den Zeitraum einzugrenzen",
       endpointTitle: "Wo es bricht",
       endpointSubtitle:

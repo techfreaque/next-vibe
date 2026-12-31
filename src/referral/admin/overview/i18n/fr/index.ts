@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
         "Clics, inscriptions, revenus et commissions par code partenaire, comparés à la période précédente.",
       kpi: {
         clicks: "Clics",
+        funnelNote:
+          "Un code peut aussi amener des leads et des inscriptions sans clic enregistré.",
         clicksHint: "Arrivées navigateur avec un code",
         leads: "Leads",
         leadsHint: "Visiteurs attribués à un code",
