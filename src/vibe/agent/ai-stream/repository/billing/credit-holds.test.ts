@@ -34,7 +34,7 @@ it("frees the balance for a paid tool once the provider named its cost (Atlas 20
         logger: createEndpointLogger(false, "en-GLOBAL"),
       },
     } as never as StreamLoopState);
-    await holds.reserve({ inputTokens: 13_000, cap: { kind: "uncapped" }, budgetModel: model });
+    await holds.reserve({ inputTokens: 13_000, expectedCredits: 4, remainingCredits: 40, budgetModel: model });
     await holds.toolPhaseStarted({ inputTokens: 13_000, outputTokens: 200, outputChars: 600, costUsd });
     const held = shrink.mock.calls[0]?.[1] ?? 40;
     await holds.releaseAll();

@@ -8,9 +8,9 @@
  * settlement was capped: an under-charge (prod 2026-11-27, threads 9924860c
  * and bdf189b9 of one free pool settled 13 + 26 credits against 27.54).
  *
- * Every provider call of the turn now reserves its worst-case cost first
+ * Every provider call of the turn now reserves up to its worst-case cost first
  * (CreditRepository.reserveModelRequest: pool-wide, under the pool's lock,
- * counting every live hold). A grant below the request's minimum refuses it
+ * counting every live hold). A grant below the expected cost refuses it
  * (402 on the first request, end of the loop on a later one); a smaller grant
  * never caps the request's output (StreamLoop.stepOutputBudget). The next request
  * settles the previous hold to that request's actual cost, the turn's model
@@ -33,11 +33,7 @@ import {
 import { upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import type { StreamLoopState } from "../loop/state";
-import {
-  computeOutputCap,
-  initialChatAdmissionCeiling,
-  type OutputCap,
-} from "./output-cost-cap";
+import type { OutputCap } from "./output-cost-cap";
 import { stepOutputTokenLimit } from "./output-token-limit";
 import { accruedModelCreditsForTask } from "./route-charges";
 import {
@@ -116,12 +112,12 @@ export function requestHoldCredits(params: {
 }
 
 export type RequestHoldOutcome =
-  /** Reserved: run the request with this cap (tighter when held elsewhere). */
-  | { kind: "granted"; cap: AffordableCap }
+  /** Reserved: the request can be sent. */
+  | { kind: "granted" }
   /** Other requests of the pool hold the credits this one needs. */
   | {
       kind: "refused";
-      reservationDecision: "no-hold" | "insufficient-grant-released";
+      reservationDecision: "no-hold";
       requiredCredits: number;
       availableCredits: number;
       spendable: number;
@@ -188,29 +184,25 @@ export class TurnCreditHolds {
    */
   async reserve(params: {
     inputTokens: number;
-    cap: AffordableCap;
     budgetModel: ChatModelOption;
-    initialChatRequest?: boolean;
-    /** What a later step is expected to cost; it decides instead of the worst case. */
-    expectedCredits?: number;
+    /** What the request is expected to cost: the grant that lets it start. */
+    expectedCredits: number;
+    /** What the turn may still spend: a hold above it blocks others for nothing. */
+    remainingCredits: number;
   }): Promise<RequestHoldOutcome> {
     const { ctx, modelConfig, modelCost, model, user, locale, logger } =
       this.state.p;
-    const { budgetModel, inputTokens } = params;
+    const { budgetModel, inputTokens, expectedCredits, remainingCredits } =
+      params;
     const worstCase = requestHoldCredits({
       model: budgetModel,
       modelCost,
       inputTokens,
-      cap: params.cap,
-    });
-    const { desired } = worstCase;
-    const fullMinimum = params.expectedCredits ?? worstCase.minimum;
-    if (desired <= 0) {
-      return { kind: "granted", cap: params.cap };
+      cap: { kind: "uncapped" },
+    }).desired;
+    if (worstCase <= 0) {
+      return { kind: "granted" };
     }
-    const minimum = params.initialChatRequest
-      ? Math.min(fullMinimum, initialChatAdmissionCeiling(budgetModel))
-      : fullMinimum;
     // A late shrink must never undercut the settled actual cost below.
     await this.pendingShrink;
     this.pendingShrink = null;
@@ -222,9 +214,11 @@ export class TurnCreditHolds {
         user,
         model,
         apiProvider: modelConfig.apiProvider,
-        desired,
-        minimum,
-        minimumWithOtherHolds: fullMinimum,
+        desired: Math.max(
+          expectedCredits,
+          Math.min(worstCase, remainingCredits),
+        ),
+        minimum: expectedCredits,
         settle:
           previous && holds.includes(previous.holdId)
             ? {
@@ -251,8 +245,7 @@ export class TurnCreditHolds {
       return {
         kind: "refused",
         reservationDecision: "no-hold",
-        requiredCredits:
-          (result.data.activeHolderCount ?? 0) > 0 ? fullMinimum : minimum,
+        requiredCredits: expectedCredits,
         availableCredits: available,
         spendable,
         reserved,
@@ -272,36 +265,7 @@ export class TurnCreditHolds {
       streamedChars: 0,
       shrunk: false,
     };
-    if (granted + 1e-9 >= desired || params.expectedCredits !== undefined) {
-      return { kind: "granted", cap: params.cap };
-    }
-    // This request's own grant decides whether it can start at all.
-    const cap = computeOutputCap({
-      model: budgetModel,
-      modelCost,
-      remainingCredits: granted,
-      inputTokens,
-      initialChatRequest: params.initialChatRequest,
-    });
-    if (cap.kind === "unaffordable") {
-      await this.release(holdId);
-      return {
-        kind: "refused",
-        reservationDecision: "insufficient-grant-released",
-        requiredCredits: cap.requiredCredits,
-        availableCredits: available,
-        spendable,
-        reserved,
-        holders,
-      };
-    }
-    logger.debug("[AI Stream] Request hold below its worst-case cost", {
-      model,
-      desiredCredits: desired,
-      grantedCredits: granted,
-      maxOutputTokens: cap.kind === "capped" ? cap.maxOutputTokens : null,
-    });
-    return { kind: "granted", cap };
+    return { kind: "granted" };
   }
 
   /** Keep a hold of this turn alive until it is settled or released. */
@@ -427,15 +391,6 @@ export class TurnCreditHolds {
       clearInterval(this.keepAliveTimer);
       this.keepAliveTimer = null;
     }
-  }
-
-  private async release(holdId: string): Promise<void> {
-    const { logger } = this.state.p;
-    this.forget([holdId]);
-    if (this.current?.holdId === holdId) {
-      this.current = null;
-    }
-    await CreditRepository.releaseCreditHolds([holdId], logger);
   }
 }
 

@@ -17,16 +17,13 @@ import {
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored/openuncensored";
 import type { StreamLoopParams, StreamLoopState } from "../loop/state";
-import {
-  type AffordableCap,
-  type RequestHoldOutcome,
-  TurnCreditHolds,
-} from "./credit-holds";
+import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
 
 /** The first request of a run, and what the turn can still pay. */
 export interface RunReservation {
   inputTokens: number;
-  cap: AffordableCap;
+  /** What the first request is expected to cost. */
+  expectedCredits: number;
   budgetModel: ChatModelOption;
   remainingCredits: number;
   /** What the turn's own credit limit leaves; undefined without a limit. */
@@ -112,14 +109,15 @@ export class ProviderRunMeter implements RunMeter {
 
   reserve({
     inputTokens,
-    cap,
+    expectedCredits,
     budgetModel,
+    remainingCredits,
   }: RunReservation): Promise<RequestHoldOutcome> {
     return this.holds.reserve({
       inputTokens,
-      cap,
+      expectedCredits,
       budgetModel,
-      initialChatRequest: true,
+      remainingCredits,
     });
   }
 

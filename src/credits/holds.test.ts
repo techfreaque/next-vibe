@@ -174,7 +174,6 @@ describe("per-request credit holds", () => {
   async function reserve(
     desired: number,
     minimum: number,
-    minimumWithOtherHolds?: number,
   ): Promise<CreditHoldGrant> {
     const result = await CreditRepository.reserveModelRequest(
       {
@@ -183,7 +182,6 @@ describe("per-request credit holds", () => {
         model,
         desired,
         minimum,
-        minimumWithOtherHolds,
       },
       logger,
       creditsT,
@@ -331,21 +329,24 @@ describe("per-request credit holds", () => {
     await deleteTestUser(spender.user.id);
   });
 
-  it("admits one subsidized request and still allows fully funded grants", async () => {
+  it("gives what other holds leave to one of two requests, never to both", async () => {
     const available = await unheld();
+    const worstCase = available + 1;
     const funded = await reserve(1, 1);
-    const reducedMinimum = 1;
-    const fullMinimum = available + 1;
     const attempts = await Promise.all([
-      reserve(fullMinimum, reducedMinimum, fullMinimum),
-      reserve(fullMinimum, reducedMinimum, fullMinimum),
+      reserve(worstCase, 1),
+      reserve(worstCase, 1),
     ]);
     expect(funded.holdId).not.toBeNull();
-    expect(attempts.map(({ holdId }) => holdId)).toEqual([null, null]);
+    expect(attempts.filter(({ holdId }) => holdId !== null)).toHaveLength(1);
+    expect(attempts.reduce((sum, { granted }) => sum + granted, 0)).toBeCloseTo(
+      available - 1,
+      5,
+    );
     await CreditRepository.releaseCreditHolds(createdHolds, logger);
     const competing = await Promise.all([
-      reserve(fullMinimum, reducedMinimum, fullMinimum),
-      reserve(fullMinimum, reducedMinimum, fullMinimum),
+      reserve(worstCase, 1),
+      reserve(worstCase, 1),
     ]);
     expect(competing.filter(({ holdId }) => holdId !== null)).toHaveLength(1);
     expect(competing.reduce((sum, { granted }) => sum + granted, 0)).toBe(
@@ -900,14 +901,14 @@ describe("per-request credit holds", () => {
       logger,
       creditsT,
       undefined,
-      `credit-holds-subsidized-${stamp}`,
+      `credit-holds-partial-${stamp}`,
     );
     expect(added.success).toBe(true);
     const available = await unheld();
     const listedCredits = available + 5;
-    const grant = await reserve(listedCredits, 10, listedCredits);
+    const grant = await reserve(listedCredits, 10);
     if (!grant.holdId) {
-      return expect.unreachable("Expected a subsidized request hold");
+      return expect.unreachable("Expected a hold below the later charge");
     }
     const providerUsd = 0.1;
     const charged = await CreditRepository.deductCreditsForModelUsage(

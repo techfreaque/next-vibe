@@ -100,7 +100,7 @@ export class NextStep {
       steps,
       budgetModel,
     );
-    if (beforePrep.cap.kind === "unaffordable") {
+    if (!beforePrep.payable) {
       return null;
     }
     // A step starts only when the room left covers it, and a tool step only
@@ -140,13 +140,14 @@ export class NextStep {
         )
       : this.sent.system;
     let effectiveBudgetModel = budgetModel;
-    let { cap, inputTokens, expectedCredits } = await this.budget.checkNextStep(
-      messages,
-      systemPrompt,
-      priorPromptEstimate,
-      steps,
-      effectiveBudgetModel,
-    );
+    let { payable, inputTokens, expectedCredits } =
+      await this.budget.checkNextStep(
+        messages,
+        systemPrompt,
+        priorPromptEstimate,
+        steps,
+        effectiveBudgetModel,
+      );
     const switchedModel = await this.route.widen(inputTokens, messages, true);
     if (switchedModel) {
       effectiveBudgetModel = await getOpenUncensoredBudgetModel(
@@ -154,20 +155,21 @@ export class NextStep {
         this.p.modelConfig,
         this.p.streamAbortController.signal,
       );
-      ({ cap, inputTokens, expectedCredits } = await this.budget.checkNextStep(
-        messages,
-        systemPrompt,
-        priorPromptEstimate,
-        steps,
-        effectiveBudgetModel,
-      ));
+      ({ payable, inputTokens, expectedCredits } =
+        await this.budget.checkNextStep(
+          messages,
+          systemPrompt,
+          priorPromptEstimate,
+          steps,
+          effectiveBudgetModel,
+        ));
     }
     const contextRefusal = await this.budget.refuseOversized(inputTokens);
     if (contextRefusal) {
       this.refusal = contextRefusal;
       return null;
     }
-    if (cap.kind === "unaffordable") {
+    if (!payable) {
       return null;
     }
     // Reserve this request before it is sent: other in-flight requests of the
@@ -176,9 +178,9 @@ export class NextStep {
     const held = await this.meter.holds
       .reserve({
         inputTokens,
-        cap,
         budgetModel: effectiveBudgetModel,
         expectedCredits,
+        remainingCredits: this.budget.remainingCredits(),
       })
       .finally(() => endHold?.());
     if (held.kind !== "granted") {

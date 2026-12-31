@@ -17,8 +17,8 @@ import {
   isLegacyChatModel,
 } from "../../models";
 import {
-  minAffordableOutputTokens,
-  stepCredits,
+  nextStepCredits,
+  usualOutputTokens,
 } from "../../repository/billing/step-price";
 
 function estimatedCost(model: ChatModelOption): number {
@@ -69,10 +69,11 @@ export function findLighterModel({
     const toStart =
       cost === 0
         ? 0
-        : stepCredits(
+        : nextStepCredits(
             model,
+            null,
             DEFAULT_INPUT_TOKENS,
-            minAffordableOutputTokens(model),
+            usualOutputTokens(model),
           );
     if (cost >= currentCost || Math.max(cost, toStart) > remaining) {
       continue;

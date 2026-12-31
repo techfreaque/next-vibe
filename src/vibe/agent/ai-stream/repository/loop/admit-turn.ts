@@ -14,9 +14,8 @@ import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import { getOpenUncensoredBudgetModel } from "../../providers/openuncensored/openuncensored";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
-import { computeOutputCap } from "../billing/output-cost-cap";
 import type { RunMeter } from "../billing/run-meter";
-import { stepCredits } from "../billing/step-price";
+import { nextStepCredits } from "../billing/step-price";
 import { abortInterruptionMessage } from "../errors/abort-message";
 import { StreamErrorType } from "../run-state/constants";
 import type { StreamLoopParams, StreamLoopState } from "./state";
@@ -70,23 +69,23 @@ export async function admitTurn(
   if (contextRefusal) {
     return contextRefusal;
   }
+  const expectedCredits =
+    modelCost === 0
+      ? 0
+      : nextStepCredits(
+          budgetModel,
+          null,
+          inputTokens,
+          expectedStepOutputTokens(budgetModel, []),
+        );
   const turnLimit = p.turnCreditLimit ?? 0;
   const turnCreditsRemaining =
     turnLimit > 0 ? Math.max(0, turnLimit - budget.creditsUsed()) : undefined;
-  if (
-    turnCreditsRemaining !== undefined &&
-    modelCost > 0 &&
-    !meter.measured()
-  ) {
-    const estimate = stepCredits(
-      budgetModel,
-      inputTokens,
-      expectedStepOutputTokens(budgetModel, []),
-    );
-    if (estimate > turnCreditsRemaining) {
+  if (turnCreditsRemaining !== undefined && !meter.measured()) {
+    if (expectedCredits > turnCreditsRemaining) {
       const error = fail({
         message: t("errors.turnCreditLimitBeforeStart", {
-          cost: formatCreditPrice(estimate, p.locale),
+          cost: formatCreditPrice(expectedCredits, p.locale),
           remaining: formatCreditAmount(turnCreditsRemaining, p.locale),
         }),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
@@ -103,13 +102,8 @@ export async function admitTurn(
       return error;
     }
   }
-  let cap = computeOutputCap({
-    model: budgetModel,
-    modelCost,
-    remainingCredits,
-    inputTokens,
-    initialChatRequest: !meter.measured(),
-  });
+  let requiredCredits = expectedCredits;
+  let payable = remainingCredits + 1e-9 >= requiredCredits;
   // What the refusal below reports: the turn budget, or less when other
   // in-flight requests of the pool hold part of it.
   let spendableCredits = remainingCredits;
@@ -118,11 +112,11 @@ export async function admitTurn(
   if (admissionRefusal) {
     return admissionRefusal;
   }
-  if (cap.kind !== "unaffordable") {
+  if (payable) {
     const endHold = p.timing?.phase("initialCreditHold");
     const held = await meter.reserve({
       inputTokens,
-      cap,
+      expectedCredits,
       budgetModel,
       remainingCredits,
       turnCreditsRemaining,
@@ -142,15 +136,14 @@ export async function admitTurn(
     }
     if (held.kind === "refused") {
       poolRefusal = held;
-      cap = { kind: "unaffordable", requiredCredits: held.requiredCredits };
+      payable = false;
+      requiredCredits = held.requiredCredits;
       spendableCredits = Math.min(remainingCredits, held.availableCredits);
-    } else {
-      cap = held.cap;
     }
   }
-  if (cap.kind === "unaffordable") {
+  if (!payable) {
     return budget.startRefused({
-      requiredCredits: cap.requiredCredits,
+      requiredCredits,
       inputTokens,
       remainingCredits,
       spendableCredits,

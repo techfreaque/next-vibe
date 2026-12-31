@@ -579,18 +579,10 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
     });
     const reserved = reserve.mock.calls[index]?.[0];
     expect(reserved?.desired).toBe(hold.desired);
-    if (index === 0) {
-      expect(reserved).toMatchObject({
-        minimum: Math.min(hold.minimum, 10),
-        minimumWithOtherHolds: hold.minimum,
-      });
-      continue;
-    }
-    // A later step needs what the last one paid suggests (nextStepCredits),
-    // at most the worst case.
+    // Every step needs what it is expected to cost (nextStepCredits), at most
+    // the worst case.
     expect(reserved?.minimum).toBeGreaterThan(0);
     expect(reserved?.minimum).toBeLessThanOrEqual(hold.minimum);
-    expect(reserved?.minimumWithOtherHolds).toBe(reserved?.minimum);
   }
   console.info("Project wire replay", {
     leadingBytes: system.map((text) => Buffer.byteLength(text)),

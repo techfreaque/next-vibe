@@ -1,4 +1,4 @@
-import { minAffordableOutputTokens, worstCaseOutputCredits } from "../billing/step-price";
+import { usualOutputTokens, worstCaseOutputCredits } from "../billing/step-price";
 import { createHash } from "node:crypto";
 
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
@@ -4312,7 +4312,7 @@ it("prices the tool output sent to Kimi when the executor returns a large payloa
 
 it.each([
   { model: ChatModelId.KIMI_K3, creditBalance: 9.99 },
-  { model: ChatModelId.KIMI_K3_1_PRO, creditBalance: 20 },
+  { model: ChatModelId.KIMI_K3_1_PRO, creditBalance: 9.99 },
 ])(
   "refuses an unaffordable prepared first request before calling inference ($model, $creditBalance credits)",
   async ({ model, creditBalance }) => {
@@ -4858,7 +4858,7 @@ it.each([
     const { loop, replay, reserve, deduction, notice } = makeToolLoop({
       model: ChatModelId.UNCENSORED_LM_V1_2,
       modelCost: 6.5,
-      creditBalance: 7,
+      creditBalance: 10,
     });
     const heldMessage = freeUseMessage(
       { scope: "inFlight", remaining: 0.5, resetsAt: new Date().toISOString() },
@@ -4878,8 +4878,8 @@ it.each([
         holdId: null,
         granted: 0,
         available: 0.5,
-        spendable: 7,
-        reserved: 6.5,
+        spendable: 10,
+        reserved: 9.5,
         activeHolderCount: count,
         holders: [
           {
@@ -4887,7 +4887,7 @@ it.each([
             ageMs,
             lastRefreshAgeMs,
             expiresInMs: 180_000 - lastRefreshAgeMs,
-            amount: 6.5,
+            amount: 9.5,
             modelId: ChatModelId.UNCENSORED_LM_V1_2,
           },
         ],
@@ -5649,10 +5649,13 @@ it("reserves for the host it pins when the host costs more than the listed OpenU
   expect(hostCharge(loop, request.max_tokens, tariff)).toBeGreaterThan(
     creditBalance,
   );
-  // The gate (input plus a minimal answer) is priced at the pinned host.
+  // The gate (input plus a usual answer) is priced at the pinned host, as
+  // its invoices are: without the settlement buffer.
   expect(reserve).toHaveBeenCalledTimes(1);
   expect(reserve.mock.calls[0]?.[0].minimum).toBeGreaterThanOrEqual(
-    hostCharge(loop, minAffordableOutputTokens(modelConfig), tariff) - 1e-9,
+    hostCharge(loop, usualOutputTokens(modelConfig), tariff) /
+      OPENUNCENSORED_SETTLEMENT_MULTIPLIER -
+      1e-4,
   );
   expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
 });
@@ -5759,7 +5762,9 @@ it.each([
     // Admission uses the serving ceiling before dispatch chooses a host.
     expect(reserve).toHaveBeenCalledTimes(1);
     expect(reserve.mock.calls[0]?.[0].minimum).toBeGreaterThanOrEqual(
-      hostCharge(loop, minAffordableOutputTokens(modelConfig), pricey) - 1e-9,
+      hostCharge(loop, usualOutputTokens(modelConfig), pricey) /
+      OPENUNCENSORED_SETTLEMENT_MULTIPLIER -
+      1e-4,
     );
     expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
   },

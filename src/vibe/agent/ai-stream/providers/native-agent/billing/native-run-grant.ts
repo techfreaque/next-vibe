@@ -124,7 +124,7 @@ export class NativeRunGrant {
     }
     this.held = first.granted;
     meter.onUpdate(() => this.check());
-    return { kind: "granted", cap: { kind: "uncapped" } };
+    return { kind: "granted" };
   }
 
   /** Credits currently held by the run. */

@@ -4042,8 +4042,6 @@ export class CreditRepository {
       desired: number;
       /** Smallest grant the request can still run with. */
       minimum: number;
-      /** A subsidized initial request can use the lower minimum alone. */
-      minimumWithOtherHolds?: number;
       settle?: { holdId: string; amount: number };
       keepAlive?: readonly string[];
       /** The chat run that asks: releaseRunHolds finds its holds by this id. */
@@ -4062,9 +4060,6 @@ export class CreditRepository {
       !user.isPublic && usesInferenceCreditPolicy(attribution) ? user : null;
     const desired = roundHoldCredits(params.desired);
     const minimum = roundHoldCredits(Math.min(params.minimum, desired));
-    const minimumWithOtherHolds = roundHoldCredits(
-      Math.min(params.minimumWithOtherHolds ?? minimum, desired),
-    );
     const identifier = CreditRepository.identifierForUser(user);
     if (!identifier) {
       return fail({
@@ -4178,7 +4173,6 @@ export class CreditRepository {
             });
         const spendable = listedSpendable(wallet, params.apiProvider);
         const held = await CreditRepository.liveHoldsInTx(tx, poolKey, now);
-        const required = held.count > 0 ? minimumWithOtherHolds : minimum;
         const reserved = held.total;
         const unheld = walletBesideHolds(
           wallet,
@@ -4195,7 +4189,7 @@ export class CreditRepository {
         if (
           remote &&
           access &&
-          remoteAvailable < required &&
+          remoteAvailable < minimum &&
           remoteAvailable <= walletAvailable
         ) {
           return {
@@ -4213,7 +4207,7 @@ export class CreditRepository {
           Math.max(0, roundHoldCredits(wallet.free + wallet.paid - reserved)),
         );
         const granted = Math.min(desired, available);
-        if (desired <= 0 || granted + 1e-9 < required) {
+        if (desired <= 0 || granted + 1e-9 < minimum) {
           const holders =
             reserved > 0
               ? await CreditRepository.sampleLiveHolds(tx, poolKey, now)
@@ -4237,7 +4231,7 @@ export class CreditRepository {
           const running = settle !== undefined || Boolean(keepAlive?.length);
           const limit = running
             ? null
-            : await limitRefusal(identifier.userId, required, locale, now, tx);
+            : await limitRefusal(identifier.userId, minimum, locale, now, tx);
           if (limit) {
             return { kind: "account-spend-refusal", error: limit } as const;
           }

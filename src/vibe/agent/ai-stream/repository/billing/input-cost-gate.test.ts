@@ -1,7 +1,4 @@
-/**
- * Pre-flight input-cost gate: a prompt whose INPUT alone the wallet cannot
- * cover at the most expensive likely endpoint price is refused (402).
- */
+/** The input of a request before it is sent: its size, and what it costs at least and at most. */
 
 import { worstCaseInputCredits, worstCaseInputTokenCost } from "./step-price";
 import type { ModelMessage } from "ai";
@@ -16,7 +13,7 @@ import {
   getProviderMarkupFactor,
 } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
-import { checkInputCost, estimatePreflightInputTokens, minimumInputCredits } from "./input-cost-gate";
+import { estimatePreflightInputTokens, minimumInputCredits } from "./input-cost-gate";
 
 const kimi = getChatModelById(ChatModelId.KIMI_K3);
 const NO_COMPACT = Number.MAX_SAFE_INTEGER;
@@ -141,66 +138,4 @@ it("keeps the newest user message in the estimate when a system note follows it"
     compactTrigger: 1_000,
   });
   expect(tokens).toBeGreaterThan(30_000);
-});
-
-describe("checkInputCost", () => {
-  it("refuses a 20-credit guest whose ~300k-token prompt requires more than the wallet balance of input", async () => {
-    const result = await checkInputCost({
-      model: kimi,
-      modelCost: 2.5,
-      balance: 20,
-      messages: [userMessage(300_000)],
-      systemPrompt: "",
-      tools: undefined,
-      compactTrigger: 32_000,
-    });
-    expect(result.allowed).toBe(false);
-    expect(result.inputTokens).toBe(300_004);
-    expect(result.inputCredits).toBe(worstCaseInputCredits(kimi, 300_004));
-    expect(result.inputCredits).toBeGreaterThan(20);
-  });
-
-  it("lets a normal prompt through on the same wallet", async () => {
-    const result = await checkInputCost({
-      model: kimi,
-      modelCost: 2.5,
-      balance: 20,
-      messages: [userMessage(500)],
-      systemPrompt: "s".repeat(20_000 * 3.5),
-      tools: undefined,
-      compactTrigger: 32_000,
-    });
-    expect(result.allowed).toBe(true);
-    expect(result.inputCredits).toBeLessThan(20);
-  });
-
-  it("refuses when input alone exceeds the balance, even by a little", async () => {
-    // 10k tokens at $4.50/M = $0.045 before funding and markup
-    const needed = worstCaseInputCredits(kimi, 10_004);
-    const base = {
-      model: kimi,
-      modelCost: 2.5,
-      messages: [userMessage(10_000)],
-      systemPrompt: "",
-      tools: undefined,
-      compactTrigger: NO_COMPACT,
-    };
-    expect((await checkInputCost({ ...base, balance: needed - 10 ** -CREDIT_DECIMAL_PLACES })).allowed).toBe(
-      false,
-    );
-    expect((await checkInputCost({ ...base, balance: needed })).allowed).toBe(true);
-  });
-
-  it("free models (flat cost 0) always pass", async () => {
-    const result = await checkInputCost({
-      model: kimi,
-      modelCost: 0,
-      balance: 0,
-      messages: [userMessage(300_000)],
-      systemPrompt: "",
-      tools: undefined,
-      compactTrigger: NO_COMPACT,
-    });
-    expect(result.allowed).toBe(true);
-  });
 });

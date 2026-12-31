@@ -34,7 +34,7 @@ import {
 } from "../../../models/models";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import { minAffordableOutputTokens, stepCredits } from "../../repository/billing/step-price";
+import { nextStepCredits, usualOutputTokens } from "../../repository/billing/step-price";
 
 const ALL: AgentEnvAvailability = {
   openRouter: true,
@@ -361,7 +361,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(pick.cost).toBeLessThan(calculateCreditCost(kimi, DEFAULT_INPUT_TOKENS, DEFAULT_OUTPUT_TOKENS));
     expect(pick.model.content).toBe(kimi.content);
     expect(
-      stepCredits(pick.model, DEFAULT_INPUT_TOKENS, minAffordableOutputTokens(pick.model)),
+      nextStepCredits(pick.model, null, DEFAULT_INPUT_TOKENS, usualOutputTokens(pick.model)),
     ).toBeLessThanOrEqual(15.56);
   });
 

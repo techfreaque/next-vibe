@@ -145,26 +145,6 @@ describe("computeOutputCap", () => {
     });
   });
 
-  it("admits a Kimi K3 chat at ten credits without changing later steps", () => {
-    const initialRequest = {
-      model: kimi,
-      modelCost: 2.5,
-      remainingCredits: 10,
-      inputTokens: 14_000,
-    };
-    expect(computeOutputCap(initialRequest).kind).toBe("unaffordable");
-    expect(
-      computeOutputCap({ ...initialRequest, initialChatRequest: true }).kind,
-    ).toBe("uncapped");
-    expect(
-      computeOutputCap({
-        ...initialRequest,
-        initialChatRequest: true,
-        remainingCredits: 9.99,
-      }),
-    ).toEqual({ kind: "unaffordable", requiredCredits: 10 });
-  });
-
   it("uses fractional balances without a tenth-credit floor", () => {
     const inputTokens = 20_000;
     const inputCredits = worstCaseInputCredits(kimi, inputTokens);

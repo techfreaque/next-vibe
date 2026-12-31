@@ -21,11 +21,8 @@ import {
 import { rememberMessageDelete } from "../../../chat/threads/[threadId]/messages/[messageId]/repository";
 import { createMessagesGetEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
-import { checkInputCost } from "../billing/input-cost-gate";
-import {
-  computeOutputCap,
-  initialChatAdmissionCeiling,
-} from "../billing/output-cost-cap";
+import { estimatePreflightInputTokens } from "../billing/input-cost-gate";
+import { nextStepCredits, usualOutputTokens } from "../billing/step-price";
 import type { AiStreamSetupParams, StreamSetupResult } from "./setup";
 
 /** Null: the turn is paid for. A refused one leaves no message and no new thread. */
@@ -65,40 +62,25 @@ export async function refuseUnpaidPrompt({
   userMessageId: string | null | undefined;
 }): Promise<ErrorResponseType | null> {
   const { aiStreamT, locale, logger, user } = params;
-  // Pre-flight: the wallet must cover the INPUT of this prompt at the most
-  // expensive endpoint the router may pick. The flat check above prices a
-  // fixed 16k-token turn at the cheapest listed price; a huge prompt routed
-  // to a $3/M endpoint cost a 20-credit guest 251.7 credits (2026-11-16).
-  const inputGate = await checkInputCost({
-    model: modelConfig,
-    modelCost,
-    balance: creditBalance,
+  // The flat check before this prices a fixed 16k-token turn; here the prompt
+  // is known. Admission asks again with the prepared one (loop/admit-turn.ts).
+  const inputTokens = await estimatePreflightInputTokens({
     messages,
     systemPrompt,
     tools,
     compactTrigger: effectiveCompactTrigger,
+    route: modelConfig,
   });
-  // Admission also requires the wallet to cover a minimal answer. Once
-  // admitted, chat sends the route's allowed output budget.
-  const outputCap = computeOutputCap({
-    model: modelConfig,
-    modelCost,
-    remainingCredits: creditBalance,
-    inputTokens: inputGate.inputTokens,
-    initialChatRequest: true,
-  });
-  const requiredInputCredits = Math.min(
-    inputGate.inputCredits,
-    initialChatAdmissionCeiling(modelConfig),
-  );
-  const inputAllowed =
-    inputGate.allowed || creditBalance >= requiredInputCredits;
-  if (!inputAllowed || outputCap.kind === "unaffordable") {
-    const gate = inputAllowed ? "minimum-output" : "prompt-input";
-    const requiredCredits =
-      outputCap.kind === "unaffordable"
-        ? Math.max(outputCap.requiredCredits, requiredInputCredits)
-        : requiredInputCredits;
+  const price = (outputTokens: number): number =>
+    modelCost === 0
+      ? 0
+      : nextStepCredits(modelConfig, null, inputTokens, outputTokens);
+  const requiredCredits = price(usualOutputTokens(modelConfig));
+  if (creditBalance + 1e-9 < requiredCredits) {
+    const inputCredits =
+      typeof modelConfig.creditCost === "number" ? 0 : price(0);
+    const gate =
+      inputCredits > creditBalance ? "prompt-input" : "minimum-output";
     params.onCreditRefusal({
       gate,
       requiredCredits,
@@ -108,8 +90,8 @@ export async function refuseUnpaidPrompt({
       gate,
       refusalDetail: {
         model: modelConfig.id,
-        inputTokens: inputGate.inputTokens,
-        inputCredits: inputGate.inputCredits,
+        inputTokens,
+        inputCredits,
         requiredCredits,
         balance: creditBalance,
         dailyAllowanceLimited: dailyLimit !== undefined,

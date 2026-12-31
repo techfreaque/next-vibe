@@ -1,13 +1,15 @@
 /**
- * What one model step costs at the route's worst-case prices, and the smallest
- * output worth starting one with. Pure arithmetic without server imports: the
+ * What one model step costs: expected (nextStepCredits) and at the route's
+ * worst-case prices, and the smallest output worth capping one at. Pure arithmetic without server imports: the
  * gates use it, and the chat offers only a model those gates let start.
  */
 
+import { DEFAULT_OUTPUT_TOKENS } from "../../../models/constants";
 import { ModelUtility } from "../../../models/enum";
 import {
   ApiProvider,
   calculateCreditCost,
+  calculateTokenCostUsd,
   providerUsdToCredits,
   upstreamCostToCredits,
 } from "../../../models/models";
@@ -49,6 +51,18 @@ export function minAffordableOutputTokens(
   return model.outputs.includes("image")
     ? Math.max(base, MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS)
     : base;
+}
+
+/**
+ * Output of a usual answer: what a step is priced with before it is written.
+ * Chat never caps the output, so the smallest cap worth sending is no measure.
+ */
+export function usualOutputTokens(
+  model: Pick<ChatModelOption, "outputs">,
+): number {
+  return model.outputs.includes("image")
+    ? Math.max(DEFAULT_OUTPUT_TOKENS, MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS)
+    : DEFAULT_OUTPUT_TOKENS;
 }
 
 /** Buffer on listed prices of a route that picks among several hosts; else 1. */
@@ -138,7 +152,7 @@ export function worstCaseOutputCredits(
 
 /**
  * Credits one model step costs with this prompt and output, at the route's
- * worst-case prices (no cache reads): what the wallet gate admits at.
+ * worst-case prices (no cache reads): the upper bound of every estimate.
  */
 export function stepCredits(
   model: ChatModelOption,
@@ -153,4 +167,59 @@ export function stepCredits(
     worstCaseInputCredits(model, inputTokens) +
     worstCaseOutputCredits(model, outputTokens, inputTokens)
   );
+}
+
+/** The last finished step as the provider metered and billed it. */
+export interface MeteredStep {
+  /** Model credits the step was charged; null when not measured. */
+  credits: number | null;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/**
+ * Credits the next step of a turn costs, from what its last step was charged;
+ * for the first step (null), from the listed prices: every check that starts a
+ * message asks this. The worst case
+ * (stepCredits) is the dearest of every host a route may pick: it stopped Kimi
+ * K3 replies with 15 credits left before a step of 2.
+ * - A dearer host than the listed price raises the whole estimate.
+ * - The prompt already read keeps its cache price only on a route with one
+ *   host: another host has no cache of it.
+ * - New input is priced as a cache write.
+ */
+export function nextStepCredits(
+  model: ChatModelOption,
+  last: MeteredStep | null,
+  inputTokens: number,
+  outputTokens: number,
+): number {
+  const worstCase = stepCredits(model, inputTokens, outputTokens);
+  if (typeof model.creditCost === "number") {
+    return worstCase;
+  }
+  const { credits, ...used } = last ?? {
+    credits: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  };
+  if (credits === null) {
+    return worstCase;
+  }
+  const listed = (input: number, output: number, written = 0): number =>
+    upstreamCostToCredits(
+      calculateTokenCostUsd(model, input, output, 0, written),
+      model,
+    );
+  const listedLast = listed(used.inputTokens, used.outputTokens);
+  const read = Math.min(used.inputTokens, inputTokens);
+  const cacheDiscount =
+    settlementMultiplier(model) > 1
+      ? 0
+      : Math.min(listed(read, 0), Math.max(0, listedLast - credits));
+  const dearerHost = listedLast > 0 ? Math.max(1, credits / listedLast) : 1;
+  const estimate =
+    dearerHost *
+    (listed(inputTokens, outputTokens, inputTokens - read) - cacheDiscount);
+  return Math.min(worstCase, estimate);
 }

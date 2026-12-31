@@ -158,7 +158,7 @@ export class SubscriptionRunMeter implements RunMeter {
       });
     }
     if (modelCost === 0) {
-      return { kind: "granted", cap: { kind: "uncapped" } };
+      return { kind: "granted" };
     }
     const ceiling = Math.max(
       0,

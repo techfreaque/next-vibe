@@ -5,18 +5,17 @@
  * converted to tokens at the model's output price (reasoning tokens bill as
  * output). For flat-priced models, the wallet must cover the full request.
  *
- * Chat uses this as an admission GATE only, paid and free alike: a step whose
- * wallet cannot pay the input plus a minimal answer is refused (402) or ends
- * the tool loop. It never caps the output sent to the model (owner decision
- * 2026-12-11 and 2026-12-18): a reply that costs more than the balance takes
- * the wallet to 0, and settlement absorbs what a free allowance did not cover
- * (free-tier-overshoot). The API can use the cap for its explicit limits.
+ * For the API, which sends explicit output limits. Chat never caps the output
+ * (owner decision 2026-12-11 and 2026-12-18) and admits a step at what it is
+ * expected to cost (step-price.ts nextStepCredits): a reply that costs more
+ * than the balance takes the wallet to 0, and settlement absorbs the rest
+ * (free-tier-overshoot).
  */
 
 import { ceilLedgerCredits } from "@/credits/precision";
 
 import { ApiProvider, providerUsdToCredits } from "../../../models/models";
-import { ChatModelId, type ChatModelOption } from "../../models";
+import type { ChatModelOption } from "../../models";
 import { stepOutputTokenLimit } from "./output-token-limit";
 import {
   minAffordableOutputTokens,
@@ -64,11 +63,6 @@ export function canFundCompaction(
   );
 }
 
-/** Owner-approved ceiling on charging admission for the first Kimi K3 request. */
-export function initialChatAdmissionCeiling(model: ChatModelOption): number {
-  return model.id === ChatModelId.KIMI_K3 ? 10 : Infinity;
-}
-
 export type OutputCap =
   /** The wallet covers any output the model can produce: pass nothing. */
   | { kind: "uncapped" }
@@ -88,7 +82,6 @@ export function computeOutputCap(params: {
   modelCost: number;
   remainingCredits: number;
   inputTokens: number;
-  initialChatRequest?: boolean;
 }): OutputCap {
   const { model, modelCost, remainingCredits, inputTokens } = params;
   if (modelCost === 0) {
@@ -99,16 +92,12 @@ export function computeOutputCap(params: {
       ? { kind: "uncapped" }
       : { kind: "unaffordable", requiredCredits: modelCost };
   }
-  const admissionCeiling = params.initialChatRequest
-    ? initialChatAdmissionCeiling(model)
-    : Infinity;
   const outputPrice = worstCaseOutputTokenCost(model, inputTokens);
   const inputCredits = worstCaseInputCredits(model, inputTokens);
   if (outputPrice === null || outputPrice <= 0) {
-    const requiredCredits = Math.min(inputCredits, admissionCeiling);
-    return remainingCredits + 1e-9 >= requiredCredits
+    return remainingCredits + 1e-9 >= inputCredits
       ? { kind: "uncapped" }
-      : { kind: "unaffordable", requiredCredits };
+      : { kind: "unaffordable", requiredCredits: inputCredits };
   }
   const affordable = affordableOutputTokens(
     model,
@@ -125,19 +114,12 @@ export function computeOutputCap(params: {
   }
   const minOutput = minAffordableOutputTokens(model);
   if (affordable < minOutput) {
-    const fullMinimum = ceilLedgerCredits(
-      inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),
-    );
-    const requiredCredits = Math.min(fullMinimum, admissionCeiling);
-    if (
-      requiredCredits < fullMinimum &&
-      remainingCredits + 1e-9 >= requiredCredits
-    ) {
-      // Chat sends the route's allowed output. The wallet collects what it
-      // can at settlement and the instance books any remaining provider cost.
-      return { kind: "uncapped" };
-    }
-    return { kind: "unaffordable", requiredCredits };
+    return {
+      kind: "unaffordable",
+      requiredCredits: ceilLedgerCredits(
+        inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),
+      ),
+    };
   }
   return { kind: "capped", maxOutputTokens: affordable };
 }

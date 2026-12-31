@@ -25,7 +25,6 @@ import { type ChatModelOption } from "../../models";
 import { getOpenUncensoredBudgetModel } from "../../providers/openuncensored/openuncensored";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
 import { minimumInputCredits } from "../billing/input-cost-gate";
-import type { OutputCap } from "../billing/output-cost-cap";
 import {
   estimatedContextOutputRoom,
   stepOutputTokenLimit,
@@ -33,6 +32,7 @@ import {
 import { accruedModelCreditsForTask } from "../billing/route-charges";
 import type { RunMeter } from "../billing/run-meter";
 import { estimateStepInputTokens } from "../billing/step-input-estimate";
+import { type MeteredStep, nextStepCredits } from "../billing/step-price";
 import { turnCreditsUsed } from "../billing/turn-meter";
 import {
   minimumOutputTokens,
@@ -44,9 +44,7 @@ import {
   ANSWER_ADVANCE_CREDITS,
   expectedStepOutputTokens,
   expectedToolStepOutputTokens,
-  type MeteredStep,
   type NextStepBudgetFacts,
-  nextStepCredits,
 } from "./turn-end";
 import type { TurnRoute } from "./turn-route";
 
@@ -198,13 +196,17 @@ export class StepBudget {
     priorPromptEstimate: number,
     steps: readonly StepResult<ToolSet>[],
     budgetModel: ChatModelOption,
-  ): Promise<{ cap: OutputCap; inputTokens: number; expectedCredits: number }> {
+  ): Promise<{
+    payable: boolean;
+    inputTokens: number;
+    expectedCredits: number;
+  }> {
     const { modelConfig, modelCost, ctx, logger } = this.p;
     const inputTokens =
       (await this.estimateInput(messages, systemPrompt)) +
       Math.max(0, ctx.lastStepInputTokens - priorPromptEstimate);
     if (modelCost === 0) {
-      return { cap: { kind: "uncapped" }, inputTokens, expectedCredits: 0 };
+      return { payable: true, inputTokens, expectedCredits: 0 };
     }
     const remainingCredits = this.remainingCredits();
     const requiredCredits = nextStepCredits(
@@ -218,7 +220,7 @@ export class StepBudget {
       requiredCredits - ANSWER_ADVANCE_CREDITS,
     );
     if (remainingCredits + 1e-9 >= expectedCredits) {
-      return { cap: { kind: "uncapped" }, inputTokens, expectedCredits };
+      return { payable: true, inputTokens, expectedCredits };
     }
     ctx.creditBudgetStopped = true;
     ctx.creditBudgetNextStep = {
@@ -234,11 +236,7 @@ export class StepBudget {
       nextInputTokens: inputTokens,
       requiredCredits,
     });
-    return {
-      cap: { kind: "unaffordable", requiredCredits },
-      inputTokens,
-      expectedCredits,
-    };
+    return { payable: false, inputTokens, expectedCredits };
   }
 
   /** The model meter when a finished step was first priced (lastStep). */
@@ -623,14 +621,14 @@ export class StepBudget {
             this.p.streamAbortController.signal,
           )
         : route;
-    const { cap, inputTokens, expectedCredits } = await this.checkNextStep(
+    const { payable, inputTokens, expectedCredits } = await this.checkNextStep(
       recoveryMessages,
       lastPrompt.system,
       priorPromptEstimate,
       steps,
       budgetModel,
     );
-    if (cap.kind === "unaffordable") {
+    if (!payable) {
       return null;
     }
     if (!promptFitsContextWindow(inputTokens, route.contextWindow)) {
@@ -638,9 +636,9 @@ export class StepBudget {
     }
     const held = await this.meter.holds.reserve({
       inputTokens,
-      cap,
       budgetModel,
       expectedCredits,
+      remainingCredits: this.remainingCredits(),
     });
     if (held.kind !== "granted") {
       return null;

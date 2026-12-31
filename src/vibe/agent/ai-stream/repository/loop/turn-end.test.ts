@@ -1,9 +1,9 @@
-import { minAffordableOutputTokens, settlementMultiplier, stepCredits } from "../billing/step-price";
+import { nextStepCredits, settlementMultiplier, stepCredits, usualOutputTokens } from "../billing/step-price";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { expect, it } from "bun:test";
 
 import { ChatModelId, type ChatModelOption, getChatModelById } from "../../models";
-import { afterToolStep, beforeNextStep, expectedStepOutputTokens, expectedToolStepOutputTokens, type FinishedStepFacts, type NextStepBudgetFacts, nextStepCredits, type StepBudget } from "./turn-end";
+import { afterToolStep, beforeNextStep, expectedStepOutputTokens, expectedToolStepOutputTokens, type FinishedStepFacts, type NextStepBudgetFacts, type StepBudget } from "./turn-end";
 
 const going: FinishedStepFacts = {
   aborted: false,
@@ -166,8 +166,8 @@ it("lets a Kimi K3 reply go on after a cheap step (Atlas 2026-12-31: stopped at 
   const price = (output: number): number =>
     nextStepCredits(model, last, 9_922, output);
   const toolStep = price(expectedToolStepOutputTokens([310]));
-  // The dearest of its 27 hosts asked for more than a whole free balance.
-  expect(stepCredits(model, 9_922, answer)).toBeGreaterThan(16.8);
+  // The dearest of its 27 hosts asked for more than the reply had left.
+  expect(stepCredits(model, 9_922, 2_048)).toBeGreaterThan(16.8);
   expect(toolStep).toBeGreaterThan(last.credits);
   expect(
     beforeNextStep({
@@ -246,12 +246,38 @@ it("asks a flat-priced model for its fee, whatever the last step cost", () => {
 
 it("prices a step from the turn's own largest output", () => {
   const model = getChatModelById(ChatModelId.KIMI_K3);
-  const floor = minAffordableOutputTokens(model);
-  expect(expectedStepOutputTokens(model, [])).toBe(floor);
-  expect(expectedStepOutputTokens(model, [12, floor + 900, 40])).toBe(
-    floor + 900,
+  const usual = usualOutputTokens(model);
+  expect(expectedStepOutputTokens(model, [])).toBe(usual);
+  expect(expectedStepOutputTokens(model, [12, usual + 900, 40])).toBe(
+    usual + 900,
   );
   expect(stepCredits(model, 10_000, 2_000)).toBeGreaterThan(
     stepCredits(model, 10_000, 1_000),
   );
+});
+
+it("starts a Kimi K3 message with 6 credits, tools included (636 starts a week refused at a demand of 10)", () => {
+  const model = getChatModelById(ChatModelId.KIMI_K3);
+  const answer = expectedStepOutputTokens(model, []);
+  const price = (output: number): number =>
+    nextStepCredits(model, null, 8_500, output);
+  const step = price(answer);
+  expect(stepCredits(model, 8_500, answer)).toBeGreaterThan(6);
+  expect(step).toBeLessThan(6);
+  const facts = (room: number): Parameters<typeof beforeNextStep>[0] => ({
+    creditLimit: null,
+    balance: {
+      room,
+      answerNow: step,
+      toolStep: price(expectedToolStepOutputTokens([])),
+      answerAfter: step,
+    },
+    answering: false,
+  });
+  expect(beforeNextStep(facts(6))).toBeNull();
+  // Only one step fits: it is the answer.
+  expect(beforeNextStep(facts(step))).toEqual({
+    kind: "answer",
+    limit: "balance",
+  });
 });

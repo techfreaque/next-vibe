@@ -1,16 +1,4 @@
-/**
- * Pre-flight input-cost gate.
- *
- * The flat credit check (credit-validator-handler) prices a fixed 16k/1k
- * token turn at the model's LISTED price. OpenRouter lists the cheapest
- * endpoint but routes across all of them: kimi-k3 lists $0.20/M input while
- * most endpoints charge $3-4.50/M. One 20-credit guest prompt routed to
- * Amazon Bedrock cost $1.94 (251.7 credits) and only 17.8 could be charged.
- *
- * This gate prices the ACTUAL prompt (system prompt + tools + messages) at
- * the buffered input price and refuses when the wallet cannot
- * cover the input alone. Output is not capped here.
- */
+/** The input of a request before it is sent: its size, and the least it can cost. */
 
 import type { ModelMessage } from "ai";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
@@ -23,7 +11,6 @@ import {
   estimateRequestMessageTokens,
   type RequestInputRoute,
 } from "../context/request-input";
-import { worstCaseInputCredits } from "./step-price";
 
 /**
  * Project input at setup, before compacting can replace older history.
@@ -80,37 +67,4 @@ export function minimumInputCredits(
     rates.cacheReadTokenCost ?? Number.POSITIVE_INFINITY,
   );
   return upstreamCostToCredits((perMillion / 1_000_000) * inputTokens, model);
-}
-
-export interface InputCostGateResult {
-  allowed: boolean;
-  inputTokens: number;
-  inputCredits: number;
-}
-
-/**
- * Can the wallet cover the request's input at the worst-case price?
- * Free models (flat cost 0) always pass.
- */
-export async function checkInputCost(params: {
-  model: ChatModelOption;
-  modelCost: number;
-  balance: number;
-  messages: ModelMessage[];
-  systemPrompt: string;
-  tools: Record<string, CoreTool> | undefined;
-  compactTrigger: number;
-}): Promise<InputCostGateResult> {
-  const { model, modelCost, balance } = params;
-  const inputTokens = await estimatePreflightInputTokens({
-    ...params,
-    route: model,
-  });
-  const inputCredits =
-    modelCost === 0 ? 0 : worstCaseInputCredits(model, inputTokens);
-  return {
-    allowed: inputCredits <= balance,
-    inputTokens,
-    inputCredits,
-  };
 }

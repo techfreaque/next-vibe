@@ -13,8 +13,8 @@ import {
 } from "../../providers/nano-gpt/nano-gpt";
 import { openUncensoredRouteFailoverCredits } from "../../providers/openuncensored/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
-import { computeOutputCap } from "../billing/output-cost-cap";
 import { turnRequestType } from "../billing/run-meter";
+import { nextStepCredits, usualOutputTokens } from "../billing/step-price";
 import { TokenAccumulator } from "../billing/token-accumulator";
 import {
   minimumOutputTokens,
@@ -270,12 +270,9 @@ export class TurnRoute {
       return undefined;
     }
     const affordable =
-      computeOutputCap({
-        model: next,
-        modelCost,
-        remainingCredits: remainingCredits(),
-        inputTokens,
-      }).kind !== "unaffordable";
+      modelCost === 0 ||
+      remainingCredits() + 1e-9 >=
+        nextStepCredits(next, null, inputTokens, usualOutputTokens(next));
     return affordable &&
       promptFitsContextWindow(
         inputTokens,

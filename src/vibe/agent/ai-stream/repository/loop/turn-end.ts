@@ -21,16 +21,10 @@
 
 import "server-only";
 
-import {
-  calculateTokenCostUsd,
-  upstreamCostToCredits,
-} from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import {
   MIN_AFFORDABLE_OUTPUT_TOKENS,
-  minAffordableOutputTokens,
-  settlementMultiplier,
-  stepCredits,
+  usualOutputTokens,
 } from "../billing/step-price";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
 import type { EndLoopVerdict } from "./end-loop";
@@ -169,66 +163,12 @@ export function expectedToolStepOutputTokens(
   return Math.max(MIN_AFFORDABLE_OUTPUT_TOKENS, ...stepOutputTokens);
 }
 
-/** Output an answer is expected to need: at least the smallest one worth starting. */
+/** Output an answer is expected to need: the usual one, or the longest step so far. */
 export function expectedStepOutputTokens(
   model: ChatModelOption,
   stepOutputTokens: readonly number[],
 ): number {
-  return Math.max(minAffordableOutputTokens(model), ...stepOutputTokens);
-}
-
-/** The last finished step as the provider metered and billed it. */
-export interface MeteredStep {
-  /** Model credits the step was charged; null when not measured. */
-  credits: number | null;
-  inputTokens: number;
-  outputTokens: number;
-}
-
-/**
- * Credits the next step of a running turn costs, from what its last step was
- * charged; before the first step (null), from the listed prices. The worst case
- * (stepCredits) is the dearest of every host a route may pick: it stopped Kimi
- * K3 replies with 15 credits left before a step of 2.
- * - A dearer host than the listed price raises the whole estimate.
- * - The prompt already read keeps its cache price only on a route with one
- *   host: another host has no cache of it.
- * - New input is priced as a cache write.
- */
-export function nextStepCredits(
-  model: ChatModelOption,
-  last: MeteredStep | null,
-  inputTokens: number,
-  outputTokens: number,
-): number {
-  const worstCase = stepCredits(model, inputTokens, outputTokens);
-  if (typeof model.creditCost === "number") {
-    return worstCase;
-  }
-  const { credits, ...used } = last ?? {
-    credits: 0,
-    inputTokens: 0,
-    outputTokens: 0,
-  };
-  if (credits === null) {
-    return worstCase;
-  }
-  const listed = (input: number, output: number, written = 0): number =>
-    upstreamCostToCredits(
-      calculateTokenCostUsd(model, input, output, 0, written),
-      model,
-    );
-  const listedLast = listed(used.inputTokens, used.outputTokens);
-  const read = Math.min(used.inputTokens, inputTokens);
-  const cacheDiscount =
-    settlementMultiplier(model) > 1
-      ? 0
-      : Math.min(listed(read, 0), Math.max(0, listedLast - credits));
-  const dearerHost = listedLast > 0 ? Math.max(1, credits / listedLast) : 1;
-  const estimate =
-    dearerHost *
-    (listed(inputTokens, outputTokens, inputTokens - read) - cacheDiscount);
-  return Math.min(worstCase, estimate);
+  return Math.max(usualOutputTokens(model), ...stepOutputTokens);
 }
 
 /**
