@@ -10,6 +10,7 @@
 
 import { mkdir } from "node:fs/promises";
 
+import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -30,6 +31,7 @@ import { DEFAULT_SKILLS } from "../../../../skills/config";
 import { chatFavorites } from "../../../../skills/favorites/db";
 import { scopedTranslation as favoritesT } from "../../../../skills/favorites/i18n";
 import { STORAGE_KEYS } from "../../../constants";
+import { chatSettings } from "../../../settings/db";
 import { scopedTranslation as settingsT } from "../../../settings/i18n";
 import { ChatSettingsRepository } from "../../../settings/repository";
 import { scopedTranslation } from "../../i18n";
@@ -422,6 +424,65 @@ describe("E2E: add a mode from the new-thread grid", () => {
         .getByRole("button", { name: /^Night shift,/ })
         .waitFor();
       await shots(f, "private", "user-thea-added", "Night shift");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  e2e.it(
+    "signed in: a mode picked before any favorite is saved asks for none",
+    async (f) => {
+      const account = await signIn(f, "unsaved-mode");
+      if (!account) {
+        return;
+      }
+      await f.page.setViewportSize(DESKTOP);
+      await prepare(f.page, null);
+      // What accounts still hold from picks before this rule.
+      const saved = await ChatSettingsRepository.upsertSettings(
+        {
+          selectedSkill: "thea__oracle",
+          activeFavoriteId: "thea__oracle",
+          selectedModel: ChatModelId.GPT_6_1_TERRA,
+        },
+        account,
+        logger,
+        settingsT.scopedT(defaultLocale).t,
+      );
+      expect(saved.success, JSON.stringify(saved)).toBe(true);
+      const favoriteReads: string[] = [];
+      f.page.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (/\/skills\/favorites\/[^/]*__/.test(pathname)) {
+          favoriteReads.push(pathname);
+        }
+      });
+      await openNewThread(f, "incognito");
+      await modeRow(f.page, "Classic").waitFor();
+      expect(
+        await modeRow(f.page, "Classic").getAttribute("aria-current"),
+      ).toBe("true");
+
+      const stored = f.page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          response.url().includes("/chat/settings"),
+      );
+      await modeRow(f.page, "Open & Smart").click();
+      expect((await stored).ok()).toBe(true);
+      const [row] = await db
+        .select({
+          favorite: chatSettings.activeFavoriteId,
+          skill: chatSettings.selectedSkill,
+        })
+        .from(chatSettings)
+        .where(eq(chatSettings.userId, account.id));
+      expect(row).toEqual({ favorite: null, skill: "thea__cheap" });
+      await openNewThread(f, "incognito");
+      await modeRow(f.page, "Open & Smart").waitFor();
+      expect(
+        await modeRow(f.page, "Open & Smart").getAttribute("aria-current"),
+      ).toBe("true");
+      expect(favoriteReads).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );
