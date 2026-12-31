@@ -543,9 +543,7 @@ export function BankListWidget(): JSX.Element {
   const bankFigures = companyId && data?.view && (
     <SenseDashboardWidget
       inline
-      visibleBlock={(block) =>
-        Boolean(data.view.blocks.find(({ id }) => id === block.id)?.result)
-      }
+      visibleBlock={({ result, problem }) => Boolean(result || problem)}
       onOpenLink={(link) => {
         if (link.tool !== BANK_LIST_ALIAS || !link.data) {
           return false;

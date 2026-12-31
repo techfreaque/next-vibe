@@ -302,15 +302,17 @@ export function UsersStatsContainer({
                 {t("widget.reviewUnverified", { count: review })}
               </Button>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-expanded={showAccountActivity}
-              onClick={() => setShowAccountActivity((shown) => !shown)}
-            >
-              {t("widget.activityToggle")}
-            </Button>
+            {value?.view.origin === "default" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-expanded={showAccountActivity}
+                onClick={() => setShowAccountActivity((shown) => !shown)}
+              >
+                {t("widget.activityToggle")}
+              </Button>
+            )}
           </Div>
         </>
       }

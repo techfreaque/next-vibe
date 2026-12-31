@@ -235,15 +235,17 @@ export function SupportQueueControls({
                 <H2 className="text-base font-semibold">
                   {t("admin.workflow.replyHistory")}
                 </H2>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={showAllFigures}
-                  onClick={() => setShowAllFigures((current) => !current)}
-                >
-                  {t("admin.workflow.allFigures")}
-                </Button>
+                {value.view.origin === "default" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={showAllFigures}
+                    onClick={() => setShowAllFigures((current) => !current)}
+                  >
+                    {t("admin.workflow.allFigures")}
+                  </Button>
+                )}
               </Div>
               <SenseDashboardWidget
                 inline

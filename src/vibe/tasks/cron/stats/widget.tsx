@@ -1440,18 +1440,22 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
         </Div>
         {toolbar}
         {dashboard}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="self-start"
-          aria-expanded={showTrends}
-          onClick={(): void => setShowTrends(!showTrends)}
-        >
-          {t(
-            showTrends ? "widget.chart.hideTrends" : "widget.chart.showTrends",
-          )}
-        </Button>
+        {data.view?.origin === "default" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="self-start"
+            aria-expanded={showTrends}
+            onClick={(): void => setShowTrends(!showTrends)}
+          >
+            {t(
+              showTrends
+                ? "widget.chart.hideTrends"
+                : "widget.chart.showTrends",
+            )}
+          </Button>
+        )}
         {taskId && (
           <RecentRunsPanel data={data} t={t} locale={locale} now={now} />
         )}

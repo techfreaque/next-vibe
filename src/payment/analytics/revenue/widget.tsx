@@ -1160,8 +1160,7 @@ export function RevenueReportWidget({
                 (block.id !== "today" || !!value.todayPace) &&
                 (block.id !== "checkoutConversion" ||
                   !!value.checkoutConversion) &&
-                (value.view?.origin !== "default" ||
-                  !isInteractive ||
+                (!isInteractive ||
                   ((!revenueDetailBlocks.has(block.id) || detailsOpen) &&
                     (!revenueMrrBlocks.has(block.id) || mrrOpen)))
               }

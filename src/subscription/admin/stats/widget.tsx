@@ -22,9 +22,7 @@ export function SubscriptionStatsContainer(): JSX.Element {
   return (
     <SenseDashboardWidget
       compactActions
-      visibleBlock={(block) =>
-        ownLayout || legacyOpen || !legacyRevenueBlocks.has(block.id)
-      }
+      visibleBlock={(block) => legacyOpen || !legacyRevenueBlocks.has(block.id)}
       footer={
         <Div className="flex flex-wrap gap-2">
           <Button

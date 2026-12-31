@@ -1286,17 +1286,11 @@ export function ErrorLogsContainer(): JSX.Element {
     <SenseDashboardWidget
       filters={filters}
       onOpenLink={openFigureLink}
-      visibleBlock={(block) => {
-        const result = data?.view.blocks.find(
-          ({ id }) => id === block.id,
-        )?.result;
-        if (
-          result?.kind === "records" &&
-          block.source.figure === "byEndpoint"
-        ) {
+      visibleBlock={({ source, result }) => {
+        if (result?.kind === "records" && source.figure === "byEndpoint") {
           return !fingerprint && result.rows.length > 0;
         }
-        if (result?.kind === "series" && block.source.figure === "trend") {
+        if (result?.kind === "series" && source.figure === "trend") {
           return result.lines.some(({ points }) =>
             points.some(({ value }) => Number(value) > 0),
           );

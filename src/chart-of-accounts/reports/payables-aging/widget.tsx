@@ -258,14 +258,9 @@ export function PayablesAgingWidget(): JSX.Element {
           {data.view && (
             <SenseDashboardWidget
               inline
-              visibleBlock={({ id, source }) =>
+              visibleBlock={({ source, result, problem }) =>
                 source.figure !== "disputedPayables" ||
-                Boolean(
-                  data.view?.blocks.some(
-                    (block) =>
-                      block.id === id && (block.result || block.problem),
-                  ),
-                )
+                Boolean(result || problem)
               }
               footer={
                 showInputs ? (
