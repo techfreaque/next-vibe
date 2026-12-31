@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Umsatzbericht wird geladen…",
     operatingTitle: "Wie viel wurde eingenommen?",
     currencyBasis: "Beträge in ungefährer USD-Umrechnung",
-    today: "Heute",
+    today: "Nettoumsatz heute",
     todayInProgress: "Der heutige Tag ist noch nicht abgeschlossen.",
     collectionsTrend: "Zahlungseingänge und Erstattungen im Zeitverlauf",
     collectionsTrendHint:

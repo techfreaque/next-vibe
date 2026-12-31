@@ -225,7 +225,7 @@ const { GET } = createEndpoint({
       }),
       view: { ...dashboardView, schema: dashboardView.schema.optional() },
       experimentPrimary: senseFigureField(scopedTranslation, "records", {
-        label: "widget.metric",
+        label: "figureNames.experimentPrimary",
       }),
       experimentDaily: senseFigureField(scopedTranslation, "records", {
         label: "widget.dailyTitle",

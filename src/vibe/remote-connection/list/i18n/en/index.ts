@@ -29,9 +29,9 @@ export const translations = {
     subtitle:
       "All linked peers on this server. Health reflects the last recorded activity.",
     kpi: {
-      attention: "Needs attention",
+      attention: "Connections that need attention",
       total: "Connections",
-      healthy: "Healthy",
+      healthy: "Healthy connections",
       unhealthy: "Unhealthy",
       disconnected: "Disconnected",
       totalHint: "{{active}} active, {{inactive}} inactive",

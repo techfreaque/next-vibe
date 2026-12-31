@@ -19,15 +19,15 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Tržby pred vrátením platieb",
+        label: "Tržby z pokladnice pred vrátením",
       },
       netSales: {
-        label: "Tržby po vrátení platieb",
+        label: "Tržby z pokladnice po vrátení",
         description:
           "Dokončené predaje po odpočítaní platieb vrátených v tom istom období",
       },
       refunds: {
-        label: "Vrátené platby",
+        label: "Vrátenia v pokladnici",
       },
       openTills: {
         label: "Otvorené pokladne",

@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    collectionSummary: "Credit notes in this list",
+  },
   category: "Supplier credit notes",
   tags: {
     vendorCredit: "Supplier credit notes",

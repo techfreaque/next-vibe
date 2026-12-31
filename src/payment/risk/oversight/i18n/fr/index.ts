@@ -5,8 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Consultez les scores de risque, les contestations de paiement par carte et les recours.",
   holdTiming: "Délai entre l’autorisation et la décision",
-  holdMedian: "Délai médian",
-  holdSlowest: "Délai maximal",
+  holdMedian: "Durée médiane de retenue d'un paiement",
+  holdSlowest: "Plus longue retenue d'un paiement",
   search: "Nom du compte, e-mail, référence du litige ou montant",
   searchAction: "Rechercher",
   listing: "Vue",

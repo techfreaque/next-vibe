@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       freeCost: "Biaya pemakaian kredit gratis",
       freeCostHint: "Biaya penyedia untuk pemakaian kuota gratis yang tercatat",
       markup: "Laba kotor berdasarkan biaya tercatat",
-      markupPct: "Margin",
+      markupPct: "Margin kredit",
       markupPctHint:
         "Porsi nilai katalog ({{creditValue}}/credit) yang tersisa setelah dikurangi biaya penyedia. Angka ini tidak menunjukkan penerimaan kas",
       kindNote2:
@@ -184,7 +184,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Biaya AI",
       marginUsd: "Margin kotor",
       marginPct: "Margin",
-      activeSpenders: "Orang",
+      activeSpenders: "Orang yang memakai kredit",
     },
     hint: {
       peopleAll: "Akun, administrator, dan tamu yang memakai AI",
@@ -231,10 +231,10 @@ export const translations: typeof enTranslations = {
       feature: "Fitur",
       provider: "Penyedia",
       spender: "Orang",
-      byModel: "Model",
-      byFeature: "Menurut fitur",
-      byProvider: "Penyedia",
-      topSpenders: "Orang",
+      byModel: "Kredit per model",
+      byFeature: "Kredit per fitur",
+      byProvider: "Kredit per penyedia",
+      topSpenders: "Siapa yang paling banyak memakai kredit",
       topSpendersHint: "Buka satu baris untuk melihat akun atau tamu.",
       drillHint: "Buka satu baris untuk mempersempit laporan.",
     },

@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
       totalBook: "Handelsrechtliche AfA",
       totalTax: "Steuerliche AfA",
       netDelta: "Differenz Handel − Steuer",
-      configured: "Konfigurierte Anlagen",
+      configured: "Anlagen mit Steuerplan",
       allAssets: "Anlagen insgesamt: {{count}}",
     },
     columns: {

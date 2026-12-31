@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    lifecycleGainOrLoss: "Gain or loss from asset changes",
+    lifecycleAmounts: "Amounts of asset changes",
+  },
   tags: {
     assets: "Fixed assets",
     lifecycle: "Lifecycle GL",

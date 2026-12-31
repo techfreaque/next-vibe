@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    financeThresholds: "Limits for finance alerts",
+  },
   supplierBankGap: {
     message:
       "{{supplier}} has {{count}} paid receipts waiting for a bank match. The oldest is from {{since}}.",

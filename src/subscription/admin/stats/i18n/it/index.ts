@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    conversionRate: "Quota di referral con acquisto",
+    totalSpent: "Crediti spesi",
+    yearlyCount: "Abbonamenti annuali",
+    monthlyCount: "Abbonamenti mensili",
+    canceledCount: "Abbonamenti disdetti",
+    trialingCount: "Abbonamenti in prova",
+  },
   get: {
     title: "Panoramica degli abbonamenti",
     titleShort: "Panoramica degli abbonamenti",

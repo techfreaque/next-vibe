@@ -1,4 +1,12 @@
 export const translations = {
+  figureNames: {
+    profitabilityContracts: "Profit per contract",
+    profitabilityMargin: "Margin on contracts",
+    profitabilityCost: "Cost of contracts",
+    profitabilityRevenue: "Revenue from contracts",
+    priceCheckDifferences: "Bills and invoices that differ from the contract",
+    priceCheckAudit: "State of contract prices",
+  },
   figures: {
     title: "Contract figures",
     monthlyOutgoingCosts: "Monthly supplier costs",

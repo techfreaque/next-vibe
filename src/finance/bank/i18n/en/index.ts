@@ -1,4 +1,10 @@
 export const translations = {
+  figureNames: {
+    progress: "Bank lines matched so far",
+    total: "All bank lines",
+    matched: "Matched bank lines",
+    open: "Unmatched bank lines",
+  },
   workList: {
     start: "Review payments ({{count}})",
     process: "Review or book",
@@ -334,7 +340,7 @@ export const translations = {
     accountsTitle: "Bank accounts status",
     unmatchedLines: "Unmatched",
     matchedLines: "Matched",
-    statementNet: "Statement net",
+    statementNet: "Net of the bank statement",
     ledgerBalance: "Ledger balance",
     difference: "Difference",
   },

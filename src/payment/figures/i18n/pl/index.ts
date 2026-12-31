@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Otwarte faktury",
       },
       overdueInvoices: {
-        label: "Przeterminowane",
+        label: "Zaległości klientów",
       },
       unpaidBills: {
         label: "Nieopłacone rachunki",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         label: "Zaległe raty",
         description: "Raty z trwających planów spłat po terminie",
       },
-      lateFeesApproved: "Sprawdzone",
-      lateFeesWaived: "Nienaliczone",
+      lateFeesApproved: "Zatwierdzone opłaty za opóźnienie",
+      lateFeesWaived: "Nienaliczone opłaty za opóźnienie",
       lateFeeOverdueInvoices: "Faktury po terminie",
       lateFeesToApprove: {
         label: "Opłaty za zwłokę do zatwierdzenia",

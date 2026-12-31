@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    balancesByCurrency: "Zostatky úverov podľa mien",
+  },
   tags: {
     finance: "financie",
     treasury: "pokladničné hospodárstvo",
@@ -144,7 +147,7 @@ export const translations: typeof enTranslations = {
     journalEntryNumber: "Účtovný zápis",
     postedAt: "Zaúčtované dňa",
     total: "Spolu",
-    facilities: "Zmluvy",
+    facilities: "Úverové zmluvy",
     instalments: "Splátky",
     currencyTotals: "Súčty podľa mien",
     totalPrincipal: "Celková istina",

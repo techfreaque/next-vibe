@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       lowData: "Data minim",
       lowDataHint: "Ada kegagalan, di bawah 3 eksekusi selesai",
       timedOutExcluded: "Tidak termasuk {{count}} eksekusi timeout",
-      healthy: "Sehat",
+      healthy: "Tugas tanpa masalah",
       healthyHint: "dari {{total}} yang aktif",
       runs: "Eksekusi",
       failedRuns: "Eksekusi gagal",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "Durasi p95",
     },
     attention: {
-      title: "Perlu perhatian",
+      title: "Tugas yang perlu perhatian",
       subtitle: "Tugas yang perlu diperiksa",
       empty:
         "Tidak ada tugas yang gagal, macet, terlambat, tidak stabil, atau sedang pulih.",
@@ -267,7 +267,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Tugas nonaktif disertakan",
     },
     cli: {
-      states: "Status",
+      states: "Tugas menurut status",
       state: "Status",
       runId: "eksekusi",
       trendHeader: "PERIODE | SELESAI | BERHASIL | MEDIAN | P95",

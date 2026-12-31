@@ -58,21 +58,21 @@ const { GET } = createEndpoint({
         label: "response.toInvoiceHours",
       }),
       amountToInvoice: senseFigureField(scopedTranslation, "scalar", {
-        label: "response.toInvoiceAmount",
+        label: "figureNames.amountToInvoice",
       }),
       invoicedHoursAmount: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.invoicedHoursAmount",
         description: "figures.invoicedHoursHint",
       }),
       revenue: senseFigureField(scopedTranslation, "scalar", {
-        label: "response.revenue",
+        label: "figureNames.revenue",
         description: "figures.revenueHint",
       }),
       cost: senseFigureField(scopedTranslation, "scalar", {
-        label: "response.cost",
+        label: "figureNames.cost",
       }),
       margin: senseFigureField(scopedTranslation, "scalar", {
-        label: "response.margin",
+        label: "figureNames.margin",
         description: "figures.marginHint",
       }),
       byProject: senseFigureField(scopedTranslation, "records", {

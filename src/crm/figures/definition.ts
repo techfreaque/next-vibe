@@ -51,8 +51,8 @@ const { GET } = createEndpoint({
       todayCalls: senseFigureField(scopedTranslation, "groups", {
         label: "inquiry.todayCalls",
       }),
-      wonCount: scalar("response.wonCount"),
-      lostCount: scalar("response.lostCount"),
+      wonCount: scalar("figureNames.wonCount"),
+      lostCount: scalar("figureNames.lostCount"),
       winRate: scalar("response.winRate"),
       avgDaysToWin: scalar("response.avgDaysToWin"),
       wonRevenue: scalar("response.wonRevenue"),

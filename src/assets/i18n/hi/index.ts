@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    acquisitionCostByCurrency: "परिसंपत्तियों की ख़रीद क़ीमत, VAT के बिना",
+  },
   list: {
     empty: "अभी कोई एसेट नहीं",
     emptyHint: "खरीद दर्ज करें, उसका डेप्रिसिएशन प्लान अपने आप बनेगा।",

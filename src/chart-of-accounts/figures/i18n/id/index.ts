@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Total piutang terbuka",
+    cashDesks: "Uang tunai di tiap kasir",
+  },
   tags: {
     accounting: "Akuntansi",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Rasio",
-        amounts: "Angka dasar",
+        ratios: "Rasio keuangan dari waktu ke waktu",
+        amounts: "Angka di balik rasio keuangan",
         periodKind: "Bandingkan per",
         periods: "Periode",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Mata uang",
         dimension: "Pusat biaya atau proyek",
-        revenue: "Pendapatan",
-        expenses: "Beban",
-        result: "Laba",
-        summary: "Arah",
-        monthly: "Per bulan",
+        revenue: "Pendapatan beberapa bulan terakhir",
+        expenses: "Pengeluaran beberapa bulan terakhir",
+        result: "Laba beberapa bulan terakhir",
+        summary: "Arah pendapatan, pengeluaran, dan laba",
+        monthly: "Pendapatan, pengeluaran, dan laba per bulan",
         movers:
           "Perubahan terbesar: 3 bulan terakhir dibanding 3 bulan sebelumnya",
       },
@@ -70,16 +74,16 @@ export const translations: typeof enTranslations = {
         description: "Pendapatan, biaya, dan laba yang dibukukan per bulan",
       },
       receivablesByAge: {
-        customer: "Pelanggan",
+        customer: "Piutang terbuka per pelanggan",
         label: "Faktur terbuka menurut umur",
         description: "Utang pelanggan menurut hari keterlambatan",
         age: "Terlambat",
         amount: "Jumlah",
       },
       payablesByAge: {
-        approved: "Disetujui dan belum dibayar",
-        received: "Menunggu persetujuan",
-        disputed: "Dalam sengketa",
+        approved: "Tagihan disetujui dan belum dibayar",
+        received: "Tagihan menunggu persetujuan",
+        disputed: "Tagihan yang disengketakan",
         label: "Tagihan belum dibayar menurut umur",
         description:
           "Tagihan pemasok yang disetujui, menurut hari keterlambatan",
@@ -107,9 +111,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Anggaran",
-        accounts: "Akun",
-        months: "Bulan demi bulan",
-        alerts: "Status",
+        accounts: "Rencana dan realisasi per akun",
+        months: "Rencana dan realisasi per bulan",
+        alerts: "Akun yang menyimpang dari rencana",
       },
       cashFlow: {
         label: "Arus kas",
@@ -189,7 +193,7 @@ export const translations: typeof enTranslations = {
         description: "Transaksi yang belum terhubung ke jurnal",
       },
       cashDesks: {
-        label: "Uang tunai per kas",
+        label: "Uang tunai di kasir",
         description: "Isi setiap kas saat ini menurut buku kas",
         desk: "Kas",
       },
@@ -202,8 +206,8 @@ export const translations: typeof enTranslations = {
         expenses: "Proyeksi beban",
         result: "Proyeksi laba",
         months: "Proyeksi per bulan",
-        history: "Riwayat dari",
-        notes: "Proyeksi pendapatan dan beban",
+        history: "Bulan yang menjadi dasar perkiraan laba",
+        notes: "Catatan tentang perkiraan laba",
       },
       resultForecast: {
         label: "Perkiraan laba per bulan",
@@ -211,9 +215,9 @@ export const translations: typeof enTranslations = {
           "Pendapatan, biaya, dan laba enam bulan ke depan, dari bulan yang sudah dibukukan",
       },
       breakEven: {
-        status: "Status",
+        status: "Titik impas: status",
         summary: "Titik impas dan margin kontribusi",
-        accounts: "Akun pada periode ini",
+        accounts: "Biaya tetap dan variabel per akun",
         unitsSold: "Unit terjual",
         label: "Penjualan untuk impas",
         description: "Yang harus terjual dalam periode ini sebelum ada laba",

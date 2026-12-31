@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Otvorené pohľadávky spolu",
+    cashDesks: "Hotovosť v každej pokladnici",
+  },
   tags: {
     accounting: "Účtovníctvo",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Ukazovatele",
-        amounts: "Základné údaje",
+        ratios: "Finančné ukazovatele v čase",
+        amounts: "Sumy, z ktorých sa počítajú finančné ukazovatele",
         periodKind: "Porovnať podľa",
         periods: "Obdobia",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Mena",
         dimension: "Nákladové stredisko alebo projekt",
-        revenue: "Výnosy",
-        expenses: "Náklady",
-        result: "Zisk",
-        summary: "Smer",
-        monthly: "Mesiac po mesiaci",
+        revenue: "Výnosy za posledné mesiace",
+        expenses: "Náklady za posledné mesiace",
+        result: "Zisk za posledné mesiace",
+        summary: "Kam smerujú výnosy, náklady a zisk",
+        monthly: "Výnosy, náklady a zisk podľa mesiacov",
         movers: "Najväčšie zmeny: posledné 3 mesiace oproti 3 predchádzajúcim",
       },
       cashBalance: {
@@ -69,16 +73,16 @@ export const translations: typeof enTranslations = {
         description: "Zaúčtované výnosy, náklady a zisk za každý mesiac",
       },
       receivablesByAge: {
-        customer: "Odberateľ",
+        customer: "Otvorené pohľadávky podľa zákazníkov",
         label: "Neuhradené faktúry podľa omeškania",
         description: "Koľko dlhujú zákazníci, podľa dní po splatnosti",
         age: "Po splatnosti",
         amount: "Suma",
       },
       payablesByAge: {
-        approved: "Schválené a neuhradené",
-        received: "Čakajú na schválenie",
-        disputed: "Sporné",
+        approved: "Schválené a nezaplatené faktúry",
+        received: "Faktúry čakajúce na schválenie",
+        disputed: "Sporné faktúry",
         label: "Nezaplatené faktúry dodávateľov",
         description: "Schválené faktúry dodávateľov, podľa dní po splatnosti",
       },
@@ -104,9 +108,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Rozpočet",
-        accounts: "Účet",
-        months: "Mesiac po mesiaci",
-        alerts: "Stav",
+        accounts: "Plán a skutočnosť podľa účtov",
+        months: "Plán a skutočnosť podľa mesiacov",
+        alerts: "Účty, ktoré sa odchyľujú od plánu",
       },
       cashFlow: {
         label: "Peňažné toky",
@@ -186,7 +190,7 @@ export const translations: typeof enTranslations = {
         description: "Pohyby, ku ktorým ešte nie je priradený zápis",
       },
       cashDesks: {
-        label: "Hotovosť podľa pokladne",
+        label: "Hotovosť v pokladnici",
         description:
           "Koľko je podľa pokladničnej knihy teraz v každej pokladni",
         desk: "Pokladňa",
@@ -200,8 +204,8 @@ export const translations: typeof enTranslations = {
         expenses: "Predpokladané náklady",
         result: "Predpokladaný zisk",
         months: "Prognóza po mesiacoch",
-        history: "História od",
-        notes: "Prognóza výnosov a nákladov",
+        history: "Mesiace, z ktorých vychádza prognóza zisku",
+        notes: "Poznámky k prognóze zisku",
       },
       resultForecast: {
         label: "Očakávaný zisk podľa mesiacov",
@@ -209,9 +213,9 @@ export const translations: typeof enTranslations = {
           "Príjmy, náklady a zisk ďalších šiestich mesiacov podľa zaúčtovaných mesiacov",
       },
       breakEven: {
-        status: "Stav",
+        status: "Bod zvratu: stav",
         summary: "Bod zvratu a príspevok na úhradu",
-        accounts: "Účty v tomto období",
+        accounts: "Fixné a variabilné náklady podľa účtov",
         unitsSold: "Predané kusy",
         label: "Tržby do bodu zvratu",
         description: "Koľko treba v období predať, kým zostane zisk",

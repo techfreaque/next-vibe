@@ -19,15 +19,15 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Verkäufe vor Erstattungen",
+        label: "Kassenumsatz vor Erstattungen",
       },
       netSales: {
-        label: "Verkäufe nach Erstattungen",
+        label: "Kassenumsatz nach Erstattungen",
         description:
           "Abgeschlossene Verkäufe abzüglich der Erstattungen im selben Zeitraum",
       },
       refunds: {
-        label: "Erstattungen",
+        label: "Erstattungen an der Kasse",
       },
       openTills: {
         label: "Offene Kassen",

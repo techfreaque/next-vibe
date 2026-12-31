@@ -16,14 +16,14 @@ export const translations = {
     },
     figures: {
       grossSales: {
-        label: "Gross sales",
+        label: "Till sales before refunds",
       },
       netSales: {
-        label: "Sales after refunds",
+        label: "Till sales after refunds",
         description: "Completed sales minus refunds of the same period",
       },
       refunds: {
-        label: "Refunds",
+        label: "Refunds at the till",
       },
       openTills: {
         label: "Open tills",

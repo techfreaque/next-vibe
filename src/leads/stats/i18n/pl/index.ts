@@ -7,6 +7,10 @@ import type { translations as enTranslations } from "../en";
  */
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    statsConverted: "Leady, które stały się klientami",
+    statsStatus: "Leady według statusu",
+  },
   acquisition: {
     totals: "Suma dla filtrów",
     title: "Pozyskiwanie kontaktów",
@@ -443,7 +447,7 @@ export const translations: typeof enTranslations = {
     unsubscribeRate: "Wskaźnik wypisów",
     newThisMonth: "Nowe (30d)",
     newLeadsTimeline: "Oś czasu nowych leadów",
-    today: "Dzisiaj",
+    today: "Leady dzisiaj",
     thisWeek: "Ten tydzień",
     thisMonth: "Ten miesiąc",
     conversionFunnel: "Lejek konwersji",

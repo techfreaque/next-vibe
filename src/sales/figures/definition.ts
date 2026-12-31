@@ -98,14 +98,14 @@ const { GET } = createEndpoint({
         label: "get.figures.latestDocuments.label",
       }),
       commission: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.figures.commission.label",
+        label: "figureNames.commission",
         description: "get.figures.commission.description",
       }),
       commissionSummary: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.commissionSummary",
       }),
       commissionWarnings: senseFigureField(scopedTranslation, "status", {
-        label: "get.figures.commission.label",
+        label: "figureNames.commissionWarnings",
       }),
       commissionAttribution: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.commissionAttribution",

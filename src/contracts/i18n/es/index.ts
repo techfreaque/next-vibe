@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    profitabilityContracts: "Beneficio por contrato",
+    profitabilityMargin: "Margen de los contratos",
+    profitabilityCost: "Coste de los contratos",
+    profitabilityRevenue: "Ingresos por contratos",
+    priceCheckDifferences: "Facturas que difieren del contrato",
+    priceCheckAudit: "Estado de los precios de contrato",
+  },
   figures: {
     title: "Datos de contratos",
     monthlyOutgoingCosts: "Costes mensuales de proveedores",

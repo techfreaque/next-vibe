@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       freeCost: "फ़्री खर्च की लागत",
       freeCostHint: "फ़्री कोटा इस्तेमाल की प्रोवाइडर लागत, जहाँ दर्ज है",
       markup: "सकल मुनाफ़ा (लागत वाला)",
-      markupPct: "मार्जिन",
+      markupPct: "क्रेडिट पर मार्जिन",
       markupPctHint:
         "प्रोवाइडर लागत के बाद बचा, लिस्ट मूल्य ({{creditValue}}/क्रेडिट) पर, नकद नहीं",
       kindNote2:
@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "AI का खर्च",
       marginUsd: "सकल मार्जिन",
       marginPct: "मार्जिन",
-      activeSpenders: "लोग",
+      activeSpenders: "क्रेडिट इस्तेमाल करने वाले लोग",
     },
     hint: {
       peopleAll: "AI इस्तेमाल करने वाले अकाउंट, एडमिन और गेस्ट",
@@ -225,10 +225,10 @@ export const translations: typeof enTranslations = {
       feature: "फ़ीचर",
       provider: "प्रोवाइडर",
       spender: "व्यक्ति",
-      byModel: "मॉडल",
-      byFeature: "फ़ीचर के हिसाब से",
-      byProvider: "प्रोवाइडर",
-      topSpenders: "लोग",
+      byModel: "मॉडल के हिसाब से क्रेडिट",
+      byFeature: "फ़ीचर के हिसाब से क्रेडिट",
+      byProvider: "प्रोवाइडर के हिसाब से क्रेडिट",
+      topSpenders: "सबसे ज़्यादा क्रेडिट किसने इस्तेमाल किए",
       topSpendersHint: "अकाउंट या गेस्ट देखने के लिए रो खोलें।",
       drillHint: "रिपोर्ट को सीमित करने के लिए रो खोलें।",
     },

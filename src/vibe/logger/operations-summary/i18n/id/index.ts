@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
   loading: "Memuat kesehatan sistem",
   retry: "Coba lagi",
   figures: {
+    errorsOverTime: "Error dari waktu ke waktu",
+    errorsAttention: "Error yang perlu perhatian",
     recentUnresolved:
       "Kelompok belum terselesaikan yang terlihat dalam satu jam terakhir",
     occurrences: "Kesalahan dan peringatan tercatat",

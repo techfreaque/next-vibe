@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
   loading: "Načítava sa stav systému",
   retry: "Skúste znova",
   figures: {
+    errorsOverTime: "Chyby v čase",
+    errorsAttention: "Chyby, ktoré si žiadajú pozornosť",
     recentUnresolved: "Nevyriešené skupiny z poslednej hodiny",
     occurrences: "Zaznamenané chyby a upozornenia",
     onlyOpen: "Iba tie, ktoré ešte nikto nevyriešil",

@@ -15,6 +15,11 @@ export const translations: typeof enTranslations = {
       "Ako ďaleko sa dostanú kontakty a registrácie, ktoré stránky privádzajú kupujúcich a z ktorých sietí prichádzajú nárasty.",
   },
   figures: {
+    acquisitionFirstChats: "Návštevníci, ktorí začali chat",
+    landingCoverage: "Registrácie so známou vstupnou stránkou",
+    funnelSignupStarted: "Začaté registrácie",
+    funnelSignupBounced: "Nedoručené registračné maily",
+    funnelSignupExpired: "Vypršané registrácie",
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Registrácie a kupujúci podľa vstupnej stránky",

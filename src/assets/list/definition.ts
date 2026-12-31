@@ -63,7 +63,7 @@ const fields = customWidgetObject({
       figures: "fields.acquisitionCost",
     }),
     acquisitionCostByCurrency: senseFigureField(scopedTranslation, "records", {
-      label: "fields.acquisitionCost",
+      label: "figureNames.acquisitionCostByCurrency",
     }),
     companyId: assetCompanyField(assetIdSchema.optional()),
     search: {

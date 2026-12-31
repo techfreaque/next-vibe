@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Faktur terbuka",
       },
       overdueInvoices: {
-        label: "Lewat jatuh tempo",
+        label: "Jatuh tempo dari pelanggan",
       },
       unpaidBills: {
         label: "Tagihan belum lunas",
@@ -71,8 +71,8 @@ export const translations: typeof enTranslations = {
         label: "Cicilan terlambat",
         description: "Cicilan rencana pembayaran aktif yang lewat tanggal",
       },
-      lateFeesApproved: "Sudah diperiksa",
-      lateFeesWaived: "Tidak ditagih",
+      lateFeesApproved: "Denda keterlambatan disetujui",
+      lateFeesWaived: "Denda keterlambatan tidak ditagih",
       lateFeeOverdueInvoices: "Faktur jatuh tempo",
       lateFeesToApprove: {
         label: "Denda menunggu persetujuan",

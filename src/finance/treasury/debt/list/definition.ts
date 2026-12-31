@@ -70,7 +70,7 @@ const fields = customWidgetObject({
       figures: "fields.currencyTotals",
     }),
     balancesByCurrency: senseFigureField(scopedTranslation, "records", {
-      label: "fields.currencyTotals",
+      label: "figureNames.balancesByCurrency",
     }),
     facilityCount: senseFigureField(scopedTranslation, "scalar", {
       label: "fields.facilities",

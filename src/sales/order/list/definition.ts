@@ -77,7 +77,7 @@ const fields = customWidgetObject({
       figures: "response.total",
     }),
     matchingOrders: senseFigureField(scopedTranslation, "scalar", {
-      label: "orderList.titleShort",
+      label: "figureNames.matchingOrders",
     }),
     visibleOrderValue: senseFigureField(scopedTranslation, "records", {
       label: "response.total",

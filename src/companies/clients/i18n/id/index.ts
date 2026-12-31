@@ -20,11 +20,11 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "Nama perusahaan",
     onlyOpen: "Hanya yang punya pos terbuka",
     onlyOpenHint: "Sembunyikan perusahaan tanpa tugas.",
-    clients: "Perusahaan",
+    clients: "Pekerjaan terbuka per klien",
     totals: "Total",
   },
   totals: {
-    companies: "Perusahaan",
+    companies: "Perusahaan klien",
     withOpenItems: "{{count}} dengan pos terbuka",
     taxFilingsDue: "Pelaporan pajak jatuh tempo",
     documentsToBook: "Dokumen dan mutasi bank untuk dibukukan",

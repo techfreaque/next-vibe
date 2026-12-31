@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Movimientos conciliados hasta ahora",
+    total: "Todos los movimientos bancarios",
+    matched: "Movimientos bancarios conciliados",
+    open: "Movimientos bancarios sin conciliar",
+  },
   workList: {
     start: "Revisar pagos ({{count}})",
     process: "Revisar o registrar",
@@ -339,7 +345,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Estado de cuentas bancarias",
     unmatchedLines: "Pendientes",
     matchedLines: "Conciliados",
-    statementNet: "Saldo del extracto",
+    statementNet: "Neto del extracto bancario",
     ledgerBalance: "Saldo contable",
     difference: "Diferencia",
   },

@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    openRepaymentsByEmployee: "Owed to each employee",
+    openRepaymentsTotal: "Owed to employees",
+  },
   category: "Expenses",
   tags: {
     expenses: "Expenses",

@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       freeCostHint:
         "Koszt dostawcy za zużycie darmowej puli, tam gdzie zapisany",
       markup: "Zysk brutto (znany koszt)",
-      markupPct: "Marża",
+      markupPct: "Marża na kredytach",
       markupPctHint:
         "Zostaje po koszcie dostawcy, w wartości katalogowej ({{creditValue}}/kredyt), nie gotówka",
       kindNote2:
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Koszt AI",
       marginUsd: "Marża brutto",
       marginPct: "Marża",
-      activeSpenders: "Osoby",
+      activeSpenders: "Osoby, które użyły kredytów",
     },
     hint: {
       peopleAll: "Konta, administratorzy i goście, którzy korzystali z AI",
@@ -229,10 +229,10 @@ export const translations: typeof enTranslations = {
       feature: "Funkcja",
       provider: "Dostawca",
       spender: "Osoba",
-      byModel: "Modele",
-      byFeature: "Według funkcji",
-      byProvider: "Dostawcy",
-      topSpenders: "Osoby",
+      byModel: "Kredyty według modeli",
+      byFeature: "Kredyty według funkcji",
+      byProvider: "Kredyty według dostawców",
+      topSpenders: "Kto użył najwięcej kredytów",
       topSpendersHint: "Otwórz wiersz, żeby zobaczyć konto lub gościa.",
       drillHint: "Otwórz wiersz, żeby zawęzić raport.",
     },

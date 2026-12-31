@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    lifecycleGainOrLoss: "परिसंपत्ति बदलावों से लाभ या हानि",
+    lifecycleAmounts: "परिसंपत्ति बदलावों की राशियाँ",
+  },
   tags: {
     assets: "स्थायी परिसंपत्तियाँ",
     lifecycle: "जीवनचक्र बहीखाता",

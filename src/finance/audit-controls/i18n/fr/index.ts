@@ -211,9 +211,9 @@ export const translations: typeof enTranslations = {
     success: "Constats chargés",
     scanAction: "Lancer le contrôle",
     reviewAction: "Examiner",
-    openHigh: "Ouverts, élevés",
-    openMedium: "Ouverts, moyens",
-    openLow: "Ouverts, faibles",
+    openHigh: "Constats d'audit ouverts, élevés",
+    openMedium: "Constats d'audit ouverts, moyens",
+    openLow: "Constats d'audit ouverts, faibles",
     empty: "Aucun constat",
     emptyHint:
       "Lancez un contrôle sur une période : ce qui sort de l'ordinaire dans les livres s'affichera ici.",

@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    experimentPrimary: "Risultato del test per variante",
+  },
   tags: {
     leads: "leads",
     analytics: "analytics",

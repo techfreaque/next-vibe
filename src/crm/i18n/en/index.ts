@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    lostCount: "Deals lost",
+    wonCount: "Deals won",
+  },
   category: "CRM",
   inquiry: {
     home: "Prospects",
@@ -372,7 +376,7 @@ export const translations = {
     avgDaysToWin: "Average days to win",
     wonRevenue: "Won revenue",
     byStage: "Open pipeline by stage",
-    byOwner: "By salesperson",
+    byOwner: "Deals by salesperson",
     periodFrom: "From",
     periodTo: "To",
   },

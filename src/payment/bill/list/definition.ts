@@ -57,7 +57,10 @@ const fields = customWidgetObject({
   render: BillListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
-    ...collectionSummaryFields(scopedTranslation, "get.response.billTotal"),
+    ...collectionSummaryFields(
+      scopedTranslation,
+      "figureNames.collectionSummary",
+    ),
     // REQUEST FIELDS
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

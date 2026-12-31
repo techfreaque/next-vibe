@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    lifecycleGainOrLoss: "Ganho ou perda com alterações de ativos",
+    lifecycleAmounts: "Valores das alterações de ativos",
+  },
   tags: {
     assets: "Ativo imobilizado",
     lifecycle: "Lançamentos de ciclo de vida",

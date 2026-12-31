@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    historyFailed: "Putaran tugas gagal",
+    historySuccessful: "Putaran tugas berhasil",
+    historyTotal: "Semua pulsa",
+  },
   category: "Manajemen tugas",
 
   tags: {

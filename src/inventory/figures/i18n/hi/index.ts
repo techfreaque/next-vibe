@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    prepaidMovements: "हर महीने प्रीपेड बैलेंस में बदलाव",
+    prepaidDifference: "प्रीपेड बैलेंस: बही से अंतर",
+    prepaidLedger: "बही के अनुसार प्रीपेड बैलेंस",
+    stockProductValues: "उत्पाद के हिसाब से स्टॉक मूल्य",
+    stockCurrencyTotals: "मुद्रा के हिसाब से स्टॉक मूल्य",
+  },
   tags: {
     inventory: "इन्वेंटरी",
   },
@@ -19,13 +26,13 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       productsInStock: {
-        label: "स्टॉक में",
+        label: "स्टॉक में उत्पाद",
       },
       productsOutOfStock: {
-        label: "स्टॉक ख़त्म",
+        label: "स्टॉक ख़त्म वाले उत्पाद",
       },
       productsLowOnStock: {
-        label: "कम स्टॉक",
+        label: "कम स्टॉक वाले उत्पाद",
       },
       transfersInTransit: {
         label: "रास्ते में ट्रांसफ़र",

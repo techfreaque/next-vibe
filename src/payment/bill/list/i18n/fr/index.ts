@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    collectionSummary: "Factures de cette liste",
+  },
   duplicates: {
     scheduled: "Contrôle planifié",
     current: "Résultats actuels",

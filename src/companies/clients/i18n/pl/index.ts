@@ -20,11 +20,11 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "Nazwa firmy",
     onlyOpen: "Tylko z otwartymi pozycjami",
     onlyOpenHint: "Ukrywa firmy bez zadań.",
-    clients: "Firmy",
+    clients: "Otwarte sprawy według klientów",
     totals: "Sumy",
   },
   totals: {
-    companies: "Firmy",
+    companies: "Obsługiwane firmy",
     withOpenItems: "{{count}} z otwartymi pozycjami",
     taxFilingsDue: "Deklaracje do złożenia",
     documentsToBook: "Dokumenty i operacje bankowe do zaksięgowania",

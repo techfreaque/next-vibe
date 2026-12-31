@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    stockValueByCurrency: "Lagerwert über alle Lager",
+  },
   category: "Lagerverwaltung",
   shared: {
     search: "Suche",

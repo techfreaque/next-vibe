@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    historyFailed: "Neúspešné behy úloh",
+    historySuccessful: "Úspešné behy úloh",
+    historyTotal: "Všetky pulzy",
+  },
   category: "Správa úloh",
 
   tags: {

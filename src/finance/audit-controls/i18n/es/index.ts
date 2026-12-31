@@ -211,9 +211,9 @@ export const translations: typeof enTranslations = {
     success: "Hallazgos cargados",
     scanAction: "Ejecutar control",
     reviewAction: "Revisar",
-    openHigh: "Abiertos, altos",
-    openMedium: "Abiertos, medios",
-    openLow: "Abiertos, bajos",
+    openHigh: "Hallazgos de auditoría abiertos, altos",
+    openMedium: "Hallazgos de auditoría abiertos, medios",
+    openLow: "Hallazgos de auditoría abiertos, bajos",
     empty: "Sin hallazgos",
     emptyHint:
       "Ejecuta un control para el periodo que quieras revisar. Aquí verás los asientos que requieren atención.",

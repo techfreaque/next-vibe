@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       lowDataHint: "Zlyhania pri menej ako 3 dokončených spusteniach",
       timedOutExcluded:
         "Vylúčené spustenia s prekročeným časovým limitom: {{count}}",
-      healthy: "V poriadku",
+      healthy: "Úlohy bez chýb",
       healthyHint: "z celkového počtu zapnutých úloh ({{total}})",
       runs: "Spustenia",
       failedRuns: "Neúspešné spustenia",
@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "95. percentil trvania",
     },
     attention: {
-      title: "Vyžaduje pozornosť",
+      title: "Úlohy, ktoré treba riešiť",
       subtitle: "Úlohy na preverenie",
       empty:
         "Žiadne úlohy nezlyhávajú, neuviazli, nemeškajú, nevykazujú nestabilitu ani sa nezotavujú po chybe.",
@@ -269,7 +269,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Zahrnuté aj vypnuté úlohy",
     },
     cli: {
-      states: "Stavy",
+      states: "Úlohy podľa stavu",
       state: "Stav",
       runId: "spustenie",
       trendHeader: "OBDOBIE | UKONČENÉ | ÚSPEŠNOSŤ | MEDIÁN | P95",

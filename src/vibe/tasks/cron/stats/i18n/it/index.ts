@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       lowData: "Pochi dati",
       lowDataHint: "Errori, meno di 3 esecuzioni concluse",
       timedOutExcluded: "Escluse {{count}} esecuzioni in timeout",
-      healthy: "Sane",
+      healthy: "Attività senza errori",
       healthyHint: "su {{total}} attive",
       runs: "Esecuzioni",
       failedRuns: "Esecuzioni fallite",
@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "Durata p95",
     },
     attention: {
-      title: "Da sistemare",
+      title: "Attività da controllare",
       subtitle: "Attività da verificare",
       empty:
         "Nessuna attività fallita, bloccata, in ritardo, instabile o in ripresa.",
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Disattivate incluse",
     },
     cli: {
-      states: "Stati",
+      states: "Attività per stato",
       state: "Stato",
       runId: "esecuzione",
       trendHeader: "PERIODO | CONCLUSE | SUCCESSO | MEDIANA | P95",

@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Total des créances ouvertes",
+    cashDesks: "Espèces dans chaque caisse",
+  },
   tags: {
     accounting: "Comptabilité",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Ratios",
-        amounts: "Chiffres de base",
+        ratios: "Ratios financiers dans le temps",
+        amounts: "Montants derrière les ratios financiers",
         periodKind: "Comparer par",
         periods: "Périodes",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Devise",
         dimension: "Centre de coûts ou projet",
-        revenue: "Chiffre d'affaires",
-        expenses: "Charges",
-        result: "Résultat",
-        summary: "Tendance",
-        monthly: "Mois par mois",
+        revenue: "Chiffre d'affaires des derniers mois",
+        expenses: "Dépenses des derniers mois",
+        result: "Bénéfice des derniers mois",
+        summary: "Où vont chiffre d'affaires, dépenses et bénéfice",
+        monthly: "Chiffre d'affaires, dépenses et bénéfice par mois",
         movers:
           "Plus fortes variations : 3 derniers mois contre les 3 précédents",
       },
@@ -72,16 +76,16 @@ export const translations: typeof enTranslations = {
         description: "Produits, charges et résultat comptabilisés par mois",
       },
       receivablesByAge: {
-        customer: "Client",
+        customer: "Créances ouvertes par client",
         label: "Factures ouvertes par ancienneté",
         description: "Ce que doivent les clients, par jours de retard",
         age: "Retard",
         amount: "Montant",
       },
       payablesByAge: {
-        approved: "Validées et impayées",
-        received: "En attente de validation",
-        disputed: "Contestées",
+        approved: "Factures approuvées et impayées",
+        received: "Factures en attente d'approbation",
+        disputed: "Factures contestées",
         label: "Factures fournisseurs par ancienneté",
         description: "Factures approuvées non payées, par jours de retard",
       },
@@ -108,9 +112,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Budget",
-        accounts: "Compte",
-        months: "Mois par mois",
-        alerts: "Statut",
+        accounts: "Prévu et réel par compte",
+        months: "Prévu et réel par mois",
+        alerts: "Comptes qui s'écartent du plan",
       },
       cashFlow: {
         label: "Flux de trésorerie",
@@ -195,7 +199,7 @@ export const translations: typeof enTranslations = {
         description: "Opérations pas encore rattachées à une écriture",
       },
       cashDesks: {
-        label: "Espèces par caisse",
+        label: "Espèces en caisse",
         description: "Ce que contient chaque caisse selon le livre de caisse",
         desk: "Caisse",
       },
@@ -208,8 +212,8 @@ export const translations: typeof enTranslations = {
         expenses: "Charges prévues",
         result: "Résultat prévu",
         months: "Prévision par mois",
-        history: "Historique du",
-        notes: "Prévision du chiffre d'affaires et des charges",
+        history: "Mois sur lesquels repose la prévision de bénéfice",
+        notes: "Remarques sur la prévision de bénéfice",
       },
       resultForecast: {
         label: "Bénéfice prévu par mois",
@@ -217,9 +221,9 @@ export const translations: typeof enTranslations = {
           "Produits, charges et bénéfice des six prochains mois, d'après les mois comptabilisés",
       },
       breakEven: {
-        status: "Statut",
+        status: "Seuil de rentabilité : état",
         summary: "Seuil de rentabilité et marge sur coûts variables",
-        accounts: "Comptes de la période",
+        accounts: "Coûts fixes et variables par compte",
         unitsSold: "Unités vendues",
         label: "Ventes au point mort",
         description:

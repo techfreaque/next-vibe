@@ -5,8 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Sprawdź oceny ryzyka, spory dotyczące płatności kartą i odwołania.",
   holdTiming: "Czas od autoryzacji do decyzji",
-  holdMedian: "Mediana",
-  holdSlowest: "Najdłuższy czas",
+  holdMedian: "Mediana czasu wstrzymania płatności",
+  holdSlowest: "Najdłuższe wstrzymanie płatności",
   search: "Nazwa konta, e-mail, numer sprawy lub kwota",
   searchAction: "Szukaj",
   listing: "Widok",

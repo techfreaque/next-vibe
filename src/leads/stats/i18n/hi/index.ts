@@ -6,6 +6,10 @@ import { regionalCountryNames } from "next-vibe/core/i18n/core/regions";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    statsConverted: "ग्राहक बने लीड",
+    statsStatus: "स्थिति के हिसाब से लीड",
+  },
   acquisition: {
     totals: "फ़िल्टर का कुल",
     title: "लीड एक्विज़िशन",
@@ -439,7 +443,7 @@ export const translations: typeof enTranslations = {
     unsubscribeRate: "अनसब्सक्राइब रेट",
     newThisMonth: "नई (30 दिन)",
     newLeadsTimeline: "नई लीड्स की टाइमलाइन",
-    today: "आज",
+    today: "आज की लीड",
     thisWeek: "इस हफ़्ते",
     thisMonth: "इस महीने",
     conversionFunnel: "कन्वर्ज़न फ़नल",

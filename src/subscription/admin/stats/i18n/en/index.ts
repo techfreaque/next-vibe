@@ -1,4 +1,12 @@
 export const translations = {
+  figureNames: {
+    conversionRate: "Share of referrals that buy",
+    totalSpent: "Credits spent",
+    yearlyCount: "Yearly subscriptions",
+    monthlyCount: "Monthly subscriptions",
+    canceledCount: "Canceled subscriptions",
+    trialingCount: "Subscriptions on trial",
+  },
   get: {
     title: "Subscription overview",
     titleShort: "Subscription overview",

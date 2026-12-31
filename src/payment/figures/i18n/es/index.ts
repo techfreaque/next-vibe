@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Facturas abiertas",
       },
       overdueInvoices: {
-        label: "Vencidas",
+        label: "Vencido de clientes",
       },
       unpaidBills: {
         label: "Facturas de proveedores sin pagar",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         label: "Cuotas vencidas",
         description: "Cuotas de planes de pago activos con fecha pasada",
       },
-      lateFeesApproved: "Revisados",
-      lateFeesWaived: "No cobrados",
+      lateFeesApproved: "Recargos por mora aprobados",
+      lateFeesWaived: "Recargos por mora no cobrados",
       lateFeeOverdueInvoices: "Facturas vencidas",
       lateFeesToApprove: {
         label: "Recargos por aprobar",

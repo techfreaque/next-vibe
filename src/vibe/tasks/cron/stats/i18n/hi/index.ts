@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       lowData: "कम डेटा",
       lowDataHint: "विफलताएँ, 3 से कम पूरे रन",
       timedOutExcluded: "{{count}} टाइमआउट हुए रन छोड़कर",
-      healthy: "स्वस्थ",
+      healthy: "ठीक चल रहे टास्क",
       healthyHint: "{{total}} चालू में से",
       runs: "रन",
       failedRuns: "फ़ेल रन",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "p95 अवधि",
     },
     attention: {
-      title: "ध्यान चाहिए",
+      title: "ध्यान देने लायक टास्क",
       subtitle: "जाँचने लायक़ टास्क",
       empty: "कोई फ़ेल होने वाला, अटका, देरी वाला, अस्थिर या सुधरता टास्क नहीं।",
       lastError: "आख़िरी एरर",
@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "बंद टास्क शामिल हैं",
     },
     cli: {
-      states: "स्थितियाँ",
+      states: "स्थिति के हिसाब से टास्क",
       state: "स्थिति",
       runId: "रन",
       trendHeader: "अवधि | पूरे | सफलता | माध्यिका | P95",

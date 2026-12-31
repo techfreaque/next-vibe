@@ -99,19 +99,19 @@ const { GET } = createEndpoint({
         label: "get.response.subscriptionStats.pastDueCount.label",
       }),
       trialingCount: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.subscriptionStats.trialingCount.label",
+        label: "figureNames.trialingCount",
       }),
       canceledCount: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.subscriptionStats.canceledCount.label",
+        label: "figureNames.canceledCount",
       }),
       churnRate: senseFigureField(scopedTranslation, "scalar", {
         label: "get.response.subscriptionStats.churnRate.label",
       }),
       monthlyCount: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.intervalStats.monthlyCount.label",
+        label: "figureNames.monthlyCount",
       }),
       yearlyCount: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.intervalStats.yearlyCount.label",
+        label: "figureNames.yearlyCount",
       }),
       yearlyRevenuePct: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.yearlyShare",
@@ -120,7 +120,7 @@ const { GET } = createEndpoint({
         label: "widget.creditsSold",
       }),
       totalSpent: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.creditStats.totalSpent.label",
+        label: "figureNames.totalSpent",
       }),
       spentFromFree: senseFigureField(scopedTranslation, "scalar", {
         label: "get.response.creditStats.spentFromFree.label",
@@ -135,7 +135,7 @@ const { GET } = createEndpoint({
         label: "get.response.referralStats.totalReferrals.label",
       }),
       conversionRate: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.referralStats.conversionRate.label",
+        label: "figureNames.conversionRate",
       }),
       totalEarned: senseFigureField(scopedTranslation, "scalar", {
         label: "get.response.referralStats.totalEarned.label",

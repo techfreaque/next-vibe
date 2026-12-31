@@ -123,10 +123,10 @@ const fields = customWidgetObject({
       figures: "fields.amount",
     }),
     lifecycleAmounts: senseFigureField(scopedTranslation, "records", {
-      label: "fields.amount",
+      label: "figureNames.lifecycleAmounts",
     }),
     lifecycleGainOrLoss: senseFigureField(scopedTranslation, "records", {
-      label: "fields.gainOrLossCents",
+      label: "figureNames.lifecycleGainOrLoss",
     }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

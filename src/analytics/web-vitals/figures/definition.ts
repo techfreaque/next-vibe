@@ -39,7 +39,7 @@ const { GET } = createEndpoint({
       ...analyticsSourceFields,
       device: webVitalsDeviceField,
       measurements: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.total",
+        label: "figureNames.measurements",
       }),
       byPageAndMetric: senseFigureField(scopedTranslation, "records", {
         label: "get.title",

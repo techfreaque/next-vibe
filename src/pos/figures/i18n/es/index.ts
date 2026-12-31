@@ -19,14 +19,14 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Ventas brutas",
+        label: "Ventas en caja antes de devoluciones",
       },
       netSales: {
-        label: "Ventas tras reembolsos",
+        label: "Ventas en caja tras devoluciones",
         description: "Ventas cerradas menos los reembolsos del mismo período",
       },
       refunds: {
-        label: "Reembolsos",
+        label: "Devoluciones en caja",
       },
       openTills: {
         label: "Cajas abiertas",

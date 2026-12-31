@@ -1,4 +1,10 @@
 export const translations = {
+  figureNames: {
+    revenue: "Invoiced on projects",
+    margin: "Margin on projects",
+    cost: "Employee cost on projects",
+    amountToInvoice: "Project work to invoice",
+  },
   category: "Projects",
   tags: {
     projects: "Projects",

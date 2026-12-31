@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Należności razem",
+    cashDesks: "Gotówka w każdej kasie",
+  },
   tags: {
     accounting: "Księgowość",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Wskaźniki",
-        amounts: "Dane bazowe",
+        ratios: "Wskaźniki finansowe w czasie",
+        amounts: "Kwoty, z których liczymy wskaźniki finansowe",
         periodKind: "Porównaj według",
         periods: "Okresy",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Waluta",
         dimension: "MPK lub projekt",
-        revenue: "Przychody",
-        expenses: "Koszty",
-        result: "Zysk",
-        summary: "Kierunek",
-        monthly: "Miesiąc po miesiącu",
+        revenue: "Przychody z ostatnich miesięcy",
+        expenses: "Koszty z ostatnich miesięcy",
+        result: "Zysk z ostatnich miesięcy",
+        summary: "Dokąd zmierzają przychody, koszty i zysk",
+        monthly: "Przychody, koszty i zysk według miesięcy",
         movers: "Największe zmiany: ostatnie 3 miesiące wobec 3 wcześniejszych",
       },
       cashBalance: {
@@ -67,16 +71,16 @@ export const translations: typeof enTranslations = {
         description: "Zaksięgowane przychody, koszty i zysk w każdym miesiącu",
       },
       receivablesByAge: {
-        customer: "Klient",
+        customer: "Należności według klientów",
         label: "Nieopłacone faktury według wieku",
         description: "Ile są winni klienci, według dni po terminie",
         age: "Po terminie",
         amount: "Kwota",
       },
       payablesByAge: {
-        approved: "Zatwierdzone i niezapłacone",
-        received: "Do zatwierdzenia",
-        disputed: "Sporne",
+        approved: "Rachunki zatwierdzone i niezapłacone",
+        received: "Rachunki czekające na zatwierdzenie",
+        disputed: "Rachunki sporne",
         label: "Niezapłacone rachunki według wieku",
         description: "Zatwierdzone faktury dostawców, według dni po terminie",
       },
@@ -102,9 +106,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Budżet",
-        accounts: "Konto",
-        months: "Miesiąc po miesiącu",
-        alerts: "Status",
+        accounts: "Plan i wykonanie według kont",
+        months: "Plan i wykonanie według miesięcy",
+        alerts: "Konta odbiegające od planu",
       },
       cashFlow: {
         label: "Przepływy pieniężne",
@@ -185,7 +189,7 @@ export const translations: typeof enTranslations = {
           "Operacje, do których nie przypisano jeszcze zapisu w księgach",
       },
       cashDesks: {
-        label: "Gotówka w kasach",
+        label: "Gotówka w kasie",
         description: "Ile według księgi kasowej jest teraz w każdej kasie",
         desk: "Kasa",
       },
@@ -198,8 +202,8 @@ export const translations: typeof enTranslations = {
         expenses: "Prognozowane koszty",
         result: "Prognozowany zysk",
         months: "Prognoza według miesięcy",
-        history: "Historia od",
-        notes: "Prognoza przychodów i kosztów",
+        history: "Miesiące, na których opiera się prognoza zysku",
+        notes: "Uwagi do prognozy zysku",
       },
       resultForecast: {
         label: "Przewidywany zysk według miesięcy",
@@ -207,9 +211,9 @@ export const translations: typeof enTranslations = {
           "Przychody, koszty i zysk w kolejnych sześciu miesiącach, liczone z zaksięgowanych miesięcy",
       },
       breakEven: {
-        status: "Status",
+        status: "Próg rentowności: stan",
         summary: "Próg rentowności i marża brutto",
-        accounts: "Konta w tym okresie",
+        accounts: "Koszty stałe i zmienne według kont",
         unitsSold: "Sprzedane sztuki",
         label: "Sprzedaż do progu rentowności",
         description: "Tyle trzeba sprzedać w okresie, zanim pojawi się zysk",

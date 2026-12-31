@@ -86,11 +86,11 @@ const { GET } = createEndpoint({
         description: "priceCheck.description",
       }),
       priceCheckAudit: senseFigureField(scopedTranslation, "status", {
-        label: "priceCheck.differences",
+        label: "figureNames.priceCheckAudit",
         description: "priceCheck.description",
       }),
       priceCheckDifferences: senseFigureField(scopedTranslation, "records", {
-        label: "priceCheck.differences",
+        label: "figureNames.priceCheckDifferences",
         description: "priceCheck.description",
       }),
       profitabilityKind: requestField(scopedTranslation, {
@@ -112,19 +112,19 @@ const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
       profitabilityRevenue: senseFigureField(scopedTranslation, "scalar", {
-        label: "profitability.revenue",
+        label: "figureNames.profitabilityRevenue",
         description: "profitability.description",
       }),
       profitabilityCost: senseFigureField(scopedTranslation, "scalar", {
-        label: "profitability.cost",
+        label: "figureNames.profitabilityCost",
         description: "profitability.description",
       }),
       profitabilityMargin: senseFigureField(scopedTranslation, "scalar", {
-        label: "profitability.margin",
+        label: "figureNames.profitabilityMargin",
         description: "profitability.description",
       }),
       profitabilityContracts: senseFigureField(scopedTranslation, "records", {
-        label: "fields.contracts",
+        label: "figureNames.profitabilityContracts",
         description: "profitability.description",
       }),
       monthlyOutgoingCosts: senseFigureField(scopedTranslation, "records", {

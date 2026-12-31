@@ -77,7 +77,7 @@ const fields = customWidgetObject({
       schema: z.boolean().optional(),
     }),
     registerTotals: senseFigureField(scopedTranslation, "records", {
-      label: "list.response.totals",
+      label: "figureNames.registerTotals",
     }),
     registerPageTotals: senseFigureField(scopedTranslation, "records", {
       label: "list.response.pageTotals",

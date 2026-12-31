@@ -1,6 +1,12 @@
 import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/en";
 
 export const translations = {
+  figureNames: {
+    errors: "Mails that failed",
+    clicked: "Mails clicked",
+    opened: "Mails opened",
+    total: "All mails",
+  },
   ...analyticsTranslations,
   category: "Emails",
   tags: {
@@ -287,7 +293,7 @@ export const translations = {
     clickRate: "Click Rate",
     bounceRate: "Bounce Rate",
     failureRate: "Failure Rate",
-    byStatus: "By Status",
+    byStatus: "Mails by status",
     byType: "By Type",
     avgRetries: "Avg. Retries",
     avgDeliveryMs: "Avg. Delivery Time",

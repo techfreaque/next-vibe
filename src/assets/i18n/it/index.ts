@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    acquisitionCostByCurrency: "Prezzo d'acquisto dei cespiti, IVA esclusa",
+  },
   list: {
     empty: "Nessun cespite",
     emptyHint: "Registra un acquisto per creare il piano di ammortamento.",

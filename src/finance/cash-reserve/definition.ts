@@ -77,7 +77,7 @@ const { GET } = createEndpoint({
         figures: "reserve.titleShort",
       }),
       reserveStatus: senseFigureField(scopedTranslation, "status", {
-        label: "fields.state",
+        label: "figureNames.reserveStatus",
       }),
       cashFigure: senseFigureField(scopedTranslation, "scalar", {
         label: "fields.cash",
@@ -104,7 +104,7 @@ const { GET } = createEndpoint({
         label: "fields.heldBills",
       }),
       forecastDays: senseFigureField(scopedTranslation, "records", {
-        label: "fields.days",
+        label: "figureNames.forecastDays",
       }),
       accountBalances: senseFigureField(scopedTranslation, "records", {
         label: "fields.cashAccounts",

@@ -18,14 +18,14 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Vendite lorde",
+        label: "Vendite in cassa prima dei rimborsi",
       },
       netSales: {
-        label: "Vendite al netto dei rimborsi",
+        label: "Vendite in cassa dopo i rimborsi",
         description: "Vendite concluse meno i rimborsi dello stesso periodo",
       },
       refunds: {
-        label: "Rimborsi",
+        label: "Rimborsi in cassa",
       },
       openTills: {
         label: "Casse aperte",

@@ -20,11 +20,11 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "Firmenname",
     onlyOpen: "Nur mit offenen Posten",
     onlyOpenHint: "Blendet Firmen ohne Aufgaben aus.",
-    clients: "Firmen",
+    clients: "Offene Arbeit je Mandant",
     totals: "Summen",
   },
   totals: {
-    companies: "Firmen",
+    companies: "Betreute Firmen",
     withOpenItems: "{{count}} mit offenen Posten",
     taxFilingsDue: "Fällige Steuermeldungen",
     documentsToBook: "Belege und Bankumsätze zu buchen",

@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Memuat pendapatan operasional…",
     operatingTitle: "Berapa yang terkumpul?",
     currencyBasis: "Nominal berupa perkiraan dalam USD",
-    today: "Hari ini",
+    today: "Pendapatan bersih hari ini",
     todayInProgress: "Data hari ini masih berjalan.",
     collectionsTrend: "Tren penerimaan dan pengembalian dana",
     collectionsTrendHint:

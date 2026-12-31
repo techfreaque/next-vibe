@@ -20,11 +20,11 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "कंपनी का नाम",
     onlyOpen: "सिर्फ़ खुले कामों वाली",
     onlyOpenHint: "बिना काम वाली कंपनियाँ छिपाता है।",
-    clients: "कंपनियाँ",
+    clients: "हर क्लाइंट का बाकी काम",
     totals: "कुल",
   },
   totals: {
-    companies: "कंपनियाँ",
+    companies: "क्लाइंट कंपनियाँ",
     withOpenItems: "{{count}} में खुले काम",
     taxFilingsDue: "बकाया टैक्स फ़ाइलिंग",
     documentsToBook: "बुक करने को दस्तावेज़ और बैंक लाइनें",

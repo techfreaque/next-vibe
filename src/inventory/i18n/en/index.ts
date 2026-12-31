@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    stockValueByCurrency: "Stock value across warehouses",
+  },
   category: "Inventory",
   shared: {
     search: "Search",

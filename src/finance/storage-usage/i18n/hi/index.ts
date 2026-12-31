@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    storageProjectedBytes: "12 महीने बाद अनुमानित स्टोरेज",
+    storageProjectedCost: "12 महीने बाद हर महीने स्टोरेज लागत",
+    storageCostNow: "अभी हर महीने स्टोरेज लागत",
+    storageQuota: "स्टोरेज सीमा",
+  },
   title: "स्टोरेज का इस्तेमाल और खर्च",
   titleShort: "स्टोरेज",
   description: "अपनी कंपनी की संग्रहित फ़ाइलें देखें और स्टोरेज की लागत का अनुमान लगाएँ।",

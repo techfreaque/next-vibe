@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "खुले इनवॉइस",
       },
       overdueInvoices: {
-        label: "बकाया",
+        label: "ग्राहकों से अतिदेय",
       },
       unpaidBills: {
         label: "अनचुकाए बिल",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         label: "देर से चल रही किस्तें",
         description: "चालू भुगतान योजनाओं की वे किस्तें जिनकी तारीख निकल गई",
       },
-      lateFeesApproved: "जाँचे गए",
-      lateFeesWaived: "नहीं लिए गए",
+      lateFeesApproved: "मंज़ूर विलंब शुल्क",
+      lateFeesWaived: "न लगाया गया विलंब शुल्क",
       lateFeeOverdueInvoices: "देर वाले बिल",
       lateFeesToApprove: {
         label: "मंज़ूरी के लिए विलंब शुल्क",

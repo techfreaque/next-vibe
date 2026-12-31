@@ -1,4 +1,11 @@
 export const translations = {
+  figureNames: {
+    prepaidMovements: "Prepaid stock movements per month",
+    prepaidDifference: "Prepaid stock: difference from the ledger",
+    prepaidLedger: "Prepaid stock in the ledger",
+    stockProductValues: "Stock value by product",
+    stockCurrencyTotals: "Stock value by currency",
+  },
   tags: {
     inventory: "Inventory",
   },
@@ -17,13 +24,13 @@ export const translations = {
     },
     figures: {
       productsInStock: {
-        label: "In stock",
+        label: "Products in stock",
       },
       productsOutOfStock: {
-        label: "Out of stock",
+        label: "Products out of stock",
       },
       productsLowOnStock: {
-        label: "Low stock",
+        label: "Products low on stock",
       },
       transfersInTransit: {
         label: "Transfers in transit",

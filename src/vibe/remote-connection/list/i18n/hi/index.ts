@@ -30,9 +30,9 @@ export const translations: typeof enTranslations = {
     title: "कनेक्शन हेल्थ",
     subtitle: "इस सर्वर पर जुड़े सभी पीयर। हेल्थ आख़िरी दर्ज गतिविधि पर आधारित है।",
     kpi: {
-      attention: "ध्यान चाहिए",
+      attention: "ध्यान देने लायक कनेक्शन",
       total: "कनेक्शन",
-      healthy: "स्वस्थ",
+      healthy: "ठीक चल रहे कनेक्शन",
       unhealthy: "अस्वस्थ",
       disconnected: "डिस्कनेक्टेड",
       totalHint: "{{active}} सक्रिय, {{inactive}} निष्क्रिय",

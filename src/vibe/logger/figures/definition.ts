@@ -70,7 +70,7 @@ const { GET } = createEndpoint({
         label: "widget.kpi.affectedLeads",
       }),
       trend: senseFigureField(scopedTranslation, "series", {
-        label: "widget.chart.trendTitle",
+        label: "figures.errorsOverTime",
       }),
       byEndpoint: senseFigureField(scopedTranslation, "records", {
         label: "widget.chart.endpointTitle",
@@ -82,7 +82,7 @@ const { GET } = createEndpoint({
         label: "figures.recentUnresolved",
       }),
       operationsAttention: senseFigureField(scopedTranslation, "status", {
-        label: "attention",
+        label: "figures.errorsAttention",
       }),
       failingTasks: senseFigureField(scopedTranslation, "scalar", {
         label: "tasks",

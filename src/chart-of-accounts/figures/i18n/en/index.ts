@@ -1,6 +1,10 @@
 import { translations as creditLiabilities } from "@/finance/credit-liabilities/i18n/en";
 
 export const translations = {
+  figureNames: {
+    receivablesAgingTotal: "Open receivables in total",
+    cashDesks: "Cash in each till",
+  },
   tags: {
     accounting: "Accounting",
   },
@@ -19,8 +23,8 @@ export const translations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Ratios",
-        amounts: "Base figures",
+        ratios: "Financial ratios over time",
+        amounts: "Amounts behind the financial ratios",
         periodKind: "Compare by",
         periods: "Periods",
       },
@@ -31,11 +35,11 @@ export const translations = {
       ledgerTrend: {
         currency: "Currency",
         dimension: "Cost centre or project",
-        revenue: "Revenue",
-        expenses: "Expenses",
-        result: "Profit",
-        summary: "Direction",
-        monthly: "Month by month",
+        revenue: "Revenue in recent months",
+        expenses: "Expenses in recent months",
+        result: "Profit in recent months",
+        summary: "Where revenue, expenses and profit are heading",
+        monthly: "Revenue, expenses and profit by month",
         movers: "Biggest changes: last 3 months against the 3 before",
       },
       cashBalance: {
@@ -65,16 +69,16 @@ export const translations = {
         description: "Posted income, costs and profit per month",
       },
       receivablesByAge: {
-        customer: "Customer",
+        customer: "Open receivables by customer",
         label: "Open invoices by age",
         description: "What customers owe, by days overdue",
         age: "Overdue",
         amount: "Amount",
       },
       payablesByAge: {
-        approved: "Approved and unpaid",
-        received: "Awaiting approval",
-        disputed: "Disputed",
+        approved: "Bills approved and unpaid",
+        received: "Bills awaiting approval",
+        disputed: "Disputed bills",
         label: "Unpaid bills by age",
         description: "Approved supplier bills, by days overdue",
       },
@@ -100,9 +104,9 @@ export const translations = {
       },
       budgetVariance: {
         budget: "Budget",
-        accounts: "Account",
-        months: "Month by month",
-        alerts: "Status",
+        accounts: "Plan and actual by account",
+        months: "Plan and actual by month",
+        alerts: "Accounts that are off plan",
       },
       cashFlow: {
         label: "Cash flow",
@@ -186,7 +190,7 @@ export const translations = {
           "Bank transactions not yet linked to an entry in the books",
       },
       cashDesks: {
-        label: "Cash per till",
+        label: "Cash in the till",
         description: "What the cash book says is in each till now",
         desk: "Till",
       },
@@ -199,8 +203,8 @@ export const translations = {
         expenses: "Forecast expenses",
         result: "Forecast profit",
         months: "Forecast by month",
-        history: "History from",
-        notes: "Revenue and expense forecast",
+        history: "Months the profit forecast is based on",
+        notes: "Notes on the profit forecast",
       },
       resultForecast: {
         label: "Expected profit by month",
@@ -208,9 +212,9 @@ export const translations = {
           "Income, costs and profit of the next six months, from the booked months before",
       },
       breakEven: {
-        status: "Status",
+        status: "Break-even: state",
         summary: "Break-even and contribution margin",
-        accounts: "Accounts in this period",
+        accounts: "Fixed and variable costs by account",
         unitsSold: "Units sold",
         label: "Sales to break even",
         description:

@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    revenue: "Faturado em projetos",
+    margin: "Margem dos projetos",
+    cost: "Custo de pessoal em projetos",
+    amountToInvoice: "Trabalho de projetos a faturar",
+  },
   category: "Projetos",
   tags: {
     projects: "Projetos",

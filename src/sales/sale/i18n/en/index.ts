@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    registerTotals: "Sales by currency",
+  },
   category: "Sales",
   tags: {
     sales: "sales",

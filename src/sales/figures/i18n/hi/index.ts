@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    commissionWarnings: "कमीशन: क्या जाँचना है",
+    commission: "कमाया गया कमीशन",
+  },
   tags: {
     sales: "बिक्री",
   },
@@ -17,8 +21,8 @@ export const translations: typeof enTranslations = {
       figures: "केवल ये आँकड़े",
     },
     figures: {
-      commissionAttribution: "सेल्सपर्सन के हिसाब से कमीशन",
-      commissionSummary: "कुल",
+      commissionAttribution: "कमीशन के पीछे की बिक्री",
+      commissionSummary: "मुद्रा के हिसाब से कमीशन",
       productProfit: {
         label: "खरीद खर्च के बाद बची रकम",
         unknown: "अभी किसी उत्पाद की तुलना नहीं हो सकती। नीचे बाकी खरीद कीमतें भरें।",
@@ -53,25 +57,25 @@ export const translations: typeof enTranslations = {
         label: "भेजने बाकी",
       },
       ordersToInvoice: {
-        label: "बिल बनाना बाकी",
+        label: "इनवॉइस के लिए बाकी बिक्री ऑर्डर",
       },
       confirmedOrders: {
-        label: "ऑर्डर",
+        label: "पक्के बिक्री ऑर्डर",
       },
       soldAmount: {
-        label: "बिक्री",
+        label: "बिकी हुई राशि",
       },
       salesByMonth: {
         label: "महीने के हिसाब से बिक्री",
       },
       requestList: {
-        label: "अनुरोध",
+        label: "ग्राहकों के अनुरोध",
       },
       draftOrderList: {
-        label: "ड्राफ़्ट ऑर्डर",
+        label: "ड्राफ़्ट बिक्री ऑर्डर",
       },
       orderToInvoiceList: {
-        label: "बिल बनाना बाकी",
+        label: "किन बिक्री ऑर्डर का इनवॉइस बनाना है",
       },
       latestDocuments: {
         label: "नए ऑर्डर और कोटेशन",

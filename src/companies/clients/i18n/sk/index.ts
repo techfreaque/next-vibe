@@ -20,11 +20,11 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "Názov firmy",
     onlyOpen: "Len s otvorenými položkami",
     onlyOpenHint: "Skryje firmy bez úloh.",
-    clients: "Firmy",
+    clients: "Otvorená práca podľa klientov",
     totals: "Súčty",
   },
   totals: {
-    companies: "Firmy",
+    companies: "Klientske firmy",
     withOpenItems: "S otvorenými položkami: {{count}}",
     taxFilingsDue: "Splatné priznania",
     documentsToBook: "Doklady a bankové pohyby na zaúčtovanie",

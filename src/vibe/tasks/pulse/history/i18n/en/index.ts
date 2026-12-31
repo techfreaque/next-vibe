@@ -1,4 +1,9 @@
 export const translations = {
+  figureNames: {
+    historyFailed: "Failed task checks",
+    historySuccessful: "Successful task checks",
+    historyTotal: "All pulses",
+  },
   category: "Task Management",
 
   tags: {

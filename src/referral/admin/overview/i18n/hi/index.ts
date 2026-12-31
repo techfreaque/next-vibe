@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
         commission: "कमीशन",
       },
       table: {
-        title: "कोड",
+        title: "रेफ़रल कोड और उनकी कमाई",
         subtitle:
           "{{total}} में से {{shown}} कोड। रिपोर्ट के लिए किसी कोड पर क्लिक करें।",
         dimension: "कोड",

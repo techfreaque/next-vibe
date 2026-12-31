@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    prepaidMovements: "Pohyby predplateného podľa mesiacov",
+    prepaidDifference: "Predplatené: rozdiel oproti hlavnej knihe",
+    prepaidLedger: "Predplatené podľa hlavnej knihy",
+    stockProductValues: "Hodnota zásob podľa produktov",
+    stockCurrencyTotals: "Hodnota zásob podľa mien",
+  },
   tags: {
     inventory: "Skladové hospodárstvo",
   },
@@ -19,13 +26,13 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       productsInStock: {
-        label: "Na sklade",
+        label: "Produkty na sklade",
       },
       productsOutOfStock: {
-        label: "Vypredané",
+        label: "Vypredané produkty",
       },
       productsLowOnStock: {
-        label: "Nízka zásoba",
+        label: "Produkty s nízkou zásobou",
       },
       transfersInTransit: {
         label: "Presuny na ceste",

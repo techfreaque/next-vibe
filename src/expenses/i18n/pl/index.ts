@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    openRepaymentsByEmployee: "Do zwrotu według pracowników",
+    openRepaymentsTotal: "Do zwrotu pracownikom",
+  },
   category: "Wydatki",
   tags: {
     expenses: "Wydatki",

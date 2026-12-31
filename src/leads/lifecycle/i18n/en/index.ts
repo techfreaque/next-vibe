@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    lifecycleActive: "People in mail journeys now",
+  },
   tag: "Lifecycle",
   enums: {
     journey: {

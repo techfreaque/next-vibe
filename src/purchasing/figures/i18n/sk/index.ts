@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
         label: "Najväčší dodávatelia",
       },
       draftOrders: {
-        label: "Koncepty objednávok",
+        label: "Rozpracované nákupné objednávky",
       },
       confirmedOrders: {
-        label: "Potvrdené objednávky",
+        label: "Potvrdené nákupné objednávky",
       },
       ordersToReceive: {
         label: "Čakajú na dodanie",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
           "Odoslané alebo potvrdené objednávky, ktorých tovar ešte neprišiel celý",
       },
       lateDeliveries: {
-        label: "Oneskorené dodávky",
+        label: "Meškajúce dodávky od dodávateľov",
       },
       activeSuppliers: {
         label: "Aktívni dodávatelia",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
         label: "Najbližšie dodávky",
       },
       supplierPerformanceRanking: "Rebríček dodávateľov",
-      supplierPerformanceByMonth: "Podľa mesiacov",
+      supplierPerformanceByMonth: "Výkon dodávateľov podľa mesiacov",
       supplierReliability: {
         label: "Spoľahlivosť dodávateľov",
         description:

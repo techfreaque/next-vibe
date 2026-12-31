@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Lignes rapprochées à ce jour",
+    total: "Toutes les lignes bancaires",
+    matched: "Lignes bancaires rapprochées",
+    open: "Lignes bancaires non rapprochées",
+  },
   workList: {
     start: "Vérifier les paiements ({{count}})",
     process: "Vérifier ou enregistrer",
@@ -339,7 +345,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Statut des comptes bancaires",
     unmatchedLines: "En attente",
     matchedLines: "Rapprochées",
-    statementNet: "Solde relevé",
+    statementNet: "Solde net du relevé bancaire",
     ledgerBalance: "Solde comptable",
     difference: "Écart",
   },

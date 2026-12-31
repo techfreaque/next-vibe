@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    storageProjectedBytes: "Stockage prévu dans 12 mois",
+    storageProjectedCost: "Coût mensuel du stockage dans 12 mois",
+    storageCostNow: "Coût mensuel du stockage aujourd'hui",
+    storageQuota: "Limite de stockage",
+  },
   title: "Espace de stockage et coût",
   titleShort: "Stockage",
   description:

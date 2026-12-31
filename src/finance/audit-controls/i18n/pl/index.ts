@@ -211,9 +211,9 @@ export const translations: typeof enTranslations = {
     success: "Wczytano ustalenia",
     scanAction: "Uruchom kontrolę",
     reviewAction: "Oceń",
-    openHigh: "Otwarte, wysokie",
-    openMedium: "Otwarte, średnie",
-    openLow: "Otwarte, niskie",
+    openHigh: "Otwarte ustalenia kontroli, wysokie",
+    openMedium: "Otwarte ustalenia kontroli, średnie",
+    openLow: "Otwarte ustalenia kontroli, niskie",
     empty: "Brak ustaleń",
     emptyHint:
       "Uruchom kontrolę dla wybranego okresu. To, co odbiega od normy w księgach, pojawi się tutaj.",

@@ -28,17 +28,17 @@ export const translations = {
         label: "Top suppliers",
       },
       draftOrders: {
-        label: "Draft orders",
+        label: "Draft purchase orders",
       },
       confirmedOrders: {
-        label: "Confirmed orders",
+        label: "Confirmed purchase orders",
       },
       ordersToReceive: {
         label: "Awaiting delivery",
         description: "Orders sent or confirmed whose goods are not complete",
       },
       lateDeliveries: {
-        label: "Late deliveries",
+        label: "Late deliveries from suppliers",
       },
       activeSuppliers: {
         label: "Active suppliers",
@@ -52,7 +52,7 @@ export const translations = {
         label: "Upcoming deliveries",
       },
       supplierPerformanceRanking: "Supplier ranking",
-      supplierPerformanceByMonth: "By month",
+      supplierPerformanceByMonth: "Supplier performance by month",
       supplierReliability: {
         label: "Supplier reliability",
         description:

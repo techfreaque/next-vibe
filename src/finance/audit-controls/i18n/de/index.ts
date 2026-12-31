@@ -211,9 +211,9 @@ export const translations: typeof enTranslations = {
     success: "Befunde geladen",
     scanAction: "Prüfung starten",
     reviewAction: "Bewerten",
-    openHigh: "Offen, hoch",
-    openMedium: "Offen, mittel",
-    openLow: "Offen, niedrig",
+    openHigh: "Offene Prüfbefunde, hoch",
+    openMedium: "Offene Prüfbefunde, mittel",
+    openLow: "Offene Prüfbefunde, niedrig",
     empty: "Keine Befunde",
     emptyHint:
       "Starte eine Prüfung für einen Zeitraum. Was in den Büchern auffällt, steht dann hier.",

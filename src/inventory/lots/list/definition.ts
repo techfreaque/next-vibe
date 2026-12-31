@@ -86,7 +86,7 @@ const fields = customWidgetObject({
       figures: "fields.totalValue",
     }),
     lotValueByCurrency: senseFigureField(scopedTranslation, "records", {
-      label: "fields.totalValue",
+      label: "figureNames.lotValueByCurrency",
     }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

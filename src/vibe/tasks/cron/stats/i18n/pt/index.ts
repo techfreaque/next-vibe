@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       lowData: "Poucos dados",
       lowDataHint: "Falhas, menos de 3 execuções finalizadas",
       timedOutExcluded: "Exclui {{count}} execuções por timeout",
-      healthy: "Saudáveis",
+      healthy: "Tarefas sem erros",
       healthyHint: "de {{total}} ativas",
       runs: "Execuções",
       failedRuns: "Execuções com falha",
@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "Duração p95",
     },
     attention: {
-      title: "Precisa de atenção",
+      title: "Tarefas que exigem atenção",
       subtitle: "Tarefas para investigar",
       empty:
         "Nenhuma tarefa falhando, travada, atrasada, instável ou em recuperação.",
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Tarefas desativadas incluídas",
     },
     cli: {
-      states: "Estados",
+      states: "Tarefas por estado",
       state: "Estado",
       runId: "execução",
       trendHeader: "PERÍODO | FINALIZADAS | SUCESSO | MEDIANA | P95",

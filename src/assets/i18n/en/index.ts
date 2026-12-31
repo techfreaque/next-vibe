@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    acquisitionCostByCurrency: "Purchase price of assets, excl. VAT",
+  },
   list: {
     empty: "No assets yet",
     emptyHint: "Record a purchase to start its depreciation plan.",

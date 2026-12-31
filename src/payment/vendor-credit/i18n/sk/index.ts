@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    collectionSummary: "Dobropisy v tomto zozname",
+  },
   category: "Dobropisy od dodávateľov",
   tags: {
     vendorCredit: "Dobropisy od dodávateľov",

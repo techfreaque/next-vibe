@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    acquisitionCostByCurrency: "Kúpna cena majetku bez DPH",
+  },
   list: {
     empty: "Zatiaľ žiadny majetok",
     emptyHint: "Zaznamenajte nákup a vznikne plán odpisov.",

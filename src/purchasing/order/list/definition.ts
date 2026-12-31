@@ -70,10 +70,10 @@ const fields = customWidgetObject({
       label: "orderList.get.widget.readyToBill",
     }),
     overdueOrders: senseFigureField(scopedTranslation, "scalar", {
-      label: "orderList.get.lateDeliveries",
+      label: "figureNames.overdueOrders",
     }),
     orderTotalsByCurrency: senseFigureField(scopedTranslation, "records", {
-      label: "orderList.get.response.total",
+      label: "figureNames.orderTotalsByCurrency",
     }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

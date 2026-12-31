@@ -18,15 +18,15 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Sprzedaż przed zwrotami",
+        label: "Sprzedaż w kasie przed zwrotami",
       },
       netSales: {
-        label: "Sprzedaż po zwrotach",
+        label: "Sprzedaż w kasie po zwrotach",
         description:
           "Zakończona sprzedaż pomniejszona o zwroty z tego samego okresu",
       },
       refunds: {
-        label: "Zwroty",
+        label: "Zwroty w kasie",
       },
       openTills: {
         label: "Otwarte kasy",

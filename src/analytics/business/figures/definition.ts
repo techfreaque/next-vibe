@@ -64,7 +64,7 @@ const { GET } = createEndpoint({
         label: "get.widget.kpi.toolOutOfCreditsRefusals",
       }),
       attention: senseFigureField(scopedTranslation, "status", {
-        label: "get.widget.alerts.title",
+        label: "figureNames.attention",
       }),
       leadsOverTime: senseFigureField(scopedTranslation, "series", {
         label: "get.widget.trafficChart",

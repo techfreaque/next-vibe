@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Fatture aperte",
       },
       overdueInvoices: {
-        label: "Scadute",
+        label: "Scaduto dai clienti",
       },
       unpaidBills: {
         label: "Fatture fornitori da pagare",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         label: "Rate scadute",
         description: "Rate di piani attivi oltre la data",
       },
-      lateFeesApproved: "Controllati",
-      lateFeesWaived: "Non addebitati",
+      lateFeesApproved: "More approvate",
+      lateFeesWaived: "More non addebitate",
       lateFeeOverdueInvoices: "Fatture scadute",
       lateFeesToApprove: {
         label: "Penali di mora da approvare",

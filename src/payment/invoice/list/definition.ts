@@ -60,7 +60,10 @@ const fields = customWidgetObject({
   usage: { request: "data", response: true },
   render: InvoiceListWidget,
   children: {
-    ...collectionSummaryFields(scopedTranslation, "get.response.amount"),
+    ...collectionSummaryFields(
+      scopedTranslation,
+      "figureNames.collectionSummary",
+    ),
     // REQUEST FIELDS
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

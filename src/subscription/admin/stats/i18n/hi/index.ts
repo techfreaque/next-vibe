@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    conversionRate: "ख़रीदने वाले रेफ़रल का हिस्सा",
+    totalSpent: "ख़र्च हुए क्रेडिट",
+    yearlyCount: "सालाना सब्सक्रिप्शन",
+    monthlyCount: "मासिक सब्सक्रिप्शन",
+    canceledCount: "रद्द सब्सक्रिप्शन",
+    trialingCount: "ट्रायल पर सब्सक्रिप्शन",
+  },
   get: {
     title: "सब्सक्रिप्शन का सारांश",
     titleShort: "सब्सक्रिप्शन का सारांश",

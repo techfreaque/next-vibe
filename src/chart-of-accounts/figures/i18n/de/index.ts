@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Offene Forderungen insgesamt",
+    cashDesks: "Bargeld je Kasse",
+  },
   tags: {
     accounting: "Buchhaltung",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Kennzahlen",
-        amounts: "Basiswerte",
+        ratios: "Finanzkennzahlen im Zeitverlauf",
+        amounts: "Beträge hinter den Finanzkennzahlen",
         periodKind: "Vergleichen nach",
         periods: "Perioden",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Währung",
         dimension: "Kostenstelle oder Projekt",
-        revenue: "Umsatz",
-        expenses: "Aufwand",
-        result: "Ergebnis",
-        summary: "Richtung",
-        monthly: "Monat für Monat",
+        revenue: "Umsatz der letzten Monate",
+        expenses: "Ausgaben der letzten Monate",
+        result: "Gewinn der letzten Monate",
+        summary: "Wohin sich Umsatz, Ausgaben und Gewinn bewegen",
+        monthly: "Umsatz, Ausgaben und Gewinn pro Monat",
         movers: "Größte Veränderungen: letzte 3 Monate gegenüber den 3 davor",
       },
       cashBalance: {
@@ -68,16 +72,16 @@ export const translations: typeof enTranslations = {
         description: "Gebuchte Erträge, Kosten und Gewinn je Monat",
       },
       receivablesByAge: {
-        customer: "Kunde",
+        customer: "Offene Forderungen je Kunde",
         label: "Offene Rechnungen nach Alter",
         description: "Was Kunden schulden, nach Tagen überfällig",
         age: "Überfällig",
         amount: "Betrag",
       },
       payablesByAge: {
-        approved: "Freigegeben und unbezahlt",
-        received: "Freigabe ausstehend",
-        disputed: "Strittig",
+        approved: "Freigegebene, unbezahlte Rechnungen",
+        received: "Rechnungen, die auf Freigabe warten",
+        disputed: "Strittige Rechnungen",
         label: "Offene Eingangsrechnungen nach Alter",
         description: "Freigegebene Eingangsrechnungen, nach Tagen überfällig",
       },
@@ -104,9 +108,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Budget",
-        accounts: "Konto",
-        months: "Monat für Monat",
-        alerts: "Status",
+        accounts: "Plan und Ist je Konto",
+        months: "Plan und Ist je Monat",
+        alerts: "Konten, die vom Plan abweichen",
       },
       cashFlow: {
         label: "Cashflow",
@@ -187,7 +191,7 @@ export const translations: typeof enTranslations = {
         description: "Umsätze, denen noch keine Buchung zugeordnet ist",
       },
       cashDesks: {
-        label: "Bargeld je Kasse",
+        label: "Bargeld in der Kasse",
         description: "Was laut Kassenbuch gerade in jeder Kasse liegt",
         desk: "Kasse",
       },
@@ -200,8 +204,8 @@ export const translations: typeof enTranslations = {
         expenses: "Prognostizierter Aufwand",
         result: "Prognostiziertes Ergebnis",
         months: "Prognose nach Monaten",
-        history: "Vergangenheit ab",
-        notes: "Umsatz- und Aufwandsprognose",
+        history: "Monate, auf denen die Gewinnprognose beruht",
+        notes: "Hinweise zur Gewinnprognose",
       },
       resultForecast: {
         label: "Erwarteter Gewinn je Monat",
@@ -209,9 +213,9 @@ export const translations: typeof enTranslations = {
           "Einnahmen, Kosten und Gewinn der nächsten sechs Monate, berechnet aus den gebuchten Monaten",
       },
       breakEven: {
-        status: "Status",
+        status: "Gewinnschwelle: Stand",
         summary: "Gewinnschwelle und Deckungsbeitrag",
-        accounts: "Konten in diesem Zeitraum",
+        accounts: "Fixe und variable Kosten je Konto",
         unitsSold: "Verkaufte Einheiten",
         label: "Umsatz bis zur Gewinnschwelle",
         description:

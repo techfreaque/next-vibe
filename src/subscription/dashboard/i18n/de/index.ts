@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    total: "Alle Abos",
+  },
   get: {
     title: "Abonnement-Übersicht",
     titleShort: "Dashboard",
@@ -46,9 +49,9 @@ export const translations: typeof enTranslations = {
       description: "Abonnementdaten geladen",
     },
     response: {
-      activeCount: "Aktiv",
-      cancelingCount: "Wird gekündigt",
-      trialCount: "Testphase",
+      activeCount: "Derzeit aktive Abos",
+      cancelingCount: "Abos, die bald enden",
+      trialCount: "Abos in der Testphase",
       totalCount: "Gesamt",
     },
   },

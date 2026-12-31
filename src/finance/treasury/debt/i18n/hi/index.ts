@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    balancesByCurrency: "मुद्रा के हिसाब से ऋण शेष",
+  },
   tags: {
     finance: "वित्त",
     treasury: "ट्रेज़री",
@@ -140,7 +143,7 @@ export const translations: typeof enTranslations = {
     journalEntryNumber: "जर्नल प्रविष्टि",
     postedAt: "पोस्ट समय",
     total: "कुल",
-    facilities: "अनुबंध",
+    facilities: "ऋण अनुबंध",
     instalments: "किस्तें",
     currencyTotals: "मुद्रा के अनुसार योग",
     totalPrincipal: "कुल मूलधन",

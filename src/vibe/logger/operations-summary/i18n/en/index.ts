@@ -22,6 +22,8 @@ export const translations = {
   loading: "Loading system health",
   retry: "Retry",
   figures: {
+    errorsOverTime: "Errors over time",
+    errorsAttention: "Errors that need attention",
     recentUnresolved: "Unresolved groups seen in the last hour",
     occurrences: "Errors and warnings logged",
     onlyOpen: "Only those nobody resolved yet",

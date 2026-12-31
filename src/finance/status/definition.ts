@@ -175,7 +175,7 @@ const { GET } = createEndpoint({
         label: "status.widget.alerts.title",
       }),
       financeThresholds: senseFigureField(scopedTranslation, "records", {
-        label: "status.widget.thresholds.title",
+        label: "figureNames.financeThresholds",
       }),
       lastIngestAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

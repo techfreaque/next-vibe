@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    financeThresholds: "वित्तीय चेतावनियों की सीमाएँ",
+  },
   supplierBankGap: {
     message:
       "{{supplier}} की {{count}} भुगतान रसीदों का बैंक रिकॉर्ड से मिलान बाकी है। सबसे पुरानी रसीद {{since}} की है।",

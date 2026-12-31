@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    commissionWarnings: "Comissão: o que verificar",
+    commission: "Comissão ganha",
+  },
   tags: {
     sales: "vendas",
   },
@@ -18,8 +22,8 @@ export const translations: typeof enTranslations = {
       figures: "Só estes números",
     },
     figures: {
-      commissionAttribution: "Comissão por vendedor",
-      commissionSummary: "Total",
+      commissionAttribution: "Vendas por trás da comissão",
+      commissionSummary: "Comissão por moeda",
       productProfit: {
         label: "O que sobra depois da compra",
         unknown:
@@ -56,25 +60,25 @@ export const translations: typeof enTranslations = {
         label: "Para entregar",
       },
       ordersToInvoice: {
-        label: "Para faturar",
+        label: "Pedidos de venda a faturar",
       },
       confirmedOrders: {
-        label: "Pedidos",
+        label: "Pedidos de venda confirmados",
       },
       soldAmount: {
-        label: "Vendido",
+        label: "Valor vendido",
       },
       salesByMonth: {
         label: "Vendas por mês",
       },
       requestList: {
-        label: "Solicitações",
+        label: "Pedidos de clientes",
       },
       draftOrderList: {
-        label: "Pedidos em rascunho",
+        label: "Pedidos de venda em rascunho",
       },
       orderToInvoiceList: {
-        label: "Para faturar",
+        label: "Quais pedidos de venda faturar",
       },
       latestDocuments: {
         label: "Últimos pedidos e orçamentos",

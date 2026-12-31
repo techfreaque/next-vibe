@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "कुल बकाया राशि",
+    cashDesks: "हर कैश काउंटर में नकद",
+  },
   tags: {
     accounting: "अकाउंटिंग",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "रेशियो",
-        amounts: "मूल आँकड़े",
+        ratios: "समय के साथ वित्तीय अनुपात",
+        amounts: "वित्तीय अनुपातों के पीछे की राशियाँ",
         periodKind: "किस आधार पर तुलना",
         periods: "अवधियाँ",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "मुद्रा",
         dimension: "कॉस्ट सेंटर या प्रोजेक्ट",
-        revenue: "आय",
-        expenses: "खर्च",
-        result: "मुनाफ़ा",
-        summary: "दिशा",
-        monthly: "महीने दर महीने",
+        revenue: "पिछले महीनों की आय",
+        expenses: "पिछले महीनों का खर्च",
+        result: "पिछले महीनों का मुनाफ़ा",
+        summary: "आय, खर्च और मुनाफ़ा किस ओर जा रहे हैं",
+        monthly: "महीने के हिसाब से आय, खर्च और मुनाफ़ा",
         movers: "सबसे बड़े बदलाव: पिछले 3 महीने बनाम उससे पहले के 3 महीने",
       },
       cashBalance: {
@@ -67,16 +71,16 @@ export const translations: typeof enTranslations = {
         description: "हर महीने की पोस्ट की गई आय, खर्च और मुनाफ़ा",
       },
       receivablesByAge: {
-        customer: "कस्टमर",
+        customer: "ग्राहक के हिसाब से बकाया राशि",
         label: "देरी के अनुसार बकाया इनवॉइस",
         description: "ग्राहकों पर कितना बकाया है, देरी के दिनों के अनुसार",
         age: "देरी",
         amount: "रकम",
       },
       payablesByAge: {
-        approved: "मंज़ूर और अनचुकाए",
-        received: "मंज़ूरी का इंतज़ार",
-        disputed: "विवादित",
+        approved: "मंज़ूर पर अवैतनिक बिल",
+        received: "मंज़ूरी के इंतज़ार में बिल",
+        disputed: "विवादित बिल",
         label: "देरी के अनुसार बकाया बिल",
         description: "सप्लायर के मंज़ूर बिल, देरी के दिनों के अनुसार",
       },
@@ -102,9 +106,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "बजट",
-        accounts: "खाता",
-        months: "महीने-दर-महीने",
-        alerts: "स्थिति",
+        accounts: "खाते के हिसाब से योजना और वास्तविक",
+        months: "महीने के हिसाब से योजना और वास्तविक",
+        alerts: "योजना से हटे हुए खाते",
       },
       cashFlow: {
         label: "कैश फ़्लो",
@@ -181,7 +185,7 @@ export const translations: typeof enTranslations = {
         description: "बैंक लेनदेन जो अभी किसी एंट्री से नहीं जुड़े",
       },
       cashDesks: {
-        label: "हर गल्ले में नकद",
+        label: "कैश काउंटर में नकद",
         description: "कैश बुक के अनुसार अभी हर गल्ले में कितना है",
         desk: "गल्ला",
       },
@@ -194,17 +198,17 @@ export const translations: typeof enTranslations = {
         expenses: "अनुमानित खर्च",
         result: "अनुमानित मुनाफ़ा",
         months: "महीने के हिसाब से अनुमान",
-        history: "हिस्ट्री कब से",
-        notes: "आय और खर्च का अनुमान",
+        history: "जिन महीनों पर मुनाफ़े का अनुमान टिका है",
+        notes: "मुनाफ़े के अनुमान पर टिप्पणियाँ",
       },
       resultForecast: {
         label: "हर महीने का अनुमानित लाभ",
         description: "अगले छह महीनों की आय, खर्च और लाभ, दर्ज महीनों के आधार पर",
       },
       breakEven: {
-        status: "स्थिति",
+        status: "ब्रेक-ईवन की स्थिति",
         summary: "ब्रेक-ईवन और योगदान मार्जिन",
-        accounts: "इस अवधि के खाते",
+        accounts: "खाते के हिसाब से स्थिर और परिवर्ती लागत",
         unitsSold: "बेची गई इकाइयां",
         label: "लागत निकालने लायक बिक्री",
         description: "लाभ शुरू होने से पहले इस अवधि में कितना बेचना है",

@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    collectionSummary: "Till sales in this list",
+  },
   category: "Point of Sale",
   tags: {
     pos: "POS",

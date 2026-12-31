@@ -1,4 +1,10 @@
 export const translations = {
+  figureNames: {
+    storageProjectedBytes: "Storage expected in 12 months",
+    storageProjectedCost: "Storage cost per month in 12 months",
+    storageCostNow: "Storage cost per month now",
+    storageQuota: "Storage limit",
+  },
   title: "Storage use and cost",
   titleShort: "Storage",
   description: "Check your company’s stored files and estimate storage costs.",

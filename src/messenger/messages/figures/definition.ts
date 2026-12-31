@@ -68,19 +68,19 @@ const { GET } = createEndpoint({
         schema: z.iso.datetime().optional(),
       }),
       total: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.total",
+        label: "figureNames.total",
       }),
       delivered: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.delivered",
       }),
       opened: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.opened",
+        label: "figureNames.opened",
       }),
       clicked: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.clicked",
+        label: "figureNames.clicked",
       }),
       errors: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.errors",
+        label: "figureNames.errors",
       }),
       deliveryRate: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.deliveryRate",

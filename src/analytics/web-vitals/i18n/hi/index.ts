@@ -3,6 +3,9 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    measurements: "पेज स्पीड के माप",
+  },
   ...analyticsTranslations,
   category: "एनालिटिक्स",
   tags: {

@@ -15,6 +15,11 @@ export const translations: typeof enTranslations = {
       "Sejauh mana prospek dan pendaftaran berlanjut, halaman mana yang membawa pembeli, dan jaringan mana yang datang bergelombang.",
   },
   figures: {
+    acquisitionFirstChats: "Pengunjung yang memulai chat",
+    landingCoverage: "Pendaftaran dengan halaman masuk yang diketahui",
+    funnelSignupStarted: "Pendaftaran dimulai",
+    funnelSignupBounced: "Email pendaftaran yang terpental",
+    funnelSignupExpired: "Pendaftaran yang kedaluwarsa",
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Pendaftaran dan pembeli menurut halaman masuk",

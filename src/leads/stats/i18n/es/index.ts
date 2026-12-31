@@ -6,6 +6,10 @@ import { regionalCountryNames } from "next-vibe/core/i18n/core/regions";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    statsConverted: "Leads convertidos en clientes",
+    statsStatus: "Leads por estado",
+  },
   acquisition: {
     totals: "Total filtrado",
     title: "Captación de contactos",
@@ -446,7 +450,7 @@ export const translations: typeof enTranslations = {
     unsubscribeRate: "Tasa de subscripción",
     newThisMonth: "Nuevo (30d)",
     newLeadsTimeline: "Nuevo plazo de arrendamientos",
-    today: "Hoy",
+    today: "Leads de hoy",
     thisWeek: "Esta semana",
     thisMonth: "Este mes",
     conversionFunnel: "Funnel de conversión",

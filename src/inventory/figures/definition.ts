@@ -84,10 +84,10 @@ const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
       stockCurrencyTotals: senseFigureField(scopedTranslation, "groups", {
-        label: "get.figures.stockValue.label",
+        label: "figureNames.stockCurrencyTotals",
       }),
       stockProductValues: senseFigureField(scopedTranslation, "groups", {
-        label: "get.columns.product",
+        label: "figureNames.stockProductValues",
       }),
       stockValue: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.stockValue.label",
@@ -124,13 +124,13 @@ const { GET } = createEndpoint({
         schema: z.coerce.number().int().min(1).optional(),
       }),
       prepaidLedger: senseFigureField(scopedTranslation, "scalar", {
-        label: "digitalStock.fields.prepaidLedgerBalance",
+        label: "figureNames.prepaidLedger",
       }),
       prepaidDifference: senseFigureField(scopedTranslation, "scalar", {
-        label: "digitalStock.fields.unbookedPrepaid",
+        label: "figureNames.prepaidDifference",
       }),
       prepaidMovements: senseFigureField(scopedTranslation, "records", {
-        label: "digitalStock.get.movementsSection",
+        label: "figureNames.prepaidMovements",
       }),
       digitalProducts: senseFigureField(scopedTranslation, "records", {
         label: "digitalStock.get.productsSection",

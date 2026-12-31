@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
   loading: "सिस्टम हेल्थ लोड हो रही है",
   retry: "रीट्राई",
   figures: {
+    errorsOverTime: "समय के साथ त्रुटियाँ",
+    errorsAttention: "त्रुटियाँ जिन पर ध्यान चाहिए",
     recentUnresolved: "पिछले घंटे में दिखे अनसुलझे समूह",
     occurrences: "दर्ज एरर और चेतावनियाँ",
     onlyOpen: "सिर्फ़ वे जो अब तक किसी ने हल नहीं कीं",

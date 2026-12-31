@@ -99,7 +99,7 @@ const { GET } = createEndpoint({
         label: "platformSummary.title",
       }),
       platformAttention: senseFigureField(scopedTranslation, "status", {
-        label: "get.widget.alerts.title",
+        label: "figureNames.platformAttention",
       }),
       platformRecent: senseFigureField(scopedTranslation, "records", {
         label: "platformSummary.recent",

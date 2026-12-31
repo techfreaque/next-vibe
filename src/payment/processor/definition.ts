@@ -70,7 +70,10 @@ const fields = customWidgetObject({
   usage: { request: "data", response: true },
   render: PaymentProcessorWidget,
   children: {
-    ...collectionSummaryFields(scopedTranslation, "response.totals"),
+    ...collectionSummaryFields(
+      scopedTranslation,
+      "figureNames.collectionSummary",
+    ),
     backButton: backButton(scopedTranslation, { usage: { response: true } }),
     view: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

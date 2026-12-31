@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    orderTotalsByCurrency: "Purchase orders by currency",
+    overdueOrders: "Purchase orders past their delivery date",
+  },
   spend: {
     paidYear: "Paid in {{year}}",
     paid: "Paid in the year",
@@ -837,7 +841,7 @@ export const translations = {
         overdue: "overdue",
         readyToBill: "Received, ready for billing",
         openAttentionOrder: "Open order {{reference}}",
-        attentionTitle: "Orders needing attention",
+        attentionTitle: "Purchase orders that need you",
         actionNeeded: "purchase orders need attention",
         back: "Back",
         loading: "Loading…",

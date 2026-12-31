@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
         commission: "Provízia",
       },
       table: {
-        title: "Kódy",
+        title: "Kódy odporúčaní a ich zárobok",
         subtitle:
           "Zobrazené kódy: {{shown}} z {{total}}. Kliknutím otvoríte prehľad kódu.",
         dimension: "Kód",

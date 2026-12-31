@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    total: "Tous les abonnements",
+  },
   get: {
     title: "Vue d'ensemble de l'abonnement",
     titleShort: "Tableau de bord",
@@ -46,9 +49,9 @@ export const translations: typeof enTranslations = {
       description: "Données d'abonnement chargées",
     },
     response: {
-      activeCount: "Actifs",
-      cancelingCount: "En cours de résiliation",
-      trialCount: "Essai",
+      activeCount: "Abonnements actifs actuellement",
+      cancelingCount: "Abonnements qui prennent bientôt fin",
+      trialCount: "Abonnements à l'essai",
       totalCount: "Total",
     },
   },

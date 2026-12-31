@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Baris bank yang dicocokkan sejauh ini",
+    total: "Semua baris bank",
+    matched: "Baris bank yang sudah dicocokkan",
+    open: "Baris bank yang belum dicocokkan",
+  },
   workList: {
     start: "Periksa pembayaran ({{count}})",
     process: "Periksa atau catat",
@@ -344,7 +350,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Status rekening bank",
     unmatchedLines: "Belum cocok",
     matchedLines: "Sudah cocok",
-    statementNet: "Total bersih rekening koran",
+    statementNet: "Nilai bersih rekening koran",
     ledgerBalance: "Saldo buku besar",
     difference: "Selisih",
   },

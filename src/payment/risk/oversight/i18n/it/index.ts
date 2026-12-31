@@ -5,8 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Consulta i punteggi di rischio, le contestazioni sui pagamenti con carta e i ricorsi.",
   holdTiming: "Tempo tra autorizzazione e decisione",
-  holdMedian: "Mediana",
-  holdSlowest: "Tempo massimo",
+  holdMedian: "Tempo mediano di blocco di un pagamento",
+  holdSlowest: "Blocco più lungo di un pagamento",
   search: "Nome account, email, numero di contestazione o importo",
   searchAction: "Cerca",
   listing: "Vista",

@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    forecastDays: "Cash day by day",
+    reserveStatus: "State of the cash reserve",
+  },
   enums: {
     state: {
       ok: "Reserve holds",

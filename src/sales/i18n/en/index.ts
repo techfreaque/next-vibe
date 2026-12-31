@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    matchingOrders: "Number of sales orders",
+  },
   category: "Sales",
   tags: {
     sales: "Sales",

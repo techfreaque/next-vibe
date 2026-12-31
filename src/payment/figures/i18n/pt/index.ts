@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Faturas em aberto",
       },
       overdueInvoices: {
-        label: "Em atraso",
+        label: "Vencido de clientes",
       },
       unpaidBills: {
         label: "Contas não pagas",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         label: "Parcelas em atraso",
         description: "Parcelas de planos ativos com data vencida",
       },
-      lateFeesApproved: "Conferidos",
-      lateFeesWaived: "Não cobrados",
+      lateFeesApproved: "Multas por atraso aprovadas",
+      lateFeesWaived: "Multas por atraso não cobradas",
       lateFeeOverdueInvoices: "Faturas vencidas",
       lateFeesToApprove: {
         label: "Multas por atraso a aprovar",

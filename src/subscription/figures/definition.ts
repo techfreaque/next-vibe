@@ -49,7 +49,7 @@ const { GET } = createEndpoint({
         label: "get.response.trialCount",
       }),
       total: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.response.totalCount",
+        label: "figureNames.total",
       }),
       byStatus: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byStatus",

@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    acquisitionAttention: "New users: what needs attention",
+  },
   tags: {
     leads: "leads",
     dashboard: "dashboard",

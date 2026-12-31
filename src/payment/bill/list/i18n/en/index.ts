@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    collectionSummary: "Bills in this list",
+  },
   duplicates: {
     scheduled: "Scheduled review",
     current: "Current matches",

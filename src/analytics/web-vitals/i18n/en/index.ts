@@ -1,6 +1,9 @@
 import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/en";
 
 export const translations = {
+  figureNames: {
+    measurements: "Page speed measurements",
+  },
   ...analyticsTranslations,
   category: "Analytics",
   tags: {

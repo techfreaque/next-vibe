@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Načítava sa prehľad tržieb…",
     operatingTitle: "Koľko sme vybrali?",
     currencyBasis: "Sumy sú približné v USD",
-    today: "Dnes",
+    today: "Čisté tržby dnes",
     todayInProgress: "Dnešný deň ešte prebieha.",
     collectionsTrend: "Vývoj prijatých a vrátených platieb",
     collectionsTrendHint:

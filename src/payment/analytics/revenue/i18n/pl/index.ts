@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Wczytywanie raportu przychodów…",
     operatingTitle: "Ile zebraliśmy?",
     currencyBasis: "Kwoty w przybliżeniu w USD",
-    today: "Dzisiaj",
+    today: "Przychód netto dzisiaj",
     todayInProgress: "Dzisiejszy dzień jeszcze się nie skończył.",
     collectionsTrend: "Wpływy i zwroty w czasie",
     collectionsTrendHint:

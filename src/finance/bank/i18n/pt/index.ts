@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Linhas conciliadas até agora",
+    total: "Todas as linhas bancárias",
+    matched: "Linhas bancárias conciliadas",
+    open: "Linhas bancárias sem conciliação",
+  },
   workList: {
     start: "Rever pagamentos ({{count}})",
     process: "Rever ou registar",
@@ -342,7 +348,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Status das contas bancárias",
     unmatchedLines: "Pendentes",
     matchedLines: "Conciliadas",
-    statementNet: "Saldo líquido do extrato",
+    statementNet: "Saldo líquido do extrato bancário",
     ledgerBalance: "Saldo no razão",
     difference: "Diferença",
   },

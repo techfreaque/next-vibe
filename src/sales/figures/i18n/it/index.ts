@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    commissionWarnings: "Provvigioni: cosa controllare",
+    commission: "Provvigioni maturate",
+  },
   tags: {
     sales: "vendite",
   },
@@ -18,8 +22,8 @@ export const translations: typeof enTranslations = {
       figures: "Solo questi dati",
     },
     figures: {
-      commissionAttribution: "Provvigioni per venditore",
-      commissionSummary: "Totale",
+      commissionAttribution: "Vendite alla base delle provvigioni",
+      commissionSummary: "Provvigioni per valuta",
       productProfit: {
         label: "Quanto resta dopo l’acquisto",
         unknown:
@@ -56,25 +60,25 @@ export const translations: typeof enTranslations = {
         label: "Da spedire",
       },
       ordersToInvoice: {
-        label: "Da fatturare",
+        label: "Ordini di vendita da fatturare",
       },
       confirmedOrders: {
-        label: "Ordini",
+        label: "Ordini di vendita confermati",
       },
       soldAmount: {
-        label: "Venduto",
+        label: "Importo venduto",
       },
       salesByMonth: {
         label: "Vendite per mese",
       },
       requestList: {
-        label: "Richieste",
+        label: "Richieste dei clienti",
       },
       draftOrderList: {
-        label: "Bozze di ordine",
+        label: "Ordini di vendita in bozza",
       },
       orderToInvoiceList: {
-        label: "Da fatturare",
+        label: "Quali ordini di vendita fatturare",
       },
       latestDocuments: {
         label: "Ultimi ordini e preventivi",

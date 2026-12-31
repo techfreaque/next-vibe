@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       freeCostHint:
         "Náklady u poskytovateľov na spotrebu z bezplatného prídelu, ak sú zaznamenané",
       markup: "Hrubý zisk zo spotreby so známymi nákladmi",
-      markupPct: "Marža",
+      markupPct: "Marža z kreditov",
       markupPctHint:
         "Zostatok po odpočítaní nákladov u poskytovateľov. Vychádza z cenníkovej hodnoty {{creditValue}} za kredit, bez ohľadu na prijaté platby.",
       kindNote2:
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Náklady na AI",
       marginUsd: "Hrubá marža",
       marginPct: "Marža",
-      activeSpenders: "Ľudia",
+      activeSpenders: "Ľudia, ktorí použili kredity",
     },
     hint: {
       peopleAll: "Účty, správcovia a návštevníci bez účtu, ktorí použili AI",
@@ -234,10 +234,10 @@ export const translations: typeof enTranslations = {
       feature: "Funkcia",
       provider: "Poskytovateľ",
       spender: "Osoba",
-      byModel: "Modely",
-      byFeature: "Podľa funkcie",
-      byProvider: "Poskytovatelia",
-      topSpenders: "Ľudia",
+      byModel: "Kredity podľa modelov",
+      byFeature: "Kredity podľa funkcií",
+      byProvider: "Kredity podľa poskytovateľov",
+      topSpenders: "Kto použil najviac kreditov",
       topSpendersHint: "Otvorte riadok a uvidíte účet alebo návštevníka.",
       drillHint: "Otvorte riadok a prehľad sa zúži.",
     },

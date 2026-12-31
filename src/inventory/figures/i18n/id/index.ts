@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    prepaidMovements: "Pergerakan saldo prabayar per bulan",
+    prepaidDifference: "Saldo prabayar: selisih dengan buku besar",
+    prepaidLedger: "Saldo prabayar menurut buku besar",
+    stockProductValues: "Nilai stok per produk",
+    stockCurrencyTotals: "Nilai stok per mata uang",
+  },
   tags: {
     inventory: "Inventaris",
   },
@@ -19,13 +26,13 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       productsInStock: {
-        label: "Tersedia",
+        label: "Produk tersedia",
       },
       productsOutOfStock: {
-        label: "Stok habis",
+        label: "Produk habis",
       },
       productsLowOnStock: {
-        label: "Stok menipis",
+        label: "Produk hampir habis",
       },
       transfersInTransit: {
         label: "Transfer dalam perjalanan",

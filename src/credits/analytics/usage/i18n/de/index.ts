@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
       freeCostHint:
         "Anbieterkosten der Gratis-Kontingent-Nutzung, soweit erfasst",
       markup: "Rohgewinn (erfasst)",
-      markupPct: "Marge",
+      markupPct: "Marge auf Credits",
       markupPctHint:
         "Nach Anbieterkosten verbleibend, zum Listenwert ({{creditValue}}/Credit), kein Cash",
       kindNote2:
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "KI-Kosten",
       marginUsd: "Bruttomarge",
       marginPct: "Marge",
-      activeSpenders: "Personen",
+      activeSpenders: "Menschen, die Credits genutzt haben",
     },
     hint: {
       peopleAll: "Konten, Administratoren und Gäste, die KI genutzt haben",
@@ -232,10 +232,10 @@ export const translations: typeof enTranslations = {
       feature: "Funktion",
       provider: "Anbieter",
       spender: "Person",
-      byModel: "Modelle",
-      byFeature: "Nach Funktion",
-      byProvider: "Anbieter",
-      topSpenders: "Personen",
+      byModel: "Credits je Modell",
+      byFeature: "Credits je Funktion",
+      byProvider: "Credits je Anbieter",
+      topSpenders: "Wer die meisten Credits genutzt hat",
       topSpendersHint: "Öffne eine Zeile, um Konto oder Gast zu sehen.",
       drillHint: "Öffne eine Zeile, um den Bericht einzugrenzen.",
     },

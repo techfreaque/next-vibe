@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    total: "Semua langganan",
+  },
   get: {
     title: "Ringkasan langganan",
     titleShort: "Dasbor",
@@ -46,9 +49,9 @@ export const translations: typeof enTranslations = {
       description: "Data langganan berhasil dimuat",
     },
     response: {
-      activeCount: "Aktif",
-      cancelingCount: "Akan dibatalkan",
-      trialCount: "Masa uji coba",
+      activeCount: "Langganan aktif saat ini",
+      cancelingCount: "Langganan yang segera berakhir",
+      trialCount: "Langganan uji coba",
       totalCount: "Total",
     },
   },

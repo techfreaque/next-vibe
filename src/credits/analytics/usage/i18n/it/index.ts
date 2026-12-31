@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
       freeCostHint:
         "Costo fornitore dell’uso della quota gratuita, dove registrato",
       markup: "Utile lordo (costo noto)",
-      markupPct: "Margine",
+      markupPct: "Margine sui crediti",
       markupPctHint:
         "Resta dopo il costo fornitore, a valore di listino ({{creditValue}}/credito), non cassa",
       kindNote2:
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Costo dell’IA",
       marginUsd: "Margine lordo",
       marginPct: "Margine",
-      activeSpenders: "Persone",
+      activeSpenders: "Persone che hanno usato crediti",
     },
     hint: {
       peopleAll: "Account, amministratori e ospiti che hanno usato l’IA",
@@ -234,10 +234,10 @@ export const translations: typeof enTranslations = {
       feature: "Funzione",
       provider: "Provider",
       spender: "Persona",
-      byModel: "Modelli",
-      byFeature: "Per funzione",
-      byProvider: "Provider",
-      topSpenders: "Persone",
+      byModel: "Crediti per modello",
+      byFeature: "Crediti per funzione",
+      byProvider: "Crediti per fornitore",
+      topSpenders: "Chi ha usato più crediti",
       topSpendersHint: "Apri una riga per vedere l'account o l'ospite.",
       drillHint: "Apri una riga per restringere il report.",
     },

@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
         label: "Principales proveedores",
       },
       draftOrders: {
-        label: "Borradores de pedidos",
+        label: "Pedidos de compra en borrador",
       },
       confirmedOrders: {
-        label: "Pedidos confirmados",
+        label: "Pedidos de compra confirmados",
       },
       ordersToReceive: {
         label: "Pendientes de entrega",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
           "Pedidos enviados o confirmados cuya mercancía no ha llegado completa",
       },
       lateDeliveries: {
-        label: "Entregas atrasadas",
+        label: "Entregas de proveedores con retraso",
       },
       activeSuppliers: {
         label: "Proveedores activos",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
         label: "Próximas entregas",
       },
       supplierPerformanceRanking: "Clasificación de proveedores",
-      supplierPerformanceByMonth: "Por mes",
+      supplierPerformanceByMonth: "Rendimiento de proveedores por mes",
       supplierReliability: {
         label: "Fiabilidad de los proveedores",
         description:

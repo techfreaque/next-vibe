@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "परिचालन राजस्व लोड हो रहा है…",
     operatingTitle: "हमने कितना एकत्र किया?",
     currencyBasis: "रकम का अनुमान USD में है",
-    today: "आज",
+    today: "आज की शुद्ध आय",
     todayInProgress: "आज का दिन अभी बाकी है।",
     collectionsTrend: "समय के साथ पेमेंट और रिफ़ंड",
     collectionsTrendHint: "दर्ज होने की तारीख के हिसाब से पेमेंट, रिफ़ंड और शुद्ध वसूली।",

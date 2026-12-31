@@ -211,9 +211,9 @@ export const translations: typeof enTranslations = {
     success: "Achados carregados",
     scanAction: "Rodar verificação",
     reviewAction: "Analisar",
-    openHigh: "Abertos, altos",
-    openMedium: "Abertos, médios",
-    openLow: "Abertos, baixos",
+    openHigh: "Achados de auditoria abertos, altos",
+    openMedium: "Achados de auditoria abertos, médios",
+    openLow: "Achados de auditoria abertos, baixos",
     empty: "Nenhum achado",
     emptyHint:
       "Rode uma verificação para um período. O que fugir do normal nos livros aparece aqui.",

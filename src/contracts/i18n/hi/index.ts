@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    profitabilityContracts: "हर अनुबंध का मुनाफ़ा",
+    profitabilityMargin: "अनुबंधों पर मार्जिन",
+    profitabilityCost: "अनुबंधों की लागत",
+    profitabilityRevenue: "अनुबंधों से आय",
+    priceCheckDifferences: "अनुबंध से अलग बिल और इनवॉइस",
+    priceCheckAudit: "अनुबंध क़ीमतों की स्थिति",
+  },
   figures: {
     title: "अनुबंध के आँकड़े",
     monthlyOutgoingCosts: "आपूर्तिकर्ताओं की मासिक लागत",

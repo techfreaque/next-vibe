@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    acquisitionCostByCurrency: "Kaufpreis der Anlagen ohne USt.",
+  },
   list: {
     empty: "Noch keine Anlagen",
     emptyHint: "Erfasse einen Kauf, um den Abschreibungsplan zu erstellen.",

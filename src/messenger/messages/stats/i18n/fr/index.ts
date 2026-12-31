@@ -3,6 +3,12 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    errors: "Mails en échec",
+    clicked: "Mails cliqués",
+    opened: "Mails ouverts",
+    total: "Tous les e-mails",
+  },
   ...analyticsTranslations,
   category: "E-mails",
   tags: {
@@ -292,7 +298,7 @@ export const translations: typeof enTranslations = {
     clickRate: "Taux de clic",
     bounceRate: "Taux de rejet",
     failureRate: "Taux d'échec",
-    byStatus: "Par statut",
+    byStatus: "E-mails par statut",
     byType: "Par type",
     avgRetries: "Tentatives moy.",
     avgDeliveryMs: "Délai de livraison moy.",

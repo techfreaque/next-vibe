@@ -210,9 +210,9 @@ export const translations: typeof enTranslations = {
     success: "Zistenia načítané",
     scanAction: "Spustiť kontrolu",
     reviewAction: "Posúdiť",
-    openHigh: "Otvorené, vysoké",
-    openMedium: "Otvorené, stredné",
-    openLow: "Otvorené, nízke",
+    openHigh: "Otvorené zistenia kontroly, vysoké",
+    openMedium: "Otvorené zistenia kontroly, stredné",
+    openLow: "Otvorené zistenia kontroly, nízke",
     empty: "Žiadne zistenia",
     emptyHint:
       "Spustite kontrolu za zvolené obdobie. Čo je v účtovníctve nezvyčajné, uvidíte tu.",

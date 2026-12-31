@@ -18,14 +18,14 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "रिफ़ंड से पहले की बिक्री",
+        label: "रिफ़ंड से पहले काउंटर बिक्री",
       },
       netSales: {
-        label: "रिफ़ंड के बाद की बिक्री",
+        label: "रिफ़ंड के बाद काउंटर बिक्री",
         description: "पूरी हुई बिक्री में से उसी अवधि के रिफ़ंड घटाकर",
       },
       refunds: {
-        label: "रिफ़ंड",
+        label: "काउंटर पर रिफ़ंड",
       },
       openTills: {
         label: "खुले टिल",

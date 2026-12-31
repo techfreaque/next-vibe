@@ -15,6 +15,11 @@ export const translations: typeof enTranslations = {
       "Jusqu'où vont les leads et les inscriptions, quelles pages amènent des acheteurs et quels réseaux arrivent en rafale.",
   },
   figures: {
+    acquisitionFirstChats: "Visiteurs ayant lancé un chat",
+    landingCoverage: "Inscriptions dont la page d'entrée est connue",
+    funnelSignupStarted: "Inscriptions commencées",
+    funnelSignupBounced: "Mails d'inscription non remis",
+    funnelSignupExpired: "Inscriptions expirées",
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Inscriptions et acheteurs par page d'arrivée",

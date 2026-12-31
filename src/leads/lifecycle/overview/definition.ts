@@ -65,7 +65,7 @@ const { GET } = createEndpoint({
         label: "overview.get.response.journeys",
       }),
       lifecycleActive: senseFigureField(scopedTranslation, "scalar", {
-        label: "overview.get.response.active",
+        label: "figureNames.lifecycleActive",
       }),
       lifecycleSent24h: senseFigureField(scopedTranslation, "scalar", {
         label: "overview.get.response.sent24h",

@@ -3,6 +3,9 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    measurements: "Messungen der Ladezeit",
+  },
   ...analyticsTranslations,
   category: "Analytik",
   tags: {

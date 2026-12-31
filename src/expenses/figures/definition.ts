@@ -75,10 +75,10 @@ const { GET } = createEndpoint({
         schema: z.enum(ExpenseReportStatusDB).optional(),
       }),
       openRepaymentsTotal: senseFigureField(scopedTranslation, "scalar", {
-        label: "response.openAmount",
+        label: "figureNames.openRepaymentsTotal",
       }),
       openRepaymentsByEmployee: senseFigureField(scopedTranslation, "records", {
-        label: "enums.reportScope.openRepayments",
+        label: "figureNames.openRepaymentsByEmployee",
       }),
     },
   }),

@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    historyFailed: "नाकाम टास्क राउंड",
+    historySuccessful: "सफल टास्क राउंड",
+    historyTotal: "सभी पल्स",
+  },
   category: "टास्क मैनेजमेंट",
 
   tags: {

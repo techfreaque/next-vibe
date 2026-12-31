@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    forecastDays: "Cassa giorno per giorno",
+    reserveStatus: "Stato della riserva di cassa",
+  },
   enums: {
     state: {
       ok: "La riserva tiene",

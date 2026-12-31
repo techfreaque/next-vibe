@@ -1,5 +1,10 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
+  figureNames: {
+    historyFailed: "Fehlgeschlagene Aufgabenläufe",
+    historySuccessful: "Erfolgreiche Aufgabenläufe",
+    historyTotal: "Alle Pulse",
+  },
   category: "Aufgabenverwaltung",
 
   tags: {

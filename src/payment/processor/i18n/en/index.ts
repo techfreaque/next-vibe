@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    collectionSummary: "Payments in this list",
+  },
   title: "Find a payment",
   short: "Transactions",
   description:

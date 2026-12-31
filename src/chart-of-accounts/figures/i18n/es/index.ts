@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Total de cobros pendientes",
+    cashDesks: "Efectivo en cada caja",
+  },
   tags: {
     accounting: "Contabilidad",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Ratios",
-        amounts: "Cifras base",
+        ratios: "Ratios financieros a lo largo del tiempo",
+        amounts: "Importes detrás de los ratios financieros",
         periodKind: "Comparar por",
         periods: "Periodos",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Moneda",
         dimension: "Centro de coste o proyecto",
-        revenue: "Ingresos",
-        expenses: "Gastos",
-        result: "Beneficio",
-        summary: "Tendencia",
-        monthly: "Mes a mes",
+        revenue: "Ingresos de los últimos meses",
+        expenses: "Gastos de los últimos meses",
+        result: "Beneficio de los últimos meses",
+        summary: "Hacia dónde van ingresos, gastos y beneficio",
+        monthly: "Ingresos, gastos y beneficio por mes",
         movers: "Mayores cambios: últimos 3 meses frente a los 3 anteriores",
       },
       cashBalance: {
@@ -70,16 +74,16 @@ export const translations: typeof enTranslations = {
         description: "Ingresos, gastos y resultado contabilizados por mes",
       },
       receivablesByAge: {
-        customer: "Cliente",
+        customer: "Cobros pendientes por cliente",
         label: "Facturas abiertas por antigüedad",
         description: "Lo que deben los clientes, por días de retraso",
         age: "Retraso",
         amount: "Importe",
       },
       payablesByAge: {
-        approved: "Aprobadas y sin pagar",
-        received: "Pendientes de aprobación",
-        disputed: "En disputa",
+        approved: "Facturas aprobadas sin pagar",
+        received: "Facturas pendientes de aprobar",
+        disputed: "Facturas en disputa",
         label: "Facturas de proveedores por antigüedad",
         description: "Facturas aprobadas sin pagar, por días de retraso",
       },
@@ -105,9 +109,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Presupuesto",
-        accounts: "Cuenta",
-        months: "Mes a mes",
-        alerts: "Estado",
+        accounts: "Plan y real por cuenta",
+        months: "Plan y real por mes",
+        alerts: "Cuentas que se desvían del plan",
       },
       cashFlow: {
         label: "Flujo de caja",
@@ -188,7 +192,7 @@ export const translations: typeof enTranslations = {
         description: "Movimientos que aún no están vinculados a un asiento",
       },
       cashDesks: {
-        label: "Efectivo por caja",
+        label: "Efectivo en caja",
         description: "Lo que hay ahora en cada caja según el libro de caja",
         desk: "Caja",
       },
@@ -201,8 +205,8 @@ export const translations: typeof enTranslations = {
         expenses: "Gastos previstos",
         result: "Beneficio previsto",
         months: "Previsión por mes",
-        history: "Historial desde",
-        notes: "Previsión de ingresos y gastos",
+        history: "Meses en los que se basa la previsión de beneficio",
+        notes: "Notas sobre la previsión de beneficio",
       },
       resultForecast: {
         label: "Beneficio previsto por mes",
@@ -210,9 +214,9 @@ export const translations: typeof enTranslations = {
           "Ingresos, costes y beneficio de los próximos seis meses, según los meses contabilizados",
       },
       breakEven: {
-        status: "Estado",
+        status: "Punto de equilibrio: estado",
         summary: "Punto de equilibrio y margen de contribución",
-        accounts: "Cuentas del periodo",
+        accounts: "Costes fijos y variables por cuenta",
         unitsSold: "Unidades vendidas",
         label: "Ventas para cubrir costes",
         description: "Lo que hay que vender en el periodo antes de ganar",

@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       lowData: "Wenig Daten",
       lowDataHint: "Fehler, unter 3 beendeten Läufen",
       timedOutExcluded: "Ohne {{count}} Timeout-Läufe",
-      healthy: "Gesund",
+      healthy: "Aufgaben ohne Fehler",
       healthyHint: "von {{total}} aktiven",
       runs: "Läufe",
       failedRuns: "Fehlläufe",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "p95-Laufzeit",
     },
     attention: {
-      title: "Handlungsbedarf",
+      title: "Aufgaben, die Aufmerksamkeit brauchen",
       subtitle: "Aufgaben zur Prüfung",
       empty:
         "Keine ausgefallenen, festhängenden, überfälligen, unzuverlässigen oder sich erholenden Aufgaben.",
@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Deaktivierte einbezogen",
     },
     cli: {
-      states: "Zustände",
+      states: "Aufgaben nach Status",
       state: "Zustand",
       runId: "Lauf",
       trendHeader: "ZEITRAUM | BEENDET | ERFOLG | MEDIAN | P95",

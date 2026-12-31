@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       totalBook: "Penyusutan komersial tahunan",
       totalTax: "Penyusutan pajak tahunan",
       netDelta: "Selisih komersial − pajak",
-      configured: "Aset terkonfigurasi",
+      configured: "Aset dengan rencana pajak",
       allAssets: "Total aset: {{count}}",
     },
     columns: {

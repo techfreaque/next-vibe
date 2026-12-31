@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    balancesByCurrency: "Loan balances by currency",
+  },
   tags: {
     finance: "finance",
     treasury: "treasury",
@@ -144,7 +147,7 @@ export const translations = {
     journalEntryNumber: "Journal entry",
     postedAt: "Posted at",
     total: "Total",
-    facilities: "Contracts",
+    facilities: "Loan contracts",
     instalments: "Instalments",
     currencyTotals: "Totals by currency",
     totalPrincipal: "Total principal",

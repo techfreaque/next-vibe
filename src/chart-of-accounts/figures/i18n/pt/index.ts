@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Total de valores a receber",
+    cashDesks: "Dinheiro em cada caixa",
+  },
   tags: {
     accounting: "Contabilidade",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Indicadores",
-        amounts: "Valores-base",
+        ratios: "Índices financeiros ao longo do tempo",
+        amounts: "Valores por trás dos índices financeiros",
         periodKind: "Comparar por",
         periods: "Períodos",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Moeda",
         dimension: "Centro de custo ou projeto",
-        revenue: "Receita",
-        expenses: "Despesas",
-        result: "Lucro",
-        summary: "Tendência",
-        monthly: "Mês a mês",
+        revenue: "Receita dos últimos meses",
+        expenses: "Despesas dos últimos meses",
+        result: "Lucro dos últimos meses",
+        summary: "Para onde vão receita, despesas e lucro",
+        monthly: "Receita, despesas e lucro por mês",
         movers: "Maiores variações: últimos 3 meses contra os 3 anteriores",
       },
       cashBalance: {
@@ -69,16 +73,16 @@ export const translations: typeof enTranslations = {
         description: "Receitas, custos e lucro efetivados por mês",
       },
       receivablesByAge: {
-        customer: "Cliente",
+        customer: "Valores a receber por cliente",
         label: "Faturas em aberto por atraso",
         description: "O que os clientes devem, por dias de atraso",
         age: "Atraso",
         amount: "Valor",
       },
       payablesByAge: {
-        approved: "Aprovadas e não pagas",
-        received: "Aguardando aprovação",
-        disputed: "Em contestação",
+        approved: "Contas aprovadas e não pagas",
+        received: "Contas à espera de aprovação",
+        disputed: "Contas contestadas",
         label: "Contas a pagar por atraso",
         description: "Contas aprovadas de fornecedores, por dias de atraso",
       },
@@ -104,9 +108,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Orçamento",
-        accounts: "Conta",
-        months: "Mês a mês",
-        alerts: "Status",
+        accounts: "Planejado e realizado por conta",
+        months: "Planejado e realizado por mês",
+        alerts: "Contas fora do plano",
       },
       cashFlow: {
         label: "Fluxo de caixa",
@@ -187,7 +191,7 @@ export const translations: typeof enTranslations = {
         description: "Movimentos ainda não ligados a um lançamento",
       },
       cashDesks: {
-        label: "Dinheiro por caixa",
+        label: "Dinheiro no caixa",
         description: "O que há agora em cada caixa segundo o livro de caixa",
         desk: "Caixa",
       },
@@ -200,8 +204,8 @@ export const translations: typeof enTranslations = {
         expenses: "Despesas projetadas",
         result: "Lucro projetado",
         months: "Projeção por mês",
-        history: "Histórico de",
-        notes: "Projeção de receitas e despesas",
+        history: "Meses em que a previsão de lucro se baseia",
+        notes: "Notas sobre a previsão de lucro",
       },
       resultForecast: {
         label: "Lucro previsto por mês",
@@ -209,9 +213,9 @@ export const translations: typeof enTranslations = {
           "Receitas, custos e lucro dos próximos seis meses, com base nos meses lançados",
       },
       breakEven: {
-        status: "Estado",
+        status: "Ponto de equilíbrio: situação",
         summary: "Ponto de equilíbrio e margem de contribuição",
-        accounts: "Contas do período",
+        accounts: "Custos fixos e variáveis por conta",
         unitsSold: "Unidades vendidas",
         label: "Vendas para cobrir os custos",
         description: "O que é preciso vender no período antes de haver lucro",

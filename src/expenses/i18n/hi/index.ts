@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    openRepaymentsByEmployee: "हर कर्मचारी को देना बाकी",
+    openRepaymentsTotal: "कर्मचारियों को देना बाकी",
+  },
   category: "खर्च",
   tags: {
     expenses: "खर्च",

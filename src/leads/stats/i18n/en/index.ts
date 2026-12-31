@@ -5,6 +5,10 @@ import { regionalCountryNames } from "next-vibe/core/i18n/core/regions";
  */
 
 export const translations = {
+  figureNames: {
+    statsConverted: "Leads that became customers",
+    statsStatus: "Leads by status",
+  },
   acquisition: {
     totals: "Total for filters",
     title: "Lead acquisition",
@@ -440,7 +444,7 @@ export const translations = {
     unsubscribeRate: "Unsubscribe Rate",
     newThisMonth: "New (30d)",
     newLeadsTimeline: "New Leads Timeline",
-    today: "Today",
+    today: "Leads today",
     thisWeek: "This Week",
     thisMonth: "This Month",
     conversionFunnel: "Conversion Funnel",

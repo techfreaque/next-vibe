@@ -5,8 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Skontrolujte rizikové skóre, spory pri kartových platbách a odvolania.",
   holdTiming: "Čas od autorizácie po rozhodnutie",
-  holdMedian: "Medián",
-  holdSlowest: "Najdlhší čas",
+  holdMedian: "Mediánový čas pozdržania platby",
+  holdSlowest: "Najdlhšie pozdržanie platby",
   search: "Názov účtu, e-mail, číslo sporu alebo suma",
   searchAction: "Hľadať",
   listing: "Zobrazenie",

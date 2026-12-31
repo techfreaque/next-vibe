@@ -288,7 +288,7 @@ const { GET } = createEndpoint({
         description: "get.figures.openBankLines.description",
       }),
       cashDesks: senseFigureField(scopedTranslation, "groups", {
-        label: "get.figures.cashDesks.label",
+        label: "figureNames.cashDesks",
         description: "get.figures.cashDesks.description",
       }),
       cashDeskBalance: senseFigureField(scopedTranslation, "scalar", {
@@ -408,7 +408,7 @@ const { GET } = createEndpoint({
         label: "get.figures.receivablesByAge.customer",
       }),
       receivablesAgingTotal: senseFigureField(scopedTranslation, "scalar", {
-        label: "get.figures.receivablesByAge.amount",
+        label: "figureNames.receivablesAgingTotal",
       }),
       receivablesByAge: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.receivablesByAge.label",

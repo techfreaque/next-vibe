@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    experimentPrimary: "Experiment result by variant",
+  },
   tags: {
     leads: "leads",
     analytics: "analytics",

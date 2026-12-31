@@ -19,15 +19,15 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Penjualan bruto",
+        label: "Penjualan kasir sebelum pengembalian dana",
       },
       netSales: {
-        label: "Penjualan setelah pengembalian dana",
+        label: "Penjualan kasir setelah pengembalian dana",
         description:
           "Penjualan selesai dikurangi pengembalian dana pada periode yang sama",
       },
       refunds: {
-        label: "Pengembalian dana",
+        label: "Pengembalian dana di kasir",
       },
       openTills: {
         label: "Kasir terbuka",

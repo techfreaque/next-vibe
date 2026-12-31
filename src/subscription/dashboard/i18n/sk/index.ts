@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    total: "Všetky predplatné",
+  },
   get: {
     title: "Prehľad predplatného",
     titleShort: "Prehľad",
@@ -46,9 +49,9 @@ export const translations: typeof enTranslations = {
       description: "Údaje predplatného sa načítali",
     },
     response: {
-      activeCount: "Aktívne",
-      cancelingCount: "Naplánované zrušenie",
-      trialCount: "Skúšobné obdobie",
+      activeCount: "Práve aktívne predplatné",
+      cancelingCount: "Predplatné, ktoré čoskoro končí",
+      trialCount: "Skúšobné predplatné",
       totalCount: "Spolu",
     },
   },

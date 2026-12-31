@@ -74,19 +74,19 @@ const { POST } = createEndpoint({
         label: "fields.duplicateFiles",
       }),
       storageQuota: senseFigureField(scopedTranslation, "status", {
-        label: "fields.quotaStatus",
+        label: "figureNames.storageQuota",
       }),
       storageCostNow: senseFigureField(scopedTranslation, "scalar", {
-        label: "fields.monthlyCost",
+        label: "figureNames.storageCostNow",
       }),
       storageGrowthAverage: senseFigureField(scopedTranslation, "scalar", {
         label: "fields.averageMonthlyGrowthBytes",
       }),
       storageProjectedBytes: senseFigureField(scopedTranslation, "scalar", {
-        label: "fields.projectedBytes12Months",
+        label: "figureNames.storageProjectedBytes",
       }),
       storageProjectedCost: senseFigureField(scopedTranslation, "scalar", {
-        label: "fields.projectedMonthlyCost12Months",
+        label: "figureNames.storageProjectedCost",
       }),
       storageGrowth: senseFigureField(scopedTranslation, "records", {
         label: "fields.growth",

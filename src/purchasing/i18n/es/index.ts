@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    orderTotalsByCurrency: "Pedidos de compra por moneda",
+    overdueOrders: "Pedidos de compra con la entrega vencida",
+  },
   spend: {
     paidYear: "Pagado en {{year}}",
     paid: "Pagado en el año",
@@ -864,7 +868,7 @@ export const translations: typeof enTranslations = {
         overdue: "atrasado",
         readyToBill: "Recibidos, pendientes de facturar",
         openAttentionOrder: "Abrir el pedido {{reference}}",
-        attentionTitle: "Pedidos que requieren atención",
+        attentionTitle: "Pedidos de compra que te necesitan",
         actionNeeded: "pedidos de compra requieren atención",
         back: "Atrás",
         loading: "Cargando…",

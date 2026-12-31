@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    financeThresholds: "Soglie degli avvisi finanziari",
+  },
   supplierBankGap: {
     message:
       "Le ricevute pagate di {{supplier}} da riconciliare sono {{count}}. La più vecchia è del {{since}}.",

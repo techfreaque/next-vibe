@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Otvorené faktúry",
       },
       overdueInvoices: {
-        label: "Po splatnosti",
+        label: "Po splatnosti od zákazníkov",
       },
       unpaidBills: {
         label: "Neuhradené prijaté faktúry",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         label: "Splátky po splatnosti",
         description: "Splátky z prebiehajúcich plánov po termíne",
       },
-      lateFeesApproved: "Skontrolované",
-      lateFeesWaived: "Neúčtované",
+      lateFeesApproved: "Schválené poplatky z omeškania",
+      lateFeesWaived: "Neúčtované poplatky z omeškania",
       lateFeeOverdueInvoices: "Faktúry po splatnosti",
       lateFeesToApprove: {
         label: "Poplatky za omeškanie na schválenie",

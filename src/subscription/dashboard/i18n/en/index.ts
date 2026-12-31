@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    total: "All subscriptions",
+  },
   get: {
     title: "Subscription Overview",
     titleShort: "Dashboard",
@@ -44,9 +47,9 @@ export const translations = {
       description: "Subscription data loaded",
     },
     response: {
-      activeCount: "Active",
-      cancelingCount: "Canceling",
-      trialCount: "Trial",
+      activeCount: "Subscriptions active now",
+      cancelingCount: "Subscriptions that end soon",
+      trialCount: "Subscriptions on trial",
       totalCount: "Total",
     },
   },

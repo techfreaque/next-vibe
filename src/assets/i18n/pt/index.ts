@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    acquisitionCostByCurrency: "Preço de compra dos ativos, sem IVA",
+  },
   list: {
     empty: "Nenhum ativo ainda",
     emptyHint: "Registre uma compra para criar o plano de depreciação.",

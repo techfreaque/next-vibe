@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    collectionSummary: "Invoices in this list",
+  },
   unpaid: "Payment due",
   category: "Billing",
   tags: {

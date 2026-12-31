@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Carregando receita operacional…",
     operatingTitle: "Quanto arrecadamos?",
     currencyBasis: "Valores aproximados em USD",
-    today: "Hoje",
+    today: "Receita líquida de hoje",
     todayInProgress: "O dia de hoje ainda está em andamento.",
     collectionsTrend: "Recebimentos e reembolsos ao longo do tempo",
     collectionsTrendHint:

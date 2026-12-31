@@ -3,6 +3,10 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import { translations as leadAnalyticsTranslations } from "@/leads/analytics/i18n/en";
 
 export const translations = {
+  figureNames: {
+    platformAttention: "Platform: what needs attention",
+    attention: "Business figures that need attention",
+  },
   ...analyticsTranslations,
   ...leadAnalyticsTranslations,
   platformSummary: {

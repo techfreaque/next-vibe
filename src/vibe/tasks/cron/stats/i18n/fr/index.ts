@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       lowData: "Peu de données",
       lowDataHint: "Échecs, moins de 3 exécutions terminées",
       timedOutExcluded: "Hors {{count}} exécutions en timeout",
-      healthy: "Saines",
+      healthy: "Tâches sans erreur",
       healthyHint: "sur {{total}} actives",
       runs: "Exécutions",
       failedRuns: "Échecs",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "Durée p95",
     },
     attention: {
-      title: "À traiter",
+      title: "Tâches à surveiller",
       subtitle: "Tâches à examiner",
       empty:
         "Aucune tâche en échec, bloquée, en retard, instable ou en cours de rétablissement.",
@@ -267,7 +267,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Désactivées incluses",
     },
     cli: {
-      states: "États",
+      states: "Tâches par état",
       state: "État",
       runId: "exécution",
       trendHeader: "PÉRIODE | TERMINÉES | RÉUSSITE | MÉDIANE | P95",

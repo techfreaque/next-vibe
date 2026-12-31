@@ -5,6 +5,10 @@ import { translations as leadAnalyticsTranslations } from "@/leads/analytics/i18
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    platformAttention: "Platforma: čo si žiada pozornosť",
+    attention: "Čísla firmy, ktoré si žiadajú pozornosť",
+  },
   ...analyticsTranslations,
   ...leadAnalyticsTranslations,
   platformSummary: {

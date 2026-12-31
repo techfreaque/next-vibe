@@ -208,9 +208,9 @@ export const translations = {
     success: "Findings loaded",
     scanAction: "Run audit scan",
     reviewAction: "Review",
-    openHigh: "Open, high",
-    openMedium: "Open, medium",
-    openLow: "Open, low",
+    openHigh: "Open audit findings, high",
+    openMedium: "Open audit findings, medium",
+    openLow: "Open audit findings, low",
     empty: "No findings",
     emptyHint:
       "Start a check for a period, and anything unusual in the books appears here.",

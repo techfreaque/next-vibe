@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    lostCount: "Prehrané obchody",
+    wonCount: "Vyhrané obchody",
+  },
   category: "CRM",
   inquiry: {
     home: "Záujemcovia",
@@ -375,7 +379,7 @@ export const translations: typeof enTranslations = {
     avgDaysToWin: "Priemerne dní do získania",
     wonRevenue: "Získaný výnos",
     byStage: "Otvorený lievik podľa fázy",
-    byOwner: "Podľa obchodníka",
+    byOwner: "Obchody podľa predajcov",
     periodFrom: "Od",
     periodTo: "Do",
   },

@@ -156,7 +156,7 @@ const { GET } = createEndpoint({
         label: "widget.flaggedNetworks",
       }),
       acquisitionAttention: senseFigureField(scopedTranslation, "status", {
-        label: "widget.attention",
+        label: "figureNames.acquisitionAttention",
       }),
       recentIdentifiedLeads: senseFigureField(scopedTranslation, "records", {
         label: "widget.recentLeads",

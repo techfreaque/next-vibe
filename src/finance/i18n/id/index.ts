@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    financeThresholds: "Batas peringatan keuangan",
+  },
   supplierBankGap: {
     message:
       "Ada {{count}} kuitansi lunas dari {{supplier}} yang menunggu pencocokan bank. Kuitansi terlama bertanggal {{since}}.",

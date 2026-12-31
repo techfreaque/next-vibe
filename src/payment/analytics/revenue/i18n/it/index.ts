@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Caricamento del rapporto sui ricavi…",
     operatingTitle: "Quanto abbiamo incassato?",
     currencyBasis: "Importi approssimativi in USD",
-    today: "Oggi",
+    today: "Ricavi netti di oggi",
     todayInProgress: "La giornata è ancora in corso.",
     collectionsTrend: "Andamento di incassi e rimborsi",
     collectionsTrendHint:

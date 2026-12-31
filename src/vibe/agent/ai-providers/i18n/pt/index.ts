@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    fiveHourQuotas: "Cotas de cinco horas dos planos de IA",
+    weeklyQuotas: "Cotas semanais dos planos de IA",
+  },
   tags: { providers: "Provedores de IA" },
   "claude-code": "Claude Code",
   codex: "Codex",

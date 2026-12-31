@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Cargando el informe de ingresos…",
     operatingTitle: "¿Cuánto recaudamos?",
     currencyBasis: "Importes aproximados en USD",
-    today: "Hoy",
+    today: "Ingresos netos de hoy",
     todayInProgress: "El día de hoy aún está en curso.",
     collectionsTrend: "Evolución de cobros y reembolsos",
     collectionsTrendHint:

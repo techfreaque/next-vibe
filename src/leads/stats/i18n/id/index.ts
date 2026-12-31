@@ -3,6 +3,10 @@ import { regionalCountryNames } from "next-vibe/core/i18n/core/regions";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    statsConverted: "Lead yang menjadi pelanggan",
+    statsStatus: "Lead menurut status",
+  },
   acquisition: {
     totals: "Total sesuai filter",
     title: "Perolehan prospek",
@@ -437,7 +441,7 @@ export const translations: typeof enTranslations = {
     unsubscribeRate: "Tingkat berhenti berlangganan",
     newThisMonth: "Baru (30 hari)",
     newLeadsTimeline: "Linimasa prospek baru",
-    today: "Hari ini",
+    today: "Lead hari ini",
     thisWeek: "Minggu ini",
     thisMonth: "Bulan ini",
     conversionFunnel: "Corong konversi",

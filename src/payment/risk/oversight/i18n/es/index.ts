@@ -5,8 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Consulta la puntuación de riesgo, las disputas de tarjeta y las apelaciones.",
   holdTiming: "Tiempo entre la autorización y la decisión",
-  holdMedian: "Mediana",
-  holdSlowest: "Mayor demora",
+  holdMedian: "Tiempo mediano de retención de un pago",
+  holdSlowest: "Retención más larga de un pago",
   search: "Nombre de cuenta, correo, número de disputa o importe",
   searchAction: "Buscar",
   listing: "Vista",

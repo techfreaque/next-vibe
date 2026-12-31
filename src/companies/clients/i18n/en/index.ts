@@ -18,11 +18,11 @@ export const translations = {
     searchPlaceholder: "Company name",
     onlyOpen: "Only with open items",
     onlyOpenHint: "Hide companies with nothing to do.",
-    clients: "Companies",
+    clients: "Open work per client",
     totals: "Totals",
   },
   totals: {
-    companies: "Companies",
+    companies: "Client companies",
     withOpenItems: "{{count}} with open items",
     taxFilingsDue: "Tax filings due",
     documentsToBook: "Documents and bank lines to book",

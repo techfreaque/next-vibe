@@ -49,16 +49,16 @@ const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
       open: senseFigureField(scopedTranslation, "scalar", {
-        label: "reconciliation.unmatchedLines",
+        label: "figureNames.open",
       }),
       matched: senseFigureField(scopedTranslation, "scalar", {
-        label: "reconciliation.matchedLines",
+        label: "figureNames.matched",
       }),
       total: senseFigureField(scopedTranslation, "scalar", {
-        label: "fields.total",
+        label: "figureNames.total",
       }),
       progress: senseFigureField(scopedTranslation, "goal", {
-        label: "reconciliation.matchedLines",
+        label: "figureNames.progress",
       }),
       accountOverview: senseFigureField(scopedTranslation, "records", {
         label: "reconciliation.accountsTitle",

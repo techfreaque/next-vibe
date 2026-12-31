@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Bisher zugeordnete Bankumsätze",
+    total: "Alle Bankumsätze",
+    matched: "Zugeordnete Bankumsätze",
+    open: "Nicht zugeordnete Bankumsätze",
+  },
   workList: {
     start: "Umsätze prüfen ({{count}})",
     process: "Prüfen oder buchen",
@@ -337,7 +343,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Status der Bankkonten",
     unmatchedLines: "Offen",
     matchedLines: "Zugeordnet",
-    statementNet: "Auszugssaldo",
+    statementNet: "Saldo der Bewegungen im Kontoauszug",
     ledgerBalance: "Buchsaldo",
     difference: "Differenz",
   },

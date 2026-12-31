@@ -13,6 +13,11 @@ export const translations = {
       "How far leads and signups get, which pages bring buyers, and which networks arrive in bursts.",
   },
   figures: {
+    acquisitionFirstChats: "Visitors who started a chat",
+    landingCoverage: "Signups with a known landing page",
+    funnelSignupStarted: "Signups started",
+    funnelSignupBounced: "Signup mails that bounced",
+    funnelSignupExpired: "Signups that expired",
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Signups and buyers by landing page",

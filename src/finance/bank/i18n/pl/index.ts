@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Pozycje bankowe dopasowane do tej pory",
+    total: "Wszystkie pozycje bankowe",
+    matched: "Dopasowane pozycje bankowe",
+    open: "Niedopasowane pozycje bankowe",
+  },
   workList: {
     start: "Sprawdź płatności ({{count}})",
     process: "Sprawdź lub zaksięguj",
@@ -334,7 +340,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Status rachunków bankowych",
     unmatchedLines: "Niedopasowane",
     matchedLines: "Dopasowane",
-    statementNet: "Saldo wyciągu",
+    statementNet: "Saldo obrotów na wyciągu",
     ledgerBalance: "Saldo księgowe",
     difference: "Różnica",
   },

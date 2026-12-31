@@ -75,13 +75,13 @@ export const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
       historyTotal: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.summary.total",
+        label: "figureNames.historyTotal",
       }),
       historySuccessful: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.summary.successful",
+        label: "figureNames.historySuccessful",
       }),
       historyFailed: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.summary.failed",
+        label: "figureNames.historyFailed",
       }),
       historySuccessRate: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.summary.successRate",

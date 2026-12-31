@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Movimenti abbinati finora",
+    total: "Tutti i movimenti bancari",
+    matched: "Movimenti bancari abbinati",
+    open: "Movimenti bancari non abbinati",
+  },
   workList: {
     start: "Verifica pagamenti ({{count}})",
     process: "Verifica o registra",
@@ -338,7 +344,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Stato dei conti bancari",
     unmatchedLines: "Da abbinare",
     matchedLines: "Abbinate",
-    statementNet: "Saldo estratto",
+    statementNet: "Netto dell'estratto conto",
     ledgerBalance: "Saldo contabile",
     difference: "Differenza",
   },

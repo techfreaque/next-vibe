@@ -211,9 +211,9 @@ export const translations: typeof enTranslations = {
     success: "Segnalazioni caricate",
     scanAction: "Avvia controllo",
     reviewAction: "Valuta",
-    openHigh: "Aperte, alte",
-    openMedium: "Aperte, medie",
-    openLow: "Aperte, basse",
+    openHigh: "Rilievi di controllo aperti, alti",
+    openMedium: "Rilievi di controllo aperti, medi",
+    openLow: "Rilievi di controllo aperti, bassi",
     empty: "Nessuna segnalazione",
     emptyHint:
       "Avvii un controllo su un periodo: qui comparirà ciò che nei libri è fuori dal normale.",

@@ -31,9 +31,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Wszystkie połączenia tego serwera. Stan wynika z ostatniej zarejestrowanej aktywności.",
     kpi: {
-      attention: "Wymaga uwagi",
+      attention: "Połączenia wymagające uwagi",
       total: "Połączenia",
-      healthy: "Sprawne",
+      healthy: "Połączenia bez błędów",
       unhealthy: "Z problemem",
       disconnected: "Rozłączone",
       totalHint: "{{active}} aktywnych, {{inactive}} nieaktywnych",

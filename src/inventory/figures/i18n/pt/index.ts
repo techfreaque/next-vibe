@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    prepaidMovements: "Movimentos do saldo pré-pago por mês",
+    prepaidDifference: "Saldo pré-pago: diferença em relação ao razão",
+    prepaidLedger: "Saldo pré-pago segundo o razão",
+    stockProductValues: "Valor do estoque por produto",
+    stockCurrencyTotals: "Valor do estoque por moeda",
+  },
   tags: {
     inventory: "Estoque",
   },
@@ -19,13 +26,13 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       productsInStock: {
-        label: "Em estoque",
+        label: "Produtos em estoque",
       },
       productsOutOfStock: {
-        label: "Sem estoque",
+        label: "Produtos esgotados",
       },
       productsLowOnStock: {
-        label: "Estoque baixo",
+        label: "Produtos com pouco estoque",
       },
       transfersInTransit: {
         label: "Transferências em trânsito",

@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    acquisitionCostByCurrency: "Cena zakupu środków trwałych bez VAT",
+  },
   list: {
     empty: "Brak środków trwałych",
     emptyHint: "Dodaj zakup, a plan amortyzacji powstanie od razu.",

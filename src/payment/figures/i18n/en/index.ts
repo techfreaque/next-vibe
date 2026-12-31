@@ -29,7 +29,7 @@ export const translations = {
         label: "Open invoices",
       },
       overdueInvoices: {
-        label: "Overdue",
+        label: "Overdue from customers",
       },
       unpaidBills: {
         label: "Unpaid bills",
@@ -68,8 +68,8 @@ export const translations = {
         label: "Late instalments",
         description: "Instalments of running payment plans past their date",
       },
-      lateFeesApproved: "Checked",
-      lateFeesWaived: "Not charged",
+      lateFeesApproved: "Late fees approved",
+      lateFeesWaived: "Late fees not charged",
       lateFeeOverdueInvoices: "Overdue invoices",
       lateFeesToApprove: {
         label: "Late fees to approve",

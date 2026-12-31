@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    total: "Todas as assinaturas",
+  },
   get: {
     title: "Resumo da assinatura",
     titleShort: "Painel",
@@ -46,9 +49,9 @@ export const translations: typeof enTranslations = {
       description: "Os dados da assinatura estão disponíveis",
     },
     response: {
-      activeCount: "Ativas",
-      cancelingCount: "Com cancelamento agendado",
-      trialCount: "Em teste",
+      activeCount: "Assinaturas ativas agora",
+      cancelingCount: "Assinaturas que terminam em breve",
+      trialCount: "Assinaturas em teste",
       totalCount: "Total",
     },
   },

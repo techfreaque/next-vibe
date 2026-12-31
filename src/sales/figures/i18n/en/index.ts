@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    commissionWarnings: "Commission: what to check",
+    commission: "Commission earned",
+  },
   tags: {
     sales: "sales",
   },
@@ -16,8 +20,8 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
-      commissionAttribution: "Commission by salesperson",
-      commissionSummary: "Total",
+      commissionAttribution: "Sales behind the commission",
+      commissionSummary: "Commission by currency",
       productProfit: {
         label: "What’s left after purchase costs",
         unknown:
@@ -53,25 +57,25 @@ export const translations = {
         label: "Orders to ship",
       },
       ordersToInvoice: {
-        label: "Orders to invoice",
+        label: "Sales orders to invoice",
       },
       confirmedOrders: {
-        label: "Orders",
+        label: "Confirmed sales orders",
       },
       soldAmount: {
-        label: "Sold",
+        label: "Amount sold",
       },
       salesByMonth: {
         label: "Sales by month",
       },
       requestList: {
-        label: "Requests",
+        label: "Requests from customers",
       },
       draftOrderList: {
-        label: "Draft orders",
+        label: "Draft sales orders",
       },
       orderToInvoiceList: {
-        label: "Orders to invoice",
+        label: "Which sales orders to invoice",
       },
       latestDocuments: {
         label: "Latest orders and quotes",

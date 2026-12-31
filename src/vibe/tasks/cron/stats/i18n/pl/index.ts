@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       lowData: "Mało danych",
       lowDataHint: "Błędy, mniej niż 3 zakończone uruchomienia",
       timedOutExcluded: "Bez {{count}} uruchomień przerwanych limitem czasu",
-      healthy: "Sprawne",
+      healthy: "Zadania bez błędów",
       healthyHint: "z {{total}} aktywnych",
       runs: "Uruchomienia",
       failedRuns: "Nieudane uruchomienia",
@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       p95Duration: "Czas p95",
     },
     attention: {
-      title: "Wymaga uwagi",
+      title: "Zadania wymagające uwagi",
       subtitle: "Zadania do sprawdzenia",
       empty:
         "Brak zadań z błędem, zawieszonych, zaległych, niestabilnych lub wracających do normy.",
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
       scopeAll: "Uwzględniono wyłączone",
     },
     cli: {
-      states: "Stany",
+      states: "Zadania według stanu",
       state: "Stan",
       runId: "uruchomienie",
       trendHeader: "OKRES | ZAKOŃCZONE | SKUTECZNOŚĆ | MEDIANA | P95",

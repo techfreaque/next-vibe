@@ -1,4 +1,7 @@
 export const translations = {
+  figureNames: {
+    lotValueByCurrency: "Value of stock lots",
+  },
   tags: {
     inventory: "inventory",
     lots: "lots",

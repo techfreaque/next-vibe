@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
         commission: "Komisi",
       },
       table: {
-        title: "Kode",
+        title: "Kode referral dan hasilnya",
         subtitle:
           "{{shown}} dari {{total}} kode. Klik kode untuk membuka laporannya.",
         dimension: "Kode",

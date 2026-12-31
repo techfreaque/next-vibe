@@ -31,9 +31,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Všetky inštancie pripojené k tomuto serveru. Stav vychádza z poslednej zaznamenanej aktivity.",
     kpi: {
-      attention: "Vyžaduje pozornosť",
+      attention: "Pripojenia, ktoré treba riešiť",
       total: "Pripojenia",
-      healthy: "V poriadku",
+      healthy: "Pripojenia bez chýb",
       unhealthy: "Problémové",
       disconnected: "Odpojené",
       totalHint: "Aktívne: {{active}}. Neaktívne: {{inactive}}.",

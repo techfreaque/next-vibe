@@ -210,9 +210,9 @@ export const translations: typeof enTranslations = {
     success: "Temuan dimuat",
     scanAction: "Jalankan pemeriksaan",
     reviewAction: "Tinjau",
-    openHigh: "Terbuka, tinggi",
-    openMedium: "Terbuka, sedang",
-    openLow: "Terbuka, rendah",
+    openHigh: "Temuan audit terbuka, tinggi",
+    openMedium: "Temuan audit terbuka, sedang",
+    openLow: "Temuan audit terbuka, rendah",
     empty: "Tidak ada temuan",
     emptyHint:
       "Jalankan pemeriksaan untuk suatu periode. Hal yang tidak biasa di pembukuan akan muncul di sini.",

@@ -98,7 +98,7 @@ export const translations = {
         commission: "Commission",
       },
       table: {
-        title: "Codes",
+        title: "Referral codes and what they earned",
         subtitle: "{{shown}} of {{total}} codes. Click a code for its report.",
         dimension: "Code",
         clicks: "Clicks",

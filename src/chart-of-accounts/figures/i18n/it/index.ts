@@ -3,6 +3,10 @@ import { translations as creditLiabilities } from "@/finance/credit-liabilities/
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    receivablesAgingTotal: "Totale crediti aperti",
+    cashDesks: "Contanti in ogni cassa",
+  },
   tags: {
     accounting: "Contabilità",
   },
@@ -21,8 +25,8 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       ratioHistory: {
-        ratios: "Indici",
-        amounts: "Valori di base",
+        ratios: "Indici finanziari nel tempo",
+        amounts: "Importi alla base degli indici finanziari",
         periodKind: "Confronta per",
         periods: "Periodi",
       },
@@ -33,11 +37,11 @@ export const translations: typeof enTranslations = {
       ledgerTrend: {
         currency: "Valuta",
         dimension: "Centro di costo o progetto",
-        revenue: "Ricavi",
-        expenses: "Costi",
-        result: "Utile",
-        summary: "Direzione",
-        monthly: "Mese per mese",
+        revenue: "Ricavi degli ultimi mesi",
+        expenses: "Spese degli ultimi mesi",
+        result: "Utile degli ultimi mesi",
+        summary: "Dove vanno ricavi, spese e utile",
+        monthly: "Ricavi, spese e utile per mese",
         movers: "Variazioni maggiori: ultimi 3 mesi rispetto ai 3 precedenti",
       },
       cashBalance: {
@@ -67,16 +71,16 @@ export const translations: typeof enTranslations = {
         description: "Ricavi, costi e utile registrati per mese",
       },
       receivablesByAge: {
-        customer: "Cliente",
+        customer: "Crediti aperti per cliente",
         label: "Fatture aperte per scadenza",
         description: "Quanto devono i clienti, per giorni di ritardo",
         age: "Ritardo",
         amount: "Importo",
       },
       payablesByAge: {
-        approved: "Approvate e non pagate",
-        received: "Da approvare",
-        disputed: "Contestazioni",
+        approved: "Fatture approvate e non pagate",
+        received: "Fatture in attesa di approvazione",
+        disputed: "Fatture contestate",
         label: "Fatture fornitori per scadenza",
         description: "Fatture approvate da pagare, per giorni di ritardo",
       },
@@ -102,9 +106,9 @@ export const translations: typeof enTranslations = {
       },
       budgetVariance: {
         budget: "Budget",
-        accounts: "Conto",
-        months: "Mese per mese",
-        alerts: "Stato",
+        accounts: "Previsto ed effettivo per conto",
+        months: "Previsto ed effettivo per mese",
+        alerts: "Conti che si scostano dal piano",
       },
       cashFlow: {
         label: "Flusso di cassa",
@@ -188,7 +192,7 @@ export const translations: typeof enTranslations = {
         description: "Movimenti non ancora collegati a una registrazione",
       },
       cashDesks: {
-        label: "Contanti per cassa",
+        label: "Contanti in cassa",
         description: "Quanto c'è ora in ogni cassa secondo il libro cassa",
         desk: "Cassa",
       },
@@ -201,8 +205,8 @@ export const translations: typeof enTranslations = {
         expenses: "Costi previsti",
         result: "Utile previsto",
         months: "Previsione per mese",
-        history: "Storico dal",
-        notes: "Previsione di ricavi e costi",
+        history: "Mesi su cui si basa la previsione dell'utile",
+        notes: "Note sulla previsione dell'utile",
       },
       resultForecast: {
         label: "Utile previsto per mese",
@@ -210,9 +214,9 @@ export const translations: typeof enTranslations = {
           "Ricavi, costi e utile dei prossimi sei mesi, in base ai mesi registrati",
       },
       breakEven: {
-        status: "Stato",
+        status: "Punto di pareggio: stato",
         summary: "Punto di pareggio e margine di contribuzione",
-        accounts: "Conti del periodo",
+        accounts: "Costi fissi e variabili per conto",
         unitsSold: "Unità vendute",
         label: "Ricavi per il pareggio",
         description: "Quanto bisogna vendere nel periodo prima di guadagnare",

@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    commissionWarnings: "Provízia: čo skontrolovať",
+    commission: "Zarobená provízia",
+  },
   tags: {
     sales: "predaj",
   },
@@ -18,8 +22,8 @@ export const translations: typeof enTranslations = {
       figures: "Len tieto čísla",
     },
     figures: {
-      commissionAttribution: "Provízie podľa obchodníkov",
-      commissionSummary: "Spolu",
+      commissionAttribution: "Predaje, z ktorých vznikla provízia",
+      commissionSummary: "Provízia podľa mien",
       productProfit: {
         label: "Čo ti zostane po nákupe",
         unknown:
@@ -55,25 +59,25 @@ export const translations: typeof enTranslations = {
         label: "Na expedíciu",
       },
       ordersToInvoice: {
-        label: "Na fakturáciu",
+        label: "Predajné objednávky na fakturáciu",
       },
       confirmedOrders: {
-        label: "Objednávky",
+        label: "Potvrdené predajné objednávky",
       },
       soldAmount: {
-        label: "Predané",
+        label: "Predaná suma",
       },
       salesByMonth: {
         label: "Predaje podľa mesiacov",
       },
       requestList: {
-        label: "Dopyty",
+        label: "Dopyty zákazníkov",
       },
       draftOrderList: {
-        label: "Rozpracované objednávky",
+        label: "Rozpracované predajné objednávky",
       },
       orderToInvoiceList: {
-        label: "Na fakturáciu",
+        label: "Ktoré predajné objednávky fakturovať",
       },
       latestDocuments: {
         label: "Najnovšie objednávky a ponuky",

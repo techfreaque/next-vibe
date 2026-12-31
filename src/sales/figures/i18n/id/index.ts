@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    commissionWarnings: "Komisi: yang perlu diperiksa",
+    commission: "Komisi yang diperoleh",
+  },
   tags: {
     sales: "penjualan",
   },
@@ -18,8 +22,8 @@ export const translations: typeof enTranslations = {
       figures: "Hanya angka ini",
     },
     figures: {
-      commissionAttribution: "Komisi per sales",
-      commissionSummary: "Total",
+      commissionAttribution: "Penjualan di balik komisi",
+      commissionSummary: "Komisi per mata uang",
       productProfit: {
         label: "Sisa setelah biaya beli",
         unknown:
@@ -55,25 +59,25 @@ export const translations: typeof enTranslations = {
         label: "Perlu dikirim",
       },
       ordersToInvoice: {
-        label: "Perlu ditagih",
+        label: "Pesanan penjualan yang perlu ditagih",
       },
       confirmedOrders: {
-        label: "Pesanan",
+        label: "Pesanan penjualan terkonfirmasi",
       },
       soldAmount: {
-        label: "Terjual",
+        label: "Nilai terjual",
       },
       salesByMonth: {
         label: "Penjualan per bulan",
       },
       requestList: {
-        label: "Permintaan",
+        label: "Permintaan pelanggan",
       },
       draftOrderList: {
-        label: "Draf pesanan",
+        label: "Draf pesanan penjualan",
       },
       orderToInvoiceList: {
-        label: "Perlu ditagih",
+        label: "Pesanan penjualan mana yang perlu ditagih",
       },
       latestDocuments: {
         label: "Pesanan dan penawaran terbaru",

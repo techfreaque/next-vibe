@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "Doteraz spárované bankové pohyby",
+    total: "Všetky bankové pohyby",
+    matched: "Spárované bankové pohyby",
+    open: "Nespárované bankové pohyby",
+  },
   workList: {
     start: "Skontroluj platby ({{count}})",
     process: "Skontroluj alebo zaúčtuj",
@@ -337,7 +343,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "Stav bankových účtov",
     unmatchedLines: "Nespárované",
     matchedLines: "Spárované",
-    statementNet: "Zostatok výpisu",
+    statementNet: "Čistý pohyb na výpise",
     ledgerBalance: "Účtovný zostatok",
     difference: "Rozdiel",
   },

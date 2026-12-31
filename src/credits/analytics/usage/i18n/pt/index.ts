@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
       freeCostHint:
         "Custo do provedor pelo uso da cota grátis, quando há registro",
       markup: "Lucro bruto (com custo registrado)",
-      markupPct: "Margem",
+      markupPct: "Margem dos créditos",
       markupPctHint:
         "Valor de tabela que sobra após o custo do provedor ({{creditValue}}/crédito), sem representar receita recebida",
       kindNote2:
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       upstreamCostUsd: "Custo da IA",
       marginUsd: "Margem bruta",
       marginPct: "Margem",
-      activeSpenders: "Pessoas",
+      activeSpenders: "Pessoas que usaram créditos",
     },
     hint: {
       peopleAll: "Contas, administradores e visitantes que usaram a IA",
@@ -234,10 +234,10 @@ export const translations: typeof enTranslations = {
       feature: "Recurso",
       provider: "Provedor",
       spender: "Pessoa",
-      byModel: "Modelos",
-      byFeature: "Por recurso",
-      byProvider: "Provedores",
-      topSpenders: "Pessoas",
+      byModel: "Créditos por modelo",
+      byFeature: "Créditos por recurso",
+      byProvider: "Créditos por provedor",
+      topSpenders: "Quem usou mais créditos",
       topSpendersHint: "Abra uma linha para ver a conta ou o visitante.",
       drillHint: "Abra uma linha para restringir o relatório.",
     },

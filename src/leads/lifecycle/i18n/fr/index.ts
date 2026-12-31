@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    lifecycleActive: "Personnes dans une série de mails en cours",
+  },
   tag: "Cycle de vie",
   enums: {
     journey: {

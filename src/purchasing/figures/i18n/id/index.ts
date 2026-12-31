@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
         label: "Pemasok terbesar",
       },
       draftOrders: {
-        label: "Draf pesanan",
+        label: "Draf pesanan pembelian",
       },
       confirmedOrders: {
-        label: "Pesanan dikonfirmasi",
+        label: "Pesanan pembelian terkonfirmasi",
       },
       ordersToReceive: {
         label: "Menunggu pengiriman",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
           "Pesanan terkirim atau dikonfirmasi yang barangnya belum lengkap",
       },
       lateDeliveries: {
-        label: "Pengiriman terlambat",
+        label: "Pengiriman pemasok yang terlambat",
       },
       activeSuppliers: {
         label: "Pemasok aktif",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
         label: "Pengiriman mendatang",
       },
       supplierPerformanceRanking: "Peringkat pemasok",
-      supplierPerformanceByMonth: "Per bulan",
+      supplierPerformanceByMonth: "Kinerja pemasok per bulan",
       supplierReliability: {
         label: "Keandalan pemasok",
         description:

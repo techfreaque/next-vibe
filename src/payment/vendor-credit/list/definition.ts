@@ -52,7 +52,10 @@ const fields = customWidgetObject({
   render: ListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
-    ...collectionSummaryFields(scopedTranslation, "response.total"),
+    ...collectionSummaryFields(
+      scopedTranslation,
+      "figureNames.collectionSummary",
+    ),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,

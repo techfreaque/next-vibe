@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    progress: "अब तक मिलान हुई बैंक एंट्री",
+    total: "सभी बैंक एंट्री",
+    matched: "मिलान हो चुकी बैंक एंट्री",
+    open: "बिना मिलान वाली बैंक एंट्री",
+  },
   workList: {
     start: "भुगतान जाँचें ({{count}})",
     process: "जाँचें या दर्ज करें",
@@ -319,7 +325,7 @@ export const translations: typeof enTranslations = {
     accountsTitle: "बैंक अकाउंट की स्थिति",
     unmatchedLines: "बिना मिलान",
     matchedLines: "मिलान हुआ",
-    statementNet: "स्टेटमेंट नेट",
+    statementNet: "बैंक स्टेटमेंट का शुद्ध योग",
     ledgerBalance: "लेजर बैलेंस",
     difference: "अंतर",
   },

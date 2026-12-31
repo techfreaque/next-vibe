@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    balancesByCurrency: "Darlehensstände je Währung",
+  },
   tags: {
     finance: "finanzen",
     treasury: "treasury",
@@ -147,7 +150,7 @@ export const translations: typeof enTranslations = {
     journalEntryNumber: "Journaleintrag",
     postedAt: "Gebucht am",
     total: "Gesamt",
-    facilities: "Verträge",
+    facilities: "Darlehensverträge",
     instalments: "Raten",
     currencyTotals: "Summen je Währung",
     totalPrincipal: "Gesamttilgung",

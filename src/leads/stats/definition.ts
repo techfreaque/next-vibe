@@ -231,7 +231,7 @@ const { GET } = createEndpoint({
         label: "widget.activeLeads",
       }),
       statsConverted: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.converted",
+        label: "figureNames.statsConverted",
       }),
       statsConversionRate: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.conversionRate",
@@ -258,7 +258,7 @@ const { GET } = createEndpoint({
         label: "widget.thisMonth",
       }),
       statsStatus: senseFigureField(scopedTranslation, "groups", {
-        label: "widget.byStatus",
+        label: "figureNames.statsStatus",
       }),
       statsSource: senseFigureField(scopedTranslation, "groups", {
         label: "widget.bySource",

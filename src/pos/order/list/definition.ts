@@ -47,7 +47,7 @@ const fields = customWidgetObject({
   children: {
     ...collectionSummaryFields(
       scopedTranslation,
-      "orderList.get.response.total",
+      "figureNames.collectionSummary",
     ),
     summarySessionId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

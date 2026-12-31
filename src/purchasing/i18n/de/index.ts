@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    orderTotalsByCurrency: "Bestellungen je Währung",
+    overdueOrders: "Bestellungen über dem Liefertermin",
+  },
   spend: {
     paidYear: "Bezahlt {{year}}",
     paid: "Bezahlt im Jahr",
@@ -855,7 +859,7 @@ export const translations: typeof enTranslations = {
         overdue: "überfällig",
         readyToBill: "Geliefert, Lieferantenrechnung fehlt",
         openAttentionOrder: "Bestellung {{reference}} öffnen",
-        attentionTitle: "Bestellungen mit Handlungsbedarf",
+        attentionTitle: "Bestellungen, die Sie brauchen",
         actionNeeded: "Bestellungen benötigen Aufmerksamkeit",
         back: "Zurück",
         loading: "Wird geladen…",

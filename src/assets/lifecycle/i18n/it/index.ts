@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  figureNames: {
+    lifecycleGainOrLoss: "Utile o perdita dalle variazioni dei cespiti",
+    lifecycleAmounts: "Importi delle variazioni dei cespiti",
+  },
   tags: {
     assets: "Cespiti",
     lifecycle: "Registrazioni ciclo di vita",

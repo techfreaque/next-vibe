@@ -30,17 +30,17 @@ export const translations: typeof enTranslations = {
         label: "सबसे बड़े सप्लायर",
       },
       draftOrders: {
-        label: "ड्राफ़्ट ऑर्डर",
+        label: "ड्राफ़्ट ख़रीद ऑर्डर",
       },
       confirmedOrders: {
-        label: "कन्फ़र्म ऑर्डर",
+        label: "पक्के ख़रीद ऑर्डर",
       },
       ordersToReceive: {
         label: "डिलीवरी बाक़ी",
         description: "भेजे या कन्फ़र्म हुए ऑर्डर जिनका पूरा माल अभी नहीं आया",
       },
       lateDeliveries: {
-        label: "देर से चल रही डिलीवरी",
+        label: "सप्लायर की देर से आ रही डिलीवरी",
       },
       activeSuppliers: {
         label: "सक्रिय सप्लायर",
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
         label: "आने वाली डिलीवरी",
       },
       supplierPerformanceRanking: "आपूर्तिकर्ताओं की रैंकिंग",
-      supplierPerformanceByMonth: "महीने के हिसाब से",
+      supplierPerformanceByMonth: "महीने के हिसाब से सप्लायर प्रदर्शन",
       supplierReliability: {
         label: "सप्लायर कितने भरोसेमंद हैं",
         description: "पिछले 12 महीनों की समय पर और पूरी डिलीवरी, सबसे कमज़ोर पहले",

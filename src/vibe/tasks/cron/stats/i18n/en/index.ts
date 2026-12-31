@@ -161,7 +161,7 @@ export const translations = {
       lowData: "Low data",
       lowDataHint: "Failures, under 3 finished runs",
       timedOutExcluded: "Excludes {{count}} timed-out runs",
-      healthy: "Healthy",
+      healthy: "Healthy tasks",
       healthyHint: "of {{total}} enabled",
       runs: "Runs",
       failedRuns: "Failed runs",
@@ -178,7 +178,7 @@ export const translations = {
       p95Duration: "p95 duration",
     },
     attention: {
-      title: "Needs attention",
+      title: "Tasks that need attention",
       subtitle: "Tasks to investigate",
       empty: "No failing, stuck, overdue, flaky or recovering tasks.",
       lastError: "Last error",
@@ -262,7 +262,7 @@ export const translations = {
       scopeAll: "Disabled tasks included",
     },
     cli: {
-      states: "States",
+      states: "Tasks by state",
       state: "State",
       runId: "run",
       trendHeader: "PERIOD | FINISHED | SUCCESS | MEDIAN | P95",

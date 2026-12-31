@@ -1,4 +1,8 @@
 export const translations = {
+  figureNames: {
+    fiveHourQuotas: "Five-hour AI plan quotas",
+    weeklyQuotas: "Weekly AI plan quotas",
+  },
   tags: { providers: "AI providers" },
   "claude-code": "Claude Code",
   codex: "Codex",

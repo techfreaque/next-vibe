@@ -153,7 +153,7 @@ export const translations = {
       freeCost: "Cost of free spend",
       freeCostHint: "Provider cost of free-allowance usage, where recorded",
       markup: "Gross profit (costed)",
-      markupPct: "Margin",
+      markupPct: "Margin on credits",
       markupPctHint:
         "Kept after provider cost, at list value ({{creditValue}}/credit), not cash",
       kindNote2:
@@ -180,7 +180,7 @@ export const translations = {
       upstreamCostUsd: "AI cost",
       marginUsd: "Gross margin",
       marginPct: "Margin",
-      activeSpenders: "People",
+      activeSpenders: "People who used credits",
     },
     hint: {
       peopleAll: "Accounts, administrators and guests who used AI",
@@ -224,10 +224,10 @@ export const translations = {
       feature: "Feature",
       provider: "Provider",
       spender: "Person",
-      byModel: "Models",
-      byFeature: "By feature",
-      byProvider: "Providers",
-      topSpenders: "People",
+      byModel: "Credits by model",
+      byFeature: "Credits by feature",
+      byProvider: "Credits by provider",
+      topSpenders: "Who used the most credits",
       topSpendersHint: "Open a row to see the account or guest.",
       drillHint: "Open a row to filter the report.",
     },

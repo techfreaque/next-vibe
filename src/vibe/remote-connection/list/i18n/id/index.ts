@@ -31,9 +31,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Semua instans yang tertaut ke server ini. Kondisi ditentukan dari aktivitas terakhir yang tercatat.",
     kpi: {
-      attention: "Perlu perhatian",
+      attention: "Koneksi yang perlu perhatian",
       total: "Koneksi",
-      healthy: "Normal",
+      healthy: "Koneksi tanpa masalah",
       unhealthy: "Bermasalah",
       disconnected: "Terputus",
       totalHint: "{{active}} aktif, {{inactive}} nonaktif",

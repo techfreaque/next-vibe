@@ -95,7 +95,7 @@ const { GET } = createEndpoint({
         label: "acquisition.botsTitle",
       }),
       acquisitionFirstChats: senseFigureField(scopedTranslation, "scalar", {
-        label: "acquisition.firstChatCount",
+        label: "figures.acquisitionFirstChats",
       }),
       acquisitionConversions: senseFigureField(scopedTranslation, "series", {
         label: "acquisition.conversionsTitle",
@@ -128,7 +128,7 @@ const { GET } = createEndpoint({
         label: "landing.firstPurchases",
       }),
       landingCoverage: senseFigureField(scopedTranslation, "scalar", {
-        label: "landing.coverage",
+        label: "figures.landingCoverage",
       }),
       funnelSegments: senseFigureField(scopedTranslation, "groups", {
         label: "funnel.segmentsTitle",
@@ -163,16 +163,16 @@ const { GET } = createEndpoint({
         label: "funnel.trendTitle",
       }),
       funnelSignupStarted: senseFigureField(scopedTranslation, "scalar", {
-        label: "funnel.started",
+        label: "figures.funnelSignupStarted",
       }),
       funnelConfirmRate: senseFigureField(scopedTranslation, "scalar", {
         label: "funnel.confirmRate",
       }),
       funnelSignupBounced: senseFigureField(scopedTranslation, "scalar", {
-        label: "funnel.bounced",
+        label: "figures.funnelSignupBounced",
       }),
       funnelSignupExpired: senseFigureField(scopedTranslation, "scalar", {
-        label: "funnel.expired",
+        label: "figures.funnelSignupExpired",
       }),
       funnelCreditWallGuests: senseFigureField(scopedTranslation, "scalar", {
         label: "funnel.creditWallGuests",

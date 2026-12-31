@@ -15,6 +15,11 @@ export const translations: typeof enTranslations = {
       "लीड और साइनअप कहाँ तक पहुँचते हैं, कौन से पेज खरीदार लाते हैं और किन नेटवर्क से एक साथ बहुत लीड आते हैं।",
   },
   figures: {
+    acquisitionFirstChats: "चैट शुरू करने वाले विज़िटर",
+    landingCoverage: "साइनअप जिनका पहला पेज पता है",
+    funnelSignupStarted: "शुरू किए गए साइनअप",
+    funnelSignupBounced: "साइनअप मेल जो नहीं पहुँचे",
+    funnelSignupExpired: "समय-सीमा पार कर चुके साइनअप",
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "लैंडिंग पेज के हिसाब से साइनअप और खरीदार",

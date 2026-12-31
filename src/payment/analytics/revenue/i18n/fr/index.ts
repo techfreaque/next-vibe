@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
     loadingReport: "Chargement du rapport des recettes…",
     operatingTitle: "Combien avons-nous encaissé ?",
     currencyBasis: "Montants approximatifs en USD",
-    today: "Aujourd’hui",
+    today: "Revenu net du jour",
     todayInProgress: "La journée est encore en cours.",
     collectionsTrend: "Évolution des encaissements et remboursements",
     collectionsTrendHint:

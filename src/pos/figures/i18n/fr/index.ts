@@ -19,15 +19,15 @@ export const translations: typeof enTranslations = {
     },
     figures: {
       grossSales: {
-        label: "Ventes brutes",
+        label: "Ventes en caisse avant remboursements",
       },
       netSales: {
-        label: "Ventes après remboursements",
+        label: "Ventes en caisse après remboursements",
         description:
           "Ventes finalisées moins les remboursements de la même période",
       },
       refunds: {
-        label: "Remboursements",
+        label: "Remboursements en caisse",
       },
       openTills: {
         label: "Caisses ouvertes",

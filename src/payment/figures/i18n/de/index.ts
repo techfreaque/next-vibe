@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         label: "Offene Rechnungen",
       },
       overdueInvoices: {
-        label: "Überfällig",
+        label: "Überfällig von Kunden",
       },
       unpaidBills: {
         label: "Offene Verbindlichkeiten",
@@ -71,8 +71,8 @@ export const translations: typeof enTranslations = {
         label: "Überfällige Raten",
         description: "Raten laufender Ratenzahlungen, deren Termin vorbei ist",
       },
-      lateFeesApproved: "Geprüft",
-      lateFeesWaived: "Nicht berechnet",
+      lateFeesApproved: "Freigegebene Mahngebühren",
+      lateFeesWaived: "Nicht berechnete Mahngebühren",
       lateFeeOverdueInvoices: "Überfällige Rechnungen",
       lateFeesToApprove: {
         label: "Verzugskosten zur Freigabe",

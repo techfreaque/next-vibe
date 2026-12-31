@@ -63,10 +63,10 @@ const { POST } = createEndpoint({
         label: "usage.recommend",
       }),
       weeklyQuotas: senseFigureField(scopedTranslation, "records", {
-        label: "usage.weekly",
+        label: "figureNames.weeklyQuotas",
       }),
       fiveHourQuotas: senseFigureField(scopedTranslation, "records", {
-        label: "usage.fiveHour",
+        label: "figureNames.fiveHourQuotas",
       }),
       policies: senseFigureField(scopedTranslation, "records", {
         label: "usage.policy",
