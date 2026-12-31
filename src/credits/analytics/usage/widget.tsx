@@ -40,7 +40,7 @@ import { scopedTranslation as analyticsTranslation } from "next-vibe/unified-ui/
 import { type JSX, useMemo, useState } from "react";
 import { z } from "zod";
 
-import { reportDay } from "@/finance/report-period";
+import { reportDay, reportPeriodRange } from "@/finance/report-period";
 import { ReportDateFilter } from "@/finance/report-period-control";
 
 import { scopedTranslation as limitsTranslation } from "../../limits/i18n";
@@ -229,10 +229,14 @@ export function CreditUsageReportWidget(): JSX.Element {
 
   const win = value?.window;
   const { t: tAnalytics } = analyticsTranslation.scopedT(locale);
+  // The form starts with this month: only other days need their fields.
+  const thisMonth = reportPeriodRange("thisMonth");
   const customDates =
     !form.watch("period") &&
     form.watch("range") === AnalyticsRange.CUSTOM &&
-    form.watch("from") !== undefined;
+    form.watch("from") !== undefined &&
+    (form.watch("from") !== reportDay(thisMonth.from) ||
+      form.watch("to") !== reportDay(thisMonth.to));
   const setDates = (
     from: string | Date | undefined,
     to: string | Date | undefined,
