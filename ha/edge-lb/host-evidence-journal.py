@@ -366,15 +366,18 @@ def journal_diagnostic_receipt(entry, app_container):
                 payload = {}
             status = str(payload.get("last_status", "")).lower()
             if rc != 0 or status not in ("pass", "held", "skipped"):
-                bounded_status = status if READINESS_TOKEN.fullmatch(status) else "unknown"
+                details = {
+                    "haService": "ha-edge-smoke",
+                    "smokeReturnCode": str(rc),
+                    "smokeStatus": status if READINESS_TOKEN.fullmatch(status) else "unknown",
+                }
+                kind = str(payload.get("failure_kind", ""))
+                if READINESS_TOKEN.fullmatch(kind):
+                    details["smokeFailureKind"] = kind
                 return (
                     "error",
                     "HA cross-node edge smoke failed",
-                    {
-                        "haService": "ha-edge-smoke",
-                        "smokeReturnCode": str(rc),
-                        "smokeStatus": bounded_status,
-                    },
+                    details,
                     "ha-edge-smoke.service",
                 )
             return None

@@ -165,6 +165,31 @@ class TestStateMachine(unittest.TestCase):
         f2 = self._eval(f1["state_on_ok"], now="2026-12-06T11:26:00Z")
         self.assertEqual(f2["action"], "alert")
 
+    def test_failure_kind_names_the_error_without_addresses(self):
+        def kind(*errors):
+            return MOD.failure_kind({"results": [{"path": "/en-US/models", "ok": False, "errors": list(errors)}]})
+
+        own = "https://app.example.com/_next/static/chunks/1.js"
+        self.assertEqual(kind(f"console.error @{own}: Failed", f"http 503 script {own}"), "http-503-script")
+        self.assertEqual(kind(f"requestfailed script {own}: net::ERR_CONNECTION_RESET"), "requestfailed-script")
+        self.assertEqual(kind("exception: page.goto: Timeout 20000ms exceeded."), "exception-timeout")
+        self.assertEqual(kind("document status 503"), "document-status-503")
+        self.assertEqual(MOD.failure_kind(make_pass_summary()), "")
+        self.assertEqual(MOD.failure_kind(None), "")
+
+    def test_a_failed_run_leaves_its_errors_in_the_journal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "last.json"
+            report.write_text(json.dumps(make_fail_summary(paths=["/en-US/models"])), encoding="utf-8")
+            run = subprocess.run(
+                [sys.executable, str(STATE_MOD_PATH), "record", "--state-file", f"{tmp}/state.json",
+                 "--outcome", "fail", "--rc", "1", "--node", "s2", "--target-edge", "s1",
+                 "--target-ip", "192.0.2.1", "--json-file", str(report), "--dry-run"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertIn("edge-smoke-failure: /en-US/models missing story hero h1", run.stderr)
+            self.assertEqual(json.loads(run.stdout)["failure_kind"], "missing-story-hero-h1")
+
     def test_offline_skip_preserves_counter_and_alert_state(self):
         st = self._eval(MOD.default_state())["state_on_ok"]
         self.assertEqual(st["consecutive_failures"], 1)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -123,6 +124,34 @@ def summarize_failures(summary_json: dict[str, Any] | None, rc: int) -> str:
     if rc == 124:
         return "smoke run timed out (rc=124)"
     return f"smoke tool error (rc={rc})"
+
+
+def failure_lines(summary_json: dict[str, Any] | None) -> list[str]:
+    """Every failing page with its error, the most telling error first.
+
+    The browser repeats each refused file as a console error, so those come last.
+    """
+    results = (summary_json or {}).get("results")
+    lines = []
+    for r in results if isinstance(results, list) else []:
+        if not isinstance(r, dict) or r.get("ok"):
+            continue
+        errors = [str(e) for e in r.get("errors") or []]
+        errors.sort(key=lambda e: e.startswith("console.error"))
+        lines += [f"{r.get('path', '?')} {e}" for e in errors]
+    return lines
+
+
+def failure_kind(summary_json: dict[str, Any] | None) -> str:
+    """The first error as a short code without addresses, for example http-503-script."""
+    lines = failure_lines(summary_json)
+    if not lines:
+        return ""
+    error = lines[0].split(" ", 1)[1]
+    if error.startswith("exception") and "timeout" in error.lower():
+        return "exception-timeout"
+    head = re.split(r"https?://|[:@(]", error, maxsplit=1)[0]
+    return re.sub(r"[^a-z0-9]+", "-", head.lower()).strip("-")[:48].strip("-")
 
 
 def evaluate_run(
@@ -343,6 +372,12 @@ def cmd_record(args: argparse.Namespace) -> int:
     if not args.dry_run:
         save_state(state_path, final_state)
 
+    # The next run overwrites the report, so the journal keeps what a single failure was.
+    kind = "" if args.rc == 0 else failure_kind(summary_json)
+    if kind:
+        for line in failure_lines(summary_json)[:8]:
+            print(f"edge-smoke-failure: {line[:300]}", file=sys.stderr)
+
     print(
         json.dumps(
             {
@@ -352,6 +387,7 @@ def cmd_record(args: argparse.Namespace) -> int:
                 "alerted_at": final_state["alerted_at"],
                 "last_status": final_state["last_status"],
                 "last_summary": final_state["last_summary"],
+                "failure_kind": kind,
             }
         )
     )

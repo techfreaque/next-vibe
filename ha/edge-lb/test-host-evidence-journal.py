@@ -456,7 +456,14 @@ class JournalEvidence(unittest.TestCase):
                 "_SYSTEMD_UNIT": "ha-edge-smoke.service",
                 "SYSLOG_IDENTIFIER": "ha-edge-smoke",
                 "__REALTIME_TIMESTAMP": str(109 * 1_000_000),
-                "MESSAGE": '2026-12-14T07:49:23Z [ha-edge-smoke s1->s2] rc=1 result={"last_status": "fail", "last_summary": "secret url"}',
+                "MESSAGE": '2026-12-14T07:49:23Z [ha-edge-smoke s1->s2] rc=1 result={"last_status": "fail", "last_summary": "secret url", "failure_kind": "http-503-script"}',
+            },
+            # The full error lines stay in the server's own journal.
+            {
+                "_SYSTEMD_UNIT": "ha-edge-smoke.service",
+                "SYSLOG_IDENTIFIER": "ha-edge-smoke",
+                "__REALTIME_TIMESTAMP": str(109 * 1_000_000),
+                "MESSAGE": "edge-smoke-failure: /en-US/models http 503 script https://private-host/x.js: error timeout",
             },
             # Dockerd DNS timeout (warn, hostname stripped) vs expected deploy exec error (ignored)
             {
@@ -559,6 +566,7 @@ class JournalEvidence(unittest.TestCase):
         self.assertIn('"rendererCpuPct": "97"', json.dumps(renderer_miss))
         self.assertIn('"hostCpuStealPct": "9"', json.dumps(renderer_miss))
         serialized = json.dumps(reports)
+        self.assertIn('"smokeFailureKind": "http-503-script"', serialized)
         for private in ("192.0.2.1", "198.51.100.20", "private-host", "secret url", "12345"):
             self.assertNotIn(private, serialized)
 
