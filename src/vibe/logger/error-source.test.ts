@@ -442,6 +442,19 @@ describe("classifyErrorSource", () => {
     }
   });
 
+  it("names the script of an automated browser that hides itself", () => {
+    const result = classifyErrorSource({
+      message: "Cannot redefine property: webdriver",
+      stack:
+        "TypeError: Cannot redefine property: webdriver\n    at Object.defineProperty (<anonymous>)\n    at <anonymous>:1:14\n    at <anonymous>:1:397",
+      filename: "https://unbottled.ai/en-GLOBAL/story",
+      lineno: 1,
+      pageOrigin: "https://unbottled.ai",
+    });
+    expect(result.errorSource).toBe("injected-global");
+    expect(result.injectedGlobal).toBe("webdriver");
+  });
+
   it("tags wallet and Dark Reader globals as injected-global", () => {
     const wallet = classify(
       "undefined is not an object (evaluating 'window.ethereum.selectedAddress')",

@@ -99,6 +99,12 @@ export const INJECTED_GLOBALS: readonly {
     name: "webkit.messageHandlers",
     injector: "iOS in-app browser (WKWebView)",
   },
+  {
+    // Our code never names it: a script that hides an automated browser
+    // defined it a second time (prod o2e2Z_EHQNAZubU7).
+    name: "webdriver",
+    injector: "automated browser that hides itself",
+  },
 ];
 
 /**
