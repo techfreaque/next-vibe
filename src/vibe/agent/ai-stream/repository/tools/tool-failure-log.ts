@@ -34,7 +34,7 @@ import {
   hasReportedHttpRefusal,
   httpFailureSource,
 } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 
 import {
@@ -395,9 +395,34 @@ export function logToolCallFailure(params: {
         field,
         referenceFormat,
         ...catalogMissOccurrenceEvidence(source),
+        ...peerOccurrenceEvidence(source?.evidence),
       },
     });
   }
+}
+
+const PEER_EVIDENCE_KEYS = [
+  "peerErrorKey",
+  "peerStage",
+  "peerDenialCode",
+  "peerMessageDigest",
+  "peerToolDigest",
+] as const;
+
+/** What a connected instance said about this very call (remote-failure.ts). */
+function peerOccurrenceEvidence(
+  evidence: LoggerMetadata | undefined,
+): Record<string, LoggerMetadata> {
+  if (typeof evidence !== "object" || evidence === null) {
+    return {};
+  }
+  const fields = new Map<string, LoggerMetadata>(Object.entries(evidence));
+  return Object.fromEntries(
+    PEER_EVIDENCE_KEYS.flatMap((key) => {
+      const value = fields.get(key);
+      return value === undefined ? [] : [[key, value]];
+    }),
+  );
 }
 
 function isToolInputRecord(

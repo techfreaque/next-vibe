@@ -19,6 +19,7 @@ import { ErrorResponseTypes } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { httpFailureSource } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
@@ -144,6 +145,9 @@ describe("dispatch to an offline reverse-ws peer", () => {
 
       const result = await dispatch(callbackMode, controller, logger);
 
+      expect(
+        result.kind === "return" && httpFailureSource(result.value),
+      ).toMatchObject({ denialCode: "remote-peer-offline" });
       expect(result).toMatchObject({
         kind: "return",
         value: {

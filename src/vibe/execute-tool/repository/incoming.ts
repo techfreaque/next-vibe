@@ -38,6 +38,7 @@ import {
 import { incomingCallClaims } from "./incoming-call-claims";
 import { RouteExecuteRepository } from "./index";
 import { RelayHeartbeats } from "./relay-heartbeats";
+import { peerFailureCodes } from "./remote-failure";
 import { resolveDispatchConnection } from "./transport/direct-context";
 
 /**
@@ -71,6 +72,7 @@ export async function emitToolResult(
         message: "message" in result ? result.message : "Tool execution failed",
         errorKey: result.errorType.errorKey,
         errorCode: result.errorType.errorCode,
+        ...peerFailureCodes(result),
         ...(result.inferenceAccess
           ? { inferenceAccess: result.inferenceAccess }
           : {}),

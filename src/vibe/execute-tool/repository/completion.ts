@@ -71,6 +71,7 @@ import {
   type RevivalRequestOutput,
 } from "../revival/definition";
 import { scopedTranslation as revivalScopedTranslation } from "../revival/i18n";
+import { withPeerFailure } from "./remote-failure";
 import { announceAnswered } from "./remote-wake-ups";
 import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
@@ -196,7 +197,10 @@ export class TaskCompletion {
       targetToolName: toolCall
         ? toolCallTarget(toolName, toolCall.args)
         : undefined,
-      error: TaskCompletion.failedOutputError(output),
+      error: TaskCompletion.failedOutputError(
+        output,
+        (toolCall && toolCallTarget(toolName, toolCall.args)) ?? toolName,
+      ),
       model: message?.model ?? "",
       callbackMode: params.callbackMode ?? toolCall?.callbackMode,
       args: toolCall?.args,
@@ -206,6 +210,7 @@ export class TaskCompletion {
   /** The failure inside a stored or relayed output, whatever wrote it. */
   private static failedOutputError(
     output: WidgetData | null | undefined,
+    toolName: string | undefined,
   ): ErrorResponseType {
     const stored =
       output !== null && typeof output === "object"
@@ -221,7 +226,7 @@ export class TaskCompletion {
         errorKey: z.string().optional(),
       })
       .safeParse(output).data;
-    return failInline({
+    const error = failInline({
       // Only its digest is logged.
       message: relayed?.message ?? relayed?.error ?? "Tool execution failed",
       errorType:
@@ -229,6 +234,10 @@ export class TaskCompletion {
           (type) => type.errorKey === relayed?.errorKey,
         ) ?? ErrorResponseTypes.INTERNAL_ERROR,
     });
+    // A flat errorKey is the wire shape of a connected instance's failure.
+    return relayed?.errorKey === undefined
+      ? error
+      : withPeerFailure(error, output, { toolName });
   }
 
   static async handle(params: {

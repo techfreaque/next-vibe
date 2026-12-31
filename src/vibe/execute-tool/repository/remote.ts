@@ -70,6 +70,7 @@ import { PendingCalls } from "./pending-calls";
 import { RelayHeartbeats } from "./relay-heartbeats";
 import { validateRemoteCliInput } from "./remote-cli-validate";
 import { recordRemoteDispatchReceipt } from "./remote-dispatch-timing";
+import { withPeerFailure } from "./remote-failure";
 import { logRemotePeerLost } from "./remote-peer-lost";
 import { watchRemoteWakeUp } from "./remote-wake-ups";
 import { ResultSignals } from "./result-signals";
@@ -143,15 +144,20 @@ export class RemoteDispatch {
       hubUrl: loss.hubUrl,
       detail: loss.detail,
     });
-    return fail({
-      message: t("executeTool.post.errors.resultChannelLost.detail", {
-        hubUrl: loss.hubUrl ?? "-",
-        toolName,
-        instanceId,
-        detail: loss.reason,
+    return withRouteFailureSource(
+      fail({
+        message: t("executeTool.post.errors.resultChannelLost.detail", {
+          hubUrl: loss.hubUrl ?? "-",
+          toolName,
+          instanceId,
+          detail: loss.reason,
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+      "handler-result",
+      "remote-result-channel-lost",
+      { stage, reason: loss.reason },
+    );
   }
 
   /**
@@ -427,13 +433,18 @@ export class RemoteDispatch {
       if (transfer.unavailable.length > 0) {
         return {
           kind: "return",
-          value: fail({
-            message: t("executeTool.post.errors.remoteFailed.detail", {
-              toolName,
-              message: transfer.unavailable.join(", "),
+          value: withRouteFailureSource(
+            fail({
+              message: t("executeTool.post.errors.remoteFailed.detail", {
+                toolName,
+                message: transfer.unavailable.join(", "),
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
             }),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
+            "handler-result",
+            "remote-chat-file-unavailable",
+            { unavailableFiles: transfer.unavailable.length },
+          ),
         };
       }
       strippedInput = transfer.input;
@@ -465,10 +476,15 @@ export class RemoteDispatch {
     });
     return {
       kind: "return",
-      value: fail({
-        message: t("executeTool.post.errors.network.title"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      }),
+      value: withRouteFailureSource(
+        fail({
+          message: t("executeTool.post.errors.network.title"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        "remote-transport-unavailable",
+        { transport: connInfo.transportMode },
+      ),
     };
   }
 
@@ -830,13 +846,18 @@ export class RemoteDispatch {
       });
       return {
         kind: "return",
-        value: fail({
-          message: t("executeTool.post.errors.peerOffline.detail", {
-            instanceId,
-            toolName,
+        value: withRouteFailureSource(
+          fail({
+            message: t("executeTool.post.errors.peerOffline.detail", {
+              instanceId,
+              toolName,
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
+          "handler-result",
+          "remote-peer-offline",
+          { transport: connInfo.transportMode, peerPresence: presence },
+        ),
       };
     }
 
@@ -1404,13 +1425,18 @@ export class RemoteDispatch {
       }
       return {
         kind: "return",
-        value: fail({
-          message: t("executeTool.post.errors.peerLost.detail", {
-            instanceId,
-            toolName,
+        value: withRouteFailureSource(
+          fail({
+            message: t("executeTool.post.errors.peerLost.detail", {
+              instanceId,
+              toolName,
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
+          "handler-result",
+          "remote-peer-lost",
+          { transport: connInfo.transportMode, peerPresence: lostPresence },
+        ),
       };
     }
     if (settledResult === "caller-aborted") {
@@ -1580,7 +1606,7 @@ export class RemoteDispatch {
           : undefined;
       return {
         kind: "return",
-        value: withRouteFailureSource(
+        value: withPeerFailure(
           fail({
             message: remoteMessage
               ? t("executeTool.post.errors.remoteFailed.detail", {
@@ -1594,12 +1620,8 @@ export class RemoteDispatch {
               ? inferenceAccess.data
               : undefined,
           }),
-          "handler-result",
-          "remote-dispatch-peer-failure",
-          {
-            transport: connInfo.transportMode,
-            peerErrorKey: preservedErrorType?.errorKey ?? null,
-          },
+          failedOutput,
+          { toolName, transport: connInfo.transportMode },
         ),
       };
     }
