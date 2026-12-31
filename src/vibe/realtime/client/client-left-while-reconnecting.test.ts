@@ -3,9 +3,11 @@ import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 
 import {
   recordBrowserEdgeResponse,
+  recordBrowserTransportFailure,
   resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { pageLifecycle } from "../../logger/page-lifecycle";
 import type { WidgetData } from "../../core/utils/json";
 import type { EndpointLogger } from "../../logger/types";
 import { collectPageSocket } from "./page-socket.test-helpers";
@@ -138,8 +140,11 @@ function edgeAnswers(): void {
   });
 }
 
-/** A page whose socket has been open for a minute. */
-async function connectedPage(): Promise<FakeSocket> {
+/** A page and its first socket, which has not answered yet. */
+async function openedPage(beforeConnect?: () => void): Promise<{
+  socket: FakeSocket;
+  keepOpen: () => void;
+}> {
   const note = (message: string): void => {
     rows.push(message);
   };
@@ -156,6 +161,8 @@ async function connectedPage(): Promise<FakeSocket> {
   const client: typeof import("./client") = await import(
     `./client?left=${scenario}`
   );
+  pageLifecycle();
+  beforeConnect?.();
   client.subscribeToChannel<{ payload: { reply?: string } }>(
     "thread",
     "__event__",
@@ -168,10 +175,19 @@ async function connectedPage(): Promise<FakeSocket> {
   if (!socket) {
     expect.unreachable("no socket was opened");
   }
+  return {
+    socket,
+    keepOpen: () => client.preWarmChannel("thread", "en-US", logger),
+  };
+}
+
+/** A page whose socket has been open for a minute. */
+async function connectedPage(): Promise<FakeSocket> {
+  const { socket, keepOpen } = await openedPage();
   socket.open();
   jest.advanceTimersByTime(60_000);
   // An answer is being written: the socket stays open in the background.
-  client.preWarmChannel("thread", "en-US", logger);
+  keepOpen();
   socket.frame({
     channel: "thread",
     event: "__event__",
@@ -252,3 +268,38 @@ it.each([
   expect(rows).toContain(row);
   expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
 });
+
+// Prod eF-H84X84MPhjLs4 12-30: an Android tab back from 14 minutes frozen.
+it.each([
+  ["after a wake", 222, "fails", OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN],
+  ["after a wake", 222, "is not used", STILL_DOWN],
+  ["after a wake", 1_500, "fails", STILL_DOWN],
+  ["long after a wake", 222, "fails", STILL_DOWN],
+])(
+  "first handshake lost %s, seen for %i ms, HTTP %s",
+  async (when, visibleMs, http, row) => {
+    // The retry is still waiting for its turn when the tab is hidden again.
+    jitter.mockReturnValue(0.99);
+    const { socket } = await openedPage(() => {
+      show("hidden");
+      tab.dispatchEvent(new Event("freeze"));
+      jest.advanceTimersByTime(840_000);
+      show("visible");
+      tab.dispatchEvent(new Event("resume"));
+      if (when === "long after a wake") {
+        jest.advanceTimersByTime(4_100);
+      }
+    });
+    jest.advanceTimersByTime(267);
+    socket.drop(1006, false);
+    jest.advanceTimersByTime(visibleMs);
+    if (http === "fails") {
+      recordBrowserTransportFailure("http", "page-read", Date.now());
+    }
+    show("hidden");
+    jest.advanceTimersByTime(65);
+    leave();
+    expect(rows).toContain(row);
+    expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+  },
+);

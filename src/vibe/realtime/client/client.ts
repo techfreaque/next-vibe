@@ -1911,6 +1911,24 @@ function foundDeadOnReturn(drop: DropInfo): boolean {
   );
 }
 
+/**
+ * The first handshake after the device or page woke up failed, and so did HTTP
+ * (prod eF-H84X84MPhjLs4 12-30: back after 14 minutes frozen, handshake failed
+ * 267 ms after the resume, HTTP 0.3 s later, tab hidden again after 222 ms).
+ */
+function neverConnectedAfterWake(drop: DropInfo): boolean {
+  const httpPath = browserHttpPathSince(drop.closedAtMs);
+  return (
+    drop.connectedForMs === null &&
+    !drop.handshakeTimedOut &&
+    drop.msSinceDeviceResume !== null &&
+    drop.msSinceDeviceResume < FIRST_WAKE_HANDSHAKE_MS &&
+    failedHandshakesDuringDrop === 0 &&
+    httpPath.lastFailure !== null &&
+    !httpPath.edgeAnswered
+  );
+}
+
 /** Firefox says goodbye on an open socket when the page starts to leave. */
 function closedAsGoingAway(drop: DropInfo): boolean {
   return drop.connectedForMs !== null && drop.wasClean && drop.code === 1001;
@@ -1996,7 +2014,8 @@ function reportDrop(
         (pendingDrop.backgroundNetworkBlocked ||
           pendingDrop.hiddenTimersStarved ||
           reconnectHeldForVisibility)) ||
-        isHiddenRetryAwaitingWake(pendingDrop)) &&
+        isHiddenRetryAwaitingWake(pendingDrop) ||
+        neverConnectedAfterWake(pendingDrop)) &&
         currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS))
   ) {
     // The socket closed in the background, the browser (or our own policy:
