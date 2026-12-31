@@ -579,8 +579,17 @@ export function moreComparisons(
   availability: AgentEnvAvailability,
 ): CompareLink[] {
   const self: ModelRef = { id: facts.id, slug: facts.slug, name: facts.name };
-  return suggestComparisons(facts, availability, LINKED_COMPARISON_LIMIT)
-    .filter((other) => other.id !== exclude.id)
+  // An old comparison leads to the one with the newer model.
+  const newer =
+    exclude.isLegacy && !facts.isLegacy && exclude.successor?.id !== facts.id
+      ? exclude.successor
+      : null;
+  const suggested = suggestComparisons(
+    facts,
+    availability,
+    LINKED_COMPARISON_LIMIT,
+  ).filter((other) => other.id !== exclude.id && other.id !== newer?.id);
+  return [...(newer === null ? [] : [newer]), ...suggested]
     .slice(0, MORE_COMPARISONS)
     .map((other) => {
       const path = canonicalComparisonPath(self, other);

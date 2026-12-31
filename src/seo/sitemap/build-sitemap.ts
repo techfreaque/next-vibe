@@ -12,7 +12,7 @@ import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-avai
 import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
 import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
 import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
-import { canonicalComparisonPathForSlugs } from "next-vibe/agent/models/public-catalog/compare-canonical";
+import { COMPARISON_SEARCH_DEMAND } from "next-vibe/agent/models/public-catalog/comparison-search";
 import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
@@ -50,7 +50,6 @@ import { configScopedTranslation } from "@/env/i18n";
 import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { AI_SERVICE_PAGES, aiServicePath } from "@/status/ai/services";
 
-import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
 
 /** Date of the latest built-in skill landing page and catalog update. */
@@ -232,22 +231,7 @@ export function comparePairSitemapLocales(
 export function comparisonDemandLocales(
   path: string,
 ): ReadonlySet<CountryLanguage> {
-  return comparisonDemand.get(path)?.locales ?? new Set();
-}
-
-/** Search demand by comparison page: both spellings of a pair are one page. */
-const comparisonDemand = new Map<
-  string,
-  { slugs: readonly [string, string]; locales: Set<CountryLanguage> }
->();
-for (const [pair, locales] of Object.entries(COMPARE_PAIR_DEMAND)) {
-  const [left = "", right = ""] = pair.split("/");
-  const path = canonicalComparisonPathForSlugs(left, right);
-  const known = comparisonDemand.get(path);
-  comparisonDemand.set(path, {
-    slugs: [left, right],
-    locales: new Set([...(known?.locales ?? []), ...locales]),
-  });
+  return COMPARISON_SEARCH_DEMAND.get(path)?.locales ?? new Set();
 }
 
 /**
@@ -316,7 +300,7 @@ function modelSitemapEntries(requested: AgentEnvAvailability): {
     }
   }
   const bySlug = new Map(models.map((model) => [model.slug, model]));
-  for (const [path, { slugs }] of comparisonDemand) {
+  for (const [path, { slugs }] of COMPARISON_SEARCH_DEMAND) {
     const left = bySlug.get(slugs[0]);
     const right = bySlug.get(slugs[1]);
     if (left && right && isIndexableComparison(left, right)) {

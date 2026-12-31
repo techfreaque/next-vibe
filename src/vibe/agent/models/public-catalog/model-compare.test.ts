@@ -144,6 +144,19 @@ describe("compare pages", () => {
     expect(priceRatio(2, 4)).toBe(2);
   });
 
+  test("an old comparison leads to the one with the newer model", () => {
+    const lm = factsOf(ChatModelId.UNCENSORED_LM_V1_2);
+    const old = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
+    if (old.successor === null) {
+      expect.unreachable("expected a replaced model");
+    }
+    const newer = canonicalComparisonPath(lm, old.successor);
+    const paths = moreComparisons(lm, old, ALL).map(({ path }) => path);
+    expect(paths[0]).toBe(newer);
+    expect(paths.filter((path) => path === newer)).toHaveLength(1);
+    expect(paths).toHaveLength(3);
+  });
+
   test("more comparisons skip the other model and use canonical URLs", () => {
     const lm = factsOf(ChatModelId.UNCENSORED_LM_V1_2);
     const sol = factsOf(ChatModelId.GPT_6_2_SOL);

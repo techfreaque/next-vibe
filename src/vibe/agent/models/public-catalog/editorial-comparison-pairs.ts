@@ -134,7 +134,10 @@ export const UNCENSORED_USE_CASE_PAIRS: readonly EditorialModelPair[] = [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GPT_6_2_SOL],
 ];
 
-/** Legacy comparisons with dedicated copy that answers an upgrade decision. */
+/**
+ * Legacy comparisons with dedicated copy that answers an upgrade decision, as
+ * [legacy, current]. They stay in search without clicks because of that copy.
+ */
 export const EDITORIAL_LEGACY_COMPARISON_PAIRS: readonly EditorialModelPair[] =
   [[ChatModelId.DEEPSEEK_R1, ChatModelId.DEEPSEEK_V4_PRO]];
 

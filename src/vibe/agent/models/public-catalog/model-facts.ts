@@ -52,6 +52,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import { roundPrice } from "@/credits/precision";
 
 import { canonicalComparisonPathForSlugs } from "./compare-canonical";
+import { holdsSearchPlace } from "./comparison-search";
 import { EDITORIAL_LEGACY_COMPARISON_PAIRS } from "./editorial-comparison-pairs";
 
 /** Rough tokens per printed page of prose (~500 words). */
@@ -525,21 +526,33 @@ export function isLegacyUpgradeComparison(
  * True when a comparison page should be indexed (and eligible for the sitemap):
  * - two current models, OR
  * - a legacy model compared directly against its current successor, OR
- * - a curated legacy comparison with its own editorial answer.
+ * - a curated legacy comparison with its own editorial answer, OR
+ * - an old comparison people still click in search while Google does not show
+ *   the one with the successor yet.
  * Other legacy pairs remain reachable with noindex, follow.
  */
 export function isIndexableComparison(
-  left: Pick<ModelFacts, "id" | "isLegacy" | "successor">,
-  right: Pick<ModelFacts, "id" | "isLegacy" | "successor">,
+  left: Pick<ModelFacts, "id" | "slug" | "isLegacy" | "successor">,
+  right: Pick<ModelFacts, "id" | "slug" | "isLegacy" | "successor">,
 ): boolean {
+  if (!left.isLegacy && !right.isLegacy) {
+    return true;
+  }
+  if (isLegacyUpgradeComparison(left, right)) {
+    return true;
+  }
+  if (left.isLegacy && right.isLegacy) {
+    return false;
+  }
+  const [legacy, current] = left.isLegacy ? [left, right] : [right, left];
   return (
-    (!left.isLegacy && !right.isLegacy) ||
-    isLegacyUpgradeComparison(left, right) ||
-    (left.isLegacy !== right.isLegacy &&
-      EDITORIAL_LEGACY_COMPARISON_PAIRS.some(
-        ([a, b]) =>
-          (a === left.id && b === right.id) ||
-          (a === right.id && b === left.id),
+    EDITORIAL_LEGACY_COMPARISON_PAIRS.some(
+      ([a, b]) => a === legacy.id && b === current.id,
+    ) ||
+    (legacy.successor !== null &&
+      holdsSearchPlace(
+        canonicalComparisonPathForSlugs(legacy.slug, current.slug),
+        canonicalComparisonPathForSlugs(legacy.successor.slug, current.slug),
       ))
   );
 }

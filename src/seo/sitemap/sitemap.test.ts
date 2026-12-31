@@ -1,3 +1,4 @@
+import { COMPARE_PAIR_DEMAND } from "next-vibe/agent/models/public-catalog/compare-demand";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { describe, expect, test } from "bun:test";
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
@@ -31,7 +32,6 @@ import {
   SKILLS_UPDATED_DATE,
   sitemapType,
 } from "./build-sitemap";
-import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
