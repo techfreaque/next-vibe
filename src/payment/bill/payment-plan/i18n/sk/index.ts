@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     success: "Platobná dávka vytvorená",
     submit: "Vytvoriť dávku",
     created:
-      "Faktúry: {{count}}, {{amount}}, vykonanie {{date}}. Dávka teraz čaká na schválenie.",
+      "Faktúry: {{count}} · {{amount}}, vykonanie {{date}}. Dávka teraz čaká na schválenie.",
     openBatch: "Otvoriť dávku",
     reasons: {
       alreadyPaid: "podľa dokladu už zaplatená",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Otvoriť faktúru",
     },
-    summary: "Faktúry: {{count}}, {{amount}}",
+    summary: "Faktúry: {{count}} · {{amount}}",
     nothing: "Do tohto dňa sa nedá uhradiť žiadna faktúra",
     nothingHint:
       "Faktúra musí byť schválená a naplánovaná do tohto dňa a dodávateľ musí mať bankový účet.",

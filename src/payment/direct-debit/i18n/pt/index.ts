@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Não foi possível copiar",
     created: "Remessa {{number}} gerada",
     previewTitle: "Prévia: nenhum arquivo gerado ainda",
-    summary: "Faturas: {{count}}, {{total}}",
+    summary: "Faturas: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "O banco precisa do arquivo antes. A primeira data de débito possível é {{date}}.",

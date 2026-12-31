@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     success: "Lote de pagamento criado",
     submit: "Criar lote",
     created:
-      "Faturas: {{count}}, {{amount}}, execução em {{date}}. Agora aguarda aprovação.",
+      "Faturas: {{count}} · {{amount}}, execução em {{date}}. Agora aguarda aprovação.",
     openBatch: "Abrir lote",
     reasons: {
       alreadyPaid: "já paga segundo o recibo",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Abrir conta",
     },
-    summary: "Faturas: {{count}}, {{amount}}",
+    summary: "Faturas: {{count}} · {{amount}}",
     nothing: "Nenhuma fatura pode ser paga até este dia",
     nothingHint:
       "A fatura precisa estar aprovada e planejada até este dia, e o fornecedor precisa ter conta bancária.",

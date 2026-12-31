@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Kopieren fehlgeschlagen",
     created: "Einzug {{number}} erstellt",
     previewTitle: "Vorschau: noch keine Datei erstellt",
-    summary: "Rechnungen: {{count}}, {{total}}",
+    summary: "Rechnungen: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "Die Bank braucht die Datei früher. Frühestmögliches Einzugsdatum: {{date}}.",

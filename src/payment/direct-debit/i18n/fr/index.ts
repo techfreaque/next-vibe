@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Échec de la copie",
     created: "Remise {{number}} créée",
     previewTitle: "Aperçu : aucun fichier créé",
-    summary: "Factures : {{count}}, {{total}}",
+    summary: "Factures : {{count}} · {{total}}",
     errors: {
       tooEarly:
         "La banque doit recevoir le fichier plus tôt. Première date de prélèvement possible : {{date}}.",

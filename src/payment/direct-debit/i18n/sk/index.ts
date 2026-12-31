@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Kopírovanie zlyhalo",
     created: "Inkaso {{number}} vytvorené",
     previewTitle: "Náhľad: súbor ešte nevznikol",
-    summary: "Faktúry: {{count}}, {{total}}",
+    summary: "Faktúry: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "Banka potrebuje súbor skôr. Najskorší možný dátum inkasa je {{date}}.",

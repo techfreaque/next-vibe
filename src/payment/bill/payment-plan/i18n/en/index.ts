@@ -57,7 +57,7 @@ export const translations = {
     success: "Payment run created",
     submit: "Create payment run",
     created:
-      "Bills: {{count}}, {{amount}}, execution date {{date}}. It now waits for approval.",
+      "Bills: {{count}} · {{amount}}, execution date {{date}}. It now waits for approval.",
     openBatch: "Open payment run",
     reasons: {
       alreadyPaid: "already paid according to the receipt",
@@ -68,7 +68,7 @@ export const translations = {
     solve: {
       notApproved: "Open bill",
     },
-    summary: "Bills: {{count}}, {{amount}}",
+    summary: "Bills: {{count}} · {{amount}}",
     nothing: "No bill can be paid by this day",
     nothingHint:
       "A bill must be approved and planned by this day, and its supplier needs a bank account.",

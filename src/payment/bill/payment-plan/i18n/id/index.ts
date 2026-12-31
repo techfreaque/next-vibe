@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     success: "Batch pembayaran dibuat",
     submit: "Buat batch",
     created:
-      "Tagihan: {{count}}, {{amount}}, tanggal eksekusi {{date}}. Sekarang menunggu persetujuan.",
+      "Tagihan: {{count}} · {{amount}}, tanggal eksekusi {{date}}. Sekarang menunggu persetujuan.",
     openBatch: "Buka batch",
     reasons: {
       alreadyPaid: "sudah dibayar menurut bukti",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Buka tagihan",
     },
-    summary: "Tagihan: {{count}}, {{amount}}",
+    summary: "Tagihan: {{count}} · {{amount}}",
     nothing: "Tidak ada tagihan yang bisa dibayar sampai hari ini",
     nothingHint:
       "Tagihan harus sudah disetujui dan dijadwalkan sampai hari ini, dan pemasoknya punya rekening bank.",

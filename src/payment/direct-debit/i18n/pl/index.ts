@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Nie udało się skopiować",
     created: "Obciążenie {{number}} utworzone",
     previewTitle: "Podgląd: plik jeszcze nie powstał",
-    summary: "Faktury: {{count}}, {{total}}",
+    summary: "Faktury: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "Bank potrzebuje pliku wcześniej. Najbliższa możliwa data obciążenia to {{date}}.",

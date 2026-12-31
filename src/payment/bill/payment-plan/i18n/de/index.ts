@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     success: "Zahlungslauf erstellt",
     submit: "Zahlungslauf erstellen",
     created:
-      "Rechnungen: {{count}}, {{amount}}, Ausführung am {{date}}. Der Zahlungslauf wartet jetzt auf Freigabe.",
+      "Rechnungen: {{count}} · {{amount}}, Ausführung am {{date}}. Der Zahlungslauf wartet jetzt auf Freigabe.",
     openBatch: "Zahlungslauf öffnen",
     reasons: {
       alreadyPaid: "laut Beleg schon bezahlt",
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Rechnung öffnen",
     },
-    summary: "Rechnungen: {{count}}, {{amount}}",
+    summary: "Rechnungen: {{count}} · {{amount}}",
     nothing: "Bis zu diesem Tag lässt sich keine Rechnung zahlen",
     nothingHint:
       "Die Rechnung muss freigegeben und bis zu diesem Tag geplant sein, und der Lieferant braucht ein Bankkonto.",

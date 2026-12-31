@@ -127,7 +127,7 @@ export const translations = {
     copyFailed: "Copy failed",
     created: "Collection {{number}} created",
     previewTitle: "Preview: no file created yet",
-    summary: "Invoices: {{count}}, {{total}}",
+    summary: "Invoices: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "The bank needs the file earlier. The first possible collection date is {{date}}.",

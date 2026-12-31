@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     success: "Lot de paiement créé",
     submit: "Créer le lot",
     created:
-      "Factures : {{count}}, {{amount}}, exécution le {{date}}. Le lot attend maintenant la validation.",
+      "Factures : {{count}} · {{amount}}, exécution le {{date}}. Le lot attend maintenant la validation.",
     openBatch: "Ouvrir le lot",
     reasons: {
       alreadyPaid: "déjà payée d'après le reçu",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Ouvrir la facture",
     },
-    summary: "Factures : {{count}}, {{amount}}",
+    summary: "Factures : {{count}} · {{amount}}",
     nothing: "Aucune facture ne peut être payée d’ici ce jour",
     nothingHint:
       "La facture doit être validée et prévue d’ici ce jour, et le fournisseur doit avoir un compte bancaire.",

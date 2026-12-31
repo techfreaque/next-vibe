@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Gagal menyalin",
     created: "Penarikan {{number}} dibuat",
     previewTitle: "Pratinjau: file belum dibuat",
-    summary: "Faktur: {{count}}, {{total}}",
+    summary: "Faktur: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "Bank perlu file ini lebih awal. Tanggal penarikan paling cepat adalah {{date}}.",

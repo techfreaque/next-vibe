@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     success: "Paczka przelewów utworzona",
     submit: "Utwórz paczkę",
     created:
-      "Rachunki: {{count}}, {{amount}}, data realizacji {{date}}. Paczka czeka teraz na akceptację.",
+      "Rachunki: {{count}} · {{amount}}, data realizacji {{date}}. Paczka czeka teraz na akceptację.",
     openBatch: "Otwórz paczkę",
     reasons: {
       alreadyPaid: "według potwierdzenia już zapłacony",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Otwórz fakturę",
     },
-    summary: "Rachunki: {{count}}, {{amount}}",
+    summary: "Rachunki: {{count}} · {{amount}}",
     nothing: "Do tego dnia nie można zapłacić żadnego rachunku",
     nothingHint:
       "Rachunek musi być zaakceptowany i zaplanowany do tego dnia, a dostawca musi mieć konto bankowe.",

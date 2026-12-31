@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     success: "पेमेंट रन बन गया",
     submit: "पेमेंट रन बनाएँ",
     created:
-      "बिल: {{count}}, {{amount}}, भुगतान की तारीख़ {{date}}। अब यह मंज़ूरी का इंतज़ार कर रहा है।",
+      "बिल: {{count}} · {{amount}}, भुगतान की तारीख़ {{date}}। अब यह मंज़ूरी का इंतज़ार कर रहा है।",
     openBatch: "पेमेंट रन खोलें",
     reasons: {
       alreadyPaid: "रसीद के अनुसार पहले ही चुकाया गया",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "बिल खोलें",
     },
-    summary: "बिल: {{count}}, {{amount}}",
+    summary: "बिल: {{count}} · {{amount}}",
     nothing: "इस दिन तक कोई बिल नहीं चुकाया जा सकता",
     nothingHint:
       "बिल मंज़ूर हो और इस दिन तक प्लान में हो, और सप्लायर का बैंक खाता जुड़ा हो।",

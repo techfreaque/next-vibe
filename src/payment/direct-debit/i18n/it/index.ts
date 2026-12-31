@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Copia non riuscita",
     created: "Distinta {{number}} creata",
     previewTitle: "Anteprima: nessun file ancora creato",
-    summary: "Fatture: {{count}}, {{total}}",
+    summary: "Fatture: {{count}} · {{total}}",
     errors: {
       tooEarly:
         "La banca richiede l’invio anticipato del file. La prima data di addebito disponibile è il {{date}}.",

@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     success: "Remesa creada",
     submit: "Crear remesa",
     created:
-      "Facturas: {{count}}, {{amount}}, ejecución el {{date}}. Ahora espera la aprobación.",
+      "Facturas: {{count}} · {{amount}}, ejecución el {{date}}. Ahora espera la aprobación.",
     openBatch: "Abrir remesa",
     reasons: {
       alreadyPaid: "ya pagada según el recibo",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Abrir factura",
     },
-    summary: "Facturas: {{count}}, {{amount}}",
+    summary: "Facturas: {{count}} · {{amount}}",
     nothing: "No se puede pagar ninguna factura hasta este día",
     nothingHint:
       "La factura debe estar aprobada y prevista hasta ese día, y el proveedor necesita una cuenta bancaria.",

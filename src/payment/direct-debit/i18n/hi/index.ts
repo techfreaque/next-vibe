@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "कॉपी नहीं हो सका",
     created: "कलेक्शन {{number}} बन गया",
     previewTitle: "प्रीव्यू: अभी कोई फ़ाइल नहीं बनी",
-    summary: "इनवॉइस: {{count}}, {{total}}",
+    summary: "इनवॉइस: {{count}} · {{total}}",
     errors: {
       tooEarly: "बैंक को फ़ाइल पहले चाहिए। कलेक्शन की सबसे जल्दी तारीख {{date}} है।",
       noCreditorId: "पहले अपना SEPA क्रेडिटर ID डालें।",
