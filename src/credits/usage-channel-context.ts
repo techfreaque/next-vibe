@@ -28,10 +28,20 @@ export interface CallBudget {
   chargedCredits: number;
 }
 
+/**
+ * One reply and the shared free pool. The pool is asked once, when the reply
+ * starts. Its tools, sub-agents and pictures share this object, so whatever
+ * they still need is granted from the person's own credits alone.
+ */
+export interface FreePoolReply {
+  admitted: boolean;
+}
+
 export interface LedgerUsageContext {
   attribution?: CreditUsageAttribution;
   incognitoThreadId?: string;
   callBudget?: CallBudget;
+  freePoolReply?: FreePoolReply;
 }
 
 declare global {
@@ -57,6 +67,10 @@ export function currentIncognitoThreadId(): string | undefined {
 
 export function currentCallBudget(): CallBudget | undefined {
   return storage().getStore()?.callBudget;
+}
+
+export function currentFreePoolReply(): FreePoolReply | undefined {
+  return storage().getStore()?.freePoolReply;
 }
 
 /** Notes and names the two amounts when a call costs more than accepted. */
@@ -99,9 +113,8 @@ export function runWithCreditUsageChannel<T>(
   return attribution
     ? storage().run(
         {
+          ...currentLedgerUsage(),
           attribution,
-          incognitoThreadId: currentIncognitoThreadId(),
-          callBudget: currentCallBudget(),
         },
         run,
       )
@@ -115,6 +128,8 @@ export function runWithChatCreditUsage<T>(
   leadId: string | undefined,
   attribution: CreditUsageAttribution | undefined,
   run: () => T,
+  /** A wake-up or an approved tool call goes on with a reply that started. */
+  continuesReply = false,
 ): T {
   const incognito = rootFolderId === DefaultFolderId.INCOGNITO;
   // API and connected-instance channels also drive billing policy. Keep their
@@ -134,6 +149,10 @@ export function runWithChatCreditUsage<T>(
             : attribution,
       incognitoThreadId: incognito ? threadId : undefined,
       callBudget: currentCallBudget(),
+      // A sub-agent is part of the reply that called it.
+      freePoolReply: (attribution?.channel === CreditUsageChannel.AI_TOOL
+        ? currentFreePoolReply()
+        : undefined) ?? { admitted: continuesReply },
     },
     run,
   );

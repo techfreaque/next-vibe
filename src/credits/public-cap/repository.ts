@@ -44,6 +44,7 @@ import {
 import { creditTransactions } from "../db";
 import { CreditTransactionType } from "../enum";
 import { poolHasConfirmedNewsletter } from "../free-allowance";
+import { currentFreePoolReply } from "../usage-channel-context";
 import { notSignupCarryover } from "../usage-filter";
 import { scopedTranslation as alertScopedTranslation } from "./alert/i18n";
 import { PublicCapAlertRepository } from "./alert/repository";
@@ -1166,6 +1167,11 @@ export class PublicCapRepository {
    * parallel requests from one pool / lead / IP can no longer all pass against
    * the same remaining allowance. The pool's next model-usage deduction
    * releases it (settleSpend); an unbilled request's reservation expires.
+   *
+   * The shared pool (day, hour, step, taper, newcomers first) is asked once per
+   * reply (FreePoolReply): a running reply finishes with its tools, and what it
+   * spends past the hour is booked, so later hours start lower (pacing.ts). The
+   * person's own limits count on every call.
    */
   static async gate(
     params: PublicCapGateParams,
@@ -1185,6 +1191,8 @@ export class PublicCapRepository {
     const ipHash = ipAddress
       ? PublicCapRepository.hashIp(ipAddress)
       : undefined;
+    const reply = currentFreePoolReply();
+    const running = reply?.admitted === true;
     try {
       // Atomic lazy reset: only the first request after 00:00 UTC matches the WHERE.
       const now = new Date();
@@ -1293,24 +1301,22 @@ export class PublicCapRepository {
         const leadUsed = leadSpend + reserved.lead;
         const ipUsed = ipSpend + reserved.ip;
         const poolLeft = row.capAmount - spendToday;
-        // What this caller could still spend today under every ceiling.
+        // The person's own daily ceilings, then what the pool has left as well.
+        const ownLeft = Math.min(
+          leadId ? row.perLeadCap - leadUsed : Infinity,
+          ipHash ? row.perIpCap - ipUsed : Infinity,
+        );
         const callerLeft = Math.max(
           0,
-          Math.min(
-            poolLeft,
-            leadId ? row.perLeadCap - leadUsed : poolLeft,
-            ipHash ? row.perIpCap - ipUsed : poolLeft,
-          ),
+          running ? ownLeft : Math.min(poolLeft, ownLeft),
         );
         const walletLeft =
           reservation?.spendable === undefined
             ? undefined
             : reservation.spendable - reserved.pool;
-        const taperCeiling = taperRequestCeiling(
-          row.capAmount,
-          spendToday,
-          row.pacing,
-        );
+        const taperCeiling = running
+          ? null
+          : taperRequestCeiling(row.capAmount, spendToday, row.pacing);
         // Live reservations belong to requests running now: they count in
         // this slot as well as in today's pool.
         const slot = hourlySlot({
@@ -1324,11 +1330,16 @@ export class PublicCapRepository {
         // linked IP and related-account pools) may use at most their tier's
         // daily limit that UTC day. Credits already used today and live
         // reservations both count toward it.
-        const newcomerLimit = slot.releaseFull
-          ? null
-          : newcomersFirstLimit(slot, row.pacing, now);
+        const newcomerLimit =
+          running || slot.releaseFull
+            ? null
+            : newcomersFirstLimit(slot, row.pacing, now);
+        // A running reply passes a full slot, but not the person's daily limit.
+        const limitStage =
+          slot.stage === "limited" ||
+          (running && stageRank(slot.stage) > stageRank("limited"));
         const usedToday =
-          slot.stage === "limited" || newcomerLimit !== null
+          limitStage || newcomerLimit !== null
             ? Math.max(
                 leadUsed,
                 ipUsed,
@@ -1343,7 +1354,7 @@ export class PublicCapRepository {
                   : 0) + reserved.pool,
               )
             : undefined;
-        const highDemandUsed = slot.stage === "limited" ? usedToday : undefined;
+        const highDemandUsed = limitStage ? usedToday : undefined;
         // The tier only matters in the limit stage (read on this transaction's
         // own connection: never a second one while the lock is held).
         if (highDemandUsed !== undefined) {
@@ -1399,8 +1410,13 @@ export class PublicCapRepository {
         };
 
         if (
-          spendToday >= row.capAmount ||
-          poolExhausted(row.capAmount, spendToday, row.pacing.exhaustedPercent)
+          !running &&
+          (spendToday >= row.capAmount ||
+            poolExhausted(
+              row.capAmount,
+              spendToday,
+              row.pacing.exhaustedPercent,
+            ))
         ) {
           return {
             ok: false as const,
@@ -1411,7 +1427,7 @@ export class PublicCapRepository {
           };
         }
         // Single-request clamp: one generation must not blow the remaining pool.
-        if (expectedCost > poolLeft) {
+        if (!running && expectedCost > poolLeft) {
           return {
             ok: false as const,
             refusal: "capExceeded" as const,
@@ -1428,7 +1444,7 @@ export class PublicCapRepository {
           slot.nextSlotAt,
           callerKey,
         );
-        if (slot.stage === "slotFull") {
+        if (!running && slot.stage === "slotFull") {
           return {
             ok: false as const,
             refusal: "slotFull" as const,
@@ -1448,6 +1464,7 @@ export class PublicCapRepository {
         const slotStart = slotStartOf(now);
         const opensForCaller = slotOpensForCallerAt(slotStart, callerKey);
         if (
+          !running &&
           now < opensForCaller &&
           (await PublicCapRepository.refusedInPreviousSlot(
             tx,
@@ -1477,7 +1494,7 @@ export class PublicCapRepository {
         }
         // The slot is released in steps (constants.ts SLOT_RELEASE_STEPS):
         // what is released so far is used up, the next step opens soon.
-        if (slot.releaseFull) {
+        if (!running && slot.releaseFull) {
           return {
             ok: false as const,
             refusal: "slotStepFull" as const,
@@ -1612,22 +1629,15 @@ export class PublicCapRepository {
           });
         }
 
-        const poolRemaining = row.capAmount - spendToday;
-        const capRemaining = Math.min(
-          poolRemaining,
-          leadId ? row.perLeadCap - leadUsed : poolRemaining,
-          ipHash ? row.perIpCap - ipUsed : poolRemaining,
-          highDemandLeft ?? poolRemaining,
-        );
+        // What this reply may use in all: never cut by what the pool has left.
+        const capRemaining = Math.min(ownLeft, highDemandLeft ?? Infinity);
         // Less than every cap leaves: the person's own running answers hold it.
-        const limitedBy: "pool" | "highDemand" | "caller" | "inFlight" =
+        const limitedBy: "highDemand" | "caller" | "inFlight" =
           walletLeft !== undefined && walletLeft < capRemaining
             ? "inFlight"
-            : capRemaining === poolRemaining
-              ? "pool"
-              : highDemandLeft !== undefined && capRemaining === highDemandLeft
-                ? "highDemand"
-                : "caller";
+            : highDemandLeft !== undefined && capRemaining === highDemandLeft
+              ? "highDemand"
+              : "caller";
         return {
           ok: true as const,
           reservationId,
@@ -1696,6 +1706,10 @@ export class PublicCapRepository {
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           allowance,
         });
+      }
+      // Only the answer itself starts a reply, never a small call before it.
+      if (reply && reservation && !reservation.exact) {
+        reply.admitted = true;
       }
       const limitedBy: AllowanceRefusal = {
         scope: outcome.limitedBy,

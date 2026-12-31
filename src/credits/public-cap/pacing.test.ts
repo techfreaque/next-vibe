@@ -63,15 +63,28 @@ describe("hourly slot budget", () => {
     expect(slot.stage).toBe("normal");
   });
 
-  it("gives no carry-over after busy hours and never passes the daily cap", () => {
+  it("lets the next hour pay back what running replies overspent", () => {
+    // 3 hours of 1,000 allowed, 3,200 spent: 200 less in the next one.
+    const next = hourlySlot({
+      capAmount: CAP,
+      spendToday: 3_200,
+      slotSpend: 0,
+      now: at(3, 0),
+    });
+    expect(next.carryOver).toBeCloseTo(-200);
+    expect(next.available).toBeCloseTo(800);
+    expect(next.released).toBeCloseTo(800 / SLOT_RELEASE_STEPS);
+  });
+
+  it("keeps half an hour's budget after very busy hours and never passes the daily cap", () => {
     const busy = hourlySlot({
       capAmount: CAP,
       spendToday: 12_000,
       slotSpend: 0,
       now: at(5),
     });
-    expect(busy.carryOver).toBe(0);
-    expect(busy.available).toBe(1000);
+    expect(busy.carryOver).toBe(-7000);
+    expect(busy.available).toBe(500);
 
     const lastHour = hourlySlot({
       capAmount: CAP,

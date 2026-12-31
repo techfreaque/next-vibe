@@ -249,6 +249,11 @@ export class AiStreamRepository {
         params.user.leadId,
         usageChannel,
         () => AiStreamRepository.runAiStreamWithSetup(run, lease),
+        // A scheduled run is a new reply, and so is an approval without a thread.
+        (params.isRevival && !params.backgroundOccurrence) ||
+          Boolean(
+            params.data.threadId && params.data.toolConfirmations?.length,
+          ),
       );
       failure = result.success ? undefined : result;
       return result;

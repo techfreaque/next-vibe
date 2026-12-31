@@ -18,6 +18,12 @@ export type FreeTierLimitTier = keyof typeof TIER_DAILY_LIMIT;
 
 const HOUR_MS = 60 * 60 * 1000;
 
+/**
+ * Running replies finish past a full hour (FreePoolReply) and later hours pay
+ * that back. Each hour keeps this share, so one bad hour never closes the next.
+ */
+const MIN_SLOT_SHARE = 0.5;
+
 /** True once what is left of the shared pool is too little to serve a request. */
 export function poolExhausted(
   capAmount: number,
@@ -38,7 +44,7 @@ export interface HourlySlot {
   nextSlotAt: Date;
   /** This UTC hour’s share of the daily cap. */
   slotBudget: number;
-  /** Budget earlier hours of this UTC day left unused. */
+  /** What earlier hours of this UTC day left unused; negative = overspent. */
   carryOver: number;
   /** What this slot may spend: budget + carry-over, never past the daily cap. */
   available: number;
@@ -120,10 +126,13 @@ export function hourlySlot({
     : cap * shares.slice(0, slotIndex).reduce((sum, share) => sum + share, 0);
   const spentInSlot = Math.max(0, slotSpend);
   const spentBefore = Math.max(0, spendToday - spentInSlot);
-  const carryOver = Math.max(0, earlierBudget - spentBefore);
+  const carryOver = earlierBudget - spentBefore;
   const available = Math.max(
     0,
-    Math.min(slotBudget + carryOver, cap - spentBefore),
+    Math.min(
+      Math.max(slotBudget + carryOver, slotBudget * MIN_SLOT_SHARE),
+      cap - spentBefore,
+    ),
   );
   const pressure = available > 0 ? spentInSlot / available : 1;
   const release = releaseOf(now, nextSlotAt, available, carryOver);
@@ -171,7 +180,7 @@ function releaseOf(
     releaseSteps - 1,
     Math.max(0, Math.floor((now.getTime() - slotStartMs) / stepMs)),
   );
-  const carried = Math.min(available, carryOver);
+  const carried = Math.max(0, Math.min(available, carryOver));
   const releasedAfter = (steps: number): number =>
     carried + ((available - carried) * steps) / releaseSteps;
   return {
