@@ -2,9 +2,6 @@
  * The real /tools app structure: built from every endpoint and category.ts,
  * so a menu change that hides a task or lists a tool twice fails here.
  */
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { expect, test } from "bun:test";
 import { z } from "zod";
 
@@ -18,6 +15,7 @@ import { endpointsMeta as en } from "@/generated/endpoints/meta/en";
 import { isToolDiscoverable } from "../../agent/chat/settings/tool-preferences";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import { hasPage } from "../../core/site/has-page";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { PlatformMarker, UserPermissionRole } from "../../identity/roles/enum";
 import { Platform } from "../../platforms/platforms";
@@ -291,25 +289,6 @@ async function refusal(
     : undefined;
 }
 
-/**
- * A page under src/_pages for `href`: [param] folders match one segment,
- * [...param] folders the rest of the path.
- */
-function pageExists(dir: string, segments: readonly string[]): boolean {
-  const [segment, ...rest] = segments;
-  if (segment === undefined) {
-    return existsSync(join(dir, "page.tsx"));
-  }
-  return readdirSync(dir, { withFileTypes: true }).some(
-    (child) =>
-      child.isDirectory() &&
-      (child.name.startsWith("[...")
-        ? existsSync(join(dir, child.name, "page.tsx"))
-        : (child.name === segment || child.name.startsWith("[")) &&
-          pageExists(join(dir, child.name), rest)),
-  );
-}
-
 test("every launcher tile and menu item opens a tool the admin may use", async () => {
   const broken: string[] = [];
   for (const app of adminApps()) {
@@ -334,20 +313,13 @@ test("every launcher tile and menu item opens a tool the admin may use", async (
 });
 
 test("menu links to product pages point at a page that exists", () => {
-  const pages = new URL("../../../_pages", import.meta.url).pathname;
   const missing = adminApps().flatMap((app) =>
     [
       ...(app.link ? [app.link] : []),
       ...app.sections.flatMap(({ entries }) =>
         entries.flatMap(({ href }) => href ?? []),
       ),
-    ].filter(
-      (href) =>
-        !pageExists(
-          pages,
-          (href.split("?")[0] ?? "").split("/").filter(Boolean),
-        ),
-    ),
+    ].filter((href) => !hasPage(href)),
   );
   expect(missing).toEqual([]);
 });
