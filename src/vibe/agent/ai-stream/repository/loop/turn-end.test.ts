@@ -26,8 +26,7 @@ const going: FinishedStepFacts = {
   waitingForRemoteResult: false,
   limitAnswerTaken: null,
   renameRepairsDue: false,
-  renameAnswerAvailable: false,
-  answerStepUsed: false,
+  answerStepAvailable: false,
   truncatedTwice: false,
   explicitCap: null,
   stepLimit: { done: 1, limit: 50 },
@@ -94,20 +93,22 @@ it("keeps endLoop, confirmations and Stop ahead of every limit", () => {
   );
 });
 
-it("still answers after an explicit maxTurns spent on a silent rename", () => {
+it("still answers once after an explicit maxTurns spent on tools", () => {
   const capped = {
     ...going,
     stepLimit: null,
     creditLimit: null,
     explicitCap: { done: 1, cap: 1 },
   };
-  expect(afterToolStep({ ...capped, endLoop: "owes-answer" })).toEqual({
-    kind: "answer",
-    limit: null,
-  });
-  expect(
-    afterToolStep({ ...capped, endLoop: "owes-answer", answerStepUsed: true }),
-  ).toEqual({ kind: "stop", reason: "max-tool-calls" });
+  for (const endLoop of [null, "owes-answer"] as const) {
+    expect(
+      afterToolStep({ ...capped, endLoop, answerStepAvailable: true }),
+    ).toEqual({ kind: "answer", limit: null });
+    expect(afterToolStep({ ...capped, endLoop })).toEqual({
+      kind: "stop",
+      reason: "max-tool-calls",
+    });
+  }
 });
 
 it("repairs a rejected rename once, then answers or stops", () => {
@@ -115,7 +116,7 @@ it("repairs a rejected rename once, then answers or stops", () => {
     afterToolStep({
       ...going,
       renameRepairsDue: true,
-      renameAnswerAvailable: true,
+      answerStepAvailable: true,
     }),
   ).toEqual({ kind: "answer", limit: null });
   expect(afterToolStep({ ...going, renameRepairsDue: true })).toEqual({

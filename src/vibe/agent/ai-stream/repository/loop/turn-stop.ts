@@ -101,11 +101,10 @@ export class TurnStop {
         toolExecutionContext.waitingForRemoteResult === true,
       limitAnswerTaken: ctx.forceAnswerNextStep ? null : ctx.limitAnswer,
       renameRepairsDue,
-      renameAnswerAvailable:
+      answerStepAvailable:
         endLoopNeedsAnswerStep(toolExecutionContext) &&
         ctx.sdkEndLoop.owesAnswer() &&
         !ctx.forcedAnswerStepUsed,
-      answerStepUsed: ctx.forcedAnswerStepUsed,
       truncatedTwice: truncatedPause !== null,
       explicitCap:
         maxToolCalls === undefined

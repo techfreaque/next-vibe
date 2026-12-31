@@ -992,6 +992,24 @@ it("still answers when an ai-run maxTurns cap of 1 was spent on the silent renam
   ).toBe(false);
 });
 
+it("still answers when an ai-run maxTurns cap of 1 was spent on a lookup", async () => {
+  // Prod 2026-12-31 EPjYRQTX: the only allowed step called a tool without
+  // endLoop, so the rule for the silent rename did not apply.
+  const { loop, replay, requestBodies, warnings } = makeRenameReplay([
+    { args: { toolName: "web-search", input: { query: "trip plans" } } },
+  ]);
+  loop.p.maxToolCalls = 1;
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(requestBodies[1]).toContain('"tool_choice":"none"');
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(
+    warnings.mock.calls.some(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toBe(false);
+});
+
 it("advertises remote dispatch only where the execute-tool folder permits it", async () => {
   const { loop } = makeRenameReplay([]);
   const p = loop.p;

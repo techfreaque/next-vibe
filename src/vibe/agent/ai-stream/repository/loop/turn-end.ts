@@ -71,11 +71,9 @@ export interface FinishedStepFacts {
   limitAnswerTaken: TurnLimit | null;
   /** The last two steps were only rejected renames. */
   renameRepairsDue: boolean;
-  /** After those renames the turn still owes its answer and may get one
-   *  text-only step for it. */
-  renameAnswerAvailable: boolean;
-  /** The turn's one text-only answer step after silent calls already ran. */
-  answerStepUsed: boolean;
+  /** The turn still owes its answer and its one text-only step for it has not
+   *  run. Never for background tasks: they may end on a tool call. */
+  answerStepAvailable: boolean;
   /** The output limit cut the same tool's call in two steps in a row. */
   truncatedTwice: boolean;
   /** ai-run maxTurns: its own final step is prepared in prepare-next-step.ts. */
@@ -119,7 +117,7 @@ export function afterToolStep(facts: FinishedStepFacts): TurnEndDecision {
   }
   // One repair attempt is enough for a housekeeping rename.
   if (facts.renameRepairsDue) {
-    return facts.renameAnswerAvailable
+    return facts.answerStepAvailable
       ? { kind: "answer", limit: null }
       : { kind: "stop", reason: "rename-repairs-exhausted" };
   }
@@ -130,11 +128,10 @@ export function afterToolStep(facts: FinishedStepFacts): TurnEndDecision {
   }
   const { explicitCap, stepLimit, creditLimit } = facts;
   if (explicitCap !== null) {
-    // The text-only answer owed after a silent rename does not count against
-    // an explicit maxTurns.
+    // An owed text-only answer does not count against an explicit maxTurns:
+    // with maxTurns 1 the only step may call a tool, and the turn ended there.
     if (explicitCap.done >= explicitCap.cap) {
-      return owedAnswer ||
-        (facts.endLoop === "owes-answer" && !facts.answerStepUsed)
+      return owedAnswer || facts.answerStepAvailable
         ? { kind: "answer", limit: null }
         : { kind: "stop", reason: "max-tool-calls" };
     }
