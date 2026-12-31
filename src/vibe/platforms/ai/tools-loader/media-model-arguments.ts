@@ -25,7 +25,10 @@ import {
   VideoGenModelId,
   videoGenModelRequiresImage,
 } from "../../../agent/media/video-generation/models";
-import { formatPromptChars } from "../../../agent/models/limits/prompt-limits";
+import {
+  formatPromptChars,
+  shorterPromptHint,
+} from "../../../agent/models/limits/prompt-limits";
 import { isModelOptionImageBased } from "../../../agent/models/models";
 import { ModelSelectionType } from "../../../agent/skills/enum";
 import { defaultLocale } from "../../../core/i18n/core/config";
@@ -212,11 +215,16 @@ export async function imageModelIssues(
   if (typeof prompt === "string" && prompt.length > limit) {
     issues.push({
       field: "prompt",
-      message: t("post.errors.promptTooLong", {
-        model: model.name,
-        limit: formatPromptChars(limit, locale),
-        length: formatPromptChars(prompt.length, locale),
-      }),
+      message: [
+        t("post.errors.promptTooLong", {
+          model: model.name,
+          limit: formatPromptChars(limit, locale),
+          length: formatPromptChars(prompt.length, locale),
+        }),
+        shorterPromptHint(prompt, limit),
+      ]
+        .filter(Boolean)
+        .join(" "),
     });
   }
   return issues;

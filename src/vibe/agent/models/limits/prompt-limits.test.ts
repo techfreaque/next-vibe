@@ -49,6 +49,7 @@ import { VideoGenerationRepository } from "../../media/video-generation/reposito
 import {
   DEFAULT_MEDIA_PROMPT_CHARS,
   type MediaPromptLimit,
+  shorterPromptHint,
 } from "./prompt-limits";
 
 const locale = "en-US";
@@ -191,6 +192,21 @@ describe("media prompt limit tables", () => {
       expect(getVideoPromptLimit(id)).toBe(VIDEO_PROMPT_MAX_CHARS);
       expect(getMusicPromptLimit(id)).toBe(MUSIC_PROMPT_MAX_CHARS);
     }
+  });
+});
+
+describe("the word budget for a model whose prompt is too long", () => {
+  it("fits the limit when the words keep their length", () => {
+    const prompt = Array.from({ length: 520 }, () => "sunset").join(" ");
+    const hint = shorterPromptHint(prompt, 1500);
+    const target = Number(/at most (\d+) words/.exec(hint)?.[1]);
+    expect(hint).toContain("This prompt has 520 words.");
+    expect(target * "sunset ".length).toBeLessThanOrEqual(1500);
+    expect(target).toBeGreaterThan(150);
+  });
+
+  it("says nothing for a script without spaces", () => {
+    expect(shorterPromptHint("\u65e5".repeat(1600), 1500)).toBe("");
   });
 });
 

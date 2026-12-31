@@ -23,6 +23,8 @@ export interface MediaPromptLimit {
  */
 export const DEFAULT_MEDIA_PROMPT_CHARS = 2000;
 
+const MAX_CHARS_PER_WORD = 15;
+
 /** The limit that applies to one request, including unvalidated form values. */
 export function resolvePromptLimit(
   limits: Readonly<Partial<Record<string, MediaPromptLimit>>>,
@@ -53,4 +55,19 @@ export function highestPromptLimit(
 /** Character counts for error messages and counters, in the viewer's locale. */
 export function formatPromptChars(value: number, locale: string): string {
   return new Intl.NumberFormat(stableIntlLocale(locale)).format(value);
+}
+
+/**
+ * How much a model must cut from its own over-long prompt, in words: it cannot
+ * count characters (prod 2026-12-30 p1H1gYvK: ten refused prompts in a row).
+ * Empty for a script without spaces, where a word count says nothing.
+ */
+export function shorterPromptHint(prompt: string, limit: number): string {
+  const words = prompt.trim().split(/\s+/).length;
+  if (prompt.length / words > MAX_CHARS_PER_WORD) {
+    return "";
+  }
+  // A tenth below the limit, as rewritten words differ in length.
+  const target = Math.floor((words * limit * 0.9) / prompt.length);
+  return `This prompt has ${String(words)} words. Write a new one of at most ${String(target)} words that keeps the subject and the change asked for.`;
 }

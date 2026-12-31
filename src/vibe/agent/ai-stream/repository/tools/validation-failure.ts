@@ -436,6 +436,13 @@ export async function logValidationFailure(
     schemaTarget === IMAGE_GEN_ALIAS
       ? imageAspectRatioFormat(targetInput)
       : undefined;
+  // Whether a refused prompt gets shorter from call to call.
+  const promptChars =
+    validationCause === "invalid:prompt" &&
+    isPlainRecord(targetInput) &&
+    typeof targetInput["prompt"] === "string"
+      ? targetInput["prompt"].length
+      : undefined;
   // Which rule the address broke, never the address (prod 76DRRjE3).
   const fetchUrlProblem =
     (schemaTarget === FETCH_URL_SHORT_ALIAS ||
@@ -506,6 +513,7 @@ export async function logValidationFailure(
         ?.map(({ role, urlFormat }) => `${role}=${urlFormat ?? "missing"}`)
         .join(", "),
       aspectRatioFormat,
+      promptChars,
       imageModelArgument: targetFields?.imageModelArgument,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
       // The evidence ring keeps primitives. Retain the scrubbed field names

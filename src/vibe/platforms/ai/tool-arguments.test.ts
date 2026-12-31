@@ -3378,7 +3378,7 @@ describe("model tool arguments", () => {
       }),
     ).toMatchObject({ success: true });
     const limit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
-    const longPrompt = { prompt: "x".repeat(limit + 1) };
+    const longPrompt = { prompt: "word ".repeat(limit) };
     for (const [schema, args] of [
       [nativeSchema, longPrompt],
       [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: longPrompt }],
@@ -3387,6 +3387,7 @@ describe("model tool arguments", () => {
       expect(result).toMatchObject({ success: false });
       if (result && !result.success) {
         expect(result.error.message).toContain("takes prompts up to");
+        expect(result.error.message).toContain("Write a new one of at most");
       }
     }
     expect(
