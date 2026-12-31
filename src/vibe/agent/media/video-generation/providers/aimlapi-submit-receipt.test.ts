@@ -72,6 +72,49 @@ it("keeps the supplier receipt for a video submit rejected before a job exists",
   }
 });
 
+it("tells the reason of a refusal whose envelope holds a numeric status", async () => {
+  const originalKey = agentEnv.AIMLAPI_API_KEY;
+  agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
+  try {
+    const reason = "The reference photo cannot be used.";
+    const send = mock(async () =>
+      Response.json(
+        {
+          title: "Bad Request",
+          status: 400,
+          message: reason,
+          requestId: "aiml-refusal-fixture",
+          timestamp: "2026-12-30T22:51:19.923Z",
+          error: { message: reason },
+        },
+        { status: 400 },
+      ),
+    );
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = mock<typeof logger.error>(() => undefined);
+    const result = await generateVideoWithAimlapi({
+      providerModel: "aimlapi/seedance-2.5-uncensored",
+      prompt: "A paper kite moves across the sky",
+      safetyIdentifier: "a".repeat(64),
+      durationSeconds: 5,
+      locale: defaultLocale,
+      fetchImpl: Object.assign(send, { preconnect: fetch.preconnect }),
+      logger: { ...logger, error },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toContain(reason);
+      expect(result.message).not.toContain("aiml-refusal-fixture");
+    }
+    // One reason is one error group: no id or time of the request in it.
+    expect(error.mock.calls[0]?.[1]).toMatchObject({ error: reason });
+  } finally {
+    clearRouteStalls();
+    agentEnv.AIMLAPI_API_KEY = originalKey;
+  }
+});
+
 it("reports an account restriction without asking the user to change the prompt", async () => {
   const originalKey = agentEnv.AIMLAPI_API_KEY;
   agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";

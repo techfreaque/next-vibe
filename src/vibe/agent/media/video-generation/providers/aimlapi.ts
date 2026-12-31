@@ -255,7 +255,8 @@ const aimlapiVideoFileSchema: z.ZodType<AimlapiVideoFile> = z.object({
 
 const aimlapiVideoResponseSchema: z.ZodType<AimlapiVideoResponse> = z.object({
   id: z.string().optional(),
-  status: z.string().optional(),
+  // A refused submission carries the HTTP status here, as a number.
+  status: z.string().optional().catch(undefined),
   video: z
     .union([aimlapiVideoFileSchema, z.array(aimlapiVideoFileSchema)])
     .nullable()
