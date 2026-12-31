@@ -5896,6 +5896,55 @@ describe("request id propagation", () => {
     }
   });
 
+  it.each([
+    ["external_service_error", true, 0],
+    ["external_service_error", false, 1],
+    ["internal_error", true, 1],
+  ])("leaves an upstream failure to the server only when it answered this request (%s, echoed %s)", async (key, echoed, errorRows) => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const reportedIds: string[] = [];
+    let issuedId = "";
+    try {
+      await callApi<CreateApiEndpointAny>(
+        aiStreamDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        {},
+        undefined,
+        (id) => {
+          issuedId = id;
+          queuedResponses.push(
+            Response.json(
+              {
+                success: false,
+                message: "The provider reports this model as down.",
+                errorType: { errorKey: `errorTypes.${key}`, errorCode: 500 },
+              },
+              {
+                status: 500,
+                headers: echoed ? { [REQUEST_ID_HEADER_NAME]: id } : {},
+              },
+            ),
+          );
+        },
+        { onTransportFailureReported: (id) => reportedIds.push(id) },
+      );
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(
+        errorRows,
+      );
+      // Either way the failure has its one row, so the chat adds none.
+      expect(reportedIds).toEqual([issuedId]);
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   it("notifies onTransportFailureReported when callApi logs a canonical 5xx Endpoint call failed error (prod FSXtwp72UB1zSOoB)", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];

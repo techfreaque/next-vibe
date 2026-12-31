@@ -1525,6 +1525,26 @@ function reportApiFailure(
     });
     return;
   }
+  // An upstream failure our API answered for this exact request: the server
+  // logged it where the upstream call failed and once more with the answer
+  // ("API Error: external service error"). This row was the third (prod
+  // 8xyA9YMsI5v5D2zg: a send to a model its provider had paused).
+  if (
+    status !== null &&
+    status >= 500 &&
+    errorKey === ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
+    diag.thrown === undefined &&
+    diag.responseRequestId === diag.requestId
+  ) {
+    logger.debug("callApi: upstream failure logged by the server", {
+      endpoint: `${endpointPath}/${endpoint.method}`,
+      requestId: diag.requestId,
+      errorKey,
+      status,
+    });
+    onTransportFailureReported?.(diag.requestId);
+    return;
+  }
   const isAbort = diag.thrown?.name === "AbortError";
   const noHttpResponse = diag.phase === "fetch" && status === null;
   const isServerSide =
