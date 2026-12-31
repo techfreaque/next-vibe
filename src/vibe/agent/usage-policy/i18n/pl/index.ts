@@ -118,12 +118,12 @@ export const translations: typeof enTranslations = {
         enabled: {
           label: "Tempo włączone",
           description:
-            "Równomiernie rozkładaj autonomiczne zużycie w oknach tygodniowym i pięciogodzinnym.",
+            "Równomiernie rozkładaj autonomiczne zużycie w oknach tygodniowym i pięciogodzinnym. Po wyłączeniu nie zostaje też rezerwa właściciela.",
         },
         reservePercent: {
           label: "Rezerwa właściciela (%)",
           description:
-            "Procent zachowany dla bezpośrednich interaktywnych zapytań właściciela (1-100).",
+            "Procent zachowany dla bezpośrednich interaktywnych zapytań właściciela (0-100).",
         },
         resetDayReservePercent: {
           label: "Rezerwa dnia resetu (%)",

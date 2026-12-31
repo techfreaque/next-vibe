@@ -40,6 +40,7 @@ import {
   evaluateSubscription,
   overrideExpiry,
   sourcePacingSchema,
+  type SourcePacing,
 } from "./pacing";
 
 const hour = 3_600_000;
@@ -344,7 +345,7 @@ describe("source window pacing", () => {
         true,
       ).reason,
     ).toBe("exhausted");
-    // Invalid timezone and reservePercent=0 fail schema validation
+    // An unknown timezone and a negative reserve fail schema validation
     expect(
       sourcePacingSchema.safeParse({
         ...defaultSourcePacing,
@@ -354,9 +355,53 @@ describe("source window pacing", () => {
     expect(
       sourcePacingSchema.safeParse({
         ...defaultSourcePacing,
-        reservePercent: 0,
+        reservePercent: -1,
       }).success,
     ).toBe(false);
+  });
+
+  it("uses the last percent without a reserve, and keeps none while pacing is off", () => {
+    const reasonAt = (usedPercent: number, settings: SourcePacing) =>
+      evaluateSubscription(
+        {
+          weekly: { ...weekly, usedPercent },
+          fiveHour: {
+            usedPercent,
+            resetsAt: new Date(half + hour).toISOString(),
+          },
+        },
+        settings,
+        null,
+        half,
+        false,
+      );
+    const off = {
+      ...policy,
+      enabled: false,
+      reservePercent: 10,
+      resetDayReservePercent: 5,
+    };
+    expect(reasonAt(99.9, off)).toMatchObject({
+      reason: null,
+      reservePercent: 0,
+    });
+    expect(reasonAt(100, off).reason).toBe("exhausted");
+    const none = sourcePacingSchema.parse({ ...policy, reservePercent: 0 });
+    const lastHours = { ...none, burnHours: 168 };
+    expect(reasonAt(99.9, lastHours).reason).toBeNull();
+    expect(reasonAt(99.9, { ...lastHours, reservePercent: 1 }).reason).toBe(
+      "reserve",
+    );
+    // Without a reserve the pace still spreads the week.
+    expect(
+      evaluateSubscription(
+        { weekly: { ...weekly, usedPercent: 99 }, fiveHour: null },
+        none,
+        null,
+        half,
+        false,
+      ).reason,
+    ).toBe("pace");
   });
 
   it("honors pause and both limit windows, including exact override expiry", () => {

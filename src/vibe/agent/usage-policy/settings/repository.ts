@@ -9,7 +9,11 @@ import {
 import { getProviderUsage } from "../../ai-providers/usage/repository";
 import { entryPacing } from "../../ai-stream/providers/native-agent/quota/repository";
 import type { SourcePolicyEntry } from "../fields";
-import { evaluateSubscription, isSubscriptionPolicySource } from "../pacing";
+import {
+  evaluateSubscription,
+  isSubscriptionPolicySource,
+  ownerReservePercent,
+} from "../pacing";
 import {
   listUserSourceGrants,
   readAllSourcePolicies,
@@ -88,7 +92,7 @@ export async function getUsagePolicySettings(
       pacing: stored.pacing,
       override: stored.override,
       effectiveReservePercent:
-        autonomousPace?.reservePercent ?? stored.pacing.reservePercent,
+        autonomousPace?.reservePercent ?? ownerReservePercent(stored.pacing),
       reason,
       eligibleAutonomous: reason === null,
       eligibleOwnerInteractive: ownerReason === null,

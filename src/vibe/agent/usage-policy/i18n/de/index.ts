@@ -118,12 +118,12 @@ export const translations: typeof enTranslations = {
         enabled: {
           label: "Steuerung aktiv",
           description:
-            "Autonome Nutzung gleichmäßig über Wochen- und Fünf-Stunden-Fenster verteilen.",
+            "Autonome Nutzung gleichmäßig über Wochen- und Fünf-Stunden-Fenster verteilen. Ist sie aus, bleibt auch keine Eigentümer-Reserve zurück.",
         },
         reservePercent: {
           label: "Eigentümer-Reserve (%)",
           description:
-            "Anteil, der für direkte interaktive Eigentümer-Anfragen reserviert bleibt (1-100).",
+            "Anteil, der für direkte interaktive Eigentümer-Anfragen reserviert bleibt (0-100).",
         },
         resetDayReservePercent: {
           label: "Rücksetztag-Reserve (%)",

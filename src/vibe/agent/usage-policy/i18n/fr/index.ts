@@ -121,12 +121,12 @@ export const translations: typeof enTranslations = {
         enabled: {
           label: "Lissage activé",
           description:
-            "Répartir l'usage autonome sur les fenêtres hebdomadaire et de cinq heures.",
+            "Répartir l'usage autonome sur les fenêtres hebdomadaire et de cinq heures. Désactivé, la réserve du propriétaire ne s’applique pas non plus.",
         },
         reservePercent: {
           label: "Réserve propriétaire (%)",
           description:
-            "Pourcentage réservé aux demandes interactives directes du propriétaire (1-100).",
+            "Pourcentage réservé aux demandes interactives directes du propriétaire (0-100).",
         },
         resetDayReservePercent: {
           label: "Réserve du jour de réinitialisation (%)",

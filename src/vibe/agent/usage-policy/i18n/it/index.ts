@@ -120,12 +120,12 @@ export const translations: typeof enTranslations = {
         enabled: {
           label: "Ritmo attivo",
           description:
-            "Distribuisci l'uso autonomo in modo uniforme sulle finestre settimanale e di cinque ore.",
+            "Distribuisci l'uso autonomo in modo uniforme sulle finestre settimanale e di cinque ore. Se disattivato, non resta nemmeno la riserva del proprietario.",
         },
         reservePercent: {
           label: "Riserva proprietario (%)",
           description:
-            "Percentuale riservata alle richieste interattive dirette del proprietario (1-100).",
+            "Percentuale riservata alle richieste interattive dirette del proprietario (0-100).",
         },
         resetDayReservePercent: {
           label: "Riserva giorno di reset (%)",

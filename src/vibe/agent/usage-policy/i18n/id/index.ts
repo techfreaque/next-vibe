@@ -118,12 +118,12 @@ export const translations: typeof enTranslations = {
         enabled: {
           label: "Pengaturan Laju Aktif",
           description:
-            "Atur penggunaan otonom secara merata pada jendela mingguan dan lima jam.",
+            "Atur penggunaan otonom secara merata pada jendela mingguan dan lima jam. Jika dimatikan, cadangan pemilik juga tidak disisakan.",
         },
         reservePercent: {
           label: "Cadangan Pemilik (%)",
           description:
-            "Persentase yang disisakan untuk permintaan interaktif langsung pemilik (1-100).",
+            "Persentase yang disisakan untuk permintaan interaktif langsung pemilik (0-100).",
         },
         resetDayReservePercent: {
           label: "Cadangan Hari Reset (%)",

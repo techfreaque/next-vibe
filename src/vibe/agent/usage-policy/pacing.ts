@@ -26,7 +26,7 @@ export function isSubscriptionPolicySource(
   return subscriptionPolicySources.some((item) => item === source);
 }
 
-const reservePercent = z.number().min(1).max(100);
+const reservePercent = z.number().min(0).max(100);
 
 export const sourcePacingSchema = z.object({
   enabled: z.boolean(),
@@ -57,6 +57,11 @@ export const defaultSourcePacing: SourcePacing = {
   maxValuePerRunUsd: null,
   weeklyBudgetUsd: null,
 };
+
+/** The reserve belongs to the pacing: without it, the source is used up. */
+export function ownerReservePercent(policy: SourcePacing): number {
+  return policy.enabled ? policy.reservePercent : 0;
+}
 
 export const pacingOverrideSchema = z.object({
   mode: z.enum(pacingOverrideModes),
@@ -185,8 +190,9 @@ export function evaluatePacingWindow(
       ? null
       : Math.round(10_000 * elapsedShare) / 100;
   const override = activePacingOverride(requestedOverride, nowMs);
-  let reserve = settings.reservePercent;
+  let reserve = ownerReservePercent(settings);
   if (
+    settings.enabled &&
     known &&
     kind !== "fiveHour" &&
     settings.resetDayReservePercent !== null
@@ -294,7 +300,7 @@ export function evaluateSubscription(
       override?.mode === "pause"
         ? "paused"
         : (fiveHour?.reason ?? weekly?.reason ?? null),
-    reservePercent: weekly?.reservePercent ?? policy.reservePercent,
+    reservePercent: weekly?.reservePercent ?? ownerReservePercent(policy),
     override,
   };
 }
@@ -373,7 +379,7 @@ export function evaluateSourceAdmission(
         : null;
 
   const effectiveReservePercent =
-    pace?.reservePercent ?? input.policy.reservePercent;
+    pace?.reservePercent ?? ownerReservePercent(input.policy);
   const sourceWeeklyUsed = input.budget?.sourceWeeklyUsedUsd ?? null;
   const estimatedRunValue = input.budget?.estimatedRunValueUsd ?? null;
   const userWeeklyValue = input.budget?.userWeeklyValueUsd ?? null;

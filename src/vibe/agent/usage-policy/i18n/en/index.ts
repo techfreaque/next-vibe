@@ -116,12 +116,12 @@ export const translations = {
         enabled: {
           label: "Pacing Enabled",
           description:
-            "Pace autonomous usage evenly across the weekly and five-hour windows.",
+            "Pace autonomous usage evenly across the weekly and five-hour windows. When off, no owner reserve is kept either.",
         },
         reservePercent: {
           label: "Owner Reserve (%)",
           description:
-            "Percentage kept back for direct owner interactive requests (1-100).",
+            "Percentage kept back for direct owner interactive requests (0-100).",
         },
         resetDayReservePercent: {
           label: "Reset-Day Reserve (%)",

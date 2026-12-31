@@ -118,12 +118,12 @@ export const translations: typeof enTranslations = {
         enabled: {
           label: "Tempo zapnuté",
           description:
-            "Rovnomerne rozložiť autonómne využitie v týždennom a päťhodinovom okne.",
+            "Rovnomerne rozložiť autonómne využitie v týždennom a päťhodinovom okne. Keď je vypnuté, neostáva ani rezerva vlastníka.",
         },
         reservePercent: {
           label: "Rezerva vlastníka (%)",
           description:
-            "Percento vyhradené pre priame interaktívne požiadavky vlastníka (1-100).",
+            "Percento vyhradené pre priame interaktívne požiadavky vlastníka (0-100).",
         },
         resetDayReservePercent: {
           label: "Rezerva dňa resetu (%)",
