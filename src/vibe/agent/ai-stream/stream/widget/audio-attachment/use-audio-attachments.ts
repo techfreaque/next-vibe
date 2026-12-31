@@ -2,7 +2,6 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useCallback, useEffect, useState } from "react";
 
 import { useProviderAvailability } from "../../../../availability/env-availability-store";
@@ -13,8 +12,8 @@ import { getBestSttModel } from "../../../../media/speech-to-text/models";
 import { calculateSttCreditCost } from "../../../../models/models";
 import { useSkill } from "../../../../skills/[id]/hooks";
 import { NO_SKILL_ID } from "../../../../skills/constants";
-import favoriteDefinition from "../../../../skills/favorites/[id]/definition";
 import type { FavoriteConfig } from "../../../../skills/favorites/db";
+import { useSavedFavorite } from "../../../../skills/favorites/hooks/hooks";
 import { pickSkillVariant } from "../../../../skills/variants/pick-variant";
 import { DEFAULT_AUDIO_VISION_MODEL_SELECTION } from "../../../constants";
 import { getBestAudioVisionModel } from "../../../vision-models";
@@ -82,13 +81,10 @@ export function useAudioAttachments({
     files.some((file) => file.type.startsWith("audio/"));
 
   // The same order as the server: favorite, then skill, then default.
-  const savedFavorite = useApiQuery({
-    endpoint: favoriteDefinition.GET,
-    urlPathParams: { id: activeFavoriteId ?? "" },
+  const savedFavorite = useSavedFavorite(
+    offersChoice ? activeFavoriteId : null,
     logger,
-    user,
-    options: { enabled: offersChoice && !!activeFavoriteId && !user.isPublic },
-  }).data;
+  );
   const skillId =
     offersChoice && selectedSkill !== NO_SKILL_ID ? selectedSkill : undefined;
   const skill = useSkill(

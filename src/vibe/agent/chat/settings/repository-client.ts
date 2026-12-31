@@ -471,7 +471,7 @@ export class ChatSettingsRepositoryClient {
    * silently pick the default variant) or the skill is custom.
    */
   static resolveVariantModelId(params: {
-    favoriteId: string;
+    favoriteId: string | null;
     skillId: string | null;
     user: JwtPayloadType;
     availability: AgentEnvAvailability;
@@ -480,7 +480,7 @@ export class ChatSettingsRepositoryClient {
     const composite =
       skillId && isSkillVariantId(skillId)
         ? skillId
-        : isSkillVariantId(favoriteId)
+        : favoriteId && isSkillVariantId(favoriteId)
           ? favoriteId
           : null;
     if (!composite) {
@@ -510,7 +510,8 @@ export class ChatSettingsRepositoryClient {
    * Handles optimistic updates for both settings and favorites list
    */
   static async selectFavorite(params: {
-    favoriteId: string;
+    /** Null when the picked mode is not saved: skill and model carry it. */
+    favoriteId: string | null;
     modelId: ChatModelId | null;
     skillId: string | null;
     logger: EndpointLogger;

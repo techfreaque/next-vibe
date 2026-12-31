@@ -15,11 +15,10 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { type JSX, useRef } from "react";
 
 import { useChatSettings } from "../../chat/settings/hooks";
-import favoriteDefinition from "../../skills/favorites/[id]/definition";
+import { useSavedFavorite } from "../../skills/favorites/hooks/hooks";
 import { scopedTranslation } from "../i18n";
 import { useCortexModalStore } from "./store";
 
@@ -54,14 +53,7 @@ export function CortexButton({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const { settings } = useChatSettings(user, logger);
-  const favoriteId = settings?.activeFavoriteId ?? "";
-  const favorite = useApiQuery({
-    endpoint: favoriteDefinition.GET,
-    urlPathParams: { id: favoriteId },
-    logger,
-    user,
-    options: { enabled: !user.isPublic && favoriteId !== "" },
-  }).data;
+  const favorite = useSavedFavorite(settings?.activeFavoriteId, logger);
 
   const folderUnavailable =
     folderId !== null &&

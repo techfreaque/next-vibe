@@ -8,13 +8,18 @@
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import {
   useEndpoint,
   type UseEndpointOptions,
 } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
+import favoriteDefinition, {
+  type FavoriteGetResponseOutput,
+} from "../[id]/definition";
 import favoritesDefinition, { type FavoriteCard } from "../definition";
+import { findSlot } from "../slot-rule";
 
 export interface UseChatFavoritesReturn {
   favorites: FavoriteCard[];
@@ -80,4 +85,27 @@ export function useChatFavorites(
     isAuthenticated,
     endpoint,
   };
+}
+
+/**
+ * The full settings of the favorite an account or a chat has in use. The list
+ * says first whether that favorite is saved, so an id without one is never
+ * asked for. Guests get none: theirs live in the browser.
+ */
+export function useSavedFavorite(
+  favoriteId: string | null | undefined,
+  logger: EndpointLogger,
+): FavoriteGetResponseOutput | undefined {
+  const user = useWidgetUser();
+  const { favorites } = useChatFavorites(logger, { activeFavoriteId: null });
+  const savedId = user.isPublic
+    ? undefined
+    : findSlot(favorites, favoriteId)?.id;
+  return useApiQuery({
+    endpoint: favoriteDefinition.GET,
+    urlPathParams: { id: savedId ?? "" },
+    logger,
+    user,
+    options: { enabled: savedId !== undefined },
+  }).data;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { ChatModelId } from "../../ai-stream/models";
-import { pickSlot } from "./slot-rule";
+import { findSlot, pickSlot } from "./slot-rule";
 
 const model = ChatModelId.KIMI_K3;
 const other = ChatModelId.GEMINI_4_NEON;
@@ -75,5 +75,20 @@ describe("pickSlot", () => {
     expect(pickSlot({ ...turn, slots, modelId: null })).toBeNull();
     expect(pickSlot({ ...turn, slots, modelId: undefined })).toBe(plain);
     expect(pickSlot({ ...turn, slots, skill: "coder__kimi" })).toBeNull();
+  });
+});
+
+describe("findSlot", () => {
+  it("finds a saved slot by slug, row id or the merged skill id", () => {
+    expect(findSlot(turn.slots, "coder-2")).toBe(tuned);
+    expect(findSlot(turn.slots, "row-tuned")).toBe(tuned);
+    expect(findSlot(turn.slots, "researcher__fast")).toBe(researcher);
+  });
+
+  it("finds nothing for an id without a saved slot", () => {
+    expect(findSlot([], "thea__uncensored")).toBeNull();
+    expect(findSlot(turn.slots, "deleted")).toBeNull();
+    expect(findSlot(turn.slots, "")).toBeNull();
+    expect(findSlot(turn.slots, null)).toBeNull();
   });
 });

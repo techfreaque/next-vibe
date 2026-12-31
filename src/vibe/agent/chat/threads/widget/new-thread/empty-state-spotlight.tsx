@@ -1317,15 +1317,15 @@ export function SpotlightEmptyState({
 
   /**
    * Same write the chat input selector does. Prefer the user's own favorite
-   * for this skill+variant (keeps the selector's active badge right); else the
-   * composite id, which the server resolves to the matching favorite row.
+   * for this skill+variant (keeps the selector's active badge right); without
+   * one, skill and model alone carry the pick.
    */
   const selectMode = (mode: ModeView): void => {
     const favorite = mode.favoriteId
       ? favorites.find((f) => f.id === mode.favoriteId)
       : favorites.find((f) => f.skillId === mode.composite);
     void ChatSettingsRepositoryClient.selectFavorite({
-      favoriteId: favorite?.id ?? mode.favoriteId ?? mode.composite,
+      favoriteId: favorite?.id ?? mode.favoriteId,
       modelId: favorite?.modelId ?? mode.modelId,
       skillId: mode.composite,
       logger,

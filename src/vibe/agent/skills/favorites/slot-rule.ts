@@ -12,8 +12,23 @@ export interface SavedSlot {
   modelId: ChatModelId | null;
 }
 
-function isSlot(slot: SavedSlot, id: string): boolean {
-  return slot.id === id || slot.rowId === id;
+/**
+ * The saved slot a stored favorite id means, null when nothing is saved under
+ * it: the slot was deleted, or the account picked a mode before it had any.
+ * Accounts saved before this rule can hold a merged "skill__variant" there.
+ */
+export function findSlot<Slot extends SavedSlot>(
+  slots: readonly Slot[],
+  id: string | null | undefined,
+): Slot | null {
+  if (!id) {
+    return null;
+  }
+  return (
+    slots.find((slot) => slot.id === id || slot.rowId === id) ??
+    slots.find((slot) => slot.skillId === id) ??
+    null
+  );
 }
 
 /**
@@ -42,10 +57,7 @@ export function pickSlot<Slot extends SavedSlot>(params: {
   const { slots, rememberedId, accountId, skill, modelId } = params;
   const base = skill ? parseSkillId(skill).skillId : null;
   for (const id of [rememberedId, accountId]) {
-    const slot = id
-      ? (slots.find((item) => isSlot(item, id)) ??
-        slots.find((item) => item.skillId === id))
-      : undefined;
+    const slot = findSlot(slots, id);
     if (
       slot &&
       (base === null || parseSkillId(slot.skillId).skillId === base)
