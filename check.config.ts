@@ -169,6 +169,8 @@ const { oxlintIgnores, eslintIgnores } = formatIgnorePatterns([
   "src/generated/ai-fixtures/**",
   // Glob patterns
   "**/test-files/**",
+  // In a fork: leave out what you do not use. Lint and types follow this list.
+  // "src/_pages/(vibewerk)/**",
 ]);
 
 // --------------------------------------------------------

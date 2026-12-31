@@ -35,7 +35,7 @@ export function captureConsole(
 export function captureWorkerConsole(): void {
   // eslint-disable-next-line no-console
   const toStdout = console.log.bind(console);
-  captureConsole((level, args) => {
+  captureConsole((...[, args]) => {
     toStdout(...args);
   });
 }

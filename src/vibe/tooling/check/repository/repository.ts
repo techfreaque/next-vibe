@@ -5,22 +5,19 @@
 import "server-only";
 
 import { existsSync } from "node:fs";
-import { isAbsolute, posix, relative, resolve } from "node:path";
+import { isAbsolute, posix, resolve } from "node:path";
 
 import { z } from "zod";
 
 import { coreEnv } from "../../../core/env";
-import { toPosixPath } from "../../../core/generators/shared/utils";
-import { getInvocationDir, getProjectRoot } from "../../../core/project-paths";
+import { getInvocationDir } from "../../../core/project-paths";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
   failInline,
   success,
 } from "../../../core/route/response.schema";
-import { outsideSiteTest } from "../../../core/site/route-files";
 import { parseError } from "../../../core/utils/parse-error";
-import { SITE_ENV_KEY } from "../../../env/site";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
@@ -443,20 +440,6 @@ export class VibeCheckRepository {
         return failInline({
           message: VibeCheckRepository.missingPathsMessage(missingPaths),
           errorType: ErrorResponseTypes.NOT_FOUND,
-        });
-      }
-
-      // Ignored paths would come back as a clean check that read nothing.
-      const isOutsideSite = outsideSiteTest();
-      const otherSitePaths = pathsToCheck.filter(
-        (p): p is string =>
-          p !== undefined &&
-          isOutsideSite(toPosixPath(relative(getProjectRoot(), resolve(p)))),
-      );
-      if (otherSitePaths.length > 0) {
-        return failInline({
-          message: `Not part of the active site, so nothing would be checked: ${otherSitePaths.join(", ")}. Set ${SITE_ENV_KEY} to a site that uses it.`,
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
 

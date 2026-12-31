@@ -1,6 +1,6 @@
 /**
  * Reads the config of the active site, `src/env/sites/<VIBE_SITE>.ts`, for the
- * generators and the checks. Site code imports its own config file directly.
+ * generators. Site code imports its own config file directly.
  */
 
 import "server-only";
@@ -19,7 +19,10 @@ import {
 import { getProjectRoot, getSiteId, getUiDir } from "../project-paths";
 import type { SiteConfig } from "./define-site";
 
-const load = createRequire(import.meta.url);
+const load: {
+  (file: string): { site: SiteConfig };
+  cache: NodeJS.Require["cache"];
+} = createRequire(import.meta.url);
 const loaded = new Map<string, { version: number; site: SiteConfig }>();
 
 /** Every site of this checkout. */
@@ -44,7 +47,7 @@ export function activeSiteConfig(): SiteConfig | undefined {
     return known.site;
   }
   delete load.cache[file];
-  const { site }: { site: SiteConfig } = load(file);
+  const { site } = load(file);
   loaded.set(file, { version, site });
   return site;
 }

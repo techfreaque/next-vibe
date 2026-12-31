@@ -1,29 +1,44 @@
 # Sites
 
-One checkout can hold several websites. Each is a group in `src/_pages/` that has a `site.ts`: `src/_pages/(<id>)/`. `VIBE_SITE=<id>` names the active one, `unbottled` without it. Addresses never show the group.
+One checkout can hold several websites. Each has a config, `src/env/sites/<id>.ts`, and a folder for its own pages, `src/_pages/(<id>)/`. `VIBE_SITE=<id>` names the active one, `unbottled` without it.
 
-- **A route is a file.** `src/_pages/(<id>)/pricing/page.tsx` is `/pricing` of that site. It holds an own page or passes a shared one on. There is no list of pages anywhere else.
-- **Nothing appears by itself.** All other pages in `src/_pages/` are shared. Groups without a `site.ts`, such as `(tools)`, only sort them. A new one has an address on a site only when that site passes it on.
-- **An image holds one site.** Codegen, type check, lint, tests and builds read the active site and what it imports, not the others.
+- **The config lists what the site is made of.** `pages` names folders in `src/_pages/`, `api` names modules from `src/vibe/core/installation-modules/catalog.ts`. The core is always in. What is not listed has no address, endpoint, tool or task.
+- **A route is a file.** `src/_pages/(<id>)/pricing/page.tsx` is `/pricing`. Addresses never show the folder in brackets. The site's own folder wins over a module folder with the same address. Two module folders with one address are an error.
+- **Only the generators read the config.** Everything else reads their output. `vibe check`, `vibe deps` and the tests read the whole repository, whatever site is active.
+- **An image holds one site.** All sites have the same database tables.
 
 ## Create a site
 
-1. Make `src/_pages/(<id>)/` with `site.ts` (name and domain, nothing secret), `layout.tsx`, `page.tsx`, `not-found.tsx` and `error.tsx`. The id has lower case letters, digits and hyphens.
-2. Pass on the shared pages it should have, in the same folder structure:
+1. Write `src/env/sites/<id>.ts`. The id has lower case letters, digits and hyphens. Nothing secret goes in there.
 
-   ```tsx
-   // src/_pages/(<id>)/tools/page.tsx
-   export { default } from "@/_pages/tools/page";
-   export * from "@/_pages/tools/page";
+   ```ts
+   import { defineSite } from "next-vibe/core/site/define-site";
+
+   export const site = defineSite({
+     name: "Example",
+     domain: "example.com",
+     pages: ["(example)", "(account)", "(tools)"],
+     api: ["website", "support"],
+   });
    ```
 
-3. Put own pages, their parts (`_components/`) and texts (`i18n/`, every supported locale) into the folder. A site never imports another site, and shared code never imports a site.
+2. Make `src/_pages/(<id>)/` with `layout.tsx`, `page.tsx`, `not-found.tsx` and `error.tsx`. Own pages, their parts (`_components/`) and texts (`i18n/`, every supported locale) go there too. A site never imports another site, and shared code never imports a site.
+3. A page outside the listed folders gets an address when the site passes it on, in the same folder structure:
+
+   ```tsx
+   // src/_pages/(<id>)/help/page.tsx
+   export { default } from "@/_pages/help/page";
+   export * from "@/_pages/help/page";
+   ```
+
 4. Set `VIBE_SITE=<id>` and `NEXT_PUBLIC_APP_URL` in `.env`. Shared pages take the app name from `src/env/i18n/`.
-5. Run `vibe gen`, then `vibe check 'src/_pages/(<id>)'` (shells need the quotes). Open every page.
+5. Run `vibe gen`. It names every module or page folder the config still needs. Then run `vibe check 'src/_pages/(<id>)'` (shells need the quotes) and open every page.
+
+In a fork, add what you do not use to the ignore list in `check.config.ts`, for example `src/_pages/(vibewerk)/**`. Lint and types follow that list. A file that a checked file imports is still read for its types.
 
 ## Work on two sites at once
 
-`--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`, `vibe check --site=<id> <files>`. `vibe image-push --site=<id> --push=false` builds its image. `vibe rebuild` and `vibe start` run the site in `.env` only.
+`--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`. `vibe check` needs no site. `vibe image-push --site=<id> --push=false` builds its image. `vibe rebuild` and `vibe start` run the site in `.env` only.
 
 - Each folder has one Atlas and one Hermes server per site. A new start replaces the running one of the same role and site, also with another `--port`. Where it cannot end that one, for example from a container, it refuses and names its PID.
 - Every site starts on port 3000 (Atlas) or 3002 (Hermes). If another site, folder or program uses it, the server takes 10 more: 3010, then 3020. The first line of its log names the address and what holds the default port.
@@ -42,4 +57,4 @@ hasPage("/skills"); // false on a site without that page
 
 ## After an update
 
-Compare the shared pages in `src/_pages/` with the ones the site passes on, tell the owner which are new and what they do, and add only the ones they want.
+New pages and endpoints in the listed folders and modules appear by themselves. Compare the module list in the catalogue with the config, tell the owner what is new, and add only what they want.

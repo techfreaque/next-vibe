@@ -23,7 +23,6 @@ import {
   type ResponseType,
   success,
 } from "../../../core/route/response.schema";
-import { pathsOutsideSite } from "../../../core/site/route-files";
 import { type WidgetData, WidgetDataSchema } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
@@ -874,31 +873,6 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       : [];
   }
 
-  /** Checks read the active site and what it imports, no other site. */
-  private static withoutOtherSites(config: CheckConfig): CheckConfig {
-    // `?` matches a bracket in both pattern languages. A plain one opens a
-    // character class for oxlint, and an escaped one is no path for tsconfig.
-    const outside = pathsOutsideSite().map((path) =>
-      path.replaceAll(/[[\]]/g, "?"),
-    );
-    if (outside.length === 0) {
-      return config;
-    }
-    const ignore = <Tool extends { ignorePatterns?: string[] }>(
-      tool: Tool,
-    ): Tool => ({
-      ...tool,
-      ignorePatterns: [...(tool.ignorePatterns ?? []), ...outside],
-    });
-    return {
-      ...config,
-      oxlint: config.oxlint.enabled ? ignore(config.oxlint) : config.oxlint,
-      typecheck: config.typecheck.enabled
-        ? ignore(config.typecheck)
-        : config.typecheck,
-    };
-  }
-
   static async loadCheckConfig(
     logger: EndpointLogger,
   ): Promise<ResponseType<{ config: CheckConfig; configMtimeMs: number }>> {
@@ -936,10 +910,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       typeof exportedValue === "function" ? exportedValue() : exportedValue;
 
     logger.debug(`Loaded check.config.ts (path: ${configPath})`);
-    return success({
-      config: ConfigRepositoryImpl.withoutOtherSites(config),
-      configMtimeMs: configStats.mtimeMs,
-    });
+    return success({ config, configMtimeMs: configStats.mtimeMs });
   }
 
   /**

@@ -14,7 +14,6 @@ import { join } from "node:path";
 import { Glob } from "bun";
 import { Client } from "pg";
 
-import { outsideSiteTest } from "../../../core/site/route-files";
 import { assertTestEnvironment } from "../production-guard.mjs";
 import { createTestTempDirectory } from "../test-temp-directory";
 import { buildTestDatabaseSnapshot } from "../testing-suite/test-database";
@@ -277,11 +276,9 @@ async function runShard(): Promise<number> {
   const excluded = EXCLUDED_TESTS.flatMap((group) => group.files);
   const stale = excluded.filter((file) => !existing.has(file));
   const skipped = new Set(excluded);
-  const isOutsideSite = outsideSiteTest();
   const files = all.filter(
     (file) =>
       !skipped.has(file) &&
-      !isOutsideSite(file) &&
       !EXCLUDED_NAMES.some((entry) => entry.pattern.test(file)),
   );
   process.stdout.write(

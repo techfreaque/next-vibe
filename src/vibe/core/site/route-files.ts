@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 import { siteDefinitionFile } from "../../env/site";
@@ -19,7 +19,7 @@ import {
   getUiDir,
   ROOT_LAYOUT_DIR,
 } from "../project-paths";
-import { siteConfigProblem, siteIds, sitePageFolders } from "./site-config";
+import { sitePageFolders } from "./site-config";
 
 /** File names Next.js gives a meaning inside a route folder. */
 export const SITE_SPECIAL_FILES = [
@@ -158,95 +158,6 @@ export function rootLayoutDir(): string {
   return root === undefined
     ? join(getProjectRoot(), ROOT_LAYOUT_DIR)
     : dirname(root.file);
-}
-
-/** Whether a group such as `(shop)` is a page folder this site leaves out. */
-function isForeignFolder(name: string): boolean {
-  return /^\(.+\)$/.test(name) && !sitePageFolders().includes(name);
-}
-
-/** Pages without an address on this site, for the agent to offer. */
-export function unusedSharedPages(): string[] {
-  const used = new Set(
-    siteRouteFiles("page.tsx").files.map(({ file }) => file),
-  );
-  const shared = getUiDir();
-  const sites = new Set(siteIds().map((id) => `(${id})`));
-  return existsSync(shared)
-    ? findFilesByName(shared, "page.tsx")
-        .filter(({ fullPath }) => !used.has(toPosixPath(fullPath)))
-        .map(({ fullPath }) => toPosixPath(relative(shared, dirname(fullPath))))
-        .filter((dir) => !sites.has(dir.split("/")[0] ?? ""))
-        .toSorted()
-    : [];
-}
-
-/**
- * Folders and files that belong to other sites or to shared pages this site
- * leaves out, relative to the project root. Typecheck, lint, tests and the
- * translation check start without them. What the site imports from there is
- * still read, because imports pull it in.
- */
-export function pathsOutsideSite(): string[] {
-  const root = getProjectRoot();
-  if (siteConfigProblem() !== undefined) {
-    return [];
-  }
-  const pages = getUiDir();
-  const outside = readdirSync(pages)
-    .filter(isForeignFolder)
-    .map((name) => join(pages, name));
-  const used = new Set(
-    SITE_ROUTE_FILES.flatMap((name) =>
-      siteRouteFiles(name).files.flatMap(({ siteFile, file }) => [
-        siteFile,
-        file,
-      ]),
-    ),
-  );
-  const isRoute = (name: string): boolean =>
-    SITE_ROUTE_FILES.some((routeFile) => routeFile === name);
-  /** Collects what is outside below `dir`. Says whether it has routes at all. */
-  const visit = (dir: string): "used" | "unused" | "no routes" => {
-    const entries = readdirSync(dir, { withFileTypes: true });
-    const own = entries.filter(({ name }) => isRoute(name));
-    const unused = own
-      .map(({ name }) => join(dir, name))
-      .filter((file) => !used.has(toPosixPath(file)));
-    const children = entries
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => ({
-        path: join(dir, name),
-        state: visit(join(dir, name)),
-      }));
-    const unusedChildren = children.filter(({ state }) => state === "unused");
-    if (
-      own.length > unused.length ||
-      children.some(({ state }) => state === "used")
-    ) {
-      outside.push(...unused, ...unusedChildren.map(({ path }) => path));
-      return "used";
-    }
-    return own.length + unusedChildren.length > 0 ? "unused" : "no routes";
-  };
-  for (const entry of readdirSync(pages, { withFileTypes: true })) {
-    const path = join(pages, entry.name);
-    if (
-      entry.isDirectory() &&
-      !isForeignFolder(entry.name) &&
-      visit(path) === "unused"
-    ) {
-      outside.push(path);
-    }
-  }
-  return outside.map((path) => toPosixPath(relative(root, path))).toSorted();
-}
-
-/** Tells whether a path from the project root is outside the active site. */
-export function outsideSiteTest(): (path: string) => boolean {
-  const outside = pathsOutsideSite();
-  return (path) =>
-    outside.some((entry) => path === entry || path.startsWith(`${entry}/`));
 }
 
 /** Absolute path of the active site's config: every site generator reads it. */

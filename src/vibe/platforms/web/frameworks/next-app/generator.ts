@@ -40,7 +40,6 @@ import {
   type SiteRouteFile,
   siteRouteFiles,
   siteRouteInputs,
-  unusedSharedPages,
 } from "../../../../core/site/route-files";
 import { siteConfigProblem } from "../../../../core/site/site-config";
 import { parseError } from "../../../../core/utils/parse-error";
@@ -689,9 +688,8 @@ export const generator: GeneratorDefinition = {
         failed: errors.map((e) => `${e.file}: ${e.error}`).join("; "),
       };
     }
-    const unused = unusedSharedPages();
     return {
-      summary: `next-app shells (${String(created.length)} created, ${String(skipped.length)} skipped, ${String(removed.length)} removed)${unused.length > 0 ? `; shared pages not on this site: ${unused.join(", ")}` : ""}`,
+      summary: `next-app shells (${String(created.length)} created, ${String(skipped.length)} skipped, ${String(removed.length)} removed)`,
       counts: {
         created: created.length,
         skipped: skipped.length,

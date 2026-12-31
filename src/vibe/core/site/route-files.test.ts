@@ -8,10 +8,7 @@ import { SITE_ENV_KEY } from "../../env/site";
 import {
   appImportPath,
   followReexport,
-  outsideSiteTest,
-  pathsOutsideSite,
   siteRouteFiles,
-  unusedSharedPages,
 } from "./route-files";
 import { siteConfigProblem } from "./site-config";
 
@@ -70,7 +67,6 @@ test("a site has its own files and the shared pages it passes on, nothing else",
     [".", "@/_pages/(one)/page"],
     ["help", "@/_pages/help/page"],
   ]);
-  expect(unusedSharedPages()).toEqual(["new"]);
   process.env[SITE_ENV_KEY] = "two";
   expect(routes()).toEqual([[".", "@/_pages/(one)/page"]]);
 });
@@ -128,17 +124,4 @@ test("one address in two module folders names both files", () => {
   expect(siteRouteFiles("page.tsx").errors).toEqual([
     "/plans is both in src/_pages/(shop)/plans/page.tsx and in src/_pages/(docs)/(guides)/plans/page.tsx",
   ]);
-});
-
-test("folders a site leaves out are outside, helpers and parents of used pages are not", () => {
-  write("src/_pages/_components/logo.tsx", "export {};\n");
-  page("(shop)/plans");
-  page("(shop)/cart");
-  expect(pathsOutsideSite()).toEqual(["src/_pages/(shop)", "src/_pages/(two)", "src/_pages/new"]);
-  configure("one", ["(one)", "(shop)"], ["creditSales", "marketing"]);
-  page("(one)/plans");
-  expect(pathsOutsideSite()).toEqual(["src/_pages/(shop)/plans", "src/_pages/(two)", "src/_pages/new"]);
-  const isOutside = outsideSiteTest();
-  expect(isOutside("src/_pages/new/page.test.ts")).toBe(true);
-  expect(isOutside("src/_pages/newer/page.tsx")).toBe(false);
 });

@@ -43,7 +43,7 @@ import {
   formatWarning,
 } from "../../../logger/formatters";
 import { printLoggerLine } from "../../../logger/logger-line";
-import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
+import type { EndpointLogger } from "../../../logger/types";
 import { DEV_WATCHER_TASK_NAME } from "../../../tasks/dev-watcher/constants";
 import type { DevPulseDispatch } from "../../../tasks/pulse/dev-dispatch";
 import { UnifiedTaskRunnerRepository } from "../../../tasks/unified-runner/repository";

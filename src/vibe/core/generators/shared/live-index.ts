@@ -280,6 +280,10 @@ export function classifyFile(filename: string): FileClass | null {
 // Build (initial full scan)
 // ---------------------------------------------------------------------------
 
+function siteFiles(name: "page.tsx" | "layout.tsx"): Set<string> {
+  return new Set(siteRouteFiles(name).files.map(({ siteFile }) => siteFile));
+}
+
 /**
  * Perform an initial full scan and return a populated LiveIndex.
  * Called once on dev server startup.
@@ -312,8 +316,6 @@ export function buildLiveIndex(): LiveIndex {
   const defaultSkillFiles = new Set(findFilesRecursively(apiDir, "skill.ts"));
   const categoryFiles = new Set(findFilesRecursively(apiDir, "category.ts"));
 
-  const siteFiles = (name: "page.tsx" | "layout.tsx"): Set<string> =>
-    new Set(siteRouteFiles(name).files.map(({ siteFile }) => siteFile));
   const pageFiles = siteFiles("page.tsx");
   const layoutFiles = siteFiles("layout.tsx");
 

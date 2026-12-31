@@ -20,7 +20,6 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
-import { outsideSiteTest } from "../../core/site/route-files";
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import type { VibeDepsConfig, VibeDepsViolationKind } from "./config-types";
@@ -670,13 +669,7 @@ function scanTsFiles(dir: string, results: string[] = []): string[] {
       }
     }
   }
-  if (!atProjectRoot) {
-    return results;
-  }
-  const isOutsideSite = outsideSiteTest();
-  return results.filter(
-    (file) => !isOutsideSite(toPosixPath(relative(PROJECT_ROOT, file))),
-  );
+  return results;
 }
 
 const TEST_SUFFIX_RE = /\.(test|spec)\.(tsx?)$/;
