@@ -174,6 +174,8 @@ export async function sendBrowserTestRequest<
       const blankResult = await browserRun(newPageEndpoint, {
         url: "about:blank",
         replacePage: true,
+        incognito: false,
+        background: true,
         timeout: 5000,
         instanceId: sessionId,
       });
