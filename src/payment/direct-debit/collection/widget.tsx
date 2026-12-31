@@ -113,6 +113,14 @@ export function DirectDebitCollectionWidget({
       saved={
         data?.collectionNumber !== undefined && data.collectionNumber !== null
       }
+      selection={
+        interactive && ready.length > 0
+          ? t("collection.summary", {
+              count: chosen.length,
+              total: money(chosenTotal),
+            })
+          : undefined
+      }
       primaryAction={
         interactive ? (
           chosen.length === 0 ? undefined : (
@@ -263,12 +271,6 @@ export function DirectDebitCollectionWidget({
                   </Label>
                 ))}
               </Div>
-              <Span className="text-sm font-medium">
-                {t("collection.summary", {
-                  count: chosen.length,
-                  total: money(chosenTotal),
-                })}
-              </Span>
             </Div>
           ) : overview ? (
             <EmptyBlock

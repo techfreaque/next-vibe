@@ -50,6 +50,19 @@ const SOLVE_KEYS = {
 const billName = (bill: PlanRowOut): string =>
   [bill.supplierName, bill.billNumber].filter(Boolean).join(", ");
 
+/** Which bills this run can pay, which it leaves out and which are ticked. */
+function runBills(
+  bills: PlanRowOut[],
+  billIds: string[] | null | undefined,
+): Record<"payable" | "left" | "chosen", PlanRowOut[]> {
+  const payable = bills.filter((bill) => planBlockers(bill).length === 0);
+  return {
+    payable,
+    left: bills.filter((bill) => planBlockers(bill).length > 0),
+    chosen: payable.filter((bill) => !billIds || billIds.includes(bill.billId)),
+  };
+}
+
 /** The bills of the next run, ticked, and below them what stays out and why. */
 function RunBills({
   bills,
@@ -63,16 +76,7 @@ function RunBills({
   const locale = useWidgetLocale();
   const solveBlocker = useSolveBlocker();
   const chosenIds = form.watch("billIds");
-  const payable = bills.filter((bill) => planBlockers(bill).length === 0);
-  const left = bills.filter((bill) => planBlockers(bill).length > 0);
-  const isChosen = (bill: PlanRowOut): boolean =>
-    !chosenIds || chosenIds.includes(bill.billId);
-  const chosen = payable.filter(isChosen);
-  const total =
-    chosen.reduce(
-      (sum, bill) => sum + Math.round(Number(bill.plannedAmount) * 100),
-      0,
-    ) / 100;
+  const { payable, left, chosen } = runBills(bills, chosenIds);
   const toggle = (billId: string, checked: boolean): void => {
     const others = chosen
       .map((bill) => bill.billId)
@@ -96,7 +100,7 @@ function RunBills({
               >
                 <Checkbox
                   id={`pay-${bill.billId}`}
-                  checked={isChosen(bill)}
+                  checked={chosen.includes(bill)}
                   onCheckedChange={(checked): void =>
                     toggle(bill.billId, checked)
                   }
@@ -120,12 +124,6 @@ function RunBills({
               </Label>
             ))}
           </Div>
-          <Span className="text-sm font-medium">
-            {t("release.summary", {
-              count: chosen.length,
-              amount: formatMoney(total, payable[0]?.currency ?? "EUR", locale),
-            })}
-          </Span>
         </Div>
       ) : (
         <EmptyBlock
@@ -214,13 +212,8 @@ export function PaymentPlanReleaseWidget({
       (bill.plannedDate <= (payDate ?? "") ||
         offered?.includes(bill.billId) === true),
   );
-  const canCreate =
-    !interactive ||
-    bills.some(
-      (bill) =>
-        planBlockers(bill).length === 0 &&
-        (!billIds || billIds.includes(bill.billId)),
-    );
+  const { payable, chosen } = runBills(bills, billIds);
+  const canCreate = !interactive || chosen.length > 0;
 
   const openBatch = (batchId: string): void => {
     void import("../../payment-batch/[batchId]/get/definition").then(
@@ -233,6 +226,22 @@ export function PaymentPlanReleaseWidget({
       title={t("release.title")}
       description={t("release.description")}
       saved={data !== undefined}
+      selection={
+        interactive && payDate && payable.length > 0
+          ? t("release.summary", {
+              count: chosen.length,
+              amount: formatMoney(
+                chosen.reduce(
+                  (sum, bill) =>
+                    sum + Math.round(Number(bill.plannedAmount) * 100),
+                  0,
+                ) / 100,
+                runCurrency ?? "EUR",
+                locale,
+              ),
+            })
+          : undefined
+      }
       primaryAction={
         canCreate ? (
           <SubmitButtonWidget<typeof definition.POST>

@@ -264,7 +264,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "BIC du fournisseur",
       remittanceInfo: "Référence du paiement",
       amount: "Montant à payer",
-      summaryTitle: "Total",
       selectedCount: "Factures",
       controlSum: "À payer",
       currencyLabel: "Devise du lot",

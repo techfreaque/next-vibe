@@ -29,6 +29,7 @@ export function AdminForm({
   primaryAction,
   stickyPrimaryAction = false,
   secondaryActions,
+  selection,
   alert,
   notice,
   result,
@@ -49,6 +50,8 @@ export function AdminForm({
   stickyPrimaryAction?: boolean;
   /** Outline/ghost actions shown left of the primary action. */
   secondaryActions?: ReactNode;
+  /** What the ticked rows add up to: it stays in view with the actions. */
+  selection?: ReactNode;
   /** Replaces the message a refused submit shows. */
   alert?: ReactNode;
   /** Something to know before filling in the form; refusals still show. */
@@ -74,19 +77,32 @@ export function AdminForm({
       {children}
     </CompactFieldHelpContext.Provider>
   );
-  const footer = (primaryAction || secondaryActions) && (
+  const keepInView = stickyPrimaryAction || Boolean(selection);
+  const footer = (primaryAction || secondaryActions || selection) && (
     <Div
-      data-form-footer={stickyPrimaryAction ? "" : undefined}
+      data-form-footer={keepInView ? "" : undefined}
       className={cn(
         "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0",
         inTools
           ? "rounded-b-xl border-t bg-card px-4 py-3 @3xl/page:bg-muted/15 @3xl/page:px-6"
           : "@md:justify-end",
         inTools &&
-          stickyPrimaryAction &&
-          "sticky bottom-0 z-10 @3xl/page:static",
+          keepInView &&
+          (selection
+            ? "sticky bottom-0 z-10 @3xl/page:bg-card"
+            : "sticky bottom-0 z-10 @3xl/page:static"),
       )}
     >
+      {selection ? (
+        <Div
+          className={cn(
+            "text-sm font-medium tabular-nums",
+            inTools ? "@md:order-last @md:ml-auto" : "@md:mr-auto",
+          )}
+        >
+          {selection}
+        </Div>
+      ) : null}
       {inTools ? primaryAction : secondaryActions}
       {inTools ? secondaryActions : primaryAction}
     </Div>

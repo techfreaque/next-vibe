@@ -265,7 +265,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "BIC des Lieferanten",
       remittanceInfo: "Verwendungszweck",
       amount: "Zahlbetrag",
-      summaryTitle: "Summe",
       selectedCount: "Rechnungen",
       controlSum: "Zu zahlen",
       currencyLabel: "Stapelwährung",

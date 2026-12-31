@@ -253,7 +253,6 @@ export const translations = {
       creditorBic: "Supplier's BIC",
       remittanceInfo: "Payment reference",
       amount: "Payment amount",
-      summaryTitle: "Total",
       selectedCount: "Bills",
       controlSum: "To pay",
       currencyLabel: "Batch currency",

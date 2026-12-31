@@ -30,10 +30,10 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useState } from "react";
 
@@ -273,16 +273,37 @@ export function PaymentBatchCreateWidget({
   }
 
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("create.title")}
-        subtitle={t("create.description")}
-        backButton={backButton}
-      />
-
-      <FormAlertWidget field={{}} />
-
+    <AdminForm
+      title={t("create.title")}
+      description={t("create.description")}
+      backButton={backButton}
+      selection={
+        selectedBills.length > 0
+          ? `${t("create.widget.selectedCount")}: ${selectedBills.length} · ${t("create.widget.controlSum")}: ${[
+              ...currencyTotals,
+            ]
+              .map(([currency, group]) =>
+                formatMoney(
+                  group.reduce(
+                    (sum, bill) => sum + (bill.openAmount ?? bill.billTotal),
+                    0,
+                  ),
+                  currency,
+                  locale,
+                ),
+              )
+              .join(" + ")}`
+          : undefined
+      }
+      stickyPrimaryAction
+      primaryAction={
+        interactive ? (
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "create.widget.submitButton" as const }}
+          />
+        ) : undefined
+      }
+    >
       {data && checkIsCurrent && (
         <ResultBanner
           variant="info"
@@ -427,28 +448,6 @@ export function PaymentBatchCreateWidget({
         )}
       </SectionGroup>
 
-      {selectedBills.length > 0 && (
-        <SectionGroup title={t("create.widget.summaryTitle")}>
-          <Div className="flex flex-wrap items-center justify-between gap-4 text-sm">
-            <Span>
-              {`${t("create.widget.selectedCount")}: ${selectedBills.length}`}
-            </Span>
-            {[...currencyTotals].map(([currency, group]) => (
-              <Span key={currency} className="font-semibold">
-                {`${t("create.widget.controlSum")}: ${formatMoney(
-                  group.reduce(
-                    (sum, bill) => sum + (bill.openAmount ?? bill.billTotal),
-                    0,
-                  ),
-                  currency,
-                  locale,
-                )}`}
-              </Span>
-            ))}
-          </Div>
-        </SectionGroup>
-      )}
-
       <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
         <TextFieldWidget
           fieldName="requestedExecutionDate"
@@ -481,14 +480,6 @@ export function PaymentBatchCreateWidget({
         />
         <BooleanFieldWidget fieldName="dryRun" field={field.children.dryRun} />
       </Div>
-
-      {interactive && (
-        <Div className="flex justify-end">
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "create.widget.submitButton" as const }}
-          />
-        </Div>
-      )}
-    </WidgetShell>
+    </AdminForm>
   );
 }

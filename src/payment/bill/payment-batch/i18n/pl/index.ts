@@ -257,7 +257,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "BIC dostawcy",
       remittanceInfo: "Tytuł przelewu",
       amount: "Kwota płatności",
-      summaryTitle: "Suma",
       selectedCount: "Faktury",
       controlSum: "Do zapłaty",
       currencyLabel: "Waluta paczki",

@@ -263,7 +263,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "BIC del proveedor",
       remittanceInfo: "Concepto",
       amount: "Importe a pagar",
-      summaryTitle: "Total",
       selectedCount: "Facturas",
       controlSum: "A pagar",
       currencyLabel: "Moneda del lote",

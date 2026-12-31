@@ -258,7 +258,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "BIC pemasok",
       remittanceInfo: "Berita transfer",
       amount: "Jumlah pembayaran",
-      summaryTitle: "Total",
       selectedCount: "Tagihan",
       controlSum: "Yang dibayar",
       currencyLabel: "Mata uang batch",

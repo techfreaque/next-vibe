@@ -254,7 +254,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "BIC dodávateľa",
       remittanceInfo: "Správa pre prijímateľa",
       amount: "Suma platby",
-      summaryTitle: "Spolu",
       selectedCount: "Faktúry",
       controlSum: "Na úhradu",
       currencyLabel: "Mena balíka",

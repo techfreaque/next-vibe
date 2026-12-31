@@ -245,7 +245,6 @@ export const translations: typeof enTranslations = {
       creditorBic: "सप्लायर का BIC",
       remittanceInfo: "भुगतान संदर्भ",
       amount: "भुगतान राशि",
-      summaryTitle: "कुल",
       selectedCount: "बिल",
       controlSum: "चुकाना है",
       currencyLabel: "बैच मुद्रा",
