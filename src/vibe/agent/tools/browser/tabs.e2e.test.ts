@@ -15,6 +15,33 @@ import { freePort } from "../../../realtime/client/slow-line.line";
 
 const answerSchema = z.object({ ok: z.boolean(), text: z.string() });
 type Answer = z.infer<typeof answerSchema>;
+const PAGE = `<!doctype html><title>Stock</title>
+<meta name="viewport" content="width=device-width"><p>Stock
+`;
+/** A chat field in a shadow root, whose app listens outside and as React does. */
+const CHAT_PAGE = `<!doctype html><title>Chat</title><div id="rows"></div>
+<button onclick="counted = this.textContent">Count</button><chat-box></chat-box>
+<script>
+  let counted = "", heard = "", sent = 0;
+  const addRows = () => { rows.innerHTML = "<button>Delete</button><button>Other</button>"; };
+  customElements.define("chat-box", class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = '<textarea aria-label="Message"></textarea>';
+      const field = root.firstChild;
+      const native = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+      let known = "";
+      Object.defineProperty(field, "value", {
+        get: () => native.get.call(field),
+        set: (value) => { known = value; native.set.call(field, value); },
+      });
+      document.addEventListener("input", () => {
+        if (field.value !== known) heard = known = field.value;
+      });
+      field.addEventListener("keydown", ({ key }) => { if (key === "Enter") sent++; });
+    }
+  });
+</script>`;
 const targetSchema = z.object({
   id: z.string(),
   type: z.string(),
@@ -36,7 +63,8 @@ interface Agent {
   kill: () => Promise<void>;
 }
 
-function startAgent(): Agent {
+/** `agentPid`: a command of that agent, as a CLI call is, not an agent itself. */
+function startAgent(agentPid?: number): Agent {
   const child = Bun.spawn(
     [
       process.execPath,
@@ -56,7 +84,7 @@ function startAgent(): Agent {
         NODE_ENV: "development",
         BUN_OPTIONS: "",
         VIBE_TEST_GUARDED: "",
-        VIBE_CODING_AGENT_PID: "",
+        VIBE_CODING_AGENT_PID: agentPid ? String(agentPid) : "",
         CLAUDE_PID: "",
         CHROME_REMOTE_DEBUG_PORT: String(port),
       },
@@ -111,8 +139,8 @@ beforeAll(async () => {
   port = await freePort();
   site = Bun.serve({
     port: 0,
-    fetch: () =>
-      new Response("<!doctype html><title>Stock</title><p>Stock", {
+    fetch: ({ url }) =>
+      new Response(url.endsWith("/chat") ? CHAT_PAGE : PAGE, {
         headers: { "content-type": "text/html" },
       }),
   });
@@ -137,6 +165,127 @@ afterAll(async () => {
       force: true,
     });
   }
+});
+
+const script = (body: string): { function: string } => ({
+  function: `() => ${body}`,
+});
+
+async function openSessions(): Promise<number> {
+  const session = await browser.newBrowserCDPSession();
+  const { browserContextIds } = await session.send("Target.getBrowserContexts");
+  await session.detach();
+  return browserContextIds.length;
+}
+
+describe("incognito tabs", () => {
+  it("give each agent a clean session that ends with its last tab", async () => {
+    const [tabsBefore, sessionsBefore] = [
+      await openTabs(),
+      await openSessions(),
+    ];
+    const url = site.url.href;
+    const [first, second] = [startAgent(), startAgent()];
+    const signIn = script(`(document.cookie = "user=first; path=/")`);
+    const cookies = script(`"cookies:" + document.cookie`);
+
+    // The shared session is signed in. No guest may see that.
+    await first.call("new_page", { url });
+    await first.call("evaluate_script", signIn);
+    for (const agent of [first, second]) {
+      const opened = await agent.call("new_page", { url, incognito: true });
+      expect(opened).toEqual({
+        ok: true,
+        text: `1: Stock (${url}) [incognito] [selected]`,
+      });
+      const seen = await agent.call("evaluate_script", cookies);
+      expect(seen.text).toContain('"cookies:"');
+    }
+
+    await first.call("evaluate_script", signIn);
+    const other = await second.call("evaluate_script", cookies);
+    expect(other.text).toContain('"cookies:"');
+    expect(await openSessions()).toBe(sessionsBefore + 2);
+
+    // One more tab shares the session, a replaced one starts clean.
+    await first.call("new_page", { url, incognito: true, replacePage: false });
+    const shared = await first.call("evaluate_script", cookies);
+    expect(shared.text).toContain('"cookies:user=first"');
+    expect((await first.call("take_screenshot")).ok).toBe(true);
+    await first.call("new_page", { url, incognito: true });
+    const clean = await first.call("evaluate_script", cookies);
+    expect(clean.text).toContain('"cookies:"');
+    expect(await openSessions()).toBe(sessionsBefore + 2);
+
+    await first.kill();
+    await second.call("list_pages");
+    expect(await openSessions()).toBe(sessionsBefore + 1);
+    await second.end();
+    expect(await openSessions()).toBe(sessionsBefore);
+    expect((await openTabs()).toSorted()).toEqual(tabsBefore.toSorted());
+  }, 180_000);
+});
+
+/** One command of the agent that runs this test, in a process of its own. */
+async function run(
+  tool: string,
+  args?: Parameters<Agent["call"]>[1],
+): Promise<Answer> {
+  const command = startAgent(process.pid);
+  const answer = await command.call(tool, args);
+  await command.end();
+  return answer;
+}
+
+describe("commands of one agent in separate processes", () => {
+  it("keep the screen size and the state of the page", async () => {
+    await run("new_page", { url: site.url.href, incognito: true });
+    await run("emulate", {
+      viewport: "390x844x3,mobile,touch",
+      colorScheme: "dark",
+    });
+    await run("evaluate_script", script(`(window.kept = "yes")`));
+    const state = script(
+      `[innerWidth, devicePixelRatio, matchMedia("(prefers-color-scheme: dark)").matches, window.kept].join()`,
+    );
+    expect((await run("evaluate_script", state)).text).toContain(
+      '"390,3,true,yes"',
+    );
+    await run("resize_page", { width: 820, height: 1180 });
+    expect((await run("evaluate_script", state)).text).toContain(
+      '"820,3,true,yes"',
+    );
+    await run("emulate", { javaScript: false });
+    await run("navigate_page", { type: "reload" });
+    const html = await run("evaluate_script", script("document.title"));
+    expect(html.text).toContain('"Stock"');
+    expect((await run("close_page")).ok).toBe(true);
+  }, 180_000);
+
+  it("click and fill what an earlier command saw", async () => {
+    await run("new_page", { url: `${site.url.href}chat`, incognito: true });
+    const { text } = await run("take_snapshot");
+    const uidOf = (name: string): string =>
+      new RegExp(`uid=(\\S+) \\w+ "${name}"`).exec(text)?.[1] ?? "";
+
+    // Rows that arrive above it must not move the click to another element.
+    await run("evaluate_script", script("addRows()"));
+    expect((await run("click", { uid: uidOf("Count") })).ok).toBe(true);
+    const state = script("JSON.stringify([counted, heard, sent])");
+    const message = `First line\nSecond line ${"x".repeat(120)}`;
+    for (const value of [message, "Two\nlines", ""]) {
+      const filled = await run("fill", { uid: uidOf("Message"), value });
+      expect(filled.ok).toBe(true);
+      expect((await run("evaluate_script", state)).text).toContain(
+        JSON.stringify(JSON.stringify(["Count", value, 0])),
+      );
+    }
+
+    // After a reload the element is gone, and no other one takes its place.
+    await run("navigate_page", { type: "reload" });
+    expect((await run("click", { uid: uidOf("Count") })).ok).toBe(false);
+    expect((await run("close_page")).ok).toBe(true);
+  }, 180_000);
 });
 
 describe("tabs of two agents in one browser", () => {

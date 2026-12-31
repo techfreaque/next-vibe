@@ -1067,6 +1067,10 @@ export const translations: typeof enTranslations = {
             fast4g: "तेज़ 4G",
           },
         },
+        javaScript: {
+          label: "JavaScript",
+          description: "पेज को उसकी स्क्रिप्ट चलाए बिना लोड करने के लिए बंद करें",
+        },
         cpuThrottlingRate: {
           label: "CPU थ्रॉटलिंग दर",
           description: "CPU धीमा करने का गुणक (बंद करने के लिए 1, 1-20)",

@@ -1,7 +1,15 @@
 diff --git a/build/src/McpPage.js b/build/src/McpPage.js
 --- a/build/src/McpPage.js
 +++ b/build/src/McpPage.js
-@@ -1103,7 +1103,7 @@
+@@ -1017,6 +1017,7 @@
+             await page.emulateNetworkConditions(networkCondition);
+             newSettings.networkConditions = options.networkConditions;
+         }
++        await page.setJavaScriptEnabled(options.javaScript !== false);
+         const secondarySession = this.devtoolsUniverse?.session;
+         if (!options.cpuThrottlingRate) {
+             await page.emulateCPUThrottling(1);
+@@ -1103,7 +1104,7 @@
          // This should happen after updating the page timeouts.
          // Setting the viewport can trigger a reload which we don't want to timeout.
          try {
@@ -105,12 +113,14 @@ diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
 diff --git a/build/src/tools/emulation.js b/build/src/tools/emulation.js
 --- a/build/src/tools/emulation.js
 +++ b/build/src/tools/emulation.js
-@@ -40,6 +40,8 @@
+@@ -40,6 +40,10 @@
          readOnlyHint: false,
      },
      schema: {
 +        // The page already had these settings in an earlier process: no reload.
 +        restore: zod.boolean().optional(),
++        javaScript: zod.boolean().optional()
++            .describe('Set to false to load pages without running their scripts, from the next navigation on. Omit to run them.'),
          networkConditions: zod
              .enum(throttlingOptions)
              .optional()

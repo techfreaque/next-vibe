@@ -148,7 +148,7 @@ All agents share one Chrome, and a person may use it as well. `tabs.ts` keeps on
 ### Guests, phones and pictures
 
 - `browser-new-page` with `incognito` opens a clean session: no cookies, login or storage. Every other tool works in it. Each agent has its own session, and it ends with its last tab. Chrome puts each session into a window of its own, which stays minimized.
-- `browser-emulate` sets a phone size (`viewport`) and dark mode. The settings stay with the tab, also between CLI calls. `browser-resize-page` changes the emulated size, never the shared window.
+- `browser-emulate` sets a phone size (`viewport`) and dark mode, and turns JavaScript off (`javaScript: false`). The settings stay with the tab, also between CLI calls. `browser-resize-page` changes the emulated size, never the shared window.
 - Tabs open in the background, and `browser-take-screenshot` works there. Only `bringToFront` and `background: false` raise the window.
 
 The target ids come from our patch of `chrome-devtools-mcp` (`patches/`).

@@ -1090,6 +1090,11 @@ export const translations: typeof enTranslations = {
             fast4g: "4G cepat",
           },
         },
+        javaScript: {
+          label: "JavaScript",
+          description:
+            "Matikan untuk memuat halaman tanpa menjalankan skripnya",
+        },
         cpuThrottlingRate: {
           label: "Faktor perlambatan CPU",
           description:

@@ -1088,6 +1088,10 @@ export const translations = {
             fast4g: "Fast 4G",
           },
         },
+        javaScript: {
+          label: "JavaScript",
+          description: "Turn off to load pages without running their scripts",
+        },
         cpuThrottlingRate: {
           label: "CPU Throttling Rate",
           description: "CPU slowdown factor (1 to disable, 1-20)",

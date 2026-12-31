@@ -1092,6 +1092,10 @@ export const translations: typeof enTranslations = {
             fast4g: "Szybkie 4G",
           },
         },
+        javaScript: {
+          label: "JavaScript",
+          description: "Wyłącz, aby wczytywać strony bez uruchamiania skryptów",
+        },
         cpuThrottlingRate: {
           label: "Współczynnik dławienia CPU",
           description: "Współczynnik spowolnienia CPU (1 aby wyłączyć, 1-20)",

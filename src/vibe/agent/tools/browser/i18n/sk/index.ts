@@ -1076,6 +1076,11 @@ export const translations: typeof enTranslations = {
             fast4g: "Rýchle 4G",
           },
         },
+        javaScript: {
+          label: "JavaScript",
+          description:
+            "Vypnite, ak sa majú stránky načítať bez spustenia skriptov",
+        },
         cpuThrottlingRate: {
           label: "Miera spomalenia CPU",
           description:

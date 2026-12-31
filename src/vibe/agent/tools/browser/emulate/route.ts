@@ -18,7 +18,7 @@ type EmulateData = (typeof emulateEndpoints.POST)["types"]["RequestOutput"];
  */
 function toMcpEmulateArgs(
   data: EmulateData,
-): Record<string, string | number | undefined> {
+): Record<string, string | number | boolean | undefined> {
   const { viewport, geolocation } = data;
   const viewportFlags = viewport
     ? [
@@ -38,6 +38,7 @@ function toMcpEmulateArgs(
       : undefined,
     userAgent: data.userAgent === null ? "" : data.userAgent,
     colorScheme: data.colorScheme,
+    javaScript: data.javaScript,
     viewport: viewport
       ? [
           `${viewport.width}x${viewport.height}x${viewport.deviceScaleFactor ?? 1}`,

@@ -1117,6 +1117,11 @@ export const translations: typeof enTranslations = {
             fast4g: "Rápido 4G",
           },
         },
+        javaScript: {
+          label: "JavaScript",
+          description:
+            "Desactívalo para cargar las páginas sin ejecutar sus scripts",
+        },
         cpuThrottlingRate: {
           label: "Tasa de oscilación CPU",
           description:

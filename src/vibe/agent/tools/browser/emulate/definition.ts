@@ -196,6 +196,19 @@ const { POST } = createEndpoint({
             'Emulate the dark or the light mode. Set to "auto" to reset to the default.',
           ),
       }),
+      javaScript: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "emulate.form.fields.javaScript.label",
+        description: "emulate.form.fields.javaScript.description",
+        columns: 6,
+        schema: z
+          .boolean()
+          .optional()
+          .describe(
+            "Set to false to load pages without running their scripts, for example to see the HTML a server sends before hydration. Applies from the next navigation, so reload the page after setting it. If omitted, scripts run.",
+          ),
+      }),
       viewport: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
