@@ -8,6 +8,7 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import * as drain from "../../platforms/web/drain";
+import * as drainReferee from "../../platforms/web/drain-referee";
 import { cronTaskExecutions, cronTasks } from "../cron/db";
 import { STANDBY_TRIGGER } from "../cron/history/constants";
 import { CronTaskPriority, CronTaskStatus, TaskCategory } from "../enum";
@@ -35,6 +36,7 @@ const situations = [
   "main-on-time",
   "main-gone",
   "main-draining",
+  "main-draining-on-time",
 ] as const;
 type Situation = (typeof situations)[number];
 const situationOf = (round: number): Situation =>
@@ -45,6 +47,7 @@ const lastRunAgoMs: Record<Situation, number> = {
   "main-on-time": MAIN_INTERVAL_MS,
   "main-gone": standbyOverdueMs(MAIN_INTERVAL_MS) + 90_000,
   "main-draining": standbyOverdueMs(MAIN_INTERVAL_MS) + 90_000,
+  "main-draining-on-time": 90_000,
 };
 
 const wait = (ms: number): Promise<void> =>
@@ -105,7 +108,14 @@ if (NODE) {
       drain,
       "isDrainRequested",
     ).mockImplementation(
-      () => NODE === "main" && situationOf(round) === "main-draining",
+      () =>
+        NODE === "main" && situationOf(round).startsWith("main-draining"),
+    );
+    const mainDrains = spyOn(
+      drainReferee,
+      "peerDrainedWithin",
+    ).mockImplementation(
+      async () => situationOf(round) === "main-draining-on-time",
     );
     try {
       for (round = 0; round < ROUNDS; round++) {
@@ -130,6 +140,7 @@ if (NODE) {
       }
     } finally {
       drainRequested.mockRestore();
+      mainDrains.mockRestore();
     }
   }, 240_000);
 } else {
@@ -230,7 +241,7 @@ if (NODE) {
           ).length;
           if (situation === "main-on-time") {
             expect(byStandby).toBe(0);
-          } else if (situation === "main-gone" || situation === "main-draining") {
+          } else if (situation !== "both-late") {
             expect(byStandby).toBe(TASKS);
           } else {
             wins.standby += byStandby;

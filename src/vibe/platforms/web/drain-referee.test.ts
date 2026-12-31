@@ -22,6 +22,7 @@ import {
   type DrainBoard,
   LONGEST_DRAIN_MS,
   overruleReason,
+  peerDrainedWithin,
   refereeDrain,
 } from "./drain-referee";
 
@@ -153,4 +154,17 @@ it("forgets the overruled request once it is lifted", async () => {
   rmSync(join(dirs.s1, "request"));
   await check("s1", start);
   expect(existsSync(join(dirs.s1, "overruled"))).toBe(false);
+});
+
+it("tells the peer of a draining node, also while its container is replaced", async () => {
+  const s2Sees = (now: number): Promise<boolean> =>
+    peerDrainedWithin(3 * minute, { node: "s2", board, now });
+  expect(await s2Sees(start)).toBe(false);
+  request("s1", start);
+  await check("s1", start);
+  expect(await s2Sees(start + minute)).toBe(true);
+  // The replaced container publishes nothing.
+  published.delete("s1");
+  expect(await s2Sees(start + 4 * minute)).toBe(true);
+  expect(await s2Sees(start + 4 * minute + 1)).toBe(false);
 });

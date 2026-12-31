@@ -13,6 +13,9 @@
  * nodes compare the same two values, so they reach the same answer.
  *
  * A request older than any release waits is overruled as well.
+ *
+ * The standby's task pulse reads the same board, to start the tasks that a
+ * draining main node leaves.
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -59,6 +62,35 @@ const redisBoard: DrainBoard = {
     return Number.isFinite(value) ? value : null;
   },
 };
+
+const peerOf = (node: string): string => (node === "s1" ? "s2" : "s1");
+
+let peerDrainSeenAt = Number.NEGATIVE_INFINITY;
+
+/**
+ * True while the other node drains, and for `holdMs` after it last said so: its
+ * container is replaced at the end of a drain and publishes nothing meanwhile.
+ */
+export async function peerDrainedWithin(
+  holdMs: number,
+  {
+    node = realtimeEnv.HA_NODE,
+    board = redisBoard,
+    now = Date.now(),
+  }: { node?: string; board?: DrainBoard; now?: number } = {},
+): Promise<boolean> {
+  if (!node) {
+    return false;
+  }
+  try {
+    if ((await board.read(peerOf(node))) !== null) {
+      peerDrainSeenAt = now;
+    }
+  } catch {
+    // Without the shared board the last answer counts until it is too old.
+  }
+  return now - peerDrainSeenAt <= holdMs;
+}
 
 /** Why this node goes on working although it was asked to drain. */
 export function overruleReason(own: {
@@ -108,7 +140,7 @@ export async function refereeDrain(options: {
   }
   let peer: { node: string; requestedAt: number } | null = null;
   if (node) {
-    const peerNode = node === "s1" ? "s2" : "s1";
+    const peerNode = peerOf(node);
     try {
       await board.publish(node, requestedAt);
       const peerRequestedAt = await board.read(peerNode);

@@ -34,6 +34,7 @@ import { identityEnv } from "../../identity/env";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { isDrainRequested } from "../../platforms/web/drain";
+import { peerDrainedWithin } from "../../platforms/web/drain-referee";
 import { realtimeEnv } from "../../realtime/server/env";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../background-agent/constants";
 import { splitTaskArgs } from "../cron/arg-splitter";
@@ -207,7 +208,8 @@ export class PulseHealthRepository {
       drainSignal?: AbortSignal;
       /**
        * Set on the standby node: run only tasks the main node has left this
-       * long overdue. Background agents stay with the main node.
+       * long overdue, or every due task while the main node drains.
+       * Background agents stay with the main node.
        */
       overdueMs?: number;
       systemLocale: CountryLanguage;
@@ -255,7 +257,10 @@ export class PulseHealthRepository {
       const pulseId = crypto.randomUUID();
       const now = new Date();
       const triggeredBy = standby ? STANDBY_TRIGGER : "pulse";
-      const dueAt = new Date(now.getTime() - (options.overdueMs ?? 0));
+      const { overdueMs } = options;
+      const waitsForMain =
+        overdueMs !== undefined && !(await peerDrainedWithin(overdueMs));
+      const dueAt = new Date(now.getTime() - (waitsForMain ? overdueMs : 0));
 
       const tasksDue: string[] = [];
       const tasksExecuted: string[] = [];

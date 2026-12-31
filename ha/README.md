@@ -128,7 +128,8 @@ traffic, readiness, local DNS and streaming through the edge before undraining.
 ## Scheduled tasks on S2
 
 S1 runs the scheduled tasks. By default S2 looks every minute and runs tasks
-S1 has left overdue for its whole pulse interval plus 30 seconds. Both nodes need the same
+S1 has left overdue for its whole pulse interval plus 30 seconds. While S1
+drains for a release, S2 runs every due task. Both nodes need the same
 `PULSE_INTERVAL_MINUTES`. Background agents stay on S1. A promotion sets
 `HA_TASK_RUNNER=true`, which makes S2 the full runner and overrides this
 setting.
