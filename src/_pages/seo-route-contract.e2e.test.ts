@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { REFUSED_PATH } from "next-vibe/agent/refusal-index/answers/paths";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -330,9 +331,16 @@ async function checkIndexablePage(
   expect(head.h1Count, route).toBe(1);
   expect(head.canonicals, route).toEqual([`${canonicalOrigin}${route}`]);
   const blogPrefix = "/story/blog/";
+  // A question page exists only in the languages its answers were collected in.
+  const isQuestionPage =
+    path === REFUSED_PATH || path.startsWith(`${REFUSED_PATH}/`);
   const editionLocales = path.startsWith(blogPrefix)
     ? blogPostSeoLocales(path.slice(blogPrefix.length))
-    : SEO_LOCALES;
+    : isQuestionPage
+      ? SEO_LOCALES.filter((edition) =>
+          sitemapUrls.has(`${canonicalOrigin}/${edition}${path}`),
+        )
+      : SEO_LOCALES;
   expect(head.alternates, route).toEqual(
     seoLanguageAlternates(canonicalOrigin, path, editionLocales),
   );
