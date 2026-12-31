@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
         font: "Le bac à sable n'a pas de polices système. Dans Pillow, utilisez ImageFont.load_default(size=24).",
         module:
           "Ce module n'est pas dans le bac à sable et pip n'y fonctionne pas. Utilisez un paquet cité dans la description de l'outil ou mettez votre propre code dans le script.",
+        pdfModule:
+          "Pour les PDF, le bac à sable n'a que pypdf et reportlab, et pip n'y fonctionne pas. Lisez, découpez ou fusionnez les PDF avec pypdf et créez-en avec reportlab. Le bac à sable ne peut pas convertir des pages PDF en images.",
         network:
           "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Récupérez d'abord les données avec fetch-url, puis donnez-les au script.",
       },

@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
         font: "Sandbox nie ma czcionek systemowych. W Pillow użyj ImageFont.load_default(size=24).",
         module:
           "Tego modułu nie ma w sandboxie, a pip tu nie działa. Użyj pakietu z opisu narzędzia albo wpisz własny kod prosto do skryptu.",
+        pdfModule:
+          "Do plików PDF sandbox ma tylko pypdf i reportlab, a pip tu nie działa. Czytaj, dziel i łącz pliki PDF przez pypdf, a nowe twórz w reportlab. Sandbox nie zamieni stron PDF na obrazy.",
         network:
           "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url i przekaż je skryptowi.",
       },

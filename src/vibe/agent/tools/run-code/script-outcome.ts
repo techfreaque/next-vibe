@@ -38,6 +38,21 @@ const WEB_CLIENT_MODULES: ReadonlySet<string> = new Set([
   "yfinance",
 ]);
 
+/** Packages for PDF files, a job pypdf and reportlab do in the sandbox. */
+const PDF_MODULES: ReadonlySet<string> = new Set([
+  "PyPDF2",
+  "camelot",
+  "fitz",
+  "fpdf",
+  "pdf2image",
+  "pdfkit",
+  "pdfminer",
+  "pdfplumber",
+  "pikepdf",
+  "pymupdf",
+  "weasyprint",
+]);
+
 /** The exception line that ends a traceback: `ValueError: ...`. */
 function exceptionLine(error: string): string {
   return error.trimEnd().split("\n").at(-1) ?? "";
@@ -108,6 +123,17 @@ export function sandboxGap(error: string | null): SandboxGap | null {
         : "root"
       : null,
   };
+}
+
+/** The note that tells the model what to do instead. */
+export function sandboxGapNote(
+  gap: SandboxGap,
+): SandboxGap["kind"] | "pdfModule" {
+  return gap.kind === "module" &&
+    gap.knownMissingModule !== null &&
+    PDF_MODULES.has(gap.knownMissingModule)
+    ? "pdfModule"
+    : gap.kind;
 }
 
 /** The script asked for this existing file and did not find it. */

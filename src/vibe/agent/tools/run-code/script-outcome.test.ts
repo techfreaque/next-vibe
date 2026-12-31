@@ -13,6 +13,7 @@ import {
   missesFile,
   sandboxGap,
   sandboxGapCaller,
+  sandboxGapNote,
   scriptCause,
 } from "./script-outcome";
 
@@ -59,6 +60,20 @@ describe("run_code script outcome", () => {
         knownMissingModule: null,
         missingImportScope: "root",
       });
+  });
+
+  it("names the PDF packages the sandbox has when a script wants another", () => {
+    for (const [module, note] of [
+      ["fitz", "pdfModule"],
+      ["pdfminer.high_level", "pdfModule"],
+      ["private_helper", "module"],
+      ["requests", "network"],
+    ] as const) {
+      const gap = sandboxGap(
+        trace(`ModuleNotFoundError: No module named '${module}'`),
+      );
+      expect(gap && sandboxGapNote(gap)).toBe(note);
+    }
   });
 
   it("classifies the initiating traceback frame without retaining paths", () => {

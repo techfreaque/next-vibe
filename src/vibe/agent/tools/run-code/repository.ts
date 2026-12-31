@@ -65,7 +65,12 @@ import type { RunCodeResponseOutput } from "./definition";
 import { fileExtension } from "./file-types";
 import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
-import { missesFile, sandboxGap, sandboxGapCaller } from "./script-outcome";
+import {
+  missesFile,
+  sandboxGap,
+  sandboxGapCaller,
+  sandboxGapNote,
+} from "./script-outcome";
 import {
   idleCallEvidence,
   importEvidence,
@@ -478,7 +483,7 @@ export class RunCodeRepository {
     const gap = sandboxGap(result.error);
     if (gap !== null && result.error !== null) {
       // Python's own words ("Host is unreachable") read like an outage to retry.
-      notes.push(t(`post.notes.gap.${gap.kind}`));
+      notes.push(t(`post.notes.gap.${sandboxGapNote(gap)}`));
       logger.error(`${LOG_TAG} The sandbox lacks what a script needed`, {
         gap: gap.kind,
         occurrenceEvidence: {

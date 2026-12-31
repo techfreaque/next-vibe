@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
         font: "Sandbox nemá systémové písma. V Pillow použi ImageFont.load_default(size=24).",
         module:
           "Tento modul v sandboxe nie je a pip tu nefunguje. Použi balík z popisu nástroja alebo vlož vlastný kód priamo do skriptu.",
+        pdfModule:
+          "Na súbory PDF má sandbox iba pypdf a reportlab a pip tu nefunguje. PDF čítaj, rozdeľuj a spájaj cez pypdf a nové vytváraj v reportlab. Strany PDF sandbox na obrázky nepremení.",
         network:
           "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv načítaj cez fetch-url a potom ich daj skriptu.",
       },

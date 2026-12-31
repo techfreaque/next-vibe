@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
         font: "Sandbox tidak punya font sistem. Di Pillow gunakan ImageFont.load_default(size=24).",
         module:
           "Modul ini tidak ada di sandbox dan pip tidak berfungsi di sini. Pakai paket yang disebut di deskripsi alat, atau tulis kodemu langsung di skrip.",
+        pdfModule:
+          "Untuk file PDF, sandbox hanya punya pypdf dan reportlab, dan pip tidak berfungsi di sini. Baca, pisahkan, atau gabungkan PDF dengan pypdf, dan buat yang baru dengan reportlab. Sandbox tidak bisa mengubah halaman PDF menjadi gambar.",
         network:
           "Sandbox tidak punya jaringan, diulang pun tetap gagal. Ambil dulu data web dengan fetch-url, lalu berikan ke skrip.",
       },

@@ -77,6 +77,8 @@ export const translations = {
         font: "The sandbox has no system fonts. In Pillow use ImageFont.load_default(size=24).",
         module:
           "This module is not in the sandbox and pip does not work here. Use a package the tool description names, or put your own code into the script.",
+        pdfModule:
+          "PDF packages other than pypdf and reportlab are not in the sandbox, and pip does not work here. Read, split or merge PDF files with pypdf and create them with reportlab. The sandbox cannot turn PDF pages into pictures.",
         network:
           "The sandbox has no network, so a retry fails too. Load web data with fetch-url first and give it to the script.",
       },
