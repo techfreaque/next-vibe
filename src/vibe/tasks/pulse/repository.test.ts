@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { notifications } from "@/notifications/db";
@@ -69,6 +69,7 @@ const burstRoute = "geo-ip-update";
 const creditSkipRoute = "credits-expired";
 let burstInFlight = 0;
 let burstPeak = 0;
+let burstClaimedPeak = 0;
 const slowStarted = Promise.withResolvers<void>();
 const releaseSlow = Promise.withResolvers<void>();
 const sameTickStarted = Promise.withResolvers<void>();
@@ -108,6 +109,16 @@ mock.module("@/generated/routes/handlers", () => ({
       return async () => {
         burstInFlight += 1;
         burstPeak = Math.max(burstPeak, burstInFlight);
+        const claimed = await db
+          .select({ id: cronTasks.id })
+          .from(cronTasks)
+          .where(
+            and(
+              eq(cronTasks.routeId, burstRoute),
+              eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
+            ),
+          );
+        burstClaimedPeak = Math.max(burstClaimedPeak, claimed.length);
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 15);
         });
@@ -851,6 +862,7 @@ test("pulse bounds concurrent due tasks to prevent post-boot event-loop stampede
   const ids = Array.from({ length: 7 }, (_, i) => `pulse-burst-task-${i}`);
   burstInFlight = 0;
   burstPeak = 0;
+  burstClaimedPeak = 0;
   await db.insert(cronTasks).values(
     ids.map((id) => ({
       id,
@@ -876,7 +888,122 @@ test("pulse bounds concurrent due tasks to prevent post-boot event-loop stampede
     }
     expect(burstPeak).toBeGreaterThan(1);
     expect(burstPeak).toBeLessThanOrEqual(MAX_CONCURRENT_PULSE_TASKS);
+    // A task that waits for its turn is not marked as running.
+    expect(burstClaimedPeak).toBeLessThanOrEqual(MAX_CONCURRENT_PULSE_TASKS);
   } finally {
+    await db
+      .delete(cronTaskExecutions)
+      .where(inArray(cronTaskExecutions.taskId, ids));
+    await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
+  }
+});
+
+test.each([
+  ["the next pulse", undefined],
+  ["the standby", 90_000],
+] as const)(
+  "tasks that wait in one pulse run once when %s takes them too",
+  async (...[, overdueMs]) => {
+    const { MAX_CONCURRENT_PULSE_TASKS, PulseHealthRepository } =
+      await import("./repository");
+    const ids = Array.from({ length: 11 }, (_, i) => `pulse-overlap-${i}`);
+    const longAgo = new Date(Date.now() - 800 * 24 * 60 * 60_000);
+    await db.insert(cronTasks).values(
+      ids.map((id) => ({
+        id,
+        shortId: id,
+        routeId: burstRoute,
+        displayName: `Overlap fixture ${id}`,
+        category: TaskCategory.MONITORING,
+        priority: CronTaskPriority.LOW,
+        // One slot a year: a second run is never due.
+        schedule: "0 0 1 1 *",
+        createdAt: longAgo,
+        lastExecutedAt: longAgo,
+        userId: admin.id,
+        outputMode: TaskOutputMode.STORE_ONLY,
+      })),
+    );
+    const pulse = (overdue?: number) =>
+      PulseHealthRepository.executePulse(
+        {
+          taskNames: [burstRoute],
+          overdueMs: overdue,
+          systemLocale: defaultLocale,
+        },
+        logger,
+        defaultLocale,
+      );
+    burstInFlight = 0;
+    try {
+      const first = pulse();
+      while (burstInFlight < MAX_CONCURRENT_PULSE_TASKS) {
+        await Bun.sleep(1);
+      }
+      const results = await Promise.all([first, pulse(overdueMs)]);
+
+      const succeeded = results.map((result) =>
+        result.success ? result.data.summary.tasksSucceeded : [],
+      );
+      expect(succeeded.flat().toSorted()).toEqual(ids.toSorted());
+      // Both took part, so the second one really met waiting tasks.
+      expect(succeeded.every((taken) => taken.length > 0)).toBe(true);
+      const rows = await db
+        .select({ runs: cronTasks.executionCount })
+        .from(cronTasks)
+        .where(inArray(cronTasks.id, ids));
+      expect(rows).toEqual(ids.map(() => ({ runs: 1 })));
+    } finally {
+      await db
+        .delete(cronTaskExecutions)
+        .where(inArray(cronTaskExecutions.taskId, ids));
+      await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
+    }
+  },
+);
+
+test("a task whose claim fails stays due and does not stop the others", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const ids = ["pulse-claim-rejected", "pulse-claim-accepted"];
+  await db.insert(cronTasks).values(
+    ids.map((id) => ({
+      id,
+      shortId: id,
+      routeId: burstRoute,
+      displayName: `Claim fixture ${id}`,
+      category: TaskCategory.MONITORING,
+      priority: CronTaskPriority.LOW,
+      schedule: "* * * * *",
+      userId: admin.id,
+      outputMode: TaskOutputMode.STORE_ONLY,
+    })),
+  );
+  await pg.exec(
+    `ALTER TABLE cron_task_executions ADD CONSTRAINT fixture_reject_claim CHECK (task_id <> '${ids[0]}') NOT VALID`,
+  );
+  try {
+    const result = await PulseHealthRepository.executePulse(
+      { force: true, taskNames: [burstRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    expect(result.success && result.data.summary).toMatchObject({
+      tasksFailed: [ids[0]],
+      tasksSucceeded: [ids[1]],
+    });
+    const [rejected] = await db
+      .select()
+      .from(cronTasks)
+      .where(eq(cronTasks.id, "pulse-claim-rejected"));
+    expect(rejected).toMatchObject({
+      lastExecutedAt: null,
+      lastExecutionStatus: null,
+      runStartedAt: null,
+    });
+  } finally {
+    await pg.exec(
+      "ALTER TABLE cron_task_executions DROP CONSTRAINT fixture_reject_claim",
+    );
     await db
       .delete(cronTaskExecutions)
       .where(inArray(cronTaskExecutions.taskId, ids));

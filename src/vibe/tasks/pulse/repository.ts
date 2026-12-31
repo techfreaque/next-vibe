@@ -101,6 +101,11 @@ const PULSE_DISCOVERY_SLICE_MS = 8;
  */
 export const MAX_CONCURRENT_PULSE_TASKS = 3;
 
+interface ClaimedTask {
+  row: CronTaskRow;
+  receipt: NewCronTaskExecution;
+}
+
 function yieldPulseDiscoveryTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
@@ -240,10 +245,7 @@ export class PulseHealthRepository {
       `pulse:${role}:${drainRequested ? "draining" : "dispatch"}`,
     );
     const runs: Promise<void>[] = [];
-    const pendingClaims: Array<{
-      row: CronTaskRow;
-      receipt: NewCronTaskExecution;
-    }> = [];
+    const waitingTasks: CronTaskRow[] = [];
     let activeWorkers = 0;
     let devBackgroundWork: Promise<void> | undefined;
     try {
@@ -311,38 +313,149 @@ export class PulseHealthRepository {
         tasksSkipped,
         tasksFailed,
       };
+      // FOR UPDATE SKIP LOCKED: two instances never run the same task.
+      const claimTask = async (
+        dbTask: CronTaskRow,
+      ): Promise<ClaimedTask | null> => {
+        return db.transaction(async (tx) => {
+          const [row] = await tx
+            .select()
+            .from(cronTasksTable)
+            .where(
+              and(
+                eq(cronTasksTable.id, dbTask.id),
+                eq(cronTasksTable.enabled, true),
+              ),
+            )
+            .for("no key update", { skipLocked: true })
+            .limit(1);
+
+          // Discovery may predate another pulse's completion or a drain.
+          if (
+            !row ||
+            !canClaimTask(row, now) ||
+            !isDue(row) ||
+            shouldSkipClaims()
+          ) {
+            return null;
+          }
+
+          const claimedAt = new Date();
+          const recovered = row.lastExecutionStatus === CronTaskStatus.RUNNING;
+          if (recovered) {
+            const abandonedAt = row.runStartedAt ?? row.updatedAt;
+            await finishAbandonedExecution(tx, {
+              taskId: row.id,
+              taskName: row.routeId,
+              executionId: crypto.randomUUID(),
+              status: CronTaskStatus.TIMEOUT,
+              priority: row.priority,
+              startedAt: abandonedAt,
+              completedAt: claimedAt,
+              config: row.taskInput,
+              error: failInline({
+                message: "Watchdog run expired before completion",
+                errorType: ErrorResponseTypes.INTERNAL_ERROR,
+              }),
+              triggeredBy,
+            });
+          }
+
+          await tx
+            .update(cronTasksTable)
+            .set({
+              lastExecutionStatus: CronTaskStatus.RUNNING,
+              runStartedAt: claimedAt,
+              runOwner: TASK_RUN_OWNER,
+              ...(row.runOnce ? { enabled: false } : {}),
+              ...(recovered
+                ? {
+                    executionCount: sql`${cronTasksTable.executionCount} + 1`,
+                    errorCount: sql`${cronTasksTable.errorCount} + 1`,
+                  }
+                : {}),
+              updatedAt: claimedAt,
+            })
+            .where(eq(cronTasksTable.id, dbTask.id));
+
+          const scheduledAt = options.force
+            ? null
+            : previousCronSlot(logger, row.schedule, dueAt);
+          const receipt: NewCronTaskExecution = {
+            taskId: row.id,
+            taskName: row.routeId,
+            executionId: scheduledExecutionId(row, scheduledAt),
+            status: CronTaskStatus.RUNNING,
+            priority: row.priority,
+            startedAt: claimedAt,
+            scheduledAt,
+            completedAt: null,
+            durationMs: null,
+            config: row.taskInput,
+            result: null,
+            error: null,
+            retryAttempt: 0,
+            triggeredBy,
+            executedByInstance,
+          };
+          await writeScheduledExecution(tx, receipt);
+          return { row, receipt };
+        });
+      };
       const spawnWorkerIfNeeded = (): void => {
         if (
           activeWorkers >= MAX_CONCURRENT_PULSE_TASKS ||
-          pendingClaims.length === 0
+          waitingTasks.length === 0
         ) {
           return;
         }
         activeWorkers += 1;
         const worker = (async (): Promise<void> => {
           try {
-            while (pendingClaims.length > 0) {
-              const next = pendingClaims.shift();
+            while (waitingTasks.length > 0) {
+              const next = waitingTasks.shift();
               if (!next) {
                 break;
               }
               await yieldPulseDiscoveryTurn();
+              let claimed: ClaimedTask | null;
+              try {
+                claimed = await claimTask(next);
+              } catch (error) {
+                // Unclaimed, so it stays due and the next pulse tries again.
+                tasksFailed.push(next.id);
+                logger.error("Pulse: could not claim a due task", {
+                  taskId: next.id,
+                  ...databaseFailureDiagnostics(
+                    error instanceof Error ? error : parseError(error),
+                  ),
+                });
+                continue;
+              }
+              if (!claimed) {
+                tasksSkipped.push(next.id);
+                logger.debug(
+                  `Pulse: skipping task "${next.displayName}" - claim unavailable or task already dispatched`,
+                );
+                continue;
+              }
+              publishTaskListChanges([claimed.row], logger);
               await PulseHealthRepository.runClaimedTask(
-                next,
+                claimed,
                 options.systemLocale,
                 adminUser,
                 runResults,
                 logger,
               ).catch((error: Error) => {
                 logger.error("Pulse: failed to finalize a claimed task", {
-                  taskId: next.row.id,
+                  taskId: next.id,
                   error: parseError(error),
                 });
               });
             }
           } finally {
             activeWorkers -= 1;
-            if (pendingClaims.length > 0) {
+            if (waitingTasks.length > 0) {
               spawnWorkerIfNeeded();
             }
           }
@@ -484,109 +597,9 @@ export class PulseHealthRepository {
             continue;
           }
 
-          // Atomically claim the task using FOR UPDATE SKIP LOCKED
-          // This prevents two instances from executing the same task simultaneously
-          const claimed = await db.transaction(async (tx) => {
-            const [row] = await tx
-              .select()
-              .from(cronTasksTable)
-              .where(
-                and(
-                  eq(cronTasksTable.id, dbTask.id),
-                  eq(cronTasksTable.enabled, true),
-                ),
-              )
-              .for("no key update", { skipLocked: true })
-              .limit(1);
-
-            // Discovery may predate another pulse's completion or a drain.
-            if (
-              !row ||
-              !canClaimTask(row, now) ||
-              !isDue(row) ||
-              shouldSkipClaims()
-            ) {
-              return null;
-            }
-
-            const claimedAt = new Date();
-            const recovered =
-              row.lastExecutionStatus === CronTaskStatus.RUNNING;
-            if (recovered) {
-              const abandonedAt = row.runStartedAt ?? row.updatedAt;
-              await finishAbandonedExecution(tx, {
-                taskId: row.id,
-                taskName: row.routeId,
-                executionId: crypto.randomUUID(),
-                status: CronTaskStatus.TIMEOUT,
-                priority: row.priority,
-                startedAt: abandonedAt,
-                completedAt: claimedAt,
-                config: row.taskInput,
-                error: failInline({
-                  message: "Watchdog run expired before completion",
-                  errorType: ErrorResponseTypes.INTERNAL_ERROR,
-                }),
-                triggeredBy,
-              });
-            }
-
-            await tx
-              .update(cronTasksTable)
-              .set({
-                lastExecutionStatus: CronTaskStatus.RUNNING,
-                runStartedAt: claimedAt,
-                runOwner: TASK_RUN_OWNER,
-                ...(row.runOnce ? { enabled: false } : {}),
-                ...(recovered
-                  ? {
-                      executionCount: sql`${cronTasksTable.executionCount} + 1`,
-                      errorCount: sql`${cronTasksTable.errorCount} + 1`,
-                    }
-                  : {}),
-                updatedAt: claimedAt,
-              })
-              .where(eq(cronTasksTable.id, dbTask.id));
-
-            const scheduledAt = options.force
-              ? null
-              : previousCronSlot(logger, row.schedule, dueAt);
-            const receipt: NewCronTaskExecution = {
-              taskId: row.id,
-              taskName: row.routeId,
-              executionId: scheduledExecutionId(row, scheduledAt),
-              status: CronTaskStatus.RUNNING,
-              priority: row.priority,
-              startedAt: claimedAt,
-              scheduledAt,
-              completedAt: null,
-              durationMs: null,
-              config: row.taskInput,
-              result: null,
-              error: null,
-              retryAttempt: 0,
-              triggeredBy,
-              executedByInstance,
-            };
-            await writeScheduledExecution(tx, receipt);
-            return { row, receipt };
-          });
-          discoverySliceStartedAt = performance.now();
-
-          if (!claimed) {
-            tasksSkipped.push(dbTask.id);
-            logger.debug(
-              `Pulse: skipping task "${dbTask.displayName}" - claim unavailable or task already dispatched`,
-            );
-            continue;
-          }
-
-          publishTaskListChanges([claimed.row], logger);
-          if (pendingClaims.length > 0 || activeWorkers > 0) {
-            await yieldPulseDiscoveryTurn();
-            discoverySliceStartedAt = performance.now();
-          }
-          pendingClaims.push(claimed);
+          // The worker claims it. A task that still waits stays due, for the
+          // next pulse or, after a drain, for the next node.
+          waitingTasks.push(dbTask);
           spawnWorkerIfNeeded();
         }
         if (
@@ -705,7 +718,7 @@ export class PulseHealthRepository {
   }
 
   private static async runClaimedTask(
-    claimed: { row: CronTaskRow; receipt: NewCronTaskExecution },
+    claimed: ClaimedTask,
     systemLocale: CountryLanguage,
     cachedAdmin: JwtPrivatePayloadType | null,
     results: {
