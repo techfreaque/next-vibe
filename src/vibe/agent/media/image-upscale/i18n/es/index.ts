@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Ampliación {{scale}}x",
     dynamicTitleSize: "Ampliar a {{width}} x {{height}}",
     description:
-      "Amplía una imagen a 2x o 4x su resolución y afina los detalles sin cambiar el contenido, o a un tamaño exacto. Pasa inputMediaUrl (una imageUrl de generate_image, una URL HTTP(S) absoluta de imagen o una ruta de storage o de subida de Cortex) y scale (2 o 4, por defecto 2). Para un tamaño exacto pasa targetWidth y/o targetHeight (hasta 8192): se usa el factor más pequeño que lo alcanza y luego se redimensiona exacto (se mantiene el centro y, si cambia la proporción, los bordes se recortan por igual; un solo lado mantiene la forma). Un objetivo no mayor que la imagen es solo redimensionar: gratis. format webp (por defecto), jpeg o png. El paso con IA necesita al menos 256x256 píxeles. Devuelve imageUrl, width, height, appliedScale y creditCost. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Amplía una imagen a 2x o 4x su resolución y afina los detalles sin cambiar el contenido, o a un tamaño exacto. Pasa inputMediaUrl (una imageUrl de generate_image, una URL HTTP(S) absoluta de imagen o una ruta de storage o de subida de Cortex) y scale (2 o 4, por defecto 2). Para un tamaño exacto pasa targetWidth y/o targetHeight (hasta 8192): se usa el factor más pequeño que lo alcanza y luego se redimensiona exacto (se mantiene el centro y, si cambia la proporción, los bordes se recortan por igual; un solo lado mantiene la forma). Un objetivo no mayor que la imagen es solo redimensionar: gratis. format webp (por defecto), jpeg o png. Devuelve imageUrl, width, height, appliedScale y creditCost. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     form: {
       title: "Ampliar imagen",
       description: "Elige una imagen y un factor",
@@ -108,8 +108,6 @@ export const translations: typeof enTranslations = {
       imageUnreachable:
         "No se pudo descargar la imagen de {{host}} (estado {{status}}). Usa un enlace directo al archivo de imagen.",
       notAnImage: "Este archivo no es una imagen PNG, JPEG ni WebP.",
-      tooSmall:
-        "La imagen mide {{width}}x{{height}} píxeles. Para ampliarla necesita al menos 256x256.",
       tooLarge: "El archivo de imagen pesa más de {{limit}} MB.",
       upscaleFailed: "No se pudo ampliar la imagen: {{error}}",
       contentRejected: "El proveedor rechazó esta imagen.",

@@ -175,19 +175,23 @@ describe("normalizeExecuteToolArgs", () => {
     ).toBe(conflicting);
   });
 
-  it("uses the supplied video URL when extracting audio", () => {
-    const toolName = VIDEO_AUDIO_EXTRACT_ALIAS;
-    const videoUrl = "https://example.test/clip.mp4";
-    const input = { videoUrl };
-    const expected = { inputVideoUrl: videoUrl };
+  it.each([
+    [VIDEO_AUDIO_EXTRACT_ALIAS, "videoUrl", "inputVideoUrl"],
+    ["trim_video", "videoUrl", "inputVideoUrl"],
+    ["upscale_video", "videoUrl", "inputVideoUrl"],
+    ["trim_audio", "audioUrl", "inputAudioUrl"],
+    ["upscale_image", "imageUrl", "inputMediaUrl"],
+    ["crop_image", "fileUrl", "inputMediaUrl"],
+    ["generate_image", "image_url", "inputMediaUrl"],
+  ])("%s takes its one source file as %s", (toolName, name, field) => {
+    const input = { [name]: "https://example.test/file" };
+    const expected = { [field]: "https://example.test/file" };
     expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
       toolName,
       input: expected,
     });
-    expect(renameToolFieldAliases(toolName, ["inputVideoUrl"], input)).toEqual(
-      expected,
-    );
-    expect(renameToolFieldAliases(toolName, ["videoUrl"], input)).toBe(input);
+    expect(renameToolFieldAliases(toolName, [field], input)).toEqual(expected);
+    expect(renameToolFieldAliases(toolName, [name], input)).toBe(input);
   });
 
   it("keeps the explicit image catalog ID when sent as modelId", () => {

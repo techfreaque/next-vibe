@@ -36,7 +36,7 @@ export interface ImageUpscaleModel {
   providerModel: string;
   /** Provider list price in credits per upscaled image, per factor (no markup). */
   creditCostByFactor: Readonly<Record<UpscaleFactor, number>>;
-  /** Smallest input the provider accepts, in pixels (width x height). */
+  /** Smallest input the provider accepts, in pixels (width x height); a smaller one is enlarged here first. */
   minInputPixels: number;
   /** Largest output the provider renders, in pixels; bigger 4x inputs are scaled down first. */
   maxOutputPixels: number;

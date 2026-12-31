@@ -39,7 +39,9 @@ import {
 } from "../shared/image-format";
 import {
   encodeImage,
+  type ImageSize,
   openImage,
+  probeImage,
   withImageInputFailure,
 } from "../shared/image-ops";
 import {
@@ -58,6 +60,7 @@ import type { ImageUpscaleT } from "./i18n";
 import {
   DEFAULT_UPSCALE_FACTOR,
   IMAGE_UPSCALER,
+  type ImageUpscaleModel,
   isImageUpscaleAvailable,
   pickUpscaleFactor,
   upscaleCredits,
@@ -226,6 +229,43 @@ export class ImageUpscaleRepository {
     }
   }
 
+  /**
+   * A picture below the provider's smallest input, enlarged here to just that
+   * size. Refusing it left the person no way on: the picture models refuse
+   * small pictures too (prod 2026-12-31, 195x318). null = not processable
+   * (logged).
+   */
+  private static async enlargeToMinimum(
+    image: Buffer,
+    model: ImageUpscaleModel,
+    logger: EndpointLogger,
+  ): Promise<{ bytes: Buffer; source: ImageSize } | null> {
+    try {
+      const source = await probeImage(image);
+      if (!source) {
+        logger.error("[Upscale] Small image not readable", {
+          bytes: image.length,
+        });
+        return null;
+      }
+      const ratio = Math.sqrt(
+        model.minInputPixels / (source.width * source.height),
+      );
+      const pipeline = (await openImage(image)).resize(
+        Math.ceil(source.width * ratio),
+        Math.ceil(source.height * ratio),
+        { fit: "fill", kernel: "lanczos3" },
+      );
+      return { bytes: (await encodeImage(pipeline, "png")).bytes, source };
+    } catch (error) {
+      logger.error("[Upscale] Enlarging a small image failed", {
+        error: parseError(error).message,
+        bytes: image.length,
+      });
+      return null;
+    }
+  }
+
   /** Store the delivered file, owned like every generated image. */
   private static async store(
     image: Buffer,
@@ -345,15 +385,26 @@ export class ImageUpscaleRepository {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    if (inputSize.width * inputSize.height < model.minInputPixels) {
+    const small = inputSize.width * inputSize.height < model.minInputPixels;
+    const enlarged = small
+      ? await ImageUpscaleRepository.enlargeToMinimum(input, model, logger)
+      : null;
+    if (small && !enlarged) {
       return fail({
-        message: t("post.errors.tooSmall", {
-          width: inputSize.width,
-          height: inputSize.height,
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message: t("post.errors.resizeFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+    // The factor counts from the picture the person sent, not from the
+    // enlarged one.
+    const outputTarget =
+      target ??
+      (enlarged
+        ? {
+            width: enlarged.source.width * factor,
+            height: enlarged.source.height * factor,
+          }
+        : null);
 
     const creditCost = upscaleCredits(factor, model);
     const balance = await checkMediaBalance(
@@ -373,7 +424,7 @@ export class ImageUpscaleRepository {
     try {
       const upscaled = await upscaleWithVenice({
         providerModel: model.providerModel,
-        image: input,
+        image: enlarged?.bytes ?? input,
         factor,
         logger,
         t,
@@ -409,7 +460,7 @@ export class ImageUpscaleRepository {
       }
       const delivered = await ImageUpscaleRepository.finish(
         outcome.image,
-        target,
+        outputTarget,
         format,
         logger,
       );
@@ -419,7 +470,7 @@ export class ImageUpscaleRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
-      const outputSize = target ?? upscaledSize;
+      const outputSize = outputTarget ?? upscaledSize;
       const imageUrl = await ImageUpscaleRepository.store(
         delivered,
         target

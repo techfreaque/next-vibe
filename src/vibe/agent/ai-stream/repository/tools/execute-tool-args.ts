@@ -59,6 +59,7 @@ import {
   CORTEX_WRITE_ALIAS,
 } from "next-vibe/agent/cortex/constants";
 import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/media/audio-concat/constants";
+import { AUDIO_TRIM_ALIAS } from "next-vibe/agent/media/audio-trim/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/media/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/media/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/media/describe-video/constants";
@@ -81,6 +82,8 @@ import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/con
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/media/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
+import { VIDEO_TRIM_ALIAS } from "next-vibe/agent/media/video-trim/constants";
+import { VIDEO_UPSCALE_ALIAS } from "next-vibe/agent/media/video-upscale/pricing";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
 import {
   SKILL_CREATE_ALIAS,
@@ -1612,7 +1615,20 @@ function writtenTextAliases(
   );
 }
 
-const VIDEO_SOURCE_ALIASES = { videoUrl: "inputVideoUrl" };
+/** The one source file of a media tool under its shorter names (prod Ww0tZrzy). */
+const VIDEO_SOURCE_ALIASES = {
+  videoUrl: "inputVideoUrl",
+  video_url: "inputVideoUrl",
+};
+const IMAGE_SOURCE_ALIASES = {
+  imageUrl: "inputMediaUrl",
+  image_url: "inputMediaUrl",
+  fileUrl: "inputMediaUrl",
+};
+const AUDIO_SOURCE_ALIASES = {
+  audioUrl: "inputAudioUrl",
+  audio_url: "inputAudioUrl",
+};
 
 /** Other names models give the one model a media tool runs (prod 2026-12-29/30). */
 const MEDIA_MODEL_ALIASES = {
@@ -1682,11 +1698,17 @@ const TOOL_FIELD_ALIASES: Readonly<
     imageModel: "model",
     // The one picture it edits (prod efLshwn8 2026-12-28 and 12-30).
     reference_image: "inputMediaUrl",
-    fileUrl: "inputMediaUrl",
+    ...IMAGE_SOURCE_ALIASES,
   },
   // glm-5.3 prefixed the corner like the size fields next to it (prod
   // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
-  [IMAGE_CROP_ALIAS]: { ...ASPECT_RATIO_ALIASES, cropX: "x", cropY: "y" },
+  [IMAGE_CROP_ALIAS]: {
+    ...ASPECT_RATIO_ALIASES,
+    ...IMAGE_SOURCE_ALIASES,
+    cropX: "x",
+    cropY: "y",
+  },
+  [UPSCALE_IMAGE_ALIAS]: IMAGE_SOURCE_ALIASES,
   [CONTACT_FORM_ALIAS]: writtenTextAliases("message"),
   [SUPPORT_TICKET_REPLY_ALIAS]: writtenTextAliases("message"),
   [SUPPORT_TICKET_ADMIN_REPLY_ALIAS]: writtenTextAliases("body"),
@@ -1739,6 +1761,9 @@ const TOOL_FIELD_ALIASES: Readonly<
   [VIDEO_FRAME_ALIAS]: { fileUrl: "videoUrl" },
   [VIDEO_AUDIO_EXTRACT_ALIAS]: VIDEO_SOURCE_ALIASES,
   [VIDEO_AUDIO_MUX_ALIAS]: VIDEO_SOURCE_ALIASES,
+  [VIDEO_TRIM_ALIAS]: VIDEO_SOURCE_ALIASES,
+  [VIDEO_UPSCALE_ALIAS]: VIDEO_SOURCE_ALIASES,
+  [AUDIO_TRIM_ALIAS]: AUDIO_SOURCE_ALIASES,
   // Models name the one id after the record: favorite-update { favoriteId }
   // (prod 2026-12-19 dy3ChDxv), skill-get { skillId } (2026-12-31 nc9R26PC).
   ...recordIdAliases("favoriteId", [

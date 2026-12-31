@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { and, eq, gte, inArray, or } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
 import * as ssrfGuard from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
@@ -48,6 +48,7 @@ import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { agentEnv } from "../../env";
 import * as envAvailability from "../../availability/env-availability";
 import { getFreeTierCreditRatio } from "../../models/models";
+import { readImageDimensions } from "../image-generation/image-dimensions";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
@@ -58,6 +59,7 @@ import {
   upscaledSize,
   upscaleTargetSize,
 } from "./models";
+import * as venice from "./providers/venice";
 import { ImageUpscaleRepository } from "./repository";
 
 const PREFIX = "vibe-agent-image-upscale";
@@ -336,21 +338,40 @@ describe("Venice upscale (recorded)", () => {
     }
   }, 60_000);
 
-  it("refuses an image below 256x256 before any provider call", async () => {
+  it("enlarges a picture below the provider's minimum first and keeps its factor", async () => {
     if (!buyer) {
       expect.unreachable("buyer not created");
     }
-    const result = await ImageUpscaleRepository.upscale(
-      definition.POST.requestSchema.parse({
-        inputMediaUrl: dataUri(gradientPng(128)),
-      }),
-      buyer.user,
-      defaultLocale,
-      logger,
-      t,
-      makeHeadlessContext(undefined, undefined, "UTC"),
+    const sent: Buffer[] = [];
+    const provider = spyOn(venice, "upscaleWithVenice").mockImplementation(
+      ({ image }) => {
+        sent.push(image);
+        return Promise.resolve(
+          success({ ok: true, image: gradientPng(512), providerJobId: "small" }),
+        );
+      },
     );
-    expect(result.success).toBe(false);
+    try {
+      const result = await ImageUpscaleRepository.upscale(
+        definition.POST.requestSchema.parse({
+          inputMediaUrl: dataUri(gradientPng(128)),
+        }),
+        buyer.user,
+        defaultLocale,
+        logger,
+        t,
+        makeHeadlessContext(undefined, undefined, "UTC"),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        data: { width: 256, height: 256, appliedScale: 2 },
+      });
+      expect(sent.map((image) => readImageDimensions(image))).toEqual([
+        { width: 256, height: 256 },
+      ]);
+    } finally {
+      provider.mockRestore();
+    }
   });
 
   it("upscales 256x256 to 512x512, stores it and bills the 2x price", async () => {

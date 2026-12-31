@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Powiększenie {{scale}}x",
     dynamicTitleSize: "Powiększenie do {{width}} x {{height}}",
     description:
-      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie), jpeg lub png. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie), jpeg lub png. Zwraca imageUrl, width, height, appliedScale i creditCost. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     form: {
       title: "Powiększ obraz",
       description: "Wybierz obraz i skalę",
@@ -110,8 +110,6 @@ export const translations: typeof enTranslations = {
       imageUnreachable:
         "Nie udało się pobrać obrazu z {{host}} (status {{status}}). Użyj bezpośredniego linku do pliku obrazu.",
       notAnImage: "Ten plik nie jest obrazem PNG, JPEG ani WebP.",
-      tooSmall:
-        "Obraz ma {{width}}x{{height}} pikseli. Do powiększenia potrzeba co najmniej 256x256.",
       tooLarge: "Plik obrazu jest większy niż {{limit}} MB.",
       upscaleFailed: "Nie udało się powiększyć obrazu: {{error}}",
       contentRejected: "Dostawca odrzucił ten obraz.",
