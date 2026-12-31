@@ -1723,6 +1723,17 @@ function ownModelSource(
 }
 
 /**
+ * Text that is read outside this chat. A short file name means nothing there,
+ * so it goes out as the file's link (prod XfHSECQkybbI262a: names saved in a
+ * note were refused in the next chat).
+ */
+const TEXT_LEAVING_CHAT: Readonly<Record<string, readonly string[]>> = {
+  [AI_RUN_ALIAS]: ["prompt", "instructions"],
+  [CORTEX_WRITE_ALIAS]: ["content"],
+  [CORTEX_EDIT_ALIAS]: ["replace"],
+};
+
+/**
  * Fill in what the turn and its chat leave only one reading for (the folder
  * of a named chat, the chat's only image). `issues` name what stays open.
  */
@@ -1782,23 +1793,27 @@ async function completeTargetInput(
       ? envelope
       : normalizedDirect;
   const names = chatMediaNames(context.toolExecutionContext);
+  const leaving = Object.hasOwn(TEXT_LEAVING_CHAT, name)
+    ? TEXT_LEAVING_CHAT[name]
+    : undefined;
   const childInput =
-    name === AI_RUN_ALIAS &&
+    leaving &&
     normalized !== null &&
     typeof normalized === "object" &&
     !Array.isArray(normalized) &&
     !(normalized instanceof Date)
       ? {
           ...normalized,
-          ...ownModelSource(normalized, context.toolExecutionContext),
-          ...(typeof normalized.prompt === "string" && {
-            prompt: names?.handoffText(normalized.prompt) ?? normalized.prompt,
-          }),
-          ...(typeof normalized.instructions === "string" && {
-            instructions:
-              names?.handoffText(normalized.instructions) ??
-              normalized.instructions,
-          }),
+          ...(name === AI_RUN_ALIAS &&
+            ownModelSource(normalized, context.toolExecutionContext)),
+          ...Object.fromEntries(
+            leaving.flatMap((field) => {
+              const text = normalized[field];
+              return typeof text === "string"
+                ? [[field, names?.handoffText(text) ?? text]]
+                : [];
+            }),
+          ),
         }
       : normalized;
   const knownFields = (): string[] => Object.keys(schema().properties ?? {});
@@ -2650,7 +2665,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === THREAD_EXPORT_ALIAS) {
       lines.push(
-        "Export a saved chat you can access using its exact threadId. To export an incognito chat, open it on the device and in the app or browser where it started.",
+        "Export a saved chat you can access using its exact threadId. Give the user jsonUrl or markdownUrl as a markdown link: it downloads the whole file. An empty json or markdown means that the text is too long for one result: read the chat with thread-messages. To export an incognito chat, open it on the device and in the app or browser where it started.",
       );
     } else if (e.preferredName === THREAD_MEDIA_LIST_ALIAS) {
       lines.push(

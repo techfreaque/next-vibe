@@ -36,6 +36,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import { withStoredLinks } from "../../chat/storage/chat-media-names";
 import type { CortexDiff } from "../_shared/content-diff";
 import {
   diagnoseFindMiss,
@@ -167,7 +168,16 @@ export class CortexEditRepository {
     logger: EndpointLogger;
     t: CortexEditT;
   }): CortexEditApplied {
-    const result = findReplace(current, find, replace, replaceAll);
+    const asWritten = findReplace(current, find, replace, replaceAll);
+    const result =
+      asWritten.kind === "missing"
+        ? findReplace(
+            current,
+            withStoredLinks(find, current),
+            replace,
+            replaceAll,
+          )
+        : asWritten;
     if (result.kind === "missing") {
       return {
         ok: false,

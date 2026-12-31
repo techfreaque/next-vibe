@@ -13,6 +13,7 @@ import { chatThreads } from "../../agent/chat/db";
 import {
   chatMediaNameFromReference,
   chatMediaNames,
+  chatMediaNamesIn,
   DIRECT_CHAT_MEDIA_GUIDANCE,
   isChatMediaName,
   isMediaNameOfPath,
@@ -399,6 +400,24 @@ function filesHint(
   return `The ${kind} files of this chat, newest first: ${shown}. Pass the name of the one the user means as is.`;
 }
 
+/** Lists the chat's files; `named` are names the call holds, from any chat. */
+type ChatFileLister = (
+  named?: readonly string[],
+) => Promise<readonly ChatMediaFile[]>;
+
+/** Longer texts are inline bytes, never a name or a link. */
+const LONGEST_REFERENCE = 2000;
+
+function mediaNamesOf(value: WidgetData): string[] {
+  if (typeof value === "string") {
+    return value.length <= LONGEST_REFERENCE ? chatMediaNamesIn(value) : [];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(mediaNamesOf);
+  }
+  return isFields(value) ? mediaNamesOf(value["url"]) : [];
+}
+
 /**
  * Fill in a media file the model left out or named without its link, when the
  * chat leaves only one reading: a required source with exactly one file of
@@ -410,7 +429,7 @@ function filesHint(
 export async function resolveChatMedia(
   toolName: string,
   input: WidgetData,
-  listFiles: () => Promise<readonly ChatMediaFile[]>,
+  lister: ChatFileLister,
 ): Promise<{
   input: WidgetData;
   issues: ChatMediaIssue[];
@@ -418,6 +437,12 @@ export async function resolveChatMedia(
   if (!isFields(input)) {
     return { input, issues: [] };
   }
+  const listFiles = (): Promise<readonly ChatMediaFile[]> =>
+    lister(
+      [...chatMediaFields(toolName), "source", "files"].flatMap((field) =>
+        mediaNamesOf(input[field]),
+      ),
+    );
   if (toolName === CORTEX_SAVE_MEDIA_ALIAS) {
     const reference = normalizeChatMediaLink(input["source"]);
     const shortName =
@@ -538,7 +563,20 @@ export async function resolveChatMedia(
     return {
       input: { ...input, [field]: resolved },
       issues: resolved.some(isBareName)
-        ? [{ field, message: filesHint(kind, files) }]
+        ? [
+            {
+              field,
+              message: `${
+                files.length === 0
+                  ? ""
+                  : `No ${kind} file has the name of entry ${resolved
+                      .flatMap((entry, index) =>
+                        isBareName(entry) ? [String(index + 1)] : [],
+                      )
+                      .join(", ")} in ${field}. `
+              }${filesHint(kind, files)}`,
+            },
+          ]
         : [],
     };
   }
@@ -764,14 +802,22 @@ export function chatMediaLister(context: {
   user: JwtPayloadType;
   logger: EndpointLogger;
   toolExecutionContext: ToolExecutionContext;
-}): () => Promise<readonly ChatMediaFile[]> {
-  return async () => {
+}): ChatFileLister {
+  return async (named = []) => {
     const { threadId } = context.toolExecutionContext;
     if (!threadId) {
       return [];
     }
     const names = chatMediaNames(context.toolExecutionContext);
     if (names) {
+      try {
+        await names.recall(named);
+      } catch (error) {
+        context.logger.error(
+          "Files of the user's other chats for a tool call",
+          parseError(error),
+        );
+      }
       return names.files().map((file) => ({
         ...file,
         shortName: true,

@@ -207,7 +207,7 @@ async function savedChatRecoveryPrompt(
     canCall(THREAD_MESSAGES_ALIAS) &&
       `Page earlier messages and their attachments with ${THREAD_MESSAGES_ALIAS}, passing nextBefore as before.`,
     canCall(THREAD_MEDIA_LIST_ALIAS) &&
-      `Find generated media URLs in this chat with ${THREAD_MEDIA_LIST_ALIAS} and omit threadId.`,
+      `Find generated media URLs in this chat with ${THREAD_MEDIA_LIST_ALIAS} and omit threadId. For older files pass its nextCursor as cursor.`,
   ].filter(Boolean);
   return options.length > 0
     ? `To recover details from this saved chat after compaction, look up each tool by its exact name with ${TOOL_HELP_ALIAS}. Current threadId: ${params.threadId}, rootFolderId: ${params.rootFolderId}. ${options.join(" ")}`

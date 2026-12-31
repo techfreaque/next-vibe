@@ -138,6 +138,14 @@ describe("normalizeExecuteToolArgs", () => {
         renameToolFieldAliases(toolName, Object.keys(expected), input),
       ).toEqual(expected);
     }
+    // Its own nextCursor, sent under the field of thread-messages (eqESBy9v).
+    expect(
+      renameToolFieldAliases(
+        "thread-media-list",
+        ["threadId", "type", "cursor", "limit"],
+        { limit: 50, nextBefore: "abc" },
+      ),
+    ).toEqual({ limit: 50, cursor: "abc" });
     const unrelated = { rootFolderId: "background" };
     expect(renameToolFieldAliases("chat-threads", null, unrelated)).toEqual(
       unrelated,

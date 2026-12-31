@@ -1,11 +1,14 @@
 import { describe, expect, it, spyOn } from "bun:test";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { resolveChatMedia } from "../../../platforms/ai/chat-arguments";
+import { chatMediaLister, resolveChatMedia } from "../../../platforms/ai/chat-arguments";
+import { completeNamedTargetInput } from "../../../platforms/ai/tools-loader";
 import { ChatFileRepository } from "../threads/files/[threadId]/[filename]/repository";
-import { ChatMediaNames } from "./chat-media-names";
+import { ChatMediaNames, startChatMediaNames, withStoredLinks } from "./chat-media-names";
+import * as ownerIndex from "./owner-index/index-store";
 import { buildStorageFilePath } from "./storage-url";
 
 const origin = "11111111-1111-4111-8111-111111111111";
@@ -486,6 +489,62 @@ describe("chat media names", () => {
       expect(missing.input).toEqual({ inputMediaUrl: firstName });
     } finally {
       lookup.mockRestore();
+    }
+  });
+
+  it("finds the user's own file behind a name saved in another chat (prod XfHSECQkybbI262a)", async () => {
+    const member: JwtPayloadType = {
+      isPublic: false,
+      id: "55555555-5555-4555-8555-555555555555",
+      leadId: viewer.leadId,
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const path = buildStorageFilePath(other, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockImplementation(async (ref) => ({
+      source: { ...ref, contentType: "image/png" },
+    }));
+    const owned = spyOn(ownerIndex, "listStoredFilesByOwner").mockResolvedValue([
+      {
+        threadId: other,
+        fileId: "44444444-4444-4444-8444-444444444444",
+        filename,
+        userId: member.id,
+        leadId: null,
+        updatedAt: new Date(),
+      },
+    ]);
+    try {
+      const name = await names().modelText(path);
+      const toolExecutionContext = { ...makeHeadlessContext(undefined, undefined, "UTC"), threadId: origin };
+      startChatMediaNames(toolExecutionContext, member, "en-GLOBAL", logger, true);
+      const context = { user: member, logger, toolExecutionContext };
+      const here = buildStorageFilePath(origin, "66666666-6666-4666-8666-666666666666.png");
+      expect(
+        await resolveChatMedia("concat_image", { imageUrls: [name, here] }, chatMediaLister(context)),
+      ).toEqual({ input: { imageUrls: [path, here] }, issues: [] });
+      const invented = `coral-perch-${"0".repeat(24)}.png`;
+      const refused = await resolveChatMedia(
+        "concat_image",
+        { imageUrls: [name, invented] },
+        chatMediaLister(context),
+      );
+      expect(refused.issues[0]?.message).toContain("No image file has the name of entry 2 in imageUrls.");
+      expect(owned).toHaveBeenCalledWith({ userIds: [member.id], leadIds: [] });
+
+      // A note keeps the link, so the next chat needs no lookup.
+      const saved = await completeNamedTargetInput(
+        "cortex-write",
+        { path: "/documents/a.md", content: `![Cover](${name})` },
+        context,
+      );
+      expect(saved.input["content"]).toBe(`![Cover](${path})`);
+      // The model reads the name and sends it back as the text to find.
+      expect(withStoredLinks(`![Cover](${name})`, `# A\n![Cover](${path})`)).toBe(`![Cover](${path})`);
+      expect(withStoredLinks(`![Cover](${name})`, "# A")).toBe(`![Cover](${name})`);
+    } finally {
+      lookup.mockRestore();
+      owned.mockRestore();
     }
   });
 });

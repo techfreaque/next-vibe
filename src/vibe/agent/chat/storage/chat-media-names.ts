@@ -246,6 +246,34 @@ function mediaNameFor(identity: string, extension: string): string {
   return `${color}-${animal}-${fingerprint}${extension}`;
 }
 
+/** The short file names a text holds. */
+export function chatMediaNamesIn(text: string): string[] {
+  return [...new Set(text.match(CHAT_MEDIA_NAME))];
+}
+
+/**
+ * `text` with each short name written as the link `stored` holds for the same
+ * file: a note keeps links and the model reads names, so the text it copies
+ * for an edit differs from the note in exactly these places.
+ */
+export function withStoredLinks(text: string, stored: string): string {
+  const names = chatMediaNamesIn(text);
+  if (names.length === 0) {
+    return text;
+  }
+  const links = findStorageUrls(stored).flatMap((url) => {
+    const ref = parseStorageFileRef(url);
+    return ref
+      ? [{ url, path: buildStorageFilePath(ref.threadId, ref.filename) }]
+      : [];
+  });
+  return text.replace(
+    CHAT_MEDIA_NAME,
+    (name) =>
+      links.find(({ path }) => isMediaNameOfPath(name, path))?.url ?? name,
+  );
+}
+
 /** Whether `name` is the short name of the file stored at `path`. */
 export function isMediaNameOfPath(name: string, path: string): boolean {
   const extension = mediaExtension(path) ?? mediaExtension(name);
@@ -325,6 +353,29 @@ export class ChatMediaNames {
   /** Where the file behind a name is stored (a link, or its own bytes). */
   pathOf(name: string): string | undefined {
     return this.names.get(name)?.path;
+  }
+
+  /**
+   * Notes saved before links were kept hold names of other chats. Such a name
+   * means the user's own file, wherever it was made (prod XfHSECQkybbI262a).
+   */
+  async recall(wanted: readonly string[]): Promise<void> {
+    const unknown = wanted.filter((name) => !this.names.has(name));
+    if (unknown.length === 0 || this.user.isPublic) {
+      return;
+    }
+    const { listStoredFilesByOwner } =
+      await import("./owner-index/index-store");
+    const own = await listStoredFilesByOwner({
+      userIds: [this.user.id],
+      leadIds: [],
+    });
+    await Promise.all(
+      own
+        .map((file) => buildStorageFilePath(file.threadId, file.filename))
+        .filter((path) => unknown.some((name) => isMediaNameOfPath(name, path)))
+        .map((path) => this.link(path)),
+    );
   }
 
   hasPath(path: string): boolean {

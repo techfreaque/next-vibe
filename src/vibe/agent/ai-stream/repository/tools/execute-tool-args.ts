@@ -44,6 +44,7 @@
 
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "next-vibe/agent/chat/threads/media/constants";
 import {
   THREAD_PREVIEW_MAX_CHARS,
   THREAD_RENAME_ALIAS,
@@ -1662,6 +1663,9 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
   [MUSIC_GEN_ALIAS]: { ...MEDIA_MODEL_ALIASES, musicModel: "model" },
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
+  // The list's own nextCursor under the field name of thread-messages (prod
+  // eqESBy9vcGDp7Tys 2026-12-31).
+  [THREAD_MEDIA_LIST_ALIAS]: { nextBefore: "cursor", nextCursor: "cursor" },
   // Background for the sub-agent next to its prompt.
   [AI_RUN_ALIAS]: { context: "instructions" },
   [IMAGE_GEN_ALIAS]: {
