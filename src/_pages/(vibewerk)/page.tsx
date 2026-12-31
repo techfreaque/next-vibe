@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Li } from "next-vibe/ui/components/li";
@@ -60,13 +61,14 @@ export async function tanstackLoader({
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const { t } = scopedTranslation.scopedT(locale);
+  const siteName = toTranslatedKey(site.name);
   return metadataGenerator(locale, {
     path: "",
     title: t("meta.title", site),
     description: t("meta.description"),
     category: t("meta.category"),
-    imageAlt: site.name,
-    keywords: [site.name],
+    imageAlt: siteName,
+    keywords: [siteName],
   });
 }
 

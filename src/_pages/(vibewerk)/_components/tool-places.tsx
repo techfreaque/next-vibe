@@ -3,7 +3,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 
 import { DeferredVisual } from "@/_pages/story/_components/deferred-visual";
 import taskList from "@/projects/task/list/definition";
@@ -16,6 +16,28 @@ import { SampleTabs } from "./sample-tabs";
 const PLACES = ["chat", "schedule", "interface"] as const;
 type Place = (typeof PLACES)[number];
 
+function PlaceSample({
+  locale,
+  place,
+}: {
+  locale: CountryLanguage;
+  place: Place;
+}): JSX.Element {
+  if (place === "chat") {
+    return <JobsChatSample locale={locale} />;
+  }
+  if (place === "schedule") {
+    return <ScheduleChatSample locale={locale} />;
+  }
+  const call = `curl https://${site.domain}/api/${locale}/${taskList.GET.path.join("/")} \\
+  -H "Authorization: Bearer $TOKEN"`;
+  return (
+    <Div className="p-5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap">
+      {call}
+    </Div>
+  );
+}
+
 /** Where the same tool runs besides the browser. */
 export function ToolPlaces({
   locale,
@@ -23,19 +45,6 @@ export function ToolPlaces({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const call = `curl https://${site.domain}/api/${locale}/${taskList.GET.path.join("/")} \\
-  -H "Authorization: Bearer $TOKEN"`;
-
-  const views: Record<Place, ReactNode> = {
-    chat: <JobsChatSample locale={locale} />,
-    schedule: <ScheduleChatSample locale={locale} />,
-    interface: (
-      <Div className="p-5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap">
-        {call}
-      </Div>
-    ),
-  };
-
   return (
     <SampleTabs
       label={t("places.title")}
@@ -50,7 +59,7 @@ export function ToolPlaces({
             </P>
             <Div className="min-w-0 overflow-hidden rounded-md border border-border bg-card">
               <DeferredVisual placeholderClassName="min-h-[17rem]">
-                {views[place]}
+                <PlaceSample locale={locale} place={place} />
               </DeferredVisual>
             </Div>
           </>

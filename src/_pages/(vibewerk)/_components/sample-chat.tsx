@@ -24,7 +24,7 @@ import {
 } from "@/_pages/story/_components/demo-messages";
 import { STORY_DEMO_VISITOR } from "@/_pages/story/_components/demo-visitor";
 import { MockChatProvider } from "@/_pages/story/_components/mock-chat-provider";
-import { ProjectTaskStatus } from "@/projects/enum";
+import { ProjectsScope, ProjectTaskStatus } from "@/projects/enum";
 import type taskMove from "@/projects/task/[taskId]/move/definition";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type taskList from "@/projects/task/list/definition";
@@ -155,7 +155,7 @@ export function ApprovalSample({
           result: closedJob(t),
           executionTime: 80,
         })
-      : mkDemoApprovalMsg<typeof taskMove.POST>({
+      : mkDemoApprovalMsg({
           ...call,
           id: "approval-tool",
         });
@@ -192,7 +192,12 @@ export function JobsChatSample({
         sequenceId: "sample-jobs",
         toolCallId: "toolu_sample_jobs",
         toolName: PROJECTS_TASKS_ALIAS,
-        args: { companyId: SAMPLE_COMPANY_ID, page: 1, pageSize: 20 },
+        args: {
+          companyId: SAMPLE_COMPANY_ID,
+          scope: ProjectsScope.ALL,
+          page: 1,
+          pageSize: 20,
+        },
         result: openJobs(t),
         executionTime: 120,
       }),

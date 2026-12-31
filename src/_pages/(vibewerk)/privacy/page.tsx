@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
@@ -30,13 +31,14 @@ export async function tanstackLoader({
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const { t } = scopedTranslation.scopedT(locale);
+  const siteName = toTranslatedKey(site.name);
   return metadataGenerator(locale, {
     path: "privacy",
-    title: `${t("privacy.title")}: ${site.name}`,
+    title: toTranslatedKey(`${t("privacy.title")}: ${site.name}`),
     description: t("privacy.description", site),
     category: t("meta.category"),
-    imageAlt: site.name,
-    keywords: [site.name],
+    imageAlt: siteName,
+    keywords: [siteName],
   });
 }
 

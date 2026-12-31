@@ -11,7 +11,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { STORY_DEMO_VISITOR } from "@/_pages/story/_components/demo-visitor";
 import contactDefinitions from "@/contact/definition";
@@ -20,6 +20,8 @@ import { ContactSubject } from "@/contact/enum";
 import { scopedTranslation } from "../i18n";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
+
+const neverChanges = (): (() => void) => () => undefined;
 
 /**
  * The contact endpoint with the three fields an enquiry needs. It becomes a
@@ -43,8 +45,11 @@ export function EnquiryForm({
   const [message, setMessage] = useState("");
   const [checked, setChecked] = useState(false);
   // Sent before the page is ready, the enquiry would leave this form.
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const ready = useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
+  );
 
   const request = contactSchema.safeParse({
     name: name.trim(),
@@ -75,7 +80,7 @@ export function EnquiryForm({
 
   if (create?.response?.success) {
     return (
-      <Div role="status" className="border-t border-border py-6">
+      <Div aria-live="polite" className="border-t border-border py-6">
         <P className="text-xl font-semibold tracking-tight">
           {t("contact.sent.title")}
         </P>

@@ -184,11 +184,11 @@ export function mkDemoToolMsg<TEndpoint extends DemoToolEndpoint>(
 }
 
 /** A tool call that waits for the person's yes. */
-export function mkDemoApprovalMsg<TEndpoint extends DemoToolEndpoint>(
+export function mkDemoApprovalMsg(
   params: DemoMsgBase & {
     toolCallId: string;
     toolName: RegisteredToolName;
-    args: TEndpoint["types"]["RequestOutput"] & { [key: string]: WidgetData };
+    args: { [key: string]: WidgetData };
   },
 ): ChatMessage {
   const { id, threadId, sequenceId, ...toolCall } = params;
