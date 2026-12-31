@@ -18,7 +18,7 @@ import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-
 import { GITHUB_REPO_URL } from "@/env/constants";
 
 import { EnquiryForm } from "./_components/enquiry-form";
-import { FieldPicker } from "./_components/field-picker";
+import { FieldPicker, SECURITY_ID } from "./_components/field-picker";
 import { CONTACT_ID, CONTAINER, SiteFrame } from "./_components/frame";
 import { OperatorMail } from "./_components/operator";
 import { ApprovalSample } from "./_components/sample-chat";
@@ -42,6 +42,10 @@ const CONTROL_ITEMS = [
 ] as const;
 
 const BUTTON = "h-auto min-h-12 w-full px-6 text-base sm:w-auto";
+
+/** The app asks in orange. On this page the question takes the one accent. */
+const APPROVAL_COLOURS =
+  "[--color-warning:#0b5563] [--color-amber-500:#0b5563] dark:[--color-warning:#6fbccb] dark:[--color-amber-500:#6fbccb]";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -163,7 +167,8 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
       <SiteSection
         id="places"
         title={t("places.title")}
-        text={t("places.text")}
+        text={t("places.text", site)}
+        wide
       >
         <ToolPlaces locale={locale} />
       </SiteSection>
@@ -189,8 +194,8 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
               <P className="text-base font-medium">{t("ask.caption")}</P>
               <P className="text-sm text-muted-foreground">{t("ask.sample")}</P>
             </Div>
-            <Div className="overflow-hidden rounded-md border border-border bg-card">
-              <DeferredVisual placeholderClassName="min-h-[28rem] rounded-none border-0">
+            <Div className={cn(APPROVAL_COLOURS, "min-h-[28rem]")}>
+              <DeferredVisual placeholderClassName="min-h-[28rem]">
                 <ApprovalSample locale={locale} />
               </DeferredVisual>
             </Div>
@@ -299,7 +304,7 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
         </Div>
       </SiteSection>
 
-      <SiteSection title={t("security.title")}>
+      <SiteSection id={SECURITY_ID} title={t("security.title")}>
         <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
           {t("security.text")}
         </P>

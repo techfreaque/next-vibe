@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     signIn: "Anmelden",
   },
   hero: {
-    title: "Sagen Sie, was Sie brauchen.\nDaraus wird ein Werkzeug.",
+    title: "Sagen Sie, was Sie brauchen.\nDaraus wird Ihre Software.",
     text: "{{name}} ist die KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Sie beschreiben einen Ablauf in eigenen Worten, die KI baut das Werkzeug dafür.",
     cta: "Ihr erstes Werkzeug besprechen",
     note: "Kein Preis pro Benutzer. Der Quellcode ist offen.",
@@ -34,14 +34,16 @@ export const translations: typeof enTranslations = {
     denied: "Gut, ich ändere nichts. Der Auftrag bleibt offen.",
   },
   places: {
-    title: "Einmal beschrieben, überall nutzbar",
-    text: "Im Browser haben Sie es oben gesehen. Dasselbe Werkzeug antwortet auch im Chat, arbeitet nach Zeitplan und liefert Daten an Ihre anderen Programme.",
+    title: "Im Browser, im Chat oder ganz von allein",
+    text: "Aufgaben, Angebote, Verträge und Rechnungen bringt {{name}} schon mit. Was fehlt, beschreiben Sie. Jedes Werkzeug können Sie auf vier Wegen nutzen, hier am Beispiel der Aufgabenliste.",
     tabs: {
+      browser: "Im Browser",
       chat: "Im Chat",
       schedule: "Nach Zeitplan",
       interface: "Für andere Programme",
     },
     notes: {
+      browser: "Alle sehen denselben Stand: wer was macht und bis wann.",
       chat: "Sie fragen, die KI bedient das Werkzeug und zeigt das Ergebnis.",
       schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
       interface:
@@ -60,16 +62,14 @@ export const translations: typeof enTranslations = {
   cases: {
     pick: "Wählen Sie Ihren Bereich",
     say: "Sie sagen:",
-    get: "Ihre Leute bekommen:",
-    included:
-      "Beispiel mit Musterdaten. Das Modul {{module}} ist sofort dabei. Was Ihnen fehlt, beschreiben Sie, und die KI baut es.",
+    get: "Die KI baut:",
+    toSecurity: "Zum Security Pack",
     groups: {
       office: {
         name: "Rathaus",
-        hook: "Vom Protokoll zur Aufgabenliste",
-        module: "Projekte",
+        hook: "Wer hat welchen Schlüssel?",
         sentence:
-          "„Zeig mir, welche Aufträge offen sind, wer sie hat und bis wann sie fertig sein müssen.“",
+          "„Ich will wissen, wer welchen Schlüssel hat, wann er zurückkommt und wie viel Pfand wir dafür haben.“",
         tasks: {
           first: {
             title: "Heizung im Kindergarten entlüften",
@@ -95,10 +95,9 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         name: "Handwerk",
-        hook: "Angebote direkt von der Baustelle",
-        module: "Angebote",
+        hook: "Der Tagesbericht von der Baustelle",
         sentence:
-          "„Zeig mir alle Angebote: Wer hat zugesagt, und bis wann gelten die anderen?“",
+          "„Meine Leute sollen abends eintragen, wo sie waren, wie lange, was sie verbaut haben und was noch fehlt.“",
         first: {
           title: "Das Angebot entsteht noch auf der Baustelle.",
           text: "Foto und Sprachnachricht genügen für den Entwurf. Sie prüfen die Preise und schicken ihn ab.",
@@ -110,15 +109,9 @@ export const translations: typeof enTranslations = {
       },
       firm: {
         name: "Kanzlei",
-        hook: "Keine Kündigungsfrist verpassen",
-        module: "Verträge",
+        hook: "Neue Mandate, sauber erfasst",
         sentence:
-          "„Welche unserer Verträge müssen wir bald kündigen, und bis wann genau?“",
-        contracts: {
-          first: "Kopierer, Miete und Wartung",
-          second: "Fachdatenbank Steuerrecht",
-          third: "Reinigung der Kanzleiräume",
-        },
+          "„Bei jedem neuen Mandat brauche ich Mandant, Gegenseite, Rechtsgebiet und den Tag, an dem der Anspruch verjährt.“",
         first: {
           title: "Keine Kündigungsfrist geht unter.",
           text: "Bei jedem Vertrag steht, bis wann Sie kündigen müssen, wann er endet und was er im Monat kostet.",
@@ -130,37 +123,62 @@ export const translations: typeof enTranslations = {
       },
       security: {
         name: "Sicherheitsteam",
-        hook: "Jeder Fund mit Frist und Namen",
-        module: "Projekte",
+        hook: "Jede Schwachstelle mit Frist",
         sentence:
-          "„Mach aus jedem Fund im Prüfbericht eine Aufgabe mit Frist und Namen.“",
-        tasks: {
-          first: {
-            title: "Offenen Port am Mailserver schließen",
-            project: "Prüfbericht Januar",
-          },
-          second: {
-            title: "Alte Administratorkonten sperren",
-            project: "Prüfbericht Januar",
-          },
-          third: {
-            title: "Rücksicherung der Datenbank testen",
-            project: "Notfallplan",
-          },
-          fourth: {
-            title: "Zertifikat am Webserver erneuern",
-            project: "Prüfbericht Dezember",
-          },
-        },
+          "„Zu jeder Schwachstelle: welches System, wie schwer, was genau, und bis wann sie behoben sein muss.“",
         first: {
-          title: "Kein Fund bleibt liegen.",
+          title: "Keine Schwachstelle bleibt liegen.",
           text: "Sie sehen, was offen ist, wer daran arbeitet und was schon behoben wurde. Der Verlauf bleibt nachlesbar.",
         },
         second: {
-          title: "Antworten, wo andere Modelle absagen.",
+          title: "Antworten, wo andere Modelle sich weigern.",
           text: "Für den Test Ihrer eigenen Systeme gibt es das Security Pack mit unzensierten Modellen.",
         },
       },
+    },
+  },
+  tools: {
+    tag: "Beispiel",
+    save: "Speichern",
+    note: "Probieren Sie es aus. Das Beispiel speichert nichts.",
+    saved: "So einfach ist es. Das Beispiel hat nichts gespeichert.",
+    failed: "Das hat nicht geklappt.",
+    keys: {
+      title: "Schlüssel ausgeben",
+      key: "Schlüssel",
+      holder: "Ausgegeben an",
+      back: "Zurück bis",
+      deposit: "Pfand in Euro",
+      sample: { key: "Turnhalle, Haupteingang", holder: "Sportverein" },
+    },
+    siteReport: {
+      title: "Tagesbericht",
+      site: "Baustelle",
+      hours: "Stunden",
+      material: "Verbautes Material",
+      open: "Was noch fehlt",
+      sample: {
+        site: "Familie Berger, Wallbox",
+        material: "12 m Kabel, 1 Schutzschalter",
+        open: "Abdeckung im Zählerschrank",
+      },
+    },
+    matter: {
+      title: "Neues Mandat",
+      client: "Mandant",
+      opponent: "Gegenseite",
+      area: "Rechtsgebiet",
+      limitation: "Verjährung am",
+      sample: { area: "Kaufrecht" },
+    },
+    weakness: {
+      title: "Schwachstelle erfassen",
+      system: "System",
+      severity: "Schweregrad",
+      what: "Beschreibung",
+      due: "Behoben bis",
+      levels: { high: "Hoch", medium: "Mittel", low: "Niedrig" },
+      sample: { system: "Mailserver", what: "Port 8080 steht offen" },
     },
   },
   check: {
@@ -212,7 +230,7 @@ export const translations: typeof enTranslations = {
   },
   security: {
     title: "Security Pack: nur für Sicherheitsteams",
-    text: "Wer eigene Systeme prüft, braucht Antworten statt Absagen. Das Security Pack ergänzt unzensierte Modelle. Es ist ab Werk ausgeschaltet, und nur Ihre Administration kann es einschalten.",
+    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Das Security Pack ergänzt unzensierte Modelle. Es ist ab Werk ausgeschaltet, und nur Ihre Administration kann es einschalten.",
     cta: "Security Pack anfragen",
   },
   prices: {
@@ -250,7 +268,7 @@ export const translations: typeof enTranslations = {
     title: "Welcher Ablauf kostet Ihre Leute am meisten Zeit?",
     text: "Beschreiben Sie ihn in ein paar Sätzen. So geht es danach weiter:",
     steps: {
-      first: "Wir lesen Ihre Beschreibung persönlich.",
+      first: "Ihre Beschreibung liest ein Mensch.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
       third:
         "Nach Ihrem Ja richten wir alles ein und bauen Ihr erstes Werkzeug.",
@@ -258,7 +276,7 @@ export const translations: typeof enTranslations = {
     direct: "Lieber direkt per E-Mail:",
     hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",
     fields: {
-      message: "Was soll Ihren Leuten weniger Arbeit machen?",
+      message: "Was machen Ihre Leute heute noch von Hand?",
       name: "Ihr Name",
       email: "Ihre E-Mail-Adresse",
     },
@@ -273,7 +291,7 @@ export const translations: typeof enTranslations = {
       "Ihre Anfrage kam nicht an. Bitte versuchen Sie es noch einmal oder schreiben Sie an die Adresse im Impressum.",
     sent: {
       title: "Ihre Anfrage ist angekommen.",
-      text: "Wir lesen sie persönlich und antworten Ihnen per E-Mail.",
+      text: "Ein Mensch liest sie und antwortet Ihnen per E-Mail.",
     },
   },
   footer: {

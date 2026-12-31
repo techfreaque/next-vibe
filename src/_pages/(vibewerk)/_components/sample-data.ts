@@ -7,22 +7,15 @@ import {
 } from "next-vibe/tasks/enum";
 
 import { mkCronTaskRow } from "@/_pages/(unbottled)/story/_components/demo-cron-task";
-import { ContractKind, ContractStatus, ExpiryState } from "@/contracts/enum";
-import type { ContractsResponse } from "@/contracts/list/definition";
-import { EstimateStatus } from "@/payment/enum";
-import type estimateList from "@/payment/estimate/list/definition";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
 import type { TaskMoveResponseOutput } from "@/projects/task/[taskId]/move/definition";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
 
 import type { scopedTranslation } from "../i18n";
-import { prices } from "../offer";
 
 type SiteT = ReturnType<(typeof scopedTranslation)["scopedT"]>["t"];
 type ScheduleResponse = (typeof cronTasks.GET)["types"]["ResponseOutput"];
-
-type QuotesResponse = (typeof estimateList.GET)["types"]["ResponseOutput"];
 
 export const SAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000201";
 const SAMPLE_USER_ID = "00000000-0000-4000-8000-000000000203";
@@ -41,8 +34,6 @@ type Job = TaskListResponseOutput["tasks"][number];
 const PEOPLE = {
   lang: ["00000000-0000-4000-8000-000000000221", "Petra Lang"],
   weber: ["00000000-0000-4000-8000-000000000222", "Jonas Weber"],
-  aydin: ["00000000-0000-4000-8000-000000000223", "Selin Aydin"],
-  kern: ["00000000-0000-4000-8000-000000000224", "Tobias Kern"],
 } as const;
 
 function job(
@@ -130,191 +121,6 @@ export function openJobs(t: SiteT): TaskListResponseOutput {
       NORMAL,
     ),
   ]);
-}
-
-/** The security team: findings of a test as tasks. */
-export function findings(t: SiteT): TaskListResponseOutput {
-  const text = (
-    item: "first" | "second" | "third" | "fourth",
-  ): { title: string; project: string } => ({
-    title: t(`cases.groups.security.tasks.${item}.title`),
-    project: t(`cases.groups.security.tasks.${item}.project`),
-  });
-  const { IN_PROGRESS, REVIEW, TODO } = ProjectTaskStatus;
-  const { HIGH, NORMAL, URGENT } = TaskPriority;
-  return jobList([
-    job(
-      "00000000-0000-4000-8000-000000000231",
-      text("first"),
-      "kern",
-      "2027-01-12",
-      [2, 2],
-      REVIEW,
-      URGENT,
-    ),
-    job(
-      "00000000-0000-4000-8000-000000000232",
-      text("second"),
-      "aydin",
-      "2027-01-14",
-      [1, 4],
-      IN_PROGRESS,
-      HIGH,
-    ),
-    job(
-      "00000000-0000-4000-8000-000000000233",
-      text("third"),
-      "kern",
-      "2027-01-22",
-      [0, 6],
-      TODO,
-      HIGH,
-    ),
-    job(
-      "00000000-0000-4000-8000-000000000234",
-      text("fourth"),
-      "aydin",
-      "2027-01-29",
-      [0, 1],
-      TODO,
-      NORMAL,
-    ),
-  ]);
-}
-
-/** The trades business: quotes that went out. */
-export function quotes(): QuotesResponse {
-  const quote = (
-    number: string,
-    customer: string,
-    status: QuotesResponse["estimates"][number]["status"],
-    total: number,
-    created: string,
-    validUntil: string,
-  ): QuotesResponse["estimates"][number] => ({
-    id: `00000000-0000-4000-8000-000000000${number.slice(-3)}`,
-    companyId: SAMPLE_COMPANY_ID,
-    companyName: null,
-    estimateNumber: number,
-    customerId: `00000000-0000-4000-8000-000000001${number.slice(-3)}`,
-    customerName: customer,
-    currency: prices.currency,
-    status,
-    total,
-    validUntil: new Date(validUntil),
-    lineCount: 4,
-    createdAt: new Date(created),
-    updatedAt: new Date(created),
-  });
-  const estimates = [
-    quote(
-      "AN-2027-014",
-      "Pension Huber",
-      EstimateStatus.SENT,
-      18650,
-      "2027-01-08",
-      "2027-02-05",
-    ),
-    quote(
-      "AN-2027-012",
-      "Monika Berger",
-      EstimateStatus.SENT,
-      2480,
-      "2027-01-07",
-      "2027-01-29",
-    ),
-    quote(
-      "AN-2027-009",
-      "Autohaus Lindner",
-      EstimateStatus.ACCEPTED,
-      7320,
-      "2027-01-04",
-      "2027-01-25",
-    ),
-  ];
-  return {
-    total: estimates.length,
-    hasFilters: false,
-    currentPage: 1,
-    pageSizeApplied: 20,
-    pageCount: 1,
-    selectedCompanyId: SAMPLE_COMPANY_ID,
-    selectedCompanyName: null,
-    estimates,
-  };
-}
-
-/** The law firm: its own contracts with their notice dates. */
-export function contracts(t: SiteT): ContractsResponse {
-  const contract = (
-    item: "first" | "second" | "third",
-    number: string,
-    partnerName: string,
-    noticeDeadline: string,
-    endDate: string,
-    expiry: ContractsResponse["contracts"][number]["expiry"],
-    daysToNotice: number,
-    monthlyAmount: string,
-  ): ContractsResponse["contracts"][number] => ({
-    id: `00000000-0000-4000-8000-0000000003${number}`,
-    contractNumber: `V-2025-0${number}`,
-    title: t(`cases.groups.firm.contracts.${item}`),
-    kind: ContractKind.VENDOR,
-    status: ContractStatus.ACTIVE,
-    partnerId: `00000000-0000-4000-8000-0000000004${number}`,
-    partnerName,
-    projectId: null,
-    projectName: null,
-    startDate: "2025-04-01",
-    endDate,
-    noticeDeadline,
-    expiry,
-    daysToNotice,
-    autoRenew: true,
-    currency: prices.currency,
-    totalValue: null,
-    monthlyAmount,
-    version: 1,
-  });
-  return {
-    selectedCompanyId: SAMPLE_COMPANY_ID,
-    canManage: false,
-    active: 3,
-    actNow: 1,
-    kindCounts: { customer: 0, vendor: 3 },
-    contracts: [
-      contract(
-        "first",
-        "11",
-        "Bürotechnik Lang",
-        "2027-01-31",
-        "2027-04-30",
-        ExpiryState.ACT_NOW,
-        19,
-        "184.00",
-      ),
-      contract(
-        "second",
-        "07",
-        "Fachverlag Nord",
-        "2027-03-31",
-        "2027-06-30",
-        ExpiryState.RUNNING,
-        78,
-        "96.50",
-      ),
-      contract(
-        "third",
-        "15",
-        "Gebäudeservice Adler",
-        "2027-09-30",
-        "2027-12-31",
-        ExpiryState.RUNNING,
-        261,
-        "420.00",
-      ),
-    ],
-  };
 }
 
 /** What the server answers once the person said yes. */

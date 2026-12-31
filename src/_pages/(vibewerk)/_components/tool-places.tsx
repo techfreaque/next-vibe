@@ -5,15 +5,17 @@ import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-visual";
+import { DemoContext } from "@/_pages/(unbottled)/story/_components/demo-context";
 import taskList from "@/projects/task/list/definition";
+import { TaskListWidget } from "@/projects/task/list/widget";
 
 import { scopedTranslation } from "../i18n";
 import { site } from "../site";
 import { JobsChatSample, ScheduleChatSample } from "./sample-chat";
+import { openJobs } from "./sample-data";
 import { SampleTabs } from "./sample-tabs";
 
-const PLACES = ["chat", "schedule", "interface"] as const;
+const PLACES = ["browser", "chat", "schedule", "interface"] as const;
 type Place = (typeof PLACES)[number];
 
 function PlaceSample({
@@ -23,6 +25,14 @@ function PlaceSample({
   locale: CountryLanguage;
   place: Place;
 }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  if (place === "browser") {
+    return (
+      <DemoContext endpoint={taskList.GET} data={openJobs(t)} locale={locale}>
+        <TaskListWidget />
+      </DemoContext>
+    );
+  }
   if (place === "chat") {
     return <JobsChatSample locale={locale} />;
   }
@@ -48,7 +58,7 @@ export function ToolPlaces({
   return (
     <SampleTabs
       label={t("places.title")}
-      className="grid-cols-1 sm:grid-cols-3"
+      className="grid-cols-2 md:grid-cols-4"
       tabs={PLACES.map((place) => ({
         id: place,
         name: t(`places.tabs.${place}`),
@@ -58,9 +68,7 @@ export function ToolPlaces({
               {t(`places.notes.${place}`)}
             </P>
             <Div className="min-w-0 overflow-hidden rounded-md border border-border bg-card">
-              <DeferredVisual placeholderClassName="min-h-[17rem] rounded-none border-0">
-                <PlaceSample locale={locale} place={place} />
-              </DeferredVisual>
+              <PlaceSample locale={locale} place={place} />
             </Div>
           </>
         ),

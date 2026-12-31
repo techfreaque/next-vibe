@@ -9,6 +9,7 @@ import { Label } from "next-vibe/ui/components/label";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useState, useSyncExternalStore } from "react";
@@ -98,6 +99,9 @@ export function EnquiryForm({
       </P>
     ) : null;
 
+  const field = (name: "name" | "email" | "message"): string =>
+    cn(checked && invalid.has(name) && "border-destructive");
+
   return (
     <FormElement onSubmit={send} className="flex flex-col gap-5">
       <Div>
@@ -107,7 +111,7 @@ export function EnquiryForm({
           value={message}
           onChangeText={setMessage}
           rows={5}
-          className="mt-1.5 text-base"
+          className={cn("mt-1.5 text-base", field("message"))}
         />
         {problem("message")}
         <P className="mt-1.5 text-sm text-muted-foreground">
@@ -122,7 +126,7 @@ export function EnquiryForm({
             value={name}
             onChangeText={setName}
             autoComplete="name"
-            className="mt-1.5 h-12 text-base"
+            className={cn("mt-1.5 h-12 text-base", field("name"))}
           />
           {problem("name")}
         </Div>
@@ -134,7 +138,7 @@ export function EnquiryForm({
             value={email}
             onChangeText={setEmail}
             autoComplete="email"
-            className="mt-1.5 h-12 text-base"
+            className={cn("mt-1.5 h-12 text-base", field("email"))}
           />
           {problem("email")}
         </Div>

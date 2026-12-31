@@ -16,9 +16,9 @@ export const translations = {
     signIn: "Sign in",
   },
   hero: {
-    title: "Say what you need.\nIt becomes a tool.",
-    text: "{{name}} is the AI platform for town halls, trades businesses, law firms and security teams. You describe a task in your own words, and the AI builds the tool for it.",
-    cta: "Talk about your first tool",
+    title: "Say what you need.\nIt becomes your software.",
+    text: "{{name}} is the AI platform for town halls, trades businesses, law firms and security teams. You describe a job in your own words, and the AI builds the tool for it.",
+    cta: "Plan your first tool",
     note: "No price per user. The source code is open.",
     prices: "See the prices",
   },
@@ -32,14 +32,16 @@ export const translations = {
     denied: "All right, I changed nothing. The job stays open.",
   },
   places: {
-    title: "Described once, usable everywhere",
-    text: "You saw it in the browser above. The same tool also answers in the chat, works on a schedule and feeds your other software.",
+    title: "In the browser, in the chat or all by itself",
+    text: "Tasks, quotes, contracts and invoices come with {{name}}. Whatever is missing, you describe. You can use every tool in four ways, shown here with the task list.",
     tabs: {
+      browser: "In the browser",
       chat: "In the chat",
       schedule: "On a schedule",
       interface: "For other software",
     },
     notes: {
+      browser: "Everyone sees the same list: who does what, and by when.",
       chat: "You ask, the AI operates the tool and shows the result.",
       schedule: "Every morning at 7, even when nobody thinks of it.",
       interface:
@@ -58,16 +60,14 @@ export const translations = {
   cases: {
     pick: "Choose your field",
     say: "You say:",
-    get: "Your people get:",
-    included:
-      "Example with sample data. The {{module}} module is there from day one. Whatever is missing, you describe, and the AI builds it.",
+    get: "The AI builds:",
+    toSecurity: "See the Security Pack",
     groups: {
       office: {
         name: "Town hall",
-        hook: "From minutes to task list",
-        module: "Projects",
+        hook: "Who has which key?",
         sentence:
-          "“Show me which jobs are open, who has them and when they are due.”",
+          "“I want to know who has which key, when it comes back and how much deposit we hold.”",
         tasks: {
           first: {
             title: "Bleed the heating in the kindergarten",
@@ -93,10 +93,9 @@ export const translations = {
       },
       trade: {
         name: "Trades",
-        hook: "Quotes straight from the site",
-        module: "Quotes",
+        hook: "The daily report from the site",
         sentence:
-          "“Show me all quotes: who has said yes, and how long are the others valid?”",
+          "“In the evening my people should enter where they were, for how long, what they fitted and what is still missing.”",
         first: {
           title: "The quote is written on site.",
           text: "A photo and a voice message are enough for the draft. You check the prices and send it.",
@@ -108,15 +107,9 @@ export const translations = {
       },
       firm: {
         name: "Law firm",
-        hook: "Never miss a notice period",
-        module: "Contracts",
+        hook: "New matters, properly recorded",
         sentence:
-          "“Which of our contracts do we have to cancel soon, and by what date?”",
-        contracts: {
-          first: "Copier, rental and service",
-          second: "Tax law database",
-          third: "Office cleaning",
-        },
+          "“For every new matter I need the client, the other side, the area of law and the day the claim expires.”",
         first: {
           title: "No notice period slips by.",
           text: "Every contract shows the last day to cancel, when it ends and what it costs a month.",
@@ -128,30 +121,11 @@ export const translations = {
       },
       security: {
         name: "Security team",
-        hook: "Every finding, a name and a date",
-        module: "Projects",
+        hook: "Every weakness with a deadline",
         sentence:
-          "“Turn every finding in the test report into a task with a deadline and a name.”",
-        tasks: {
-          first: {
-            title: "Close the open port on the mail server",
-            project: "January report",
-          },
-          second: {
-            title: "Lock old administrator accounts",
-            project: "January report",
-          },
-          third: {
-            title: "Test restoring the database",
-            project: "Emergency plan",
-          },
-          fourth: {
-            title: "Renew the web server certificate",
-            project: "December report",
-          },
-        },
+          "“For every weakness: which system, how severe, what exactly, and by when it must be fixed.”",
         first: {
-          title: "No finding is forgotten.",
+          title: "No weakness is forgotten.",
           text: "You see what is open, who is working on it and what is already fixed. The history stays on record.",
         },
         second: {
@@ -159,6 +133,50 @@ export const translations = {
           text: "For testing your own systems there is the Security Pack with uncensored models.",
         },
       },
+    },
+  },
+  tools: {
+    tag: "Example",
+    save: "Save",
+    note: "Try it. The example stores nothing.",
+    saved: "That is all it takes. The example stored nothing.",
+    failed: "That did not work.",
+    keys: {
+      title: "Hand out a key",
+      key: "Key",
+      holder: "Given to",
+      back: "Back by",
+      deposit: "Deposit in euros",
+      sample: { key: "Gym, main entrance", holder: "Sports club" },
+    },
+    siteReport: {
+      title: "Daily report",
+      site: "Site",
+      hours: "Hours",
+      material: "Material fitted",
+      open: "Still missing",
+      sample: {
+        site: "Berger family, wall charger",
+        material: "12 m cable, 1 circuit breaker",
+        open: "Cover in the meter cabinet",
+      },
+    },
+    matter: {
+      title: "New matter",
+      client: "Client",
+      opponent: "Other side",
+      area: "Area of law",
+      limitation: "Claim expires on",
+      sample: { area: "Sales law" },
+    },
+    weakness: {
+      title: "Record a weakness",
+      system: "System",
+      severity: "Severity",
+      what: "Description",
+      due: "Fixed by",
+      levels: { high: "High", medium: "Medium", low: "Low" },
+      sample: { system: "Mail server", what: "Port 8080 is open" },
     },
   },
   check: {
@@ -210,7 +228,7 @@ export const translations = {
   },
   security: {
     title: "Security Pack: for security teams only",
-    text: "If you test your own systems, you need answers, not refusals. The Security Pack adds uncensored models. It is off by default, and only your administrators can switch it on.",
+    text: "If you test your own systems, you need answers, not lectures. The Security Pack adds uncensored models. It is off by default, and only your administrators can switch it on.",
     cta: "Ask about the Security Pack",
   },
   prices: {
@@ -248,7 +266,7 @@ export const translations = {
     title: "What takes your people the most time?",
     text: "Describe it in a few sentences. This is what happens next:",
     steps: {
-      first: "We read your description in person.",
+      first: "A person reads your description.",
       second: "You get our questions by e-mail, or a quote right away.",
       third:
         "Once you say yes, we set everything up and build your first tool.",
@@ -256,7 +274,7 @@ export const translations = {
     direct: "Rather write directly:",
     hint: "Helpful for a quote: how many people will use it, and whether the server should be with you or with us.",
     fields: {
-      message: "What should take your people less time?",
+      message: "What do your people still do by hand?",
       name: "Your name",
       email: "Your e-mail address",
     },
@@ -270,7 +288,7 @@ export const translations = {
       "Your enquiry did not arrive. Please try again or write to the address in the legal notice.",
     sent: {
       title: "Your enquiry has arrived.",
-      text: "We read it in person and answer you by e-mail.",
+      text: "A person reads it and answers you by e-mail.",
     },
   },
   footer: {
