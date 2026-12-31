@@ -683,6 +683,8 @@ export const translations: typeof enTranslations = {
           "Mistral के Voxtral Small से रिकॉर्ड की हुई बोली ट्रांसक्राइब करें।",
         voxtralMini:
           "Voxtral Mini Transcribe: डायराइज़ेशन और सेगमेंट टाइमस्टैंप के साथ Mistral का ट्रांसक्रिप्शन, 10 मिनट तक।",
+        voxtralMini31:
+          "Mistral का Voxtral Mini 3.1 रिकॉर्डिंग को टेक्स्ट में बदलता है। अंग्रेज़ी के अलावा दूसरी भाषाओं के लिए पहली पसंद।",
         qwen3Asr: "Qwen3 ASR से 30 भाषाओं और 22 चीनी बोलियों में बोली ट्रांसक्राइब करें।",
         parakeetV3:
           "ऑटोमैटिक भाषा पहचान और विराम चिह्नों के साथ 25 यूरोपीय भाषाएँ ट्रांसक्राइब करें।",

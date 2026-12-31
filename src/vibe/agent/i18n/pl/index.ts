@@ -686,6 +686,8 @@ export const translations: typeof enTranslations = {
           "Voxtral Small firmy Mistral zamienia nagraną mowę na tekst.",
         voxtralMini:
           "Voxtral Mini Transcribe - transkrypcja Mistral z rozdzielaniem mówców i znacznikami czasu, do 10 minut.",
+        voxtralMini31:
+          "Voxtral Mini 3.1 od Mistral zamienia nagrania na tekst. Pierwszy wybór dla mowy w języku innym niż angielski.",
         qwen3Asr:
           "Qwen3 ASR transkrybuje mowę w 30 językach i 22 chińskich dialektach.",
         parakeetV3:

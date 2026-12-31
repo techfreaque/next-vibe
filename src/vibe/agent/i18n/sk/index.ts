@@ -686,6 +686,8 @@ export const translations: typeof enTranslations = {
           "Prepíšte nahratú reč pomocou modelu Voxtral Small od Mistralu.",
         voxtralMini:
           "Voxtral Mini Transcribe. Model od Mistralu rozlišuje hovoriacich a pridáva časové značky k úsekom. Spracuje nahrávky do 10 minút.",
+        voxtralMini31:
+          "Voxtral Mini 3.1 od Mistralu mení nahrávky na text. Prvá voľba pre reč v inom jazyku než angličtina.",
         qwen3Asr:
           "Prepíšte reč v 30 jazykoch a 22 čínskych dialektoch pomocou Qwen3 ASR.",
         parakeetV3:

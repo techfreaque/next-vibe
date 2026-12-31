@@ -295,8 +295,6 @@ export const translations: typeof enTranslations = {
         "Ubah rekaman ucapan menjadi teks dengan Voxtral Small dari Mistral.",
       voxtralMini:
         "Voxtral Mini Transcribe dari Mistral membedakan pembicara dan memberi penanda waktu per segmen untuk rekaman hingga 10 menit.",
-      voxtralMini31:
-        "Voxtral Mini 3.1 dari Mistral mengubah rekaman menjadi teks. Pilihan pertama untuk ucapan selain bahasa Inggris.",
       nemotronAsr:
         "Nemotron ASR adalah model pengenal ucapan terbuka dari NVIDIA dengan latensi rendah dan dukungan untuk 40 varian bahasa dan wilayah.",
       gpt4oMiniTranscribe:

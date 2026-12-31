@@ -292,8 +292,6 @@ export const translations: typeof enTranslations = {
       voxtralSmall: "Voxtral Small de Mistral transcrit la parole enregistrée.",
       voxtralMini:
         "Voxtral Mini Transcribe : transcription Mistral avec identification des locuteurs et horodatage par segment, jusqu'à 10 minutes.",
-      voxtralMini31:
-        "Voxtral Mini 3.1 de Mistral transforme vos enregistrements en texte. Le premier choix quand on n’y parle pas anglais.",
       nemotronAsr:
         "Nemotron ASR : reconnaissance vocale multilingue ouverte de NVIDIA, 40 variantes linguistiques, faible latence.",
       gpt4oMiniTranscribe:

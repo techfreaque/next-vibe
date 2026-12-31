@@ -684,6 +684,8 @@ export const translations = {
           "Transcribe recorded speech with Mistral’s Voxtral Small.",
         voxtralMini:
           "Voxtral Mini Transcribe - Mistral transcription with diarization and segment timestamps, up to 10 minutes.",
+        voxtralMini31:
+          "Mistral’s Voxtral Mini 3.1 turns recordings into text. The first choice for speech that is not English.",
         qwen3Asr:
           "Transcribe speech in 30 languages and 22 Chinese dialects with Qwen3 ASR.",
         parakeetV3:

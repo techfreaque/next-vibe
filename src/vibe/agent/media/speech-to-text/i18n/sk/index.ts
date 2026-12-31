@@ -293,8 +293,6 @@ export const translations: typeof enTranslations = {
       voxtralSmall: "Voxtral Small od Mistralu prepisuje nahranú reč.",
       voxtralMini:
         "Voxtral Mini Transcribe. Model od Mistralu prepíše nahrávky dlhé najviac 10 minút, rozlíši hovoriacich a doplní časové značky jednotlivých úsekov.",
-      voxtralMini31:
-        "Voxtral Mini 3.1 od Mistralu mení nahrávky na text. Prvá voľba pre reč v inom jazyku než angličtina.",
       nemotronAsr:
         "Nemotron ASR. Otvorené viacjazyčné rozpoznávanie reči od NVIDIA. Podpora 40 jazykových variantov a nízke oneskorenie.",
       gpt4oMiniTranscribe:

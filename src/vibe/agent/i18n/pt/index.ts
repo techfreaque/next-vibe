@@ -687,6 +687,8 @@ export const translations: typeof enTranslations = {
           "Transcreva gravações de voz com o Voxtral Small da Mistral.",
         voxtralMini:
           "Voxtral Mini Transcribe, transcrição da Mistral que distingue falantes e marca o tempo de cada trecho, em áudios de até 10 minutos.",
+        voxtralMini31:
+          "O Voxtral Mini 3.1 da Mistral transforma gravações em texto. A primeira escolha para falas que não estão em inglês.",
         qwen3Asr:
           "Transcreva fala em 30 idiomas e 22 dialetos chineses com o Qwen3 ASR.",
         parakeetV3:

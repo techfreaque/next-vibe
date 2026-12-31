@@ -687,6 +687,8 @@ export const translations: typeof enTranslations = {
           "Transkripsikan rekaman ucapan dengan Voxtral Small dari Mistral.",
         voxtralMini:
           "Voxtral Mini Transcribe dari Mistral mentranskripsi rekaman hingga 10 menit, membedakan pembicara, dan memberi penanda waktu per segmen.",
+        voxtralMini31:
+          "Voxtral Mini 3.1 dari Mistral mengubah rekaman menjadi teks. Pilihan pertama untuk ucapan selain bahasa Inggris.",
         qwen3Asr:
           "Transkripsikan ucapan dalam 30 bahasa dan 22 dialek Tionghoa dengan Qwen3 ASR.",
         parakeetV3:
