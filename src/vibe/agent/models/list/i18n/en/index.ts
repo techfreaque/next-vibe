@@ -27,13 +27,16 @@ export const translations = {
     title: "Model catalog",
     titleShort: "Model catalog",
     description:
-      "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. Every match comes in one answer, there are no pages.",
+      "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. A model gets 40 models per page: the hint says how many there are, set page for the next ones.",
     dynamicTitle: "{{count}} models",
     dynamicTitleNone: "No model found",
     searchWords: {
       imageEditing: "edit editing editor retouch change picture photo",
     },
     hints: {
+      page: "Models {{from}} to {{to}} of {{count}}. For the others set page to {{next}}, or narrow the search.",
+      lastPage:
+        "Models {{from}} to {{to}} of {{count}}. This is the last page.",
       none: "No model matches “{{query}}” ({{count}} searched). Try one word, such as a name or a maker, or search without words: type Image with input Image lists every model that edits pictures.",
       noneInFilters:
         "No model fits these filters together. Leave one of them out.",
@@ -74,11 +77,8 @@ export const translations = {
       },
       page: {
         label: "Page",
-        description: "Page number for pagination (starts at 1).",
-      },
-      pageSize: {
-        label: "Page size",
-        description: "Number of models per page (default 50, max 200).",
+        description:
+          "Which page of 40 models to return, starting at 1. Leave it empty for the first.",
       },
     },
 

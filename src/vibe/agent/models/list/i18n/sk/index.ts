@@ -29,13 +29,16 @@ export const translations: typeof enTranslations = {
     title: "Katalóg modelov",
     titleShort: "Katalóg modelov",
     description:
-      "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Všetky výsledky prídu v jednej odpovedi, ďalšie stránky nie sú.",
+      "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Model AI dostane 40 modelov na stránku: pomôcka uvedie, koľko ich je, a page ukáže ďalšie.",
     dynamicTitle: "Počet modelov: {{count}}",
     dynamicTitleNone: "Nenašiel sa žiadny model",
     searchWords: {
       imageEditing: "upraviť úprava editor retušovať zmeniť fotka obrázkov",
     },
     hints: {
+      page: "Modely {{from}} až {{to}} z {{count}}. Pre ďalšie nastavte page na {{next}} alebo zúžte hľadanie.",
+      lastPage:
+        "Modely {{from}} až {{to}} z {{count}}. Toto je posledná stránka.",
       none: "Slovám „{{query}}“ nezodpovedá žiadny model (prehľadaných: {{count}}). Skúste jedno slovo, napríklad názov alebo výrobcu, alebo hľadajte bez slov: typ Obrázok so vstupom Obrázok ukáže všetky modely, ktoré upravujú obrázky.",
       noneInFilters:
         "Všetkým týmto filtrom naraz nevyhovuje žiadny model. Jeden z nich vynechajte.",
@@ -76,12 +79,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "Strana",
-        description: "Číslo stránky, počítané od 1.",
-      },
-      pageSize: {
-        label: "Veľkosť stránky",
         description:
-          "Počet modelov na stránku (predvolená hodnota 50, max 200).",
+          "Ktorú stránku po 40 modelov vrátiť, počítané od 1. Prázdne pole znamená prvú.",
       },
     },
 

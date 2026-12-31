@@ -29,13 +29,16 @@ export const translations: typeof enTranslations = {
     title: "Catálogo de modelos",
     titleShort: "Catálogo de modelos",
     description:
-      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Todos os resultados vêm em uma só resposta, sem outras páginas.",
+      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Um modelo de IA recebe 40 modelos por página: o aviso diz quantos são, e page traz os próximos.",
     dynamicTitle: "{{count}} modelos",
     dynamicTitleNone: "Nenhum modelo encontrado",
     searchWords: {
       imageEditing: "editar edição editor retocar mudar foto imagens",
     },
     hints: {
+      page: "Modelos {{from}} a {{to}} de {{count}}. Para ver os outros, use page {{next}} ou refine a busca.",
+      lastPage:
+        "Modelos {{from}} a {{to}} de {{count}}. Esta é a última página.",
       none: "Nenhum modelo corresponde a “{{query}}” ({{count}} verificados). Tente uma só palavra, como um nome ou fabricante, ou busque sem palavras: tipo Imagem com entrada Imagem mostra todos os modelos que editam imagens.",
       noneInFilters:
         "Nenhum modelo atende a todos esses filtros juntos. Tire um deles.",
@@ -76,12 +79,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "Página",
-        description: "Número da página para paginação (começa em 1).",
-      },
-      pageSize: {
-        label: "Tamanho da página",
         description:
-          "Quantidade de modelos por página (padrão 50, máximo 200).",
+          "Qual página de 40 modelos retornar, a partir de 1. Deixe vazio para a primeira.",
       },
     },
 

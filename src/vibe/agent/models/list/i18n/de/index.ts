@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     title: "Modellkatalog",
     titleShort: "Modellkatalog",
     description:
-      "Alle KI-Modelle durchsuchen. Nach Typ (text/image/video/audio), Inhaltsstufe, Intelligenz filtern. Für Videomodelle: supportedDurations = gültige Cliplängen in Sekunden, supportedAspectRatios = gültige Seitenverhältnisse, supportedFrameImages = akzeptierte Frame-Eingaben (first_frame = Bild-zu-Video, last_frame = Animation zu einem Endbild), allowedPassthroughParameters = weitere Optionen (z.B. negative_prompt, cfg_scale), generateAudio = Modell erzeugt Audio im Video. Model-ID als model-Parameter bei generate_video übergeben. Alle Treffer kommen in einer Antwort, es gibt keine weiteren Seiten.",
+      "Alle KI-Modelle durchsuchen. Nach Typ (text/image/video/audio), Inhaltsstufe, Intelligenz filtern. Für Videomodelle: supportedDurations = gültige Cliplängen in Sekunden, supportedAspectRatios = gültige Seitenverhältnisse, supportedFrameImages = akzeptierte Frame-Eingaben (first_frame = Bild-zu-Video, last_frame = Animation zu einem Endbild), allowedPassthroughParameters = weitere Optionen (z.B. negative_prompt, cfg_scale), generateAudio = Modell erzeugt Audio im Video. Model-ID als model-Parameter bei generate_video übergeben. Ein KI-Modell bekommt 40 Modelle pro Seite: Der Hinweis nennt die Gesamtzahl, mit page kommen die nächsten.",
     dynamicTitle: "{{count}} Modelle",
     dynamicTitleNone: "Kein Modell gefunden",
     searchWords: {
@@ -36,6 +36,9 @@ export const translations: typeof enTranslations = {
         "bearbeiten bearbeitung bildbearbeitung retuschieren ändern foto",
     },
     hints: {
+      page: "Modelle {{from}} bis {{to}} von {{count}}. Für weitere page auf {{next}} setzen oder die Suche eingrenzen.",
+      lastPage:
+        "Modelle {{from}} bis {{to}} von {{count}}. Das ist die letzte Seite.",
       none: "Kein Modell passt zu „{{query}}“ ({{count}} durchsucht). Ein einzelnes Wort hilft, etwa ein Name oder Hersteller. Oder ganz ohne Suchwort: Typ Bild mit Eingabe Bild zeigt alle Modelle, die Bilder bearbeiten.",
       noneInFilters:
         "Zu diesen Filtern zusammen passt kein Modell. Lass einen davon weg.",
@@ -76,11 +79,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "Seite",
-        description: "Seitennummer für die Paginierung (beginnt bei 1).",
-      },
-      pageSize: {
-        label: "Seitengröße",
-        description: "Anzahl der Modelle pro Seite (Standard 50, max 200).",
+        description:
+          "Welche Seite mit 40 Modellen kommen soll, gezählt ab 1. Leer lassen für die erste.",
       },
     },
 

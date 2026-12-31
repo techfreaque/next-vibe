@@ -3,7 +3,9 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
+import { TOOL_RESULT_MAX_CHARS } from "../../ai-stream/repository/context/tool-result-bound";
 import { ModelsListRepository } from "./repository";
 
 const guest: JwtPayloadType = {
@@ -17,7 +19,7 @@ it("lists only the models that take the asked input (prod 93s-qzbQ2Q9Peqhe)", as
   const list = async (
     filter: Parameters<typeof ModelsListRepository.getModels>[0],
   ): Promise<{ id: string; name: string; inputs: string[] }[]> => {
-    const result = await ModelsListRepository.getModels(filter, guest, logger, "en-GLOBAL");
+    const result = await ModelsListRepository.getModels(filter, guest, logger, "en-GLOBAL", Platform.NEXT_PAGE);
     return result.success ? result.data.models : [];
   };
   const all = await list({ modelType: "image" });
@@ -37,7 +39,7 @@ it("finds the picture editors however they are asked for, and says so when nothi
     filter: Parameters<typeof ModelsListRepository.getModels>[0],
     locale: CountryLanguage = "en-GLOBAL",
   ): Promise<{ ids: string[]; hint: string | undefined }> => {
-    const result = await ModelsListRepository.getModels(filter, guest, logger, locale);
+    const result = await ModelsListRepository.getModels(filter, guest, logger, locale, Platform.NEXT_PAGE);
     return result.success
       ? { ids: result.data.models.map(({ id }) => id), hint: result.data.hint }
       : { ids: [], hint: undefined };
@@ -56,4 +58,37 @@ it("finds the picture editors however they are asked for, and says so when nothi
   expect(none.hint).toContain("xyzzy");
   expect((await search({ query: "kimi-k3" })).ids).toContain("kimi-k3");
   expect((await search({})).hint).toBeUndefined();
+});
+
+it("gives a chat model every model in pages it can read whole (prod 93s-qzbQ2Q9Peqhe: page 2 refused, list cut)", async () => {
+  const logger = createEndpointLogger(false, "en-GLOBAL");
+  const read = async (
+    platform: Platform,
+    page?: number,
+  ): Promise<{ ids: string[]; hint: string | undefined; chars: number }> => {
+    const result = await ModelsListRepository.getModels(
+      { modelType: "text", page }, guest, logger, "en-GLOBAL", platform,
+    );
+    return result.success
+      ? {
+          ids: result.data.models.map(({ id }) => id),
+          hint: result.data.hint,
+          chars: JSON.stringify(result.data).length,
+        }
+      : { ids: [], hint: undefined, chars: 0 };
+  };
+  const all = await read(Platform.NEXT_PAGE);
+  expect(all.hint).toBeUndefined();
+  const seen: string[] = [];
+  for (let page = 1; seen.length < all.ids.length; page++) {
+    const part = await read(Platform.AI, page);
+    expect(part.ids.length).toBeGreaterThan(0);
+    expect(part.chars).toBeLessThan(TOOL_RESULT_MAX_CHARS);
+    seen.push(...part.ids);
+    expect(part.hint).toContain(
+      seen.length < all.ids.length ? `set page to ${page + 1}` : "last page",
+    );
+  }
+  expect(seen).toEqual(all.ids);
+  expect((await read(Platform.AI)).ids).toEqual(all.ids.slice(0, 40));
 });

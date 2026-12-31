@@ -28,13 +28,15 @@ export const translations: typeof enTranslations = {
     title: "Katalog modeli",
     titleShort: "Katalog modeli",
     description:
-      "Przeglądaj wszystkie modele AI. Filtruj według typu (text/image/video/audio), poziomu treści, inteligencji. Dla modeli wideo: supportedDurations = obsługiwane długości klipu w sekundach, supportedAspectRatios = obsługiwane proporcje, supportedFrameImages = akceptowane ramki (first_frame = obraz-do-wideo, last_frame = animacja do obrazu końcowego), allowedPassthroughParameters = dodatkowe opcje (np. negative_prompt, cfg_scale), generateAudio = model generuje audio w wideo. Przekaż id modelu jako parametr model w generate_video. Wszystkie wyniki są w jednej odpowiedzi, bez kolejnych stron.",
+      "Przeglądaj wszystkie modele AI. Filtruj według typu (text/image/video/audio), poziomu treści, inteligencji. Dla modeli wideo: supportedDurations = obsługiwane długości klipu w sekundach, supportedAspectRatios = obsługiwane proporcje, supportedFrameImages = akceptowane ramki (first_frame = obraz-do-wideo, last_frame = animacja do obrazu końcowego), allowedPassthroughParameters = dodatkowe opcje (np. negative_prompt, cfg_scale), generateAudio = model generuje audio w wideo. Przekaż id modelu jako parametr model w generate_video. Model AI dostaje 40 modeli na stronę: podpowiedź podaje, ile ich jest, a page pokazuje następne.",
     dynamicTitle: "{{count}} modeli",
     dynamicTitleNone: "Nie znaleziono modelu",
     searchWords: {
       imageEditing: "edycja edytować edytor retusz zmiana zdjęcie obrazów",
     },
     hints: {
+      page: "Modele od {{from}} do {{to}} z {{count}}. Po kolejne ustaw page na {{next}} albo zawęź wyszukiwanie.",
+      lastPage: "Modele od {{from}} do {{to}} z {{count}}. To ostatnia strona.",
       none: "Żaden model nie pasuje do „{{query}}” (sprawdzono: {{count}}). Wpisz jedno słowo, np. nazwę lub producenta, albo szukaj bez słów: typ Obraz z wejściem Obraz pokaże wszystkie modele do edycji obrazów.",
       noneInFilters:
         "Żaden model nie spełnia wszystkich tych filtrów naraz. Usuń jeden z nich.",
@@ -75,11 +77,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "Strona",
-        description: "Numer strony dla paginacji (zaczyna się od 1).",
-      },
-      pageSize: {
-        label: "Rozmiar strony",
-        description: "Liczba modeli na stronie (domyślnie 50, max 200).",
+        description:
+          "Która strona po 40 modeli ma wrócić, licząc od 1. Puste pole to pierwsza strona.",
       },
     },
 

@@ -865,13 +865,13 @@ export function unknownToolFields(
             : "Set pageSize and remove limit",
         );
       } else if (
-        (key === "pageSize" || key === "page" || key === "limit") &&
+        (key === "pageSize" || key === "limit") &&
         properties &&
         Object.hasOwn(properties, "modelType") &&
         Object.hasOwn(properties, "contentLevel")
       ) {
         hints.push(
-          `Omit ${key}. models returns all matching models in one call; narrow with query, modelType, inputType, contentLevel, or intelligence`,
+          `Omit ${key}. models returns a fixed number per page; set page for the next ones, or narrow with query, modelType, inputType, contentLevel, or intelligence`,
         );
       } else if (
         key === "loop" &&

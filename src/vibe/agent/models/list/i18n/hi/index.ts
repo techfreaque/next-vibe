@@ -29,13 +29,15 @@ export const translations: typeof enTranslations = {
     title: "मॉडल कैटलॉग",
     titleShort: "मॉडल कैटलॉग",
     description:
-      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। सारे नतीजे एक ही जवाब में आते हैं, अगला पेज नहीं होता।",
+      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। AI मॉडल को हर पेज पर 40 मॉडल मिलते हैं: संकेत में कुल संख्या होती है, अगले मॉडल page से मिलते हैं।",
     dynamicTitle: "{{count}} मॉडल",
     dynamicTitleNone: "कोई मॉडल नहीं मिला",
     searchWords: {
       imageEditing: "एडिट एडिटिंग बदलना फ़ोटो तस्वीर इमेज",
     },
     hints: {
+      page: "{{count}} में से मॉडल {{from}} से {{to}}। बाकी के लिए page को {{next}} करें या खोज को छोटा करें।",
+      lastPage: "{{count}} में से मॉडल {{from}} से {{to}}। यह आख़िरी पेज है।",
       none: "“{{query}}” से कोई मॉडल मेल नहीं खाता ({{count}} में खोजा गया)। एक ही शब्द आज़माएँ, जैसे नाम या बनाने वाली कंपनी, या बिना शब्द के खोजें: टाइप इमेज और इनपुट इमेज चुनने पर इमेज एडिट करने वाले सभी मॉडल दिखते हैं।",
       noneInFilters:
         "इन सभी फ़िल्टर पर एक साथ कोई मॉडल खरा नहीं उतरता। इनमें से एक हटाएँ।",
@@ -76,11 +78,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "पेज",
-        description: "पेजिनेशन के लिए पेज नंबर (1 से शुरू)।",
-      },
-      pageSize: {
-        label: "पेज साइज़",
-        description: "प्रति पेज मॉडल की संख्या (डिफ़ॉल्ट 50, अधिकतम 200)।",
+        description:
+          "40 मॉडल वाला कौन सा पेज चाहिए, गिनती 1 से शुरू। पहले पेज के लिए खाली छोड़ें।",
       },
     },
 

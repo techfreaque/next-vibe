@@ -150,6 +150,15 @@ const { GET } = createEndpoint({
           .optional(),
       }),
 
+      page: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "get.fields.page.label" as const,
+        description: "get.fields.page.description" as const,
+        columns: 4,
+        schema: z.coerce.number<number>().int().min(1).optional(),
+      }),
+
       // === RESPONSE FIELDS ===
 
       totalCount: responseField(scopedTranslation, {

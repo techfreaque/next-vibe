@@ -4,11 +4,6 @@
  * Catalog tests for exact saved selections, retirement and public successors.
  */
 
-import { ImageGenModelId, imageGenModelSelectionSchema } from "../../media/image-generation/models";
-import { MusicGenModelId, musicGenModelSelectionSchema } from "../../media/music-generation/models";
-import { SttModelId, sttModelSelectionSchema } from "../../media/speech-to-text/models";
-import { TtsModelId, voiceModelSelectionSchema } from "../../media/text-to-speech/models";
-import { VideoGenModelId, videoGenModelSelectionSchema } from "../../media/video-generation/models";
 import { readFileSync } from "node:fs";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -18,23 +13,18 @@ import type {
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SKILLS } from "@/generated/skills";
 
-import type { AgentEnvAvailability } from "../../availability/env-availability";
-import { ModelUtility } from "../enum";
-import { ModelsListRepository } from "../list/repository";
-import { ApiProvider } from "../models";
-import { IntelligenceLevel, ModelSelectionType } from "../../skills/enum";
-import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import { generateMediaGenInlineEnumContent } from "../../ai-stream/model-enums-generator/media-gen-enum-generator";
 import {
   chatModelDefinitions,
-  chatModelSelectionSchema,
   ChatModelId,
   ChatModelIdOptions,
   chatModelOptions,
+  chatModelSelectionSchema,
   chatModelSuccessors,
   filterChatModels,
   getBestChatModel,
@@ -47,8 +37,8 @@ import {
   resolveChatModelSuccessor,
 } from "../../ai-stream/models";
 import {
-  audioVisionModelSelectionSchema,
   AudioVisionModelId,
+  audioVisionModelSelectionSchema,
   getBestImageVisionModel,
   getBestVideoVisionModel,
   ImageVisionModelId,
@@ -56,6 +46,32 @@ import {
   videoVisionModelSelectionSchema,
 } from "../../ai-stream/vision-models";
 import { VideoVisionModelId } from "../../ai-stream/vision-models.generated";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import {
+  ImageGenModelId,
+  imageGenModelSelectionSchema,
+} from "../../media/image-generation/models";
+import {
+  MusicGenModelId,
+  musicGenModelSelectionSchema,
+} from "../../media/music-generation/models";
+import {
+  SttModelId,
+  sttModelSelectionSchema,
+} from "../../media/speech-to-text/models";
+import {
+  TtsModelId,
+  voiceModelSelectionSchema,
+} from "../../media/text-to-speech/models";
+import {
+  VideoGenModelId,
+  videoGenModelSelectionSchema,
+} from "../../media/video-generation/models";
+import { IntelligenceLevel, ModelSelectionType } from "../../skills/enum";
+import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
+import { ModelUtility } from "../enum";
+import { ModelsListRepository } from "../list/repository";
+import { ApiProvider } from "../models";
 
 const LEAD_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -342,6 +358,7 @@ describe("model browser", () => {
       publicUser,
       createEndpointLogger(false, defaultLocale),
       defaultLocale,
+      Platform.NEXT_PAGE,
     );
     expect(result.success).toBe(true);
     if (!result.success) {
@@ -454,12 +471,36 @@ describe("per-user provider resolution", () => {
 describe("published model selection IDs", () => {
   const roles = [
     { role: "Chat", ids: ChatModelId, schema: chatModelSelectionSchema },
-    { role: "ImageVision", ids: ImageVisionModelId, schema: imageVisionModelSelectionSchema },
-    { role: "VideoVision", ids: VideoVisionModelId, schema: videoVisionModelSelectionSchema },
-    { role: "AudioVision", ids: AudioVisionModelId, schema: audioVisionModelSelectionSchema },
-    { role: "ImageGen", ids: ImageGenModelId, schema: imageGenModelSelectionSchema },
-    { role: "VideoGen", ids: VideoGenModelId, schema: videoGenModelSelectionSchema },
-    { role: "MusicGen", ids: MusicGenModelId, schema: musicGenModelSelectionSchema },
+    {
+      role: "ImageVision",
+      ids: ImageVisionModelId,
+      schema: imageVisionModelSelectionSchema,
+    },
+    {
+      role: "VideoVision",
+      ids: VideoVisionModelId,
+      schema: videoVisionModelSelectionSchema,
+    },
+    {
+      role: "AudioVision",
+      ids: AudioVisionModelId,
+      schema: audioVisionModelSelectionSchema,
+    },
+    {
+      role: "ImageGen",
+      ids: ImageGenModelId,
+      schema: imageGenModelSelectionSchema,
+    },
+    {
+      role: "VideoGen",
+      ids: VideoGenModelId,
+      schema: videoGenModelSelectionSchema,
+    },
+    {
+      role: "MusicGen",
+      ids: MusicGenModelId,
+      schema: musicGenModelSelectionSchema,
+    },
     { role: "Stt", ids: SttModelId, schema: sttModelSelectionSchema },
     { role: "Tts", ids: TtsModelId, schema: voiceModelSelectionSchema },
   ];
@@ -472,11 +513,16 @@ describe("published model selection IDs", () => {
       "utf8",
     ).trim();
     for (const { role, ids, schema } of roles) {
-      const match = baseline.match(new RegExp(String.raw`^\[${role}\]\n([^\[]+)`, "m"));
+      const match = baseline.match(
+        new RegExp(String.raw`^\[${role}\]\n([^\[]+)`, "m"),
+      );
       expect(match?.[1], role).toBeTruthy();
       const publishedIds = new Set(match?.[1]?.trim().split(/\s+/));
       for (const id of Object.values(ids)) {
-        expect(publishedIds.has(id), `Add ${role}: ${id} to published-model-ids.txt`).toBe(true);
+        expect(
+          publishedIds.has(id),
+          `Add ${role}: ${id} to published-model-ids.txt`,
+        ).toBe(true);
       }
       for (const id of publishedIds) {
         const picked = {
@@ -499,7 +545,11 @@ describe("published model selection IDs", () => {
       "image",
       {
         ...chatModelDefinitions,
-        [id]: { ...chatModelDefinitions[id], enabled: false, outputs: ["text"] },
+        [id]: {
+          ...chatModelDefinitions[id],
+          enabled: false,
+          outputs: ["text"],
+        },
       },
       Object.entries(ChatModelId),
     );
@@ -517,6 +567,12 @@ describe("published model selection IDs", () => {
     } as const;
     const parsed = imageVisionModelSelectionSchema.safeParse(picked);
     expect(parsed.data).toEqual(picked);
-    expect(getBestImageVisionModel(parsed.data ?? picked, publicUser, openRouterAndNano)).toBeNull();
+    expect(
+      getBestImageVisionModel(
+        parsed.data ?? picked,
+        publicUser,
+        openRouterAndNano,
+      ),
+    ).toBeNull();
   });
 });

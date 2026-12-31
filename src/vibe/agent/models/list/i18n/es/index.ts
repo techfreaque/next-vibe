@@ -29,13 +29,16 @@ export const translations: typeof enTranslations = {
     title: "Catálogo de modelos",
     titleShort: "Catálogo de modelos",
     description:
-      "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Todos los resultados llegan en una sola respuesta, sin más páginas.",
+      "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Un modelo de IA recibe 40 modelos por página: el aviso dice cuántos hay y con page llegan los siguientes.",
     dynamicTitle: "Modelos {{count}}",
     dynamicTitleNone: "No se encontró ningún modelo",
     searchWords: {
       imageEditing: "editar edición editor retocar cambiar foto imágenes",
     },
     hints: {
+      page: "Modelos {{from}} a {{to}} de {{count}}. Para ver más, pon page en {{next}} o acota la búsqueda.",
+      lastPage:
+        "Modelos {{from}} a {{to}} de {{count}}. Esta es la última página.",
       none: "Ningún modelo coincide con «{{query}}» ({{count}} revisados). Prueba con una sola palabra, como un nombre o un fabricante, o busca sin palabras: tipo Imagen con entrada Imagen muestra todos los modelos que editan imágenes.",
       noneInFilters:
         "Ningún modelo cumple todos estos filtros a la vez. Quita uno.",
@@ -76,11 +79,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "Página",
-        description: "Número de página para paginación (comienza a 1).",
-      },
-      pageSize: {
-        label: "Tamaño de la página",
-        description: "Número de modelos por página (por defecto 50, max 200).",
+        description:
+          "Qué página de 40 modelos devolver, empezando por 1. Déjalo vacío para la primera.",
       },
     },
 

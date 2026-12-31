@@ -10,6 +10,7 @@ import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { formatCreditAmount } from "@/products/credit-money";
 
@@ -325,6 +326,28 @@ function applyFilters(
   });
 }
 
+/**
+ * A chat model reads the first 48,000 characters of a tool result
+ * (tool-result-bound.ts). 124 text models are 99,000, so it never saw the rest.
+ */
+const MODELS_PER_PAGE = 40;
+
+function pageOf<T>(
+  found: T[],
+  page: number,
+): { rows: T[]; from: number; to: number; next: number | null } {
+  const last = Math.max(1, Math.ceil(found.length / MODELS_PER_PAGE));
+  const current = Math.min(page, last);
+  const start = (current - 1) * MODELS_PER_PAGE;
+  const rows = found.slice(start, start + MODELS_PER_PAGE);
+  return {
+    rows,
+    from: start + 1,
+    to: start + rows.length,
+    next: current < last ? current + 1 : null,
+  };
+}
+
 // ── Public interface ──────────────────────────────────────────────────────────
 
 export const ModelsListRepository = {
@@ -335,10 +358,12 @@ export const ModelsListRepository = {
       inputType?: Modality;
       contentLevel?: string;
       intelligence?: string;
+      page?: number;
     },
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    platform: Platform,
   ): Promise<ResponseType<ModelListGetResponseOutput>> {
     logger.debug("ModelsListRepository.getModels", { ...data, locale });
 
@@ -385,7 +410,7 @@ export const ModelsListRepository = {
           locale,
         )
       : { found: inFilters, exact: true };
-    const hint =
+    const searchHint =
       inFilters.length === 0
         ? listT("get.hints.noneInFilters")
         : !query || exact
@@ -393,7 +418,28 @@ export const ModelsListRepository = {
           : filtered.length === 0
             ? listT("get.hints.none", { query, count: inFilters.length })
             : listT("get.hints.closest", { query });
-    const models = filtered.flatMap((def) => {
+    // Screens and the CLI show the whole list, unless they ask for a page.
+    const paged =
+      data.page !== undefined || platform === Platform.AI
+        ? pageOf(filtered, data.page ?? 1)
+        : null;
+    const pageHint =
+      paged && filtered.length > MODELS_PER_PAGE
+        ? paged.next
+          ? listT("get.hints.page", {
+              from: paged.from,
+              to: paged.to,
+              count: filtered.length,
+              next: paged.next,
+            })
+          : listT("get.hints.lastPage", {
+              from: paged.from,
+              to: paged.to,
+              count: filtered.length,
+            })
+        : undefined;
+    const hint = [searchHint, pageHint].filter(Boolean).join(" ") || undefined;
+    const models = (paged?.rows ?? filtered).flatMap((def) => {
       const option = optionByName.get(def.name);
       return option ? [mapDefinitionToItem(def, option, t, listT, locale)] : [];
     });

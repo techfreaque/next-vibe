@@ -29,13 +29,16 @@ export const translations: typeof enTranslations = {
     title: "Katalog model",
     titleShort: "Katalog model",
     description:
-      "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Semua hasil ada dalam satu jawaban, tanpa halaman berikutnya.",
+      "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Model AI menerima 40 model per halaman: petunjuk menyebut jumlahnya, page menampilkan yang berikutnya.",
     dynamicTitle: "{{count}} model",
     dynamicTitleNone: "Model tidak ditemukan",
     searchWords: {
       imageEditing: "edit mengedit ubah mengubah retus foto gambar",
     },
     hints: {
+      page: "Model {{from}} sampai {{to}} dari {{count}}. Untuk yang lain, isi page dengan {{next}} atau persempit pencarian.",
+      lastPage:
+        "Model {{from}} sampai {{to}} dari {{count}}. Ini halaman terakhir.",
       none: "Tidak ada model yang cocok dengan “{{query}}” ({{count}} diperiksa). Coba satu kata saja, misalnya nama atau pembuatnya, atau cari tanpa kata: jenis Gambar dengan masukan Gambar menampilkan semua model yang bisa mengedit gambar.",
       noneInFilters:
         "Tidak ada model yang memenuhi semua filter ini sekaligus. Lepaskan salah satunya.",
@@ -76,11 +79,8 @@ export const translations: typeof enTranslations = {
       },
       page: {
         label: "Halaman",
-        description: "Nomor halaman untuk paginasi (mulai dari 1).",
-      },
-      pageSize: {
-        label: "Ukuran halaman",
-        description: "Jumlah model per halaman (bawaan 50, maks. 200).",
+        description:
+          "Halaman ke berapa yang diminta, 40 model per halaman, mulai dari 1. Kosongkan untuk yang pertama.",
       },
     },
 
