@@ -48,10 +48,14 @@ export const translations: typeof enTranslations = {
       "La factura no entra en ninguna remesa hasta que la añadas. Después vale para todas las facturas de este proveedor.",
   },
   release: {
+    noPayingAccountHint: "Añade el IBAN una vez. Todas las remesas lo usarán.",
+    noPayingAccount: "Tu empresa no tiene cuenta bancaria para pagar",
+    paidEarly: "Previsto para el {{date}}, con esta remesa sale antes",
+    plannedFor: "Previsto para el {{date}}",
     title: "Crear remesa de pagos",
     titleShort: "Remesa",
     description:
-      "Las facturas marcadas van en una sola remesa. Otra persona la aprueba antes de exportar el archivo para el banco.",
+      "Las facturas marcadas van en una sola remesa. Cuando esté aprobada, puedes exportar el archivo para el banco.",
     success: "Remesa creada",
     submit: "Crear remesa",
     created:
@@ -73,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Fuera de la remesa: {{count}}",
   },
   fields: {
+    payingAccount: "Se paga desde",
+    untilDay: "Hasta el {{date}}",
     companyId: "Empresa",
     until: "Planificar hasta",
     untilHint:
@@ -103,7 +109,7 @@ export const translations: typeof enTranslations = {
     billCount: "Facturas",
     executionDate: "Fecha de ejecución",
     skipped: "Fuera de la remesa",
-    overdue: "De ello vencido",
+    overdue: "Vencido, también en remesas",
     isOverdue: "Vencido",
     isOverdueHint:
       "Cada factura abierta con el vencimiento pasado, también en una remesa o retenida.",

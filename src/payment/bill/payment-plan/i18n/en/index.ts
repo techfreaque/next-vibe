@@ -45,10 +45,14 @@ export const translations = {
       "The bill stays out of payment runs until you add it. Then it counts for all bills of this supplier.",
   },
   release: {
+    noPayingAccountHint: "Add its IBAN once. Every payment run then uses it.",
+    noPayingAccount: "Your company has no bank account to pay from",
+    paidEarly: "Planned for {{date}}, goes out early in this run",
+    plannedFor: "Planned for {{date}}",
     title: "Create payment run",
     titleShort: "Payment run",
     description:
-      "The ticked bills go into one payment run. A second person approves it before the bank file can be exported.",
+      "The ticked bills go into one payment run. Once it is approved, you can export the bank file.",
     success: "Payment run created",
     submit: "Create payment run",
     created:
@@ -70,6 +74,8 @@ export const translations = {
     leftOut: "Left out: {{count}}",
   },
   fields: {
+    payingAccount: "Paid from",
+    untilDay: "Until {{date}}",
     companyId: "Company",
     until: "Plan until",
     untilHint:
@@ -100,7 +106,7 @@ export const translations = {
     billCount: "Bills",
     executionDate: "Execution date",
     skipped: "Left out",
-    overdue: "Of that overdue",
+    overdue: "Overdue, runs included",
     isOverdue: "Overdue",
     isOverdueHint:
       "Every open bill past its due date, also in a payment run or on hold.",

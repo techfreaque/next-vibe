@@ -135,6 +135,11 @@ const fields = customWidgetObject({
       label: "fields.until" as const,
       schema: z.string(),
     }),
+    payingIban: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.payingAccount" as const,
+      schema: z.string().nullable(),
+    }),
     companyCurrency: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "fields.currency" as const,
@@ -339,6 +344,9 @@ const { GET } = createEndpoint({
         { field: "openAmount", currency: "currency" },
         { field: "discountAmount", currency: "currency" },
       ],
+      sums: [
+        { field: "plannedAmount", currency: "currency", selectionOnly: true },
+      ],
       filters: ["until", "status", "overdue", "blocked"],
       paging: { kind: "complete", max: 5000 },
       calendar: { basis: "date", field: "plannedDate" },
@@ -405,6 +413,7 @@ const { GET } = createEndpoint({
         scopeCompanyId: EXAMPLE_COMPANY_ID,
         today: "2026-12-11",
         untilOut: "2026-12-31",
+        payingIban: "DE89370400440532013000",
         companyCurrency: "EUR",
         canManage: true,
         overdueCount: 0,

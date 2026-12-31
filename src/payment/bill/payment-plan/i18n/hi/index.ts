@@ -47,10 +47,14 @@ export const translations: typeof enTranslations = {
       "जब तक आप इसे नहीं जोड़ते, बिल किसी पेमेंट रन में नहीं जाएगा। जोड़ने पर यह इस सप्लायर के सभी बिलों के लिए लागू होगा।",
   },
   release: {
+    noPayingAccountHint: "IBAN एक बार डालें। फिर हर पेमेंट रन इसी से होगा।",
+    noPayingAccount: "आपकी कंपनी का कोई बैंक खाता दर्ज नहीं है",
+    paidEarly: "{{date}} के लिए तय, इस रन में पहले चला जाएगा",
+    plannedFor: "{{date}} के लिए तय",
     title: "पेमेंट रन बनाएँ",
     titleShort: "पेमेंट रन",
     description:
-      "टिक किए गए बिल एक पेमेंट रन में जाते हैं। बैंक फ़ाइल एक्सपोर्ट करने से पहले कोई दूसरा व्यक्ति इसे मंज़ूर करता है।",
+      "टिक किए गए बिल एक पेमेंट रन में जाते हैं। मंज़ूरी के बाद आप बैंक फ़ाइल एक्सपोर्ट कर सकते हैं।",
     success: "पेमेंट रन बन गया",
     submit: "पेमेंट रन बनाएँ",
     created:
@@ -72,6 +76,8 @@ export const translations: typeof enTranslations = {
     leftOut: "छोड़े गए: {{count}}",
   },
   fields: {
+    payingAccount: "इस खाते से",
+    untilDay: "{{date}} तक",
     companyId: "कंपनी",
     until: "प्लान कब तक",
     untilHint: "इस दिन तक चुकाने वाले बिल दिखाता है। खाली छोड़ें तो चार हफ़्ते आगे तक।",
@@ -99,7 +105,7 @@ export const translations: typeof enTranslations = {
     billCount: "बिल",
     executionDate: "भुगतान की तारीख़",
     skipped: "छोड़े गए",
-    overdue: "इसमें से बकाया",
+    overdue: "बकाया, पेमेंट रन सहित",
     isOverdue: "बकाया",
     isOverdueHint:
       "हर खुला बिल जिसकी नियत तारीख निकल चुकी है, पेमेंट रन में या रोका गया हो तब भी।",

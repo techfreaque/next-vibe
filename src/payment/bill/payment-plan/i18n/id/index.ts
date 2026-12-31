@@ -48,10 +48,14 @@ export const translations: typeof enTranslations = {
       "Tagihan tidak masuk batch apa pun sampai Anda menambahkannya. Setelah itu berlaku untuk semua tagihan pemasok ini.",
   },
   release: {
+    noPayingAccountHint: "Isi IBAN sekali. Setiap batch akan memakainya.",
+    noPayingAccount: "Perusahaan Anda belum punya rekening untuk membayar",
+    paidEarly: "Direncanakan {{date}}, dengan batch ini keluar lebih awal",
+    plannedFor: "Direncanakan {{date}}",
     title: "Buat batch pembayaran",
     titleShort: "Batch pembayaran",
     description:
-      "Tagihan yang dicentang masuk ke satu batch. Orang kedua menyetujuinya sebelum file bank bisa diekspor.",
+      "Tagihan yang dicentang masuk ke satu batch. Setelah disetujui, Anda bisa mengekspor file bank.",
     success: "Batch pembayaran dibuat",
     submit: "Buat batch",
     created:
@@ -73,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Tidak dimasukkan: {{count}}",
   },
   fields: {
+    payingAccount: "Dibayar dari rekening",
+    untilDay: "Hingga {{date}}",
     companyId: "Perusahaan",
     until: "Rencanakan sampai",
     untilHint:
@@ -105,7 +111,7 @@ export const translations: typeof enTranslations = {
     billCount: "Tagihan",
     executionDate: "Tanggal eksekusi",
     skipped: "Tidak dimasukkan",
-    overdue: "Di antaranya terlambat",
+    overdue: "Lewat jatuh tempo, termasuk dalam batch",
     isOverdue: "Lewat jatuh tempo",
     isOverdueHint:
       "Semua tagihan terbuka yang lewat jatuh tempo, juga yang ada di batch atau ditahan.",

@@ -48,10 +48,14 @@ export const translations: typeof enTranslations = {
       "Rachunek nie trafi do żadnej paczki, dopóki go nie dodasz. Potem konto obowiązuje dla wszystkich rachunków tego dostawcy.",
   },
   release: {
+    noPayingAccountHint: "Wpisz IBAN raz. Każda paczka go użyje.",
+    noPayingAccount: "Twoja firma nie ma rachunku do przelewów",
+    paidEarly: "Zaplanowano na {{date}}, w tej paczce wyjdzie wcześniej",
+    plannedFor: "Zaplanowano na {{date}}",
     title: "Utwórz paczkę przelewów",
     titleShort: "Paczka przelewów",
     description:
-      "Zaznaczone rachunki trafiają do jednej paczki. Druga osoba ją akceptuje, zanim wyeksportujesz plik do banku.",
+      "Zaznaczone rachunki trafiają do jednej paczki. Po jej zatwierdzeniu wyeksportujesz plik do banku.",
     success: "Paczka przelewów utworzona",
     submit: "Utwórz paczkę",
     created:
@@ -73,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Pominięte: {{count}}",
   },
   fields: {
+    payingAccount: "Z rachunku",
+    untilDay: "Do {{date}}",
     companyId: "Firma",
     until: "Planuj do",
     untilHint:
@@ -104,7 +110,7 @@ export const translations: typeof enTranslations = {
     billCount: "Rachunki",
     executionDate: "Data realizacji",
     skipped: "Pominięte",
-    overdue: "W tym po terminie",
+    overdue: "Po terminie, także w paczkach",
     isOverdue: "Po terminie",
     isOverdueHint:
       "Każdy otwarty rachunek po terminie, także w przelewach zbiorczych lub wstrzymany.",

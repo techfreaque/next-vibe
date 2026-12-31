@@ -20,6 +20,7 @@ import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-dd
 import { BillStatus } from "@/payment/enum";
 
 import { PlanDateSource, PlanStatus } from "./enum";
+import { scopedTranslation } from "./i18n";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -599,7 +600,8 @@ describe("payment plan", () => {
     if (!figures.success) {
       return;
     }
-    const { totals, days, planTotals, planDays } = figures.data;
+    const { today, totals, days, planTotals, planDays } = figures.data;
+    const { t } = scopedTranslation.scopedT(locale);
     expect(planTotals?.rows.map(({ cells }) => cells)).toMatchObject(
       totals.map(({ currency, due, overdue, discounts }) => ({
         currency,
@@ -610,7 +612,10 @@ describe("payment plan", () => {
     );
     expect(planDays?.rows.map(({ cells }) => cells)).toEqual(
       days.map(({ date, currency, amount, bills }) => ({
-        date: formatDocDate(date, locale),
+        date:
+          date === today
+            ? t("fields.untilDay", { date: formatDocDate(date, locale) })
+            : formatDocDate(date, locale),
         currency,
         amount,
         bills,

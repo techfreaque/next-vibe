@@ -109,11 +109,16 @@ export function PaymentPlanControls({
   const rows = new Map((data?.rows ?? []).map((row) => [row.billId, row]));
 
   const createRun = (billIds?: string[]): void => {
+    // The first day one of the chosen bills is planned for, so none is late.
+    const [firstDay] = (billIds ?? [])
+      .flatMap((billId) => rows.get(billId)?.plannedDate ?? [])
+      .toSorted();
     void import("./release/definition").then(({ default: release }) =>
       push(release.POST, {
         data: {
           companyId: form.getValues("companyId"),
-          payDate: data?.today,
+          payDate:
+            data && firstDay && firstDay > data.today ? firstDay : data?.today,
           currency: rows.get(billIds?.[0] ?? "")?.currency,
           billIds,
         },

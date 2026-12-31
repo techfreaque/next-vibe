@@ -48,10 +48,15 @@ export const translations: typeof enTranslations = {
       "Die Rechnung bleibt aus allen Zahlungsläufen ausgeschlossen, bis du die Angabe ergänzt. Danach gilt sie für alle Rechnungen dieses Lieferanten.",
   },
   release: {
+    noPayingAccountHint:
+      "Trage die IBAN einmal ein. Danach nutzt sie jeder Zahlungslauf.",
+    noPayingAccount: "Für dein Unternehmen ist kein Bankkonto hinterlegt",
+    paidEarly: "Geplant für {{date}}, geht mit diesem Lauf früher raus",
+    plannedFor: "Geplant für {{date}}",
     title: "Zahlungslauf erstellen",
     titleShort: "Zahlungslauf",
     description:
-      "Die angehakten Rechnungen kommen in einen Zahlungslauf. Eine zweite Person gibt ihn frei, erst dann lässt sich die Bankdatei exportieren.",
+      "Die angehakten Rechnungen kommen in einen Zahlungslauf. Sobald er freigegeben ist, kannst du die Bankdatei exportieren.",
     success: "Zahlungslauf erstellt",
     submit: "Zahlungslauf erstellen",
     created:
@@ -73,6 +78,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Nicht dabei: {{count}}",
   },
   fields: {
+    payingAccount: "Bezahlt von Konto",
+    untilDay: "Bis {{date}}",
     companyId: "Unternehmen",
     until: "Planen bis",
     untilHint:
@@ -104,7 +111,7 @@ export const translations: typeof enTranslations = {
     billCount: "Rechnungen",
     executionDate: "Ausführungsdatum",
     skipped: "Nicht aufgenommen",
-    overdue: "Davon überfällig",
+    overdue: "Überfällig, auch in Zahlungsläufen",
     isOverdue: "Überfällig",
     isOverdueHint:
       "Jede offene Rechnung nach ihrer Fälligkeit, auch im Zahlungslauf oder zurückgestellt.",

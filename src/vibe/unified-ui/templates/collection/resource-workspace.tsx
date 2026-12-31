@@ -895,37 +895,14 @@ export function ResourceWorkspace({
     })),
   ];
   const selectionActions = [
-    ...(customSelectionActions?.(selectedRows.map(({ key }) => key)) ?? []),
+    ...(customSelectionActions?.(selectedRows.map(({ key }) => key)) ?? []).map(
+      (action, index) => ({ ...action, primary: index === 0 }),
+    ),
     ...singleActions,
     ...(single
       ? []
       : bulkActions.filter(({ id }) => id.startsWith("bulk:")).slice(0, 1)),
   ];
-  const center =
-    selectedRows.length > 0 ? (
-      <ControlPanelSelection
-        locale={locale}
-        count={selectedRows.length}
-        onClear={() => setSelected(new Set())}
-        actions={selectionActions}
-        bulk={bulkActions.filter(
-          ({ id }) => !selectionActions.some((shown) => shown.id === id),
-        )}
-        bulkLabel={collectionT("bulkActions")}
-        selectAll={
-          allSelected
-            ? undefined
-            : {
-                label: collectionT("selectAllOnPage", {
-                  count: number.format(rowKeys.length),
-                }),
-                run: (): void => setSelected(new Set(rowKeys)),
-              }
-        }
-      />
-    ) : (
-      search
-    );
   const columnToggle = columns.length > 2 && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1464,6 +1441,46 @@ export function ResourceWorkspace({
       </TableRow>
     </TableFooter>
   );
+  const selectedSums = totalColumns
+    .map(({ id, label }) => ({
+      id,
+      label,
+      sums: footerTotals?.cells[id]?.sums ?? [],
+    }))
+    .filter(({ sums }) => sums.length > 0)
+    .map(({ id, label, sums }) => (
+      <Span key={id} className="inline-flex items-baseline gap-1.5 text-sm">
+        <Span className="text-muted-foreground">{label}</Span>
+        <Span className="font-semibold">
+          <FooterSums sums={sums} pageOnly={false} locale={locale} />
+        </Span>
+      </Span>
+    ));
+  const selectionBar = selectedRows.length > 0 && (
+    <Div className="sticky bottom-0 z-20 mt-2 min-w-0 rounded-t-xl border border-primary/40 bg-card p-2 shadow-lg print:hidden">
+      <ControlPanelSelection
+        locale={locale}
+        count={selectedRows.length}
+        onClear={() => setSelected(new Set())}
+        actions={selectionActions}
+        bulk={bulkActions.filter(
+          ({ id }) => !selectionActions.some((shown) => shown.id === id),
+        )}
+        bulkLabel={collectionT("bulkActions")}
+        selectAll={
+          allSelected
+            ? undefined
+            : {
+                label: collectionT("selectAllOnPage", {
+                  count: number.format(rowKeys.length),
+                }),
+                run: (): void => setSelected(new Set(rowKeys)),
+              }
+        }
+        sums={selectedSums}
+      />
+    </Div>
+  );
   const compactTotals = footerTotals && (
     <Div
       className="flex min-w-0 flex-col gap-1 bg-muted/40 px-3 py-2 text-sm"
@@ -1644,7 +1661,7 @@ export function ResourceWorkspace({
             : primary
         }
         actions={actions}
-        center={center}
+        center={search}
         end={end}
         below={
           totals ? (
@@ -1706,6 +1723,7 @@ export function ResourceWorkspace({
             </Section>
           )}
         </Div>
+        {selectionBar}
         {mode === "list" && pager && (
           <Div className="flex justify-end py-2">
             <ControlPanelPager locale={locale} {...pager} disabled={disabled} />

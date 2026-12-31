@@ -26,8 +26,9 @@ import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fie
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect, useState } from "react";
 
+import { groupedIban } from "../../payment-batch/grouped-iban";
 import { PlanStatus } from "../enum";
 import {
   PLAN_BLOCKER_KEYS,
@@ -50,7 +51,13 @@ const billName = (bill: PlanRowOut): string =>
   [bill.supplierName, bill.billNumber].filter(Boolean).join(", ");
 
 /** The bills of the next run, ticked, and below them what stays out and why. */
-function RunBills({ bills }: { bills: PlanRowOut[] }): JSX.Element {
+function RunBills({
+  bills,
+  payDate,
+}: {
+  bills: PlanRowOut[];
+  payDate: string;
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const locale = useWidgetLocale();
@@ -99,7 +106,12 @@ function RunBills({ bills }: { bills: PlanRowOut[] }): JSX.Element {
                     {billName(bill)}
                   </Span>
                   <Span className="text-xs text-muted-foreground">
-                    {`${t("fields.plannedDate")}: ${formatDocDate(bill.plannedDate, locale)}`}
+                    {t(
+                      bill.plannedDate > payDate
+                        ? "release.paidEarly"
+                        : "release.plannedFor",
+                      { date: formatDocDate(bill.plannedDate, locale) },
+                    )}
                   </Span>
                 </Span>
                 <Span className="tabular-nums">
@@ -174,7 +186,11 @@ export function PaymentPlanReleaseWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
-  const { push } = useWidgetNavigation();
+  const { push, current } = useWidgetNavigation();
+  // The bills the plan sent along stay on offer after they are unticked.
+  const [offered] = useState<string[] | undefined>(
+    () => current?.params.data?.billIds,
+  );
   const c = field.children;
   const form = useWidgetForm<typeof definition.POST>();
   const [companyId, payDate, currency, billIds] = form.watch([
@@ -196,7 +212,7 @@ export function PaymentPlanReleaseWidget({
       bill.status !== PlanStatus.IN_BATCH &&
       bill.currency === runCurrency &&
       (bill.plannedDate <= (payDate ?? "") ||
-        billIds?.includes(bill.billId) === true),
+        offered?.includes(bill.billId) === true),
   );
   const canCreate =
     !interactive ||
@@ -269,8 +285,37 @@ export function PaymentPlanReleaseWidget({
           fieldName="currency"
           field={c.currency}
         />
+        {plan?.payingIban ? (
+          <DetailField
+            label={t("fields.payingAccount")}
+            value={groupedIban(plan.payingIban)}
+          />
+        ) : null}
       </Div>
-      {interactive && plan && payDate ? <RunBills bills={bills} /> : null}
+      {plan?.canManage && !plan.payingIban ? (
+        <ResultBanner
+          variant="warning"
+          title={t("release.noPayingAccount")}
+          message={t("release.noPayingAccountHint")}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={(): void => {
+              void import("@/payment/company-settings/definition").then(
+                ({ default: settings }) =>
+                  push(settings.POST, { data: { companyId } }),
+              );
+            }}
+          >
+            {t("plan.addIban")}
+          </Button>
+        </ResultBanner>
+      ) : null}
+      {interactive && plan && payDate ? (
+        <RunBills bills={bills} payDate={payDate} />
+      ) : null}
     </AdminForm>
   );
 }

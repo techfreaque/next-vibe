@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -303,6 +304,8 @@ export function PaymentBatchCreateWidget({
           <P className="text-sm text-muted-foreground">
             {t("create.widget.selectCompanyFirst")}
           </P>
+        ) : interactive && !billsRead?.response ? (
+          <LoadingBlock size="sm" />
         ) : approvedBills.length === 0 ? (
           <P className="text-sm text-muted-foreground">
             {t("create.widget.noApprovedBills")}

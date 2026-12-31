@@ -193,7 +193,7 @@ export const translations = {
       },
       debtorIban: {
         label: "Your IBAN",
-        description: "Paying bank account IBAN (validated with Mod-97)",
+        description: "IBAN of the account the money leaves from",
         placeholder: "From your company details",
       },
       debtorBic: {

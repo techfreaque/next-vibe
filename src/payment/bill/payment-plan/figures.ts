@@ -14,7 +14,7 @@ import { PAYMENT_PLAN_ALIAS } from "./layout";
 
 /** What leaves the account until the last planned day, and on which day. */
 export function paymentPlanFigures(
-  { scopeCompanyId, untilOut, totals, days }: PaymentPlanResponse,
+  { scopeCompanyId, today, untilOut, totals, days }: PaymentPlanResponse,
   locale: CountryLanguage,
 ): Pick<PaymentPlanResponse, "planTotals" | "planDays"> {
   const { t } = scopedTranslation.scopedT(locale);
@@ -73,7 +73,16 @@ export function paymentPlanFigures(
       ],
       rows: days.map(({ date, currency, amount, bills }) => ({
         key: `${date}-${currency}`,
-        cells: { date: formatDocDate(date, locale), bills, amount, currency },
+        cells: {
+          // Bills whose day has passed can still go out today.
+          date:
+            date === today
+              ? t("fields.untilDay", { date: formatDocDate(date, locale) })
+              : formatDocDate(date, locale),
+          bills,
+          amount,
+          currency,
+        },
       })),
       filteredTotal: days.length,
       nextCursor: null,

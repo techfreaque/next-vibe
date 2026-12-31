@@ -47,10 +47,15 @@ export const translations: typeof enTranslations = {
       "La facture reste hors des lots tant qu’il manque. Une fois ajouté, il sert pour toutes les factures de ce fournisseur.",
   },
   release: {
+    noPayingAccountHint:
+      "Ajoutez l’IBAN une fois. Tous les lots l’utiliseront.",
+    noPayingAccount: "Votre entreprise n’a pas de compte bancaire pour payer",
+    paidEarly: "Prévu le {{date}}, part plus tôt avec ce lot",
+    plannedFor: "Prévu le {{date}}",
     title: "Créer un lot de paiement",
     titleShort: "Lot de paiement",
     description:
-      "Les factures cochées partent dans un seul lot. Une deuxième personne le valide avant l’export du fichier bancaire.",
+      "Les factures cochées partent dans un seul lot. Une fois validé, vous pouvez exporter le fichier bancaire.",
     success: "Lot de paiement créé",
     submit: "Créer le lot",
     created:
@@ -72,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Écartées : {{count}}",
   },
   fields: {
+    payingAccount: "Payé depuis le compte",
+    untilDay: "Jusqu’au {{date}}",
     companyId: "Entreprise",
     until: "Planifier jusqu'au",
     untilHint:
@@ -102,7 +109,7 @@ export const translations: typeof enTranslations = {
     billCount: "Factures",
     executionDate: "Date d'exécution",
     skipped: "Écartées",
-    overdue: "Dont en retard",
+    overdue: "En retard, lots compris",
     isOverdue: "En retard",
     isOverdueHint:
       "Toute facture ouverte dont l'échéance est passée, même dans un lot ou suspendue.",

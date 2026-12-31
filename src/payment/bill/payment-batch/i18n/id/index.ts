@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
       },
       debtorIban: {
         label: "IBAN Anda",
-        description: "IBAN rekening pembayar (divalidasi Mod-97)",
+        description: "IBAN rekening asal uang",
         placeholder: "Dari data perusahaan Anda",
       },
       debtorBic: {

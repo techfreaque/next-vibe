@@ -48,10 +48,14 @@ export const translations: typeof enTranslations = {
       "A fatura fica fora dos lotes até você adicionar a conta. Depois ela vale para todas as faturas deste fornecedor.",
   },
   release: {
+    noPayingAccountHint: "Informe o IBAN uma vez. Todo lote vai usá-lo.",
+    noPayingAccount: "Sua empresa não tem conta bancária para pagar",
+    paidEarly: "Previsto para {{date}}, sai antes neste lote",
+    plannedFor: "Previsto para {{date}}",
     title: "Criar lote de pagamento",
     titleShort: "Lote de pagamento",
     description:
-      "As faturas marcadas vão num só lote. Outra pessoa aprova antes de exportar o arquivo para o banco.",
+      "As faturas marcadas vão num só lote. Depois de aprovado, você pode exportar o arquivo para o banco.",
     success: "Lote de pagamento criado",
     submit: "Criar lote",
     created:
@@ -73,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "De fora: {{count}}",
   },
   fields: {
+    payingAccount: "Pago pela conta",
+    untilDay: "Até {{date}}",
     companyId: "Empresa",
     until: "Planejar até",
     untilHint:
@@ -102,7 +108,7 @@ export const translations: typeof enTranslations = {
     billCount: "Faturas",
     executionDate: "Data de execução",
     skipped: "Ficaram de fora",
-    overdue: "Disso vencido",
+    overdue: "Vencido, também em lotes",
     isOverdue: "Vencido",
     isOverdueHint:
       "Toda fatura em aberto com vencimento passado, também em um lote ou retida.",

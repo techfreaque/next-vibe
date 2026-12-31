@@ -308,9 +308,11 @@ export interface ControlPanelSelectionAction {
   /** Muted hint after the label, e.g. how many selected records it applies to. */
   detail?: string;
   disabled?: boolean;
+  /** The one step a selection in this list is made for. */
+  primary?: boolean;
 }
 
-/** Replaces the search box while records are selected, like Odoo's list. */
+/** What is selected, what it adds up to and what can be done with it. */
 export function ControlPanelSelection({
   locale,
   count,
@@ -319,7 +321,7 @@ export function ControlPanelSelection({
   bulk,
   bulkLabel,
   selectAll,
-  extra,
+  sums,
 }: {
   locale: CountryLanguage;
   count: number;
@@ -332,7 +334,8 @@ export function ControlPanelSelection({
   bulkLabel?: string;
   /** Offered while only part of the page is selected. */
   selectAll?: { label: string; run: () => void };
-  extra?: ReactNode;
+  /** What the selected records add up to, one entry per summed column. */
+  sums?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
@@ -358,7 +361,7 @@ export function ControlPanelSelection({
       className="flex min-w-0 flex-row flex-wrap items-center gap-2"
       data-control-panel-selection=""
     >
-      <Div className="inline-flex h-8 flex-row items-center gap-1 rounded-md border border-primary/40 bg-primary/10 ps-3 text-sm font-medium text-primary @max-lg/cp:h-10">
+      <Div className="inline-flex h-8 flex-row items-center gap-1 rounded-md border border-primary/40 bg-primary/10 ps-3 text-sm font-medium text-primary @max-lg/rw:h-10">
         <Span {...{ "aria-live": "polite" }}>
           {t("selected", { count: number.format(count) })}
         </Span>
@@ -366,19 +369,20 @@ export function ControlPanelSelection({
           type="button"
           variant="ghost"
           size="unset"
-          className="size-8 p-0 text-primary hover:bg-primary/15 hover:text-primary @max-lg/cp:size-10"
+          className="size-8 p-0 text-primary hover:bg-primary/15 hover:text-primary @max-lg/rw:size-10"
           aria-label={t("clearSelection")}
           onClick={onClear}
         >
           <X className="size-3.5" aria-hidden="true" />
         </Button>
       </Div>
+      {sums}
       {selectAll && (
         <Button
           type="button"
           variant="link"
           size="unset"
-          className="h-8 px-1 text-sm @max-lg/cp:h-10"
+          className="h-8 px-1 text-sm @max-lg/rw:h-10"
           onClick={selectAll.run}
         >
           {selectAll.label}
@@ -388,9 +392,9 @@ export function ControlPanelSelection({
         <Button
           key={action.id}
           type="button"
-          variant="outline"
+          variant={action.primary ? "default" : "outline"}
           size="unset"
-          className="h-8 max-w-64 px-3 text-sm @max-lg/cp:h-10"
+          className="h-8 max-w-64 px-3 text-sm @max-lg/rw:h-10"
           title={action.label}
           onClick={action.run}
           disabled={action.disabled}
@@ -405,7 +409,7 @@ export function ControlPanelSelection({
               type="button"
               variant="outline"
               size="unset"
-              className="h-8 gap-1.5 px-3 text-sm @max-lg/cp:h-10"
+              className="h-8 gap-1.5 px-3 text-sm @max-lg/rw:h-10"
               data-control-panel-actions=""
             >
               <Settings className="size-3.5" aria-hidden="true" />
@@ -422,7 +426,6 @@ export function ControlPanelSelection({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {extra}
     </Div>
   );
 }

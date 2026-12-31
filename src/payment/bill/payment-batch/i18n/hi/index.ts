@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
       },
       debtorIban: {
         label: "आपका IBAN",
-        description: "भुगतान करने वाला बैंक खाता IBAN (Mod-97 सत्यापित)",
+        description: "जिस खाते से पैसा जाएगा उसका IBAN",
         placeholder: "आपकी कंपनी की जानकारी से",
       },
       debtorBic: {

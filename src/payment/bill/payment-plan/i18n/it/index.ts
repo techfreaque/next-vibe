@@ -48,10 +48,14 @@ export const translations: typeof enTranslations = {
       "La fattura resta fuori dai lotti finché non lo aggiungi. Poi vale per tutte le fatture di questo fornitore.",
   },
   release: {
+    noPayingAccountHint: "Inserisca l’IBAN una volta. Ogni lotto lo userà.",
+    noPayingAccount: "La sua azienda non ha un conto da cui pagare",
+    paidEarly: "Previsto per il {{date}}, con questo lotto parte prima",
+    plannedFor: "Previsto per il {{date}}",
     title: "Crea lotto di pagamento",
     titleShort: "Lotto di pagamento",
     description:
-      "Le fatture spuntate vanno in un unico lotto. Una seconda persona lo approva prima dell’export del file per la banca.",
+      "Le fatture spuntate vanno in un unico lotto. Dopo l’approvazione può esportare il file per la banca.",
     success: "Lotto di pagamento creato",
     submit: "Crea lotto",
     created:
@@ -73,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Escluse: {{count}}",
   },
   fields: {
+    payingAccount: "Pagato dal conto",
+    untilDay: "Fino al {{date}}",
     companyId: "Azienda",
     until: "Pianifica fino al",
     untilHint:
@@ -105,7 +111,7 @@ export const translations: typeof enTranslations = {
     billCount: "Fatture",
     executionDate: "Data di esecuzione",
     skipped: "Escluse",
-    overdue: "Di cui scadute",
+    overdue: "Scaduto, anche nei lotti",
     isOverdue: "Scaduto",
     isOverdueHint:
       "Ogni fattura aperta oltre la scadenza, anche in un lotto o sospesa.",

@@ -203,8 +203,7 @@ export const translations: typeof enTranslations = {
       },
       debtorIban: {
         label: "Su IBAN",
-        description:
-          "IBAN de la cuenta bancaria pagadora (validado con Mod-97)",
+        description: "IBAN de la cuenta de la que sale el dinero",
         placeholder: "De los datos de tu empresa",
       },
       debtorBic: {

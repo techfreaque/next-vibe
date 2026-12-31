@@ -17,6 +17,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 
+import { resolveCompanyDebtorBank } from "../payment-batch/model";
 import type { PaymentPlanRequest, PaymentPlanResponse } from "./definition";
 import { PlanStatus, type PlanStatusValue } from "./enum";
 import { paymentPlanFigures } from "./figures";
@@ -116,9 +117,14 @@ export class PaymentPlanRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      const all = await db.transaction((tx) =>
-        loadPaymentPlan(tx, data.companyId, today),
-      );
+      const canManage = canManageCompanyDocuments(member.data.role);
+      const { all, payingIban } = await db.transaction(async (tx) => ({
+        all: await loadPaymentPlan(tx, data.companyId, today),
+        payingIban: canManage
+          ? ((await resolveCompanyDebtorBank(tx, data.companyId))?.debtorIban ??
+            null)
+          : null,
+      }));
       // In the horizon: everything due by `until`, plus every overdue bill and
       // every one that is not simply planned, whatever its date.
       const rows = all.filter(
@@ -158,6 +164,8 @@ export class PaymentPlanRepository {
           awaitingBank: 0,
           discounts: 0,
         };
+        // Every overdue bill, also held or in a run, as the bill list adds them up.
+        total.overdue += row.overdue ? row.openCents : 0;
         switch (row.status) {
           case PlanStatus.HELD:
             total.held += row.plannedCents;
@@ -170,7 +178,6 @@ export class PaymentPlanRepository {
             break;
           default:
             total.due += row.plannedCents;
-            total.overdue += row.overdue ? row.plannedCents : 0;
             total.discounts += row.discountCents ?? 0;
         }
         totals.set(row.currency, total);
@@ -193,13 +200,13 @@ export class PaymentPlanRepository {
         }
       }
 
-      const canManage = canManageCompanyDocuments(member.data.role);
       const withStatus = (status: PlanStatusValue): number =>
         rows.filter((row) => row.status === status).length;
       return success({
         scopeCompanyId: data.companyId,
         today,
         untilOut: until,
+        payingIban,
         companyCurrency: await loadCompanyCurrency(data.companyId),
         canManage,
         overdueCount: rows.filter((row) => row.overdue).length,

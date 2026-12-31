@@ -46,15 +46,11 @@ import {
   type PaymentBatchStatusValue,
   paymentBatchStatusVariant,
 } from "../../enum";
+import { groupedIban } from "../../grouped-iban";
 import remindDefinition from "../remind/definition";
 import { PaymentBatchReminded } from "../remind/widget";
 import { useCreateRunAgain } from "../shared/use-create-again";
 import type definition from "./definition";
-
-/** An IBAN in groups of four, as on a bank card. */
-function groupedIban(iban: string): string {
-  return iban.replaceAll(/\s/g, "").replaceAll(/(.{4})(?=.)/g, "$1 ");
-}
 
 /** One payment run: how much, from which account, who approved it, which bills. */
 export function PaymentBatchGetWidget({

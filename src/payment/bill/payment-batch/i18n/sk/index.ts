@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
       },
       debtorIban: {
         label: "Váš IBAN",
-        description: "IBAN platobného účtu (overený Mod-97)",
+        description: "IBAN účtu, z ktorého peniaze odídu",
         placeholder: "Z údajov vašej firmy",
       },
       debtorBic: {

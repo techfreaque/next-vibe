@@ -48,10 +48,14 @@ export const translations: typeof enTranslations = {
       "Faktúra nepôjde do žiadnej dávky, kým ho nepridáte. Potom platí pre všetky faktúry tohto dodávateľa.",
   },
   release: {
+    noPayingAccountHint: "Zadajte IBAN raz. Použije ho každá dávka.",
+    noPayingAccount: "Vaša firma nemá účet, z ktorého by platila",
+    paidEarly: "Naplánované na {{date}}, v tejto dávke odíde skôr",
+    plannedFor: "Naplánované na {{date}}",
     title: "Vytvoriť platobnú dávku",
     titleShort: "Platobná dávka",
     description:
-      "Označené faktúry pôjdu do jednej dávky. Druhá osoba ju schváli, až potom sa dá exportovať súbor pre banku.",
+      "Označené faktúry pôjdu do jednej dávky. Po jej schválení môžete exportovať súbor pre banku.",
     success: "Platobná dávka vytvorená",
     submit: "Vytvoriť dávku",
     created:
@@ -73,6 +77,8 @@ export const translations: typeof enTranslations = {
     leftOut: "Vynechané: {{count}}",
   },
   fields: {
+    payingAccount: "Z účtu",
+    untilDay: "Do {{date}}",
     companyId: "Firma",
     until: "Plánovať do",
     untilHint:
@@ -103,7 +109,7 @@ export const translations: typeof enTranslations = {
     billCount: "Faktúry",
     executionDate: "Dátum vykonania",
     skipped: "Vynechané",
-    overdue: "Z toho po splatnosti",
+    overdue: "Po splatnosti, aj v dávkach",
     isOverdue: "Po splatnosti",
     isOverdueHint:
       "Každá otvorená faktúra po splatnosti, aj v platobnej dávke alebo pozdržaná.",
