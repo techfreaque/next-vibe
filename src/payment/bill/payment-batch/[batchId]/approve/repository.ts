@@ -29,6 +29,7 @@ import { paymentBatches, paymentBatchItems } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import { loadBillOpenSnapshots } from "../../model";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
+import { loadPaymentRunApprovers } from "../shared/approvers";
 import type {
   PaymentBatchApproveRequestOutput,
   PaymentBatchApproveResponseOutput,
@@ -47,7 +48,10 @@ export class PaymentBatchApproveRepository {
 
     try {
       const [observed] = await db
-        .select({ companyId: paymentBatches.companyId })
+        .select({
+          companyId: paymentBatches.companyId,
+          preparedByUserId: paymentBatches.preparedByUserId,
+        })
         .from(paymentBatches)
         .where(eq(paymentBatches.id, urlPathParams.batchId))
         .limit(1);
@@ -59,10 +63,15 @@ export class PaymentBatchApproveRepository {
         });
       }
 
+      // Whoever prepared a run may also take it back.
+      const minimumRole =
+        data.action === "cancel" && observed.preparedByUserId === userId
+          ? CompanyMemberRole.ACCOUNTANT
+          : CompanyMemberRole.ADMIN;
       const authResult = await CompanyAuthRepository.requireMember(
         userId,
         observed.companyId,
-        CompanyMemberRole.ADMIN,
+        minimumRole,
         logger,
         locale,
       );
@@ -76,7 +85,7 @@ export class PaymentBatchApproveRepository {
         const txAuth = await CompanyAuthRepository.requireMember(
           userId,
           observed.companyId,
-          CompanyMemberRole.ADMIN,
+          minimumRole,
           logger,
           locale,
           tx,
@@ -119,8 +128,13 @@ export class PaymentBatchApproveRepository {
         const nextRevision = batch.revision + 1;
 
         if (data.action === "approve" || data.action === "reject") {
-          // Strict maker-checker separation: preparer cannot self-approve or self-reject.
-          if (userId === batch.preparedByUserId) {
+          // Maker and checker are two people, unless the owner is the only
+          // person in the company who could check.
+          if (
+            userId === batch.preparedByUserId &&
+            !(await loadPaymentRunApprovers(tx, batch.companyId, userId))
+              .makerIsSoleApprover
+          ) {
             return fail({
               message: t("errors.selfApprovalForbidden"),
               errorType: ErrorResponseTypes.FORBIDDEN,

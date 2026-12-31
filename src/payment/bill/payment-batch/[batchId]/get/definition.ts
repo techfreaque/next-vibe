@@ -214,6 +214,21 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      isSoleApprover: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
+      canCancel: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
+      approverNames: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.array(z.string()),
+      }),
       canExport: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -373,6 +388,9 @@ const { GET } = createEndpoint({
         createdAt: new Date("2026-12-07T10:00:00.000Z"),
         canApprove: true,
         isMakerSelfApprovalBlocked: false,
+        isSoleApprover: false,
+        canCancel: true,
+        approverNames: ["owner@example.com"],
         canExport: false,
         canCreateAgain: false,
         items: [

@@ -6,6 +6,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useChosenByOpener } from "next-vibe/unified-ui/hooks/use-chosen-by-opener";
 import {
   AdminForm,
   AdminFormSection,
@@ -28,10 +29,11 @@ export function MilestoneActionWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const action = form?.watch("action");
+  const chosen = useChosenByOpener("action");
   const c = field.children;
   return (
     <AdminForm
-      title={t("milestone.title")}
+      title={chosen && action ? t(action) : t("milestone.title")}
       description={t("milestone.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
@@ -52,8 +54,12 @@ export function MilestoneActionWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={action ? t(action) : t("milestone.titleShort")}>
-        <SelectFieldWidget fieldName="action" field={c.action} />
+      <AdminFormSection
+        title={action && !chosen ? t(action) : t("milestone.titleShort")}
+      >
+        {chosen ? null : (
+          <SelectFieldWidget fieldName="action" field={c.action} />
+        )}
         {action === MilestoneAction.INVOICE ? (
           <NumberFieldWidget fieldName="taxRate" field={c.taxRate} />
         ) : null}

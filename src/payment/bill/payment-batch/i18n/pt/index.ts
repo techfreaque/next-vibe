@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Avisados",
+    success: "Lembrete",
+    already: "Já houve um lembrete hoje.",
+    sent: "Lembrete enviado para: {{names}}",
+    description:
+      "Quem pode aprovar o lote recebe uma notificação no aplicativo, no máximo uma vez por dia.",
+    titleShort: "Lembrar",
+    title: "Lembrar da aprovação",
+  },
   tags: {
     payment: "pagamento",
     bill: "fatura-fornecedor",
@@ -299,6 +309,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 de exportação",
     },
     widget: {
+      giveAccess: "Dar acesso",
+      soleApproverBody:
+        "Ninguém mais na empresa é proprietário ou administrador. Se uma segunda pessoa deve conferir os pagamentos, dê acesso a um colega.",
+      soleApproverTitle: "Você mesmo aprova este lote",
+      approvers: "Podem aprovar: {{names}}.",
       currentOpenAmount: "Saldo atual em aberto",
       balanceComparison:
         "Em aberto na preparação: {{before}} · Em aberto agora: {{now}}",
@@ -316,7 +331,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Obter o arquivo do banco",
       selfApprovalNoticeTitle: "Outra pessoa precisa aprovar",
       selfApprovalNoticeBody:
-        "Você criou este lote. Outro proprietário ou administrador da empresa confere e depois você recebe o arquivo para o banco.",
+        "Você criou este lote. Outra pessoa confere e depois você recebe o arquivo para o banco.",
       metricTotal: "Total",
       metricExecutionDate: "Pagar em",
       metricRevision: "Versão",
@@ -379,6 +394,17 @@ export const translations: typeof enTranslations = {
       approvalNote: "Nota de revisão",
     },
     widget: {
+      selfApprovalAllowed:
+        "Ninguém mais na empresa pode aprovar, então você aprova o próprio lote. Confira de novo os valores e as contas.",
+      cancelledBody:
+        "Nada foi pago. As faturas estão livres para um lote novo.",
+      cancelled: "O lote {{batchNumber}} foi cancelado",
+      cancelReasonExample: "Os valores não estão mais certos",
+      cancelReason: "Motivo do cancelamento",
+      cancelFreesBody:
+        "Nada é pago. Depois você pode colocar as faturas em um lote novo.",
+      cancelFrees: "Estas faturas ficam livres de novo",
+      keepRun: "Manter o lote",
       back: "Voltar",
       submitApprove: "Aprovar",
       submitReject: "Recusar",

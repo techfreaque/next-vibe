@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Yang diingatkan",
+    success: "Pengingat",
+    already: "Hari ini sudah diingatkan.",
+    sent: "Pengingat dikirim ke: {{names}}",
+    description:
+      "Semua orang yang bisa menyetujui batch mendapat notifikasi di aplikasi, paling banyak sekali sehari.",
+    titleShort: "Ingatkan",
+    title: "Ingatkan untuk menyetujui",
+  },
   tags: {
     payment: "pembayaran",
     bill: "tagihan",
@@ -297,6 +307,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 ekspor",
     },
     widget: {
+      giveAccess: "Beri akses",
+      soleApproverBody:
+        "Tidak ada pemilik atau admin lain di perusahaan. Kalau pembayaran perlu diperiksa orang kedua, beri akses kepada rekan Anda.",
+      soleApproverTitle: "Anda sendiri yang menyetujui batch ini",
+      approvers: "Yang bisa menyetujui: {{names}}.",
       currentOpenAmount: "Sisa tagihan saat ini",
       balanceComparison:
         "Sisa saat disiapkan: {{before}} · Sisa saat ini: {{now}}",
@@ -314,7 +329,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Ambil file bank",
       selfApprovalNoticeTitle: "Orang lain harus menyetujui",
       selfApprovalNoticeBody:
-        "Anda yang membuat batch ini. Pemilik atau admin lain di perusahaan memeriksanya, lalu Anda mendapat file untuk bank.",
+        "Anda yang membuat batch ini. Orang lain memeriksanya, lalu Anda mendapat file untuk bank.",
       metricTotal: "Total",
       metricExecutionDate: "Bayar pada",
       metricRevision: "Versi",
@@ -377,6 +392,17 @@ export const translations: typeof enTranslations = {
       approvalNote: "Catatan tinjauan",
     },
     widget: {
+      selfApprovalAllowed:
+        "Tidak ada orang lain di perusahaan yang bisa menyetujui, jadi Anda menyetujui batch sendiri. Periksa lagi jumlah dan rekeningnya.",
+      cancelledBody:
+        "Tidak ada yang dibayar. Tagihannya bebas untuk batch baru.",
+      cancelled: "{{batchNumber}} dibatalkan",
+      cancelReasonExample: "Jumlahnya sudah tidak tepat",
+      cancelReason: "Alasan pembatalan",
+      cancelFreesBody:
+        "Tidak ada yang dibayar. Setelah itu tagihan bisa dimasukkan ke batch baru.",
+      cancelFrees: "Tagihan ini kembali bebas",
+      keepRun: "Pertahankan batch",
       back: "Kembali",
       submitApprove: "Setujui",
       submitReject: "Tolak",

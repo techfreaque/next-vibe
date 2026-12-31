@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Komu sa pripomenulo",
+    success: "Pripomienka",
+    already: "Dnes už bola odoslaná pripomienka.",
+    sent: "Pripomienka odoslaná: {{names}}",
+    description:
+      "Každý, kto môže dávku schváliť, dostane upozornenie v aplikácii, najviac raz za deň.",
+    titleShort: "Pripomenúť",
+    title: "Pripomenúť schválenie",
+  },
   tags: {
     payment: "platba",
     bill: "dodavatelska-faktura",
@@ -293,6 +303,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 exportu",
     },
     widget: {
+      giveAccess: "Dať prístup",
+      soleApproverBody:
+        "Okrem vás firma nemá iného vlastníka ani správcu. Ak má platby kontrolovať druhá osoba, dajte prístup kolegovi.",
+      soleApproverTitle: "Túto dávku schválite sami",
+      approvers: "Schváliť môžu: {{names}}.",
       currentOpenAmount: "Aktuálna neuhradená suma",
       balanceComparison:
         "Neuhradené pri príprave: {{before}} · Neuhradené teraz: {{now}}",
@@ -310,7 +325,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Získať súbor pre banku",
       selfApprovalNoticeTitle: "Schváliť musí niekto iný",
       selfApprovalNoticeBody:
-        "Túto dávku ste vytvorili vy. Skontroluje ju iný vlastník alebo správca firmy, potom dostanete súbor pre banku.",
+        "Túto dávku ste vytvorili vy. Skontroluje ju niekto iný, potom dostanete súbor pre banku.",
       metricTotal: "Spolu",
       metricExecutionDate: "Zaplatiť dňa",
       metricRevision: "Verzia",
@@ -373,6 +388,16 @@ export const translations: typeof enTranslations = {
       approvalNote: "Poznámka ku kontrole",
     },
     widget: {
+      selfApprovalAllowed:
+        "Nikto iný vo firme schvaľovať nemôže, preto svoju dávku schválite sami. Ešte raz skontrolujte sumy a účty.",
+      cancelledBody: "Nič sa nezaplatilo. Faktúry sú voľné pre novú dávku.",
+      cancelled: "Dávka {{batchNumber}} je zrušená",
+      cancelReasonExample: "Sumy už nesedia",
+      cancelReason: "Dôvod zrušenia",
+      cancelFreesBody:
+        "Nič sa nezaplatí. Faktúry potom môžete zaradiť do novej dávky.",
+      cancelFrees: "Tieto faktúry sa znova uvoľnia",
+      keepRun: "Ponechať dávku",
       back: "Späť",
       submitApprove: "Schváliť",
       submitReject: "Zamietnuť",

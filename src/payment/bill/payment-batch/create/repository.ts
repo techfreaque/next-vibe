@@ -24,6 +24,10 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { BillStatus } from "@/payment/enum";
 
 import {
+  loadPaymentRunApprovers,
+  notifyPaymentRunApprovers,
+} from "../[batchId]/shared/approvers";
+import {
   ACTIVE_PAYMENT_BATCH_STATUSES,
   paymentBatches,
   paymentBatchItems,
@@ -140,7 +144,9 @@ export class PaymentBatchCreateRepository {
       const isDryRun = Boolean(data.dryRun);
       const idempotencyKey = data.idempotencyKey?.trim() || null;
 
-      return await db.transaction(async (tx) => {
+      const created = await db.transaction<
+        ResponseType<PaymentBatchCreateResponseOutput>
+      >(async (tx) => {
         const companyRow = await lockLedgerCompany(tx, data.companyId);
         if (!companyRow) {
           return fail({
@@ -561,6 +567,29 @@ export class PaymentBatchCreateRepository {
           })),
         });
       });
+      if (
+        created.success &&
+        created.data.id &&
+        created.data.status === "PENDING_APPROVAL" &&
+        !created.data.idempotentReplay
+      ) {
+        const { others } = await loadPaymentRunApprovers(
+          db,
+          data.companyId,
+          userId,
+        );
+        await notifyPaymentRunApprovers(
+          {
+            id: created.data.id,
+            companyId: data.companyId,
+            batchNumber: created.data.batchNumber,
+          },
+          others,
+          "prepared",
+          logger,
+        );
+      }
+      return created;
     } catch (error) {
       logger.error("Failed to prepare payment batch", parseError(error));
       return fail({

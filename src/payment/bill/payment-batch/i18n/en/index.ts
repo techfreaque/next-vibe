@@ -1,4 +1,14 @@
 export const translations = {
+  remind: {
+    names: "Reminded",
+    success: "Reminder",
+    already: "They already got a reminder today.",
+    sent: "Reminder sent to: {{names}}",
+    description:
+      "Everyone who can approve the run gets a notification in the app, once a day at most.",
+    titleShort: "Remind",
+    title: "Remind the approvers",
+  },
   tags: {
     payment: "payment",
     bill: "bill",
@@ -291,6 +301,11 @@ export const translations = {
       exportSha256: "Export SHA-256",
     },
     widget: {
+      giveAccess: "Give a colleague access",
+      soleApproverBody:
+        "Nobody else in the company is an owner or admin. If a second person should check payments, give a colleague access.",
+      soleApproverTitle: "You approve this run yourself",
+      approvers: "Can approve: {{names}}.",
       currentOpenAmount: "Open balance now",
       balanceComparison: "Open when prepared: {{before}} · Open now: {{now}}",
       balanceWarning: "This run pays too much",
@@ -307,7 +322,7 @@ export const translations = {
       exportFile: "Get the bank file",
       selfApprovalNoticeTitle: "Someone else has to approve",
       selfApprovalNoticeBody:
-        "You created this run. Another owner or admin of the company checks it, then you get the file for the bank.",
+        "You created this run. Someone else checks it, then you get the file for the bank.",
       metricTotal: "Total",
       metricExecutionDate: "Pay on",
       metricRevision: "Version",
@@ -370,6 +385,16 @@ export const translations = {
       approvalNote: "Review note",
     },
     widget: {
+      selfApprovalAllowed:
+        "Nobody else in the company can approve, so you approve your own run. Check amounts and accounts once more.",
+      cancelledBody: "Nothing was paid. The bills are free for a new run.",
+      cancelled: "{{batchNumber}} is cancelled",
+      cancelReasonExample: "The amounts are no longer right",
+      cancelReason: "Why you cancel",
+      cancelFreesBody:
+        "Nothing gets paid. You can put the bills into a new run afterwards.",
+      cancelFrees: "These bills become free again",
+      keepRun: "Keep the run",
       back: "Back",
       submitApprove: "Approve",
       submitReject: "Reject",

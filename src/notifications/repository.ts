@@ -94,6 +94,11 @@ function resolveCopy(
         title: t("templates.waitsForApproval.title", vars),
         body: t("templates.waitsForApproval.body"),
       };
+    case NotificationType.PAYMENT_RUN_APPROVAL:
+      return {
+        title: t("templates.paymentRunApproval.title", vars),
+        body: t("templates.paymentRunApproval.body"),
+      };
     case NotificationType.CONTRACT_ENDING:
     default:
       return {

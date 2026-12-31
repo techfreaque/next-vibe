@@ -6,6 +6,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useChosenByOpener } from "next-vibe/unified-ui/hooks/use-chosen-by-opener";
 import {
   AdminForm,
   AdminFormSection,
@@ -28,6 +29,7 @@ export function RequisitionDecideWidget({
   const c = field.children;
   const form = useWidgetForm<typeof definition.POST>();
   const decision = form?.watch("decision");
+  const chosen = useChosenByOpener("decision");
   const about = useRequisitionLine(form?.watch("requisitionId"));
   return (
     <AdminForm
@@ -49,7 +51,9 @@ export function RequisitionDecideWidget({
       }
     >
       <AdminFormSection title={t("requisitions.decide.titleShort")}>
-        <SelectFieldWidget fieldName="decision" field={c.decision} />
+        {chosen ? null : (
+          <SelectFieldWidget fieldName="decision" field={c.decision} />
+        )}
         <TextareaFieldWidget fieldName="note" field={c.note} />
       </AdminFormSection>
     </AdminForm>

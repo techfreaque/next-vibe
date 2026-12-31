@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     type: {
+      paymentRunApproval: "मंज़ूरी के लिए पेमेंट रन",
       taskComplete: "टास्क पूरा हुआ",
       taskFailed: "टास्क फ़ेल हुआ",
       earning: "कमाई",
@@ -22,6 +23,10 @@ export const translations: typeof enTranslations = {
     },
   },
   templates: {
+    paymentRunApproval: {
+      body: "रकम और खाते जाँचें, फिर मंज़ूर या नामंज़ूर करें।",
+      title: "पेमेंट रन {{name}} आपकी राह देख रहा है",
+    },
     taskComplete: {
       title: "{{name}} पूरा हुआ",
       body: "आपका बैकग्राउंड टास्क पूरा हो गया। नतीजा खोलें।",

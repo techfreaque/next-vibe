@@ -4,6 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -26,8 +27,12 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo } from "react";
 
-import { paymentBatchStatusLabelKey } from "../../enum";
+import {
+  PaymentBatchApprovalActionOptions,
+  paymentBatchStatusLabelKey,
+} from "../../enum";
 import batchGetDefinition from "../get/definition";
+import { useCreateRunAgain } from "../shared/use-create-again";
 import type definition from "./definition";
 
 export function PaymentBatchApproveWidget({
@@ -37,7 +42,8 @@ export function PaymentBatchApproveWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const { push, pop, canGoBack } = useWidgetNavigation();
+  const { push, pop, canGoBack, replace } = useWidgetNavigation();
+  const createAgain = useCreateRunAgain();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -53,11 +59,11 @@ export function PaymentBatchApproveWidget({
       read: {
         urlPathParams: { batchId: batchId ?? "" },
         queryOptions: {
-          enabled: interactive && Boolean(batchId) && !data?.id,
+          enabled: interactive && Boolean(batchId),
         },
       },
     }),
-    [batchId, data?.id, interactive],
+    [batchId, interactive],
   );
   const loaded = useEndpoint(batchGetDefinition, detailOptions, logger, user)
     .read?.data;
@@ -102,6 +108,16 @@ export function PaymentBatchApproveWidget({
     </Button>
   ) : undefined;
 
+  // Taking a run back is its own step: it never offers to approve.
+  const cancelling = action === "cancel";
+  const openRun = (): void => {
+    if (canGoBack) {
+      pop();
+    } else if (batchId) {
+      replace(batchGetDefinition.GET, { urlPathParams: { batchId } });
+    }
+  };
+
   const submitText =
     action === "reject"
       ? ("approve.widget.submitReject" as const)
@@ -111,7 +127,8 @@ export function PaymentBatchApproveWidget({
 
   return (
     <AdminForm
-      title={t("approve.title")}
+      title={t(cancelling ? "approve.widget.submitCancel" : "approve.title")}
+      overrideTitle={cancelling}
       description={
         batch
           ? t("approve.widget.batchSummary", {
@@ -125,19 +142,48 @@ export function PaymentBatchApproveWidget({
       primaryAction={
         data?.id || !interactive ? null : (
           <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: submitText }}
+            field={{
+              text: submitText,
+              variant: cancelling ? "destructive" : undefined,
+            }}
           />
         )
+      }
+      secondaryActions={
+        cancelling && !data?.id && interactive ? (
+          <Button type="button" variant="outline" onClick={openRun}>
+            {t("approve.widget.keepRun")}
+          </Button>
+        ) : undefined
       }
     >
       {data?.id ? (
         <ResultBanner
           variant="success"
-          title={t("approve.success.title")}
-          message={`${data.batchNumber} · ${t(paymentBatchStatusLabelKey(data.status))}`}
+          title={
+            cancelling
+              ? t("approve.widget.cancelled", {
+                  batchNumber: data.batchNumber,
+                })
+              : t("approve.success.title")
+          }
+          message={
+            cancelling
+              ? t("approve.widget.cancelledBody")
+              : `${data.batchNumber} · ${t(paymentBatchStatusLabelKey(data.status))}`
+          }
         >
           {interactive && (
             <Div className="flex flex-wrap gap-2">
+              {batch?.canCreateAgain ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => createAgain(batch)}
+                >
+                  {t("get.widget.createAgain")}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 size="sm"
@@ -160,7 +206,7 @@ export function PaymentBatchApproveWidget({
         </ResultBanner>
       ) : (
         <Div className="flex flex-col gap-4">
-          {batch?.isMakerSelfApprovalBlocked && action !== "cancel" && (
+          {batch?.isMakerSelfApprovalBlocked && !cancelling && (
             <ResultBanner
               variant="warning"
               title={t("get.widget.selfApprovalNoticeTitle")}
@@ -175,7 +221,45 @@ export function PaymentBatchApproveWidget({
             />
           )}
 
-          <SelectFieldWidget fieldName="action" field={field.children.action} />
+          {cancelling && batch ? (
+            <Div className="flex flex-col gap-2">
+              <P className="font-semibold">{t("approve.widget.cancelFrees")}</P>
+              <Div className="divide-y rounded-lg border">
+                {batch.items.map((item) => (
+                  <Div
+                    key={item.id}
+                    className="flex items-start justify-between gap-3 px-3 py-2 text-sm"
+                  >
+                    <Span className="min-w-0 wrap-anywhere">
+                      {`${item.supplierName}, ${item.billNumber}`}
+                    </Span>
+                    <Span className="shrink-0 tabular-nums">
+                      {formatMoney(
+                        item.currentOpenAmount ?? item.amount,
+                        item.currency,
+                        locale,
+                      )}
+                    </Span>
+                  </Div>
+                ))}
+              </Div>
+              <P className="text-sm text-muted-foreground">
+                {t("approve.widget.cancelFreesBody")}
+              </P>
+            </Div>
+          ) : null}
+
+          {cancelling ? null : (
+            <SelectFieldWidget
+              fieldName="action"
+              field={{
+                ...field.children.action,
+                options: PaymentBatchApprovalActionOptions.filter(
+                  ({ value }) => value !== "cancel",
+                ),
+              }}
+            />
+          )}
 
           {batch ? null : (
             <NumberFieldWidget
@@ -184,11 +268,26 @@ export function PaymentBatchApproveWidget({
             />
           )}
 
-          <TextareaFieldWidget fieldName="note" field={field.children.note} />
+          <TextareaFieldWidget
+            fieldName="note"
+            field={
+              cancelling
+                ? {
+                    ...field.children.note,
+                    label: "approve.widget.cancelReason",
+                    placeholder: "approve.widget.cancelReasonExample",
+                  }
+                : field.children.note
+            }
+          />
 
           {action === "approve" ? (
             <P className="text-xs text-muted-foreground">
-              {t("approve.widget.makerCheckerNotice")}
+              {t(
+                batch?.isSoleApprover
+                  ? "approve.widget.selfApprovalAllowed"
+                  : "approve.widget.makerCheckerNotice",
+              )}
             </P>
           ) : null}
         </Div>

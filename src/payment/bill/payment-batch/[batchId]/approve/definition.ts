@@ -26,6 +26,7 @@ import {
   PaymentBatchStatusDB,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { refreshPaymentRun } from "../shared/refresh";
 
 const PaymentBatchApproveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentBatchApproveWidget })),
@@ -55,6 +56,10 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
   ui: { kind: "action", job: "pay-bills", scope: "company" },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: { onSuccess: ({ logger }) => refreshPaymentRun(logger) },
+  },
 
   fields: customWidgetObject({
     render: PaymentBatchApproveWidgetLazy,

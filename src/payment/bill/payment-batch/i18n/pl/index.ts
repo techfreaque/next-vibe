@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Komu przypomniano",
+    success: "Przypomnienie",
+    already: "Dziś już wysłano przypomnienie.",
+    sent: "Przypomnienie wysłano do: {{names}}",
+    description:
+      "Każdy, kto może zatwierdzić paczkę, dostaje powiadomienie w aplikacji, najwyżej raz dziennie.",
+    titleShort: "Przypomnij",
+    title: "Przypomnij o zatwierdzeniu",
+  },
   tags: {
     payment: "platnosc",
     bill: "faktura-zakupowa",
@@ -296,6 +306,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 eksportu",
     },
     widget: {
+      giveAccess: "Daj dostęp",
+      soleApproverBody:
+        "Poza Tobą firma nie ma innego właściciela ani administratora. Jeśli płatności ma sprawdzać druga osoba, daj dostęp komuś z zespołu.",
+      soleApproverTitle: "Tę paczkę zatwierdzasz samodzielnie",
+      approvers: "Zatwierdzić mogą: {{names}}.",
       currentOpenAmount: "Bieżąca kwota do zapłaty",
       balanceComparison:
         "Do zapłaty przy tworzeniu: {{before}} · Teraz do zapłaty: {{now}}",
@@ -313,7 +328,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Pobierz plik dla banku",
       selfApprovalNoticeTitle: "Zatwierdzić musi ktoś inny",
       selfApprovalNoticeBody:
-        "To Twoja paczka. Sprawdzi ją inny właściciel lub administrator firmy, potem dostaniesz plik dla banku.",
+        "To Twoja paczka. Sprawdzi ją ktoś inny, potem dostaniesz plik dla banku.",
       metricTotal: "Razem",
       metricExecutionDate: "Data płatności",
       metricRevision: "Wersja",
@@ -376,6 +391,16 @@ export const translations: typeof enTranslations = {
       approvalNote: "Notatka z weryfikacji",
     },
     widget: {
+      selfApprovalAllowed:
+        "Nikt inny w firmie nie może zatwierdzać, więc zatwierdzasz własną paczkę. Sprawdź jeszcze raz kwoty i konta.",
+      cancelledBody: "Nic nie zapłacono. Faktury można dodać do nowej paczki.",
+      cancelled: "Paczka {{batchNumber}} jest anulowana",
+      cancelReasonExample: "Kwoty już się nie zgadzają",
+      cancelReason: "Powód anulowania",
+      cancelFreesBody:
+        "Nic nie zostanie zapłacone. Potem możesz dodać te faktury do nowej paczki.",
+      cancelFrees: "Te faktury znów będą wolne",
+      keepRun: "Zostaw paczkę",
       back: "Wstecz",
       submitApprove: "Zatwierdź",
       submitReject: "Odrzuć",

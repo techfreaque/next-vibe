@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
 
   enums: {
     type: {
+      paymentRunApproval: "Lotto da approvare",
       taskComplete: "Attività completata",
       taskFailed: "Attività non riuscita",
       earning: "Guadagno",
@@ -25,6 +26,10 @@ export const translations: typeof enTranslations = {
   },
 
   templates: {
+    paymentRunApproval: {
+      body: "Controlla importi e conti, poi approva o rifiuta.",
+      title: "Il lotto {{name}} ti aspetta",
+    },
     taskComplete: {
       title: "{{name}} completata",
       body: "La tua attività in background è terminata. Apri il risultato.",

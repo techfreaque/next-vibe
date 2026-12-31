@@ -1,0 +1,88 @@
+import "server-only";
+
+import { and, asc, eq, inArray } from "drizzle-orm";
+import type { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
+import { NotificationType } from "@/notifications/enum";
+import { NotificationsRepository } from "@/notifications/repository";
+
+export interface PaymentRunApprovers {
+  /** Owners and admins who did not prepare the run. */
+  others: { userId: string; name: string }[];
+  /** The owner prepared the run and nobody else could check it. */
+  makerIsSoleApprover: boolean;
+}
+
+/** Who may approve a payment run of this company that `makerId` prepared. */
+export async function loadPaymentRunApprovers(
+  reader: Pick<typeof db, "select">,
+  companyId: string,
+  makerId: string,
+): Promise<PaymentRunApprovers> {
+  const rows = await reader
+    .select({
+      userId: companyMembers.userId,
+      role: companyMembers.role,
+      privateName: users.privateName,
+      email: users.email,
+    })
+    .from(companyMembers)
+    .innerJoin(users, eq(users.id, companyMembers.userId))
+    .where(
+      and(
+        eq(companyMembers.companyId, companyId),
+        eq(companyMembers.isActive, true),
+        inArray(companyMembers.role, [
+          CompanyMemberRole.OWNER,
+          CompanyMemberRole.ADMIN,
+        ]),
+        eq(users.isActive, true),
+        eq(users.isBanned, false),
+      ),
+    )
+    .orderBy(asc(users.email));
+  const others = rows.flatMap(({ userId, privateName, email }) =>
+    userId === makerId ? [] : [{ userId, name: privateName.trim() || email }],
+  );
+  return {
+    others,
+    makerIsSoleApprover:
+      others.length === 0 &&
+      rows.some(
+        ({ userId, role }) =>
+          userId === makerId && role === CompanyMemberRole.OWNER,
+      ),
+  };
+}
+
+/** Tells the approvers in the app; returns the names of those it reached. */
+export async function notifyPaymentRunApprovers(
+  run: { id: string; companyId: string; batchNumber: string },
+  approvers: PaymentRunApprovers["others"],
+  /** One notification per person and occasion. */
+  occasion: string,
+  logger: EndpointLogger,
+): Promise<string[]> {
+  const reached: string[] = [];
+  for (const { userId, name } of approvers) {
+    const created = await NotificationsRepository.notify(
+      {
+        userId,
+        type: NotificationType.PAYMENT_RUN_APPROVAL,
+        params: { name: run.batchNumber },
+        link: `/tools/payment-batch-get?batchId=${run.id}`,
+        dedupeKey: `payment-run:${run.id}:${occasion}`,
+        metadata: { batchId: run.id, companyId: run.companyId },
+      },
+      logger,
+    );
+    if (created) {
+      reached.push(name);
+    }
+  }
+  return reached;
+}

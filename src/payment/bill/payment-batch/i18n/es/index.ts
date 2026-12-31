@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Avisados",
+    success: "Recordatorio",
+    already: "Hoy ya se ha enviado un recordatorio.",
+    sent: "Recordatorio enviado a: {{names}}",
+    description:
+      "Quienes pueden aprobar la remesa reciben un aviso en la aplicación, como máximo una vez al día.",
+    titleShort: "Recordar",
+    title: "Recordar la aprobación",
+  },
   tags: {
     payment: "pago",
     bill: "factura-proveedor",
@@ -303,6 +313,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 de exportación",
     },
     widget: {
+      giveAccess: "Dar acceso",
+      soleApproverBody:
+        "Nadie más en la empresa es propietario o administrador. Si quieres que otra persona revise los pagos, da acceso a alguien de tu equipo.",
+      soleApproverTitle: "Esta remesa la apruebas tú",
+      approvers: "Pueden aprobar: {{names}}.",
       currentOpenAmount: "Saldo pendiente actual",
       balanceComparison:
         "Pendiente al preparar: {{before}} · Pendiente ahora: {{now}}",
@@ -321,7 +336,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Obtener el archivo para el banco",
       selfApprovalNoticeTitle: "Otra persona tiene que aprobarla",
       selfApprovalNoticeBody:
-        "Has creado esta remesa. Otro propietario o administrador de la empresa la revisa y después obtienes el archivo para el banco.",
+        "Has creado esta remesa. Otra persona la revisa y después obtienes el archivo para el banco.",
       metricTotal: "Total",
       metricExecutionDate: "Pagar el",
       metricRevision: "Versión",
@@ -384,6 +399,17 @@ export const translations: typeof enTranslations = {
       approvalNote: "Nota de revisión",
     },
     widget: {
+      selfApprovalAllowed:
+        "Nadie más en la empresa puede aprobar, así que apruebas tu propia remesa. Revisa otra vez los importes y las cuentas.",
+      cancelledBody:
+        "No se ha pagado nada. Las facturas están libres para una remesa nueva.",
+      cancelled: "La remesa {{batchNumber}} está cancelada",
+      cancelReasonExample: "Los importes ya no son correctos",
+      cancelReason: "Motivo de la cancelación",
+      cancelFreesBody:
+        "No se paga nada. Después puedes incluir las facturas en una remesa nueva.",
+      cancelFrees: "Estas facturas vuelven a quedar libres",
+      keepRun: "Mantener la remesa",
       back: "Volver",
       submitApprove: "Aprobar",
       submitReject: "Rechazar",

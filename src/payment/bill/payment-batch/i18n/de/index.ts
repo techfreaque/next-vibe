@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Erinnert",
+    success: "Erinnerung",
+    already: "Heute wurde schon erinnert.",
+    sent: "Erinnerung gesendet an: {{names}}",
+    description:
+      "Alle, die den Lauf freigeben können, bekommen eine Benachrichtigung in der App, höchstens einmal am Tag.",
+    titleShort: "Erinnern",
+    title: "An die Freigabe erinnern",
+  },
   tags: {
     payment: "zahlung",
     bill: "rechnung",
@@ -304,6 +314,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "Export-SHA-256",
     },
     widget: {
+      giveAccess: "Zugang geben",
+      soleApproverBody:
+        "Außer dir gibt es im Unternehmen keinen Inhaber oder Admin. Soll eine zweite Person Zahlungen prüfen, gib jemandem aus dem Team Zugang.",
+      soleApproverTitle: "Du gibst diesen Lauf selbst frei",
+      approvers: "Freigeben können: {{names}}.",
       currentOpenAmount: "Jetzt offen",
       balanceComparison:
         "Bei Erstellung offen: {{before}} · Jetzt offen: {{now}}",
@@ -321,7 +336,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Bankdatei holen",
       selfApprovalNoticeTitle: "Jemand anderes muss freigeben",
       selfApprovalNoticeBody:
-        "Du hast diesen Zahlungslauf erstellt. Ein anderer Inhaber oder Admin des Unternehmens prüft ihn. Danach bekommst du die Datei für die Bank.",
+        "Du hast diesen Zahlungslauf erstellt. Jemand anderes prüft ihn, danach bekommst du die Datei für die Bank.",
       metricTotal: "Summe",
       metricExecutionDate: "Zahlen am",
       metricRevision: "Version",
@@ -385,6 +400,17 @@ export const translations: typeof enTranslations = {
       approvalNote: "Prüfnotiz",
     },
     widget: {
+      selfApprovalAllowed:
+        "Außer dir darf im Unternehmen niemand freigeben, deshalb gibst du deinen Lauf selbst frei. Prüfe Beträge und Konten noch einmal.",
+      cancelledBody:
+        "Es wurde nichts bezahlt. Die Rechnungen sind frei für einen neuen Lauf.",
+      cancelled: "{{batchNumber}} ist abgebrochen",
+      cancelReasonExample: "Die Beträge stimmen nicht mehr",
+      cancelReason: "Warum du abbrichst",
+      cancelFreesBody:
+        "Es wird nichts bezahlt. Danach kannst du die Rechnungen in einen neuen Lauf aufnehmen.",
+      cancelFrees: "Diese Rechnungen werden wieder frei",
+      keepRun: "Lauf behalten",
       back: "Zurück",
       submitApprove: "Freigeben",
       submitReject: "Ablehnen",

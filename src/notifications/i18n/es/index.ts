@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
 
   enums: {
     type: {
+      paymentRunApproval: "Remesa por aprobar",
       taskComplete: "Tarea completada",
       taskFailed: "Tarea fallida",
       earning: "Ganancia",
@@ -25,6 +26,10 @@ export const translations: typeof enTranslations = {
   },
 
   templates: {
+    paymentRunApproval: {
+      body: "Revisa importes y cuentas, y apruébala o recházala.",
+      title: "La remesa {{name}} te espera",
+    },
     taskComplete: {
       title: "{{name}} terminó",
       body: "Tu tarea en segundo plano ha terminado. Abre el resultado.",

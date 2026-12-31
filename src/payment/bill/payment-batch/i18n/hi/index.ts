@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "जिन्हें याद दिलाया",
+    success: "याद",
+    already: "आज याद दिलाया जा चुका है।",
+    sent: "याद दिलाया गया: {{names}}",
+    description:
+      "रन मंज़ूर कर सकने वाले हर व्यक्ति को ऐप में सूचना मिलती है, दिन में ज़्यादा से ज़्यादा एक बार।",
+    titleShort: "याद दिलाएँ",
+    title: "मंज़ूरी की याद दिलाएँ",
+  },
   tags: {
     payment: "bhugtan",
     bill: "सप्लायर बिल",
@@ -282,6 +292,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "निर्यात SHA-256",
     },
     widget: {
+      giveAccess: "एक्सेस दें",
+      soleApproverBody:
+        "कंपनी में आपके अलावा कोई मालिक या एडमिन नहीं है। अगर भुगतान कोई दूसरा भी जाँचे, तो किसी सहकर्मी को एक्सेस दें।",
+      soleApproverTitle: "यह रन आप खुद मंज़ूर करेंगे",
+      approvers: "मंज़ूरी दे सकते हैं: {{names}}।",
       currentOpenAmount: "अभी बकाया",
       balanceComparison: "तैयारी के समय बकाया: {{before}} · अभी बकाया: {{now}}",
       balanceWarning: "यह रन ज़्यादा भुगतान कर रहा है",
@@ -298,7 +313,7 @@ export const translations: typeof enTranslations = {
       exportFile: "बैंक फ़ाइल लें",
       selfApprovalNoticeTitle: "मंज़ूरी किसी और को देनी होगी",
       selfApprovalNoticeBody:
-        "यह रन आपने बनाया है। कंपनी का कोई दूसरा मालिक या एडमिन इसे जाँचेगा, फिर आपको बैंक की फ़ाइल मिलेगी।",
+        "यह रन आपने बनाया है। कोई और इसे जाँचेगा, फिर आपको बैंक की फ़ाइल मिलेगी।",
       metricTotal: "कुल",
       metricExecutionDate: "भुगतान की तारीख़",
       metricRevision: "वर्शन",
@@ -360,6 +375,16 @@ export const translations: typeof enTranslations = {
       approvalNote: "समीक्षा नोट",
     },
     widget: {
+      selfApprovalAllowed:
+        "कंपनी में और कोई मंज़ूरी नहीं दे सकता, इसलिए अपना रन आप ही मंज़ूर करें। रकम और खाते एक बार फिर जाँच लें।",
+      cancelledBody: "कोई भुगतान नहीं हुआ। बिल नए रन के लिए खाली हैं।",
+      cancelled: "{{batchNumber}} रद्द हो गया",
+      cancelReasonExample: "रकम अब सही नहीं है",
+      cancelReason: "रद्द करने की वजह",
+      cancelFreesBody:
+        "कोई भुगतान नहीं होगा। इसके बाद आप इन बिलों को नए रन में डाल सकते हैं।",
+      cancelFrees: "ये बिल फिर से खाली हो जाएँगे",
+      keepRun: "रन रहने दें",
       back: "वापस",
       submitApprove: "मंज़ूर करें",
       submitReject: "नामंज़ूर करें",

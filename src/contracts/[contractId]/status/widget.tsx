@@ -10,6 +10,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useChosenByOpener } from "next-vibe/unified-ui/hooks/use-chosen-by-opener";
 import {
   AdminForm,
   AdminFormSection,
@@ -33,6 +34,7 @@ export function ContractStatusWidget({
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.POST>();
   const action = form?.watch("action");
+  const chosen = useChosenByOpener("action");
   const c = field.children;
   const { push } = useWidgetNavigation();
   const contractId = form.watch("contractId");
@@ -46,7 +48,7 @@ export function ContractStatusWidget({
   };
   return (
     <AdminForm
-      title={t("status.title")}
+      title={chosen && action ? t(action) : t("status.title")}
       description={t("status.description")}
       saved={data !== undefined}
       primaryAction={
@@ -74,8 +76,12 @@ export function ContractStatusWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={action ? t(action) : t("status.titleShort")}>
-        <SelectFieldWidget fieldName="action" field={c.action} />
+      <AdminFormSection
+        title={action && !chosen ? t(action) : t("status.titleShort")}
+      >
+        {chosen ? null : (
+          <SelectFieldWidget fieldName="action" field={c.action} />
+        )}
         {action === ContractAction.RENEW ? (
           <TextFieldWidget fieldName="newEndDate" field={c.newEndDate} />
         ) : null}

@@ -17,11 +17,14 @@ import {
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
 import {
@@ -35,7 +38,7 @@ import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-contex
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useMemo } from "react";
 
 import {
   defaultPaymentBatchExportFormat,
@@ -43,6 +46,9 @@ import {
   type PaymentBatchStatusValue,
   paymentBatchStatusVariant,
 } from "../../enum";
+import remindDefinition from "../remind/definition";
+import { PaymentBatchReminded } from "../remind/widget";
+import { useCreateRunAgain } from "../shared/use-create-again";
 import type definition from "./definition";
 
 /** An IBAN in groups of four, as on a bank card. */
@@ -63,6 +69,14 @@ export function PaymentBatchGetWidget({
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const recordPage = useRecordPage();
+  const createAgain = useCreateRunAgain();
+  const batchId = data?.id ?? "";
+  const remind = useEndpoint(
+    remindDefinition,
+    useMemo(() => ({ create: { urlPathParams: { batchId } } }), [batchId]),
+    useWidgetLogger(),
+    useWidgetUser(),
+  ).create;
 
   const backButton = canGoBack ? (
     <Button
@@ -104,6 +118,15 @@ export function PaymentBatchGetWidget({
         urlPathParams: { batchId: data.id },
         data: { action, expectedRevision: data.revision },
       }),
+    );
+  };
+  const reminded = remind?.response;
+  const giveAccess = (): void => {
+    void import("@/companies/[companyId]/members/invite/definition").then(
+      (def) =>
+        push(def.default.POST, {
+          urlPathParams: { companyId: data.companyId },
+        }),
     );
   };
   const openBill = (billId: string): void => {
@@ -160,20 +183,6 @@ export function PaymentBatchGetWidget({
     })();
   };
 
-  /** A new run with the same bills and what is open on them today. */
-  const createAgain = (): void => {
-    void import("../../create/definition").then((def) =>
-      push(def.default.POST, {
-        data: {
-          companyId: data.companyId,
-          selectedBillIds: data.items
-            .filter((item) => Number(item.currentOpenAmount ?? 0) > 0)
-            .map((item) => item.billId),
-        },
-      }),
-    );
-  };
-
   /** "10 Dec 2026 · name", the part that is known. */
   const by = (
     at: Date | string | null,
@@ -186,7 +195,7 @@ export function PaymentBatchGetWidget({
   const buttons = interactive ? (
     <>
       {data.canCreateAgain ? (
-        <Button type="button" size="sm" onClick={createAgain}>
+        <Button type="button" size="sm" onClick={(): void => createAgain(data)}>
           {t("get.widget.createAgain")}
         </Button>
       ) : null}
@@ -204,7 +213,7 @@ export function PaymentBatchGetWidget({
           {t("get.widget.exportFile")}
         </Button>
       ) : null}
-      {data.canApprove || data.isMakerSelfApprovalBlocked ? (
+      {data.canCancel ? (
         <Button
           type="button"
           size="sm"
@@ -248,8 +257,52 @@ export function PaymentBatchGetWidget({
         <ResultBanner
           variant="info"
           title={t("get.widget.selfApprovalNoticeTitle")}
-          message={t("get.widget.selfApprovalNoticeBody")}
-        />
+          message={[
+            t("get.widget.selfApprovalNoticeBody"),
+            data.approverNames.length > 0
+              ? t("get.widget.approvers", {
+                  names: data.approverNames.join(", "),
+                })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {interactive && data.approverNames.length > 0 && !reminded ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={remind?.isSubmitting}
+              onClick={(): void => void remind?.submitForm()}
+            >
+              {t("remind.titleShort")}
+            </Button>
+          ) : null}
+        </ResultBanner>
+      ) : null}
+      {reminded?.success ? (
+        <PaymentBatchReminded reminded={reminded.data.reminded} />
+      ) : reminded ? (
+        <ResultBanner variant="danger" title={reminded.message} />
+      ) : null}
+      {data.isSoleApprover ? (
+        <ResultBanner
+          variant="info"
+          title={t("get.widget.soleApproverTitle")}
+          message={t("get.widget.soleApproverBody")}
+        >
+          {interactive ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={giveAccess}
+            >
+              {t("get.widget.giveAccess")}
+            </Button>
+          ) : null}
+        </ResultBanner>
       ) : null}
       {awaitingApproval && overpaid.length > 0 ? (
         <ResultBanner

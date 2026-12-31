@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
 
   enums: {
     type: {
+      paymentRunApproval: "Zahlungslauf freigeben",
       taskComplete: "Aufgabe erledigt",
       taskFailed: "Aufgabe fehlgeschlagen",
       earning: "Verdienst",
@@ -25,6 +26,10 @@ export const translations: typeof enTranslations = {
   },
 
   templates: {
+    paymentRunApproval: {
+      body: "Prüfe Beträge und Konten, dann gib ihn frei oder lehne ab.",
+      title: "Zahlungslauf {{name}} wartet auf dich",
+    },
     taskComplete: {
       title: "{{name}} ist fertig",
       body: "Deine Hintergrundaufgabe ist durch. Ergebnis öffnen.",

@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
 
   enums: {
     type: {
+      paymentRunApproval: "Lote para aprovar",
       taskComplete: "Tarefa concluída",
       taskFailed: "Falha na tarefa",
       earning: "Ganho",
@@ -27,6 +28,10 @@ export const translations: typeof enTranslations = {
   // Copy per type. Rendered in the recipient's own locale when the
   // notification is created. {{params}} come from the event source.
   templates: {
+    paymentRunApproval: {
+      body: "Confira valores e contas, depois aprove ou recuse.",
+      title: "O lote {{name}} espera por você",
+    },
     taskComplete: {
       title: "{{name}} terminou",
       body: "Sua tarefa em segundo plano terminou. Abra para ver o resultado.",

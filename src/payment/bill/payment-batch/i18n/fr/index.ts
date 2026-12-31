@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Personnes relancées",
+    success: "Rappel",
+    already: "Un rappel a déjà été envoyé aujourd'hui.",
+    sent: "Rappel envoyé à : {{names}}",
+    description:
+      "Toutes les personnes qui peuvent approuver le lot reçoivent une notification dans l'application, une fois par jour au plus.",
+    titleShort: "Relancer",
+    title: "Relancer pour l'approbation",
+  },
   tags: {
     payment: "paiement",
     bill: "facture-fournisseur",
@@ -302,6 +312,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 d'export",
     },
     widget: {
+      giveAccess: "Donner accès",
+      soleApproverBody:
+        "L'entreprise n'a pas d'autre propriétaire ou administrateur. Si une deuxième personne doit vérifier les paiements, donnez accès à un collègue.",
+      soleApproverTitle: "Vous approuvez ce lot vous-même",
+      approvers: "Peuvent approuver : {{names}}.",
       currentOpenAmount: "Solde restant actuel",
       balanceComparison:
         "Solde à la préparation : {{before}} · Solde actuel : {{now}}",
@@ -319,7 +334,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Obtenir le fichier bancaire",
       selfApprovalNoticeTitle: "Une autre personne doit approuver",
       selfApprovalNoticeBody:
-        "Vous avez créé ce lot. Un autre propriétaire ou administrateur de l'entreprise le vérifie, puis vous obtenez le fichier pour la banque.",
+        "Vous avez créé ce lot. Une autre personne le vérifie, puis vous obtenez le fichier pour la banque.",
       metricTotal: "Total",
       metricExecutionDate: "Payer le",
       metricRevision: "Version",
@@ -383,6 +398,17 @@ export const translations: typeof enTranslations = {
       approvalNote: "Note de vérification",
     },
     widget: {
+      selfApprovalAllowed:
+        "Personne d'autre dans l'entreprise ne peut approuver : vous approuvez donc votre propre lot. Revérifiez les montants et les comptes.",
+      cancelledBody:
+        "Rien n'a été payé. Les factures sont disponibles pour un nouveau lot.",
+      cancelled: "Le lot {{batchNumber}} est annulé",
+      cancelReasonExample: "Les montants ne sont plus justes",
+      cancelReason: "Raison de l'annulation",
+      cancelFreesBody:
+        "Rien n'est payé. Vous pourrez ensuite mettre ces factures dans un nouveau lot.",
+      cancelFrees: "Ces factures seront de nouveau disponibles",
+      keepRun: "Garder le lot",
       back: "Retour",
       submitApprove: "Approuver",
       submitReject: "Refuser",

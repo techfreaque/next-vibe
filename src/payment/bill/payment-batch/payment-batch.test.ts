@@ -59,7 +59,24 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id uuid PRIMARY KEY,
-      email text NOT NULL
+      email text NOT NULL,
+      private_name text NOT NULL DEFAULT '',
+      locale text NOT NULL DEFAULT 'en-GLOBAL',
+      is_active boolean NOT NULL DEFAULT true,
+      is_banned boolean NOT NULL DEFAULT false
+    );
+    CREATE TABLE IF NOT EXISTS notifications (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type text NOT NULL,
+      title text NOT NULL,
+      body text,
+      link text,
+      read boolean NOT NULL DEFAULT false,
+      dedupe_key text,
+      metadata jsonb NOT NULL DEFAULT '{}',
+      created_at timestamp NOT NULL DEFAULT now(),
+      UNIQUE (user_id, dedupe_key)
     );
     CREATE TABLE IF NOT EXISTS companies (
       id uuid PRIMARY KEY,
@@ -1013,6 +1030,148 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       defaultLocale,
     );
     expect(recreated.success).toBe(true);
+  });
+
+  it("lets the preparer take a run back and reminds the approvers once a day", async () => {
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchGetRepository } =
+      await import("./[batchId]/get/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const { PaymentBatchRemindRepository } =
+      await import("./[batchId]/remind/repository");
+    const billId = await insertBill({
+      supplierName: "Reminder Vendor",
+      billNumber: "INV-REMIND-001",
+      status: BillStatus.APPROVED,
+      total: 12.5,
+    });
+    const created = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-15",
+        items: [{ billId, creditorIban: CREDITOR_IBAN_NL }],
+      },
+      logger,
+      defaultLocale,
+    );
+    if (!created.success || !created.data.id) {
+      throw new Error("Expected a payment run");
+    }
+    const batchId = created.data.id;
+    const approvers = ["checker.admin@example.test", "maker.admin@example.test"];
+    const told = await pg.query<{ user_id: string }>(
+      `SELECT user_id FROM notifications WHERE link = $1`,
+      [`/tools/payment-batch-get?batchId=${batchId}`],
+    );
+    expect(told.rows.map((row) => row.user_id).toSorted()).toEqual(
+      [checkerAdminId, makerAdminId].toSorted(),
+    );
+
+    const detail = await PaymentBatchGetRepository.getBatch(
+      makerAccountantId,
+      { batchId },
+      logger,
+      defaultLocale,
+    );
+    expect(detail).toMatchObject({
+      success: true,
+      data: {
+        canApprove: false,
+        canCancel: true,
+        isSoleApprover: false,
+        approverNames: approvers,
+      },
+    });
+
+    const remind = (
+      userId: string,
+    ): ReturnType<typeof PaymentBatchRemindRepository.remind> =>
+      PaymentBatchRemindRepository.remind(
+        userId,
+        batchId,
+        logger,
+        defaultLocale,
+      );
+    expect(await remind(makerAccountantId)).toMatchObject({
+      data: { reminded: approvers },
+    });
+    expect(await remind(makerAccountantId)).toMatchObject({
+      data: { reminded: [] },
+    });
+    expect((await remind(outsiderId)).success).toBe(false);
+
+    const review = (
+      userId: string,
+      action: "approve" | "cancel",
+    ): ReturnType<typeof PaymentBatchApproveRepository.reviewBatch> =>
+      PaymentBatchApproveRepository.reviewBatch(
+        userId,
+        { batchId },
+        { action, expectedRevision: 1 },
+        logger,
+        defaultLocale,
+      );
+    expect((await review(viewerId, "cancel")).success).toBe(false);
+    expect((await review(makerAccountantId, "approve")).success).toBe(false);
+    expect(await review(makerAccountantId, "cancel")).toMatchObject({
+      data: { status: "CANCELLED" },
+    });
+    expect((await remind(makerAccountantId)).success).toBe(false);
+  });
+
+  it("lets an owner approve their own run only while nobody else could", async () => {
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const billId = await insertBill({
+      supplierName: "One Person Vendor",
+      billNumber: "INV-SOLE-001",
+      status: BillStatus.APPROVED,
+      total: 40,
+    });
+    const created = await PaymentBatchCreateRepository.createBatch(
+      checkerAdminId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-15",
+        items: [{ billId, creditorIban: CREDITOR_IBAN_NL }],
+      },
+      logger,
+      defaultLocale,
+    );
+    if (!created.success || !created.data.id) {
+      throw new Error("Expected a payment run");
+    }
+    const batchId = created.data.id;
+    const approve = (): ReturnType<
+      typeof PaymentBatchApproveRepository.reviewBatch
+    > =>
+      PaymentBatchApproveRepository.reviewBatch(
+        checkerAdminId,
+        { batchId },
+        { action: "approve", expectedRevision: 1 },
+        logger,
+        defaultLocale,
+      );
+    expect(await approve()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    const setAdminActive = (active: boolean): ReturnType<typeof pg.query> =>
+      pg.query(
+        `UPDATE company_members SET is_active = $1 WHERE company_id = $2 AND user_id = $3`,
+        [active, companyId, makerAdminId],
+      );
+    await setAdminActive(false);
+    try {
+      expect(await approve()).toMatchObject({ data: { status: "APPROVED" } });
+    } finally {
+      await setAdminActive(true);
+    }
   });
 
   it("pays only what a bank split and a supplier credit note left open", async () => {

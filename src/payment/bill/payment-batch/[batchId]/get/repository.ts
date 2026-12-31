@@ -26,6 +26,7 @@ import { paymentBatches, paymentBatchItems } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import { loadBillOpenSnapshots } from "../../model";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
+import { loadPaymentRunApprovers } from "../shared/approvers";
 import type {
   PaymentBatchGetResponseOutput,
   PaymentBatchGetUrlPathParams,
@@ -111,14 +112,22 @@ export class PaymentBatchGetRepository {
         isCompanyAdmin || callerRole === CompanyMemberRole.ACCOUNTANT;
 
       const isPendingApproval = batch.status === "PENDING_APPROVAL";
+      const isMaker = userId === batch.preparedByUserId;
+      const approvers = isPendingApproval
+        ? await loadPaymentRunApprovers(
+            db,
+            batch.companyId,
+            batch.preparedByUserId,
+          )
+        : null;
+      const isSoleApprover = isMaker && approvers?.makerIsSoleApprover === true;
       const isMakerSelfApprovalBlocked =
-        isCompanyAdmin &&
-        isPendingApproval &&
-        userId === batch.preparedByUserId;
+        isAccountantOrHigher && isPendingApproval && isMaker && !isSoleApprover;
       const canApprove =
-        isCompanyAdmin &&
-        isPendingApproval &&
-        userId !== batch.preparedByUserId;
+        isCompanyAdmin && isPendingApproval && (!isMaker || isSoleApprover);
+      const canCancel =
+        (isCompanyAdmin || (isMaker && isAccountantOrHigher)) &&
+        (isPendingApproval || batch.status === "DRAFT");
       const canExport =
         isAccountantOrHigher &&
         (batch.status === "APPROVED" || batch.status === "EXPORTED");
@@ -161,6 +170,9 @@ export class PaymentBatchGetRepository {
         createdAt: batch.createdAt,
         canApprove,
         isMakerSelfApprovalBlocked,
+        isSoleApprover,
+        canCancel,
+        approverNames: approvers?.others.map(({ name }) => name) ?? [],
         canExport,
         canCreateAgain,
         items: items.map((item) => ({

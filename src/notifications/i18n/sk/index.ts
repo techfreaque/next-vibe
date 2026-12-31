@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
 
   enums: {
     type: {
+      paymentRunApproval: "Dávka na schválenie",
       taskComplete: "Úloha sa dokončila",
       taskFailed: "Úloha zlyhala",
       earning: "Odmena",
@@ -27,6 +28,10 @@ export const translations: typeof enTranslations = {
   // Copy per type. Rendered in the recipient's own locale when the
   // notification is created. {{params}} come from the event source.
   templates: {
+    paymentRunApproval: {
+      body: "Skontrolujte sumy a účty, potom ju schváľte alebo zamietnite.",
+      title: "Dávka {{name}} čaká na vás",
+    },
     taskComplete: {
       title: "Úloha {{name}} je hotová",
       body: "Tvoja úloha na pozadí sa dokončila. Otvor si výsledok.",

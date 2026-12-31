@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  remind: {
+    names: "Avvisati",
+    success: "Promemoria",
+    already: "Oggi è già stato inviato un promemoria.",
+    sent: "Promemoria inviato a: {{names}}",
+    description:
+      "Chi può approvare il lotto riceve una notifica nell'app, al massimo una volta al giorno.",
+    titleShort: "Ricorda",
+    title: "Ricorda l'approvazione",
+  },
   tags: {
     payment: "pagamento",
     bill: "fattura-fornitore",
@@ -302,6 +312,11 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 esportazione",
     },
     widget: {
+      giveAccess: "Dai accesso",
+      soleApproverBody:
+        "In azienda non ci sono altri titolari o amministratori. Se i pagamenti deve controllarli una seconda persona, dai accesso a un collega.",
+      soleApproverTitle: "Questo lotto lo approvi tu",
+      approvers: "Possono approvare: {{names}}.",
       currentOpenAmount: "Saldo ancora da pagare",
       balanceComparison:
         "Da pagare alla preparazione: {{before}} · Da pagare ora: {{now}}",
@@ -319,7 +334,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Scarica il file per la banca",
       selfApprovalNoticeTitle: "Deve approvare un'altra persona",
       selfApprovalNoticeBody:
-        "Hai creato tu questo lotto. Un altro titolare o amministratore dell'azienda lo controlla, poi ricevi il file per la banca.",
+        "Hai creato tu questo lotto. Lo controlla un'altra persona, poi ricevi il file per la banca.",
       metricTotal: "Totale",
       metricExecutionDate: "Paga il",
       metricRevision: "Versione",
@@ -382,6 +397,17 @@ export const translations: typeof enTranslations = {
       approvalNote: "Nota di verifica",
     },
     widget: {
+      selfApprovalAllowed:
+        "Nessun altro in azienda può approvare, quindi approvi tu il tuo lotto. Ricontrolla importi e conti.",
+      cancelledBody:
+        "Non è stato pagato nulla. Le fatture sono disponibili per un nuovo lotto.",
+      cancelled: "Il lotto {{batchNumber}} è annullato",
+      cancelReasonExample: "Gli importi non sono più corretti",
+      cancelReason: "Motivo dell'annullamento",
+      cancelFreesBody:
+        "Non viene pagato nulla. Dopo puoi inserire le fatture in un nuovo lotto.",
+      cancelFrees: "Queste fatture tornano disponibili",
+      keepRun: "Mantieni il lotto",
       back: "Indietro",
       submitApprove: "Approva",
       submitReject: "Rifiuta",
