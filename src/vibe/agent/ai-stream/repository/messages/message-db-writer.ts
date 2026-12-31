@@ -33,7 +33,6 @@ import type { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { Modality } from "../../../models/enum";
 import type { ChatModelId } from "../../models";
-import * as notificationWrites from "../core/db-writer/notifications";
 import type { MessageVariant } from "../model-choice/modality-resolver";
 import type { RecordedCharge } from "../run-state/turn-record";
 import type { ProviderFailureDetail } from "../timing/turn-timing-schema";
@@ -43,6 +42,7 @@ import {
   type DeductAndEmitCreditsParams,
 } from "./db-writer/credits";
 import * as mediaWrites from "./db-writer/media";
+import * as notificationWrites from "./db-writer/notifications";
 import type {
   DbWriterState,
   EmitThreadTitleFn,

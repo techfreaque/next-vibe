@@ -17,12 +17,12 @@ import type { ToolCall } from "../../../chat/db";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import { FileUploadEventHandler } from "../attachments/attachments";
+import type { EmitThreadTitleFn } from "../messages/message-db-writer";
+import { ToolExecutionContextImpl } from "../run-state/stream";
 import {
   createStreamingTTSHandler,
   type StreamingTTSHandler,
-} from "../core/streaming-tts";
-import type { EmitThreadTitleFn } from "../messages/message-db-writer";
-import { ToolExecutionContextImpl } from "../run-state/stream";
+} from "../speech/streaming-tts";
 import { InitialEventsHandler } from "./initial-events-handler";
 
 export class StreamStartHandler {

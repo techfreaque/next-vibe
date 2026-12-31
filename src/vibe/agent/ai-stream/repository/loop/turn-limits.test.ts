@@ -106,7 +106,7 @@ import {
   worstCaseOutputCredits,
 } from "../billing/output-cost-cap";
 import * as stream from "../run-state/stream";
-import { StreamingTTSHandler } from "../core/streaming-tts";
+import { StreamingTTSHandler } from "../speech/streaming-tts";
 import { estimateInputTokens } from "../billing/token-estimator";
 import { ToolsSetupHandler } from "../setup/tools-setup-handler";
 import { TurnTiming } from "../timing/turn-timing";

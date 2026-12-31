@@ -23,12 +23,9 @@ import {
 import { createCreditRefusalEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import { serializeError } from "../../errors/error-utils";
-import {
-  type DbWriterState,
-  noteThreadGoneWrite,
-} from "../../messages/db-writer/shared";
-import { buildSseMessageRow } from "../../messages/db-writer/sse-row";
 import type { ProviderFailureDetail } from "../../timing/turn-timing-schema";
+import { type DbWriterState, noteThreadGoneWrite } from "./shared";
+import { buildSseMessageRow } from "./sse-row";
 
 /**
  * Emit a generic SSE error event.

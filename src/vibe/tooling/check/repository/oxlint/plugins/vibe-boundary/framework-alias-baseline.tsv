@@ -79,8 +79,8 @@ src/vibe/agent/ai-stream/repository/compacting/background-summary.ts	@/credits/i
 src/vibe/agent/ai-stream/repository/compacting/core.ts	@/credits/precision
 src/vibe/agent/ai-stream/repository/compacting/core.ts	@/credits/repository
 src/vibe/agent/ai-stream/repository/compacting/unpaid-summary.ts	@/credits/db
-src/vibe/agent/ai-stream/repository/core/streaming-tts.ts	@/credits/i18n
-src/vibe/agent/ai-stream/repository/core/streaming-tts.ts	@/credits/repository
+src/vibe/agent/ai-stream/repository/speech/streaming-tts.ts	@/credits/i18n
+src/vibe/agent/ai-stream/repository/speech/streaming-tts.ts	@/credits/repository
 src/vibe/agent/ai-stream/repository/errors/errors.ts	@/credits/db
 src/vibe/agent/ai-stream/repository/errors/errors.ts	@/finance/provider-exhausted
 src/vibe/agent/ai-stream/repository/index.ts	@/api-keys/unlock/remote-inference
