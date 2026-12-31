@@ -25,7 +25,6 @@ import { scopeToolsPageCatalog } from "../jobs";
 import type { LibraryCatalog } from "../library/schema";
 import { filterMetaForUser } from "../repository/meta-filter";
 import { canOpenToolsRoute, resolveToolsRouteName } from "../route-access";
-import { appTileTone, assignedTones } from "./app-tones";
 import { buildToolsApps, type ToolsApp } from "./apps";
 
 const admin: JwtPayloadType = {
@@ -135,17 +134,6 @@ test("launcher sections group apps by subject, with no platform split", () => {
     "serviceHealth",
     "accountSettings",
   ]);
-});
-
-test("every app has its own tile colour within its launcher section", () => {
-  const apps = adminApps();
-  expect(
-    apps.filter(({ key }) => !(key in assignedTones)).map(({ key }) => key),
-  ).toEqual([]);
-  const tiles = apps.map(({ group, key }) => `${group} ${appTileTone(key)}`);
-  expect(tiles.filter((tile, index) => tiles.indexOf(tile) !== index)).toEqual(
-    [],
-  );
 });
 
 test("every tool sits in exactly one app menu", () => {

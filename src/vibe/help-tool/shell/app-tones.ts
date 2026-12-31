@@ -42,7 +42,7 @@ const glyphs = [
  * Fixed assignment for the apps we ship, per launcher section, so
  * neighbouring tiles never share a colour. Apps added later fall back to a stable hash.
  */
-export const assignedTones: Partial<Record<string, number>> = {
+const assignedTones: Partial<Record<string, number>> = {
   // Money
   businessDocuments: 11,
   bills: 4,
