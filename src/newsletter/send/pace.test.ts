@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  mailsInMinute,
+  mailsDue,
   minutesLeft,
   openNow,
   planSending,
@@ -25,16 +25,84 @@ describe("newsletter pace", () => {
     expect(minutesLeft(null, at("10:00"))).toBe(480);
   });
 
-  it("spreads each hour evenly and starts slowly", () => {
-    const start = at("09:07");
-    const minutes = Array.from({ length: 120 }, (_, index) =>
-      mailsInMinute(start, new Date(start.getTime() + index * 60_000), limits),
+  /** Runs the job at these seconds after the start; each mail takes a second. */
+  const play = (seconds: number[], pace = limits): number[] => {
+    const start = at("09:07").getTime() + 30_000;
+    const sent: Date[] = [];
+    for (const second of seconds) {
+      const now = new Date(start + second * 1000);
+      const quota = mailsDue(sent[0] ?? now, sent, now, pace);
+      for (let index = 0; index < quota; index++) {
+        sent.push(new Date(now.getTime() + index * 1000));
+      }
+    }
+    return sent.map((mail) => (mail.getTime() - start) / 1000);
+  };
+  const between = (sent: number[], from: number, to: number): number =>
+    sent.filter((second) => second >= from && second < to).length;
+  const fullestHour = (sent: number[]): number =>
+    Math.max(...sent.map((second) => between(sent, second, second + 3600)));
+  const every = (minutes: number, hours = 4): number[] =>
+    Array.from(
+      { length: (hours * 60) / minutes },
+      (_, index) => index * minutes * 60,
     );
-    const sum = (part: number[]): number => part.reduce((a, b) => a + b, 0);
-    expect(sum(minutes.slice(0, 60))).toBe(200);
-    expect(sum(minutes.slice(60))).toBe(600);
-    expect(Math.max(...minutes.slice(0, 60))).toBe(4);
-    expect(Math.max(...minutes)).toBe(10);
+
+  it.each([1, 2, 3, 4])(
+    "keeps the hourly pace when the scheduler looks every %i minutes",
+    (minutes) => {
+      const sent = play(every(minutes));
+      expect(between(sent, 0, 3600)).toBeLessThanOrEqual(200);
+      expect(between(sent, 0, 3600)).toBeGreaterThanOrEqual(180);
+      expect(fullestHour(sent)).toBeLessThanOrEqual(600);
+      expect(between(sent, 3600, 4 * 3600)).toBeGreaterThanOrEqual(1650);
+    },
+  );
+
+  it("never passes a limit with skipped, late and doubled runs of two servers", () => {
+    const runs = every(1, 6).flatMap((second, index) => {
+      if (index % 7 === 3 || (index > 100 && index < 140)) {
+        return [];
+      }
+      const late = (index * 37) % 55;
+      return index % 5 ? [second + late] : [second + late, second + late + 1];
+    });
+    const sent = play(runs.toSorted((a, b) => a - b));
+    expect(between(sent, 0, 3600)).toBeLessThanOrEqual(200);
+    expect(fullestHour(sent)).toBeLessThanOrEqual(600);
+    expect(sent.length).toBeGreaterThan(2000);
+  });
+
+  it("gives a second run in the same minute nothing and a pause no flood", () => {
+    const start = at("09:07");
+    const run = (time: string, sent: string[]): number =>
+      mailsDue(start, sent.map(at), at(time), limits);
+    expect(run("09:07", [])).toBe(3);
+    const first = ["09:07", "09:07", "09:07"];
+    expect(run("09:07", first)).toBe(0);
+    expect(run("09:10", first)).toBe(10);
+    // Hours without a run make up for four minutes, not for all.
+    expect(run("12:07", [])).toBe(40);
+  });
+
+  it("takes over from a run every three minutes that sent a third", () => {
+    const start = at("08:32");
+    const slow = every(3, 1).map((second) =>
+      Array.from(
+        { length: 4 },
+        () => new Date(start.getTime() + second * 1000),
+      ),
+    );
+    // Within the first hour, and right after it: nothing of the missed rest.
+    expect(mailsDue(start, slow.slice(0, 5).flat(), at("08:47"), limits)).toBe(
+      13,
+    );
+    expect(mailsDue(start, slow.flat(), at("09:32"), limits)).toBeLessThan(25);
+  });
+
+  it("counts the mails of an older newsletter against the same hour", () => {
+    const older = Array.from({ length: 590 }, () => at("08:50"));
+    expect(mailsDue(at("09:00"), older, at("09:10"), limits)).toBe(10);
   });
 
   it("takes paying readers first, then the window that closes first", () => {

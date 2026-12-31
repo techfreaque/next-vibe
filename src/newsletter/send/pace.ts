@@ -1,6 +1,6 @@
 /**
  * When a newsletter reaches whom. Mails leave between 10:00 and 18:00 in the
- * reader's own time zone, evenly minute by minute, paying readers first. The
+ * reader's own time zone, evenly over the hour, paying readers first. The
  * plan shown before a release and the job that sends use the same functions.
  */
 
@@ -34,6 +34,8 @@ const OPEN_HOUR = 10;
 const CLOSE_HOUR = 18;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+/** A run takes this many minutes' share at most, so a pause ends without a flood. */
+const CATCH_UP_MINUTES = 4;
 /** A plan that needs longer than this is not worth showing. */
 const PLAN_DAYS = 7;
 
@@ -116,17 +118,56 @@ export function openNow<T extends Pick<WaitingReaders, "country" | "group">>(
     .map(({ entry }) => entry);
 }
 
-/** Mails that may leave in the clock minute of `at`: the hour spread evenly. */
-export function mailsInMinute(
+/** Mails of an edition's plan that are due by the end of its minute `step`. */
+function dueBy(step: number, { maxPerHour, firstHour }: SendingLimits): number {
+  const minutes = Math.max(0, step + 1);
+  const first = Math.min(firstHour, maxPerHour);
+  return (
+    Math.floor((Math.min(minutes, 60) * first) / 60) +
+    Math.floor((Math.max(0, minutes - 60) * maxPerHour) / 60)
+  );
+}
+
+/**
+ * Mails that may leave at `at`. Every minute adds its share and every mail
+ * takes one, so a scheduler that looks only every few minutes keeps the pace
+ * too. `sent` holds the times of all newsletter mails of the last hour, in any
+ * order. No 60 minutes ever hold more than the limit, however often the job runs.
+ */
+export function mailsDue(
   startedAt: Date,
+  sent: readonly Date[],
   at: Date,
-  { maxPerHour, firstHour }: SendingLimits,
+  limits: SendingLimits,
 ): number {
-  const minute = Math.floor(at.getTime() / MINUTE);
-  const sinceStart = minute - Math.floor(startedAt.getTime() / MINUTE);
-  const rate = sinceStart < 60 ? Math.min(firstHour, maxPerHour) : maxPerHour;
-  const step = sinceStart % 60;
-  return Math.floor(((step + 1) * rate) / 60) - Math.floor((step * rate) / 60);
+  const now = at.getTime();
+  const start = Math.floor(startedAt.getTime() / MINUTE);
+  const stepOf = (time: number): number => Math.floor(time / MINUTE) - start;
+  const sentIn = new Map<number, number>();
+  let inHour = 0;
+  let sinceStart = 0;
+  for (const mail of sent) {
+    const time = mail.getTime();
+    const step = stepOf(time);
+    sentIn.set(step, (sentIn.get(step) ?? 0) + 1);
+    inHour += time > now - HOUR ? 1 : 0;
+    sinceStart += time >= startedAt.getTime() ? 1 : 0;
+  }
+  const step = stepOf(now);
+  let due = 0;
+  for (let minute = Math.max(0, step - 59); minute <= step; minute++) {
+    const planned = dueBy(minute, limits);
+    due =
+      Math.min(
+        due + planned - dueBy(minute - 1, limits),
+        planned - dueBy(minute - CATCH_UP_MINUTES, limits),
+      ) - (sentIn.get(minute) ?? 0);
+  }
+  const firstHourLeft =
+    now - startedAt.getTime() < HOUR
+      ? limits.firstHour - sinceStart
+      : Number.POSITIVE_INFINITY;
+  return Math.max(0, Math.min(due, limits.maxPerHour - inHour, firstHourLeft));
 }
 
 /** Plays the job minute by minute: how many mails of which group in which hour. */
@@ -135,7 +176,9 @@ export function planSending(
   from: Date,
   limits: SendingLimits,
   startedAt?: Date,
+  sent: readonly Date[] = [],
 ): PlannedHour[] {
+  let recent = [...sent];
   const waiting = readers.map((entry) => ({ ...entry }));
   const hours: PlannedHour[] = [];
   let started = startedAt;
@@ -151,7 +194,8 @@ export function planSending(
       continue;
     }
     started ??= at;
-    let quota = mailsInMinute(started, at, limits);
+    recent = recent.filter((mail) => mail.getTime() > time - HOUR);
+    let quota = mailsDue(started, recent, at, limits);
     for (const entry of open) {
       const taken = Math.min(quota, entry.count);
       if (!taken) {
@@ -159,6 +203,7 @@ export function planSending(
       }
       quota -= taken;
       entry.count -= taken;
+      recent.push(...Array.from({ length: taken }, () => at));
       const hour = new Date(Math.floor(time / HOUR) * HOUR);
       let row = hours.at(-1);
       if (row?.hour.getTime() !== hour.getTime()) {

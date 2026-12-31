@@ -1,5 +1,5 @@
 /**
- * The newsletter job. Every minute it mails the next few readers of the
+ * The newsletter job. Each run mails the next few readers of the
  * newsletters a person released in `newsletter-write`, and nothing else. It
  * keeps to the pace in pace.ts and stops a newsletter whose bounces or
  * complaints are too high.
@@ -18,6 +18,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { withRunLock } from "next-vibe/database/run-lock";
 import { emailCampaigns, leads } from "next-vibe/identity/lead/db";
 import { EmailCampaignStage, LeadStatus } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -39,12 +40,16 @@ import type {
   NewsletterSendRequestOutput,
   NewsletterSendResponseOutput,
 } from "./definition";
-import { type EditionState, loadEditionState } from "./edition-mail";
+import {
+  type EditionState,
+  loadEditionState,
+  loadNewsletterSendTimes,
+} from "./edition-mail";
 import type { NewsletterSendT } from "./i18n";
-import { mailsInMinute, openNow, planSending } from "./pace";
+import { mailsDue, openNow, planSending } from "./pace";
 import { loadReaderGroups } from "./reader-groups";
 
-const MINUTE = 60_000;
+const HOUR = 60 * 60_000;
 
 interface WaitingMail {
   id: string;
@@ -122,7 +127,6 @@ export class NewsletterSendRepository {
   ): Promise<ResponseType<NewsletterSendResponseOutput>> {
     try {
       const now = new Date();
-      const minute = new Date(Math.floor(now.getTime() / MINUTE) * MINUTE);
       const [mails, groupOf] = await Promise.all([
         loadWaitingMails(),
         loadReaderGroups(),
@@ -130,7 +134,7 @@ export class NewsletterSendRepository {
       const states = new Map<string, EditionState>();
       const paused: string[] = [];
       for (const editionId of new Set(mails.map((mail) => mail.editionId))) {
-        const state = await loadEditionState(editionId, minute);
+        const state = await loadEditionState(editionId);
         states.set(editionId, state);
         if (isOverLimit(state, data)) {
           const subject =
@@ -198,17 +202,28 @@ export class NewsletterSendRepository {
           );
       }
 
-      // Counted from the claims, so a second run in the same minute and the
-      // other server find the quota used.
-      const used = [...states.values()].reduce(
-        (sum, { recent }) => sum + recent,
-        0,
-      );
-      const quota = Math.max(0, mailsInMinute(startedAt, now, data) - used);
-      const ids = openNow(waiting, now)
-        .slice(0, quota)
-        .map(({ id }) => id);
-      if (!ids.length) {
+      // One run at a time over all servers: the next one counts its mails.
+      const batch = await withRunLock("newsletter-send", async () => {
+        const at = new Date();
+        const quota = mailsDue(
+          startedAt,
+          await loadNewsletterSendTimes(new Date(at.getTime() - HOUR)),
+          at,
+          data,
+        );
+        const ids = openNow(waiting, at)
+          .slice(0, quota)
+          .map(({ id }) => id);
+        return ids.length
+          ? EmailCampaignsRepository.processStage(
+              EmailCampaignStage.INITIAL,
+              { batchSize: ids.length, dryRun: false, campaignIds: ids },
+              emailCampaignsTranslation.scopedT(locale).t,
+              logger,
+            )
+          : undefined;
+      });
+      if (!batch) {
         return success({
           sent: 0,
           waiting: waiting.length,
@@ -216,12 +231,6 @@ export class NewsletterSendRepository {
           plan: [],
         });
       }
-      const batch = await EmailCampaignsRepository.processStage(
-        EmailCampaignStage.INITIAL,
-        { batchSize: ids.length, dryRun: false, campaignIds: ids },
-        emailCampaignsTranslation.scopedT(locale).t,
-        logger,
-      );
       if (!batch.success) {
         return batch;
       }
@@ -282,6 +291,7 @@ export class NewsletterSendRepository {
       now,
       data,
       first ? undefined : startedAt,
+      await loadNewsletterSendTimes(new Date(now.getTime() - HOUR)),
     ).map(({ hour, counts }) => ({
       hour: hour.toISOString().slice(0, 16),
       ...counts,
