@@ -11,11 +11,11 @@ test("the usage report holds no prices and margins, they have their own report",
   expect(usage).toEqual([
     "upstreamCostUsd",
     "activeSpenders",
-    "creditsSpent",
     "answers",
     "costByDay",
     "topSpendersShort",
     "byModelShort",
+    "creditsSpent",
     "byProviderShort",
     "byFeatureShort",
   ]);

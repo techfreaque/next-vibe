@@ -58,7 +58,7 @@ export const translations = {
     chart: {
       viewData: "View chart data",
       dataUnavailable: "Unavailable",
-      points: "{{value}} pp",
+      points: "{{value}} percentage points",
       vsValue: "vs {{value}}",
       comparedTo: "vs {{period}}",
       vsPrevious: "vs previous period",

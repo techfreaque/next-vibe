@@ -472,8 +472,11 @@ export class CreditFiguresRepository {
         "creditsSpent",
         data.person
           ? undefined
-          : t("widget.extra.spendersHint", {
-              count: String(kpis.activeSpenders.value),
+          : t("widget.counted", {
+              groups: countedGroups(
+                { ...data, deleted: deletedCount, websiteOn },
+                t,
+              ),
             }),
       ),
       spendUsd: number("spendUsd", t("widget.hint.spendUsd", { creditValue })),

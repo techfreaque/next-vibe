@@ -33,7 +33,7 @@ export const translations = {
         description: "Only spend on this feature (chat, Generate Image, ...)",
       },
       provider: {
-        label: "Upstream provider",
+        label: "Provider",
         description: "Only spend served by this upstream provider",
       },
       person: {
@@ -63,7 +63,7 @@ export const translations = {
       costVsSpend: "Spend value vs provider cost",
       byModel: "By model",
       byFeature: "By feature",
-      byProvider: "By upstream provider",
+      byProvider: "Providers",
       featureLabels: "Feature names",
       topSpenders: "Top spenders",
     },
@@ -147,7 +147,6 @@ export const translations = {
       fundAdminGrant: "Admin grant",
       change: "vs prev.",
       paidPct: "Paid %",
-      spendersHint: "by {{count}} spenders",
       freeCostHint2:
         "Provider cost of free-allowance usage; cost recorded on {{coverage}} of spend",
       notLoaded: "Report not loaded. Refresh to try again.",
@@ -202,7 +201,7 @@ export const translations = {
     chart: {
       creditsByDay: "Credits by day",
       costByDay: "Cost by day",
-      actor: "Spend: accounts vs guests",
+      actor: "Credits used: accounts, guests and deleted accounts",
       kind: "Spend: free allowance vs pack credits",
       kindNote: "Pack credits cover purchases, subscriptions and admin grants.",
       cost: "Spend value vs provider cost",
@@ -227,7 +226,7 @@ export const translations = {
       spender: "Person",
       byModel: "Models",
       byFeature: "By feature",
-      byProvider: "By upstream provider",
+      byProvider: "Providers",
       topSpenders: "People",
       topSpendersHint: "Open a row to see the account or guest.",
       drillHint: "Open a row to filter the report.",

@@ -37,12 +37,12 @@ const MODELS_BLOCK = short("byModel", [
 ]);
 const DAYS_BLOCK = block("costByDay", "bar");
 const CREDITS_BLOCK: SenseBlock = {
-  ...block("creditsSpent", "tile", 4),
+  ...block("creditsSpent", "tile", 6),
   more: true,
 };
-/** Limits count credits, so the report of one person shows them. */
+/** Limits count credits, so the report of one person shows them at the top. */
+const PERSON_CREDITS_BLOCK = block("creditsSpent", "tile", 4);
 const PERSON_BLOCKS: ReadonlyMap<SenseBlock, SenseBlock> = new Map([
-  [CREDITS_BLOCK, block("creditsSpent", "tile", 4)],
   [DAYS_BLOCK, block("creditsByDay", "bar")],
   [
     MODELS_BLOCK,
@@ -75,15 +75,16 @@ const REPORTS: Record<CreditReport, DashboardDefault> = {
       block("upstreamCostUsd", "tile", 4),
       block("planValueUsd", "tile", 4),
       block("activeSpenders", "tile", 4),
-      CREDITS_BLOCK,
+      PERSON_CREDITS_BLOCK,
       block("answers", "tile", 4),
       DAYS_BLOCK,
       PEOPLE_BLOCK,
       MODELS_BLOCK,
+      CREDITS_BLOCK,
+      { ...block("guestShare", "tile", 6), more: true },
+      { ...block("spendByActor", "stacked"), more: true },
       { ...short("byProvider", ["name", "spenders", "costUsd"]), more: true },
       { ...short("byFeature", ["name", "spenders", "costUsd"]), more: true },
-      { ...block("guestShare", "tile", 4), more: true },
-      { ...block("spendByActor", "stacked"), more: true },
     ],
   },
   margin: {
@@ -127,10 +128,11 @@ export function creditReportDashboard(
     ...shipped,
     blocks: shipped.blocks
       .filter(
-        ({ id }) =>
-          (websiteOn || !GUEST_FIGURES.has(id)) &&
-          (subscriptionUsed || id !== "planValueUsd") &&
-          !(person && EVERYBODY_FIGURES.has(id)),
+        (entry) =>
+          entry !== (person ? CREDITS_BLOCK : PERSON_CREDITS_BLOCK) &&
+          (websiteOn || !GUEST_FIGURES.has(entry.id)) &&
+          (subscriptionUsed || entry.id !== "planValueUsd") &&
+          !(person && EVERYBODY_FIGURES.has(entry.id)),
       )
       .map((entry) => (person ? (PERSON_BLOCKS.get(entry) ?? entry) : entry))
       // Four tiles share the row that three fill otherwise.

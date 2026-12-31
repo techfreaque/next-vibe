@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     chart: {
       viewData: "Ver dados do gráfico",
       dataUnavailable: "Indisponível",
-      points: "{{value}} pp",
+      points: "{{value}} pontos percentuais",
       vsValue: "em relação a {{value}}",
       comparedTo: "em relação a {{period}}",
       vsPrevious: "em relação ao período anterior",

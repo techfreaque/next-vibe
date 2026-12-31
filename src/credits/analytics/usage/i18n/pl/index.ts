@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
         description: "Tylko wydatki na tę funkcję (czat, Generate Image, ...)",
       },
       provider: {
-        label: "Dostawca upstream",
+        label: "Dostawca",
         description: "Tylko wydatki obsłużone przez tego dostawcę",
       },
       person: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Wartość wydatków vs koszt dostawcy",
       byModel: "Według modelu",
       byFeature: "Według funkcji",
-      byProvider: "Według dostawcy upstream",
+      byProvider: "Dostawcy",
       featureLabels: "Nazwy funkcji",
       topSpenders: "Najwięcej wydający",
     },
@@ -151,7 +151,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Przyznane przez admina",
       change: "vs poprz.",
       paidPct: "Płatne %",
-      spendersHint: "przez {{count}} wydających",
       freeCostHint2:
         "Koszt dostawcy za darmowe zużycie; koszt znany dla {{coverage}} zużycia",
       notLoaded: "Raport nie wczytany. Odśwież, aby spróbować ponownie.",
@@ -207,7 +206,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Kredyty dziennie",
       costByDay: "Koszt dzienny",
-      actor: "Wydatki: konta vs goście",
+      actor: "Zużyte kredyty: konta, goście i usunięte konta",
       kind: "Wydatki: darmowy limit vs kredyty z pakietów",
       kindNote:
         "Kredyty z pakietów to zakupy, subskrypcje i przydziały admina.",
@@ -232,7 +231,7 @@ export const translations: typeof enTranslations = {
       spender: "Osoba",
       byModel: "Modele",
       byFeature: "Według funkcji",
-      byProvider: "Według dostawcy upstream",
+      byProvider: "Dostawcy",
       topSpenders: "Osoby",
       topSpendersHint: "Otwórz wiersz, żeby zobaczyć konto lub gościa.",
       drillHint: "Otwórz wiersz, żeby zawęzić raport.",

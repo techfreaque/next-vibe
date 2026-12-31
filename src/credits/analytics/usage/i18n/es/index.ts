@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
           "Solo el gasto en esta función (chat, Generate Image, ...)",
       },
       provider: {
-        label: "Proveedor upstream",
+        label: "Proveedor",
         description: "Solo el gasto servido por este proveedor upstream",
       },
       person: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Valor gastado vs coste del proveedor",
       byModel: "Por modelo",
       byFeature: "Por función",
-      byProvider: "Por proveedor upstream",
+      byProvider: "Proveedores",
       featureLabels: "Nombres de funciones",
       topSpenders: "Mayores consumidores",
     },
@@ -153,7 +153,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Asignación de admin",
       change: "vs ant.",
       paidPct: "Pagado %",
-      spendersHint: "por {{count}} usuarios",
       freeCostHint2:
         "Coste del proveedor del uso gratuito; coste registrado en el {{coverage}} del consumo",
       notLoaded: "Informe no cargado. Actualiza para reintentar.",
@@ -209,7 +208,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Créditos por día",
       costByDay: "Coste por día",
-      actor: "Gasto: cuentas vs invitados",
+      actor: "Créditos usados: cuentas, invitados y cuentas eliminadas",
       kind: "Gasto: cupo gratis vs créditos de paquetes",
       kindNote:
         "Los créditos de paquetes incluyen compras, suscripciones y abonos admin.",
@@ -236,7 +235,7 @@ export const translations: typeof enTranslations = {
       spender: "Persona",
       byModel: "Modelos",
       byFeature: "Por función",
-      byProvider: "Por proveedor upstream",
+      byProvider: "Proveedores",
       topSpenders: "Personas",
       topSpendersHint: "Abre una fila para ver la cuenta o el invitado.",
       drillHint: "Abre una fila para acotar el informe.",

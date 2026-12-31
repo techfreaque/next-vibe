@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
           "Hanya pemakaian untuk fitur ini (obrolan, Buat gambar, ...)",
       },
       provider: {
-        label: "Penyedia layanan",
+        label: "Penyedia",
         description: "Hanya pemakaian yang dilayani penyedia ini",
       },
       person: {
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Nilai pemakaian dan biaya penyedia",
       byModel: "Menurut model",
       byFeature: "Menurut fitur",
-      byProvider: "Menurut penyedia layanan",
+      byProvider: "Penyedia",
       featureLabels: "Nama fitur",
       topSpenders: "Pemakaian tertinggi",
     },
@@ -151,7 +151,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Kredit pemberian admin",
       change: "dibanding sebelumnya",
       paidPct: "% berbayar",
-      spendersHint: "dari {{count}} pemakai kredit",
       freeCostHint2:
         "Biaya penyedia untuk pemakaian kuota gratis. Biaya tercatat untuk {{coverage}} dari pemakaian",
       notLoaded: "Laporan gagal dimuat. Muat ulang untuk mencoba lagi.",
@@ -208,7 +207,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Kredit per hari",
       costByDay: "Biaya per hari",
-      actor: "Pemakaian dari akun dan tamu",
+      actor: "Kredit terpakai: akun, tamu, dan akun yang dihapus",
       kind: "Pemakaian dari kuota gratis dan kredit paket",
       kindNote:
         "Kredit paket mencakup pembelian, langganan, dan kredit pemberian admin.",
@@ -234,7 +233,7 @@ export const translations: typeof enTranslations = {
       spender: "Orang",
       byModel: "Model",
       byFeature: "Menurut fitur",
-      byProvider: "Menurut penyedia layanan",
+      byProvider: "Penyedia",
       topSpenders: "Orang",
       topSpendersHint: "Buka satu baris untuk melihat akun atau tamu.",
       drillHint: "Buka satu baris untuk mempersempit laporan.",

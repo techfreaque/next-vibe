@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
           "Apenas consumo neste recurso (chat, geração de imagens etc.)",
       },
       provider: {
-        label: "Provedor externo",
+        label: "Provedor",
         description: "Apenas consumo atendido por este provedor externo",
       },
       person: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Valor do consumo e custo do provedor",
       byModel: "Por modelo",
       byFeature: "Por recurso",
-      byProvider: "Por provedor externo",
+      byProvider: "Provedores",
       featureLabels: "Nomes dos recursos",
       topSpenders: "Quem mais consumiu",
     },
@@ -152,7 +152,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Concessão administrativa",
       change: "vs. período anterior",
       paidPct: "% pago",
-      spendersHint: "de {{count}} contas ou visitantes",
       freeCostHint2:
         "Custo cobrado pelo provedor pelo uso da cota grátis, com registro para {{coverage}} do consumo",
       notLoaded:
@@ -211,7 +210,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Créditos por dia",
       costByDay: "Custo por dia",
-      actor: "Consumo de contas e visitantes",
+      actor: "Créditos usados: contas, visitantes e contas eliminadas",
       kind: "Consumo da cota grátis e dos créditos de pacotes",
       kindNote:
         "Os créditos de pacotes incluem compras, assinaturas e concessões administrativas.",
@@ -237,7 +236,7 @@ export const translations: typeof enTranslations = {
       spender: "Pessoa",
       byModel: "Modelos",
       byFeature: "Por recurso",
-      byProvider: "Por provedor externo",
+      byProvider: "Provedores",
       topSpenders: "Pessoas",
       topSpendersHint: "Abra uma linha para ver a conta ou o visitante.",
       drillHint: "Abra uma linha para restringir o relatório.",

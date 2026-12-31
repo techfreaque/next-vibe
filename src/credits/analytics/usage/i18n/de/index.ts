@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
           "Nur Ausgaben für diese Funktion (Chat, Generate Image, ...)",
       },
       provider: {
-        label: "Upstream-Anbieter",
+        label: "Anbieter",
         description: "Nur Ausgaben, die dieser Upstream-Anbieter bedient hat",
       },
       person: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Ausgabenwert vs. Anbieterkosten",
       byModel: "Nach Modell",
       byFeature: "Nach Funktion",
-      byProvider: "Nach Upstream-Anbieter",
+      byProvider: "Anbieter",
       featureLabels: "Funktionsnamen",
       topSpenders: "Top-Nutzer",
     },
@@ -154,7 +154,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Admin-Gutschrift",
       change: "vs. vorher",
       paidPct: "Bezahlt %",
-      spendersHint: "von {{count}} Nutzern",
       freeCostHint2:
         "Anbieterkosten der Gratis-Nutzung; Kosten erfasst für {{coverage}} des Verbrauchs",
       notLoaded: "Bericht nicht geladen. Zum erneuten Versuch aktualisieren.",
@@ -210,7 +209,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Credits pro Tag",
       costByDay: "Kosten pro Tag",
-      actor: "Ausgaben: Konten vs. Gäste",
+      actor: "Verbrauchte Credits: Konten, Gäste und gelöschte Konten",
       kind: "Ausgaben: Gratiskontingent vs. Paket-Credits",
       kindNote: "Paket-Credits umfassen Käufe, Abos und Admin-Gutschriften.",
       cost: "Ausgabenwert vs. Anbieterkosten",
@@ -235,7 +234,7 @@ export const translations: typeof enTranslations = {
       spender: "Person",
       byModel: "Modelle",
       byFeature: "Nach Funktion",
-      byProvider: "Nach Upstream-Anbieter",
+      byProvider: "Anbieter",
       topSpenders: "Personen",
       topSpendersHint: "Öffne eine Zeile, um Konto oder Gast zu sehen.",
       drillHint: "Öffne eine Zeile, um den Bericht einzugrenzen.",

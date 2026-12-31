@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
         description: "सिर्फ़ इस फ़ीचर पर खर्च (चैट, Generate Image, ...)",
       },
       provider: {
-        label: "अपस्ट्रीम प्रोवाइडर",
+        label: "प्रोवाइडर",
         description: "सिर्फ़ इस अपस्ट्रीम प्रोवाइडर से परोसा गया खर्च",
       },
       person: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "खर्च का मूल्य बनाम प्रोवाइडर लागत",
       byModel: "मॉडल के हिसाब से",
       byFeature: "फ़ीचर के हिसाब से",
-      byProvider: "अपस्ट्रीम प्रोवाइडर के हिसाब से",
+      byProvider: "प्रोवाइडर",
       featureLabels: "फ़ीचर के नाम",
       topSpenders: "सबसे ज़्यादा खर्च करने वाले",
     },
@@ -149,7 +149,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "एडमिन ग्रांट",
       change: "पिछले से",
       paidPct: "पेड %",
-      spendersHint: "{{count}} खर्च करने वालों से",
       freeCostHint2:
         "फ़्री कोटा इस्तेमाल की प्रोवाइडर लागत; खर्च के {{coverage}} पर लागत दर्ज",
       notLoaded: "रिपोर्ट लोड नहीं हुई। दोबारा कोशिश के लिए रिफ़्रेश करें।",
@@ -204,7 +203,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "हर दिन के क्रेडिट",
       costByDay: "हर दिन का खर्च",
-      actor: "खर्च: अकाउंट बनाम गेस्ट",
+      actor: "इस्तेमाल हुए क्रेडिट: अकाउंट, गेस्ट और हटाए गए अकाउंट",
       kind: "खर्च: फ़्री कोटा बनाम पैक क्रेडिट",
       kindNote: "पैक क्रेडिट में खरीद, सब्सक्रिप्शन और एडमिन ग्रांट आते हैं।",
       cost: "खर्च मूल्य बनाम प्रोवाइडर लागत",
@@ -228,7 +227,7 @@ export const translations: typeof enTranslations = {
       spender: "व्यक्ति",
       byModel: "मॉडल",
       byFeature: "फ़ीचर के हिसाब से",
-      byProvider: "अपस्ट्रीम प्रोवाइडर के हिसाब से",
+      byProvider: "प्रोवाइडर",
       topSpenders: "लोग",
       topSpendersHint: "अकाउंट या गेस्ट देखने के लिए रो खोलें।",
       drillHint: "रिपोर्ट को सीमित करने के लिए रो खोलें।",

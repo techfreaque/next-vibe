@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
           "Uniquement la dépense sur cette fonction (chat, Generate Image, ...)",
       },
       provider: {
-        label: "Fournisseur amont",
+        label: "Fournisseur",
         description: "Uniquement la dépense servie par ce fournisseur amont",
       },
       person: {
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Valeur dépensée vs coût fournisseur",
       byModel: "Par modèle",
       byFeature: "Par fonction",
-      byProvider: "Par fournisseur amont",
+      byProvider: "Fournisseurs",
       featureLabels: "Noms des fonctionnalités",
       topSpenders: "Plus gros consommateurs",
     },
@@ -155,7 +155,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Attribution admin",
       change: "vs préc.",
       paidPct: "Payé %",
-      spendersHint: "par {{count}} utilisateurs",
       freeCostHint2:
         "Coût fournisseur de l’usage gratuit ; coût connu sur {{coverage}} de la consommation",
       notLoaded: "Rapport non chargé. Actualisez pour réessayer.",
@@ -212,7 +211,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Crédits par jour",
       costByDay: "Coût par jour",
-      actor: "Dépense : comptes vs invités",
+      actor: "Crédits utilisés : comptes, invités et comptes supprimés",
       kind: "Dépense : quota gratuit vs crédits de packs",
       kindNote:
         "Les crédits de packs couvrent achats, abonnements et dotations admin.",
@@ -238,7 +237,7 @@ export const translations: typeof enTranslations = {
       spender: "Personne",
       byModel: "Modèles",
       byFeature: "Par fonction",
-      byProvider: "Par fournisseur amont",
+      byProvider: "Fournisseurs",
       topSpenders: "Personnes",
       topSpendersHint: "Ouvrez une ligne pour voir le compte ou l'invité.",
       drillHint: "Ouvrez une ligne pour affiner le rapport.",

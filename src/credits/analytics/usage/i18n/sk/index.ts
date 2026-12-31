@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
           "Iba spotreba tejto funkcie, napríklad chat alebo tvorba obrázkov",
       },
       provider: {
-        label: "Poskytovateľ modelu",
+        label: "Poskytovateľ",
         description: "Iba spotreba spracovaná týmto poskytovateľom",
       },
       person: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       costVsSpend: "Hodnota spotreby a náklady u poskytovateľov",
       byModel: "Podľa modelu",
       byFeature: "Podľa funkcie",
-      byProvider: "Podľa poskytovateľa modelu",
+      byProvider: "Poskytovatelia",
       featureLabels: "Názvy funkcií",
       topSpenders: "Najvyššia spotreba",
     },
@@ -152,7 +152,6 @@ export const translations: typeof enTranslations = {
       fundAdminGrant: "Kredity pridelené správcom",
       change: "oproti predch. obdobiu",
       paidPct: "Platené kredity (%)",
-      spendersHint: "Počet používateľov a návštevníkov so spotrebou: {{count}}",
       freeCostHint2:
         "Náklady u poskytovateľov na spotrebu z bezplatného prídelu. Údaje o nákladoch pokrývajú {{coverage}} spotreby.",
       notLoaded: "Prehľad sa nepodarilo načítať. Obnovte ho a skúste znova.",
@@ -211,7 +210,7 @@ export const translations: typeof enTranslations = {
     chart: {
       creditsByDay: "Kredity za deň",
       costByDay: "Náklady za deň",
-      actor: "Spotreba účtov a návštevníkov bez účtu",
+      actor: "Použité kredity: účty, návštevníci bez účtu a zmazané účty",
       kind: "Spotreba bezplatného prídelu a kreditov z balíkov",
       kindNote:
         "Kredity z balíkov zahŕňajú nákupy, predplatné a kredity pridelené správcom.",
@@ -237,7 +236,7 @@ export const translations: typeof enTranslations = {
       spender: "Osoba",
       byModel: "Modely",
       byFeature: "Podľa funkcie",
-      byProvider: "Podľa poskytovateľa modelu",
+      byProvider: "Poskytovatelia",
       topSpenders: "Ľudia",
       topSpendersHint: "Otvorte riadok a uvidíte účet alebo návštevníka.",
       drillHint: "Otvorte riadok a prehľad sa zúži.",
