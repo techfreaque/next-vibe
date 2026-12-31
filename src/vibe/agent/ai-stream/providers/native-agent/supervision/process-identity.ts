@@ -23,23 +23,65 @@ function startTime(pid: number): string | null {
   return processStat(pid)?.[19] ?? null;
 }
 
-/** Every process below this one, also those that opened their own session. */
-export function descendantProcesses(root: number): string[] {
+interface ProcessTable {
+  children: Map<number, number[]>;
+  sessions: Map<number, number>;
+}
+
+/** Empty without /proc: the driver's own process group stop has to do there. */
+function processTable(): ProcessTable {
   const children = new Map<number, number[]>();
+  const sessions = new Map<number, number>();
   let entries: string[];
   try {
     entries = readdirSync("/proc");
   } catch {
-    // Without /proc the driver's own process group stop has to do.
-    return [];
+    return { children, sessions };
   }
   for (const pid of entries.map(Number).filter(Number.isSafeInteger)) {
-    const parent = Number(processStat(pid)?.[1]);
-    children.set(parent, [...(children.get(parent) ?? []), pid]);
+    const stat = processStat(pid);
+    if (stat) {
+      const parent = Number(stat[1]);
+      children.set(parent, [...(children.get(parent) ?? []), pid]);
+      sessions.set(pid, Number(stat[3]));
+    }
   }
-  const below = (pid: number): number[] =>
-    (children.get(pid) ?? []).flatMap((child) => [child, ...below(child)]);
-  return below(root).map(processIdentity);
+  return { children, sessions };
+}
+
+function below({ children }: ProcessTable, root: number): number[] {
+  const found: number[] = [];
+  const open = [root];
+  for (let pid = open.pop(); pid !== undefined; pid = open.pop()) {
+    const own = children.get(pid) ?? [];
+    found.push(...own);
+    open.push(...own);
+  }
+  return found;
+}
+
+/** Every process below this one, also those that opened their own session. */
+export function descendantProcesses(root: number): string[] {
+  return below(processTable(), root).map(processIdentity);
+}
+
+/**
+ * Like `descendantProcesses` for a process that leads its own session, with
+ * those whose parent has already exited: they keep the session they began in.
+ */
+export function sessionProcesses(leader: number): string[] {
+  const table = processTable();
+  const members = new Set(below(table, leader));
+  const own = new Set([leader]);
+  for (const pid of members) {
+    own.add(table.sessions.get(pid) ?? leader);
+  }
+  for (const [pid, session] of table.sessions) {
+    if (own.has(session) && pid !== leader) {
+      members.add(pid);
+    }
+  }
+  return [...members].map(processIdentity);
 }
 
 function signalProcesses(

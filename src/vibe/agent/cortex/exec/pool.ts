@@ -33,6 +33,8 @@ interface SessionMeta {
   ended: { exitCode: number | null } | null;
   /** The running command: one terminal runs one after the other. */
   turn: Promise<void>;
+  /** The shell has answered once. */
+  isReady: boolean;
 }
 
 // ─── Entry Types ─────────────────────────────────────────────────────────────

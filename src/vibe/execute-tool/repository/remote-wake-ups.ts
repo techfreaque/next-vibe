@@ -61,6 +61,31 @@ export function announceAnswered(
   });
 }
 
+/**
+ * Lets work that outlives its turn learn that the chat was stopped: the Stop
+ * announces the parked call before the work has a result.
+ */
+export function onParkedCallOver(
+  callId: string,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  listener: () => void,
+): () => void {
+  const subscription = KeyedRemoteSignal.subscribe({
+    ref: answeredRef(callId),
+    user,
+    parse: (payload) => {
+      const parsed = answeredSchema.safeParse(payload);
+      return parsed.success && parsed.data.callId === callId
+        ? parsed.data
+        : null;
+    },
+    logger,
+  });
+  void subscription.signal.then(listener);
+  return () => subscription.cancel();
+}
+
 /** Whether nothing will answer the call any more: stopped, taken over or lost. */
 export async function isOverWithoutAnswer(
   callId: string,

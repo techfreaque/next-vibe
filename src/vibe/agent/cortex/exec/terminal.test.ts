@@ -7,15 +7,30 @@
 import "server-only";
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { announceAnswered } from "next-vibe/execute-tool/repository/remote-wake-ups";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import {
+  clearLocalBroadcast,
+  registerLocalBroadcast,
+} from "next-vibe/realtime/core/local-broadcast";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import ssh2 from "ssh2";
@@ -55,6 +70,8 @@ function startSshServer(): Promise<number> {
             { stdio: ["pipe", "pipe", "pipe"] },
           );
           shells.push(shell);
+          // As sshd does: the end of the channel hangs the terminal up.
+          stream.on("close", () => shell.kill("SIGHUP"));
           stream.pipe(shell.stdin);
           shell.stdout.pipe(stream, { end: false });
           shell.on("close", (code) => {
@@ -76,10 +93,13 @@ function startSshServer(): Promise<number> {
 async function run(
   slug: string,
   command: string,
-  options: { workingDir?: string; timeoutMs?: number } = {},
+  {
+    signal,
+    ...options
+  }: { workingDir?: string; timeoutMs?: number; signal?: AbortSignal } = {},
 ): Promise<CortexExecResponseOutput> {
   const result = await sendTestRequest({
-    toolExecutionContext: undefined,
+    toolExecutionContext: signal && makeHeadlessContext(signal, undefined, "UTC"),
     endpoint: execEndpoint.POST,
     data: { path: `/ssh/${slug}`, command, timeoutMs: 8000, ...options },
     user: admin,
@@ -94,6 +114,30 @@ async function run(
         backend: ExecBackend.LOCAL,
         truncated: false,
       };
+}
+
+/** A command no other test and no other run has. */
+function nap(): string {
+  return `sleep 5${Math.random().toString().slice(2, 12)}`;
+}
+
+function isRunning(command: string): boolean {
+  return readdirSync("/proc").some((pid) => {
+    try {
+      const line = readFileSync(`/proc/${pid}/cmdline`, "utf8");
+      return line.replaceAll("\0", " ").trim() === command;
+    } catch {
+      return false;
+    }
+  });
+}
+
+async function until(isTrue: () => boolean): Promise<void> {
+  const deadline = Date.now() + 5000;
+  while (!isTrue()) {
+    expect(Date.now()).toBeLessThan(deadline);
+    await Bun.sleep(30);
+  }
 }
 
 beforeAll(async () => {
@@ -184,6 +228,37 @@ describe.each(["local-machine", label])("a terminal on %s", (slug) => {
     expect(next.terminalId).not.toBe(deaf.terminalId);
   });
 
+  it("stops a command and its children with the turn, and stays usable", async () => {
+    const { terminalId } = await run(slug, "echo before");
+    const turn = new AbortController();
+    const [first, second] = [nap(), nap()];
+    const stopped = run(slug, `echo begun; (${second} &); ${first}`, {
+      signal: turn.signal,
+    });
+    await until(() => isRunning(first) && isRunning(second));
+    const waiting = run(slug, "echo never", { signal: turn.signal });
+    await Bun.sleep(200);
+    turn.abort();
+    expect(await stopped).toMatchObject({ exitCode: 130, output: "begun" });
+    expect(await waiting).toMatchObject({ exitCode: 130, output: "" });
+    await until(() => !isRunning(first));
+    const next = await run(slug, "echo after");
+    expect(next).toMatchObject({ output: "after", terminalId });
+  });
+
+  it("stops a child that ignores Ctrl+C", async () => {
+    const turn = new AbortController();
+    const child = nap();
+    const deaf = run(slug, `sh -c "trap '' INT; ${child}; ${child}"`, {
+      signal: turn.signal,
+    });
+    await until(() => isRunning(child));
+    turn.abort();
+    expect((await deaf).exitCode).toBe(130);
+    await until(() => !isRunning(child));
+    expect((await run(slug, "echo after")).output).toBe("after");
+  });
+
   it("gives commands sent together their own output", async () => {
     const results = await Promise.all(
       ["a", "b", "c"].map((name) => run(slug, `sleep 0.2; echo ${name}`)),
@@ -202,6 +277,66 @@ describe.each(["local-machine", label])("a terminal on %s", (slug) => {
   });
 });
 
+it("leaves nothing in the background when a local command is stopped", async () => {
+  const kept = nap();
+  await run("local-machine", `${kept} & echo kept`);
+  const turn = new AbortController();
+  const [left, deaf] = [nap(), nap()];
+  const stopped = run(
+    "local-machine",
+    `(${left} &); sh -c "trap '' INT HUP TERM; ${deaf}" & sleep 9`,
+    { signal: turn.signal },
+  );
+  await until(() => isRunning(left) && isRunning(deaf));
+  turn.abort();
+  await stopped;
+  await until(() => !isRunning(deaf));
+  // What an earlier command left running on purpose goes on.
+  expect(isRunning(kept)).toBe(true);
+  drainSessionPool();
+});
+
+it("goes on after its turn as a task, until the chat is stopped", async () => {
+  // Puts the signals on the in-process bus, as in the process with the hub.
+  registerLocalBroadcast({
+    broadcastToAll: () => undefined,
+    broadcastBatch: () => undefined,
+    isChannelLive: () => false,
+    closeConnectorSocket: () => undefined,
+  });
+  const turn = new AbortController();
+  const taskId = `escalated-${crypto.randomUUID()}`;
+  const settled = Promise.withResolvers<boolean>();
+  const child = nap();
+  const parked = await sendTestRequest({
+    toolExecutionContext: {
+      ...makeHeadlessContext(turn.signal, undefined, "UTC"),
+      escalateToTask: () =>
+        Promise.resolve({
+          taskId,
+          onComplete: (result) => {
+            settled.resolve(result.success);
+            return Promise.resolve();
+          },
+        }),
+    },
+    endpoint: execEndpoint.POST,
+    data: { path: "/ssh/local-machine", command: child, timeoutMs: 120_000 },
+    user: admin,
+  });
+  expect(parked.success && parked.data.output).toContain(taskId);
+  await until(() => isRunning(child));
+  // The turn parks: that is no Stop.
+  turn.abort();
+  await Bun.sleep(300);
+  expect(isRunning(child)).toBe(true);
+
+  announceAnswered(taskId, [], admin, createEndpointLogger(false, defaultLocale));
+  expect(await settled.promise).toBe(true);
+  clearLocalBroadcast();
+  await until(() => !isRunning(child));
+});
+
 it("reports the shell status when both halves of its frame drain before close", async () => {
   drainSessionPool();
   const { PATH } = process.env;
@@ -212,6 +347,10 @@ it("reports the shell status when both halves of its frame drain before close", 
       join(bin, "script"),
       String.raw`#!/bin/bash
 IFS= read -r
+IFS= read -r input
+[[ $input =~ BEGIN_([0-9a-f]+) ]] || exit 1
+id=${"$"}{BASH_REMATCH[1]}
+printf '\n__VIBE_BEGIN_%s\n\n__VIBE_END_%s:0:/tmp:__\n' "$id" "$id"
 IFS= read -r input
 [[ $input =~ BEGIN_([0-9a-f]+) ]] || exit 1
 id=${"$"}{BASH_REMATCH[1]}

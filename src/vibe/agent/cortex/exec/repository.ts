@@ -21,9 +21,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { onParkedCallOver } from "next-vibe/execute-tool/repository/remote-wake-ups";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
 import {
   getConnectionCredentials,
@@ -48,6 +50,7 @@ import {
   sessionPool,
   updateSessionCwd,
 } from "./pool";
+import { killProcesses, processClock, processesSince } from "./processes";
 import {
   commandInput,
   endLine,
@@ -72,6 +75,12 @@ export class CortexExecRepository {
 
   /** The exit code of the `timeout` command. */
   private static readonly TIMED_OUT = 124;
+
+  /** What a shell reports for a command that Ctrl+C ended. */
+  private static readonly STOPPED = 130;
+
+  /** A shell that takes longer to start is used as it is. */
+  private static readonly SHELL_START_MS = 5000;
 
   private static readonly UUID_RE =
     /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -170,6 +179,7 @@ export class CortexExecRepository {
       command,
       workingDir,
       timeoutMs,
+      toolExecutionContext.abortSignal,
       t,
     );
     if (!execResult.success) {
@@ -449,6 +459,8 @@ export class CortexExecRepository {
           PROMPT_COMMAND: "",
         },
         stdio: ["pipe", "pipe", "pipe"],
+        // Its own session: what it starts is told from this server's processes.
+        detached: true,
       });
 
       let outputBuffer = "";
@@ -503,6 +515,7 @@ export class CortexExecRepository {
         lastCommandAt: now,
         ended: null,
         turn: Promise.resolve(),
+        isReady: false,
       });
 
       // The shell starts in the folder of this server.
@@ -624,6 +637,7 @@ export class CortexExecRepository {
       lastCommandAt: now,
       ended: null,
       turn: Promise.resolve(),
+      isReady: false,
     });
 
     // cd to default mount cwd on startup
@@ -646,6 +660,7 @@ export class CortexExecRepository {
     command: string,
     workingDir: string | undefined,
     timeoutMs: number,
+    signal: AbortSignal,
     t: CortexExecT,
   ): Promise<
     ResponseType<{
@@ -664,14 +679,34 @@ export class CortexExecRepository {
       return gone;
     }
 
-    // The command before this one can have closed the terminal.
-    const run = session.turn.then(() =>
-      session.ended
-        ? gone
-        : this.runCommand(session, command, workingDir, timeoutMs).then(
-            (result) => success(result),
-          ),
-    );
+    const run = session.turn.then(async () => {
+      if (!session.isReady) {
+        // The shell itself must be older than the first command: a Stop ends
+        // everything that is younger.
+        await this.runCommand(session, ":", undefined, this.SHELL_START_MS);
+        session.isReady = true;
+      }
+      // The command before this one can have closed the terminal.
+      if (session.ended) {
+        return gone;
+      }
+      return success(
+        signal.aborted
+          ? {
+              output: "",
+              exitCode: this.STOPPED,
+              cwd: session.cwd,
+              truncated: false,
+            }
+          : await this.runCommand(
+              session,
+              command,
+              workingDir,
+              timeoutMs,
+              signal,
+            ),
+      );
+    });
     session.turn = run.then(
       () => undefined,
       () => undefined,
@@ -684,6 +719,7 @@ export class CortexExecRepository {
     command: string,
     workingDir: string | undefined,
     timeoutMs: number,
+    signal?: AbortSignal,
   ): Promise<{
     output: string;
     exitCode: number;
@@ -692,6 +728,7 @@ export class CortexExecRepository {
   }> {
     const id = randomUUID().replaceAll("-", "");
     session.drainOutput();
+    const startedAt = processClock();
     this.type(session, commandInput(id, command, workingDir));
     session.lastCommandAt = new Date();
 
@@ -705,12 +742,15 @@ export class CortexExecRepository {
       }
       return readResult(id, printed).end !== null;
     };
-    const untilEnd = async (withinMs: number): Promise<void> => {
+    const untilEnd = async (
+      withinMs: number,
+      stop?: AbortSignal,
+    ): Promise<void> => {
       const deadline = Date.now() + withinMs;
       while (true) {
         const ended = session.ended !== null;
         printed += session.drainOutput();
-        if (hasEnded() || ended || Date.now() >= deadline) {
+        if (hasEnded() || ended || stop?.aborted || Date.now() >= deadline) {
           return;
         }
         await new Promise<void>((resolve) => {
@@ -719,19 +759,25 @@ export class CortexExecRepository {
       }
     };
 
-    await untilEnd(timeoutMs);
+    await untilEnd(timeoutMs, signal);
     let result = readResult(id, printed);
-    const timedOut = !result.end && !session.ended;
-    if (timedOut) {
+    const interrupted = !result.end && !session.ended;
+    const stopped = interrupted && signal?.aborted === true;
+    if (interrupted) {
       const { output } = result;
+      // After a Stop nothing the command has started goes on, also not what it
+      // left in the background.
+      const started = stopped ? processesSince(session, startedAt) : [];
       // Ctrl+C drops the whole line, so the shell is asked for its end again.
       this.type(session, `\u0003 ${endLine(id)}\n`);
       await untilEnd(this.INTERRUPT_GRACE_MS);
       result = { ...readResult(id, printed), output };
       if (!result.end) {
         // It ignores the interrupt: the terminal would answer nobody again.
+        started.push(...processesSince(session, 0));
         this.cleanupSession(session.sessionId);
       }
+      killProcesses(started, result.end ? undefined : session);
     }
     if (result.end) {
       updateSessionCwd(session.sessionId, result.end.cwd);
@@ -749,8 +795,10 @@ export class CortexExecRepository {
     );
     return {
       output: value,
-      exitCode: timedOut
-        ? this.TIMED_OUT
+      exitCode: interrupted
+        ? stopped
+          ? this.STOPPED
+          : this.TIMED_OUT
         : (result.end?.exitCode ??
           (session.kind === "local" ? shellResult?.end?.exitCode : undefined) ??
           session.ended?.exitCode ??
@@ -803,9 +851,18 @@ export class CortexExecRepository {
       command: data.command.slice(0, 200),
     });
 
+    // The turn ends now and the command goes on: only a Stop of the chat or of
+    // the task ends it, no longer the signal of the turn.
+    const stop = new AbortController();
+    RunningTaskRegistry.register(taskId, stop, "tool:cortex-exec");
+    const stopListening = onParkedCallOver(taskId, user, logger, () =>
+      stop.abort(),
+    );
+
     void (async (): Promise<void> => {
       const noEscalateContext: ToolExecutionContext = {
         ...toolExecutionContext,
+        abortSignal: stop.signal,
         escalateToTask: undefined,
       };
       const result = await CortexExecRepository.exec(
@@ -815,6 +872,8 @@ export class CortexExecRepository {
         t,
         noEscalateContext,
       );
+      stopListening();
+      RunningTaskRegistry.unregister(taskId, stop);
       await onComplete(
         result.success ? { success: true, data: result.data } : result,
       );
