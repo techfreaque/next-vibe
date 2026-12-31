@@ -5,6 +5,7 @@ import type { AnalyticsValueFormat } from "../../../unified-ui/analytics/format"
 import {
   formatAnalyticsValue,
   formatBucketLabel,
+  STORAGE_UNITS,
 } from "../../../unified-ui/analytics/format";
 import type {
   SenseColumn,
@@ -13,6 +14,7 @@ import type {
 } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import { type SensePeriod, sensePeriodRange } from "../schema";
+import { unitValue } from "../unit-value";
 
 type Row = Extract<SenseResult, { kind: "records" }>["rows"][number];
 
@@ -42,23 +44,6 @@ export function unitFormat(unit: SenseUnit | undefined): {
   }
 }
 
-/** The number in the scale the formatter expects. */
-export function unitValue(
-  value: number | string | null | undefined,
-  unit: SenseUnit | undefined,
-): number | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  const amount = Number(value);
-  if (unit?.kind === "money" && unit.scale === "minor") {
-    return amount / 10 ** unit.precision;
-  }
-  return unit?.kind === "duration" && unit.scale === "s"
-    ? amount * 1000
-    : amount;
-}
-
 export function formatUnit(
   value: number | string | null | undefined,
   unit: SenseUnit | undefined,
@@ -68,6 +53,69 @@ export function formatUnit(
     ...unitFormat(unit),
     locale,
   });
+}
+
+export function largest(
+  values: readonly (number | string | null | undefined)[],
+): number {
+  return values.reduce<number>(
+    (most, value) => Math.max(most, Math.abs(Number(value) || 0)),
+    0,
+  );
+}
+
+const DURATIONS = [
+  { name: "day", ms: 86_400_000 },
+  { name: "hour", ms: 3_600_000 },
+  { name: "minute", ms: 60_000 },
+  { name: "second", ms: 1000 },
+  { name: "millisecond", ms: 1 },
+] as const;
+
+/**
+ * The unit people read and type for values of this size, and how many stored
+ * ones it holds: cents per euro, milliseconds per hour.
+ */
+export function readableUnit(
+  unit: SenseUnit | undefined,
+  size: number,
+  locale: CountryLanguage,
+): { scale: number; name?: string } {
+  const value = Math.abs(size);
+  switch (unit?.kind) {
+    case "money":
+      return {
+        scale: unit.scale === "minor" ? 10 ** unit.precision : 1,
+        name: unit.currency,
+      };
+    case "ratio":
+      return { scale: 0.01, name: "%" };
+    case "bytes": {
+      const power = Math.min(
+        Math.floor(Math.log2(Math.max(value, 1)) / 10),
+        STORAGE_UNITS.length - 1,
+      );
+      return { scale: 1024 ** power, name: STORAGE_UNITS[power] };
+    }
+    case "duration": {
+      const stored = unit.scale === "s" ? 1000 : 1;
+      const { name, ms } =
+        DURATIONS.find((item) => value * stored >= item.ms) ??
+        (unit.scale === "s" ? DURATIONS[3] : DURATIONS[4]);
+      return {
+        scale: ms / stored,
+        name: new Intl.NumberFormat(toIntlLocale(locale), {
+          style: "unit",
+          unit: name,
+          unitDisplay: "long",
+        })
+          .formatToParts(5)
+          .find(({ type }) => type === "unit")?.value,
+      };
+    }
+    default:
+      return { scale: 1 };
+  }
 }
 
 /**

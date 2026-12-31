@@ -7,13 +7,17 @@ import "server-only";
 
 import { runOnLongRunningPool } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
+import { divide, runningTotal, sumOf } from "../dashboard/calculate";
 import {
   comparedRange,
   type SenseBlock,
+  senseDatesRange,
   type SensePeriod,
   sensePeriodRange,
+  type SenseSource,
   type SenseStep,
 } from "../dashboard/schema";
+import { sortRows } from "../dashboard/sort-rows";
 import { GraphResolution } from "../enum";
 import type { GraphNodeConfig } from "../graph/schema";
 import type { DataPoint, TimeRange } from "../shared/fields";
@@ -56,6 +60,12 @@ interface SourceNode {
   inheritsRange: boolean;
 }
 
+interface ReadFigure {
+  figure: string;
+  nodeId: string;
+  earlierId?: string;
+}
+
 const GRANULARITY_RESOLUTION = {
   hour: GraphResolution.ONE_HOUR,
   day: GraphResolution.ONE_DAY,
@@ -95,7 +105,7 @@ export async function runBlocks({
 
   const nodes = new Map<string, SourceNode>();
   const ask = (
-    { tool, figure }: SenseBlock["source"],
+    { tool, figure }: SenseSource,
     covered: TimeRange,
     inheritsRange: boolean,
   ): string => {
@@ -116,19 +126,26 @@ export async function runBlocks({
     return nodeId;
   };
   const placed = blocks.map((block) => {
-    const preset = period ?? block.period;
-    const covered =
-      range ??
-      (preset
-        ? sensePeriodRange(preset, now)
-        : (defaultRange ?? ctx.requestedRange));
+    const chosen = period
+      ? sensePeriodRange(period, now)
+      : block.dates
+        ? senseDatesRange(block.dates)
+        : block.period && sensePeriodRange(block.period, now);
+    const covered = range ?? chosen ?? defaultRange ?? ctx.requestedRange;
+    const inherits = !range && !chosen;
     const compare = block.steps?.find((step) => step.kind === "compare");
+    const earlier = compare && comparedRange(covered, compare.with, now);
+    /** Where the results of a figure are, now and in the compared period. */
+    const read = (source: SenseSource): ReadFigure => ({
+      figure: source.figure,
+      nodeId: ask(source, covered, inherits),
+      earlierId: earlier && ask(source, earlier, false),
+    });
+    const divisor = block.steps?.find((step) => step.kind === "divide")?.by;
     return {
       block,
-      nodeId: ask(block.source, covered, !range && !preset),
-      earlierId:
-        compare &&
-        ask(block.source, comparedRange(covered, compare.with, now), false),
+      source: read(block.source),
+      divisor: divisor && read(divisor),
     };
   });
 
@@ -161,21 +178,31 @@ export async function runBlocks({
     ),
   );
 
+  const resultOf = ({
+    figure,
+    nodeId,
+    earlierId,
+  }: ReadFigure): SenseResult | undefined => {
+    const result = results.get(`${nodeId}:${figure}`);
+    return result && earlierId
+      ? comparedWith(result, results.get(`${earlierId}:${figure}`))
+      : result;
+  };
   const outcomes = await Promise.all(
     placed.map(async (item): Promise<[string, BlockOutcome]> => {
-      const { block, nodeId, earlierId } = item;
-      const source = results.get(`${nodeId}:${block.source.figure}`);
-      const earlier =
-        earlierId && results.get(`${earlierId}:${block.source.figure}`);
+      const { block, source, divisor } = item;
+      const result = resultOf(source);
       return [
         block.id,
-        source
+        result
           ? await applySteps(
               block,
-              earlierId ? comparedWith(source, earlier || undefined) : source,
+              divisor
+                ? divide(result, resultOf(divisor), actor.locale)
+                : result,
               ctx,
             )
-          : { result: null, problem: problems.get(nodeId) },
+          : { result: null, problem: problems.get(source.nodeId) },
       ];
     }),
   );
@@ -212,13 +239,20 @@ async function applySteps(
   source: SenseResult,
   ctx: ExecutionContext,
 ): Promise<BlockOutcome> {
-  const steps = block.steps ?? [];
+  // The first rows are only the largest ones after the rows have their order.
+  const steps = (block.steps ?? []).toSorted(
+    (a, b) => Number(b.kind === "sort") - Number(a.kind === "sort"),
+  );
   // Rows are marked first: a later step may hide the column with the limit.
   let result = steps.reduce(markRows, source);
   let alert = false;
   for (const [index, step] of steps.entries()) {
     if (step.kind === "limit") {
       alert = passesLimit(result, step) || alert;
+    } else if (step.kind === "sort") {
+      result = keepOrder(result, step);
+    } else if (step.kind === "running" && result.kind === "series") {
+      result = runningTotal(result);
     } else if (step.kind === "top") {
       result = keepTop(result, step.count);
     } else if (step.kind === "columns") {
@@ -274,6 +308,17 @@ function markRows(result: SenseResult, step: SenseStep): SenseResult {
       : result;
 }
 
+function keepOrder(
+  result: SenseResult,
+  order: Extract<SenseStep, { kind: "sort" }>,
+): SenseResult {
+  return result.kind === "groups"
+    ? { ...result, rows: sortRows(result.rows, order) }
+    : result.kind === "records"
+      ? { ...result, rows: sortRows(result.rows, order) }
+      : result;
+}
+
 function keepTop(result: SenseResult, count: number): SenseResult {
   return result.kind === "groups" || result.kind === "records"
     ? { ...result, rows: result.rows.slice(0, count) }
@@ -287,6 +332,17 @@ function keepColumns(result: SenseResult, ids: readonly string[]): SenseResult {
         columns: result.columns.filter(({ id }) => ids.includes(id)),
       }
     : result;
+}
+
+function periodTotal({
+  unit,
+  points,
+}: Extract<SenseResult, { kind: "series" }>["lines"][number]):
+  | number
+  | undefined {
+  return unit.kind === "ratio" || unit.kind === "duration"
+    ? undefined
+    : sumOf(points);
 }
 
 async function applyIndicator(
@@ -325,6 +381,8 @@ async function applyIndicator(
       return computed
         ? {
             ...line,
+            // Averages of the buckets do not add up to the period.
+            total: line.total ?? periodTotal(line),
             points: computed.map(({ timestamp, value }) => ({
               at: timestamp.toISOString(),
               value,

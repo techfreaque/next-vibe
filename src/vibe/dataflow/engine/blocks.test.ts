@@ -223,3 +223,58 @@ it("marks the rows past a limit, also when the column is hidden", async () => {
     ["c", undefined],
   ]);
 });
+
+it("sorts before it picks the first rows, in whatever order they were set", async () => {
+  dispatch.mockResolvedValue(
+    success({
+      openQuotes: {
+        kind: "records",
+        columns: [numberColumn("amount", "Amount")],
+        rows: [3, 20, 7].map((amount) => ({
+          key: String(amount),
+          cells: { amount },
+        })),
+        filteredTotal: 3,
+        nextCursor: null,
+      },
+    }),
+  );
+  const outcomes = await run({
+    blocks: [
+      {
+        ...own,
+        display: "table",
+        steps: [
+          { kind: "top", count: 2 },
+          { kind: "sort", column: "amount", descending: true },
+        ],
+      },
+    ],
+  });
+  const result = outcomes.get("own")?.result;
+  expect(
+    result?.kind === "records" && result.rows.map(({ key }) => key),
+  ).toEqual(["20", "7"]);
+});
+
+it("divides by a figure of another source over the free dates of the block", async () => {
+  const outcomes = await run({
+    blocks: [
+      {
+        ...own,
+        dates: { from: "2026-03-05", to: "2026-03-09" },
+        steps: [{ kind: "divide", by: foreign.source }],
+      },
+    ],
+  });
+  expect(outcomes.get("own")?.result).toMatchObject({
+    unit: { kind: "ratio" },
+    current: { value: 2 },
+  });
+  const range = {
+    from: "2026-03-05T00:00:00.000Z",
+    to: "2026-03-10T00:00:00.000Z",
+  };
+  expect(asked("sales-figures")).toMatchObject({ range });
+  expect(asked("inventory-figures")).toMatchObject({ range });
+});

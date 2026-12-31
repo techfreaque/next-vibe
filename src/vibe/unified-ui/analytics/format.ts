@@ -14,7 +14,7 @@ import { scopedTranslation } from "./i18n";
 
 /** Below one credit the ledger's six decimals are the amount, above only noise. */
 const CREDIT_CENTS_FROM = 1;
-const STORAGE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
+export const STORAGE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
 
 export type AnalyticsValueFormat =
   | "number"

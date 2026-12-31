@@ -19,7 +19,12 @@ export function withoutLinkToItself(
   shown: Readonly<Record<string, WidgetData>>,
 ): BlockOutcome | undefined {
   const link = outcome?.result?.link;
-  if (!outcome?.result || link?.tool !== dashboard || block.period) {
+  if (
+    !outcome?.result ||
+    link?.tool !== dashboard ||
+    block.period ||
+    block.dates
+  ) {
     return outcome;
   }
   const repeats = Object.entries(link.data ?? {}).every(

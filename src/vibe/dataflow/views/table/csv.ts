@@ -32,6 +32,16 @@ function csvCell(value: SenseCell): string {
   return quoteCsv(needsFormulaGuard ? `'${value}` : value);
 }
 
+const csvRecord = (cells: readonly SenseCell[]): string =>
+  cells.map(csvCell).join(",");
+
+/** Records under each other, the header first, readable in any spreadsheet. */
+export function csvDocument(
+  records: readonly (readonly SenseCell[])[],
+): string {
+  return `\uFEFF${records.map((cells) => `${csvRecord(cells)}${CRLF}`).join("")}`;
+}
+
 /**
  * Serializes every supplied row in source order. The first record after the UTF-8
  * BOM is a single CSV cell containing `# sense-table-metadata ` and a JSON map
@@ -49,21 +59,14 @@ export function senseTableCsv(
       .map((key) => [key, metadata[key]]),
   );
   const preamble = `${METADATA_PREFIX}${JSON.stringify(sortedMetadata)}`;
-  const lines = [
-    `"${preamble.replaceAll('"', '""')}"`,
-    columns.map(csvCell).join(","),
-  ];
+  const lines = [`"${preamble.replaceAll('"', '""')}"`, csvRecord(columns)];
   for (const row of rows) {
     lines.push(
-      columns
-        .map((column) =>
-          csvCell(
-            Object.hasOwn(row.cells, column)
-              ? (row.cells[column] ?? null)
-              : null,
-          ),
-        )
-        .join(","),
+      csvRecord(
+        columns.map((column) =>
+          Object.hasOwn(row.cells, column) ? (row.cells[column] ?? null) : null,
+        ),
+      ),
     );
   }
   return `\uFEFF${lines.join(CRLF)}${CRLF}`;

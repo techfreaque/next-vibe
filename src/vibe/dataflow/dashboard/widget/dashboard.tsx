@@ -46,6 +46,7 @@ import {
   type DashboardView,
   displaysFor,
   figureHeading,
+  NOTE_SOURCE,
   SENSE_PERIODS,
   type SenseBlock,
   senseBlockSchema,
@@ -88,12 +89,13 @@ function pairedOnPhone(blocks: readonly ShownBlock[]): Set<string> {
 }
 
 /** Alerts take up space only when they have something to show. */
-function isSilent({ display, result, alert }: ShownBlock): boolean {
+function isSilent({ display, result, alert, text }: ShownBlock): boolean {
   return (
-    display === "alert" &&
-    ((result?.kind === "scalar" && !alert) ||
-      (result?.kind === "status" &&
-        result.items.every(({ state }) => state === "ok")))
+    (display === "note" && !text) ||
+    (display === "alert" &&
+      ((result?.kind === "scalar" && !alert) ||
+        (result?.kind === "status" &&
+          result.items.every(({ state }) => state === "ok"))))
   );
 }
 
@@ -279,7 +281,7 @@ export function SenseDashboardWidget({
       <Button
         type="button"
         size="sm"
-        variant={editing ? "secondary" : "ghost"}
+        variant={editing ? "secondary" : "outline"}
         className="ms-auto shrink-0"
         onClick={() => setEditing(!editing)}
       >
@@ -355,7 +357,7 @@ export function SenseDashboardWidget({
                 <Button
                   type="button"
                   size="sm"
-                  variant={editing ? "secondary" : "ghost"}
+                  variant={editing ? "secondary" : "outline"}
                   onClick={() => setEditing(!editing)}
                 >
                   {editing ? t("edit.done") : t("edit.start")}
@@ -546,8 +548,9 @@ export function DashboardPeriodChoice({
     ),
   );
   const [days] = covered;
-  const firstPeriod = view.blocks[0]?.period;
-  const commonPeriod = view.blocks.every(({ period }) => period === firstPeriod)
+  const figures = view.blocks.filter(({ display }) => display !== "note");
+  const firstPeriod = figures[0]?.period;
+  const commonPeriod = figures.every(({ period }) => period === firstPeriod)
     ? firstPeriod
     : undefined;
   return (
@@ -669,8 +672,10 @@ function EditableBlocks({
       change(next);
     }
   };
-  const pick = async (): Promise<void> => {
-    setPicking(true);
+  const loadFigures = async (): Promise<void> => {
+    if (figures) {
+      return;
+    }
     const answer = await apiClient.fetch(
       endpoint,
       logger,
@@ -711,8 +716,35 @@ function EditableBlocks({
   return (
     <Div className="flex min-w-0 flex-col gap-3">
       <Div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-2">
-        <Button type="button" size="sm" onClick={() => void pick()}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            setPicking(true);
+            void loadFigures();
+          }}
+        >
           {t("edit.add")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            change([
+              ...blocks,
+              {
+                id: crypto.randomUUID(),
+                source: NOTE_SOURCE,
+                display: "note",
+                width: 12,
+                heading: t("edit.displays.note"),
+                result: null,
+              },
+            ])
+          }
+        >
+          {t("edit.addNote")}
         </Button>
         <Button
           type="button"
@@ -796,6 +828,8 @@ function EditableBlocks({
               locale={locale}
               first={index === 0}
               last={index === blocks.length - 1}
+              figures={figures}
+              onNeedFigures={() => void loadFigures()}
               onChange={(patch) =>
                 change(
                   blocks.map((item) =>

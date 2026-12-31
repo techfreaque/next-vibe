@@ -31,6 +31,8 @@ export const SENSE_DISPLAY_SHAPES = {
   heatmap: ["cohort"],
   list: ["records", "status", "groups"],
   table: ["records", "groups", "series", "cohort", "funnel", "status"],
+  /** Own words between the figures: no figure fits it. */
+  note: [],
 } as const satisfies Record<string, readonly SenseShape[]>;
 
 export type SenseDisplay = keyof typeof SENSE_DISPLAY_SHAPES;
@@ -49,6 +51,7 @@ export const SENSE_DISPLAYS = [
   "heatmap",
   "list",
   "table",
+  "note",
 ] as const satisfies readonly SenseDisplay[];
 
 /** The displays that fit a shape, the usual one first. */
@@ -88,6 +91,8 @@ export const SENSE_PERIODS = [
 ] as const;
 export const sensePeriodSchema = z.enum(SENSE_PERIODS);
 export type SensePeriod = (typeof SENSE_PERIODS)[number];
+
+const DAY_MS = 86_400_000;
 
 function day(year: number, month: number, date = 1): Date {
   return new Date(Date.UTC(year, month, date));
@@ -135,13 +140,29 @@ export function sensePeriodRange(
   }
 }
 
+const daySchema = z.iso.date();
+
+/** Free dates, both days included. */
+const senseDatesSchema = z
+  .object({ from: daySchema, to: daySchema })
+  .refine(({ from, to }) => from <= to);
+export type SenseDates = z.infer<typeof senseDatesSchema>;
+
+export function senseDatesRange({ from, to }: SenseDates): {
+  from: Date;
+  to: Date;
+} {
+  return {
+    from: new Date(from),
+    to: new Date(Date.parse(to) + DAY_MS),
+  };
+}
+
 // ─── Comparison ──────────────────────────────────────────────────────────────
 
 /** What a number is measured against: the period before or a year earlier. */
 export const SENSE_COMPARISONS = ["previous", "last-year"] as const;
 export type SenseComparison = (typeof SENSE_COMPARISONS)[number];
-
-const DAY_MS = 86_400_000;
 
 /**
  * The days to compare a period with. A period that still runs is compared up
@@ -196,12 +217,35 @@ export const SENSE_STEP_INDICATORS = [
 export const SENSE_WINDOW_SIZES = [2, 3, 4, 6, 7, 12, 14, 30] as const;
 export const DEFAULT_WINDOW_SIZE = 3;
 
+/** Read endpoint and the response field that holds the figure. */
+const senseSourceSchema = z.object({
+  tool: z.string().min(1).max(160),
+  figure: z.string().min(1).max(80),
+});
+export type SenseSource = z.infer<typeof senseSourceSchema>;
+
+/** Stands in the source of a note, which reads nothing. */
+export const NOTE_SOURCE: SenseSource = { tool: "note", figure: "text" };
+
 export const senseStepSchema = z.discriminatedUnion("kind", [
   /** An indicator endpoint, applied to every line of a series. */
   z.object({
     kind: z.literal("indicator"),
     tool: z.string().min(1).max(160),
     params: z.record(z.string(), z.number()).optional(),
+  }),
+  /** One figure per another one: revenue per order, costs as part of revenue. */
+  z.object({
+    kind: z.literal("divide"),
+    by: senseSourceSchema,
+  }),
+  /** Every point holds the sum of all points up to it. */
+  z.object({ kind: z.literal("running") }),
+  /** Order of the rows, always before "top" picks the first ones. */
+  z.object({
+    kind: z.literal("sort"),
+    column: z.string().min(1).max(80),
+    descending: z.boolean(),
   }),
   /** Keep the first rows of a breakdown or a table. */
   z.object({
@@ -233,17 +277,17 @@ export type SenseStep = z.infer<typeof senseStepSchema>;
 
 export const senseBlockSchema = z.object({
   id: z.string().min(1).max(80),
-  /** Read endpoint and the response field that holds the figure. */
-  source: z.object({
-    tool: z.string().min(1).max(160),
-    figure: z.string().min(1).max(80),
-  }),
+  source: senseSourceSchema,
   display: z.enum(SENSE_DISPLAYS),
   width: widthSchema,
   /** Own heading. Without one the source names the block. */
   title: z.string().trim().min(1).max(80).optional(),
   /** Used while the dashboard has no period of its own selected. */
   period: sensePeriodSchema.optional(),
+  /** Free dates instead of a named period. */
+  dates: senseDatesSchema.optional(),
+  /** What a note says. */
+  text: z.string().max(2000).optional(),
   steps: z.array(senseStepSchema).max(6).optional(),
   /** Rows of a table before "Show all". Such a table can be sorted. */
   preview: z.number().int().min(1).max(100).optional(),
@@ -251,6 +295,15 @@ export const senseBlockSchema = z.object({
   more: z.boolean().optional(),
 });
 export type SenseBlock = z.infer<typeof senseBlockSchema>;
+
+/** Numbers and values over time can be divided by a figure of the same shape. */
+export function canDivide(shape: SenseShape | undefined): boolean {
+  return shape === "scalar" || shape === "series";
+}
+
+export function divisorOf({ steps }: SenseBlock): SenseSource | undefined {
+  return steps?.find((step) => step.kind === "divide")?.by;
+}
 
 export const senseBlocksSchema = z
   .array(senseBlockSchema)
@@ -265,6 +318,8 @@ const shownBlockSchema = senseBlockSchema.extend({
   /** Heading as shown: own title or the name of the source. */
   heading: z.string(),
   result: senseResultSchema.nullable(),
+  /** Name of the figure it is divided by. */
+  divisor: z.string().optional(),
   /** A limit was passed. */
   alert: z.boolean().optional(),
   /** Why there is no result, in the viewer's language. */

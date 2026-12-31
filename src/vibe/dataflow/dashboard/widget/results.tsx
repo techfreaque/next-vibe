@@ -24,6 +24,7 @@ import { cn } from "../../../unified-ui/_shared/cn";
 import type { AnalyticsTone } from "../../../unified-ui/analytics/chart";
 import type { AnalyticsBucket } from "../../../unified-ui/analytics/enum";
 import { formatBucketLabel } from "../../../unified-ui/analytics/format";
+import { funnelShares } from "../../../unified-ui/analytics/funnel";
 import {
   bucketKey,
   listBuckets,
@@ -32,18 +33,20 @@ import {
 } from "../../../unified-ui/analytics/window";
 import type { SenseLink, SenseUnit } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
-import type {
-  SenseComparison,
-  SenseDisplay,
-  SensePeriod,
-  ShownBlock,
+import {
+  DEFAULT_WINDOW_SIZE,
+  SENSE_STEP_INDICATORS,
+  type SenseComparison,
+  type SenseDisplay,
+  type SensePeriod,
+  type ShownBlock,
 } from "../schema";
+import { unitValue } from "../unit-value";
 import {
   formatCovered,
   formatUnit,
   hasMixedCurrencies,
   unitFormat,
-  unitValue,
 } from "./format";
 import {
   type DisplayProps,
@@ -70,10 +73,25 @@ export function BlockResult({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const { result, display } = block;
-  const heading =
-    result?.range && !block.title
-      ? `${block.heading} · ${formatCovered(result.range, period ?? block.period ?? "this-month", locale)}`
-      : block.heading;
+  if (display === "note") {
+    return <TextNote title={block.title} text={block.text} />;
+  }
+  const heading = [
+    block.heading,
+    ...(block.title
+      ? []
+      : [
+          calculationOf(block, t),
+          result?.range &&
+            formatCovered(
+              result.range,
+              period ?? block.period ?? "this-month",
+              locale,
+            ),
+        ]),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   if (!result) {
     return (
       <Section heading={heading}>
@@ -130,6 +148,45 @@ export function BlockResult({
     case "status":
       return <StatusList result={result} display={display} {...shared} />;
   }
+}
+
+/** What was calculated along a line: two charts of one figure differ by it. */
+function calculationOf(
+  { steps = [] }: ShownBlock,
+  t: ReturnType<typeof scopedTranslation.scopedT>["t"],
+): string | undefined {
+  for (const step of steps) {
+    if (step.kind === "running") {
+      return t("edit.running");
+    }
+    if (step.kind === "indicator") {
+      const known = SENSE_STEP_INDICATORS.find(
+        ({ tool }) => tool === step.tool,
+      );
+      return (
+        known &&
+        t(`edit.indicators.${known.key}`, {
+          count: step.params?.[known.param] ?? DEFAULT_WINDOW_SIZE,
+        })
+      );
+    }
+  }
+  return undefined;
+}
+
+/** Own words of whoever arranged the dashboard. */
+function TextNote({
+  title,
+  text,
+}: Pick<ShownBlock, "title" | "text">): JSX.Element {
+  return (
+    <Div className="flex h-full min-w-0 flex-col gap-1 rounded-xl border bg-card p-4">
+      {title && <P className="break-words font-semibold">{title}</P>}
+      {text && (
+        <P className="whitespace-pre-wrap break-words text-sm">{text}</P>
+      )}
+    </Div>
+  );
 }
 
 // ─── One number ──────────────────────────────────────────────────────────────
@@ -483,7 +540,7 @@ function Funnel({
   locale,
   onOpen,
 }: DisplayProps<"funnel"> & { display: SenseDisplay }): JSX.Element {
-  const first = result.steps[0]?.value ?? 0;
+  const shares = funnelShares(result.steps);
   if (display === "funnel") {
     return (
       <FunnelChart
@@ -506,7 +563,7 @@ function Funnel({
       onOpen={onOpen}
     >
       <Div className="divide-y">
-        {result.steps.map((step) => (
+        {result.steps.map((step, index) => (
           <ListItem
             key={step.key}
             className={ROW}
@@ -514,8 +571,8 @@ function Funnel({
             trailing={
               <Span className="text-sm tabular-nums">
                 {formatUnit(step.value, undefined, locale)}
-                {first > 0 &&
-                  ` · ${formatUnit(step.value / first, { kind: "ratio" }, locale)}`}
+                {typeof shares[index]?.ofFirst === "number" &&
+                  ` · ${formatUnit(shares[index].ofFirst, { kind: "ratio" }, locale)}`}
               </Span>
             }
             onClick={opener(step.link, onOpen)}

@@ -8,12 +8,12 @@ import {
   useCreditSalesOn,
   useWebsiteOn,
 } from "next-vibe/core/installation-modules/client-modules";
+import type { Order } from "next-vibe/dataflow/dashboard/sort-rows";
 import {
   DashboardPeriodChoice,
   SenseDashboardWidget,
 } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
-  type Order,
   SourceOrderContext,
   tableKey,
 } from "next-vibe/dataflow/dashboard/widget/rows";

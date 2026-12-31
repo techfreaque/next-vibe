@@ -47,12 +47,12 @@ export function Section({
     >
       {children}
       {link?.label && onOpen && (
-        <Div className="mt-auto border-t p-1">
+        <Div className="mt-auto flex border-t px-4 py-2">
           <Button
             type="button"
             size="sm"
-            variant="ghost"
-            className="w-full"
+            variant="outline"
+            className="h-auto min-h-9 whitespace-normal text-start"
             onClick={() => onOpen(link)}
           >
             {link.label}

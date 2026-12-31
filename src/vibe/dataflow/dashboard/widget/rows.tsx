@@ -25,6 +25,8 @@ import { cn } from "../../../unified-ui/_shared/cn";
 import type { SenseColumn, SenseLink } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import type { SenseDisplay } from "../schema";
+import { type Order, sortRows } from "../sort-rows";
+import { unitValue } from "../unit-value";
 import {
   cellUnit,
   formatCell,
@@ -32,7 +34,6 @@ import {
   isNumeric,
   shownColumns,
   unitFormat,
-  unitValue,
 } from "./format";
 import {
   type DisplayProps,
@@ -56,11 +57,6 @@ interface RowsProps extends Omit<DisplayProps<"records">, "result"> {
   preview?: number;
   /** `tableKey` of its block: finds the order its source keeps. */
   source?: string;
-}
-
-export interface Order {
-  column: string;
-  descending: boolean;
 }
 
 /** A table that shows a part of its rows: the source sorts all of them. */
@@ -206,21 +202,6 @@ function tableCell(
   );
 }
 
-/** Rows without a value stay at the end in both directions. */
-export function sortRows(rows: readonly Row[], order: Order): Row[] {
-  const sign = order.descending ? -1 : 1;
-  return rows.toSorted((left, right) => {
-    const a = left.cells[order.column] ?? null;
-    const b = right.cells[order.column] ?? null;
-    if (a === null || b === null) {
-      return a === b ? 0 : a === null ? 1 : -1;
-    }
-    return typeof a === "number" && typeof b === "number"
-      ? sign * (a - b)
-      : sign * String(a).localeCompare(String(b), undefined, { numeric: true });
-  });
-}
-
 const MAX_FACTS = 5;
 
 /** A table of one row: its facts in one line instead of a frame and a header. */
@@ -318,7 +299,9 @@ export function Rows({
   const columns = shownColumns(result.columns);
   const sourceTable = source ? sources?.tables.get(source) : undefined;
   const order = sourceTable?.order ?? ownOrder;
-  const sorted = ownOrder ? sortRows(result.rows, ownOrder) : result.rows;
+  const sorted: readonly Row[] = ownOrder
+    ? sortRows<Row>(result.rows, ownOrder)
+    : result.rows;
   const shown = allRows ? sorted : sorted.slice(0, preview);
   const sortBy = (column: SenseColumn): void => {
     const next = {

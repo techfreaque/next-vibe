@@ -36,16 +36,19 @@ import type { SenseLink } from "../views/contracts/schema";
 import { senseDashboards } from "./db";
 import { scopedTranslation } from "./i18n";
 import {
+  canDivide,
   dashboardAnswerSchema,
   type DashboardLink,
   type DashboardNotice,
   type DashboardView,
   displaysFor,
+  divisorOf,
   figureHeading,
   type SenseBlock,
   type SenseFigure,
   type SensePeriod,
   sensePeriodRange,
+  type SenseSource,
 } from "./schema";
 import { withoutLinkToItself } from "./self-link";
 import { withReadTime } from "./shared-read";
@@ -90,6 +93,8 @@ export interface SaveDashboardInput {
   /** Nothing means: back to the layout before. */
   blocks: SenseBlock[] | null;
 }
+
+const keyOf = ({ tool, figure }: SenseSource): string => `${tool}:${figure}`;
 
 function sameOwner(
   dashboard: string,
@@ -137,29 +142,53 @@ export class SenseDashboardRepository {
         // Adding a block needs all of them, showing the page only its own.
         others: editing
           ? "all"
-          : new Set(layout.blocks?.map(({ source }) => source.tool)),
+          : new Set(
+              layout.blocks?.flatMap((block) =>
+                [block.source.tool, divisorOf(block)?.tool ?? []].flat(),
+              ),
+            ),
         withCompany: companyId !== null,
       },
       actor,
       logger,
     );
-    const known = new Map(
-      figures.map((item) => [`${item.tool}:${item.figure}`, item]),
-    );
+    const known = new Map(figures.map((item) => [keyOf(item), item]));
+    const { t } = scopedTranslation.scopedT(actor.locale);
     // A figure this viewer may not see, or that no longer exists, is left out.
     const blocks = notice
       ? []
       : (layout.blocks ?? shipped.blocks).flatMap((block) => {
-          const figure = known.get(
-            `${block.source.tool}:${block.source.figure}`,
-          );
-          return figure ? [{ block, figure }] : [];
+          if (block.display === "note") {
+            return [
+              {
+                block,
+                heading: block.title ?? t("edit.displays.note"),
+                divisor: undefined,
+              },
+            ];
+          }
+          const by = divisorOf(block);
+          const figure = known.get(keyOf(block.source));
+          const divisor = by && known.get(keyOf(by));
+          if (!figure || (by && !divisor)) {
+            return [];
+          }
+          const names = [figure, ...(divisor ? [divisor] : [])];
+          return [
+            {
+              block,
+              heading: block.title ?? names.map(figureHeading).join(" ÷ "),
+              divisor: divisor && figureHeading(divisor),
+            },
+          ];
         });
     const { value: outcomes, readAt } = await withReadTime(async () =>
       editing
         ? undefined
         : await runBlocks({
-            blocks: blocks.map(({ block }) => block),
+            blocks: blocks.flatMap(({ block }) =>
+              block.display === "note" ? [] : [block],
+            ),
             period,
             range,
             defaultRange,
@@ -191,9 +220,10 @@ export class SenseDashboardRepository {
         readAt: readAt?.toISOString(),
         actions,
         links,
-        blocks: blocks.map(({ block, figure }) => ({
+        blocks: blocks.map(({ block, heading, divisor }) => ({
           ...block,
-          heading: block.title ?? figureHeading(figure),
+          heading,
+          divisor,
           result: null,
           ...withoutLinkToItself(
             outcomes?.get(block.id),
@@ -246,14 +276,21 @@ export class SenseDashboardRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
-    const fits = input.blocks?.every(({ source, display }) =>
-      view.figures?.some(
-        (item) =>
-          item.tool === source.tool &&
-          item.figure === source.figure &&
-          displaysFor(item.shape).includes(display),
-      ),
+    const known = new Map(
+      view.figures?.map((item) => [keyOf(item), item.shape]),
     );
+    const fits = input.blocks?.every((block) => {
+      if (block.display === "note") {
+        return true;
+      }
+      const shape = known.get(keyOf(block.source));
+      const divisor = divisorOf(block);
+      return (
+        shape !== undefined &&
+        displaysFor(shape).includes(block.display) &&
+        (!divisor || (canDivide(shape) && known.get(keyOf(divisor)) === shape))
+      );
+    });
     if (fits === false) {
       return fail({
         message: t("save.errors.validation.description"),

@@ -1,7 +1,6 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import { createLogger } from "next-vibe/logger/create-logger";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
@@ -10,16 +9,13 @@ import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
-import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { getElementById } from "next-vibe/ui/lib/dom";
-import {
-  downloadFile,
-  supportsTextFileDownload,
-} from "next-vibe/ui/lib/download";
+import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
 import { useOptionalWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useId, useState } from "react";
 
 import type { scopedTranslation } from "./i18n";
+import { saveCsv } from "./save-csv";
 import {
   getSenseTableVisibleColumns,
   SENSE_TABLE_SEARCH_MAX_LENGTH,
@@ -138,18 +134,18 @@ function SenseTableExport({
     }
 
     onRequestChange(false);
-    const exportLogger = logger ?? createLogger(false, locale);
-    try {
-      if (supportsTextFileDownload) {
-        downloadFile(filename, csv, "text/csv;charset=utf-8");
-      } else {
-        const copied = await copyToClipboard(csv, exportLogger);
-        setFeedback(copied ? "copiedCsv" : "exportError");
-      }
-    } catch (error) {
-      exportLogger.error("Could not save Sense table CSV", parseError(error));
-      setFeedback("exportError");
-    }
+    const outcome = await saveCsv(
+      filename,
+      csv,
+      logger ?? createLogger(false, locale),
+    );
+    setFeedback(
+      outcome === "saved"
+        ? undefined
+        : outcome === "copied"
+          ? "copiedCsv"
+          : "exportError",
+    );
   };
 
   const pending = requested && csv === undefined && isLoading;

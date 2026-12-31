@@ -41,10 +41,11 @@ Every dashboard's "Add a block" list offers the figures of all apps the viewer m
 ## Settings of a dashboard
 
 - `canShare` says who may set the layout for everyone. A company page asks the company role, a page of the installation the admin role. Without it nobody can.
-- `defaultRange` is the period of blocks without their own. A period chosen for the page wins over it, the period of a block wins over both. Exact dates in `range` win over all of them.
+- `defaultRange` is the period of blocks without their own. The period of a block wins over it, a period chosen for the page wins over both. Exact dates in `range` win over all of them.
 - `visibleBlock` folds away shipped blocks behind a button. It never applies to a layout somebody changed.
 - A block whose link would open the page it stands on shows no link.
-- Steps of a block: `compare` (period before, same time last year), `limit` (warns, or marks the rows of a column), `top`, `columns` and `indicator` with a window size.
+- Steps of a block: `compare` (period before, same time last year), `limit` (warns, or marks the rows of a column), `sort`, `top` (picks after sorting), `columns`, `indicator` with a window size, `running` (total up to each point) and `divide` (by another number or line of the same shape). The engine divides, orders and adds up what the sources return, so a figure needs nothing for it. Give a line its own `total` when its buckets cannot be added: that also keeps running totals away from it.
+- A block can carry `dates` instead of a named `period`. A block with the display `note` and the source `NOTE_SOURCE` reads nothing and shows its `text`.
 
 ## Totals above a list
 
