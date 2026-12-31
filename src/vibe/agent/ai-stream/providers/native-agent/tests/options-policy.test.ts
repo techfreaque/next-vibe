@@ -4,7 +4,7 @@
  * - Admin-only explicit repo opt-in, canonical path containment and credential/remote blocking
  * - Sandbox, network restriction, OS sandbox, model override and reasoning effort contracts
  * - Claude launch spec, scrubbed subprocess env and transcript path containment
- * - Fake-CLI wire verification for Codex and Antigravity via `createEnforcedNativeCliRunner`
+ * - Fake-CLI wire verification for Codex and Antigravity via the resolved policy
  */
 
 import { spawnSync } from "node:child_process";
@@ -23,7 +23,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "bun:test";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
@@ -33,11 +33,7 @@ import {
   resolveClaudeTranscriptPath,
   seedClaudeHistorySafe,
 } from "../claude-session";
-import {
-  buildNativeCliProcessEnv,
-  createEnforcedNativeCliRunner,
-  createNativeCliRunnerForPolicy,
-} from "../cli-runners";
+import { buildNativeCliProcessEnv, createNativeCliRunner } from "../cli-runners";
 import {
   buildClaudeProcessEnv,
   evaluateNativeRunPolicy,
@@ -51,6 +47,7 @@ import {
   prepareClaudeNativeLaunch,
   resolveNativeRunPolicy,
 } from "../options";
+import type { NativeRunOptions } from "../options/schema";
 import {
   isPathWithinRoot,
   isSensitiveHostPath,
@@ -123,6 +120,40 @@ function baseParams(
     claudeOsSandboxAvailable: true,
     ...overrides,
   };
+}
+
+/** Policy first, then the runner: the two steps a turn takes. */
+function runnerFor({
+  cli,
+  baseModel,
+  runOptions,
+  prompt,
+  dir,
+}: {
+  cli: "codex" | "agy";
+  baseModel: string;
+  runOptions: NativeRunOptions;
+  prompt: string;
+  dir: string;
+}) {
+  const policy = resolveNativeRunPolicy(
+    baseParams({ cli, baseModel, runOptions }),
+  );
+  if (!policy.success) {
+    return policy;
+  }
+  const workspace = policy.data.repository ?? dir;
+  const runner = createNativeCliRunner({
+    cli,
+    model: policy.data.model,
+    prompt,
+    system: "sys",
+    workspace,
+    runDir: dir,
+    policy: policy.data,
+    onEvent: () => undefined,
+  });
+  return success({ runner, workspace });
 }
 
 describe("native options portable schema and merging", () => {
@@ -948,7 +979,7 @@ describe("Claude launch spec, env scrubbing and claude-session hardening", () =>
 });
 
 describe.skipIf(process.platform === "win32")(
-  "fake-CLI wire enforcement via createEnforcedNativeCliRunner",
+  "fake-CLI wire enforcement of a resolved policy",
   () => {
     it("enforces Codex sandbox, network_access, effort, modelOverride and repo cwd on the JSON-RPC wire", async () => {
       const dir = mkdtempSync(join(tempBase, "fake-codex-"));
@@ -1010,33 +1041,22 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
 
       try {
         // 1. Rejected policy never spawns a process.
-        const rejected = createEnforcedNativeCliRunner({
+        const rejected = runnerFor({
           cli: "codex",
           baseModel: "gpt-6.2-sol",
           prompt: "hello",
-          system: "sys",
-          scratchWorkspace: dir,
-          workspaceRoot,
-          runDir: dir,
-          auth: localAdmin,
+          dir,
           runOptions: { sandbox: "read-only", network: "on" },
-          instanceRepoRoot: allowedRepo,
-          allowedRepoRoots: [allowedRepo],
-          onEvent: () => undefined,
         });
         expect(rejected.success).toBe(false);
         expect(existsSync(probeFile)).toBe(false);
 
         // 2. read-only + repo + effort + modelOverride.
-        const roRun = createEnforcedNativeCliRunner({
+        const roRun = runnerFor({
           cli: "codex",
           baseModel: "gpt-6.2-sol",
           prompt: "inspect",
-          system: "sys",
-          scratchWorkspace: dir,
-          workspaceRoot,
-          runDir: dir,
-          auth: localAdmin,
+          dir,
           runOptions: {
             workspace: "repo",
             cwd: allowedSubdir,
@@ -1044,9 +1064,6 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
             effort: "high",
             modelOverride: "gpt-6.2-astra",
           },
-          instanceRepoRoot: allowedRepo,
-          allowedRepoRoots: [allowedRepo],
-          onEvent: () => undefined,
         });
         expect(roRun.success).toBe(true);
         if (roRun.success) {
@@ -1060,23 +1077,16 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
         }
 
         // 3. workspace-write + network="on".
-        const netOnRun = createEnforcedNativeCliRunner({
+        const netOnRun = runnerFor({
           cli: "codex",
           baseModel: "gpt-6.2-sol",
           prompt: "net",
-          system: "sys",
-          scratchWorkspace: dir,
-          workspaceRoot,
-          runDir: dir,
-          auth: localAdmin,
+          dir,
           runOptions: {
             sandbox: "workspace-write",
             network: "on",
             effort: "low",
           },
-          instanceRepoRoot: allowedRepo,
-          allowedRepoRoots: [allowedRepo],
-          onEvent: () => undefined,
         });
         expect(netOnRun.success).toBe(true);
         if (netOnRun.success) {
@@ -1086,6 +1096,33 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
             expect(res.status).toBe("completed");
           } finally {
             await netOnRun.data.runner.close();
+          }
+        }
+
+        // 4. A policy of another CLI hands none of its access over.
+        const foreign = resolveNativeRunPolicy(
+          baseParams({
+            cli: "claude",
+            runOptions: { sandbox: "danger-full-access", network: "on" },
+          }),
+        );
+        expect(foreign.success).toBe(true);
+        if (foreign.success) {
+          const mismatched = createNativeCliRunner({
+            cli: "codex",
+            model: "gpt-6.2-sol",
+            prompt: "foreign",
+            system: "sys",
+            workspace: dir,
+            runDir: dir,
+            policy: foreign.data,
+            onEvent: () => undefined,
+          });
+          try {
+            await mismatched.start();
+            await mismatched.result();
+          } finally {
+            await mismatched.close();
           }
         }
 
@@ -1121,6 +1158,12 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
           },
         });
         expect(turnStarts[1]?.params?.effort).toBe("low");
+
+        expect(threadStarts[2]?.params).toMatchObject({
+          model: "gpt-6.2-sol",
+          sandbox: "workspace-write",
+          config: { sandbox_workspace_write: { network_access: false } },
+        });
       } finally {
         if (prevCodexBin === undefined) {
           delete process.env["PCV_CODEX_BIN"];
@@ -1150,40 +1193,26 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
 
       try {
         // Rejected policy does not spawn.
-        const rejected = createEnforcedNativeCliRunner({
+        const rejected = runnerFor({
           cli: "agy",
           baseModel: "claude-sonnet-5-5-high",
           prompt: "hello",
-          system: "sys",
-          scratchWorkspace: dir,
-          workspaceRoot,
-          runDir: dir,
-          auth: localAdmin,
+          dir,
           runOptions: { effort: "xhigh" },
-          instanceRepoRoot: allowedRepo,
-          allowedRepoRoots: [allowedRepo],
-          onEvent: () => undefined,
         });
         expect(rejected.success).toBe(false);
         expect(existsSync(probeFile)).toBe(false);
 
         // Supported effort on Gemini 4 Neon + repo opt-in.
-        const okRun = createEnforcedNativeCliRunner({
+        const okRun = runnerFor({
           cli: "agy",
           baseModel: "gemini-4-neon-high",
           prompt: "hello",
-          system: "sys",
-          scratchWorkspace: dir,
-          workspaceRoot,
-          runDir: dir,
-          auth: localAdmin,
+          dir,
           runOptions: {
             workspace: "repo",
             effort: "medium",
           },
-          instanceRepoRoot: allowedRepo,
-          allowedRepoRoots: [allowedRepo],
-          onEvent: () => undefined,
         });
         expect(okRun.success).toBe(true);
         if (okRun.success) {
@@ -1214,24 +1243,6 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
           configId: "thought_level",
           value: "medium",
         });
-
-        // CLI mismatch rejected cleanly without throwing.
-        const claudePolicy = resolveNativeRunPolicy(
-          baseParams({ cli: "claude" }),
-        );
-        expect(claudePolicy.success).toBe(true);
-        if (claudePolicy.success) {
-          const mismatch = createNativeCliRunnerForPolicy({
-            cli: "agy",
-            policy: claudePolicy.data,
-            prompt: "hi",
-            system: "sys",
-            workspace: dir,
-            runDir: dir,
-            onEvent: () => undefined,
-          });
-          expect(mismatch.success).toBe(false);
-        }
       } finally {
         if (prevAgyBin === undefined) {
           delete process.env["PCV_AGY_BIN"];

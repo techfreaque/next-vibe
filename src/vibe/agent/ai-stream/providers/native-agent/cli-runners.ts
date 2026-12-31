@@ -4,30 +4,14 @@ import { randomBytes } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { resolve } from "node:path";
 
-import {
-  type CountryLanguage,
-  defaultLocale,
-} from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-  type ResponseType,
-  success,
-} from "next-vibe/core/route/response.schema";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 
-import { scopedTranslation } from "../../stream/i18n";
 import { AntigravityRun, type StdioMcpServer } from "./antigravity/run";
 import { spawnCodexAppServer } from "./codex/process";
 import { AgentRun, type RunHistoryMessage, type RunInput } from "./codex/run";
 import type { NativeEventSink } from "./native-events";
 import { OpenCodeRun } from "./open-code";
-import {
-  type NativeRunAuthContext,
-  type ResolvedNativeRunPolicy,
-  resolveNativeRunPolicy,
-} from "./options/policy";
-import type { NativeRunOptions } from "./options/schema";
+import type { ResolvedNativeRunPolicy } from "./options/policy";
 import type { NativeCli } from "./tool-name";
 
 export { CodexResumeMismatchError } from "./codex/run";
@@ -50,39 +34,6 @@ export interface NativeCliRunOptions {
         Partial<Pick<ResolvedNativeRunPolicy, "effort">>)
     | undefined;
   onEvent: NativeEventSink;
-}
-
-export interface EnforcedNativeCliRunOptions {
-  cli: Exclude<NativeCli, "claude">;
-  baseModel: string;
-  modelDisplayName?: string | undefined;
-  prompt: string;
-  history?: readonly RunHistoryMessage[] | undefined;
-  system: string;
-  /** Thread scratch dir; used when resolved policy stays in scratch mode. */
-  scratchWorkspace: string;
-  workspaceRoot: string;
-  runDir: string;
-  auth: NativeRunAuthContext;
-  threadOptions?: NativeRunOptions | undefined;
-  runOptions?: NativeRunOptions | undefined;
-  scopes?: string | undefined;
-  threadId?: string | undefined;
-  skillId?: string | undefined;
-  instanceRepoRoot?: string | undefined;
-  allowedRepoRoots?: readonly string[] | undefined;
-  requireGitRepo?: boolean | undefined;
-  resumeSessionId?: string | undefined;
-  resumeCursor?: string | null | undefined;
-  mcpServers?: readonly StdioMcpServer[] | undefined;
-  onEvent: NativeEventSink;
-  locale?: CountryLanguage | undefined;
-}
-
-export interface EnforcedNativeCliRunnerResult {
-  readonly runner: AgentRun | AntigravityRun | OpenCodeRun;
-  readonly policy: ResolvedNativeRunPolicy;
-  readonly workspace: string;
 }
 
 function findRunGateway(
@@ -255,87 +206,4 @@ export function createNativeCliRunner({
     },
     { ...input, resumeCursor },
   );
-}
-
-/**
- * Create a Codex or Antigravity runner from a pre-validated `ResolvedNativeRunPolicy`.
- * Refuses CLI mismatches without spawning a process or throwing.
- */
-export function createNativeCliRunnerForPolicy(
-  options: Omit<NativeCliRunOptions, "policy" | "model"> & {
-    policy: ResolvedNativeRunPolicy;
-    locale?: CountryLanguage | undefined;
-  },
-): ResponseType<AgentRun | AntigravityRun | OpenCodeRun> {
-  if (options.policy.cli !== options.cli) {
-    const { t } = scopedTranslation.scopedT(options.locale ?? defaultLocale);
-    return fail({
-      message: t("route.errors.invalidRequestData", {
-        issue: `Resolved policy targets "${options.policy.cli}", not "${options.cli}".`,
-      }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
-    });
-  }
-  return success(
-    createNativeCliRunner({
-      cli: options.cli,
-      model: options.policy.model,
-      prompt: options.prompt,
-      history: options.history,
-      system: options.system,
-      workspace: options.workspace,
-      runDir: options.runDir,
-      resumeSessionId: options.resumeSessionId,
-      resumeCursor: options.resumeCursor,
-      mcpServers: options.mcpServers,
-      policy: options.policy,
-      onEvent: options.onEvent,
-    }),
-  );
-}
-
-/**
- * Authorize, validate policy and construct a Codex or Antigravity runner at
- * actual run setup. Rejects unsupported or unauthorized policies before any CLI
- * process is spawned.
- */
-export function createEnforcedNativeCliRunner(
-  options: EnforcedNativeCliRunOptions,
-): ResponseType<EnforcedNativeCliRunnerResult> {
-  const resolved = resolveNativeRunPolicy({
-    cli: options.cli,
-    baseModel: options.baseModel,
-    modelDisplayName: options.modelDisplayName,
-    auth: options.auth,
-    threadOptions: options.threadOptions,
-    runOptions: options.runOptions,
-    scopes: options.scopes,
-    threadId: options.threadId,
-    skillId: options.skillId,
-    workspaceRoot: options.workspaceRoot,
-    instanceRepoRoot: options.instanceRepoRoot,
-    allowedRepoRoots: options.allowedRepoRoots,
-    requireGitRepo: options.requireGitRepo,
-    locale: options.locale,
-  });
-  if (!resolved.success) {
-    return resolved;
-  }
-  const policy = resolved.data;
-  const workspace = policy.repository ?? options.scratchWorkspace;
-  const runner = createNativeCliRunner({
-    cli: options.cli,
-    model: policy.model,
-    prompt: options.prompt,
-    history: options.history,
-    system: options.system,
-    workspace,
-    runDir: options.runDir,
-    resumeSessionId: options.resumeSessionId,
-    resumeCursor: options.resumeCursor,
-    mcpServers: options.mcpServers,
-    policy,
-    onEvent: options.onEvent,
-  });
-  return success({ runner, policy, workspace });
 }
