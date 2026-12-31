@@ -13,6 +13,8 @@ const SEARCH_INDEX = [
   "src/vibe/agent/cortex/embeddings/backfill/missing.ts",
   "src/vibe/agent/cortex/embeddings/clean-up/repository.ts",
   "src/vibe/agent/cortex/embeddings/sync-virtual.ts",
+  // Drops the index row of an upload that is gone.
+  "src/vibe/agent/cortex/search/repository.ts",
 ];
 
 const DRIZZLE_WRITE =
