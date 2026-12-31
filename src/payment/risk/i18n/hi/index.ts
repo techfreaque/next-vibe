@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
     paymentIdentities: "एक से ज़्यादा कार्ड या भुगतान खाते",
     cardNameChurn: "एक ही कार्ड अलग-अलग नामों से इस्तेमाल हुआ",
     cardTesting: "कार्ड टेस्टिंग: कई नामों से असफल प्रयास",
-    sharedCardRing:
-      "जुड़े खातों पर एक ही कार्ड कई नामों से, दूसरे देश से और 3D Secure के बिना",
+    sharedCardRing: "जुड़े हुए खातों पर एक ही कार्ड के साथ कई नाम या बिलिंग देश डाले गए",
+    changingBuyer: "एक खाते ने कुछ ही मिनटों में अलग-अलग नाम या देश के साथ कई पते डाले",
     stolenCardRun:
       "धोखाधड़ी के कारण अस्वीकृति के बाद कुछ ही मिनटों में कई कार्ड, दूसरे देश से और 3D Secure के बिना",
     whopProfileNames: "खरीदार के Whop खातों पर अलग-अलग नाम",

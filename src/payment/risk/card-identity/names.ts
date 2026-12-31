@@ -2,6 +2,7 @@ import {
   cardholderNameScripts,
   cardholderTokenKeys,
   consonantSkeleton,
+  foldRomanization,
   type NamePart,
   normalizeCardholderNameTokens,
   romanizedNameTokens,
@@ -18,6 +19,8 @@ export interface CardholderNameEvidence {
   rawName?: string | null;
   tokens?: readonly string[];
   key?: string | null;
+  /** The account's own name: a record that only repeats it is no evidence. */
+  accountName?: string | null;
 }
 
 /**
@@ -120,6 +123,9 @@ function tokenSimilarity(
   if (shortLength >= 3 && (left.startsWith(right) || right.startsWith(left))) {
     return 0.8;
   }
+  if (foldRomanization(left) === foldRomanization(right)) {
+    return 0.8;
+  }
   if (allowConsonantMatch) {
     // Arabic spelling may omit vowels, the Devanagari transliteration can
     // place one differently, and Cyrillic has several common romanizations.
@@ -149,7 +155,10 @@ function partsSimilar(
   allowInitials: boolean,
   allowConsonantMatch: boolean,
 ): boolean {
-  if (left.exact === right.exact) {
+  if (
+    left.exact === right.exact ||
+    (left.folded !== null && left.folded === right.folded)
+  ) {
     return true;
   }
   const [short, long] =
@@ -279,6 +288,9 @@ function normalizeEntry(
   entry: CardholderNameEvidence,
   cache?: Map<string, ReadableName>,
 ): NormalizedEntry | null {
+  if (isAccountOwnName(entry, entry.accountName)) {
+    return null;
+  }
   const {
     rawTokens,
     scripts: readableScripts,

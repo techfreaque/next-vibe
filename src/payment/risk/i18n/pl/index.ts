@@ -74,7 +74,9 @@ export const translations: typeof enTranslations = {
     cardNameChurn: "Ta sama karta użyta na różne nazwiska",
     cardTesting: "Testowanie kart: nieudane próby na kilka nazwisk",
     sharedCardRing:
-      "Jedna karta na kilka nazwisk na powiązanych kontach, z innego kraju i bez 3D Secure",
+      "Jedna karta z kilkoma wpisanymi nazwiskami lub krajami rozliczenia na powiązanych kontach",
+    changingBuyer:
+      "Jedno konto podało w ciągu kilku minut kilka adresów z różnymi nazwiskami lub krajami",
     stolenCardRun:
       "Kilka kart w ciągu paru minut po odmowie z powodu oszustwa, z innego kraju i bez 3D Secure",
     whopProfileNames: "Różne dane posiadacza karty na kontach Whop kupującego",

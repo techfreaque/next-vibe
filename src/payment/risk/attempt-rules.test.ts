@@ -259,6 +259,26 @@ describe("card testing window", () => {
     expect(isCardTesting(summary)).toBe(true);
   });
 
+  it("needs two typed names and two failures", () => {
+    const testing = (...attempts: PaymentAttemptObservation[]) =>
+      isCardTesting(summarizePaymentAttempts(attempts, now));
+    const own = {
+      ...person("Alice Anders", 30, "generic"),
+      accountName: "Alice Anders",
+    };
+    const typed = (name: string, code: string | null) => ({
+      ...person(name, 20, code),
+      accountName: "Alice Anders",
+    });
+    expect(testing(own, typed("Bob Brandt", "generic"))).toBe(false);
+    expect(
+      testing(typed("Bob Brandt", "generic"), typed("Carla Conti", null)),
+    ).toBe(false);
+    expect(
+      testing(own, typed("Bob Brandt", "generic"), typed("Carla Conti", null)),
+    ).toBe(true);
+  });
+
   it("treats spelling variants and related accounts as no extra people", () => {
     const summary = summarizePaymentAttempts(
       [

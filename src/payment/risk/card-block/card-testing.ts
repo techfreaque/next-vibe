@@ -12,8 +12,8 @@ import { cardPaymentBlockReasons } from "./db";
 import { loadCardPaymentsBlock, setCardPaymentsBlock } from "./state";
 
 /**
- * After a failed Whop attempt: an account that tried several unrelated
- * cardholder names with failures inside 24 h is testing cards. Block further
+ * After a failed Whop attempt: an account with several unrelated typed
+ * cardholder names and failures inside 24 h is testing cards. Block further
  * card checkout for it (crypto and the appeal link stay available).
  * Returns true when the account is blocked after this call.
  */

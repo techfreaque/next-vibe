@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 
 import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
@@ -24,7 +25,7 @@ import {
   PURCHASE_CLUSTER_MIN_EUR_MINOR,
   summarizePaymentAttempts,
 } from "./attempt-rules";
-import { loadWhopCardholderNameCount } from "./card-identity/global-names";
+import { loadWhopCardUse } from "./card-identity/global-names";
 import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
@@ -110,6 +111,14 @@ export async function loadPaymentAttemptActivity({
   const recent = observedAt.getTime() - ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000;
   const deviceUsers = new Set(deviceUserIds);
   const accountIds = [...new Set([userId, ...relatedUserIds, ...deviceUsers])];
+  const accountNames = new Map(
+    (
+      await db
+        .select({ id: users.id, name: users.privateName })
+        .from(users)
+        .where(inArray(users.id, accountIds))
+    ).map(({ id, name }) => [id, name]),
+  );
   const rows = await db
     .select({
       id: paymentTransactions.id,
@@ -253,6 +262,7 @@ export async function loadPaymentAttemptActivity({
   for (const { row, metadata } of attempts) {
     const whop = metadata?.whopAttempt;
     const key = row.intent ?? row.id;
+    const accountName = accountNames.get(row.userId ?? "");
     const dedupKey = `${row.userId ?? ""}:${row.provider}:${key}`;
     const isSubjectProvider =
       row.userId === userId && row.provider === provider;
@@ -328,6 +338,7 @@ export async function loadPaymentAttemptActivity({
         },
         providerAccount: whop.providerAccount ?? whopSource?.providerAccount,
         cardholderKey: whop.cardholderKey ?? whopSource?.cardholderKey,
+        accountName,
         attemptedAt: paymentEvidenceDate(whop.attemptedAt) ?? row.createdAt,
         failureCode: row.failureCode,
         failed: (!isOpenStatus && !isPaidStatus) || Boolean(row.failureCode),
@@ -366,6 +377,7 @@ export async function loadPaymentAttemptActivity({
         cardholderName: failureSource?.cardholderName,
         cardholderTokens: failureSource?.cardholderTokens,
         cardholderKey: failureSource?.cardholderKey ?? null,
+        accountName,
         failureCode: row.failureCode,
         failed: true,
         relatedAccount,
@@ -384,6 +396,7 @@ export async function loadPaymentAttemptActivity({
         cardholderName: source.cardholderName,
         cardholderTokens: source.cardholderTokens,
         cardholderKey: source.cardholderKey,
+        accountName,
         failureCode: null,
         failed: false,
         open: true,
@@ -424,6 +437,7 @@ export async function loadPaymentAttemptActivity({
           cardholderName: source.cardholderName,
           cardholderKey: source.cardholderKey,
           cardholderTokens: source.cardholderTokens,
+          accountName,
           attemptedAt,
           failureCode: null,
           failed: false,
@@ -465,6 +479,7 @@ export async function loadPaymentAttemptActivity({
       cardholderName: currentEvidence.cardholderName,
       cardholderKey: currentEvidence.cardholderKey,
       cardholderTokens: currentEvidence.cardholderTokens,
+      accountName: accountNames.get(userId),
       attemptedAt: paymentEvidenceDate(currentEvidence.paidAt) ?? observedAt,
       failureCode: null,
       failed: false,
@@ -503,6 +518,14 @@ export async function loadPaymentAttemptActivity({
     clusterSubject?.price ?? checkoutPrice,
     clusterSubject?.attemptedAt ?? observedAt,
   );
+  const cardUse =
+    provider === PaymentProvider.WHOP
+      ? await loadWhopCardUse(
+          currentEvidence,
+          accountNames.get(userId),
+          observedAt,
+        )
+      : undefined;
   return {
     purchaseCluster,
     lowerAfterInsufficientFunds,
@@ -516,11 +539,9 @@ export async function loadPaymentAttemptActivity({
           left.attemptedAt.getTime() - right.attemptedAt.getTime(),
       ),
     }),
-    ...(provider === PaymentProvider.WHOP && {
-      globalCardholderNames: await loadWhopCardholderNameCount(
-        currentEvidence,
-        observedAt,
-      ),
+    ...(cardUse && {
+      globalCardholderNames: cardUse.cardholderNames,
+      cardBillingCountries: cardUse.billingCountries,
     }),
     ...summarizePaymentAttempts(
       [

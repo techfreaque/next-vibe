@@ -7,6 +7,7 @@ import { ProductIds, productsRepository } from "@/products/repository-client";
 import { decimalToMinor } from "../money";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
+  checkoutIdentitiesSchema,
   isCardTesting,
   lowerAfterInsufficientFundsSchema,
   type PaymentAttemptAmount,
@@ -90,6 +91,8 @@ export const paymentRiskFactsSchema = z.object({
   differentCardholderNames: z.boolean().optional(),
   differentWhopAccountNames: z.boolean().optional(),
   globalCardholderNames: z.number().int().nonnegative().optional(),
+  cardBillingCountries: z.number().int().nonnegative().optional(),
+  checkoutIdentities: checkoutIdentitiesSchema.optional(),
   failedAttempts24h: z.number().int().nonnegative().optional(),
   cardholderNames24h: z.number().int().nonnegative().optional(),
   recentWhopAccountCount: z.number().nonnegative().optional(),
@@ -233,7 +236,7 @@ export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
 export const MISSING_EVIDENCE_POINTS = 50;
 export const PAYMENT_RISK_SCORE_MAX = 100;
-export const PAYMENT_RISK_RULES_VERSION = 20;
+export const PAYMENT_RISK_RULES_VERSION = 21;
 
 /**
  * Pure ASCII consonant-only street line (e.g. "hzbx"): no vowels, no digits,
@@ -507,6 +510,19 @@ function isUnverifiedForeignPurchase(
     facts.threeDsVerified === false &&
     facts.observedUsageCredits !== undefined &&
     facts.observedUsageCredits <= LOW_USAGE_CREDITS
+  );
+}
+
+/** Typing errors change one address: three with a second identity do not. */
+const CHECKOUT_IDENTITY_MIN_ADDRESSES = 3;
+
+function hasChangingBuyer(
+  entered: PaymentRiskFacts["checkoutIdentities"],
+): entered is NonNullable<PaymentRiskFacts["checkoutIdentities"]> {
+  return (
+    entered !== undefined &&
+    entered.addresses >= CHECKOUT_IDENTITY_MIN_ADDRESSES &&
+    (entered.names >= 2 || entered.countries >= 2)
   );
 }
 
@@ -837,15 +853,32 @@ export function scorePaymentRisk(
     ipCountry !== null && paymentCountryMismatch,
   );
   const strongRelatedAccounts = facts.strongRelatedAccounts ?? 0;
+  const cardBillingCountries = facts.cardBillingCountries ?? 0;
   const sharedCardRing =
-    unverifiedForeignPurchase && cardNameChurn && strongRelatedAccounts > 0;
+    unverifiedForeignPurchase &&
+    (cardNameChurn || cardBillingCountries >= 2) &&
+    strongRelatedAccounts > 0;
   if (sharedCardRing) {
     signals.push({
       code: PaymentRiskSignalCode.SHARED_CARD_RING,
       points: 40,
       evidence: {
         count: globalCardholderNames,
+        countries: cardBillingCountries,
         accounts: strongRelatedAccounts,
+      },
+    });
+  }
+  const { checkoutIdentities } = facts;
+  const changingBuyer =
+    unverifiedForeignPurchase && hasChangingBuyer(checkoutIdentities);
+  if (changingBuyer) {
+    signals.push({
+      code: PaymentRiskSignalCode.CHANGING_BUYER,
+      points: 40,
+      evidence: {
+        ...checkoutIdentities,
+        minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
       },
     });
   }
@@ -1034,6 +1067,7 @@ export function scorePaymentRisk(
     facts.purchaseCluster !== undefined ||
     cardTesting ||
     sharedCardRing ||
+    changingBuyer ||
     stolenCardRun ||
     stolenCard ||
     unusedPlanPackClear ||

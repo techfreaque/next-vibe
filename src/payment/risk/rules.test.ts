@@ -155,7 +155,7 @@ describe("Card payment risk", () => {
     expect(second.signals).toContainEqual({
       code: PaymentRiskSignalCode.SHARED_CARD_RING,
       points: 40,
-      evidence: { count: 2, accounts: 1 },
+      evidence: { count: 2, countries: 0, accounts: 1 },
     });
     expect(
       scorePaymentRisk({
@@ -168,6 +168,45 @@ describe("Card payment risk", () => {
         strongRelatedAccounts: 2,
       }).level,
     ).toBe(PaymentRiskLevel.CLEAR);
+  });
+
+  it("clears one card billed in two countries on linked accounts without any typed name", () => {
+    const facts = {
+      ...ringPurchase,
+      differentCardholderNames: false,
+      globalCardholderNames: 0,
+    };
+    expect(scorePaymentRisk(facts).level).toBe(PaymentRiskLevel.LOW);
+    expect(
+      scorePaymentRisk({ ...facts, cardBillingCountries: 2 }).level,
+    ).toBe(PaymentRiskLevel.CLEAR);
+  });
+
+  it.each<[string, PaymentRiskFacts["checkoutIdentities"], boolean]>([
+    ["typed names", { addresses: 3, countries: 1, names: 2 }, true],
+    ["billing countries", { addresses: 3, countries: 2, names: 0 }, true],
+    ["one corrected address", { addresses: 2, countries: 2, names: 2 }, false],
+    ["spellings of one address", { addresses: 4, countries: 1, names: 1 }, false],
+  ])("judges several addresses within minutes with %s", (_case, checkoutIdentities, clear) => {
+    const facts = {
+      ...missingEvidence,
+      threeDsVerified: false,
+      cardCountry: "US",
+      billingCountry: "US",
+      checkoutIpCountry: "PK",
+      observedUsageCredits: 0,
+      checkoutIdentities,
+    };
+    expect(scorePaymentRisk(facts).level === PaymentRiskLevel.CLEAR).toBe(clear);
+    for (const honest of [
+      { threeDsVerified: true },
+      { checkoutIpCountry: "US" },
+      { observedUsageCredits: 400 },
+    ]) {
+      expect(scorePaymentRisk({ ...facts, ...honest }).level).not.toBe(
+        PaymentRiskLevel.CLEAR,
+      );
+    }
   });
 
   it("clears several foreign cards within minutes of a fraud decline", () => {
@@ -783,9 +822,9 @@ describe("Card testing", () => {
     );
   });
 
-  it("stays out of CLEAR for two names or a single failure", () => {
+  it("stays out of CLEAR for one typed name or a single failure", () => {
     for (const facts of [
-      { ...testing, cardholderNames24h: 2 },
+      { ...testing, cardholderNames24h: 1 },
       { ...testing, failedAttempts24h: 1 },
       { ...missingEvidence },
     ]) {

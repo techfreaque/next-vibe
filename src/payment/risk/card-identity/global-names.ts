@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { PaymentProvider } from "../../enum";
@@ -9,6 +10,7 @@ import {
   decryptWhopAttemptMailEvidence,
   whopAttemptEvidenceSchema,
 } from "../../providers/whop/attempt-evidence";
+import { knownCountry } from "../geography";
 import {
   type CardPaymentEvidence,
   paymentEvidenceDate,
@@ -36,10 +38,23 @@ function sameCard(
     : byNumber;
 }
 
-export async function loadWhopCardholderNameCount(
+/** The checkout metadata names the account a signed payment belongs to. */
+const payerId = sql`(${whopPaymentData}->'metadata'->>'userId')`;
+const payerName = sql<string | null>`(select ${users.privateName} from ${users}
+  where ${users.id} = case when pg_input_is_valid(${payerId}, 'uuid') then ${payerId}::uuid end)`;
+
+export interface CardUse {
+  /** People behind the names typed for the card. */
+  cardholderNames: number;
+  billingCountries: number;
+}
+
+/** How one card number was used across all accounts up to a moment. */
+export async function loadWhopCardUse(
   evidence: CardPaymentEvidence | undefined,
+  accountName: string | null | undefined,
   observedAt: Date,
-): Promise<number> {
+): Promise<CardUse> {
   // Same card number: declines often arrive without expiry, so the full
   // instrument key would miss them. Rows stored before cardNumberKey existed
   // still match by their full fingerprint.
@@ -49,7 +64,7 @@ export async function loadWhopCardholderNameCount(
     !instrument?.issuer_identification_number ||
     !instrument.last4
   ) {
-    return 0;
+    return { cardholderNames: 0, billingCountries: 0 };
   }
   const numberKey = evidence.attemptCardIdentity;
   const fingerprint = evidence.cardIdentity;
@@ -60,6 +75,8 @@ export async function loadWhopCardholderNameCount(
       .select({
         card: sql`${whopCard}`,
         name: sql<string | null>`${whopBillingAddress}->>'name'`,
+        country: sql<string | null>`${whopBillingAddress}->>'country'`,
+        accountName: payerName,
         created: sql<string | null>`${whopPaymentData}->>'created_at'`,
         attempted: sql<
           string | null
@@ -76,8 +93,13 @@ export async function loadWhopCardholderNameCount(
         ),
       ),
     db
-      .select({ attempt, mail: sql<string | null>`null` })
+      .select({
+        attempt,
+        mail: sql<string | null>`null`,
+        accountName: sql<string | null>`${users.privateName}`,
+      })
       .from(paymentTransactions)
+      .leftJoin(users, eq(users.id, paymentTransactions.userId))
       .where(
         and(
           eq(paymentTransactions.provider, PaymentProvider.WHOP),
@@ -89,8 +111,21 @@ export async function loadWhopCardholderNameCount(
           .select({
             attempt: signedAttempt,
             mail: sql<string | null>`${whopPaymentData}->>'cardholderMail'`,
+            accountName: sql<string | null>`${users.privateName}`,
           })
           .from(paymentWebhooks)
+          // A stored decline carries no metadata, only its payment id.
+          .leftJoin(
+            paymentTransactions,
+            and(
+              eq(paymentTransactions.provider, PaymentProvider.WHOP),
+              eq(
+                paymentTransactions.providerPaymentIntentId,
+                sql`${whopPaymentData}->>'id'`,
+              ),
+            ),
+          )
+          .leftJoin(users, eq(users.id, paymentTransactions.userId))
           .where(
             and(
               sql`left(${paymentWebhooks.providerEventId}, 5) = 'whop_'`,
@@ -108,8 +143,10 @@ export async function loadWhopCardholderNameCount(
       rawName: evidence.cardholderName,
       tokens: evidence.cardholderTokens,
       key: evidence.cardholderKey,
+      accountName,
     },
   ];
+  const countries = new Set([knownCountry(evidence.country)]);
   for (const row of signed) {
     const at =
       paymentEvidenceDate(row.paid ?? row.attempted ?? row.created) ??
@@ -123,7 +160,8 @@ export async function loadWhopCardholderNameCount(
       card.success &&
       whopCardNumberKeyFromValidated(card.data) === numberKey
     ) {
-      names.push({ rawName: row.name });
+      names.push({ rawName: row.name, accountName: row.accountName });
+      countries.add(knownCountry(row.country));
     }
   }
   for (const row of failed) {
@@ -138,8 +176,13 @@ export async function loadWhopCardholderNameCount(
           : undefined,
         tokens: parsed.data.cardholderTokens,
         key: parsed.data.cardholderKey,
+        accountName: row.accountName,
       });
     }
   }
-  return countDistinctCardholders(names);
+  countries.delete(null);
+  return {
+    cardholderNames: countDistinctCardholders(names),
+    billingCountries: countries.size,
+  };
 }

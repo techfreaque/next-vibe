@@ -72,7 +72,9 @@ export const translations: typeof enTranslations = {
     cardNameChurn: "Satu kartu dipakai dengan nama berbeda",
     cardTesting: "Uji kartu: percobaan gagal dengan beberapa nama",
     sharedCardRing:
-      "Satu kartu dengan beberapa nama di akun terkait, dari negara lain tanpa 3D Secure",
+      "Satu kartu dengan beberapa nama yang diketik atau negara penagihan di akun yang terhubung",
+    changingBuyer:
+      "Satu akun memasukkan beberapa alamat dengan nama atau negara berbeda dalam hitungan menit",
     stolenCardRun:
       "Beberapa kartu dalam hitungan menit setelah ditolak karena penipuan, dari negara lain tanpa 3D Secure",
     whopProfileNames: "Nama berbeda di akun Whop pembeli",

@@ -8,9 +8,9 @@ import { z } from "zod";
 export const ATTEMPT_REVIEW_WINDOW_MINUTES = 15;
 export const RAPID_CARD_MIN_CARDS = 3;
 export const CARD_IDENTITY_WINDOW_DAYS = 30;
-/** Card testing: failed attempts under unrelated cardholder names on one account. */
+/** Card testing: failed attempts under unrelated typed names on one account. */
 export const CARD_TESTING_WINDOW_HOURS = 24;
-export const CARD_TESTING_MIN_NAMES = 3;
+export const CARD_TESTING_MIN_NAMES = 2;
 export const CARD_TESTING_MIN_FAILURES = 2;
 
 export const purchaseClusterSchema = z.object({
@@ -30,6 +30,15 @@ export const lowerAfterInsufficientFundsSchema = z.object({
   cards: z.number().int().nonnegative(),
 });
 
+/** Entered by one account within ATTEMPT_REVIEW_WINDOW_MINUTES. */
+export const checkoutIdentitiesSchema = z.object({
+  addresses: z.number().int().nonnegative(),
+  countries: z.number().int().nonnegative(),
+  /** Names the buyer typed, without the account's own one. */
+  names: z.number().int().nonnegative(),
+});
+export type CheckoutIdentities = z.infer<typeof checkoutIdentitiesSchema>;
+
 export const paymentAttemptActivitySchema = z.object({
   purchaseCluster: purchaseClusterSchema.optional(),
   observedAt: z.number().int().nonnegative().optional(),
@@ -47,6 +56,8 @@ export const paymentAttemptActivitySchema = z.object({
   differentCardholderNames: z.boolean(),
   differentWhopAccountNames: z.boolean().optional(),
   globalCardholderNames: z.number().int().nonnegative().optional(),
+  /** Billing countries the current card was used with, on any account. */
+  cardBillingCountries: z.number().int().nonnegative().optional(),
   /** Failed attempts of this account in the last CARD_TESTING_WINDOW_HOURS. */
   distinctCards24h: z.number().int().nonnegative().optional(),
   whopRiskScore24h: z.number().nonnegative().optional(),
@@ -60,7 +71,8 @@ export type PaymentAttemptActivity = z.infer<
   typeof paymentAttemptActivitySchema
 >;
 
-/** Several unrelated cardholder names with failed attempts on one account. */
+/** Two people typed at one account's checkouts, with failed attempts. The
+ * account's own name is filled in for the buyer and counts for nobody. */
 export function isCardTesting(
   activity: Pick<
     PaymentAttemptActivity,

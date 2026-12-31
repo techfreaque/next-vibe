@@ -109,10 +109,17 @@ const romanizations: readonly (readonly [RegExp, string])[] = [
   [/x/gu, "ks"],
 ];
 
+/** One spelling for all romanizations of a token: "tsvetkova" and "cvetkova". */
+export function foldRomanization(token: string): string {
+  return romanizations.reduce(
+    (text, [group, letter]) => text.replace(group, letter),
+    token,
+  );
+}
+
 /** Compares one name across two scripts, never two names in the same script. */
 export function consonantSkeleton(token: string): string {
-  return romanizations
-    .reduce((text, [group, letter]) => text.replace(group, letter), token)
+  return foldRomanization(token)
     .replace(/[aeiouwy]/gu, "")
     .replace(/(.)\1+/gu, "$1");
 }
@@ -132,6 +139,8 @@ export interface NamePart {
   oneLess: string[];
   /** The token with two letters left out, for long tokens only. */
   twoLess: string[];
+  /** One key for all romanizations. Null on keys stored before it existed. */
+  folded: string | null;
 }
 
 const LONG_TOKEN = 7;
@@ -181,6 +190,7 @@ function namePart(token: string): string {
     list(leadingParts(token)),
     list(oneLess),
     list(twoLess),
+    partKey("folded", foldRomanization(token)),
   ].join("|");
 }
 
@@ -189,7 +199,7 @@ function splitList(joined: string | undefined): string[] {
 }
 
 function parseNamePart(value: string): NamePart | null {
-  const [length, exact, initial, skeleton, prefixes, oneLess, twoLess] =
+  const [length, exact, initial, skeleton, prefixes, oneLess, twoLess, folded] =
     value.split("|");
   if (!length || !exact || !initial) {
     return null;
@@ -202,6 +212,7 @@ function parseNamePart(value: string): NamePart | null {
     prefixes: splitList(prefixes),
     oneLess: splitList(oneLess),
     twoLess: splitList(twoLess),
+    folded: folded ?? null,
   };
 }
 

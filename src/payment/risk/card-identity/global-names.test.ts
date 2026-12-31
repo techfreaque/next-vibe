@@ -17,9 +17,9 @@ beforeAll(async () => {
 
 afterAll(() => pg.close());
 
-it("counts distinct names across Whop accounts and failed attempts using only the same card number and evidence known at the time", async () => {
+it("counts distinct typed names across Whop accounts and failed attempts using only the same card number and evidence known at the time", async () => {
   const { loadWhopEvidence } = await import("../provider-evidence");
-  const { loadWhopCardholderNameCount } = await import("./global-names");
+  const { loadWhopCardUse } = await import("./global-names");
   const card = {
     brand: "visa",
     issuer_identification_number: "42424200",
@@ -34,16 +34,23 @@ it("counts distinct names across Whop accounts and failed attempts using only th
     exp_month: null,
     exp_year: null,
   });
+  const [own, other] = [crypto.randomUUID(), crypto.randomUUID()];
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', name, 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[], $2::text[]) AS u(id, name)",
+    [[own, other], ["Prefilled One", "Prefilled Two"]],
+  );
   const recent = "2026-12-10T12:00:00.000Z";
   const future = "2026-12-12T12:00:00.000Z";
   const current = "2026-12-11T12:00:00.000Z";
-  for (const [id, name, paidAt, expiry, last4] of [
-    ["fixture_current", "Áda Sample Name", current, card.exp_year, card.last4],
-    ["fixture_same", "Ada", recent, card.exp_year, card.last4],
+  for (const [id, name, paidAt, expiry, last4, userId, country] of [
+    ["fixture_current", "Áda Sample Name", current, card.exp_year, card.last4, null, null],
+    ["fixture_own", "PREFILLED one", recent, card.exp_year, card.last4, own, "US"],
+    ["fixture_own_other", "Prefilled Two", recent, card.exp_year, card.last4, other, "IN"],
+    ["fixture_same", "Ada", recent, card.exp_year, card.last4, null, null],
     // Reissued card: same number, new expiry.
-    ["fixture_reissued", "Reissued Name", recent, card.exp_year + 1, card.last4],
-    ["fixture_other", "Ignored Other Card", recent, card.exp_year, "6843"],
-    ["fixture_future", "Future Other Name", future, card.exp_year, card.last4],
+    ["fixture_reissued", "Reissued Name", recent, card.exp_year + 1, card.last4, null, null],
+    ["fixture_other", "Ignored Other Card", recent, card.exp_year, "6843", null, null],
+    ["fixture_future", "Future Other Name", future, card.exp_year, card.last4, null, null],
   ] as const) {
     await pg.query(
       "INSERT INTO payment_webhooks (provider_event_id, event_type, data) VALUES ($1,'checkout.session.completed',$2)",
@@ -57,7 +64,8 @@ it("counts distinct names across Whop accounts and failed attempts using only th
             payment_instrument: {
               card: { ...card, exp_year: expiry, last4 },
             },
-            billing_address: { name },
+            billing_address: { name, country },
+            metadata: userId ? { userId } : null,
           },
         },
       ],
@@ -120,14 +128,45 @@ it("counts distinct names across Whop accounts and failed attempts using only th
       },
     },
   ]);
+  // A stored decline names its account only through the payment.
+  await pg.query("INSERT INTO payment_transactions (user_id, provider, provider_payment_intent_id, metadata, amount, currency) VALUES ($1, $2, 'pay_own', $3, 0, 'EUR')", [
+    own,
+    PaymentProvider.WHOP,
+    {
+      whopAttempt: {
+        attemptedAt: recent,
+        cardNumberKey: numberKey,
+        cardholderTokens: cardholderTokenKeys("Prefilled One"),
+      },
+    },
+  ]);
+  await pg.query(
+    "INSERT INTO payment_webhooks (provider_event_id, event_type, data) VALUES ('whop_own_failed','payment_intent.payment_failed',$1)",
+    [
+      {
+        data: {
+          id: "pay_own",
+          whopAttempt: {
+            attemptedAt: recent,
+            cardNumberKey: numberKey,
+            cardholderTokens: cardholderTokenKeys("Prefilled One"),
+          },
+        },
+      },
+    ],
+  );
   const evidence = (await loadWhopEvidence(["fixture_current"])).get(
     "fixture_current",
   );
   expect(evidence?.cardIdentity).toBe(fingerprint);
   expect(evidence?.attemptCardIdentity).toBe(numberKey);
   // Áda/Ada, Reissued, Different (full key), Third, Fourth (number key).
-  expect(await loadWhopCardholderNameCount(evidence, new Date(current))).toBe(
-    5,
-  );
-  expect(await loadWhopCardholderNameCount(evidence, new Date(future))).toBe(6);
+  // The names both accounts had filled in for them count for nobody.
+  expect(await loadWhopCardUse(evidence, null, new Date(current))).toEqual({
+    cardholderNames: 5,
+    billingCountries: 2,
+  });
+  expect(
+    await loadWhopCardUse(evidence, "ada sample name", new Date(future)),
+  ).toEqual({ cardholderNames: 6, billingCountries: 2 });
 });

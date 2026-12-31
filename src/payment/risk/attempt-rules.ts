@@ -2,6 +2,7 @@ import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
   CARD_TESTING_WINDOW_HOURS,
+  type CheckoutIdentities,
   type PaymentAttemptActivity,
   type PaymentAttemptAmount,
   type PurchaseCluster,
@@ -13,6 +14,7 @@ import {
   countDistinctCardholders,
   hasMultipleUnrelatedCardholderNames,
 } from "./card-identity/names";
+import type { AttemptBilling } from "./whop-attempts";
 
 export {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
@@ -94,6 +96,7 @@ export interface PaymentAttemptObservation {
   cardholderTokens?: readonly string[];
   /** In-memory name evidence for comparison and internal mail. */
   cardholderName?: string | null;
+  accountName?: string | null;
   failureCode: string | null;
   whopRiskScore?: number | null;
   failed: boolean;
@@ -111,6 +114,7 @@ function attemptNameEvidence(
     rawName: attempt.cardholderName,
     tokens: attempt.cardholderTokens,
     key: attempt.cardholderKey,
+    accountName: attempt.accountName,
   };
 }
 
@@ -273,6 +277,31 @@ export function findRecoveredCardDeclines(
     }
   }
   return recovered;
+}
+
+function comparableAddress(billing: AttemptBilling): string {
+  return `${billing.line1 ?? ""} ${billing.postalCode ?? ""}`
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/** What one account entered at its checkouts, with or without a decline. */
+export function summarizeCheckoutIdentities(
+  entered: readonly AttemptBilling[],
+  accountName: string | null | undefined,
+): CheckoutIdentities {
+  const addresses = new Set(entered.map(comparableAddress).filter(Boolean));
+  const countries = new Set(
+    entered.map(({ country }) => country).filter(Boolean),
+  );
+  return {
+    addresses: addresses.size,
+    countries: countries.size,
+    names: countDistinctCardholders(
+      entered.map(({ name }) => ({ rawName: name, accountName })),
+    ),
+  };
 }
 
 export function summarizePaymentAttempts(

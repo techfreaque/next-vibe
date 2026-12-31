@@ -72,7 +72,9 @@ export const translations: typeof enTranslations = {
     cardNameChurn: "Rovnaká karta použitá pod rôznymi menami",
     cardTesting: "Testovanie kariet: neúspešné pokusy pod viacerými menami",
     sharedCardRing:
-      "Jedna karta na viac mien v prepojených účtoch, z inej krajiny a bez 3D Secure",
+      "Jedna karta s viacerými zadanými menami alebo fakturačnými krajinami na prepojených účtoch",
+    changingBuyer:
+      "Jeden účet zadal v priebehu minút viac adries s rôznymi menami alebo krajinami",
     stolenCardRun:
       "Viac kariet v priebehu pár minút po zamietnutí pre podvod, z inej krajiny a bez 3D Secure",
     whopProfileNames: "Rôzne mená na účtoch Whop kupujúceho",

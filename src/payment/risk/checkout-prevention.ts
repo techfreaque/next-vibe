@@ -24,6 +24,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -295,8 +296,10 @@ export async function loadCheckoutRisk(
         amount: payment.amount,
         currency: payment.currency,
         metadata: payment.metadata,
+        accountName: users.privateName,
       })
       .from(payment)
+      .leftJoin(users, eq(users.id, payment.userId))
       .where(
         and(
           cardPayments,
@@ -485,6 +488,7 @@ export async function loadCheckoutRisk(
               rawName: item.source.cardholderName,
               tokens: item.source.cardholderTokens,
               key: item.source.cardholderKey,
+              accountName: item.row.accountName,
             },
           ]
         : [],

@@ -1,7 +1,7 @@
 /**
  * Card testing through the real Whop failure webhook path (PaymentRepository
  * .handleWebhook, real Atlas DB): a payment.failed records the attempt and
- * blocks card checkout only when one account shows 3+ unrelated cardholder
+ * blocks card checkout only when one account shows 2+ unrelated typed
  * names with 2+ failures inside 24 h.
  */
 
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
+import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -154,27 +155,30 @@ async function decisions(userId: string) {
     .where(eq(cardPaymentBlockDecisions.userId, userId));
 }
 
-it.skipIf(!secret)("blocks card checkout at 3 names and 3 failures", async () => {
+it.skipIf(!secret)("blocks card checkout at 2 names and 2 failures", async () => {
   await withAccount(async ({ userId, checkoutId }) => {
     await fail(checkoutId, "Alice Anders");
-    await fail(checkoutId, "Bob Brandt");
     expect((await loadCardPaymentsBlock(userId)).blocked).toBe(false);
-    const third = declined(checkoutId, "Carla Conti");
-    await deliver("payment.failed", third);
+    const second = declined(checkoutId, "Bob Brandt");
+    await deliver("payment.failed", second);
     const block = await loadCardPaymentsBlock(userId);
     expect(block).toEqual({
       blocked: true,
       reason: cardPaymentBlockReasons.cardTesting,
     });
-    // Whop retries the delivery and a fourth attempt follows: one decision only.
-    await deliver("payment.failed", third);
+    // Whop retries the delivery and a third attempt follows: one decision only.
+    await deliver("payment.failed", second);
     await fail(checkoutId, "Dora Dietz");
     expect(await decisions(userId)).toHaveLength(1);
   });
 });
 
-it.skipIf(!secret)("does not block one or two cardholders", async () => {
+it.skipIf(!secret)("does not count the account's own name", async () => {
   await withAccount(async ({ userId, checkoutId }) => {
+    await db
+      .update(users)
+      .set({ privateName: "Alice Anders" })
+      .where(eq(users.id, userId));
     await fail(checkoutId, "Alice Anders");
     await fail(checkoutId, "Bob Brandt");
     await fail(checkoutId, "Bob Brandt");

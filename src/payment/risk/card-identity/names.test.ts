@@ -5,6 +5,7 @@ import {
   areSamePersonNames,
   countDistinctCardholders,
   hasMultipleUnrelatedCardholderNames,
+  isAccountOwnName,
 } from "./names";
 
 /** Readable, stored as keys only, and one of each. */
@@ -37,6 +38,7 @@ describe("cardholder name similarity", () => {
     ["Łukasz Straßer", "Lukasz Strasser"],
     ["Иван Петров", "Ivan Petrov"],
     ["Мира Цветкова", "Mira Tsvetkova"],
+    ["Mira Cvetkova", "Mira Tsvetkova"],
     ["Юлия Жукова", "Yulia Zhukova"],
     ["Михаил Щербаков", "Mikhail Shcherbakov"],
     ["Γιάννης Παππάς", "Giannis Pappas"],
@@ -100,5 +102,42 @@ describe("cardholder name similarity", () => {
     expect(
       areSamePersonNames(legacy("Erin Parker"), legacy("Мира Цветкова")),
     ).toBeNull();
+  });
+});
+
+describe("the account's own name in the checkout", () => {
+  it.each<[string, string, boolean]>([
+    ["Example Buyer", "example  BUYER", true],
+    ["Buyer Example", "Example Buyer", true],
+    ["Example", "Example Buyer", false],
+    ["Example Buyer", "Example", false],
+    ["Other Person", "Example Buyer", false],
+    ["Example Buyer", "", false],
+  ])("compares %s with %s", (name, account, own) => {
+    expect(isAccountOwnName({ rawName: name }, account)).toBe(own);
+    expect(isAccountOwnName({ tokens: cardholderTokenKeys(name) }, account)).toBe(
+      own,
+    );
+  });
+
+  it("is no person, while typed names still count", () => {
+    const filledIn = [
+      { rawName: "First Account", accountName: "First Account" },
+      { tokens: cardholderTokenKeys("Second"), accountName: "Second" },
+    ];
+    expect(countDistinctCardholders(filledIn)).toBe(0);
+    expect(
+      hasMultipleUnrelatedCardholderNames([
+        ...filledIn,
+        { rawName: "Typed Person", accountName: "First Account" },
+      ]),
+    ).toBe(false);
+    expect(
+      countDistinctCardholders([
+        ...filledIn,
+        { rawName: "Typed Person", accountName: "First Account" },
+        { rawName: "Second", accountName: "First Account" },
+      ]),
+    ).toBe(2);
   });
 });

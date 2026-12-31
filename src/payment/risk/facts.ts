@@ -48,8 +48,9 @@ import { paymentAttemptActivitySchema } from "./attempt-activity";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   type PaymentAttemptActivity,
+  summarizeCheckoutIdentities,
 } from "./attempt-rules";
-import { areSamePersonNames } from "./card-identity/names";
+import { areSamePersonNames, isAccountOwnName } from "./card-identity/names";
 import { resolveRelatedCardPaymentAnchors } from "./card-identity/resolver";
 import { cardIdentityKey } from "./card-identity/whop";
 import { paymentRiskAssessments } from "./db";
@@ -88,6 +89,7 @@ import {
 } from "./rules";
 import { loadScriptSignup } from "./signup-evidence";
 import { usAddressMismatch, usAddressStates } from "./us-address";
+import { loadAccountWhopMethodAttempts } from "./whop-attempts";
 
 type Payment = typeof paymentTransactions.$inferSelect;
 type CardProvider = typeof PaymentProvider.WHOP | typeof PaymentProvider.STRIPE;
@@ -418,6 +420,7 @@ export async function collectPaymentRiskFacts(
     history,
     firstPeriodSubscription,
     scriptSignup,
+    entered,
   ] = await Promise.all([
     loadBillingCountries(userId, logger),
     firstSeenEmailDomainDays(domain, paidAt),
@@ -433,6 +436,12 @@ export async function collectPaymentRiskFacts(
     loadHistory(userId, paidAt),
     loadFirstPeriodSubscription(userId, payment, paidAt, logger),
     loadScriptSignup(userId, logger, evidence.checkoutIp),
+    // Includes checkouts that were opened and never declined or paid.
+    loadAccountWhopMethodAttempts(
+      userId,
+      new Date(observedAt.getTime() - REVIEW_WINDOW_MS),
+      observedAt,
+    ),
   ]);
   const relatedAccounts = related.count;
   const activity = await loadPaymentAttemptActivity({
@@ -466,8 +475,16 @@ export async function collectPaymentRiskFacts(
       : undefined,
     activity.recoveredAttemptIds,
   );
+  // The checkout fills in the account's own name: neither its wording nor the
+  // bank's rejection of it says anything about the buyer.
+  const nameTyped = !isAccountOwnName(
+    { rawName: evidence.cardholderName },
+    user.privateName,
+  );
+  const nameRejected = evidence.cardholderNameCheckFailed && nameTyped;
   const facts: PaymentRiskFacts = {
     ...provider,
+    billingNameIssue: nameTyped ? provider.billingNameIssue : undefined,
     accountIpCountry:
       countries.map(knownCountry).find((code) => code !== null) ?? null,
     accountLocaleCountry: knownCountry(user.locale.split("-")[1]),
@@ -486,9 +503,13 @@ export async function collectPaymentRiskFacts(
     strongRelatedAccounts: related.strongCount,
     ...history,
     ...attemptActivity,
+    checkoutIdentities: summarizeCheckoutIdentities(
+      entered.flatMap(({ billing }) => (billing ? [billing] : [])),
+      user.privateName,
+    ),
     scriptSignup,
-    cardholderNameMismatch: evidence.cardholderNameCheckFailed,
-    accountCardholderNameMatches: evidence.cardholderNameCheckFailed
+    cardholderNameMismatch: nameRejected,
+    accountCardholderNameMatches: nameRejected
       ? (areSamePersonNames(
           { rawName: evidence.cardholderName },
           { rawName: user.privateName },

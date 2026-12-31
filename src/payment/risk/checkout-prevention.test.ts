@@ -115,7 +115,7 @@ beforeAll(async () => {
   risk = await import("./checkout-prevention");
   await pg.exec(`
     create table users (
-      id uuid primary key, created_at timestamp not null
+      id uuid primary key, created_at timestamp not null, private_name text
     );
     create table payment_transactions (
       id uuid primary key default gen_random_uuid(), user_id uuid,
@@ -717,10 +717,10 @@ it("refuses known card testing using only attempts before checkout", async () =>
     }),
   );
   expect(
-    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("00:30:00")),
+    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("00:22:00")),
   ).toBeNull();
   expect(
-    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("00:45:00")),
+    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("00:30:00")),
   ).toBe("cardTesting");
 });
 
