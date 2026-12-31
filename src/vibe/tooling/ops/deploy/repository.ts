@@ -59,7 +59,7 @@ import {
   startRefusal,
   waitForMemory,
 } from "./preconditions";
-import { runWithReleaseCode } from "./release-code";
+import { onlyToolDiffers, runWithReleaseCode } from "./release-code";
 import {
   edgeReportSchema,
   releaseJournalSchema,
@@ -142,25 +142,40 @@ async function readJournal(path: string): Promise<Journal | null> {
 }
 
 /** Runs the release tool of the commit that ships, whatever is edited here. */
-export function runRelease(
+export async function runRelease(
   request: ReleaseRequest,
   context: ReleaseContext,
 ): Promise<ResponseType<ReleaseResponse>> {
   const { logger, locale, toolExecutionContext } = context;
   // Going back or looking takes the newest tool, not the one of an old release.
   const ships = request.mode !== "rollback" && request.mode !== "verify";
-  return runWithReleaseCode(
+  const { repoRoot } = ImagePushRepository.buildPaths();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { commit, toolCommit } = request;
+  if (ships && toolCommit) {
+    if (!onlyToolDiffers(repoRoot, commit, toolCommit)) {
+      return fail({
+        message: t("release.toolCommitDiffers"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+    logger.info("The release ships one commit with the tool of another", {
+      commit,
+      toolCommit,
+    });
+  }
+  return await runWithReleaseCode(
     {
       alias: "ops-deploy",
       input: request,
-      commit: ships ? request.commit : "HEAD",
+      commit: ships ? (toolCommit ?? commit) : "HEAD",
       locale,
       response: z.object({ report: releaseReportSchema }),
-      repoRoot: ImagePushRepository.buildPaths().repoRoot,
+      repoRoot,
       noResult: (detail) => {
         logger.error("The release tool ended without a result", { detail });
         return fail({
-          message: scopedTranslation.scopedT(locale).t("error"),
+          message: t("error"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       },

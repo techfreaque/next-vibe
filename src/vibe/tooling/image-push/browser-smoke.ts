@@ -1,15 +1,16 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ServerFramework } from "next-vibe/platforms/web/enum";
 import type { BrowserContext, Page } from "playwright";
+import { z } from "zod";
 
 import {
   findFilesRecursively,
@@ -182,10 +183,80 @@ function sitemapLocations(xml: string): URL[] {
   );
 }
 
+/** `closed` has to answer 404, `missing` may: its record does not exist here. */
+type PageExpectation = "open" | "missing" | "closed";
+
+/** The rule a page asks whether it may be seen, as code that imports it. */
+interface PageGate {
+  name: string;
+  module: string;
+}
+
+const PAGE_SOURCE = /from "(\.[^"]*\/_pages\/[^"]+)"/;
+const PAGE_GATE = /import \{ (\w+PagesOpen) \} from "([^"]+\/preview)"/;
+
+/**
+ * A page that is closed on purpose imports `<name>PagesOpen` from a `preview`
+ * module and answers 404 while that says no.
+ */
+export function pageGate(source: string, route: string): PageGate | null {
+  const target = PAGE_SOURCE.exec(readFileSync(route, "utf8"))?.[1];
+  const page = target ? `${join(dirname(route), target)}.tsx` : route;
+  const [, name, module] = PAGE_GATE.exec(readFileSync(page, "utf8")) ?? [];
+  if (!name || !module) {
+    return null;
+  }
+  return {
+    name,
+    module: module.startsWith(".")
+      ? `./${toPosixPath(relative(source, join(dirname(page), module)))}`
+      : module,
+  };
+}
+
+const gateKey = ({ name, module }: PageGate): string => `${module}#${name}`;
+
+/** Asks the gates inside the running image, so its own settings decide. */
+async function closedGates(
+  container: string,
+  gates: PageGate[],
+): Promise<Set<string>> {
+  const unique = [
+    ...new Map(gates.map((gate) => [gateKey(gate), gate])).values(),
+  ];
+  if (unique.length === 0) {
+    return new Set();
+  }
+  const imports = unique.map(
+    ({ name, module }, index) =>
+      `import { ${name} as gate${index} } from ${JSON.stringify(module)};`,
+  );
+  const { stdout } = await run("docker", [
+    "exec",
+    container,
+    "bun",
+    "--no-env-file",
+    "-e",
+    `${imports.join("\n")}
+    console.log("RELEASE_SMOKE_GATES " + JSON.stringify([${[...unique.keys()].map((index) => `gate${index}()`).join(", ")}]));
+    process.exit(0);`,
+  ]);
+  const open = z
+    .array(z.boolean())
+    .length(unique.length)
+    .parse(
+      JSON.parse(/^RELEASE_SMOKE_GATES (.+)$/m.exec(stdout)?.[1] ?? "null"),
+    );
+  return new Set(
+    unique.flatMap((gate, index) => (open[index] ? [] : gateKey(gate))),
+  );
+}
+
 async function candidatePages(
   source: string,
   context: BrowserContext,
-): Promise<[path: string, expectMissing: boolean][]> {
+  container: string,
+): Promise<[path: string, expected: PageExpectation][]> {
   const sitemap = await context.request.get("/sitemap.xml", {
     maxRedirects: 0,
   });
@@ -213,11 +284,11 @@ async function candidatePages(
     "/en-US/threads/incognito/new",
     "/en-US/media-studio/image",
   ];
-  const paths = new Map([
-    ["/fr-FR/story", false],
-    ["/fr-FR/subscription/buy", false],
+  const paths = new Map<string, PageExpectation>([
+    ["/fr-FR/story", "open"],
+    ["/fr-FR/subscription/buy", "open"],
   ]);
-  const dynamic: string[][] = [];
+  const routes: { parts: string[]; gate: PageGate | null }[] = [];
   // The generated routes: only the pages this image's site has.
   const pages = join(source, NEXT_APP_DIR, "[locale]");
   for (const file of findFilesRecursively(pages, (name) =>
@@ -235,32 +306,49 @@ async function candidatePages(
     ) {
       continue;
     }
-    if (parts.some((part) => part.startsWith("["))) {
-      dynamic.push(parts);
-    } else {
-      paths.set(["", "en-US", ...parts].join("/"), false);
-    }
+    routes.push({ parts, gate: pageGate(source, file) });
   }
-  for (const parts of dynamic) {
-    if (parts[0] === "[...notFound]") {
-      paths.set(MISSING_PAGE, true);
+  const closed = await closedGates(
+    container,
+    routes.flatMap(({ gate }) => gate ?? []),
+  );
+  const isDynamic = ({ parts }: (typeof routes)[number]): boolean =>
+    parts.some((part) => part.startsWith("["));
+  // Static pages first: a dynamic one must not take their path as its example.
+  for (const route of routes.toSorted(
+    (a, b) => Number(isDynamic(a)) - Number(isDynamic(b)),
+  )) {
+    const { parts, gate } = route;
+    const isClosed = gate !== null && closed.has(gateKey(gate));
+    if (!isDynamic(route)) {
+      paths.set(
+        ["", "en-US", ...parts].join("/"),
+        isClosed ? "closed" : "open",
+      );
       continue;
     }
-    const route = new RegExp(
+    if (parts[0] === "[...notFound]") {
+      paths.set(MISSING_PAGE, "missing");
+      continue;
+    }
+    const pattern = new RegExp(
       `^/en-US/${parts.map((part) => (part.startsWith("[...") ? ".+" : part.startsWith("[") ? "[^/]+" : part)).join("/")}$`,
     );
     const example = [...examples, ...indexed].find(
-      (path) => route.test(path) && !paths.has(path),
+      (path) => pattern.test(path) && !paths.has(path),
     );
     if (example) {
-      paths.set(example, false);
+      paths.set(example, isClosed ? "closed" : "open");
     } else {
       // A disposable database has no real invoice IDs or one-time tokens.
       // Visit their public lookup paths with a missing record.
       const missing = parts.map((part) =>
         part.startsWith("[") ? "00000000-0000-4000-8000-000000000000" : part,
       );
-      paths.set(["", "en-US", ...missing].join("/"), true);
+      paths.set(
+        ["", "en-US", ...missing].join("/"),
+        isClosed ? "closed" : "missing",
+      );
     }
   }
   return [...paths].toSorted(([a], [b]) => a.localeCompare(b));
@@ -276,7 +364,7 @@ async function checkCandidatePage(
   page: Page,
   path: string,
   origin: string,
-  expectMissing: boolean,
+  expected: PageExpectation,
 ): Promise<string[]> {
   const errors: string[] = [];
   const pageError = (error: Error): void => {
@@ -300,7 +388,13 @@ async function checkCandidatePage(
   page.on("response", failedResponse);
   try {
     const response = await page.goto(path, { waitUntil: "domcontentloaded" });
-    if (expectMissing && response?.status() === 404) {
+    if (expected !== "open" && response?.status() === 404) {
+      return errors;
+    }
+    if (expected === "closed") {
+      errors.push(
+        `Closed page returned ${response?.status() ?? "no document"} instead of 404`,
+      );
       return errors;
     }
     if (!response?.ok() || !page.url().startsWith(`${origin}/`)) {
@@ -322,13 +416,13 @@ async function checkCandidatePage(
       const finalPath = new URL(page.url()).pathname;
       const requestedPage = path.split("/").slice(2).join("/");
       const finalPage = finalPath.split("/").slice(2).join("/");
-      const expected =
+      const isDestination =
         requestedPage === "subscription"
           ? finalPage === "subscription/overview"
           : requestedPage === "subscription/remote"
             ? ["user/settings", "user/login"].includes(finalPage)
             : finalPage === requestedPage;
-      if (!expected) {
+      if (!isDestination) {
         errors.push(`Unexpected subscription destination ${finalPath}`);
       }
     }
@@ -354,7 +448,7 @@ interface CandidateSessionReport {
   results: {
     path: string;
     index?: number;
-    expectMissing?: boolean;
+    expected?: PageExpectation;
     errors: string[];
     finalUrl?: string;
   }[];
@@ -448,7 +542,7 @@ export async function smokeCandidate(
         });
         return "The candidate did not become ready";
       }
-      const paths = await candidatePages(source, guest);
+      const paths = await candidatePages(source, guest, name);
       if (!paths.some(([url]) => url === "/en-US/subscription/buy")) {
         logger.error(
           "Candidate page discovery did not include subscription buy",
@@ -463,13 +557,8 @@ export async function smokeCandidate(
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_BUDGET_MS);
         const results = [];
-        for (const [index, [path, expectMissing]] of paths.entries()) {
-          const errors = await checkCandidatePage(
-            page,
-            path,
-            origin,
-            expectMissing,
-          );
+        for (const [index, [path, expected]] of paths.entries()) {
+          const errors = await checkCandidatePage(page, path, origin, expected);
           if (errors.length > 0 || path.endsWith("/subscription/buy")) {
             await page
               .screenshot({ path: join(directory, `${session}-${index}.png`) })
@@ -478,7 +567,7 @@ export async function smokeCandidate(
           results.push({
             path,
             index,
-            expectMissing,
+            expected,
             errors,
             finalUrl: page.url(),
           });

@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     excludes: "Non deve contenere",
     excludesDescription:
       "Commit trattenuti, separati da virgole. Il rilascio si ferma se ne contiene uno non annullato.",
+    toolCommit: "Commit dello strumento",
+    toolCommitDescription:
+      "Esegue il rilascio con lo strumento di questo commit e distribuisce l’immagine dell’altro. Non parte se differiscono fuori da src/vibe/tooling.",
+    toolCommitDiffers:
+      "Il commit dello strumento differisce da quello del rilascio fuori da src/vibe/tooling, oppure uno dei due non esiste.",
     newMigrations: "Nuove migrazioni",
     newMigrationsDescription:
       "Quante migrazioni questo rilascio aggiunge al database attivo. Se il numero non corrisponde, si ferma e le elenca.",

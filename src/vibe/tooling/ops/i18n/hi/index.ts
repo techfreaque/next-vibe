@@ -53,6 +53,11 @@ export const translations: typeof enTranslations = {
     excludes: "ये कमिट न हों",
     excludesDescription:
       "रोके गए कमिट, कॉमा से अलग करके। कोई शामिल हो और वापस न लिया गया हो, तो रोलआउट रुक जाता है।",
+    toolCommit: "टूल का कमिट",
+    toolCommitDescription:
+      "रिलीज़ इस कमिट के टूल से चलती है और इमेज दूसरे कमिट की जाती है। src/vibe/tooling के बाहर अंतर हो तो शुरू नहीं होती।",
+    toolCommitDiffers:
+      "टूल का कमिट src/vibe/tooling के बाहर रिलीज़ के कमिट से अलग है, या दोनों में से एक मौजूद नहीं है।",
     newMigrations: "नए माइग्रेशन",
     newMigrationsDescription:
       "यह रिलीज़ लाइव डेटाबेस में कितने माइग्रेशन जोड़ती है। संख्या अलग हो तो रोलआउट रुककर उनके नाम बताता है।",

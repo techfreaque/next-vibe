@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { expect, it } from "bun:test";
 
@@ -9,6 +9,7 @@ import {
   type EdgeSmoke,
   nameFailedPages,
   namesOtherRelease,
+  pageGate,
   smokeEdge,
   verifyBrowserRoll,
 } from "./browser-smoke";
@@ -104,5 +105,42 @@ it("says which edge and page failed and where the report lies", async () => {
     });
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it("finds the rule that closes a page behind its generated route", () => {
+  const source = mkdtempSync(join(tmpdir(), "page-gate-"));
+  const write = (path: string, text: string): string => {
+    const file = join(source, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    return file;
+  };
+  const route = (name: string): string =>
+    write(
+      `src/app/[locale]/${name}/page.tsx`,
+      `export { default } from "../../../_pages/(site)/${name}/page";\n`,
+    );
+  try {
+    write("src/_pages/(site)/help/page.tsx", "export default 1;");
+    expect(pageGate(source, route("help"))).toBeNull();
+    write(
+      "src/_pages/(site)/draft/page.tsx",
+      `import { draftPagesOpen } from "@/draft/preview";`,
+    );
+    expect(pageGate(source, route("draft"))).toEqual({
+      name: "draftPagesOpen",
+      module: "@/draft/preview",
+    });
+    write(
+      "src/_pages/(site)/near/page.tsx",
+      `import { nearPagesOpen } from "./preview";`,
+    );
+    expect(pageGate(source, route("near"))).toEqual({
+      name: "nearPagesOpen",
+      module: "./src/_pages/(site)/near/preview",
+    });
+  } finally {
+    rmSync(source, { recursive: true, force: true });
   }
 });

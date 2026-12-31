@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     excludes: "Darf nicht enthalten",
     excludesDescription:
       "Zurückgehaltene Commits, durch Kommas getrennt. Ist einer enthalten und nicht zurückgenommen, stoppt das Rollout.",
+    toolCommit: "Commit des Werkzeugs",
+    toolCommitDescription:
+      "Führt das Release mit dem Werkzeug dieses Commits aus und liefert das Image des anderen. Unterscheiden sich beide außerhalb von src/vibe/tooling, startet es nicht.",
+    toolCommitDiffers:
+      "Der Commit des Werkzeugs weicht außerhalb von src/vibe/tooling vom Release-Commit ab, oder einer der beiden existiert nicht.",
     newMigrations: "Neue Migrationen",
     newMigrationsDescription:
       "So viele Migrationen bringt dieses Release für die Live-Datenbank mit. Weicht die Zahl ab, stoppt das Rollout und nennt sie.",
