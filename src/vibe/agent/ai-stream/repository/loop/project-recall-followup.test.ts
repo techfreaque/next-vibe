@@ -577,11 +577,20 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
       inputTokens,
       cap: { kind: "uncapped" },
     });
-    expect(reserve.mock.calls[index]?.[0]).toMatchObject({
-      desired: hold.desired,
-      minimum: index === 0 ? Math.min(hold.minimum, 10) : hold.minimum,
-      minimumWithOtherHolds: hold.minimum,
-    });
+    const reserved = reserve.mock.calls[index]?.[0];
+    expect(reserved?.desired).toBe(hold.desired);
+    if (index === 0) {
+      expect(reserved).toMatchObject({
+        minimum: Math.min(hold.minimum, 10),
+        minimumWithOtherHolds: hold.minimum,
+      });
+      continue;
+    }
+    // A later step needs what the last one paid suggests (nextStepCredits),
+    // at most the worst case.
+    expect(reserved?.minimum).toBeGreaterThan(0);
+    expect(reserved?.minimum).toBeLessThanOrEqual(hold.minimum);
+    expect(reserved?.minimumWithOtherHolds).toBe(reserved?.minimum);
   }
   console.info("Project wire replay", {
     leadingBytes: system.map((text) => Buffer.byteLength(text)),
