@@ -15,7 +15,8 @@
  * A request older than any release waits is overruled as well.
  */
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 
 import { allowProcessExit } from "../../core/utils/allow-process-exit";
@@ -96,7 +97,8 @@ export async function refereeDrain(options: {
   const requestFile = join(dir, "request");
   const overruledFile = join(dir, OVERRULED_FILE);
   if (!existsSync(requestFile)) {
-    rmSync(overruledFile, { force: true });
+    // The idle check must not block request handling on filesystem cleanup.
+    await rm(overruledFile, { force: true });
     return;
   }
   const request = readFileSync(requestFile, "utf-8");
