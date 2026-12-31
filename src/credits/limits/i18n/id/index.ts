@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Ubah di Modul",
     everybody: "Batas untuk semua orang",
     everybodyHint:
-      "Atur satu, dua, atau ketiganya. Kolom kosong berarti tanpa batas. Batas yang pertama tercapai menghentikan permintaan berikutnya, jawaban yang sedang berjalan selalu selesai. 1 kredit setara 1 sen dolar AS.",
+      "Atur satu, dua, atau ketiganya. Kolom kosong berarti tanpa batas. Batas yang pertama tercapai menghentikan permintaan berikutnya, jawaban yang sedang berjalan selalu selesai. 1 kredit setara {{creditValue}}.",
     openEnd: "Tanpa batas, siapa pun bisa memakai sepuasnya dengan biayamu.",
     startsDay: "Mulai setiap hari pukul 00:00",
     startsWeek: "Mulai hari Senin pukul 00:00",

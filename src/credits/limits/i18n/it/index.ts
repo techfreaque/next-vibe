@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Cambia in Moduli",
     everybody: "Limiti per tutti",
     everybodyHint:
-      "Imposta uno, due o tutti e tre. Un campo vuoto significa nessun limite. Il primo raggiunto ferma la richiesta successiva, una risposta in corso finisce sempre.",
+      "Imposta uno, due o tutti e tre. Un campo vuoto significa nessun limite. Il primo raggiunto ferma la richiesta successiva, una risposta in corso finisce sempre. 1 credito vale {{creditValue}}.",
     openEnd: "Senza limite ognuno può consumare a tue spese quanto vuole.",
     startsDay: "Inizia ogni giorno alle 00:00",
     startsWeek: "Inizia il lunedì alle 00:00",

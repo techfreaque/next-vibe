@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Mudar em Módulos",
     everybody: "Limites para todos",
     everybodyHint:
-      "Defina um, dois ou os três. Campo vazio significa sem limite. O primeiro atingido para o próximo pedido; uma resposta em andamento sempre termina. 1 crédito equivale a 1 centavo de dólar.",
+      "Defina um, dois ou os três. Campo vazio significa sem limite. O primeiro atingido para o próximo pedido; uma resposta em andamento sempre termina. 1 crédito equivale a {{creditValue}}.",
     openEnd: "Sem limite, cada um pode usar por sua conta o quanto quiser.",
     startsDay: "Começa todo dia às 00:00",
     startsWeek: "Começa na segunda às 00:00",

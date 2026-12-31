@@ -28,7 +28,10 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useContext, useMemo, useState } from "react";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import {
+  formatCreditAmount,
+  formatCreditUnitPrice,
+} from "@/products/credit-money";
 
 import endpoints from "./definition";
 import { LimitMode, LimitWindow } from "./enum";
@@ -159,7 +162,9 @@ export function LimitSettings(): JSX.Element {
       <SectionGroup title={t("settings.everybody")} wrapTitle>
         <Div className="flex flex-col gap-4 p-4">
           <P className="m-0 text-sm text-muted-foreground">
-            {t("settings.everybodyHint")}
+            {t("settings.everybodyHint", {
+              creditValue: formatCreditUnitPrice(locale),
+            })}
           </P>
           <Div className="grid gap-4 @sm:grid-cols-3">
             {periods.map(([key, label, starts]) => (

@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Cambiar en Módulos",
     everybody: "Límites para todos",
     everybodyHint:
-      "Pon uno, dos o los tres. Un campo vacío significa sin límite. El primero que se alcanza detiene la siguiente petición; una respuesta en marcha siempre termina. 1 crédito equivale a 1 centavo de dólar.",
+      "Pon uno, dos o los tres. Un campo vacío significa sin límite. El primero que se alcanza detiene la siguiente petición; una respuesta en marcha siempre termina. 1 crédito equivale a {{creditValue}}.",
     openEnd:
       "Sin límite, cualquiera puede gastar a tu costa todo lo que quiera.",
     startsDay: "Empieza cada día a las 00:00",

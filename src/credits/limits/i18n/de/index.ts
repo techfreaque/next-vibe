@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Unter Module ändern",
     everybody: "Limits für alle",
     everybodyHint:
-      "Setze eins, zwei oder alle drei. Ein leeres Feld heißt: kein Limit. Das erste erreichte Limit stoppt die nächste Anfrage, eine laufende Antwort wird immer fertig. 1 Credit steht für 1 US-Cent.",
+      "Setze eins, zwei oder alle drei. Ein leeres Feld heißt: kein Limit. Das erste erreichte Limit stoppt die nächste Anfrage, eine laufende Antwort wird immer fertig. 1 Credit steht für {{creditValue}}.",
     openEnd:
       "Ohne Limit können alle auf deine Kosten so viel verbrauchen, wie sie wollen.",
     startsDay: "Beginnt jeden Tag um 00:00 Uhr",

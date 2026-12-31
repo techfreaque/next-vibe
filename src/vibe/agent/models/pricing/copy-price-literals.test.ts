@@ -37,6 +37,9 @@ const SCAN_TIMEOUT_MS = 60_000;
 /** Credit word in every site language. */
 const CREDIT_WORD = String.raw`(?:cr[ée]dit|kredyt|kredit|क्रेडिट)`;
 
+/** The hundredth of a currency in every site language. */
+const CENT_WORD = String.raw`(?<!\p{L})(?:cents?|cent(?:y|ów|ov|ů|om|ami)|c[eé]ntimos?|cêntimos?|centavos?|centimes?|centesim[oi]|sen|सेंट)(?![\p{L}\p{M}])`;
+
 const COPY_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   {
     // "4.81 credits", "100 Credits", "9+ kredytów". 0 and 1 stay allowed:
@@ -58,6 +61,14 @@ const COPY_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   {
     name: "credit value",
     pattern: /(?:\$|€)\s?0[.,]01\b|0[.,]01\s?(?:\$|€|USD|EUR)/u,
+  },
+  {
+    // "1 credit stands for 1 US cent", "one cent per credit"
+    name: "credit value in words",
+    pattern: new RegExp(
+      String.raw`${CREDIT_WORD}[^.!?।"(,:;]{0,30}${CENT_WORD}|${CENT_WORD} (?:per|pro|par|por|za|a|an) ${CREDIT_WORD}`,
+      "iu",
+    ),
   },
   {
     // "130+ models", "120 KI-Modelle", "100+ modeli"
@@ -304,6 +315,22 @@ describe("user-facing copy reads prices and counts from the catalog", () => {
     },
     SCAN_TIMEOUT_MS,
   );
+
+  it("catches the value of a credit written in words, in every language", () => {
+    const missed = [
+      "1 credit stands for 1 US cent.",
+      "One cent per credit.",
+      "1 Credit steht für 1 US-Cent.",
+      "1 kredyt to 1 cent amerykański.",
+      "1 crédito equivale a 1 centavo de dólar.",
+      "1 crédit vaut 1 centime de dollar.",
+      "1 credito vale 1 centesimo di dollaro.",
+      "1 kredit je 1 americký cent.",
+      "1 क्रेडिट यानी 1 अमेरिकी सेंट।",
+      "1 kredit setara 1 sen dolar AS.",
+    ].filter((text) => !COPY_RULES.some(({ pattern }) => pattern.test(text)));
+    expect(missed).toEqual([]);
+  });
 
   it(
     "keeps literal product counts and credits out of the first-party comparison blocks",

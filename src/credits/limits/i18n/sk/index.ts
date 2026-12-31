@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Zmeniť v Moduloch",
     everybody: "Limity pre všetkých",
     everybodyHint:
-      "Nastav jeden, dva alebo všetky tri. Prázdne pole znamená bez limitu. Prvý dosiahnutý limit zastaví ďalšiu požiadavku, rozbehnutá odpoveď vždy dobehne. 1 kredit je 1 americký cent.",
+      "Nastav jeden, dva alebo všetky tri. Prázdne pole znamená bez limitu. Prvý dosiahnutý limit zastaví ďalšiu požiadavku, rozbehnutá odpoveď vždy dobehne. 1 kredit je {{creditValue}}.",
     openEnd: "Bez limitu môže každý na tvoje náklady minúť, koľko chce.",
     startsDay: "Začína každý deň o 00:00",
     startsWeek: "Začína v pondelok o 00:00",

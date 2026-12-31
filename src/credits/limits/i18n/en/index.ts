@@ -92,7 +92,7 @@ export const translations = {
     changeMode: "Change under Modules",
     everybody: "Limits for everybody",
     everybodyHint:
-      "Set one, two or all three. An empty field means no limit. The first one reached stops the next request, a running answer always finishes. 1 credit stands for 1 US cent.",
+      "Set one, two or all three. An empty field means no limit. The first one reached stops the next request, a running answer always finishes. 1 credit stands for {{creditValue}}.",
     openEnd:
       "Without a limit, everybody can use as much as they want at your cost.",
     startsDay: "Starts every day at 00:00",

@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Zmień w Modułach",
     everybody: "Limity dla wszystkich",
     everybodyHint:
-      "Ustaw jeden, dwa albo wszystkie trzy. Puste pole oznacza brak limitu. Pierwszy osiągnięty limit zatrzymuje kolejne zapytanie, trwająca odpowiedź zawsze dobiega końca. 1 kredyt to 1 cent amerykański.",
+      "Ustaw jeden, dwa albo wszystkie trzy. Puste pole oznacza brak limitu. Pierwszy osiągnięty limit zatrzymuje kolejne zapytanie, trwająca odpowiedź zawsze dobiega końca. 1 kredyt to {{creditValue}}.",
     openEnd: "Bez limitu każdy może zużyć na Twój koszt tyle, ile chce.",
     startsDay: "Zaczyna się codziennie o 00:00",
     startsWeek: "Zaczyna się w poniedziałek o 00:00",
