@@ -25,6 +25,8 @@ interface SessionMeta {
   connectionId: string;
   /** User who opened the session — sessions are never shared across users */
   ownerUserId: string;
+  /** Chat it was opened for: two agents never share a folder or wait in line. */
+  threadId: string | undefined;
   /** Optional user-provided label for this terminal */
   name: string;
   /** Timestamp of last command execution */
@@ -119,15 +121,20 @@ export function getSessionsForConnection(
   return result;
 }
 
-/** Find the default (first) session for a user's connection, if any */
+/**
+ * The session a command without a terminal id runs in: the one of its chat, and
+ * outside of a chat (CLI, terminal view) the one that belongs to none.
+ */
 export function getDefaultSession(
   connectionId: string,
   ownerUserId: string,
+  threadId: string | undefined,
 ): SessionEntry | undefined {
   for (const session of sessionPool.values()) {
     if (
       session.connectionId === connectionId &&
-      session.ownerUserId === ownerUserId
+      session.ownerUserId === ownerUserId &&
+      session.threadId === threadId
     ) {
       return session;
     }

@@ -166,6 +166,7 @@ export class CortexExecRepository {
       conn,
       data.terminalId,
       user,
+      toolExecutionContext.threadId,
       logger,
       t,
     );
@@ -332,6 +333,7 @@ export class CortexExecRepository {
     },
     terminalId: string | undefined,
     user: JwtPayloadType,
+    threadId: string | undefined,
     logger: EndpointLogger,
     t: CortexExecT,
   ): Promise<ResponseType<{ sessionId: string }>> {
@@ -359,7 +361,7 @@ export class CortexExecRepository {
       return success({ sessionId: terminalId });
     }
 
-    const existing = getDefaultSession(conn.connectionId, user.id!);
+    const existing = getDefaultSession(conn.connectionId, user.id!, threadId);
     if (existing) {
       clearTimeout(existing.idleTimer);
       existing.idleTimer = setTimeout(() => {
@@ -369,10 +371,10 @@ export class CortexExecRepository {
     }
 
     if (conn.kind === "local") {
-      return this.createLocalSession(conn, user.id!, logger, t);
+      return this.createLocalSession(conn, user.id!, threadId, logger, t);
     }
     if (conn.kind === "ssh") {
-      return this.createSshSession(conn, user, logger, t);
+      return this.createSshSession(conn, user, threadId, logger, t);
     }
 
     return fail({
@@ -413,6 +415,7 @@ export class CortexExecRepository {
   private static async createLocalSession(
     conn: { connectionId: string; slug: string },
     userId: string,
+    threadId: string | undefined,
     logger: EndpointLogger,
     t: CortexExecT,
   ): Promise<ResponseType<{ sessionId: string }>> {
@@ -511,6 +514,7 @@ export class CortexExecRepository {
         connectionSlug: conn.slug,
         connectionId: conn.connectionId,
         ownerUserId: userId,
+        threadId,
         name: "",
         lastCommandAt: now,
         ended: null,
@@ -535,6 +539,7 @@ export class CortexExecRepository {
   private static async createSshSession(
     conn: { connectionId: string; slug: string },
     user: JwtPayloadType,
+    threadId: string | undefined,
     logger: EndpointLogger,
     t: CortexExecT,
   ): Promise<ResponseType<{ sessionId: string }>> {
@@ -633,6 +638,7 @@ export class CortexExecRepository {
       connectionSlug: conn.slug,
       connectionId: conn.connectionId,
       ownerUserId: user.id!,
+      threadId,
       name: "",
       lastCommandAt: now,
       ended: null,
