@@ -12,7 +12,7 @@ import {
   getCountryFromLocale,
   getLanguageFromLocale,
 } from "next-vibe/core/i18n/core/language-utils";
-import { withLocale } from "next-vibe/core/i18n/core/public-link";
+import { publicLink, withLocale } from "next-vibe/core/i18n/core/public-link";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -1215,7 +1215,7 @@ export class LeadTrackingRepository {
       return finalDestinationUrl;
     }
 
-    const url = new URL(`/${locale}/track`, baseUrl);
+    const url = new URL("/track", baseUrl);
     url.searchParams.set("leadId", leadId);
     url.searchParams.set("campaignId", campaignId);
     url.searchParams.set("stage", stage);
@@ -1223,6 +1223,6 @@ export class LeadTrackingRepository {
     url.searchParams.set("url", finalDestinationUrl);
     url.searchParams.set("sig", signRedirectUrl(finalDestinationUrl));
 
-    return url.toString();
+    return publicLink(url.href, { origin: baseUrl, reader: locale });
   }
 }

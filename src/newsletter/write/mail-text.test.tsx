@@ -110,4 +110,33 @@ describe("newsletter text", () => {
     expect(html.match(/Come back/g)).toHaveLength(1);
     expect(html).not.toMatch(/\*\*|&gt; |\]\(|===|Subject:|\{\{/);
   });
+
+  it("puts no locale into any link, tracked or not", async () => {
+    const text = readNewsletterText("Edition", body);
+    const shown = text.ok ? text.versions[3] : undefined;
+    expect(shown?.language).toBe("de");
+    if (!shown) {
+      return;
+    }
+    for (const leadId of [undefined, "lead-1"]) {
+      const mail = renderWrittenNewsletter({
+        version: shown,
+        to: "reader@example.com",
+        locale: "de-DE",
+        tracking: createTrackingContext("de-DE", leadId),
+        unsubscribeUrl: "https://example.com/unsubscribe",
+      });
+      const links = [
+        ...(await render(mail.jsx)).matchAll(/href="(https?:[^"]+)"/g),
+      ].map(([, href]) => new URL((href ?? "").replaceAll("&amp;", "&")));
+      expect(links.length).toBeGreaterThan(3);
+      for (const link of links) {
+        expect(link.pathname).not.toMatch(/^\/[a-z]{2}-[A-Z]/);
+      }
+      expect(links.filter(({ pathname }) => pathname === "/track")).toHaveLength(
+        leadId ? links.length : 0,
+      );
+      expect(links.at(-1)?.searchParams.get("lang")).toBe("de-DE");
+    }
+  });
 });
