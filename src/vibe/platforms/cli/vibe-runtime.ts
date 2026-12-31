@@ -39,8 +39,8 @@ import "./runtime/cli-bootstrap";
 // Register Bun plugin for CLI widget overrides BEFORE any other imports.
 import "./runtime/cli-widget-plugin";
 
-import { useSideGeneratedFiles } from "../../core/site/generated-files";
+import { redirectToSideGeneratedFiles } from "../../core/site/generated-files";
 import { runCli } from "./runtime/run-cli";
 
-useSideGeneratedFiles();
+redirectToSideGeneratedFiles();
 runCli({ name: CLI_BINARY_NAME });

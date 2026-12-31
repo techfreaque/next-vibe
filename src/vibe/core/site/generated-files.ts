@@ -64,7 +64,7 @@ export function sideGeneratedVitePlugin(): Plugin {
  * loads. A module of the entry's own static import graph is loaded before this
  * runs, everything behind a command is not.
  */
-export function useSideGeneratedFiles(): void {
+export function redirectToSideGeneratedFiles(): void {
   if (sideSite() === undefined) {
     return;
   }
