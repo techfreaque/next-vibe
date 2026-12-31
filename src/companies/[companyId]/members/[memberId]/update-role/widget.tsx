@@ -3,7 +3,6 @@
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
@@ -19,6 +18,7 @@ import { type JSX } from "react";
 
 import { scopedTranslation as companiesScopedTranslation } from "../../../../i18n";
 import { useCompanyMember } from "../../use-company-member";
+import { MemberRoleHelp } from "../shared/role-help";
 import type definition from "./definition";
 
 export function UpdateMemberRoleWidget({
@@ -89,9 +89,7 @@ export function UpdateMemberRoleWidget({
         fieldName="role"
         field={withValue(field.children.role, undefined, null)}
       />
-      <P className="text-sm text-muted-foreground">
-        {tCompanies("accountantAccess")}
-      </P>
+      <MemberRoleHelp role={form.watch("role")} />
     </AdminForm>
   );
 }

@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     get: "Consulter",
   },
   get: {
-    title: "Détails de l'entreprise",
-    titleShort: "Entreprise",
+    title: "Profil de l'entreprise",
+    titleShort: "Profil de l'entreprise",
     description: "Consulter les informations de l'entreprise",
     companyId: {
       label: "ID de l'entreprise",
@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       nextInvoiceSequence: "Prochain numéro de facture prévu",
       address: "Adresse",
       addressMissing: "Aucune adresse professionnelle enregistrée",
+      addAddress: "Ajouter une adresse",
       activeMembers: "Membres actifs",
       backToList: "Entreprises",
       type: "Type de client",

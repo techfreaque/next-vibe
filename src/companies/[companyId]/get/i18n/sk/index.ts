@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     get: "Zobrazenie",
   },
   get: {
-    title: "Údaje o firme",
-    titleShort: "Firma",
+    title: "Profil firmy",
+    titleShort: "Profil firmy",
     description: "Zobrazte si údaje o firme.",
     companyId: {
       label: "ID firmy",
@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       nextInvoiceSequence: "Predpokladané číslo nasledujúcej faktúry",
       address: "Adresa",
       addressMissing: "Adresa firmy nie je uložená",
+      addAddress: "Pridať adresu",
       activeMembers: "Aktívni členovia",
       backToList: "Firmy",
       type: "Typ zákazníka",

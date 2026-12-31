@@ -29,10 +29,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Função",
       description: "Função que o novo membro terá na empresa",
-      booksViewer:
-        "A pessoa pode consultar o razão e os relatórios contabilísticos, como a demonstração de resultados e o balanço. O perfil da empresa fica inacessível.",
-      viewer:
-        "Além da contabilidade, a pessoa pode consultar compras, inventário e oportunidades de venda e abrir o perfil da empresa.",
       placeholder: "Selecione uma função",
     },
     errors: {

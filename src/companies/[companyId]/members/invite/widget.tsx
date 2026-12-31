@@ -21,7 +21,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
 
-import { CompanyMemberRole } from "../../../enum";
+import { MemberRoleHelp } from "../[memberId]/shared/role-help";
 import memberList from "../list/definition";
 import type definition from "./definition";
 
@@ -35,13 +35,6 @@ export function MemberInviteWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const response = useWidgetResponse();
-  const role = form.watch("role");
-  const roleDescription =
-    role === CompanyMemberRole.BOOKS_VIEWER
-      ? "post.role.booksViewer"
-      : role === CompanyMemberRole.VIEWER
-        ? "post.role.viewer"
-        : field.children.role.description;
   const companyId = form.watch("companyId");
   const email = data?.result?.email;
   const conflict =
@@ -91,16 +84,9 @@ export function MemberInviteWidget({
       />
       <SelectFieldWidget
         fieldName="role"
-        field={withValue(
-          {
-            ...field.children.role,
-            description: roleDescription,
-            theme: { descriptionStyle: "inline" },
-          },
-          undefined,
-          null,
-        )}
+        field={withValue(field.children.role, undefined, null)}
       />
+      <MemberRoleHelp role={form.watch("role")} />
     </AdminForm>
   );
 }

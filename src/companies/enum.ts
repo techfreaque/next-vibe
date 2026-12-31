@@ -48,8 +48,8 @@ export const CompanyTypeDB = [
 export const CompanyMemberRoleDB = [
   CompanyMemberRole.OWNER,
   CompanyMemberRole.ADMIN,
-  CompanyMemberRole.MEMBER,
   CompanyMemberRole.ACCOUNTANT,
+  CompanyMemberRole.MEMBER,
   CompanyMemberRole.VIEWER,
   CompanyMemberRole.BOOKS_VIEWER,
 ] as const;

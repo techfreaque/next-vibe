@@ -29,10 +29,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Ruolo",
       description: "Il ruolo da assegnare al nuovo membro",
-      booksViewer:
-        "Può consultare il libro mastro e i prospetti contabili, come il conto economico e lo stato patrimoniale. Il profilo aziendale resta riservato.",
-      viewer:
-        "Oltre alla contabilità, può consultare acquisti, scorte e opportunità di vendita e aprire il profilo aziendale.",
       placeholder: "Scegli un ruolo",
     },
     errors: {

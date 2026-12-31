@@ -29,10 +29,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Was darf die Person?",
       description: "Lege fest, welche Bereiche die Person öffnen darf.",
-      booksViewer:
-        "Du gibst Lesezugriff auf das Hauptbuch und Berichte wie die Bilanz und die Gewinn- und Verlustrechnung. Das Unternehmensprofil bleibt gesperrt.",
-      viewer:
-        "Du gibst zusätzlich Lesezugriff auf Einkauf, Lager und Verkaufschancen. Die Person kann auch das Unternehmensprofil öffnen.",
       placeholder: "Rolle auswählen",
     },
     errors: {

@@ -173,6 +173,7 @@ const { GET } = createEndpoint({
       rows: "members",
       identity: "id",
       title: "name",
+      presentation: { priority: ["role", "isActive", "email", "joinedAt"] },
       columns: ["name", "email", "role", "joinedAt", "isActive"],
       filters: ["search"],
       paging: {
@@ -204,7 +205,7 @@ const { GET } = createEndpoint({
           {
             urlPathParams: { companyId: "companyId", memberId: "id" },
           },
-          { openForm: true, placement: "button", showOnPhone: true },
+          { openForm: true },
         ),
       ],
       controls: MembersListControlsLazy,

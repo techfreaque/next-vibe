@@ -17,8 +17,21 @@ export const translations: typeof enTranslations = {
     companyManagement: "Gestion de l'entreprise",
     companyMembers: "Membres de l'entreprise",
   },
-  accountantAccess:
-    "L’accès limité aux livres permet de consulter les recettes, les dépenses et les rapports. Le rôle Comptable permet aussi de les enregistrer et d’accéder aux ventes et aux stocks.",
+  roleHelp: {
+    compare: "Comparer tous les rôles",
+    owner:
+      "Peut tout faire, changer les rôles et nommer d’autres propriétaires.",
+    admin:
+      "Dirige l’entreprise avec toi : réglages, accès et validations, plus tout ce que permettent les rôles suivants.",
+    accountant:
+      "Tient les comptes : factures, factures fournisseurs, banque et comptabilité, plus le travail quotidien d’un membre.",
+    member:
+      "Fait le travail quotidien : contacts, ventes, achats, stock et caisse. Peut aussi consulter les comptes.",
+    viewer:
+      "Consulte les comptes, les achats, le stock et les opportunités de vente, et ouvre le profil de l’entreprise. Ne peut rien modifier.",
+    booksViewer:
+      "Consulte la comptabilité et des états comme le compte de résultat et le bilan. Ne peut ni ouvrir le profil de l’entreprise ni modifier quoi que ce soit.",
+  },
   enums: {
     companyType: {
       b2b: "Vente aux professionnels",

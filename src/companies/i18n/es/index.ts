@@ -17,8 +17,20 @@ export const translations: typeof enTranslations = {
     companyManagement: "Administración de empresas",
     companyMembers: "Miembros de la empresa",
   },
-  accountantAccess:
-    "El acceso limitado a los libros permite consultar ingresos, gastos e informes. El perfil de contabilidad también permite registrar ingresos y gastos y acceder a ventas y existencias.",
+  roleHelp: {
+    compare: "Comparar todos los roles",
+    owner: "Puede hacerlo todo, cambiar roles y nombrar a otros propietarios.",
+    admin:
+      "Dirige la empresa contigo: ajustes, accesos y aprobaciones, además de todo lo que permiten los roles siguientes.",
+    accountant:
+      "Lleva la contabilidad: facturas, facturas de proveedor, banco y asientos, además del trabajo diario de un miembro.",
+    member:
+      "Hace el trabajo diario: contactos, ventas, compras, almacén y caja. También puede consultar la contabilidad.",
+    viewer:
+      "Consulta la contabilidad, las compras, el almacén y las oportunidades de venta, y abre el perfil de la empresa. No puede cambiar nada.",
+    booksViewer:
+      "Consulta la contabilidad e informes como la cuenta de resultados y el balance. No abre el perfil de la empresa ni cambia nada.",
+  },
   enums: {
     companyType: {
       b2b: "Venta a empresas",

@@ -16,8 +16,8 @@ export const translations = {
     get: "Get",
   },
   get: {
-    title: "Company Details",
-    titleShort: "Company",
+    title: "Company profile",
+    titleShort: "Company profile",
     description: "View company information",
     companyId: {
       label: "Company ID",
@@ -69,6 +69,7 @@ export const translations = {
       nextInvoiceSequence: "Expected next invoice number",
       address: "Address",
       addressMissing: "No business address saved",
+      addAddress: "Add address",
       activeMembers: "Active members",
       backToList: "Companies",
       type: "Customer type",

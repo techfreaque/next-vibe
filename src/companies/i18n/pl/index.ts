@@ -17,8 +17,20 @@ export const translations: typeof enTranslations = {
     companyManagement: "Zarządzanie firmą",
     companyMembers: "Członkowie firmy",
   },
-  accountantAccess:
-    "Wgląd tylko w księgi pozwala sprawdzać przychody, wydatki i raporty. Osoba z rolą księgowego może też rejestrować przychody i wydatki oraz ma dostęp do sprzedaży i magazynu.",
+  roleHelp: {
+    compare: "Porównaj wszystkie role",
+    owner: "Może wszystko, zmienia role i wyznacza kolejnych właścicieli.",
+    admin:
+      "Prowadzi firmę razem z tobą: ustawienia, dostęp zespołu i zatwierdzanie, a także wszystko, co role poniżej.",
+    accountant:
+      "Prowadzi księgi: faktury, faktury zakupu, bank i księgowość, a także codzienną pracę członka zespołu.",
+    member:
+      "Wykonuje codzienną pracę: kontakty, sprzedaż, zakupy, magazyn i kasa. Może też przeglądać księgi.",
+    viewer:
+      "Przegląda księgi, zakupy, magazyn i szanse sprzedaży oraz otwiera profil firmy. Niczego nie zmienia.",
+    booksViewer:
+      "Przegląda księgowość i raporty, takie jak rachunek zysków i strat oraz bilans. Nie otworzy profilu firmy i niczego nie zmieni.",
+  },
   enums: {
     companyType: {
       b2b: "Sprzedaż firmom",

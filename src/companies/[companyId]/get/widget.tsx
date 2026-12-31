@@ -350,11 +350,16 @@ export function CompanyGetWidget(_props: {
       }
       overview={
         data?.id && (
-          <Div className="rounded-lg border bg-card p-4">
+          <Div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
             <DetailField
               label={t("get.widget.address")}
               value={data.address?.trim() || t("get.widget.addressMissing")}
             />
+            {interactive && !data.address?.trim() ? (
+              <Button type="button" variant="outline" size="sm" onClick={edit}>
+                {t("get.widget.addAddress")}
+              </Button>
+            ) : null}
           </Div>
         )
       }

@@ -17,8 +17,20 @@ export const translations: typeof enTranslations = {
     companyManagement: "Gestão de empresas",
     companyMembers: "Membros da empresa",
   },
-  accountantAccess:
-    "O acesso restrito aos livros permite consultar receitas, despesas e relatórios. Quem tem o perfil de contador também pode registrar receitas e despesas e acessar vendas e estoque.",
+  roleHelp: {
+    compare: "Comparar todas as funções",
+    owner: "Pode fazer tudo, mudar funções e nomear outros proprietários.",
+    admin:
+      "Dirige a empresa com você: configurações, acessos e aprovações, além de tudo o que as funções abaixo permitem.",
+    accountant:
+      "Cuida da contabilidade: faturas, contas a pagar, banco e lançamentos, além do trabalho diário de um membro.",
+    member:
+      "Faz o trabalho do dia a dia: contatos, vendas, compras, estoque e caixa. Também pode consultar a contabilidade.",
+    viewer:
+      "Consulta a contabilidade, as compras, o estoque e as oportunidades de venda e abre o perfil da empresa. Não pode alterar nada.",
+    booksViewer:
+      "Consulta a contabilidade e relatórios como a demonstração de resultados e o balanço. Não abre o perfil da empresa nem altera nada.",
+  },
   enums: {
     companyType: {
       b2b: "Venda para empresas",

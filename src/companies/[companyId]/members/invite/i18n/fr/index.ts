@@ -29,10 +29,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rôle",
       description: "Le rôle attribué au nouveau membre",
-      booksViewer:
-        "La personne peut consulter le grand livre et les états comptables, comme le compte de résultat et le bilan. La fiche de l’entreprise reste inaccessible.",
-      viewer:
-        "En plus de la comptabilité, la personne peut consulter les achats, les stocks et les opportunités de vente, et ouvrir la fiche de l’entreprise.",
       placeholder: "Choisir un rôle",
     },
     errors: {

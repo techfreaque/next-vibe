@@ -17,8 +17,20 @@ export const translations: typeof enTranslations = {
     companyManagement: "Unternehmensverwaltung",
     companyMembers: "Unternehmensmitglieder",
   },
-  accountantAccess:
-    "Mit „Nur Bücher ansehen“ kann die Person Einnahmen, Ausgaben und Übersichten lesen. Mit „Buchhalter“ kann sie auch Einnahmen und Ausgaben erfassen und auf Verkauf und Lager zugreifen.",
+  roleHelp: {
+    compare: "Alle Rollen vergleichen",
+    owner: "Darf alles, ändert Rollen und ernennt weitere Inhaber.",
+    admin:
+      "Leitet die Firma mit dir: Einstellungen, Zugänge und Freigaben, dazu alles, was die Rollen darunter dürfen.",
+    accountant:
+      "Führt die Bücher: Rechnungen, Eingangsrechnungen, Bank und Buchhaltung, dazu die tägliche Arbeit eines Mitglieds.",
+    member:
+      "Erledigt die tägliche Arbeit: Kontakte, Verkauf, Einkauf, Lager und Kasse. Darf auch die Bücher ansehen.",
+    viewer:
+      "Sieht Bücher, Einkauf, Lager und Verkaufschancen und kann das Firmenprofil öffnen. Darf nichts ändern.",
+    booksViewer:
+      "Sieht die Buchhaltung und Berichte wie Bilanz und Gewinn- und Verlustrechnung. Darf nichts ändern und das Firmenprofil nicht öffnen.",
+  },
   enums: {
     companyType: {
       b2b: "Verkauf an Unternehmen",

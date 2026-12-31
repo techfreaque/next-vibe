@@ -15,8 +15,20 @@ export const translations = {
     companyManagement: "Company Management",
     companyMembers: "Company Members",
   },
-  accountantAccess:
-    "Choose “Books only (read access)” to let someone see income, expenses and reports. The Accountant role can record income and expenses and also opens sales and stock.",
+  roleHelp: {
+    compare: "Compare all roles",
+    owner: "Can do everything, change roles and appoint other owners.",
+    admin:
+      "Runs the company with you: settings, team access and approvals, plus everything below.",
+    accountant:
+      "Keeps the books: invoices, bills, bank and accounting, plus the daily work of a member.",
+    member:
+      "Does the daily work: contacts, sales, purchasing, stock and the till. Can also view the books.",
+    viewer:
+      "Can look at the books, purchasing, stock and sales opportunities and open the company profile. Cannot change anything.",
+    booksViewer:
+      "Can look at the bookkeeping and reports such as profit and loss and the balance sheet. Cannot open the company profile or change anything.",
+  },
   enums: {
     companyType: {
       b2b: "Sells to businesses",

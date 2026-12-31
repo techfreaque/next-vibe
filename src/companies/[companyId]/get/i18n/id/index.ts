@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     get: "Ambil",
   },
   get: {
-    title: "Detail perusahaan",
-    titleShort: "Perusahaan",
+    title: "Profil perusahaan",
+    titleShort: "Profil perusahaan",
     description: "Lihat informasi perusahaan",
     companyId: {
       label: "ID perusahaan",
@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       nextInvoiceSequence: "Perkiraan nomor faktur berikutnya",
       address: "Alamat",
       addressMissing: "Alamat usaha belum tersimpan",
+      addAddress: "Tambah alamat",
       activeMembers: "Anggota aktif",
       backToList: "Perusahaan",
       type: "Jenis pelanggan",

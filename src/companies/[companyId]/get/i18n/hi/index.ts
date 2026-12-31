@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     get: "लाएँ",
   },
   get: {
-    title: "कंपनी का ब्योरा",
-    titleShort: "कंपनी",
+    title: "कंपनी प्रोफ़ाइल",
+    titleShort: "कंपनी प्रोफ़ाइल",
     description: "कंपनी की जानकारी देखें",
     companyId: {
       label: "कंपनी ID",
@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       nextInvoiceSequence: "अगली इनवॉइस का अनुमानित नंबर",
       address: "पता",
       addressMissing: "कारोबार का पता दर्ज नहीं है",
+      addAddress: "पता जोड़ें",
       activeMembers: "सक्रिय सदस्य",
       backToList: "कंपनियाँ",
       type: "ग्राहक का प्रकार",

@@ -17,8 +17,20 @@ export const translations: typeof enTranslations = {
     companyManagement: "Správa spoločností",
     companyMembers: "Členovia spoločnosti",
   },
-  accountantAccess:
-    "Prístup len k účtovníctvu umožňuje prezerať príjmy, výdavky a prehľady. Účtovník môže príjmy a výdavky aj zapisovať a má prístup k predaju a zásobám.",
+  roleHelp: {
+    compare: "Porovnať všetky roly",
+    owner: "Môže všetko, mení roly a určuje ďalších vlastníkov.",
+    admin:
+      "Vedie firmu s vami: nastavenia, prístupy a schvaľovanie, a k tomu všetko, čo môžu roly nižšie.",
+    accountant:
+      "Vedie účtovníctvo: faktúry, prijaté faktúry, banku a účtovanie, a k tomu bežnú prácu člena.",
+    member:
+      "Robí bežnú prácu: kontakty, predaj, nákup, sklad a pokladňu. Môže si pozrieť aj účtovníctvo.",
+    viewer:
+      "Pozerá si účtovníctvo, nákup, sklad a obchodné príležitosti a otvorí profil firmy. Nič nemení.",
+    booksViewer:
+      "Pozerá si účtovníctvo a výkazy, napríklad výkaz ziskov a strát a súvahu. Profil firmy neotvorí a nič nezmení.",
+  },
   enums: {
     companyType: {
       b2b: "Predaj firmám",

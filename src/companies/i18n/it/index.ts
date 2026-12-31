@@ -17,8 +17,20 @@ export const translations: typeof enTranslations = {
     companyManagement: "Gestione aziendale",
     companyMembers: "Membri dell'azienda",
   },
-  accountantAccess:
-    "Con il solo accesso ai libri contabili si possono consultare entrate, uscite e report. Il ruolo Contabile può anche registrare entrate e uscite e accedere a vendite e magazzino.",
+  roleHelp: {
+    compare: "Confronta tutti i ruoli",
+    owner: "Può fare tutto, cambia i ruoli e nomina altri proprietari.",
+    admin:
+      "Gestisce l’azienda con te: impostazioni, accessi e approvazioni, più tutto ciò che possono fare i ruoli seguenti.",
+    accountant:
+      "Tiene la contabilità: fatture, fatture dei fornitori, banca e registrazioni, più il lavoro quotidiano di un membro.",
+    member:
+      "Svolge il lavoro quotidiano: contatti, vendite, acquisti, magazzino e cassa. Può anche consultare la contabilità.",
+    viewer:
+      "Consulta contabilità, acquisti, magazzino e opportunità di vendita e apre il profilo aziendale. Non può modificare nulla.",
+    booksViewer:
+      "Consulta la contabilità e i prospetti come conto economico e stato patrimoniale. Non apre il profilo aziendale e non modifica nulla.",
+  },
   enums: {
     companyType: {
       b2b: "Vendita alle imprese",

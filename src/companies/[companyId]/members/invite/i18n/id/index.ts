@@ -29,10 +29,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Peran",
       description: "Peran untuk anggota baru",
-      booksViewer:
-        "Orang ini dapat melihat buku besar dan laporan akuntansi, seperti laporan laba rugi dan neraca. Profil perusahaan tidak dapat dibuka.",
-      viewer:
-        "Selain melihat pembukuan, orang ini dapat melihat pembelian, stok, dan peluang penjualan serta membuka profil perusahaan.",
       placeholder: "Pilih peran",
     },
     errors: {

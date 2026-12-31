@@ -17,8 +17,21 @@ export const translations: typeof enTranslations = {
     companyManagement: "Pengelolaan perusahaan",
     companyMembers: "Anggota perusahaan",
   },
-  accountantAccess:
-    "Akses khusus pembukuan memungkinkan orang melihat pemasukan, pengeluaran, dan laporan. Akuntan juga bisa mencatat pemasukan dan pengeluaran serta membuka penjualan dan stok.",
+  roleHelp: {
+    compare: "Bandingkan semua peran",
+    owner:
+      "Bisa melakukan semuanya, mengubah peran, dan menunjuk pemilik lain.",
+    admin:
+      "Menjalankan perusahaan bersama Anda: pengaturan, akses tim, dan persetujuan, ditambah semua yang boleh dilakukan peran di bawahnya.",
+    accountant:
+      "Mengurus pembukuan: faktur, tagihan pemasok, bank, dan akuntansi, ditambah pekerjaan harian anggota.",
+    member:
+      "Mengerjakan pekerjaan harian: kontak, penjualan, pembelian, stok, dan kasir. Juga bisa melihat pembukuan.",
+    viewer:
+      "Melihat pembukuan, pembelian, stok, dan peluang penjualan serta membuka profil perusahaan. Tidak bisa mengubah apa pun.",
+    booksViewer:
+      "Melihat pembukuan dan laporan seperti laba rugi dan neraca. Tidak bisa membuka profil perusahaan atau mengubah apa pun.",
+  },
   enums: {
     companyType: {
       b2b: "Penjualan ke bisnis",
