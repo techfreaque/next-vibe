@@ -3200,6 +3200,38 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
   });
 });
 
+describe("renameToolFieldAliases: a remark beside its field", () => {
+  it.each([
+    [
+      "generate_image",
+      { prompt: "A kite.", aspectRatio: "16:9" },
+      { aspectRatio_note: "wide" },
+    ],
+    ["rename-thread", { title: "Kites" }, { title_note: "short" }],
+  ])("%s runs without the remark", (toolName, input, remark) => {
+    const sent = { ...input, ...remark };
+    expect(renameToolFieldAliases(toolName, null, sent)).toEqual(input);
+    expect(
+      renameToolFieldAliases(toolName, Object.keys(input), sent),
+    ).toEqual(input);
+  });
+
+  it("keeps a remark that has no field, is no text or is a field itself", () => {
+    const alone = { prompt: "A kite.", aspectRatio_note: "wide" };
+    expect(renameToolFieldAliases("generate_image", null, alone)).toEqual(
+      alone,
+    );
+    const record = { title: "Kites", title_note: { text: "short" } };
+    expect(renameToolFieldAliases("rename-thread", null, record)).toEqual(
+      record,
+    );
+    const declared = { title: "Kites", title_note: "short" };
+    expect(
+      renameToolFieldAliases("other", ["title", "title_note"], declared),
+    ).toEqual(declared);
+  });
+});
+
 describe("renameToolFieldAliases: cortex-edit replacement commentary", () => {
   it.each(["replace_note", "replace_hint"])(
     "strips %s from a complete replacement",

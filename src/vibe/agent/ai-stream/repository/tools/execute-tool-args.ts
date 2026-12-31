@@ -1903,12 +1903,51 @@ function unwrapQuotedReference(value: string): string {
   return inner.length > 0 && !/\s/.test(inner) ? inner : value;
 }
 
+const FIELD_REMARK = /^(.+)_(?:note|hint|comment)$/u;
+
+/**
+ * Models write a remark beside the field it is about: `replace_note`,
+ * `title_note`, `aspectRatio_note`. The field itself is there and unchanged,
+ * so the remark goes. A remark without its field stays for validation.
+ */
+function withoutFieldRemarks(
+  schemaFields: readonly string[] | null,
+  args: ArgsRecord,
+): ArgsRecord {
+  let result = args;
+  for (const [key, value] of Object.entries(args)) {
+    const field = FIELD_REMARK.exec(key)?.[1];
+    if (
+      field !== undefined &&
+      typeof value === "string" &&
+      (args[field] ?? null) !== null &&
+      Object.hasOwn(args, field) &&
+      (schemaFields === null ||
+        (schemaFields.includes(field) && !schemaFields.includes(key)))
+    ) {
+      result = without(result, key);
+    }
+  }
+  return result;
+}
+
 /**
  * `schemaFields` null: the target of an execute-tool envelope, whose schema
  * this module does not load. The aliases are curated per tool, so the rename
  * then only requires the canonical field to be absent.
  */
 export function renameToolFieldAliases(
+  requestedToolName: string,
+  schemaFields: readonly string[] | null,
+  args: ArgsRecord,
+): ArgsRecord {
+  return withoutFieldRemarks(
+    schemaFields,
+    renameKnownFields(requestedToolName, schemaFields, args),
+  );
+}
+
+function renameKnownFields(
   requestedToolName: string,
   schemaFields: readonly string[] | null,
   args: ArgsRecord,
@@ -2493,17 +2532,6 @@ export function renameToolFieldAliases(
         if (Object.hasOwn(result, field) && (result[field] ?? null) === null) {
           result = without(result, field);
         }
-      }
-    }
-    // kimi-k3 adds a note or hint alongside the full find/replace edit.
-    // Neither field changes the explicit replacement.
-    for (const field of ["replace_note", "replace_hint"]) {
-      if (
-        (schemaFields === null || !schemaFields.includes(field)) &&
-        Object.hasOwn(result, field) &&
-        typeof result[field] === "string"
-      ) {
-        result = without(result, field);
       }
     }
   }
