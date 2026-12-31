@@ -3120,6 +3120,23 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
       { prompt: "A kite.", negativePrompt: "" },
       { prompt: "A kite." },
     ],
+    // prod 2026-12-30/31 efLshwn8: each of these calls was refused, and one
+    // person got a text instead of the picture.
+    [
+      "generate_image",
+      { prompt: "Make it red.", targetLayer: "the sky", inputMediaUrl: "latest" },
+      { prompt: "Make it red.\nChange: the sky", inputMediaUrl: "latest" },
+    ],
+    [
+      "generate_image",
+      { prompt: "Make it red.", targetLayer: " " },
+      { prompt: "Make it red." },
+    ],
+    [
+      "generate_image",
+      { prompt: "A kite.", model_choice: "some-model", reference_image: "latest" },
+      { prompt: "A kite.", model: "some-model", inputMediaUrl: "latest" },
+    ],
     [
       "generate_image",
       { prompt: "A kite.", nsfw: true },
@@ -3169,6 +3186,11 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
     ["generate_video", { prompt: "A kite.", negativePrompt: "clouds" }],
     ["generate_image", { prompt: "A kite.", nsfw: false }],
     ["generate_image", { prompt: "A kite.", nImages: 2 }],
+    ["generate_image", { prompt: "A kite.", targetLayer: 2 }],
+    [
+      "generate_image",
+      { prompt: "A kite.", reference_image: "a.png", inputMediaUrl: "b.png" },
+    ],
   ])("%s keeps input that says something else", (toolName, input) => {
     expect(renameToolFieldAliases(toolName, null, input)).toEqual(input);
   });

@@ -1615,7 +1615,11 @@ function writtenTextAliases(
 const VIDEO_SOURCE_ALIASES = { videoUrl: "inputVideoUrl" };
 
 /** Other names models give the one model a media tool runs (prod 2026-12-29/30). */
-const MEDIA_MODEL_ALIASES = { modelId: "model", modelUsed: "model" };
+const MEDIA_MODEL_ALIASES = {
+  modelId: "model",
+  modelUsed: "model",
+  model_choice: "model",
+};
 
 /**
  * Other names for a move's `from` and `to` that say the direction as clearly
@@ -1676,6 +1680,9 @@ const TOOL_FIELD_ALIASES: Readonly<
     ...ASPECT_RATIO_ALIASES,
     ...MEDIA_MODEL_ALIASES,
     imageModel: "model",
+    // The one picture it edits (prod efLshwn8 2026-12-28 and 12-30).
+    reference_image: "inputMediaUrl",
+    fileUrl: "inputMediaUrl",
   },
   // glm-5.3 prefixed the corner like the size fields next to it (prod
   // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
@@ -2080,6 +2087,23 @@ export function renameToolFieldAliases(
     result = {
       ...without(result, "negativePrompt"),
       ...(avoid && { prompt: `${imagePrompt.trimEnd()}\nAvoid: ${avoid}` }),
+    };
+  }
+  const targetLayer = result["targetLayer"];
+  const layeredPrompt = result["prompt"];
+  if (
+    isImageGeneration &&
+    (schemaFields === null || !schemaFields.includes("targetLayer")) &&
+    typeof layeredPrompt === "string" &&
+    typeof targetLayer === "string"
+  ) {
+    // Says which part of the picture to change, and a picture here has no
+    // layers: the prompt carries it. Refused, the turn ended in a text without
+    // the picture (uncensored-lm, prod 2026-12-31 efLshwn8).
+    const part = targetLayer.trim();
+    result = {
+      ...without(result, "targetLayer"),
+      ...(part && { prompt: `${layeredPrompt.trimEnd()}\nChange: ${part}` }),
     };
   }
   if (
