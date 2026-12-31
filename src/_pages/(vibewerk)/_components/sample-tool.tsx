@@ -150,7 +150,7 @@ export function SampleTool({
             facts: [
               holder,
               t("tools.keys.until", { date: date(back) }),
-              t("tools.keys.paid", { amount: money.format(Number(deposit)) }),
+              t("tools.keys.paid", { amount: money.format(deposit) }),
             ],
           })}
         />
@@ -185,7 +185,7 @@ export function SampleTool({
           describe={({ site, hours, material, open }) => ({
             title: site,
             facts: [
-              t("tools.siteReport.worked", { hours: Number(hours) }),
+              t("tools.siteReport.worked", { hours }),
               material,
               t("tools.siteReport.missing", { what: open }),
             ],

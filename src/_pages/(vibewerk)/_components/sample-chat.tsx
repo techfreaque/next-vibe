@@ -153,7 +153,6 @@ function Approval({
   field: Field;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const task = t(`cases.groups.${field}.tasks.first.title`);
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
   const tool = useMemo(() => {
     const call = {
@@ -175,6 +174,7 @@ function Approval({
           id: "approval-tool",
         });
   }, [confirmed, field, t]);
+  const task = t(`cases.groups.${field}.tasks.first.title`);
   return (
     <SampleChat
       locale={locale}
