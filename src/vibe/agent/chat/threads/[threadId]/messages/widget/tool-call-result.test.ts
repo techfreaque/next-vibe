@@ -7,10 +7,12 @@ import cortexMkdirDefinition from "next-vibe/agent/cortex/mkdir/definition";
 import cortexMoveDefinition from "next-vibe/agent/cortex/move/definition";
 import cortexReadDefinition from "next-vibe/agent/cortex/read/definition";
 import cortexWriteDefinition from "next-vibe/agent/cortex/write/definition";
+import videoUpscaleDefinition from "next-vibe/agent/media/video-upscale/definition";
 import awaitTaskDefinition from "next-vibe/execute-tool/await-task/definition";
 import executeToolDefinition from "next-vibe/execute-tool/definition";
 
 import {
+  argumentsForDisplay,
   hasToolAnswer,
   isToolCallDone,
   unwrapDirectToolResult,
@@ -239,5 +241,22 @@ describe("the stored result is the tool's answer only once it has one (T-256)", 
     ]) {
       expect(hasToolAnswer({ ...call, ...other })).toBe(false);
     }
+  });
+});
+
+// Prod IFGRtzNu7LN9zfCN (2026-12-31 15:34): the card played "video.mp4".
+describe("argumentsForDisplay", () => {
+  it("drops an argument that only the result may carry", () => {
+    expect(
+      argumentsForDisplay(
+        { videoUrl: "video.mp4", inputVideoUrl: "video.mp4", madeUp: 1 },
+        videoUpscaleDefinition.POST,
+      ),
+    ).toEqual({ inputVideoUrl: "video.mp4", madeUp: 1 });
+  });
+
+  it("keeps an argument the tool takes and also returns", () => {
+    const args = { path: "/documents/a.md", content: "text" };
+    expect(argumentsForDisplay(args, cortexWriteDefinition.POST)).toEqual(args);
   });
 });

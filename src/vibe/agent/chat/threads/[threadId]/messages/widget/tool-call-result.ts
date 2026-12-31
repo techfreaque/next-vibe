@@ -6,6 +6,7 @@ import {
   readResourceRecord,
   type ResourceRecord,
 } from "next-vibe/unified-ui/templates/collection/projection";
+import { z } from "zod";
 
 import type { ToolCall } from "../../../../db";
 
@@ -59,6 +60,39 @@ export function unwrapDirectToolResult(
     }
   }
   return record;
+}
+
+function fieldNames(schema: z.ZodTypeAny): ReadonlySet<string> {
+  return new Set(
+    schema instanceof z.ZodObject ? Object.keys(schema.shape) : [],
+  );
+}
+
+/**
+ * The arguments a tool's own view shows. That view reads arguments and result
+ * from one record, so an argument the model made up under the name of a result
+ * field would pass for the result: a refused `videoUrl: "video.mp4"` became a
+ * player that asked our page for that file (prod IFGRtzNu7LN9zfCN).
+ */
+export function argumentsForDisplay(
+  args: ResourceRecord,
+  {
+    formSchema,
+    requestUrlPathParamsSchema,
+    responseSchema,
+  }: CreateApiEndpointAny,
+): ResourceRecord {
+  const resultFields = fieldNames(responseSchema);
+  const requestFields = fieldNames(formSchema);
+  const pathFields = fieldNames(requestUrlPathParamsSchema);
+  return Object.fromEntries(
+    Object.entries(args).filter(
+      ([name]) =>
+        !resultFields.has(name) ||
+        requestFields.has(name) ||
+        pathFields.has(name),
+    ),
+  );
 }
 
 /** The tool a wrapper ran, with that tool's own arguments and result. */

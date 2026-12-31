@@ -93,6 +93,7 @@ import { readStoredChatMediaResult } from "../../../../storage/tool-media-result
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import {
+  argumentsForDisplay,
   hasToolAnswer,
   isParkedInBackground,
   isToolCallDone,
@@ -1433,7 +1434,10 @@ export function ToolCallRenderer({
                             user={user}
                             endpoint={definition}
                             locale={locale}
-                            data={toolCall.args}
+                            data={argumentsForDisplay(
+                              toolArgs ?? {},
+                              definition,
+                            )}
                             logger={logger}
                             disabled={true}
                             response={undefined}
@@ -1516,7 +1520,10 @@ export function ToolCallRenderer({
                   : // Normal states - waiting or completed
                     !hasError) &&
                 (() => {
-                  const argsObj = toolArgs ?? {};
+                  const argsObj = argumentsForDisplay(
+                    toolArgs ?? {},
+                    definition,
+                  );
                   const resultObj = { ...directAnswer };
                   if (imageRefusal && resultObj?.refusal) {
                     delete resultObj.refusal;
