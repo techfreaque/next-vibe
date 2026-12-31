@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict";
 
+import { setSystemTime } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -14,7 +15,6 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { setSystemTime } from "bun:test";
 import {
   afterAll,
   afterEach,
@@ -86,7 +86,8 @@ async function setPool(
       perIpCap: 5000,
       spendToday: (hour * CAP) / HOURLY_SLOTS + slotSpend,
       lastResetAt: at,
-      pacing: { ...DEFAULT_PACING, newcomersFirst },
+      // One case runs on the real clock: at the end of an hour the limit stage would refuse too.
+      pacing: { ...DEFAULT_PACING, limitedPercent: 100, newcomersFirst },
     })
     .where(eq(publicFreeTierDailyCap.id, saved.id));
   await db
@@ -366,7 +367,7 @@ describe("newcomers first", () => {
       .pipeThrough(new TextDecoderStream())
       .getReader();
     const askSecondServer = async (): Promise<boolean> => {
-      server.stdin.write(`${heavy}\n`);
+      void server.stdin.write(`${heavy}\n`);
       await server.stdin.flush();
       let text = "";
       while (!/SERVED (true|false)\n/.test(text)) {
