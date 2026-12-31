@@ -26,6 +26,7 @@ import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project
 import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatter";
 import { PINNED_RULES_FILE_CHARS } from "./_shared/pin-note";
 import { loadPinnedRules } from "./_shared/pinned-rules";
+import { VIRTUAL_MOUNTS, WRITABLE_MOUNTS } from "./_shared/roots";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
 import { cosineSimilarity } from "./_shared/vector-utils";
 import { renderOpenCheck } from "./audit/open-check";
@@ -665,6 +666,9 @@ Memories and files the user keeps across conversations. In this chat you can rea
 **Downloads:** \`${CORTEX_READ_ALIAS}\` returns the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.${data.machineAccess ? machineAccessLine : ""}`;
   }
 
+  const mounts = VIRTUAL_MOUNTS.filter(
+    (mount) => mount !== "/ssh" || data.machineAccess,
+  );
   return `## Cortex (Your Persistent Brain)
 Shared memory between you and the user. Persists across conversations. You read and write files directly.
 ${langNote}
@@ -677,10 +681,26 @@ ${langNote}
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive over deleting, pin critical files (always shown). Pin or unpin an existing file with \`${CORTEX_PIN_ALIAS}\` (\`{"path":"${memoriesPath}/context/preferences.md","pinned":true}\`) or its \`pinned: true\` frontmatter line; archive with an \`archived: true\` frontmatter line. When the user says a file must never change, lock it with \`${CORTEX_PROTECT_ALIAS}\` (\`{"path":"...","protectionMode":"${CortexProtectionMode.BLOCK}"}\`); only the user can unlock it. A file is a rule only when it is pinned: read the \`pinned\` value and \`note\` in each result before you tell the user a rule is active.
 **Undo:** A deleted file is in the trash until the user empties it. When the user wants your last changes back, call \`${CORTEX_UNDO_ALIAS}\` with \`{}\`: it brings every file of that request back letter by letter, so never write an old text again yourself. For an earlier change take the \`changeId\` from \`${CORTEX_CHANGES_ALIAS}\`, and \`${CORTEX_TRASH_ALIAS}\` with \`${CORTEX_RESTORE_ALIAS}\` brings back a single deleted file.
 **Downloads:** \`${CORTEX_WRITE_ALIAS}\` and \`${CORTEX_READ_ALIAS}\` return the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.
-**Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (existing custom skills only; create new skills with \`skill-create\`)
-**Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only
+**Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · ${WRITABLE_MOUNTS.filter(
+    (mount) => mounts.includes(mount),
+  )
+    .map((mount) => `${mount}/ ${WRITABLE_MOUNT_NOTES[mount]}`)
+    .join(" · ")}
+**Read-only:** ${mounts
+    .filter((mount) => !WRITABLE_MOUNTS.some((other) => other === mount))
+    .map((mount) => `${mount}/`)
+    .join(
+      " · ",
+    )} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only
 **Media:** To keep a chat attachment or generated file, pass its exact chat media name as source to \`${CORTEX_SAVE_MEDIA_ALIAS}\`. Pass the returned \`mediaUrl\` to media tools. Use the returned \`link\` in Cortex notes so it survives a move or rename. For earlier files listed under /uploads/ or /gens/, pass the exact listed path.${data.machineAccess ? machineAccessLine : ""}`;
 }
+
+/** What the guide says about a mount that can be written. */
+const WRITABLE_MOUNT_NOTES: Record<(typeof WRITABLE_MOUNTS)[number], string> = {
+  "/skills":
+    "(existing custom skills only; create new skills with `skill-create`)",
+  "/ssh": "(files on a machine, never on a connected instance)",
+};
 
 const machineAccessLine = `
 **SSH/Machines:** \`${CORTEX_LIST_ALIAS}(path="/ssh")\` → machines + their mounts. \`${CORTEX_EXEC_ALIAS}(path="/ssh/<machine>", command="...")\` → run commands (only /ssh/ paths). \`${CORTEX_TERMINALS_ALIAS}\` → active terminals with cwd. Mounts at \`/ssh/<machine>/<mount>/\` → shortcuts to configured dirs (terminal retains full machine access). Default mount sets initial cwd for new sessions. \`${CORTEX_LIST_ALIAS}(path="/ssh/<machine>/<mount>/")\` → browse mount. \`${CORTEX_READ_ALIAS}(path="/ssh/<machine>/path")\` → read file.`;

@@ -16,7 +16,7 @@ import "server-only";
  * LOCAL connections (authType=LOCAL) use node:fs directly.
  * SSH connections use SFTP via ssh2.
  * Remote connections (reverse-WS) appear as readonly virtual entries.
- * Read-only. Manage connections via ssh_connections_* tools.
+ * Files can be written, deleted and moved. Manage connections via ssh_connections_* tools.
  */
 import { and, asc, count as drizzleCount, desc, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -643,7 +643,7 @@ async function listLocalDir(
       ".cache",
     ]);
     for (const name of names) {
-      if (name.startsWith(".") || SKIP.has(name)) {
+      if (SKIP.has(name)) {
         continue;
       }
       const fullPath = `${base}/${name}`;

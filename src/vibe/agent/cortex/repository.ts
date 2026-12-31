@@ -14,6 +14,7 @@ import {
   MEMORIES_PREFIX,
   NATIVE_WRITABLE_PREFIXES,
   VIRTUAL_MOUNTS,
+  WRITABLE_MOUNTS,
 } from "./_shared/roots";
 import { CORTEX_MAX_PATH_LENGTH } from "./constants";
 import { type CortexNode, cortexNodes } from "./db";
@@ -21,9 +22,6 @@ import { CortexNodeType, type CortexNodeTypeValue } from "./enum";
 
 /** Maximum nesting depth */
 const MAX_DEPTH = 20;
-
-/** Virtual mounts that support write-through (write/edit/delete/move) */
-export const WRITABLE_MOUNTS = ["/skills", "/ssh"] as const;
 
 /**
  * Virtual mounts whose content is materialized into cortex_nodes and embedded

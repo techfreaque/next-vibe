@@ -28,6 +28,9 @@ export const VIRTUAL_MOUNTS = [
   "/ssh",
 ] as const;
 
+/** Virtual mounts that support write-through (write/edit/delete/move) */
+export const WRITABLE_MOUNTS = ["/skills", "/ssh"] as const;
+
 export type CortexRoot =
   | (typeof NATIVE_WRITABLE_PREFIXES)[number]
   | (typeof VIRTUAL_MOUNTS)[number];

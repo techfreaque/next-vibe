@@ -558,6 +558,16 @@ describe("machine access line", () => {
     expect(out).toContain("/ssh/");
     expect(out).toContain("SSH/Machines");
   });
+
+  it("says that machine files can be written, as the write tools do", () => {
+    const lines = buildGuide({ machineAccess: true }).split("\n");
+    const writable = lines.find((line) => line.startsWith("**Writable:**"));
+    const readOnly = lines.find((line) => line.startsWith("**Read-only:**"));
+    expect(writable).toContain("/ssh/");
+    expect(readOnly).not.toContain("/ssh/");
+    expect(readOnly).toContain("/threads/");
+    expect(readOnly).not.toContain("/skills/");
+  });
 });
 
 describe("standing instructions", () => {

@@ -9,6 +9,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import {
   closeSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
@@ -40,7 +41,7 @@ import editEndpoint, {
 } from "../edit/definition";
 import readEndpoint from "../read/definition";
 import { cortexNodeRevisions } from "../db";
-import { ensureLocalConnection, MACHINE_TEXT_MAX_BYTES } from "./ssh";
+import { ensureLocalConnection, listSshPath, MACHINE_TEXT_MAX_BYTES } from "./ssh";
 
 const label = `files-test-${randomUUID().slice(0, 8)}`;
 const folder = mkdtempSync(join(tmpdir(), "machine-files-"));
@@ -174,6 +175,20 @@ afterAll(async () => {
         like(cortexNodeRevisions.path, `%${folder}%`),
       ),
     );
+});
+
+it("lists dotfiles, but not the insides of git", async () => {
+  const project = join(folder, "dotfiles");
+  for (const name of [".github", ".git"]) {
+    mkdirSync(join(project, name), { recursive: true });
+  }
+  writeFileSync(join(project, ".env.example"), "KEY=");
+  const listed = await listSshPath(
+    admin.id,
+    `/ssh/local-machine${project}`,
+    true,
+  );
+  expect(listed.map(({ name }) => name)).toEqual([".github", ".env.example"]);
 });
 
 describe.each(["local-machine", label])("a file on %s", (slug) => {
