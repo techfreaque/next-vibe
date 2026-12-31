@@ -697,6 +697,42 @@ it.each([
   },
 );
 
+it("gives a channel that joins after that report its own time", async () => {
+  const { socket, leave } = await openPage();
+  const { subscribeToChannel } = await import("./client");
+  try {
+    socket.drop();
+    const before = TestSocket.sockets.length;
+    for (let i = 0; i < 100 && TestSocket.sockets.length === before; i++) {
+      await pass(100);
+    }
+    const reopened = latest();
+    reopened.openSilently();
+    reopened.receive({ type: "heartbeat" });
+    lineWorks = false;
+    await pass(20_500);
+    const late = "user/u1/ws-late";
+    restore.push(
+      subscribeToChannel(
+        late,
+        "__event__",
+        () => undefined,
+        () => undefined,
+        "en-US",
+        logger,
+      ),
+    );
+    reopened.receive({ type: "subscribed", channel, cursor: 9, complete: true });
+    reopened.receive({ type: "heartbeat" });
+    expect(reopened.closeRequest).toBeNull();
+    await pass(20_500);
+    reopened.receive({ type: "heartbeat" });
+    expect(reopened.closeRequest?.reason).toBe("subscriptions-unrestored");
+  } finally {
+    leave();
+  }
+});
+
 it("replaces a long poll that delivered a heartbeat but never confirmed subscriptions", async () => {
   const { streams, leave } = await openStreamPage();
   const { recordBrowserEdgeResponse, recordBrowserTransportFailure } =

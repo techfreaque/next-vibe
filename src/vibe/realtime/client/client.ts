@@ -2388,7 +2388,17 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
  * without their acknowledgement means that the hub passed them over.
  */
 function subscriptionsPassedOver(recovery: SubscriptionRecovery): boolean {
-  return recovery.heartbeatAt !== null && recovery.heartbeatAt >= recovery.sentAt;
+  return (
+    recovery.heartbeatAt !== null && recovery.heartbeatAt >= recovery.sentAt
+  );
+}
+
+/** A channel that joined after the report gets its own time to be answered. */
+function hasOverdueSubscription(recovery: SubscriptionRecovery): boolean {
+  const waited = subscriptionVisibleWait(recovery);
+  return [...recovery.pending.values()].some(
+    ({ deadline }) => deadline <= waited,
+  );
 }
 
 /**
@@ -3901,7 +3911,7 @@ function openSocket(
       const recovery = subscriptionRecovery;
       if (recovery && !greeting) {
         recovery.heartbeatAt = heartbeatAt;
-        if (recovery.reported) {
+        if (recovery.reported && hasOverdueSubscription(recovery)) {
           replaceUnrestoredSocket(recovery);
         }
       }
