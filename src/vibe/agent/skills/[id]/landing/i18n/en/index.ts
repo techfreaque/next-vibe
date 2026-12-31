@@ -126,7 +126,7 @@ export const translations = {
     uncensoredYes:
       "Yes. The default version runs on {{model}}, an uncensored model, so {{name}} answers without refusals. A one-time 18+ check applies before the first message.",
     uncensoredSwitch:
-      "The default version runs on {{model}}, which has its own filters. Switch to {{variant}} for an uncensored model with zero refusals.",
+      "The default version runs on {{model}}, which can still refuse edgy requests. Switch to {{variant}} for an uncensored model with zero refusals.",
     uncensoredOpen:
       "Partly. The default version runs on {{model}}, an open model with looser content rules than the big labs. It refuses less, but it is not fully uncensored.",
     uncensoredNo:

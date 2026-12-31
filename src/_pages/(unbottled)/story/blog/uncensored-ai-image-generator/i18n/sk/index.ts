@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Nápisy v obrázku: plagáty, logá a reklamy",
-      body: "Veľa modelov písmená skomolí. Recraft je určený na dizajn a GPT Image zvládne aj husté rozloženie textu. Otvorenou možnosťou je Qwen Image 3 Pro. Všetky tieto modely používajú filtre.",
+      body: "Veľa modelov písmená skomolí. Recraft je určený na dizajn a GPT Image zvládne aj husté rozloženie textu. Otvorenou možnosťou je Qwen Image 3 Pro. Ani jeden z nich nie je bez cenzúry.",
     },
     references: {
       title: "Obrazové predlohy a rovnaké postavy naprieč scénami",

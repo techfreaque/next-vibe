@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Oui. La version par défaut tourne sur {{model}}, un modèle non censuré : {{name}} répond sans jamais refuser. Vérification 18+ unique avant le premier message.",
     uncensoredSwitch:
-      "La version par défaut tourne sur {{model}}, qui a ses propres filtres. Passez à {{variant}} pour un modèle sans censure qui ne refuse rien.",
+      "La version par défaut tourne sur {{model}}, qui peut encore refuser les demandes sensibles. Passez à {{variant}} pour un modèle sans censure qui ne refuse rien.",
     uncensoredOpen:
       "En partie. La version par défaut tourne sur {{model}}, un modèle ouvert aux règles de contenu plus souples que celles des grands labos. Il refuse moins, mais il n'est pas totalement sans censure.",
     uncensoredNo:

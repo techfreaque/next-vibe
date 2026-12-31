@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Tekst na obrazie: plakaty, logo, reklamy",
-      body: "Większość modeli kaleczy litery. Te nie. Recraft jest stworzony do projektowania. GPT Image trzyma w ryzach gęste układy. Qwen Image 3 Pro to opcja otwarta. Wszystkie są filtrowane.",
+      body: "Większość modeli kaleczy litery. Te nie. Recraft jest stworzony do projektowania. GPT Image trzyma w ryzach gęste układy. Qwen Image 3 Pro to opcja otwarta. Żaden z nich nie jest bez cenzury.",
     },
     references: {
       title: "Obrazy referencyjne i spójne postacie",

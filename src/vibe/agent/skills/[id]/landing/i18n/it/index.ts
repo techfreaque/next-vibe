@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Sì. La versione predefinita gira su {{model}}, un modello senza censura, quindi {{name}} risponde senza rifiuti. Verifica 18+ una sola volta prima del primo messaggio.",
     uncensoredSwitch:
-      "La versione predefinita gira su {{model}}, che ha i propri filtri. Passa a {{variant}} per un modello senza censura e zero rifiuti.",
+      "La versione predefinita gira su {{model}}, che può ancora rifiutare le richieste delicate. Passa a {{variant}} per un modello senza censura e zero rifiuti.",
     uncensoredOpen:
       "In parte. La versione predefinita gira su {{model}}, un modello aperto con regole sui contenuti più permissive di quelle dei grandi laboratori. Rifiuta meno, ma non è del tutto senza censura.",
     uncensoredNo:

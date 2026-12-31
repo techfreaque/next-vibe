@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Sim. A versão padrão roda em {{model}}, um modelo sem censura, então {{name}} responde sem recusar nada. Verificação única de 18+ antes da primeira mensagem.",
     uncensoredSwitch:
-      "A versão padrão roda em {{model}}, que tem filtros próprios. Mude para {{variant}} e tenha um modelo sem censura, com zero recusas.",
+      "A versão padrão roda em {{model}}, que ainda pode recusar pedidos mais ousados. Mude para {{variant}} e tenha um modelo sem censura, com zero recusas.",
     uncensoredOpen:
       "Em parte. A versão padrão roda em {{model}}, um modelo aberto com regras de conteúdo mais flexíveis que as das big techs. Recusa menos, mas não é totalmente sem censura.",
     uncensoredNo:

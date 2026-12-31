@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Tak. Domyślna wersja działa na {{model}}, modelu bez cenzury, więc {{name}} odpowiada bez odmów. Przed pierwszą wiadomością jednorazowe potwierdzenie 18+.",
     uncensoredSwitch:
-      "Domyślna wersja działa na {{model}}, który ma własne filtry. Przełącz na {{variant}}, a dostaniesz model bez cenzury i zero odmów.",
+      "Domyślna wersja działa na {{model}}, który wciąż może odrzucić drażliwe prośby. Przełącz na {{variant}}, a dostaniesz model bez cenzury i zero odmów.",
     uncensoredOpen:
       "Częściowo. Domyślna wersja działa na {{model}}, otwartym modelu z luźniejszymi zasadami treści niż u wielkich firm. Odmawia rzadziej, ale nie jest w pełni bez cenzury.",
     uncensoredNo:

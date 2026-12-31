@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Teks di gambar: poster, logo, iklan",
-      body: "Kebanyakan model merusak huruf. Model ini tidak. Recraft dibuat untuk kerja desain. GPT Image menjaga tata letak padat tetap utuh. Qwen Image 3 Pro adalah pilihan terbuka. Semuanya memakai filter.",
+      body: "Kebanyakan model merusak huruf. Model ini tidak. Recraft dibuat untuk kerja desain. GPT Image menjaga tata letak padat tetap utuh. Qwen Image 3 Pro adalah pilihan terbuka. Tidak ada yang tanpa sensor.",
     },
     references: {
       title: "Gambar referensi dan tokoh yang konsisten",

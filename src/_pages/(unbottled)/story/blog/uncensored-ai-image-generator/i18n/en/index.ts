@@ -87,7 +87,7 @@ export const translations = {
     },
     text: {
       title: "Text in the image: posters, logos, ads",
-      body: "Most models mangle letters. These do not. Recraft is built for design work. GPT Image keeps dense layouts intact. Qwen Image 3 Pro is the open option. All of them are filtered.",
+      body: "Most models mangle letters. These do not. Recraft is built for design work. GPT Image keeps dense layouts intact. Qwen Image 3 Pro is the open option. None of them is uncensored.",
     },
     references: {
       title: "Reference images and consistent characters",

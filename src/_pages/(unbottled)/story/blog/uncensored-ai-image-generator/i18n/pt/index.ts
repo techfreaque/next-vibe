@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Texto na imagem: pôsteres, logos, anúncios",
-      body: "A maioria dos modelos estraga as letras. Estes não. O Recraft é feito para design. O GPT Image mantém layouts densos intactos. O Qwen Image 3 Pro é a opção aberta. Todos têm filtro.",
+      body: "A maioria dos modelos estraga as letras. Estes não. O Recraft é feito para design. O GPT Image mantém layouts densos intactos. O Qwen Image 3 Pro é a opção aberta. Nenhum deles é sem censura.",
     },
     references: {
       title: "Imagens de referência e personagens consistentes",

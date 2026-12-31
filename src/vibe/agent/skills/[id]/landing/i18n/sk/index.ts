@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Áno. Predvolená verzia používa {{model}}, model bez cenzúry, takže {{name}} odpovedá bez odmietania. Pred prvou správou stačí raz potvrdiť vek aspoň 18 rokov.",
     uncensoredSwitch:
-      "Predvolená verzia používa {{model}}, ktorý má vlastné filtre. Prepnite na {{variant}} a dostanete model bez cenzúry, ktorý nič neodmietne.",
+      "Predvolená verzia používa {{model}}, ktorý môže citlivejšie zadania stále odmietnuť. Prepnite na {{variant}} a dostanete model bez cenzúry, ktorý nič neodmietne.",
     uncensoredOpen:
       "Čiastočne. Predvolená verzia používa {{model}}, otvorený model s voľnejšími pravidlami obsahu ako modely veľkých vývojárov. Odmieta menej, no úplne bez cenzúry nie je.",
     uncensoredNo:

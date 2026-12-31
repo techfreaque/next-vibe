@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Schrift im Bild: Poster, Logos, Werbung",
-      body: "Die meisten Modelle verhunzen Buchstaben. Diese nicht. Recraft ist für Designarbeit gebaut. GPT Image hält dichte Layouts zusammen. Qwen Image 3 Pro ist die offene Variante. Alle sind gefiltert.",
+      body: "Die meisten Modelle verhunzen Buchstaben. Diese nicht. Recraft ist für Designarbeit gebaut. GPT Image hält dichte Layouts zusammen. Qwen Image 3 Pro ist die offene Variante. Unzensiert ist keines davon.",
     },
     references: {
       title: "Referenzbilder und konsistente Figuren",

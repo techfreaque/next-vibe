@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Ya. Versi default berjalan di {{model}}, model tanpa sensor, jadi {{name}} menjawab tanpa menolak. Cek usia 18+ sekali sebelum pesan pertama.",
     uncensoredSwitch:
-      "Versi default berjalan di {{model}}, yang punya filter sendiri. Ganti ke {{variant}} untuk model tanpa sensor yang tidak pernah menolak.",
+      "Versi default berjalan di {{model}}, yang masih bisa menolak permintaan yang berani. Ganti ke {{variant}} untuk model tanpa sensor yang tidak pernah menolak.",
     uncensoredOpen:
       "Sebagian. Versi default berjalan di {{model}}, model terbuka dengan aturan konten lebih longgar dibanding lab besar. Lebih jarang menolak, tapi belum sepenuhnya tanpa sensor.",
     uncensoredNo:

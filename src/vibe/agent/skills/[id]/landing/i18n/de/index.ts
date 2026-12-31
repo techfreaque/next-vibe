@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Ja. Die Standardversion läuft auf {{model}}, einem unzensierten Modell. {{name}} antwortet deshalb ohne Verweigerung. Einmalige Altersbestätigung (18+) vor der ersten Nachricht.",
     uncensoredSwitch:
-      "Die Standardversion läuft auf {{model}}, das eigene Filter hat. Wechsle zu {{variant}}: ein unzensiertes Modell, das nichts ablehnt.",
+      "Die Standardversion läuft auf {{model}}, das heikle Anfragen noch ablehnen kann. Wechsle zu {{variant}}: ein unzensiertes Modell, das nichts ablehnt.",
     uncensoredOpen:
       "Teilweise. Die Standardversion läuft auf {{model}}, einem offenen Modell mit lockereren Inhaltsregeln als bei den großen Anbietern. Es verweigert seltener, ist aber nicht vollständig unzensiert.",
     uncensoredNo:

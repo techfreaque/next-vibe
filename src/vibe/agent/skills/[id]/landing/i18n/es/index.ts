@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     uncensoredYes:
       "Sí. La versión predeterminada funciona con {{model}}, un modelo sin censura, así que {{name}} responde sin negarse. Verificación 18+ una sola vez antes del primer mensaje.",
     uncensoredSwitch:
-      "La versión predeterminada funciona con {{model}}, que tiene sus propios filtros. Cambia a {{variant}} y tendrás un modelo sin censura que no se niega a nada.",
+      "La versión predeterminada funciona con {{model}}, que aún puede rechazar peticiones delicadas. Cambia a {{variant}} y tendrás un modelo sin censura que no se niega a nada.",
     uncensoredOpen:
       "En parte. La versión predeterminada funciona con {{model}}, un modelo abierto con normas de contenido más laxas que las de los grandes laboratorios. Se niega menos, pero no es del todo sin censura.",
     uncensoredNo:
