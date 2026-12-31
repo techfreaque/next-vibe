@@ -9,16 +9,13 @@ import {
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MultiSelect } from "next-vibe/ui/components/multi-select";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "next-vibe/ui/components/radio-group";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
@@ -136,34 +133,18 @@ function ScopeChoice({
   t: AccessT;
 }): JSX.Element {
   return (
-    <SectionGroup title={t("scope.title")} wrapTitle>
-      <RadioGroup
-        value={restricted ? "selected" : "all"}
-        onValueChange={(next) => onChange(next === "selected")}
-        className="gap-4"
-      >
-        {(["all", "selected"] as const).map((choice) => (
-          <Div key={choice} className="flex items-start gap-3">
-            <RadioGroupItem
-              value={choice}
-              id={`model-scope-${choice}`}
-              className="mt-0.5 shrink-0"
-            />
-            <Label
-              htmlFor={`model-scope-${choice}`}
-              className="flex cursor-pointer flex-col gap-1 leading-snug"
-            >
-              <Span className="text-sm font-medium">
-                {t(`scope.${choice}`)}
-              </Span>
-              <Span className="text-sm font-normal text-muted-foreground">
-                {t(`scope.${choice}Hint`)}
-              </Span>
-            </Label>
-          </Div>
-        ))}
-      </RadioGroup>
-    </SectionGroup>
+    <ChoiceCards
+      id="model-scope"
+      label={t("scope.title")}
+      columns
+      value={restricted ? "selected" : "all"}
+      options={(["all", "selected"] as const).map((choice) => ({
+        value: choice,
+        title: t(`scope.${choice}`),
+        hint: t(`scope.${choice}Hint`),
+      }))}
+      onChange={(choice) => onChange(choice === "selected")}
+    />
   );
 }
 
