@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { withCreditsLeft } from "./live-tool-output";
@@ -15,7 +20,9 @@ const guest: JwtPayloadType = {
   leadId: "33333333-3333-4333-8333-333333333333",
   roles: [UserPermissionRole.PUBLIC],
 };
-const call = (user = guest): Parameters<typeof withCreditsLeft>[2] => ({
+const call = (
+  user: JwtPayloadType = guest,
+): Parameters<typeof withCreditsLeft>[2] => ({
   user,
   locale: defaultLocale,
   logger: createEndpointLogger(false, defaultLocale),
@@ -57,6 +64,27 @@ it("names cost and balance beside a picture the model sees", async () => {
       { type: "text", text: '{"creditCost":4,"creditsLeft":20.7}' },
     ],
   });
+});
+
+it("leaves a list a list, as the result and as what is made of it", async () => {
+  const list = ["a.png", "b.png"];
+  const output = { type: "json" as const, value: list };
+  expect(await withCreditsLeft(output, list, call())).toBe(output);
+  expect(await withCreditsLeft(output, { creditCost: 4 }, call())).toBe(output);
+});
+
+it("adds nothing when the balance cannot be read", async () => {
+  spyOn(CreditRepository, "getCreditBalanceForUser").mockResolvedValue(
+    fail({
+      message: creditsScopedTranslation
+        .scopedT(defaultLocale)
+        .t("errors.getBalanceFailed"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    }),
+  );
+  const paid = { creditCost: 4 };
+  const output = { type: "json" as const, value: paid };
+  expect(await withCreditsLeft(output, paid, call())).toBe(output);
 });
 
 it("leaves free, metered and relayed results as they are", async () => {

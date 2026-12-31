@@ -53,8 +53,7 @@ it("marks the order of a run and never what a person typed", async () => {
   const markOf = async (awaitResult: boolean): Promise<boolean> => {
     const threadId = crypto.randomUUID();
     const userMessageId = crypto.randomUUID();
-    await AiStreamRepository.createAiStream({
-      awaitResult,
+    const params: Parameters<typeof AiStreamRepository.createAiStream>[0] = {
       locale: defaultLocale,
       logger,
       user: buyer.user,
@@ -85,7 +84,10 @@ it("marks the order of a run and never what a person typed", async () => {
         attachments: null,
         executionContext: { mode: "local" },
       },
-    });
+    };
+    await (awaitResult
+      ? AiStreamRepository.createAiStream({ ...params, awaitResult: true })
+      : AiStreamRepository.createAiStream({ ...params, awaitResult: false }));
     const [row] = await db
       .select({ metadata: chatMessages.metadata })
       .from(chatMessages)

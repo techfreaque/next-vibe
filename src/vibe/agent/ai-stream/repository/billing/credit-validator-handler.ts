@@ -50,6 +50,21 @@ export interface SetupCreditRefusal {
 }
 
 export class CreditValidatorHandler {
+  /** The credits the wallet shows right now, undefined when it cannot be read. */
+  static async walletBalance(
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<number | undefined> {
+    const balance = await CreditRepository.getCreditBalanceForUser(
+      user,
+      locale,
+      logger,
+      creditsScopedTranslation.scopedT(locale).t,
+    );
+    return balance.success ? balance.data.total : undefined;
+  }
+
   static async validateCredits(params: {
     user: JwtPayloadType;
     ipAddress: string | undefined;

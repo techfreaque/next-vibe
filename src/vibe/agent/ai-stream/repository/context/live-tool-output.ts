@@ -5,20 +5,20 @@
 
 import "server-only";
 
+import type { JSONObject } from "@ai-sdk/provider";
 import type { ToolResultOutput } from "@ai-sdk/provider-utils";
+import type { JSONValue } from "ai";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
-
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import type { ChatModelOption } from "../../models";
 import { createFixtureFetch } from "../../testing/fetch-cache";
+import { CreditValidatorHandler } from "../billing/credit-validator-handler";
 import { shownBalance } from "./media-models-note";
 import {
   isResultRecord,
@@ -29,6 +29,11 @@ import {
 } from "./tool-output";
 
 type LiveOutput = ShapedToolResultOutput | { type: "text"; value: string };
+
+/** A list takes no further field: spread into an object it becomes "0", "1". */
+function isJsonObject(value: JSONValue): value is JSONObject {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
 interface LiveCall {
   user: JwtPayloadType;
@@ -61,16 +66,15 @@ export async function withCreditsLeft(
   ) {
     return output;
   }
-  const balance = await CreditRepository.getCreditBalanceForUser(
+  const balance = await CreditValidatorHandler.walletBalance(
     user,
     locale,
     logger,
-    creditsScopedTranslation.scopedT(locale).t,
   );
-  if (!balance.success) {
+  if (balance === undefined) {
     return output;
   }
-  const creditsLeft = shownBalance(balance.data.total);
+  const creditsLeft = shownBalance(balance);
   if (output.type === "content") {
     // A picture the model sees comes without the fields of its result.
     return {
@@ -82,7 +86,7 @@ export async function withCreditsLeft(
     };
   }
   const { value } = output;
-  return value !== null && typeof value === "object" && !Array.isArray(value)
+  return isJsonObject(value)
     ? { type: "json", value: { ...value, creditsLeft } }
     : output;
 }

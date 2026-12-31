@@ -55,10 +55,6 @@ import {
   refuseAboveCallBudget,
 } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
-import {
-  formatCreditPrice,
-  formatCreditRounded,
-} from "@/products/credit-money";
 
 import { freeUseMessage } from "../../ai-stream/free-use-notice/notice";
 import {
@@ -80,6 +76,7 @@ import {
   resolveMediaCharge,
 } from "../../models/models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../../models/pricing/media-refusal";
+import { formatPriceAndBalance } from "../../models/pricing/price-label";
 import { ContentLevelDB } from "../../skills/enum";
 import { currentChatThreadId } from "./current-chat-thread";
 import { currentMediaCall } from "./media-call-scope";
@@ -521,10 +518,9 @@ function balanceTooLow(
   balance: number,
   locale: CountryLanguage,
 ): TranslatedKeyType {
-  return agentScopedTranslation.scopedT(locale).t("media.balanceTooLow", {
-    cost: formatCreditPrice(cost, locale),
-    balance: formatCreditRounded(balance, locale),
-  });
+  return agentScopedTranslation
+    .scopedT(locale)
+    .t("media.balanceTooLow", formatPriceAndBalance(cost, balance, locale));
 }
 
 export interface MediaBalanceCheckResult {

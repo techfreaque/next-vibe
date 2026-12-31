@@ -4,7 +4,11 @@ import {
   stableIntlLocale,
 } from "next-vibe/core/i18n/core/language-utils";
 
-import { formatCreditEstimate } from "@/products/credit-money";
+import {
+  formatCreditEstimate,
+  formatCreditPrice,
+  formatCreditRounded,
+} from "@/products/credit-money";
 
 import { scopedTranslation } from "../i18n";
 
@@ -39,6 +43,18 @@ export function formatPriceEstimate(
   locale: CountryLanguage,
 ): string {
   return formatCreditEstimate(credits, locale);
+}
+
+/** A price and the balance it was checked against, for one sentence. */
+export function formatPriceAndBalance(
+  cost: number,
+  balance: number,
+  locale: CountryLanguage,
+): { cost: string; balance: string } {
+  return {
+    cost: formatCreditPrice(cost, locale),
+    balance: formatCreditRounded(balance, locale),
+  };
 }
 
 /**
