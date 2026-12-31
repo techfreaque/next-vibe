@@ -1,5 +1,6 @@
 export const translations = {
   title: "My own use by provider",
+  total: "Total {{amount}}",
   description:
     "Only what you ran yourself. What everybody used is under Usage and cost.",
   provider: "Provider",

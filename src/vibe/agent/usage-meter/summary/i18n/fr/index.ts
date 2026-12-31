@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Mon utilisation par fournisseur",
+  total: "Total : {{amount}}",
   description:
     "Seulement ce que vous avez lancé vous-même. L’usage de tous se trouve dans Utilisation et coûts.",
   provider: "Fournisseur",

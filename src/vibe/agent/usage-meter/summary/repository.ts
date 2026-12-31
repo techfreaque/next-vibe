@@ -20,6 +20,7 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import { z } from "zod";
 
 import { scopedTranslation as ownServersTranslation } from "../../ai-providers/own-servers/i18n";
@@ -70,6 +71,12 @@ function costsBySource(
   locale: CountryLanguage,
   t: SourceSummaryT,
 ): NonNullable<SourceUsageResponse["costsBySource"]> {
+  // What the cost column adds up to: a subscription has no cost there.
+  const total = sources.reduce(
+    (sum, { source, costUsd }) =>
+      source.startsWith("subscription:") ? sum : sum + (costUsd ?? 0),
+    0,
+  );
   return {
     kind: "records",
     columns: [
@@ -110,7 +117,18 @@ function costsBySource(
     }),
     filteredTotal: sources.length,
     nextCursor: null,
-    ...context({ range, note: t(sources.length === 0 ? "empty" : "costNote") }),
+    ...context({
+      range,
+      note:
+        sources.length === 0
+          ? t("empty")
+          : `${t("total", {
+              amount: formatAnalyticsValue(total, {
+                format: "currency",
+                locale,
+              }),
+            })} · ${t("costNote")}`,
+    }),
   };
 }
 
