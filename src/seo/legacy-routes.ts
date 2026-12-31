@@ -10,6 +10,7 @@
  * currency.
  */
 
+import { parseSkillId } from "next-vibe/agent/chat/slugify";
 import { isCreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
@@ -66,9 +67,20 @@ const PREFIX_ROUTES: readonly (readonly [string, LegacyRoute])[] = [
 ];
 
 const RETIRED_SKILL_PREVIEWS = new Set([
-  "skill/test-skill-high-vote-published",
-  "skill/test-skill-layout-preview-bot",
+  "test-skill-high-vote-published",
+  "test-skill-layout-preview-bot",
 ]);
+
+/** The page of a retired preview, or of one of its variants (`<slug>__<id>`). */
+function isRetiredSkillPreview(rest: string): boolean {
+  const [section, id, extra] = rest.split("/");
+  return (
+    section === "skill" &&
+    id !== undefined &&
+    extra === undefined &&
+    RETIRED_SKILL_PREVIEWS.has(parseSkillId(id).skillId)
+  );
+}
 
 /** Next route groups leaked into old links: /user/(account)/referral. */
 const ROUTE_GROUP_SEGMENT = /\/(?:\(|%28)[a-z-]+(?:\)|%29)(?=\/)/gi;
@@ -132,7 +144,7 @@ export function legacyRedirectPath(
   if (rest === "") {
     return storyHome ? `/${canonicalSeoLocale(locale)}/story` : null;
   }
-  if (retiredSkillPreviews && RETIRED_SKILL_PREVIEWS.has(rest)) {
+  if (retiredSkillPreviews && isRetiredSkillPreview(rest)) {
     return `/${canonicalSeoLocale(locale)}/skills`;
   }
   const route = findLegacyRoute(rest);

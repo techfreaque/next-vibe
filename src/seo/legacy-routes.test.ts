@@ -76,11 +76,12 @@ describe("legacy route redirects", () => {
     );
   });
 
-  it("redirects only the two retired preview paths in production", () => {
+  it("redirects only the two retired previews and their variants in production", () => {
     const production = { ...guest, retiredSkillPreviews: true };
     for (const rest of [
       "skill/test-skill-high-vote-published",
       "skill/test-skill-layout-preview-bot",
+      "skill/test-skill-high-vote-published__budget",
     ]) {
       expect(legacyRedirectPath("de-AT", rest, production)).toBe(
         "/de-DE/skills",
