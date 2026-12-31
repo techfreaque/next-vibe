@@ -295,6 +295,29 @@ describe("signup delivery reports", () => {
     expect(addressOnly?.failures[0]?.remoteMta).toBeUndefined();
   });
 
+  it("suppresses an address only once its domain stayed unresolved to the end", async () => {
+    const raw = await readFile(
+      new URL("./fixtures/office365-policy.eml", import.meta.url),
+      "utf8",
+    );
+    const receipt = raw
+      .replace("Status: 5.7.1", "Status: 4.4.3")
+      .replace(
+        /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
+        "Diagnostic-Code: X-Postfix; Host or domain name not found. Name service error\n for name=example.net type=MX: Host not found, try again",
+      );
+    const failed = await parseDeliveryReport(Buffer.from(receipt));
+    expect(failed?.failures).toMatchObject([
+      { deliveryStatus: "4.4.3", domainUnresolved: true, temporary: true },
+    ]);
+    expect(failed?.failures.filter(isRecipientDeliveryFailure)).toHaveLength(1);
+    const delayed = await parseDeliveryReport(
+      Buffer.from(receipt.replace(/^Action: failed/im, "Action: delayed")),
+    );
+    expect(delayed?.failures[0]?.delayed).toBe(true);
+    expect(delayed?.failures.filter(isRecipientDeliveryFailure)).toEqual([]);
+  });
+
   it("accepts a Gmail failure without a structured MIME part", async () => {
     const report = await parseDeliveryReport(
       Buffer.from(

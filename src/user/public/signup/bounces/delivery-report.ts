@@ -21,6 +21,8 @@ export interface FailedRecipient {
   remoteGreetingRefusal?: true;
   remoteMta?: string;
   relayConnectFailure?: "timeout" | "refused" | "unreachable";
+  /** The relay found no mail server because the recipient's DNS fails. */
+  domainUnresolved?: true;
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -47,6 +49,7 @@ export function isRecipientDeliveryFailure(failure: FailedRecipient): boolean {
     !failure.relayConnectFailure &&
     !failure.policy?.block &&
     (failure.reason === SignupBounceReason.MAILBOX_FULL ||
+      (failure.domainUnresolved && !failure.delayed) ||
       (!failure.temporary && !failure.delayed))
   );
 }
@@ -103,6 +106,10 @@ function postfixConnectDiagnostic(diagnostic: string):
           : "unreachable",
   };
 }
+
+/** Postfix's own words after a DNS failure for the recipient's domain or its mail server. */
+const DOMAIN_UNRESOLVED =
+  /^x-postfix;\s*(?:delivery temporarily suspended:\s*)?host or domain name not found\. name service error for name=/i;
 
 function recipientAddress(value: string): string | undefined {
   return /^(?:rfc822;\s*|utf-8;\s*)?<?([^\s<>,;@]+@[^\s<>,;@]+)>?$/iu
@@ -216,6 +223,9 @@ function structuredFailures(status: string): FailedRecipient[] {
         ...(greetingRefusal && { remoteGreetingRefusal: true as const }),
         ...(remoteMta && { remoteMta }),
         ...(connect && { relayConnectFailure: connect.failure }),
+        ...(DOMAIN_UNRESOLVED.test(remoteDiagnostic) && {
+          domainUnresolved: true as const,
+        }),
         ...(policy && { policy }),
         ...((connect ||
           delayed ||

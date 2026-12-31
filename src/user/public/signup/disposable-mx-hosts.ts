@@ -21,6 +21,8 @@ export const DISPOSABLE_MX_HOSTS: ReadonlySet<string> = new Set([
   // 2026-12-11: the service site describes itself as a temporary email
   // service ("temporary email, temp mail, disposable email").
   "emailqu.com",
+  // 2026-12-31: the site offers a "renewable disposable email" with an expiry.
+  "emailput.com",
   // 2026-12-11: the host name says it, the site reads "Temp, service paused".
   "mailboxtemp.com",
   // 2026-12-11: both registered on the same day, MX of 18 unrelated aged

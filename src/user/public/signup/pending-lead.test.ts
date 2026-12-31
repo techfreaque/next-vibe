@@ -1511,6 +1511,78 @@ it("preserves outbound delivery and suppression state when a report names two me
   ]);
 });
 
+it("suppresses an unresolved domain only when this server finds no mail server either", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { MessageStatus } = await import("@/messenger/messages/enum");
+  const { setMxResolverForTests } = await import("./disposable-mx");
+  const { confirmUnresolvedDomains, recordOutgoingDeliveryFailures } =
+    await import("./bounces/repository");
+  const sender = "sender@example.com";
+  const receivedAt = new Date("2026-12-28T18:16:00Z");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const errors = spyOn(logger, "error");
+  setMxResolverForTests(async (domain) =>
+    domain === "relay-fault.example"
+      ? ["mx.relay-fault.example"]
+      : Promise.reject(new Error("queryMx ESERVFAIL")),
+  );
+  try {
+    for (const [domain, suppressed] of [
+      ["broken-dns.example", 1],
+      ["relay-fault.example", 0],
+    ] as const) {
+      const recipient = `reader@${domain}`;
+      const messageId = `<delivery-${domain}@example.com>`;
+      await pg.query(
+        `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          recipient,
+          sender,
+          messageId,
+          MessageChannel.EMAIL,
+          new Date("2026-12-28T06:00:00Z"),
+          MessageStatus.SENT,
+        ],
+      );
+      const report = await confirmUnresolvedDomains({
+        messageId,
+        failures: [
+          {
+            recipient,
+            reason: SignupBounceReason.OTHER,
+            deliveryStatus: "4.4.3",
+            temporary: true,
+            domainUnresolved: true,
+          },
+        ],
+      });
+      expect(
+        await recordOutgoingDeliveryFailures(
+          report,
+          receivedAt,
+          sender,
+          null,
+          logger,
+        ),
+      ).toBe(1);
+      const { rows } = await pg.query(
+        "SELECT email FROM recipient_delivery_failures WHERE email = $1",
+        [recipient],
+      );
+      expect(rows).toHaveLength(suppressed);
+    }
+    // The relay's own fault stays an error.
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenCalledWith(
+      "SMTP delivery failed after relay acceptance",
+      expect.objectContaining({ recipientDomain: "relay-fault.example" }),
+    );
+  } finally {
+    setMxResolverForTests(null);
+  }
+});
+
 it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { MessageStatus } = await import("@/messenger/messages/enum");

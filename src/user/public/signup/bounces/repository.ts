@@ -62,7 +62,9 @@ import { accountEmailChallenges } from "../../verify-email/db";
 import { scopedTranslation as verifyTranslation } from "../../verify-email/i18n";
 import { SignupBounceReason } from "../bounce-reason";
 import { pendingSignups, signupEvents } from "../db";
+import { cachedMx } from "../disposable-mx";
 import { caseFoldedEmailSql } from "../email-guard";
+import { emailDomain } from "../email-identity";
 import { SignupEventType } from "../event-type";
 import { bounceDedupeKey, recordExpiredSignups } from "../events";
 import { scopedTranslation, type SignupT } from "../i18n";
@@ -283,6 +285,28 @@ function isSignupChallengeSubject(
     subject.endsWith(suffix) &&
     /^\d{6}$/.test(subject.slice(prefix.length, prefix.length + 6))
   );
+}
+
+/**
+ * The relay's word that a domain does not resolve could also be a fault of the
+ * relay's own resolver. Keep it only when this server finds no mail server either.
+ */
+export async function confirmUnresolvedDomains(
+  report: DeliveryReport,
+): Promise<DeliveryReport> {
+  const failures = await Promise.all(
+    report.failures.map(async (failure) => {
+      if (!failure.domainUnresolved) {
+        return failure;
+      }
+      const domain = emailDomain(failure.recipient);
+      const hosts = domain ? await cachedMx(domain) : null;
+      return hosts?.length
+        ? { ...failure, domainUnresolved: undefined }
+        : failure;
+    }),
+  );
+  return { ...report, failures };
 }
 
 export async function recordSignupDeliveryReport(
@@ -880,28 +904,29 @@ export async function syncSignupBounces(
           },
           since,
           async ({ uid, raw, receivedAt }) => {
-            const report = await parser.parse(raw).catch((error: Error) => {
+            const parsed = await parser.parse(raw).catch((error: Error) => {
               logger.error("Could not parse a delivery report", {
                 uid,
                 errorType: parseError(error).name,
               });
               return undefined;
             });
-            if (report === undefined) {
+            if (parsed === undefined) {
               return null;
             }
-            if (!report) {
+            if (!parsed) {
               return { markSeen: false };
             }
-            if (report.complaint) {
+            if (parsed.complaint) {
               logger.error("Amazon SES delivery complaint received", {
                 mailboxRole: mailbox.address === ops ? "ops" : "platform",
               });
-              if (report.complainant) {
-                await recordNewsletterComplaint(report.complainant);
+              if (parsed.complainant) {
+                await recordNewsletterComplaint(parsed.complainant);
               }
               return { markSeen: true };
             }
+            const report = await confirmUnresolvedDomains(parsed);
             const challenges = await recordSignupDeliveryReport(
               report,
               receivedAt,
