@@ -61,6 +61,7 @@ import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evide
 
 import { BillListStatuses, BillStatus } from "../../enum";
 import { scopedTranslation as paymentBatchTranslation } from "../payment-batch/i18n";
+import { scopedTranslation as paymentPlanTranslation } from "../payment-plan/i18n";
 import { BillDuplicateEvidence } from "../shared/duplicate-evidence";
 import { billCollectionDestination } from "./collection";
 import type definition from "./definition";
@@ -668,6 +669,7 @@ export function BillCollectionControls({
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
   const { t: batchT } = paymentBatchTranslation.scopedT(locale);
+  const { t: planT } = paymentPlanTranslation.scopedT(locale);
   const user = useWidgetUser();
   const companyId = data?.selectedCompanyId ?? form.watch("companyId");
   const readInvoice = useReadInvoiceAction(companyId);
@@ -703,6 +705,11 @@ export function BillCollectionControls({
           (module) => module.default.GET,
         ),
       { data: { companyId } },
+    );
+  };
+  const openPaymentPlan = (): void => {
+    void import("../payment-plan/definition").then(({ default: plan }) =>
+      push(plan.GET, { data: companyId ? { companyId } : undefined }),
     );
   };
   const openDuplicates = (): void => {
@@ -751,7 +758,19 @@ export function BillCollectionControls({
           },
         ];
       }}
-      buttons={<NewBillButton onCreate={createBill} />}
+      buttons={
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={openPaymentPlan}
+          >
+            {planT("plan.titleShort")}
+          </Button>
+          <NewBillButton onCreate={createBill} />
+        </>
+      }
       toolbarLeading={
         <ControlPanelActionsMenu
           locale={locale}
