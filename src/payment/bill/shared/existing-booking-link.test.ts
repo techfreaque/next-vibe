@@ -482,12 +482,14 @@ describe("linkEvidenceBillsToBankBookings", () => {
       await bookedLine(id, day, -10, "TOPUP");
       return id;
     };
+    // PGlite's clock counts milliseconds: two receipts could share one.
+    let receipts = 0;
     const receipt = async (day: string): Promise<string> => {
       const id = crypto.randomUUID();
       await bill(id, vendorId, 10, { supplierEvidenceId: actorId });
       await pg.query(
-        "UPDATE payment_bills SET bill_date = $2, created_at = now() WHERE id = $1",
-        [id, day],
+        "UPDATE payment_bills SET bill_date = $2, created_at = now() + $3 * interval '1 second' WHERE id = $1",
+        [id, day, ++receipts],
       );
       await pg.query(
         "INSERT INTO supplier_evidence_records VALUES ($1, $2, $3, 'fundBill')",
