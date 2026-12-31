@@ -20,6 +20,7 @@ import {
   extractTtsProviderErrorMessage,
   fetchTtsWithRetry,
   formatTtsProviderFailure,
+  isTtsAvailabilityRejection,
   isRetryableTtsNetworkError,
   isRetryableTtsStatus,
   parseRetryAfterMs,
@@ -606,6 +607,28 @@ describe("TTS provider error sanitization", () => {
     });
     expect(failure.availabilityFailure).toBe(true);
     expect(failure.message).toBe(t("post.errors.providerUnavailable"));
+  });
+
+  it("takes a paused model family for an outage, without the provider's words on our account", async () => {
+    const message =
+      "Access to OpenAI models (GPT, o-series, ChatGPT, image, audio and video models) is temporarily restricted for this account because of content policy violations. Current restriction ends at 2026-12-31 12:38 UTC.";
+    const failure = await formatTtsProviderFailure({
+      providerLabel: "NanoGPT",
+      status: 403,
+      headers: new Headers(),
+      rawBody: JSON.stringify({
+        error: {
+          code: "account_temporarily_restricted",
+          type: "permission_error",
+          message,
+        },
+      }),
+      t,
+    });
+    expect(failure.availabilityFailure).toBe(true);
+    expect(failure.message).toBe(t("post.errors.providerUnavailable"));
+    // Dictation asks with the raw answer.
+    expect(isTtsAvailabilityRejection(message)).toBe(true);
   });
 
   it("preserves a 403 permission failure unrelated to availability", async () => {

@@ -272,12 +272,13 @@ export function unavailableTtsProvider(t: TextToSpeechT): TtsProviderFailure {
   };
 }
 
+/** The provider cannot serve this now, whatever the text: also NanoGPT's pause of a model family. */
 export function isTtsAvailabilityRejection(detail: string): boolean {
   return (
-    /^(?:restricted_jurisdiction|unsupported_country(?:_region_territory)?|country_not_supported|region_not_supported|geo(?:blocked|_restricted)|model_unavailable|model_not_available|service_unavailable)$/i.test(
+    /^(?:restricted_jurisdiction|unsupported_country(?:_region_territory)?|country_not_supported|region_not_supported|geo(?:blocked|_restricted)|account_temporarily_restricted|model_unavailable|model_not_available|service_unavailable)$/i.test(
       detail,
     ) ||
-    /(?:not (?:available|supported) in (?:your|this|the requested) (?:region|country|territory)|(?:country|region|territory) (?:is )?not supported|(?:service|provider|model) (?:is )?(?:temporarily )?unavailable)/i.test(
+    /(?:not (?:available|supported) in (?:your|this|the requested) (?:region|country|territory)|(?:country|region|territory) (?:is )?not supported|access to .{1,120}? is temporarily restricted|(?:service|provider|model) (?:is )?(?:temporarily )?unavailable)/i.test(
       detail,
     )
   );
