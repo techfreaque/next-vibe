@@ -939,7 +939,15 @@ export class SmtpRepository {
       return success(createMailSinkTransport(logger));
     }
 
-    const cacheKey = account.id;
+    // A changed login needs a new connection, so the login is part of the key.
+    const cacheKey = JSON.stringify([
+      account.id,
+      account.host,
+      account.port,
+      account.securityType,
+      account.username,
+      account.password,
+    ]);
 
     if (SmtpRepository.transportCache.has(cacheKey)) {
       const cached = SmtpRepository.transportCache.get(cacheKey);

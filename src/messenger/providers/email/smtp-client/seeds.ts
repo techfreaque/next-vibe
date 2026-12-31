@@ -26,6 +26,7 @@ import {
   MessengerAccountStatus,
   MessengerProvider,
 } from "../../../accounts/enum";
+import { systemMailAccount } from "../../../accounts/system/account";
 import { messengerEnv } from "../../../env";
 import { EmailImapAuthMethod, EmailSecurityType } from "../enum";
 import { ImapSpecialUseType } from "../imap-client/enum";
@@ -85,22 +86,17 @@ function getSystemAccountConfig(
     messengerEnv.IMAP_SECURE ?? imapClientEnv.IMAP_SEED_SECURE ?? true;
 
   return {
-    name: "System Email",
-    description: "System emails: notifications, password resets, transactional",
-    channel: MessageChannel.EMAIL,
-    provider: MessengerProvider.SMTP,
-    smtpHost,
-    smtpPort: smtpPort ?? 587,
-    smtpSecurityType: messengerEnv.EMAIL_SECURE
-      ? EmailSecurityType.STARTTLS
-      : EmailSecurityType.NONE,
-    smtpUsername,
-    smtpPassword,
-    smtpFromEmail: fromEmail,
-    smtpFromName: fromName,
-    smtpConnectionTimeout: 30000,
-    smtpMaxConnections: 5,
-    smtpRateLimitPerHour: 1000,
+    ...systemMailAccount({
+      smtpHost,
+      smtpPort: smtpPort ?? 587,
+      smtpSecurityType: messengerEnv.EMAIL_SECURE
+        ? EmailSecurityType.STARTTLS
+        : EmailSecurityType.NONE,
+      smtpUsername,
+      smtpPassword,
+      smtpFromEmail: fromEmail,
+      smtpFromName: fromName,
+    }),
     // IMAP inbound (same account)
     imapHost,
     imapPort,
@@ -115,27 +111,6 @@ function getSystemAccountConfig(
     imapMaxMessages: 1000,
     imapSyncFolders: DEFAULT_SYNC_FOLDERS,
     imapIsConnected: false,
-    status: MessengerAccountStatus.ACTIVE,
-    isDefault: false,
-    priority: 90,
-    consecutiveFailures: 0,
-    messagesSentToday: 0,
-    messagesSentTotal: 0,
-    campaignTypes: [
-      CampaignType.SYSTEM,
-      CampaignType.TRANSACTIONAL,
-      CampaignType.NOTIFICATION,
-    ],
-    emailJourneyVariants: [],
-    emailCampaignStages: [],
-    countries: [...CountriesArr],
-    languages: [...LanguagesArr],
-    isExactMatch: false,
-    weight: 90,
-    isFailover: false,
-    failoverPriority: 0,
-    createdAt: new Date(),
-    updatedAt: new Date(),
   };
 }
 
