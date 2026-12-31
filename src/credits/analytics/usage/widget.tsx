@@ -248,7 +248,9 @@ export function CreditUsageReportWidget({
           case "paidShare":
           case "freeShare":
           case "freeCostUsd":
-            return allCredits;
+            return allCredits && !person;
+          case "costVsSpend":
+            return (value?.kpis.costCoverage.value ?? 0) > 0;
           case "spendUsd":
           case "costedSpendUsd":
             return !allCredits;
@@ -315,7 +317,7 @@ export function CreditUsageReportWidget({
           >
             {isInteractive && (
               <>
-                {websiteOn && (
+                {websiteOn && !person && (
                   <AnalyticsSegmented
                     label={t("widget.filter.actor")}
                     value={actor}
@@ -326,7 +328,7 @@ export function CreditUsageReportWidget({
                     }))}
                   />
                 )}
-                {creditSalesOn && (
+                {creditSalesOn && !person && (
                   <AnalyticsSegmented
                     label={t("widget.filter.creditKind")}
                     value={creditKind}

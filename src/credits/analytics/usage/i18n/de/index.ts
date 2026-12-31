@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "Nutzung und Kosten",
     titleShort: "Nutzung und Kosten",
     description:
-      "Credit-Ausgaben im Zeitverlauf: Konten vs. Gäste, Gratis- vs. Paket-Credits, nach Modell, Funktion und Anbieter, mit Anbieterkosten, Marge und Top-Nutzern.",
+      "Wer KI nutzt, mit welchem Modell und was es kostet, Tag für Tag.",
     tags: {
       usage: "Credit-Verbrauch",
       margin: "Marge",

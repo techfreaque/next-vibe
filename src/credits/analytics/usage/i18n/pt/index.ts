@@ -7,8 +7,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Uso e custos",
     titleShort: "Uso e custos",
-    description:
-      "Acompanhe o consumo de créditos ao longo do tempo por contas e visitantes, tipo de crédito, modelo, recurso e provedor. Veja custos, margens e quem mais consumiu.",
+    description: "Quem usa a IA, com qual modelo e quanto custa, dia a dia.",
     tags: {
       usage: "uso de créditos",
       margin: "margem",

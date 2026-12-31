@@ -7,8 +7,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Využitie a náklady",
     titleShort: "Využitie a náklady",
-    description:
-      "Vývoj spotreby kreditov podľa účtov a návštevníkov, bezplatných prídelov a balíkov, modelov, funkcií a poskytovateľov. Zahŕňa náklady u poskytovateľov, maržu a účty s najvyššou spotrebou.",
+    description: "Kto používa AI, s akým modelom a koľko to stojí, deň po dni.",
     tags: {
       usage: "spotreba kreditov",
       margin: "marža",

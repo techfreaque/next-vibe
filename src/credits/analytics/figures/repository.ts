@@ -158,7 +158,8 @@ export class CreditFiguresRepository {
     const report = answer.data;
     const closedColumns = new Set([
       ...(creditSalesOn ? [] : SALES_COLUMNS),
-      ...(websiteOn ? [] : ["guestShare"]),
+      ...(websiteOn && !data.person ? [] : ["guestShare"]),
+      ...(data.person ? ["spenders"] : []),
     ]);
     const openColumns = (columns: SenseColumn[]): SenseColumn[] =>
       columns.filter(({ id }) => !closedColumns.has(id));
@@ -402,9 +403,11 @@ export class CreditFiguresRepository {
           : undefined,
       creditsSpent: number(
         "creditsSpent",
-        t("widget.extra.spendersHint", {
-          count: String(kpis.activeSpenders.value),
-        }),
+        data.person
+          ? undefined
+          : t("widget.extra.spendersHint", {
+              count: String(kpis.activeSpenders.value),
+            }),
       ),
       spendUsd: number("spendUsd", t("widget.hint.spendUsd", { creditValue })),
       activeSpenders: number("activeSpenders", t("widget.hint.activeSpenders")),

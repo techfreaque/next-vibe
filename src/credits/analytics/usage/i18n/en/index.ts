@@ -5,8 +5,7 @@ export const translations = {
   get: {
     title: "Usage and cost",
     titleShort: "Usage and cost",
-    description:
-      "Credit spend over time: accounts vs guests, free vs pack credits, by model, feature and provider, with provider cost, margin and top spenders.",
+    description: "Who uses AI, with which model and what it costs, day by day.",
     tags: {
       usage: "credit usage",
       margin: "margin",

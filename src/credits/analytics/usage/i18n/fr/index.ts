@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "Utilisation et coûts",
     titleShort: "Utilisation et coûts",
     description:
-      "Dépense de crédits dans le temps : comptes vs invités, crédits gratuits vs packs, par modèle, fonction et fournisseur, avec coût fournisseur, marge et plus gros consommateurs.",
+      "Qui utilise l’IA, avec quel modèle et pour quel coût, jour par jour.",
     tags: {
       usage: "consommation de crédits",
       margin: "marge",

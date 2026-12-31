@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "Pemakaian dan biaya",
     titleShort: "Pemakaian dan biaya",
     description:
-      "Pantau pemakaian kredit dari waktu ke waktu menurut akun atau tamu, kredit gratis atau paket, serta model, fitur, dan penyedia. Lihat juga biaya penyedia, margin, dan pengguna dengan pemakaian tertinggi.",
+      "Siapa yang memakai AI, dengan model apa, dan berapa biayanya, hari demi hari.",
     tags: {
       usage: "pemakaian kredit",
       margin: "margin",

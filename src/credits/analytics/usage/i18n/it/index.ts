@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "Utilizzo e costi",
     titleShort: "Utilizzo e costi",
     description:
-      "Spesa di crediti nel tempo: account vs ospiti, crediti gratuiti vs pacchetti, per modello, funzione e provider, con costo provider, margine e maggiori consumatori.",
+      "Chi usa l’IA, con quale modello e quanto costa, giorno per giorno.",
     tags: {
       usage: "consumo crediti",
       margin: "margine",

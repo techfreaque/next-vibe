@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "Zużycie i koszty",
     titleShort: "Zużycie i koszty",
     description:
-      "Wydatki kredytów w czasie: konta vs goście, darmowe vs kredyty z pakietów, według modelu, funkcji i dostawcy, z kosztem dostawcy, marżą i największymi wydającymi.",
+      "Kto korzysta z AI, z jakiego modelu i ile to kosztuje, dzień po dniu.",
     tags: {
       usage: "zużycie kredytów",
       margin: "marża",
