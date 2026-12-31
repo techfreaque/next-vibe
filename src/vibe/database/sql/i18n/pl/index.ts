@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Liczba wierszy",
     },
+    hasMore: {
+      title: "Jest więcej wierszy",
+      note: "To tylko pierwsze wiersze (limit: {{limit}}). Jest ich więcej: zwiększ limit wierszy (--limit) albo policz je w zapytaniu.",
+    },
     queryType: {
       title: "Typ zapytania",
     },

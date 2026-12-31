@@ -95,6 +95,10 @@ export const translations = {
     rowCount: {
       title: "Row Count",
     },
+    hasMore: {
+      title: "More rows exist",
+      note: "Only the first {{limit}} rows are shown. There are more: raise the row limit (--limit) or count in the query.",
+    },
     queryType: {
       title: "Query Type",
     },

@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Jumlah baris",
     },
+    hasMore: {
+      title: "Masih ada baris lain",
+      note: "Hanya {{limit}} baris pertama yang ditampilkan. Masih ada lagi: naikkan batas baris (--limit) atau hitung di dalam kueri.",
+    },
     queryType: {
       title: "Jenis kueri",
     },

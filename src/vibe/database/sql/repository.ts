@@ -46,13 +46,19 @@ export class SqlRepository {
       } else {
         // Execute actual SQL query
         const queryResult = await SqlRepository.executeQuery(query, data.limit);
-        output = SqlRepository.formatSuccessOutput(queryResult, queryType);
+        output = SqlRepository.formatSuccessOutput(
+          queryResult,
+          queryType,
+          data.limit,
+          t,
+        );
 
         const response: SqlResponseOutput = {
           success: true,
           output,
           results: queryResult.results,
           rowCount: queryResult.rowCount,
+          hasMore: queryResult.hasMore,
           queryType,
         };
 
@@ -108,30 +114,33 @@ export class SqlRepository {
 
   private static async executeQuery(
     query: string,
-    limit = 100,
+    limit: number,
   ): Promise<{
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     results: Record<string, any>[];
     rowCount: number;
+    hasMore: boolean;
   }> {
     // Add LIMIT for SELECT queries if not already present
-    let finalQuery = query;
-    if (
+    const isLimited =
       SqlRepository.getQueryType(query) === "SELECT" &&
-      !query.toLowerCase().includes("limit")
-    ) {
-      finalQuery = `${query} LIMIT ${limit}`;
-    }
+      !query.toLowerCase().includes("limit");
+    // One row more than asked for tells whether the result was cut.
+    const finalQuery = isLimited ? `${query} LIMIT ${limit + 1}` : query;
 
     // Ad-hoc admin SQL may be maintenance work past the normal statement
     // timeout: run it on the long-running pool so it never ties up the
     // request pool either.
     const result = await getLongRunningDb().execute(finalQuery);
-    const rows = result.rows || [];
+    const rows = Array.isArray(result.rows) ? result.rows : [];
+    const hasMore = isLimited && rows.length > limit;
+    const results = hasMore ? rows.slice(0, limit) : rows;
 
     return {
-      results: Array.isArray(rows) ? rows : [],
-      rowCount: Array.isArray(rows) ? rows.length : 0,
+      results,
+      // An UPDATE or DELETE returns no rows, only how many it changed.
+      rowCount: results.length || (isLimited ? 0 : (result.rowCount ?? 0)),
+      hasMore,
     };
   }
 
@@ -178,14 +187,20 @@ export class SqlRepository {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       results: Record<string, any>[];
       rowCount: number;
+      hasMore: boolean;
     },
     queryType: string,
+    limit: number,
+    t: SqlT,
   ): string {
     const lines: string[] = [];
 
     if (queryType === "SELECT") {
       lines.push(`Query executed successfully`);
       lines.push(`Returned ${queryResult.rowCount} row(s)`);
+      if (queryResult.hasMore) {
+        lines.push(t("fields.hasMore.note", { limit: String(limit) }));
+      }
 
       if (queryResult.rowCount > 0 && queryResult.results.length > 0) {
         const firstRow = queryResult.results[0];

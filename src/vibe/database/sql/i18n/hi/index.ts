@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "रो की गिनती",
     },
+    hasMore: {
+      title: "और रो मौजूद हैं",
+      note: "केवल पहली {{limit}} रो दिखाई गई हैं। और भी हैं: रो की सीमा (--limit) बढ़ाएँ या क्वेरी में ही गिनें।",
+    },
     queryType: {
       title: "क्वेरी का प्रकार",
     },

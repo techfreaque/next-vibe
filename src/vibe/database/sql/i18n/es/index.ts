@@ -99,6 +99,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Conde",
     },
+    hasMore: {
+      title: "Hay más filas",
+      note: "Solo se muestran las primeras {{limit}} filas. Hay más: aumenta el límite de filas (--limit) o cuenta en la consulta.",
+    },
     queryType: {
       title: "Tipo de consulta",
     },

@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Zeilenanzahl",
     },
+    hasMore: {
+      title: "Weitere Zeilen vorhanden",
+      note: "Das sind nur die ersten {{limit}} Zeilen. Es gibt weitere: Erhöhe das Zeilenlimit (--limit) oder zähle in der Abfrage.",
+    },
     queryType: {
       title: "Abfragetyp",
     },

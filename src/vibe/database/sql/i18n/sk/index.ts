@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Počet riadkov",
     },
+    hasMore: {
+      title: "Existujú ďalšie riadky",
+      note: "Toto sú len prvé riadky (limit: {{limit}}). Je ich viac: zvýšte limit riadkov (--limit) alebo ich spočítajte v dopyte.",
+    },
     queryType: {
       title: "Typ dopytu",
     },

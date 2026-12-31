@@ -99,6 +99,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Conteggio di riga",
     },
+    hasMore: {
+      title: "Ci sono altre righe",
+      note: "Sono mostrate solo le prime {{limit}} righe. Ce ne sono altre: aumenta il limite di righe (--limit) o conta nella query.",
+    },
     queryType: {
       title: "Tipologia di query",
     },

@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     rowCount: {
       title: "Nombre de lignes",
     },
+    hasMore: {
+      title: "D'autres lignes existent",
+      note: "Seules les {{limit}} premières lignes sont affichées. Il y en a d'autres : augmentez la limite de lignes (--limit) ou comptez dans la requête.",
+    },
     queryType: {
       title: "Type de requête",
     },

@@ -127,6 +127,12 @@ const { POST } = createEndpoint({
         schema: z.coerce.number().optional(),
       }),
 
+      hasMore: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.hasMore.title",
+        schema: z.boolean().optional(),
+      }),
+
       queryType: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.queryType.title",
