@@ -60065,7 +60065,7 @@ const chunk5: EndpointMeta[] = [
         default: {
           uploadToken:
             "eyJ0aHJlYWRJZCI6IjU1MGU4NDAwLWUyOWItNDFkNC1hNzE2LTQ0NjY1NTQ0MDAwMCJ9.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-          partSize: 8388608,
+          partSize: 5242880,
           partCount: 10,
         },
       },
