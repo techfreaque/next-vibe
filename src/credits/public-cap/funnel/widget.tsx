@@ -216,12 +216,10 @@ export function FreeTierPromptView({
   const email = newsletter.data?.email ?? "";
   const pending =
     newsletter.data?.offer === NewsletterCreditOffer.PENDING_CONFIRMATION;
-  const claimed = newsletter.data
-    ? newsletterOfferReceipt(locale, newsletter.data)
-    : null;
-  const claimResult = pending
-    ? t("prompt.newsletter.pending", { email })
-    : claimed;
+  const claimed =
+    prompt === "newsletter" && newsletter.data
+      ? newsletterOfferReceipt(locale, newsletter.data)
+      : null;
 
   return (
     <Div
@@ -254,9 +252,9 @@ export function FreeTierPromptView({
               {title}
             </P>
             <P className="m-0 text-sm leading-snug text-muted-foreground">
-              {description}
+              {claimed ?? description}
             </P>
-            {prompt === "newsletter" && !claimResult && email && (
+            {prompt === "newsletter" && !pending && !claimed && email && (
               <P className="m-0 text-xs leading-snug text-muted-foreground">
                 {t("prompt.newsletter.consent", { email })}
               </P>
@@ -298,17 +296,14 @@ export function FreeTierPromptView({
             </Button>
           )}
           {prompt === "newsletter" &&
-            (claimResult ? (
+            !claimed &&
+            (pending ? (
               <P
-                data-testid={
-                  pending
-                    ? "free-tier-prompt-pending"
-                    : "free-tier-prompt-claimed"
-                }
+                data-testid="free-tier-prompt-pending"
                 className="m-0 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground"
               >
                 <Mail className="mt-px h-3.5 w-3.5 flex-shrink-0 text-primary" />
-                <Span>{claimResult}</Span>
+                <Span>{t("prompt.newsletter.pending", { email })}</Span>
               </P>
             ) : (
               <Button
