@@ -77,6 +77,8 @@ export const translations = {
       "A rollout started but the nodes have yet to converge. Inspect both nodes before retrying.",
     browser: "Browser checks passed · S1 {{s1}} · S2 {{s2}}",
     edge: "User-facing responses · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} of the 503 come from the limit for bursts of signed-out page views. They got a page that reloads itself.",
     configMissing:
       "Configure both HA nodes and the release verification commands.",
     locked: "Another release operation is running.",

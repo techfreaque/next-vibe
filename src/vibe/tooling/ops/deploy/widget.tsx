@@ -42,6 +42,8 @@ export default function ReleaseWidget(): JSX.Element {
               }),
             report.browser && t("release.browser", report.browser),
             report.edge && t("release.edge", report.edge),
+            report.edge?.pageLimit503 &&
+              t("release.pageLimit", { count: report.edge.pageLimit503 }),
           ]
             .filter(Boolean)
             .join("\n")}

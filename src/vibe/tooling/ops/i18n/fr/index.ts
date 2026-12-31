@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       "Le déploiement a démarré. Inspectez les deux nœuds avant de réessayer.",
     browser: "Tests en navigateur réussis · S1 {{s1}} · S2 {{s2}}",
     edge: "Réponses envoyées aux utilisateurs · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} des 503 viennent de la limite pour les rafales de visites sans connexion. Elles ont reçu une page qui se recharge toute seule.",
     configMissing:
       "Configurez les deux nœuds HA et les commandes de vérification.",
     locked: "Une autre opération de déploiement est en cours.",

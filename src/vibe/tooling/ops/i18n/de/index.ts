@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
       "Das Rollout wurde begonnen. Prüfe beide Knoten vor einem neuen Versuch.",
     browser: "Browserprüfungen bestanden · S1 {{s1}} · S2 {{s2}}",
     edge: "Antworten an Nutzer · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} der 503 kommen von der Grenze für viele Seitenaufrufe ohne Anmeldung auf einmal. Sie bekamen eine Seite, die sich selbst neu lädt.",
     configMissing: "Konfiguriere beide HA-Knoten sowie die Prüfkommandos.",
     locked: "Ein Release-Vorgang läuft bereits.",
     noCheckpoint:

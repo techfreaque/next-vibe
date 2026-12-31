@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
       "Wdrożenie rozpoczęto. Sprawdź oba węzły przed ponowieniem.",
     browser: "Testy przeglądarkowe zaliczone · S1 {{s1}} · S2 {{s2}}",
     edge: "Odpowiedzi dla użytkowników · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} z odpowiedzi 503 to limit nagłej fali wejść bez logowania. Dostały stronę, która sama się odświeża.",
     configMissing: "Skonfiguruj oba węzły HA oraz polecenia weryfikacji.",
     locked: "Trwa inna operacja wdrożeniowa.",
     noCheckpoint: "Brak zapisanego wdrożenia lub wycofania dla tego commita.",

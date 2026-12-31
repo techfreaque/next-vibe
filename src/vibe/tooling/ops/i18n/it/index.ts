@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
       "La distribuzione è iniziata. Controlla entrambi i nodi prima di riprovare.",
     browser: "Controlli nel browser superati · S1 {{s1}} · S2 {{s2}}",
     edge: "Risposte agli utenti · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} dei 503 vengono dal limite per le raffiche di visite senza accesso. Hanno ricevuto una pagina che si ricarica da sola.",
     configMissing: "Configura entrambi i nodi HA e i comandi di verifica.",
     locked: "È in corso un’altra operazione di rilascio.",
     noCheckpoint: "Nessun rilascio o ripristino salvato per questo commit.",

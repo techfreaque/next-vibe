@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       "A implantação começou. Inspecione os dois nós antes de tentar novamente.",
     browser: "Verificações no navegador aprovadas · S1 {{s1}} · S2 {{s2}}",
     edge: "Respostas aos usuários · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} dos 503 vêm do limite para rajadas de visitas sem login. Receberam uma página que recarrega sozinha.",
     configMissing: "Configure os dois nós HA e os comandos de verificação.",
     locked: "Já há outra operação de implantação em andamento.",
     noCheckpoint: "Nenhuma implantação ou reversão salva para esse commit.",

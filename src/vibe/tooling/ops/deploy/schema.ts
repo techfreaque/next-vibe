@@ -22,6 +22,8 @@ export const smokeResultSchema = z.object({
 export const edgeReportSchema = z.object({
   user502: z.number().int().nonnegative(),
   user503: z.number().int().nonnegative(),
+  /** Those of `user503` the app chose itself: a burst of signed-out page views. */
+  pageLimit503: z.number().int().nonnegative().optional(),
   user504: z.number().int().nonnegative(),
 });
 

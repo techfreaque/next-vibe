@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       "El despliegue se inició. Inspecciona ambos nodos antes de reintentar.",
     browser: "Pruebas de navegador superadas · S1 {{s1}} · S2 {{s2}}",
     edge: "Respuestas a usuarios · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} de los 503 vienen del límite para ráfagas de visitas sin sesión. Recibieron una página que se recarga sola.",
     configMissing: "Configura ambos nodos HA y los comandos de verificación.",
     locked: "Hay otra operación de despliegue en curso.",
     noCheckpoint:

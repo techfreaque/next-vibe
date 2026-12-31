@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       "Nasadenie sa začalo. Pred ďalším pokusom skontrolujte oba uzly.",
     browser: "Úspešné kontroly v prehliadači · S1 {{s1}} · S2 {{s2}}",
     edge: "Odpovede používateľom · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} z odpovedí 503 je limit pre nápor návštev bez prihlásenia. Dostali stránku, ktorá sa sama obnoví.",
     configMissing: "Nakonfigurujte oba HA uzly a overovacie príkazy.",
     locked: "Prebieha iná operácia nasadenia.",
     noCheckpoint:

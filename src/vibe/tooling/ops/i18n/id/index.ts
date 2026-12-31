@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       "Peluncuran sudah dimulai. Periksa kedua node sebelum mencoba lagi.",
     browser: "Pemeriksaan browser lulus · S1 {{s1}} · S2 {{s2}}",
     edge: "Respons ke pengguna · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    pageLimit:
+      "{{count}} dari 503 berasal dari batas lonjakan kunjungan tanpa login. Mereka mendapat halaman yang memuat ulang sendiri.",
     configMissing: "Konfigurasikan kedua node HA dan perintah verifikasi.",
     locked: "Operasi rilis lain sedang berjalan.",
     noCheckpoint: "Tidak ada rilis atau rollback tersimpan untuk commit ini.",
