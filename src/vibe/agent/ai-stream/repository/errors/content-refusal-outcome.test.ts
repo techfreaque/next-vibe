@@ -26,6 +26,7 @@ import {
 import { markProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import { scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../run-state/constants";
+import * as notificationWrites from "../messages/db-writer/notifications";
 import { MessageDbWriter } from "../messages/message-db-writer";
 import { TurnTiming } from "../timing/turn-timing";
 import { StreamErrorHandler, TimeoutErrorHandler } from "./errors";
@@ -153,10 +154,7 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       // T-204: a refusal was stored as status 500 of an external service.
       expect(emitted?.error.errorType).toEqual(ErrorResponseTypes.CONTENT_REFUSED);
       // A refused turn has no debit: its reason is kept on the error message.
-      expect(emitted?.refusal).toMatchObject({
-        ...REFUSAL,
-        providerRoute: { model: ChatModelId.CLAUDE_SONNET_5_5, ...route },
-      });
+      expect(emitted?.refusal).toMatchObject(REFUSAL);
       // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
       // of the account, so the next turn must take the model's next route.
       // One thread's refusal holds the route for that thread only; others
@@ -176,7 +174,6 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       expect(emitted?.refusal).toEqual({
         code: REFUSAL.code,
         type: REFUSAL.type,
-        providerRoute: { model: ChatModelId.CLAUDE_SONNET_5_5, ...route },
       });
       expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(false);
     }
@@ -291,11 +288,6 @@ it.each([
     code,
     type: "invalid_request_error",
     requestId: "req_1",
-    providerRoute: {
-      model: ChatModelId.GLM_5_3_UNCENSORED,
-      apiProvider: ApiProvider.NANO_GPT,
-      providerModel: "example/model:free",
-    },
   });
   // The provider wrapper wrote the row; the turn adds no second one.
   expect(logError).not.toHaveBeenCalled();
@@ -449,4 +441,52 @@ it("keeps the refusal reason on the stored error message", async () => {
     status: 422,
     refusal: REFUSAL,
   });
+});
+
+it("names the route that serves the turn on every error message", async () => {
+  const dbWriter = makeWriter();
+  const emitted = spyOn(notificationWrites, "emitErrorMessage").mockResolvedValue(
+    undefined,
+  );
+  const route = {
+    id: ChatModelId.GPT_6_1_TERRA,
+    apiProvider: ApiProvider.OPENROUTER,
+    providerModel: "openai/gpt-6.1-terra",
+  };
+  const failed = {
+    threadId: THREAD_ID,
+    errorType: StreamErrorType.STREAM_ERROR,
+    error: fail({
+      message: scopedTranslation.scopedT(defaultLocale).t("errors.timeout"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+    parentId: null,
+    sequenceId: null,
+    user,
+  };
+  try {
+    dbWriter.servedBy(route);
+    await dbWriter.emitErrorMessage(failed);
+    dbWriter.servedBy({ ...route, apiProvider: ApiProvider.NANO_GPT });
+    await dbWriter.emitErrorMessage({ ...failed, refusal: { code: "busy" } });
+    expect(emitted.mock.calls.map(([, params]) => params.refusal)).toEqual([
+      {
+        providerRoute: {
+          model: route.id,
+          apiProvider: ApiProvider.OPENROUTER,
+          providerModel: route.providerModel,
+        },
+      },
+      {
+        code: "busy",
+        providerRoute: {
+          model: route.id,
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: route.providerModel,
+        },
+      },
+    ]);
+  } finally {
+    emitted.mockRestore();
+  }
 });

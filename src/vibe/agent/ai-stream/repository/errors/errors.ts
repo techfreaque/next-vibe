@@ -1813,15 +1813,7 @@ export class StreamErrorHandler {
         : translationKey,
       // The provider wrapper's error row knows no run: the message keeps the
       // reason and the request id that finds that row.
-      // The overview of an administrator names the model and its provider.
-      refusal: {
-        ...refusal,
-        providerRoute: {
-          model: modelConfig.id ?? model,
-          apiProvider: modelConfig.apiProvider,
-          providerModel: modelConfig.providerModel,
-        },
-      },
+      refusal,
     });
   }
 }

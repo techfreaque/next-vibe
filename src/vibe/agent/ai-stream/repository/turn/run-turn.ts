@@ -167,6 +167,7 @@ export async function runTurn(
       confirmationParentLeafId,
     });
   ctx.turnTiming = timing;
+  ctx.dbWriter.servedBy(modelConfig);
   prepareContinuation(turn, ctx);
   if (incognitoRun) {
     const sent = data.messageHistory ?? [];

@@ -124,6 +124,12 @@ export class TurnRoute {
     );
   }
 
+  /** From here on `next` serves the turn, and its failures name it. */
+  private serve(next: ChatModelOption): void {
+    this.p.modelConfig = next;
+    this.p.ctx.dbWriter.servedBy(next);
+  }
+
   /** The model of the current route. */
   build(): RouteModel {
     const { modelConfig, user, threadId } = this.p;
@@ -159,7 +165,7 @@ export class TurnRoute {
               counters: TokenAccumulator.snapshot(this.p.ctx),
               providerJobCount: this.p.ctx.providerJobIds.length,
             });
-            this.p.modelConfig = next;
+            this.serve(next);
             this.p.provider = provider;
           },
         )
@@ -201,7 +207,7 @@ export class TurnRoute {
         providerJobCount: this.p.ctx.providerJobIds.length,
       });
     }
-    this.p.modelConfig = next;
+    this.serve(next);
     this.p.provider = ProviderFactory.getProviderForModel(
       next,
       this.p.logger,
@@ -287,7 +293,7 @@ export class TurnRoute {
       counters: TokenAccumulator.snapshot(this.p.ctx),
       providerJobCount: this.p.ctx.providerJobIds.length,
     });
-    this.p.modelConfig = next;
+    this.serve(next);
     this.p.provider = ProviderFactory.getProviderForModel(
       next,
       this.p.logger,

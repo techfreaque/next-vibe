@@ -238,16 +238,9 @@ export async function showMissingAnswer(
       sequenceId: ctx.lastSequenceId,
       user,
       causeKey: errorKey,
-      refusal: {
-        ...(providerFailed
-          ? publicFailureReason(state.p.timing?.latestProviderFailure())
-          : {}),
-        providerRoute: {
-          model: modelConfig.id,
-          apiProvider: modelConfig.apiProvider,
-          providerModel: modelConfig.providerModel,
-        },
-      },
+      refusal: providerFailed
+        ? publicFailureReason(state.p.timing?.latestProviderFailure())
+        : undefined,
     });
   }
 }
@@ -422,16 +415,9 @@ export async function showEmptyStream(
       sequenceId: ctx.lastSequenceId,
       user,
       causeKey: emptyKey,
-      refusal: {
-        ...(providerFailed
-          ? publicFailureReason(state.p.timing?.latestProviderFailure())
-          : {}),
-        providerRoute: {
-          model: modelConfig.id,
-          apiProvider: modelConfig.apiProvider,
-          providerModel: modelConfig.providerModel,
-        },
-      },
+      refusal: providerFailed
+        ? publicFailureReason(state.p.timing?.latestProviderFailure())
+        : undefined,
     });
   }
 }

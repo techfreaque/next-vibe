@@ -495,17 +495,10 @@ export async function complete(
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,
-      refusal: {
-        ...publicFailureReason(
-          state.p.timing?.latestProviderFailure() ??
-            (nativeFilterReason ? { type: nativeFilterReason } : undefined),
-        ),
-        providerRoute: {
-          model: modelConfig.id,
-          apiProvider: modelConfig.apiProvider,
-          providerModel: modelConfig.providerModel,
-        },
-      },
+      refusal: publicFailureReason(
+        state.p.timing?.latestProviderFailure() ??
+          (nativeFilterReason ? { type: nativeFilterReason } : undefined),
+      ),
     });
   }
   // Explain the charge on turns that ended without an answer.

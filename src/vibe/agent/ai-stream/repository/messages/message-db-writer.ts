@@ -32,7 +32,7 @@ import type { MessageMetadata, ToolCall } from "../../../chat/db";
 import type { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { Modality } from "../../../models/enum";
-import type { ChatModelId } from "../../models";
+import type { ChatModelId, ChatModelOption } from "../../models";
 import type { MessageVariant } from "../model-choice/modality-resolver";
 import type { RecordedCharge } from "../run-state/turn-record";
 import type { ProviderFailureDetail } from "../timing/turn-timing-schema";
@@ -63,6 +63,8 @@ export class MessageDbWriter {
   lastGeneratedMediaUrl: string | null = null;
   /** The last error card's text - headless callers answer with the same one */
   lastErrorText: TranslatedKeyType | null = null;
+  /** The route serving the turn: every error message of the turn names it. */
+  private servingRoute: ProviderFailureDetail["providerRoute"];
   /** The turn ended with an error the person can see. */
   errorShown = false;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
@@ -143,6 +145,17 @@ export class MessageDbWriter {
       emitTitle,
     };
     this.engine = new ThrottleEngine(this.deps);
+  }
+
+  /** Called at the start of a turn and whenever another route takes over. */
+  servedBy(
+    route: Pick<ChatModelOption, "id" | "apiProvider" | "providerModel">,
+  ): void {
+    this.servingRoute = {
+      model: route.id,
+      apiProvider: route.apiProvider,
+      providerModel: route.providerModel,
+    };
   }
 
   // ─── text ──────────────────────────────────────────────────────────────────
@@ -627,7 +640,12 @@ export class MessageDbWriter {
   }): Promise<void> {
     this.lastErrorText = params.content ?? null;
     this.errorShown = true;
-    return notificationWrites.emitErrorMessage(this, params);
+    return notificationWrites.emitErrorMessage(this, {
+      ...params,
+      refusal: this.servingRoute
+        ? { ...params.refusal, providerRoute: this.servingRoute }
+        : params.refusal,
+    });
   }
 
   // ─── throttle / low-level DB writes ────────────────────────────────────────

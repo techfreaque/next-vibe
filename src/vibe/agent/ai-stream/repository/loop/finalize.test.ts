@@ -357,19 +357,9 @@ it.each(completionCases)(
               ? expect.stringContaining(HOST_REFUSAL)
               : t(messageKey),
           // A refusal inside a 200 answer keeps the provider's finish reason.
-          ...(messageKey === "errors.contentFiltered"
-            ? {
-                refusal: expect.objectContaining({
-                  providerRoute: {
-                    model,
-                    apiProvider: loop.p.modelConfig.apiProvider,
-                    providerModel: loop.p.modelConfig.providerModel,
-                  },
-                  ...(finishReason === "content_filter" && {
-                    type: "content_filter",
-                  }),
-                }),
-              }
+          ...(messageKey === "errors.contentFiltered" &&
+          finishReason === "content_filter"
+            ? { refusal: expect.objectContaining({ type: "content_filter" }) }
             : {}),
         }),
       );
