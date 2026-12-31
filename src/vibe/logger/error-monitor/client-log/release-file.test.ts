@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { sanitizeLogString } from "../../telemetry-privacy";
-import { checkReleaseFiles } from "./release-file";
+import { checkReleaseFiles, isNeverServedFile } from "./release-file";
 
 const ASSET = "/_next/static/chunks/645163-3556fe2570fd2928.js";
 const BUILT = 't("You are")';
@@ -63,4 +63,26 @@ it("claims nothing without the file of the same release", async () => {
 it("survives the report's privacy filter", () => {
   const value = `${ASSET} 12:${hash(CHANGED)} 12:${hash(BUILT)}`;
   expect(sanitizeLogString("receivedScripts", value)).toBe(value);
+});
+
+it("calls a file never served only with proof", async () => {
+  await writeFile(join(staticRoot, "..", "embed.js"), "embed");
+  const never = (
+    resource: string,
+    pageBuildId = "build-a",
+  ): Promise<boolean> =>
+    isNeverServedFile({
+      resource,
+      pageBuildId,
+      serverBuildId: "build-a",
+      staticRoot,
+      publicRoot: join(staticRoot, ".."),
+    });
+  expect(await never("/_next/$47")).toBe(true);
+  expect(await never("/_next/static/chunks/gone.js")).toBe(true);
+  // A file we have, another release, or a shortened name proves nothing.
+  expect(await never(ASSET)).toBe(false);
+  expect(await never("/embed.js")).toBe(false);
+  expect(await never("/_next/static/chunks/gone.js", "build-b")).toBe(false);
+  expect(await never("/scripts/:id")).toBe(false);
 });

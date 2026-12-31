@@ -3571,3 +3571,48 @@ it("groups Venice poll failures by classified outcome while retaining distinct p
     fingerprintFromEvidence("error", null, message, [{ status: 422 }]),
   ).toBeUndefined();
 });
+
+it("keeps a scan of invented addresses in a few groups and our own failures apart", () => {
+  const proxy = (route: string, status: number, path: string): string | undefined =>
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[Proxy] Upstream returned an HTTP failure",
+      [
+        {
+          route,
+          status,
+          path,
+          contentType: "text/plain; charset=utf-8",
+          failureKind: "server-status",
+          upstreamFailureBoundary: "uncorrelated-upstream-response",
+        },
+      ],
+    );
+  const invented = proxy("no route", 500, "/x/'/%22");
+  expect(invented).toBeDefined();
+  expect(proxy("no route", 500, "/_next/$1b/'/%22")).toBe(invented);
+  expect(proxy("/models/[modelId]", 500, "/en-US/models/x%")).not.toBe(
+    invented,
+  );
+  expect(proxy("no route", 502, "/x")).not.toBe(invented);
+
+  const script = "[client] Resource failed to load: <script>";
+  const file = (resource: string, neverServed?: boolean): string | undefined =>
+    fingerprintFromEvidence("error", null, script, [
+      { resource, ...(neverServed ? { neverServed } : {}) },
+    ]);
+  expect(file("/_next/$26", true)).toBeDefined();
+  expect(file("/_next/$47", true)).toBe(file("/_next/$26", true));
+  expect(file("/_next/static/chunks/main.js")).toBeUndefined();
+
+  const limited = (samples: string): string | undefined =>
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      "[client] Client error reports rate-limited",
+      [{ samples }],
+    );
+  expect(limited("a")).toBeDefined();
+  expect(limited("a")).toBe(limited("b"));
+});

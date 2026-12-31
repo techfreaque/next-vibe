@@ -162,6 +162,18 @@ const PROXY_RENDERER_UNREACHABLE = new Set([
   "[Proxy] Upstream response failed mid-body",
 ]);
 const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
+/**
+ * Reports whose details describe one occurrence and never a different cause.
+ * The caller or the withheld samples stay on the row and in its evidence.
+ */
+const SINGLE_GROUP_REPORTS = new Set([
+  "[client] Client error reports rate-limited",
+  "[Proxy] One caller is refused in bulk",
+]);
+const BUILD_FILE_LOAD_FAILURES = new Set([
+  "[client] Resource failed to load: <script>",
+  "[client] Resource failed to load: <link>",
+]);
 export const INVALID_MODEL_TOOL_ARGS =
   "[AI Stream] Invalid model tool arguments";
 /** Every failed AI tool call (agent/ai-stream/repository/tools/tool-failure-log.ts). */
@@ -1310,12 +1322,35 @@ function getEvidence(
   if (message === UPSTREAM_HTTP_FAILURE) {
     const phase = field("leadFailurePhase");
     if (
-      field("upstreamFailureBoundary") !== "lead-middleware" ||
-      typeof phase !== "string"
+      field("upstreamFailureBoundary") === "lead-middleware" &&
+      typeof phase === "string"
     ) {
-      return undefined;
+      return ["lead-middleware", phase, field("status")];
     }
-    return ["lead-middleware", phase, field("status")];
+    // By route: an address is the caller's text, and one scan of invented
+    // ones opened 55 groups (prod 2026-12-31).
+    const route = field("route");
+    const contentType = field("contentType");
+    return typeof route === "string"
+      ? [
+          route,
+          field("status"),
+          typeof contentType === "string"
+            ? (contentType.split(";", 1)[0] ?? null)
+            : null,
+          field("failureKind"),
+        ]
+      : undefined;
+  }
+
+  if (SINGLE_GROUP_REPORTS.has(message)) {
+    return [];
+  }
+
+  if (BUILD_FILE_LOAD_FAILURES.has(message) && field("neverServed") === true) {
+    // The file name is invented, so it names no cause. A file of the build
+    // that fails keeps its own group.
+    return ["never-served"];
   }
 
   if (message === TOOL_PERMISSION_REFUSAL) {
@@ -2258,6 +2293,8 @@ export function fingerprintFromEvidence(
     message !== GUEST_GEO_LOOKUP_LATE &&
     !PROXY_RENDERER_UNREACHABLE.has(message) &&
     message !== UPSTREAM_HTTP_FAILURE &&
+    !SINGLE_GROUP_REPORTS.has(message) &&
+    !BUILD_FILE_LOAD_FAILURES.has(message) &&
     message !== TOOL_PERMISSION_REFUSAL &&
     message !== MICROPHONE_UNAVAILABLE &&
     !SCRAPER_RECOVERIES.has(message) &&

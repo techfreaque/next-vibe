@@ -22,6 +22,7 @@ import { OCCURRENCE_EVIDENCE_LOG_KEY, persistErrorLog } from "../../db-persist";
 import { isFileLoggingEnabled } from "../../debug";
 import { isForeignErrorSource } from "../../error-source";
 import { clientFileLog } from "../../file";
+import { fingerprintFields } from "../../fingerprint-identity";
 import {
   boundedOutcomeCount,
   isClientOperationalOutcome,
@@ -54,7 +55,7 @@ import {
 import { scopedTranslation } from "./i18n";
 import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
 import { clientOccurrenceEvidence } from "./occurrence-evidence";
-import { checkReleaseFiles } from "./release-file";
+import { checkReleaseFiles, isNeverServedFile } from "./release-file";
 import {
   edgeUploadReceipt,
   requestReceiptEvidence,
@@ -260,6 +261,15 @@ export class ClientLogRepository {
           pageBuildId: findString(data.metadata, "pageBuildId"),
         })
       : null;
+    const reported = fingerprintFields(data.metadata ?? []);
+    const neverServed =
+      /^Resource failed to load: <(?:script|link)>$/.test(data.message) &&
+      reported.get("responseStatus") === 404 &&
+      reported.get("resourceOrigin") === "same-origin" &&
+      (await isNeverServedFile({
+        resource: findString(data.metadata, "resource"),
+        pageBuildId: findString(data.metadata, "pageBuildId"),
+      }));
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
       ...(data.metadata ?? []),
@@ -270,6 +280,7 @@ export class ClientLogRepository {
         userRoles: (user.roles ?? []).join(","),
       },
       ...(leadNetwork ? [leadNetwork] : []),
+      ...(neverServed ? [{ neverServed }] : []),
       ...(automatedClient ? [automatedClient] : []),
       ...(requestReceipt ? [requestReceipt] : []),
       ...(responseBodyReceipt

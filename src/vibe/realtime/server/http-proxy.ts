@@ -23,9 +23,15 @@
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 
+import { matchedRoute } from "next-vibe/core/site/matched-route";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { decodablePath } from "next-vibe/core/utils/decode-segment";
 
-import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
+  REQUEST_ID_HEADER_NAME,
+} from "@/env/constants";
 
 import { isReadInBody } from "../../core/definition/private-read";
 import { bodyWorkBudget } from "../../core/route/body-limit";
@@ -87,6 +93,7 @@ import {
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
 import { noteArrivedSend } from "./arrived-requests";
+import { noteAnswer } from "./bulk-refusals";
 import {
   admissionUnavailable,
   type DatabaseAdmission,
@@ -612,6 +619,24 @@ export async function handleHttpProxy(
   ctx: HttpProxyContext,
 ): Promise<Response> {
   const url = new URL(req.url);
+  url.pathname = decodablePath(url.pathname);
+  const response = await answerHttpRequest(req, url, ctx);
+  noteAnswer({
+    req,
+    pathname: url.pathname,
+    status: response.status,
+    peerAddress: ctx.peerAddress,
+    cookies: { session: AUTH_TOKEN_COOKIE_NAME, lead: LEAD_ID_COOKIE_NAME },
+    logger: ctx.logger,
+  });
+  return response;
+}
+
+async function answerHttpRequest(
+  req: Request,
+  url: URL,
+  ctx: HttpProxyContext,
+): Promise<Response> {
   const serverAction = req.headers.get("next-action");
   if (serverAction !== null && !SERVER_ACTION_ID.test(serverAction)) {
     // This app declares no server actions, so no page of ours sends the
@@ -981,6 +1006,7 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
             : req.headers.get("sec-fetch-dest") === "document"
               ? "document"
               : "other",
+      path: sanitizeRoutePath(url.pathname),
       leadFailurePhase,
       leadDatabasePhase: leadFailurePhase
         ? leadDatabaseFailure?.phase
@@ -1002,7 +1028,7 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
         }),
       ...occurrenceEvidence,
       occurrenceEvidence,
-      path: sanitizeRoutePath(url.pathname),
+      route: matchedRoute(url.pathname) ?? "no route",
       contentType: responseContentType,
       upstreamRequestIdPresent: headers.has(REQUEST_ID_HEADER_NAME),
       elapsedMs: lastUpstreamOkAt - r.proxyStartMs,

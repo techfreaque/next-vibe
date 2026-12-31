@@ -1,9 +1,10 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 
+import { decodeSegment } from "../../../core/utils/decode-segment";
 import { NEXT_PROD_DIST_DIR } from "../../../platforms/web/start/constants";
 import type { ReceivedScript } from "../../received-scripts";
 import { isApplicationBundlePath } from "../../resource-diagnostics";
@@ -82,4 +83,47 @@ export async function checkReleaseFiles(params: {
     }
   }
   return lines.length > 0 ? { changed, releaseFile: lines.join("; ") } : null;
+}
+
+const exists = (path: string): Promise<boolean> =>
+  stat(path).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * True when a script or stylesheet the browser asked us for (404) was never a
+ * file of ours: neither in public/ nor in the build of its own page. Without
+ * proof (another release, a shortened name) the answer is false.
+ */
+export async function isNeverServedFile(params: {
+  resource: string | undefined;
+  pageBuildId: string | undefined;
+  serverBuildId?: string | null;
+  staticRoot?: string;
+  publicRoot?: string;
+}): Promise<boolean> {
+  const {
+    resource,
+    pageBuildId,
+    serverBuildId = await readServerBuildId(),
+    staticRoot = `${NEXT_PROD_DIST_DIR}/static`,
+    publicRoot = "public",
+  } = params;
+  if (!resource?.startsWith("/") || resource.split("/").includes(":id")) {
+    return false;
+  }
+  if (isApplicationBundlePath(resource)) {
+    return (
+      pageBuildId !== undefined &&
+      pageBuildId === serverBuildId &&
+      (await readReleaseFile(resource, staticRoot)) === null
+    );
+  }
+  const root = resolve(publicRoot);
+  const file = resolve(root, `.${decodeSegment(resource)}`);
+  return (
+    (await exists(root)) &&
+    !(file.startsWith(root + sep) && (await exists(file)))
+  );
 }

@@ -1935,3 +1935,25 @@ it("names an API answer whose content type is not a media type (prod 5EI-iCL6kWC
     }),
   );
 });
+
+it("forwards an address that does not decode as one the renderer can answer", async () => {
+  const paths: string[] = [];
+  const renderer = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (req) => {
+      paths.push(new URL(req.url).pathname);
+      return new Response("not found", { status: 404 });
+    },
+  });
+  try {
+    const response = await handleHttpProxy(
+      new Request("http://127.0.0.1:3000/en-US/x%C0%A7/a%20b"),
+      { nextPort: renderer.port ?? 0, logger, isShuttingDown: () => false },
+    );
+    expect(response.status).toBe(404);
+    expect(paths).toEqual(["/en-US/x%25C0%25A7/a%20b"]);
+  } finally {
+    await renderer.stop(true);
+  }
+});
