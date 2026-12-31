@@ -44,9 +44,7 @@ function writeStatusCache(
  * Consent as the client last saw it: true / false, or null when the status was
  * never loaded or was invalidated (callers then let the server decide).
  */
-export function getCachedUncensoredConsent(
-  logger: EndpointLogger,
-): boolean | null {
+function getCachedUncensoredConsent(logger: EndpointLogger): boolean | null {
   const key = buildKey<CreateApiEndpointAny>(
     "query",
     uncensoredConsentEndpoints.GET,
@@ -348,6 +346,30 @@ export function canSendWithModel(
   return false;
 }
 
+/** Consent, asked for when unknown. Null: no answer, the server decides. */
+export async function resolveUncensoredConsent(
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<boolean | null> {
+  const cached = getCachedUncensoredConsent(logger);
+  if (cached !== null) {
+    return cached;
+  }
+  const result = await apiClient.fetch(
+    uncensoredConsentEndpoints.GET,
+    logger,
+    user,
+    undefined,
+    undefined,
+    locale,
+  );
+  if (result.success && getCachedUncensoredConsent(logger) === null) {
+    writeStatusCache(result.data, logger);
+  }
+  return result.success ? result.data.consented : null;
+}
+
 /** Resolve a cold consent cache before the composer creates a thread. */
 export async function checkUncensoredConsentBeforeSend(
   modelId: ChatModelId | null | undefined,
@@ -356,21 +378,8 @@ export async function checkUncensoredConsentBeforeSend(
   locale: CountryLanguage,
   resendOnAgree?: boolean,
 ): Promise<boolean> {
-  if (
-    isUncensoredContent(getChatModelById(modelId)?.content) &&
-    getCachedUncensoredConsent(logger) === null
-  ) {
-    const result = await apiClient.fetch(
-      uncensoredConsentEndpoints.GET,
-      logger,
-      user,
-      undefined,
-      undefined,
-      locale,
-    );
-    if (result.success && getCachedUncensoredConsent(logger) === null) {
-      writeStatusCache(result.data, logger);
-    }
+  if (isUncensoredContent(getChatModelById(modelId)?.content)) {
+    await resolveUncensoredConsent(user, logger, locale);
   }
   return canSendWithModel(modelId, logger, resendOnAgree);
 }

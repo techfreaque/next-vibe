@@ -72,9 +72,9 @@ import {
 import { isChatModelGone } from "../../../models/selection/model-retirement";
 import { isUncensoredContent } from "../../../models/uncensored-consent/constants";
 import {
-  getCachedUncensoredConsent,
   markUncensoredConsentMissing,
   refreshPublicFolderConsent,
+  resolveUncensoredConsent,
   useUncensoredConsentGate,
 } from "../../../models/uncensored-consent/hooks";
 import cancelEndpoints from "../../cancel/definition";
@@ -865,13 +865,14 @@ export function useAIStream(): UseAIStreamReturn {
       // Uncensored model without the one-time 18+ consent: hold the send and
       // show the consent dialog instead of a request the server refuses.
       // Tool confirmations continue a turn that already runs - never held.
-      // Unknown status (never loaded) goes through; the server decides.
+      // The composer asks before it sends, but a reply, a retry and "Continue"
+      // come straight here, and a new identity drops the status in between.
       const model = getChatModelById(data.model);
       const isContinuation =
         !!data.toolConfirmations && data.toolConfirmations.length > 0;
       const consentAtSend =
         !isContinuation && isUncensoredContent(model?.content)
-          ? getCachedUncensoredConsent(logger)
+          ? await resolveUncensoredConsent(user, logger, locale)
           : null;
       if (consentAtSend === false) {
         onFailure?.({ stage: "consent" });

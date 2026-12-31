@@ -17,6 +17,7 @@ import {
   canSendWithModel,
   checkUncensoredConsentBeforeSend,
   markUncensoredConsentMissing,
+  resolveUncensoredConsent,
   submitUncensoredConsent,
   useUncensoredConsentGate,
 } from "./hooks";
@@ -226,5 +227,51 @@ describe("checkUncensoredConsentBeforeSend", () => {
     )).toBe(current.consented);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(useUncensoredConsentGate.getState().resendOnAgree).toBe(!current.consented);
+  });
+});
+
+// Prod b0fmFi52G0aUaC-b 12-31: a send with an unknown status was refused.
+describe("resolveUncensoredConsent", () => {
+  const user = {
+    isPublic: true,
+    leadId: "00000000-0000-4000-8000-000000000001",
+    roles: [UserPermissionRole.PUBLIC],
+  } satisfies Parameters<typeof resolveUncensoredConsent>[0];
+  const declined = { consented: false, consentedAt: null, version: null };
+  const forget = async (): Promise<void> => {
+    apiClient.updateEndpointData(uncensoredConsentEndpoints.GET, logger, () =>
+      success(declined),
+    );
+    await apiClient.refetchEndpointVariants(
+      uncensoredConsentEndpoints.GET,
+      logger,
+    );
+  };
+
+  it("asks when the status is unknown, and only then", async () => {
+    await forget();
+    const fetch = vi
+      .spyOn(apiClient, "fetch")
+      .mockResolvedValue(success(declined));
+    expect(await resolveUncensoredConsent(user, logger, defaultLocale)).toBe(
+      false,
+    );
+    expect(await resolveUncensoredConsent(user, logger, defaultLocale)).toBe(
+      false,
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the decision to the server when nobody answers", async () => {
+    await forget();
+    vi.spyOn(apiClient, "fetch").mockResolvedValue(
+      fail({
+        message: t("errors.saveFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+    );
+    expect(
+      await resolveUncensoredConsent(user, logger, defaultLocale),
+    ).toBeNull();
   });
 });
