@@ -106,6 +106,8 @@ export enum ImageVisionModelId {
   INKLING_2_SMALL = "inkling-2-small",
   INKLING_2_MINI_ORCA = "inkling-2-mini-orca",
   KIMI_K3_1_PRO_OBLITERATUS = "kimi-k3.1-pro-obliteratus",
+  DEEPSEEK_1214_OBLITERATUS = "deepseek-v4.1-flash-1214-obliteratus",
+  DEEPSEEK_RSI = "deepseek-rsi",
   APEX_FLASH_1_ABLITERATED = "apex-flash-1-abliterated",
   QWEN_3_8_27B_UNCENSORED_TEE = "qwen3.8-27b-uncensored-tee",
   GEMMA_4_CHIMERA_X_HERETIC = "gemma-4-26b-chimera-x-heretic",

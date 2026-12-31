@@ -57321,7 +57321,7 @@ const chunk5: EndpointMeta[] = [
           parentMessageId: "660e8400-e29b-41d4-a716-446655440001",
           content: "Can you try that again with more detail?",
           role: "user",
-          model: "claude-sonnet-5.5",
+          model: "claude-sonnet-5.6",
           skill: "default",
           favoriteConfig: null,
           toolConfirmations: null,
@@ -59034,7 +59034,7 @@ const chunk5: EndpointMeta[] = [
       inputs: { get: {} },
       responses: {
         get: {
-          selectedModel: "claude-sonnet-5.5",
+          selectedModel: "claude-sonnet-5.6",
           selectedSkill: "default",
           activeFavoriteId: null,
           ttsAutoplay: false,
@@ -59088,7 +59088,7 @@ const chunk5: EndpointMeta[] = [
     tags: ["Ustawienia"],
     examples: {
       inputs: {
-        update: { selectedModel: "claude-sonnet-5.5", ttsAutoplay: true },
+        update: { selectedModel: "claude-sonnet-5.6", ttsAutoplay: true },
       },
     },
   },
@@ -64388,7 +64388,7 @@ const chunk6: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 253 },
+        paging: { kind: "complete", max: 255 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -65345,7 +65345,7 @@ const chunk6: EndpointMeta[] = [
                 {
                   skillId: "default",
                   icon: "robot-face",
-                  modelId: "claude-sonnet-5.5",
+                  modelId: "claude-sonnet-5.6",
                   category: "enums.category.assistant",
                   name: "skills.thea.name",
                   tagline: "skills.thea.tagline",
@@ -65749,7 +65749,7 @@ const chunk6: EndpointMeta[] = [
               id: "thea",
               skillId: "default",
               customVariantName: null,
-              modelId: "claude-sonnet-5.5",
+              modelId: "claude-sonnet-5.6",
               voiceId: "openai-nova",
               position: 0,
               icon: "sparkles",
