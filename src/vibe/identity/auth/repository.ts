@@ -1472,9 +1472,7 @@ export class AuthRepository {
         session.expiresAt.getTime() - session.createdAt.getTime();
       const remaining = session.expiresAt.getTime() - now.getTime();
       if (remaining < totalLifetime * 0.25 && totalLifetime > 0) {
-        const newExpiry = new Date(
-          now.getTime() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
-        );
+        const newExpiry = SessionRepository.newExpiry();
         void SessionRepository.extendSession(token, newExpiry, sessionT);
         logger.debug("Session auto-extended", {
           userId,

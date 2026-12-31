@@ -12,8 +12,6 @@
 
 import "server-only";
 
-import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
-
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { AuthRepository } from "../identity/auth/repository";
 import type { JwtPrivatePayloadType } from "../identity/auth/types";
@@ -46,9 +44,7 @@ export async function mintReverseSessionToken(
       userId: user.id,
       token: signed.data,
       kind: "peer",
-      expiresAt: new Date(
-        Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
-      ),
+      expiresAt: SessionRepository.newExpiry(),
     },
     locale,
   );

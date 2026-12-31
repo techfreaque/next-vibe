@@ -8,7 +8,10 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { cookies } from "next-vibe/ui/lib/headers";
 
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS,
+  AUTH_TOKEN_COOKIE_NAME,
+} from "@/env/constants";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -41,6 +44,11 @@ import { SessionErrorReason } from "./enum";
  * Session repository implementation
  */
 export class SessionRepository {
+  /** When a session that starts or is renewed now ends: with its cookie. */
+  static newExpiry(): Date {
+    return new Date(Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000);
+  }
+
   /**
    * Find a session by token
    * @param token - The session token

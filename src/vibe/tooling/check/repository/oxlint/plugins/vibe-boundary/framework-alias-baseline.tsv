@@ -690,7 +690,6 @@ src/vibe/remote-connection/list/widget.tsx	@/env/constants
 src/vibe/remote-connection/list/widget.tsx	@/subscription/create/definition
 src/vibe/remote-connection/list/widget.tsx	@/subscription/create/plans-page-context
 src/vibe/remote-connection/list/widget/fleet-health.tsx	@/users/view/definition
-src/vibe/remote-connection/reverse-token.ts	@/env/constants
 src/vibe/remote-connection/sync/capabilities-payload.ts	@/env/paths
 src/vibe/remote-connection/sync/capabilities-payload.worker.ts	@/env/paths
 src/vibe/remote-connection/system-prompt.ts	@/ssh/db

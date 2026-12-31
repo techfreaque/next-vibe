@@ -65,8 +65,7 @@ export function closestTemplate(
         modules !== "all" && modules.every((id) => enabled.includes(id)),
     )
     .reduce<SetupTemplate>(
-      (best, item) =>
-        item.modules.length > best.modules.length ? item : best,
+      (best, item) => (item.modules.length > best.modules.length ? item : best),
       empty,
     );
 }

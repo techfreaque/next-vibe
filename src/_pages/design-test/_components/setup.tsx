@@ -30,6 +30,8 @@ const STATES = [
   },
 ];
 
+const stay = (): void => undefined;
+
 /** The AI step of /setup, which an installation shows only once. */
 export function SetupPreview({
   locale,
@@ -37,7 +39,6 @@ export function SetupPreview({
   locale: CountryLanguage;
 }): JSX.Element {
   const logger = useLogger();
-  const stay = (): void => undefined;
   return (
     <Section>
       <H2 className="mb-4">Setup: AI step</H2>

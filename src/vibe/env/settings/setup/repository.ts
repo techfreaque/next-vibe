@@ -3,8 +3,6 @@ import "server-only";
 import { cookies } from "next-vibe/ui/lib/headers";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
-
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -239,9 +237,7 @@ export class SetupRepository {
       {
         userId,
         token: token.data,
-        expiresAt: new Date(
-          Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
-        ),
+        expiresAt: SessionRepository.newExpiry(),
         kind: loginSessionKind(platform, request?.headers, undefined),
       },
       locale,
