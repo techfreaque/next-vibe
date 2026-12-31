@@ -226,6 +226,11 @@ export const translations = {
           "Income and costs of each cost centre, department or project",
         name: "Cost centre",
       },
+      openingCash: { label: "Opening cash & equivalents" },
+      closingCash: { label: "Closing cash & equivalents" },
+      equityIncome: { label: "Current period profit / (loss)" },
+      capitalMovements: { label: "Capital movements (net)" },
+      dividends: { label: "Dividends & distributions" },
       equity: {
         label: "Equity",
         description:

@@ -12,6 +12,8 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -25,6 +27,7 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "../../shared/calendar-date";
 import { scopedTranslation } from "./i18n";
+import { CASH_FLOW_ALIAS } from "./layout";
 
 const CashFlowWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CashFlowWidget })),
@@ -73,11 +76,15 @@ const cashFlowLineField = objectField(scopedTranslation, {
   },
 });
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "from.label",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "cash-flow"],
-  aliases: ["coa-cash-flow"],
+  aliases: [CASH_FLOW_ALIAS],
   ui: { kind: "report", scope: "company", job: "close-month" },
   allowedRoles: [
     UserRole.ADMIN,
@@ -99,6 +106,8 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: CashFlowWidget,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

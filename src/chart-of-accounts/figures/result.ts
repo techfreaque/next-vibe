@@ -24,6 +24,7 @@ import {
   monthPoint,
 } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 import { companies } from "@/companies/db";
 import { budgetVarianceFigures } from "@/finance/budgets/variance/figures";
@@ -40,6 +41,7 @@ import { dimensionResults } from "../dimensions/report/figures";
 import { DimensionReportRepository } from "../dimensions/report/repository";
 import { AccountType } from "../enum";
 import { scopedTranslation as equityTranslation } from "../reports/equity-changes/i18n";
+import { EQUITY_CHANGES_ALIAS } from "../reports/equity-changes/layout";
 import { EquityChangesRepository } from "../reports/equity-changes/repository";
 import { nextAccountingDay } from "../shared/journal-validation";
 import { labelTemplateAccounts } from "../templates/labels";
@@ -58,6 +60,7 @@ import {
   reportDates,
   reportDays,
   type Scope,
+  statementDays,
 } from "./shared";
 
 const RESULT = ["income", "costs", "profit"] as const;
@@ -91,7 +94,10 @@ export const resultReaders: readonly FigureReader[] = [
     read: readResultForecast,
   },
   { figures: ["resultByDimension"], read: readDimensions },
-  { figures: ["equity"], read: readEquity },
+  {
+    figures: ["equity", "equityIncome", "capitalMovements", "dividends"],
+    read: readEquity,
+  },
 ];
 
 function sumOf(
@@ -437,11 +443,11 @@ async function readDimensions(scope: Scope): Promise<ResponseType<Figures>> {
 }
 
 async function readEquity(scope: Scope): Promise<ResponseType<Figures>> {
-  const { companyId, now, user, logger, locale } = scope;
+  const { companyId, user, logger, locale, statement } = scope;
   const range = rangeOr(scope, "this-year");
-  const days = reportDays(range, now);
+  const days = statementDays(scope, range);
   const report = await EquityChangesRepository.getEquityChanges(
-    { companyId, ...days },
+    { companyId, ...days, currency: statement?.currency },
     logger,
     user,
     locale,
@@ -449,7 +455,29 @@ async function readEquity(scope: Scope): Promise<ResponseType<Figures>> {
   if (!report.success) {
     return report;
   }
-  const { closingEquity, openingEquity, reportCurrency } = report.data;
+  const {
+    closingEquity,
+    openingEquity,
+    netIncome,
+    capitalMovements,
+    dividendsDistributions,
+    reportCurrency,
+  } = report.data;
+  const { t } = equityTranslation.scopedT(locale);
+  const link = {
+    tool: EQUITY_CHANGES_ALIAS,
+    label: t("title"),
+    data: {
+      companyId,
+      ...linkDays(days),
+      ...(statement?.currency ? { currency: statement.currency } : {}),
+    },
+  };
+  const movement = (amount: number): Figures["equityIncome"] =>
+    moneyFigure([{ currency: reportCurrency, amount }], reportCurrency, {
+      range,
+      link,
+    });
   return success({
     equity: {
       ...moneyFigure(
@@ -458,16 +486,16 @@ async function readEquity(scope: Scope): Promise<ResponseType<Figures>> {
         {
           range,
           better: "higher",
-          link: {
-            tool: "coa-equity-changes",
-            label: equityTranslation.scopedT(locale).t("title"),
-            data: { companyId, ...linkDays(days) },
-          },
+          note: `${t("response.openingEquity")}: ${formatMoney(openingEquity, reportCurrency, locale)}`,
+          link,
         },
       ),
       // A first year starts from nothing: no change to compare.
       baseline:
         openingEquity === 0 ? null : { value: openingEquity, state: "ready" },
     },
+    equityIncome: movement(netIncome),
+    capitalMovements: movement(capitalMovements),
+    dividends: movement(dividendsDistributions),
   });
 }

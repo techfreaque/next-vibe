@@ -6,6 +6,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { moneyUnit } from "next-vibe/dataflow/dashboard/figures";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { companies, companyMembers } from "@/companies/db";
@@ -923,6 +924,31 @@ test("rejects unvalued mixed currencies with 409 CONFLICT and enforces VIEWER/ou
     expect(usdViewer.data.closingEquity).toBe(500);
     expect(usdViewer.data.reconciles).toBe(true);
   }
+
+  const { AccountingFiguresRepository } = await import(
+    "../../figures/repository"
+  );
+  const figures = await AccountingFiguresRepository.read(
+    viewerUser,
+    {
+      companyId: ctx.companyId,
+      figures: ["equity", "equityIncome", "capitalMovements", "dividends"],
+      statementCurrency: "USD",
+      statementExactRange: true,
+      range: { from: new Date("2026-01-01"), to: new Date("2027-01-01") },
+    },
+    logger,
+    defaultLocale,
+  );
+  expect(
+    figures.success && [
+      figures.data.equity?.current.value,
+      figures.data.equity?.unit,
+      figures.data.equityIncome?.current.value,
+      figures.data.capitalMovements?.current.value,
+      figures.data.dividends?.current.value,
+    ],
+  ).toEqual([500, moneyUnit("USD"), 0, 500, 0]);
 
   // Non-member receives 403 FORBIDDEN
   const forbidden = await EquityChangesRepository.getEquityChanges(

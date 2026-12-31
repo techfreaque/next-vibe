@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
         description: "Przychody i koszty centrów kosztów, działów i projektów",
         name: "Centrum kosztów",
       },
+      openingCash: { label: "Środki pieniężne na początek okresu" },
+      closingCash: { label: "Środki pieniężne na koniec okresu" },
+      equityIncome: { label: "Wynik netto okresu" },
+      capitalMovements: { label: "Zmiany kapitału podstawowego (netto)" },
+      dividends: { label: "Dywidendy i wypłaty" },
       equity: {
         label: "Kapitał własny",
         description:

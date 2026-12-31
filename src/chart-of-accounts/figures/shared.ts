@@ -59,6 +59,8 @@ export interface Scope {
     compareTo?: string;
     exactRange?: boolean;
   };
+  /** Filters of the cash flow and equity statements. */
+  statement?: { currency?: string; exactRange?: boolean };
   recordsPage?: number;
   cashDeskId?: string;
   forecastAsOfDate?: string;
@@ -116,6 +118,13 @@ export function isoDay(date: Date): string {
 export function reportDays({ from, to }: Range, now: Date): Range {
   const lastDay = new Date(to.getTime() - 1);
   return { from, to: lastDay < now ? lastDay : now };
+}
+
+/** Days of a statement: exactly those of its screen, else today at the latest. */
+export function statementDays(scope: Scope, range: Range): Range {
+  return scope.statement?.exactRange
+    ? { from: range.from, to: new Date(range.to.getTime() - 1) }
+    : reportDays(range, scope.now);
 }
 
 /** The same days for a link or a report that takes text. */

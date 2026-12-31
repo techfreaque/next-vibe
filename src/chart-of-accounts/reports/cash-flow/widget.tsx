@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   Alert,
   AlertDescription,
@@ -70,29 +71,6 @@ function signedAmountClass(value: number, emphasize = false): string {
   return value > 0
     ? "tabular-nums text-success"
     : "tabular-nums text-destructive";
-}
-
-function SummaryMetricCard({
-  label,
-  amount,
-  formatAmount,
-  emphasize = false,
-}: {
-  label: string;
-  amount: number;
-  formatAmount: (value: number) => string;
-  emphasize?: boolean;
-}): JSX.Element {
-  return (
-    <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-      <Span className="text-xs text-muted-foreground">{label}</Span>
-      <Span
-        className={`text-base font-semibold ${signedAmountClass(amount, emphasize)}`}
-      >
-        {formatAmount(amount)}
-      </Span>
-    </Div>
-  );
 }
 
 function CashFlowAccountRow({
@@ -535,37 +513,7 @@ export function CashFlowWidget({
             </Alert>
           )}
 
-          {/* Executive Cash Flow Summary Strip */}
-          <Div className="grid grid-cols-2 gap-3 @2xl:grid-cols-5">
-            <SummaryMetricCard
-              label={t("response.openingCash")}
-              amount={data.openingCash}
-              formatAmount={formatAmount}
-            />
-            <SummaryMetricCard
-              label={t("response.operatingCashFlow")}
-              amount={data.operatingCashFlow}
-              formatAmount={formatAmount}
-              emphasize
-            />
-            <SummaryMetricCard
-              label={t("response.investingCashFlow")}
-              amount={data.investingCashFlow}
-              formatAmount={formatAmount}
-              emphasize
-            />
-            <SummaryMetricCard
-              label={t("response.financingCashFlow")}
-              amount={data.financingCashFlow}
-              formatAmount={formatAmount}
-              emphasize
-            />
-            <SummaryMetricCard
-              label={t("response.closingCash")}
-              amount={data.closingCash}
-              formatAmount={formatAmount}
-            />
-          </Div>
+          {data.view && <SenseDashboardWidget inline filters={<></>} />}
 
           <Span className="text-xs text-muted-foreground">
             {t("widget.drillHint")}

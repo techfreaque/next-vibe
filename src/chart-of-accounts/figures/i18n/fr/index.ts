@@ -234,6 +234,11 @@ export const translations: typeof enTranslations = {
         description: "Produits et charges par centre, service ou projet",
         name: "Centre de coûts",
       },
+      openingCash: { label: "Trésorerie d'ouverture" },
+      closingCash: { label: "Trésorerie de clôture" },
+      equityIncome: { label: "Résultat net de la période" },
+      capitalMovements: { label: "Mouvements de capital (net)" },
+      dividends: { label: "Dividendes et distributions" },
       equity: {
         label: "Capitaux propres",
         description:

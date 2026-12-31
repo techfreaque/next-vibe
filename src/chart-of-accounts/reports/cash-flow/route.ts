@@ -10,6 +10,6 @@ export const { GET, tools } = endpointsHandler({
     email: undefined,
     dbPool: "long-running",
     handler: async ({ data, logger, user, locale }) =>
-      CashFlowRepository.getCashFlow(data, logger, user, locale),
+      CashFlowRepository.open(data, logger, user, locale),
   },
 });

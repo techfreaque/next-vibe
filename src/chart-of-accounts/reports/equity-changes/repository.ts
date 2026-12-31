@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -48,6 +49,7 @@ import type {
   EquityChangesResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { equityDashboard } from "./layout";
 import {
   computeEquityChanges,
   type EquityAccountInput,
@@ -311,6 +313,48 @@ export async function computeEquityChangesInTx(
 }
 
 export class EquityChangesRepository {
+  /** The statement under the numbers people can arrange. */
+  static async open(
+    data: EquityChangesRequestOutput,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<EquityChangesResponseOutput>> {
+    const report = await this.getEquityChanges(data, logger, user, locale);
+    if (!report.success) {
+      return report;
+    }
+    const companyId = report.data.reportCompanyId;
+    const manager = await CompanyAuthRepository.requireMember(
+      user.id,
+      companyId,
+      CompanyMemberRole.ADMIN,
+      logger,
+      locale,
+    );
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: equityDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      actor: { user, locale },
+      companyId,
+      canShare: manager.success,
+      defaultRange: {
+        from: new Date(report.data.fromResponse),
+        to: nextAccountingDay(new Date(report.data.toResponse)),
+      },
+      period: data.period,
+      editing: data.editing,
+      sourceParams: data.currency
+        ? { statementCurrency: data.currency }
+        : undefined,
+      defaultSourceParams: { statementExactRange: true },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getEquityChanges(
     data: EquityChangesRequestOutput,
     logger: EndpointLogger,

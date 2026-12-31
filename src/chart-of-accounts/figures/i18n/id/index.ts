@@ -228,6 +228,11 @@ export const translations: typeof enTranslations = {
           "Pendapatan dan biaya tiap pusat biaya, departemen, atau proyek",
         name: "Pusat biaya",
       },
+      openingCash: { label: "Kas & setara kas awal" },
+      closingCash: { label: "Kas & setara kas akhir" },
+      equityIncome: { label: "Laba / (rugi) periode berjalan" },
+      capitalMovements: { label: "Mutasi modal (bersih)" },
+      dividends: { label: "Dividen & distribusi" },
       equity: {
         label: "Ekuitas",
         description: "Milik pemilik pada akhir periode, dibandingkan awalnya",

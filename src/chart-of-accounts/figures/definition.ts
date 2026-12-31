@@ -146,6 +146,21 @@ const { GET } = createEndpoint({
         label: "get.fields.range",
         schema: z.boolean().optional(),
       }),
+      statementCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.ledgerTrend.currency",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      statementExactRange: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.range",
+        schema: z.boolean().optional(),
+      }),
       recordsPage: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.INT,
@@ -372,6 +387,21 @@ const { GET } = createEndpoint({
       resultByDimension: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.resultByDimension.label",
         description: "get.figures.resultByDimension.description",
+      }),
+      openingCash: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.openingCash.label",
+      }),
+      closingCash: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.closingCash.label",
+      }),
+      equityIncome: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.equityIncome.label",
+      }),
+      capitalMovements: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.capitalMovements.label",
+      }),
+      dividends: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.dividends.label",
       }),
       equity: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.equity.label",

@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   Alert,
   AlertDescription,
@@ -64,41 +65,6 @@ import {
 
 interface EquityChangesWidgetProps {
   field: (typeof definition.GET)["fields"];
-}
-
-function signedAmountClass(value: number, emphasize = false): string {
-  if (Math.abs(value) < 0.005) {
-    return "tabular-nums text-muted-foreground";
-  }
-  if (!emphasize) {
-    return reportAmountClass(value);
-  }
-  return value > 0
-    ? "tabular-nums text-success"
-    : "tabular-nums text-destructive";
-}
-
-function SummaryMetricCard({
-  label,
-  amount,
-  formatAmount,
-  emphasize = false,
-}: {
-  label: string;
-  amount: number;
-  formatAmount: (value: number) => string;
-  emphasize?: boolean;
-}): JSX.Element {
-  return (
-    <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-      <Span className="text-xs text-muted-foreground">{label}</Span>
-      <Span
-        className={`text-base font-semibold ${signedAmountClass(amount, emphasize)}`}
-      >
-        {formatAmount(amount)}
-      </Span>
-    </Div>
-  );
 }
 
 export function EquityChangesWidget({
@@ -446,37 +412,7 @@ export function EquityChangesWidget({
             </Alert>
           )}
 
-          {/* Summary Strip */}
-          <Div className="grid grid-cols-2 gap-3 @2xl:grid-cols-5">
-            <SummaryMetricCard
-              label={t("response.openingEquity")}
-              amount={data.openingEquity}
-              formatAmount={formatAmount}
-            />
-            <SummaryMetricCard
-              label={t("response.netIncome")}
-              amount={data.netIncome}
-              formatAmount={formatAmount}
-              emphasize
-            />
-            <SummaryMetricCard
-              label={t("response.capitalMovements")}
-              amount={data.capitalMovements}
-              formatAmount={formatAmount}
-              emphasize
-            />
-            <SummaryMetricCard
-              label={t("response.dividendsDistributions")}
-              amount={data.dividendsDistributions}
-              formatAmount={formatAmount}
-              emphasize
-            />
-            <SummaryMetricCard
-              label={t("response.closingEquity")}
-              amount={data.closingEquity}
-              formatAmount={formatAmount}
-            />
-          </Div>
+          {data.view && <SenseDashboardWidget inline filters={<></>} />}
 
           {/* Columnar Equity Roll-Forward Matrix */}
           <Div className="rounded-md border overflow-hidden">

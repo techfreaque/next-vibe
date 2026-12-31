@@ -227,6 +227,11 @@ export const translations: typeof enTranslations = {
           "Ingresos y costes de cada centro, departamento o proyecto",
         name: "Centro de coste",
       },
+      openingCash: { label: "Efectivo y equivalentes iniciales" },
+      closingCash: { label: "Efectivo y equivalentes finales" },
+      equityIncome: { label: "Utilidad / (pérdida) del período" },
+      capitalMovements: { label: "Movimientos de capital (neto)" },
+      dividends: { label: "Dividendos y distribuciones" },
       equity: {
         label: "Patrimonio neto",
         description:

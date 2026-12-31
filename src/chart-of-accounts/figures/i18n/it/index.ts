@@ -226,6 +226,11 @@ export const translations: typeof enTranslations = {
         description: "Ricavi e costi di ogni centro, reparto o progetto",
         name: "Centro di costo",
       },
+      openingCash: { label: "Disponibilità liquide iniziali" },
+      closingCash: { label: "Disponibilità liquide finali" },
+      equityIncome: { label: "Utile / (perdita) del periodo" },
+      capitalMovements: { label: "Movimenti di capitale (netti)" },
+      dividends: { label: "Dividendi e distribuzioni" },
       equity: {
         label: "Patrimonio netto",
         description:

@@ -225,6 +225,11 @@ export const translations: typeof enTranslations = {
         description: "Príjmy a náklady strediska, oddelenia alebo projektu",
         name: "Stredisko",
       },
+      openingCash: { label: "Začiatočný stav peňažných prostriedkov" },
+      closingCash: { label: "Konečný stav peňažných prostriedkov" },
+      equityIncome: { label: "Výsledok hospodárenia za obdobie" },
+      capitalMovements: { label: "Pohyby základného imania (netto)" },
+      dividends: { label: "Dividendy a podiely na zisku" },
       equity: {
         label: "Vlastné imanie",
         description:

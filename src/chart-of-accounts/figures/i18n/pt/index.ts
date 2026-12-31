@@ -226,6 +226,11 @@ export const translations: typeof enTranslations = {
           "Receitas e custos de cada centro, departamento ou projeto",
         name: "Centro de custo",
       },
+      openingCash: { label: "Caixa e equivalentes iniciais" },
+      closingCash: { label: "Caixa e equivalentes finais" },
+      equityIncome: { label: "Lucro / (prejuízo) do período" },
+      capitalMovements: { label: "Movimentações de capital (líquido)" },
+      dividends: { label: "Dividendos e distribuições" },
       equity: {
         label: "Patrimônio líquido",
         description:

@@ -10,6 +10,6 @@ export const { GET, tools } = endpointsHandler({
     email: undefined,
     dbPool: "long-running",
     handler: async ({ data, logger, user, locale }) =>
-      EquityChangesRepository.getEquityChanges(data, logger, user, locale),
+      EquityChangesRepository.open(data, logger, user, locale),
   },
 });

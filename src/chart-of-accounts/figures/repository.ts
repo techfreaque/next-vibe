@@ -101,6 +101,10 @@ export class AccountingFiguresRepository {
           compareTo: data.financialAnalysisCompareTo,
           exactRange: data.financialAnalysisExactRange,
         },
+        statement: {
+          currency: data.statementCurrency,
+          exactRange: data.statementExactRange,
+        },
         recordsPage: data.recordsPage,
         cashDeskId: data.cashDeskId,
         forecastAsOfDate: data.forecastAsOfDate,

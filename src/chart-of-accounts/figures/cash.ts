@@ -32,6 +32,7 @@ import { DebtListRepository } from "@/finance/treasury/debt/list/repository";
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
 import { AccountSubtype, AccountType } from "../enum";
 import { scopedTranslation as cashFlowTranslation } from "../reports/cash-flow/i18n";
+import { CASH_FLOW_ALIAS } from "../reports/cash-flow/layout";
 import { CashFlowRepository } from "../reports/cash-flow/repository";
 import { debitMovement, postedLines } from "./ledger";
 import {
@@ -41,8 +42,8 @@ import {
   isoDay,
   linkDays,
   rangeOr,
-  reportDays,
   type Scope,
+  statementDays,
 } from "./shared";
 
 const BANK_LINES_ALIAS = "bank-statement-lines";
@@ -62,7 +63,10 @@ export const cashReaders: readonly FigureReader[] = [
     ],
     read: readForecast,
   },
-  { figures: ["cashFlow"], read: readCashFlow },
+  {
+    figures: ["cashFlow", "openingCash", "closingCash"],
+    read: readCashFlow,
+  },
   { figures: ["debtLeft", "nextInstalments"], read: readDebt },
 ];
 
@@ -183,11 +187,11 @@ async function readForecast({
 }
 
 async function readCashFlow(scope: Scope): Promise<ResponseType<Figures>> {
-  const { companyId, now, user, logger, locale, t } = scope;
+  const { companyId, user, logger, locale, t, statement } = scope;
   const range = rangeOr(scope, "this-year");
-  const days = reportDays(range, now);
+  const days = statementDays(scope, range);
   const report = await CashFlowRepository.getCashFlow(
-    { companyId, ...days },
+    { companyId, ...days, currency: statement?.currency },
     logger,
     user,
     locale,
@@ -205,7 +209,24 @@ async function readCashFlow(scope: Scope): Promise<ResponseType<Figures>> {
       : [{ key: "other", amount: data.unclassifiedCashFlow } as const]),
     { key: "change", amount: data.netChangeInCash },
   ] as const;
+  const link = {
+    tool: CASH_FLOW_ALIAS,
+    label: cashFlowTranslation.scopedT(locale).t("title"),
+    data: {
+      companyId,
+      ...linkDays(days),
+      ...(statement?.currency ? { currency: statement.currency } : {}),
+    },
+  };
+  const cash = (amount: number): Figures["openingCash"] =>
+    moneyFigure(
+      [{ currency: data.reportCurrency, amount }],
+      data.reportCurrency,
+      { range, link },
+    );
   return success({
+    openingCash: cash(data.openingCash),
+    closingCash: cash(data.closingCash),
     cashFlow: groupsFigure(
       t("get.figures.cashFlow.label"),
       moneyColumns("amount", t("get.figures.receivablesByAge.amount")),
@@ -217,11 +238,7 @@ async function readCashFlow(scope: Scope): Promise<ResponseType<Figures>> {
           currency: data.reportCurrency,
         },
       })),
-      {
-        tool: "coa-cash-flow",
-        label: cashFlowTranslation.scopedT(locale).t("title"),
-        data: { companyId, ...linkDays(days) },
-      },
+      link,
       range,
     ),
   });

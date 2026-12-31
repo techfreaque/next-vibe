@@ -227,6 +227,11 @@ export const translations: typeof enTranslations = {
           "Einnahmen und Kosten je Kostenstelle, Abteilung oder Projekt",
         name: "Kostenstelle",
       },
+      openingCash: { label: "Anfangsbestand Zahlungsmittel" },
+      closingCash: { label: "Endbestand Zahlungsmittel" },
+      equityIncome: { label: "Periodenergebnis" },
+      capitalMovements: { label: "Kapitalbewegungen (netto)" },
+      dividends: { label: "Dividenden & Ausschüttungen" },
       equity: {
         label: "Eigenkapital",
         description:

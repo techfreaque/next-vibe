@@ -218,6 +218,11 @@ export const translations: typeof enTranslations = {
         description: "हर लागत केंद्र, विभाग या प्रोजेक्ट की आय और खर्च",
         name: "लागत केंद्र",
       },
+      openingCash: { label: "प्रारंभिक नकदी और समकक्ष" },
+      closingCash: { label: "अंतिम नकदी और समकक्ष" },
+      equityIncome: { label: "चालू अवधि का लाभ / (हानि)" },
+      capitalMovements: { label: "पूंजी गतिविधियां (शुद्ध)" },
+      dividends: { label: "लाभांश एवं वितरण" },
       equity: {
         label: "इक्विटी",
         description: "अवधि के अंत में मालिकों का हिस्सा, शुरुआत की तुलना में",

@@ -6,6 +6,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { moneyUnit } from "next-vibe/dataflow/dashboard/figures";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { companies, companyMembers } from "@/companies/db";
@@ -1052,6 +1053,30 @@ test("refuses mixed unvalued currencies with 409 CONFLICT unless explicit curren
     expect(usdOnly.data.closingCash).toBe(250);
     expect(usdOnly.data.reconciles).toBe(true);
   }
+
+  const { AccountingFiguresRepository } = await import(
+    "../../figures/repository"
+  );
+  const figures = await AccountingFiguresRepository.read(
+    accountantUser,
+    {
+      companyId: ctx.companyId,
+      figures: ["openingCash", "closingCash", "cashFlow"],
+      statementCurrency: "USD",
+      statementExactRange: true,
+      range: { from: new Date("2026-01-01"), to: new Date("2027-01-01") },
+    },
+    logger,
+    defaultLocale,
+  );
+  expect(
+    figures.success && [
+      figures.data.openingCash?.current.value,
+      figures.data.closingCash?.current.value,
+      figures.data.closingCash?.unit,
+      figures.data.cashFlow?.rows.map(({ cells }) => cells["amount"]),
+    ],
+  ).toEqual([0, 250, moneyUnit("USD"), [250, 0, 0, 250]]);
 });
 
 test("enforces multi-company isolation (VIEWER allowed, non-member gets 403 FORBIDDEN) and surfaces unclassified accounts", async () => {
