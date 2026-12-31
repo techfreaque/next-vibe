@@ -8,7 +8,6 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 
-import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
 import { scopedTranslation } from "../exec/i18n";
 
 /**
@@ -17,9 +16,8 @@ import { scopedTranslation } from "../exec/i18n";
  */
 export function refuseInFolderRun(
   locale: CountryLanguage,
-  folder?: ProjectFolder,
 ): ErrorResponseType | null {
-  const confined = confinedFolder(folder);
+  const confined = confinedFolder();
   return confined
     ? fail({
         message: scopedTranslation

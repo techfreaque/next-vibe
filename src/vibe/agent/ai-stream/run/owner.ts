@@ -86,7 +86,7 @@ export interface AgentVerbParams<Data> {
 export function agentReach(
   context: ToolExecutionContext,
 ): AgentReach | undefined {
-  const folder = confinedFolder(context.projectFolder);
+  const folder = confinedFolder();
   return folder && { threadId: context.threadId, folder };
 }
 

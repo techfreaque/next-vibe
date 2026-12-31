@@ -724,7 +724,6 @@ export class CortexEditRepository {
         mountPrefix,
         !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
         locale,
-        toolExecutionContext.projectFolder,
       );
       if (!current) {
         return { kind: "missing" as const };

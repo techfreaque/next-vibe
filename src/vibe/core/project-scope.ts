@@ -33,9 +33,7 @@ export function outsideProjectScope<T>(work: () => T): T {
   return scope.exit(work);
 }
 
-/** The folder a call has to keep to: its own, else that of the run around it. */
-export function confinedFolder(
-  folder?: ProjectFolder,
-): ProjectFolder | undefined {
-  return isConfined(folder) ? folder : scope.getStore();
+/** The folder the run around this call has to keep to. */
+export function confinedFolder(): ProjectFolder | undefined {
+  return scope.getStore();
 }

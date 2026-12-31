@@ -24,18 +24,14 @@ import {
   BUBBLEWRAP_ISOLATION,
   hasBubblewrap,
 } from "../../ai-stream/providers/native-agent/bubblewrap";
+import { secretPaths } from "../../ai-stream/providers/native-agent/closed-places";
 import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
 import {
   isPathWithinRoot,
   nativeWorkspaceRoot,
-} from "../../ai-stream/providers/native-agent/workspace";
+} from "../../ai-stream/providers/native-agent/paths";
 import { agentEnv } from "../../env";
-import {
-  gitFolder,
-  secretPaths,
-  SYSTEM_PATHS,
-  toolPaths,
-} from "../_shared/project-folder";
+import { gitFolder, SYSTEM_PATHS, toolPaths } from "../_shared/project-folder";
 import { shellEnv } from "./shell-env";
 
 /** Variables that lead to the person's session or to folders hidden here. */

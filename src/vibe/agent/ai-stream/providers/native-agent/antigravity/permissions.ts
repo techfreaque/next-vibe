@@ -3,9 +3,10 @@ import { relative, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
+import { isSensitiveHostPath } from "../closed-places";
 import { jsonSchema } from "../codex/protocol";
 import { nativeCwdSchema } from "../options/schema";
-import { isPathWithinRoot, isSensitiveHostPath } from "../workspace";
+import { isPathWithinRoot } from "../paths";
 
 export const acpToolIdentitySchema = z.object({
   toolCallId: z.string().min(1),

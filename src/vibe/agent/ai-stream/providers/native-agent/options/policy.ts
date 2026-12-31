@@ -25,8 +25,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { liesInSecretPlace } from "../../../../cortex/_shared/project-folder";
 import { scopedTranslation } from "../../../stream/i18n";
+import { liesInSecretPlace } from "../closed-places";
 import {
   type NativeWorkspaceAuthContext,
   resolveValidatedNativeRepository,

@@ -7,6 +7,7 @@ import {
   DefaultFolderId,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { confinedFolder } from "next-vibe/core/project-scope";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -32,10 +33,7 @@ import { readCodingAgentPreference } from "../../chat/settings/coding-agent-pref
 import { chatSettings } from "../../chat/settings/db";
 import { VIBE_CODER_SKILL_ID } from "../../skills/constants";
 import { isChatModelId } from "../models";
-import {
-  isConfined,
-  type NativeRunOptions,
-} from "../providers/native-agent/options/schema";
+import { type NativeRunOptions } from "../providers/native-agent/options/schema";
 import { checkRunRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
 import {
@@ -72,13 +70,13 @@ export class AiStreamRunRepository {
     params: RunParams,
   ): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
     const { user, platform, logger, t, toolExecutionContext } = params;
-    const { projectFolder } = toolExecutionContext;
-    const data = withinParentFolder(params.data, projectFolder);
+    const parentFolder = confinedFolder();
+    const data = withinParentFolder(params.data, parentFolder);
     if (!data) {
       return fail({
         message: runTranslation
           .scopedT(params.locale)
-          .t("agent.errors.confined", { folder: projectFolder?.path ?? "" }),
+          .t("agent.errors.confined", { folder: parentFolder?.path ?? "" }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
@@ -338,7 +336,7 @@ export class AiStreamRunRepository {
       ...(cwd && { cwd }),
       ...(data.sandbox && { sandbox: data.sandbox }),
       ...(data.effort && { effort: data.effort }),
-      ...(isConfined(toolExecutionContext.projectFolder) && { network: "off" }),
+      ...(confinedFolder() && { network: "off" }),
     };
     const hasPersona = Boolean(data.skill || data.favoriteId);
     const start = (

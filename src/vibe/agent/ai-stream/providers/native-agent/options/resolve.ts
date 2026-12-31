@@ -33,7 +33,7 @@ import {
   type ReasoningEffort,
 } from "../../../repository/reasoning-effort";
 import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
-import { nativeWorkspaceRoot } from "../workspace";
+import { nativeWorkspaceRoot } from "../paths";
 import { getSupportedEffortsForModel } from "./capabilities";
 import {
   type ResolvedNativeRunPolicy,

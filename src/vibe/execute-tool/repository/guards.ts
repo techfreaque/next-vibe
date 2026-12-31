@@ -22,6 +22,7 @@ import { Methods } from "../../core/definition/enums";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
 import type { InstallationModuleId } from "../../core/installation-modules/catalog";
+import { withProjectFolder } from "../../core/project-scope";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -209,7 +210,9 @@ export class ExecuteToolGuards {
     // The project folder is on this computer. Whatever another instance runs
     // would run there without its limits.
     const confined = instanceId
-      ? refuseInFolderRun(params.locale, toolExecutionContext.projectFolder)
+      ? withProjectFolder(toolExecutionContext.projectFolder, () =>
+          refuseInFolderRun(params.locale),
+        )
       : null;
     if (confined) {
       return withRouteFailureSource(

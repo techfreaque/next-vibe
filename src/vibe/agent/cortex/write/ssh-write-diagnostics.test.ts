@@ -144,8 +144,8 @@ it("preserves the shared path rejection for other SSH operations", async () => {
   const path = "/ssh/fixture-connection";
   select.mockClear();
 
-  expect(await deleteSshPath(userId, path, undefined)).toBeNull();
-  expect(await moveSshPath(userId, path, path, undefined)).toBeNull();
+  expect(await deleteSshPath(userId, path)).toBeNull();
+  expect(await moveSshPath(userId, path, path)).toBeNull();
   expect(select).not.toHaveBeenCalled();
 });
 

@@ -11,6 +11,7 @@ import {
   MAIN_CLAUDE_ACCOUNT,
 } from "../../providers/native-agent/claude/accounts";
 import { claudeTranscriptMatches } from "../../providers/native-agent/claude-session";
+import { nativeWorkspaceRoot } from "../../providers/native-agent/paths";
 import { parseNativeModel } from "../../providers/native-agent/provider";
 import {
   NativeTurnSession,
@@ -18,7 +19,6 @@ import {
 } from "../../providers/native-agent/session";
 import {
   nativeThreadFolder,
-  nativeWorkspaceRoot,
   resolveNativeRepository,
 } from "../../providers/native-agent/workspace";
 import { fetchAncestorBranch } from "../context/tree-walk";

@@ -8,9 +8,9 @@ import { chatThreads } from "../../../../chat/db";
 import { ThreadStreamingState } from "../../../../chat/enum";
 import { agentEnv } from "../../../../env";
 import { nativeAgentSessions } from "../../../providers/native-agent/db";
+import { nativeWorkspaceRoot } from "../../../providers/native-agent/paths";
 import { storedNativeWorkerTargets } from "../../../providers/native-agent/supervision/client";
 import type { NativeRunFence } from "../../../providers/native-agent/supervision/protocol";
-import { nativeWorkspaceRoot } from "../../../providers/native-agent/workspace";
 import { LocalStreamRuns } from "../../../repository/run-state/local-stream-runs";
 
 export const nativeActiveStates = [

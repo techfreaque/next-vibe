@@ -29,9 +29,9 @@ import { createGabAI } from "../../providers/gab-ai/gab-ai";
 import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import type { NativeRunMeterPort } from "../../providers/native-agent/billing/native-run-meter";
 import type { ResolvedNativeRunPolicy } from "../../providers/native-agent/options/policy";
+import { nativeWorkspaceRoot } from "../../providers/native-agent/paths";
 import { createNativeAgent } from "../../providers/native-agent/provider";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
-import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
 import {
   applyExpectedCostRouting,
   withVerifiedEndpointDispatch,

@@ -34,6 +34,7 @@ import {
   seedClaudeHistorySafe,
 } from "../claude-session";
 import { buildNativeCliProcessEnv, createNativeCliRunner } from "../cli-runners";
+import { isSensitiveHostPath } from "../closed-places";
 import {
   buildClaudeProcessEnv,
   evaluateNativeRunPolicy,
@@ -48,11 +49,8 @@ import {
   resolveNativeRunPolicy,
 } from "../options";
 import type { NativeRunOptions } from "../options/schema";
-import {
-  isPathWithinRoot,
-  isSensitiveHostPath,
-  resolveNativeRepository,
-} from "../workspace";
+import { isPathWithinRoot } from "../paths";
+import { resolveNativeRepository } from "../workspace";
 
 const tempBase = mkdtempSync(join(tmpdir(), "vibe-native-options-test-"));
 const workspaceRoot = join(tempBase, "native-root");

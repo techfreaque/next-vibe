@@ -15,28 +15,20 @@ import "server-only";
 import {
   existsSync,
   mkdirSync,
-  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-  parse,
-  relative,
-  resolve,
-} from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
 import {
   UserPermissionRole,
   type UserRoleValue,
 } from "next-vibe/identity/roles/enum";
 
+import { isSensitiveHostPath } from "./closed-places";
 import { nativeCwdSchema, type NativeWorkspaceMode } from "./options/schema";
+import { isPathWithinRoot, safeRealpath } from "./paths";
 import type { SeedAttachment } from "./seed-transcript";
 
 export interface NativeRunDirs {
@@ -74,55 +66,9 @@ export type NativeWorkspaceValidationResult =
       reason: string;
     };
 
-const SENSITIVE_SYSTEM_DIRS = [
-  "/etc",
-  "/proc",
-  "/sys",
-  "/dev",
-  "/root",
-  "/boot",
-  "/run",
-  "/var/run",
-  "/private/etc",
-  "/private/var/run",
-] as const;
-
-const SENSITIVE_HOME_ENTRIES = [
-  ".ssh",
-  ".aws",
-  ".gnupg",
-  ".kube",
-  ".docker",
-  ".claude",
-  ".claude-accounts",
-  ".codex",
-  ".gemini",
-  ".config",
-  ".netrc",
-  ".npmrc",
-  ".pypirc",
-  ".git-credentials",
-] as const;
-
-/** `~` expanded, default `~/.cache/vibe-native-agent`. */
-export function nativeWorkspaceRoot(configured: string | undefined): string {
-  const raw = configured?.trim() || join("~", ".cache", "vibe-native-agent");
-  return resolve(
-    raw === "~" || raw.startsWith("~/") ? join(homedir(), raw.slice(1)) : raw,
-  );
-}
-
 /** Ids become folder names: keep them to one safe path segment. */
 function segment(id: string): string {
   return id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "_";
-}
-
-function safeRealpath(target: string): string | undefined {
-  try {
-    return realpathSync(target);
-  } catch {
-    return undefined;
-  }
 }
 
 function safeIsDirectory(target: string): boolean {
@@ -131,50 +77,6 @@ function safeIsDirectory(target: string): boolean {
   } catch {
     return false;
   }
-}
-
-/** Canonical containment check without prefix-collision bugs (`/repo` vs `/repo-2`). */
-export function isPathWithinRoot(candidate: string, root: string): boolean {
-  const rel = relative(root, candidate);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
-}
-
-/** The folders and files of this person that hold keys and logins. */
-export function sensitiveHomePaths(): string[] {
-  return SENSITIVE_HOME_ENTRIES.map((entry) => join(homedir(), entry));
-}
-
-/** Reject filesystem root, user home root, system paths and host credential directories. */
-export function isSensitiveHostPath(canonicalPath: string): boolean {
-  if (parse(canonicalPath).root === canonicalPath) {
-    return true;
-  }
-  // The home folder itself, or one around it.
-  const home = safeRealpath(homedir()) ?? resolve(homedir());
-  if (isPathWithinRoot(home, canonicalPath)) {
-    return true;
-  }
-  for (const entry of SENSITIVE_HOME_ENTRIES) {
-    const rawTarget = resolve(home, entry);
-    if (isPathWithinRoot(canonicalPath, rawTarget)) {
-      return true;
-    }
-    const realTarget = safeRealpath(rawTarget);
-    if (realTarget && isPathWithinRoot(canonicalPath, realTarget)) {
-      return true;
-    }
-  }
-  for (const sysDir of SENSITIVE_SYSTEM_DIRS) {
-    const resolvedSys = resolve(sysDir);
-    if (isPathWithinRoot(canonicalPath, resolvedSys)) {
-      return true;
-    }
-    const realSys = safeRealpath(resolvedSys);
-    if (realSys && isPathWithinRoot(canonicalPath, realSys)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /** Walk upward to confirm a local Git repository boundary (`.git` dir or worktree file). */

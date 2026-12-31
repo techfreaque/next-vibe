@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import { confinedFolder } from "next-vibe/core/project-scope";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -20,7 +21,6 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
 import type { ProjectRefusal } from "../_shared/project-folder";
 import {
   DOCUMENTS_PREFIX,
@@ -115,7 +115,6 @@ export async function resolveVirtualRead(
   isAdmin: boolean,
   locale: CountryLanguage,
   /** The project of the turn that reads: it sees no keys and no other machine. */
-  folder?: ProjectFolder,
 ): Promise<VirtualReadResult | null> {
   switch (mountPrefix) {
     case "/threads": {
@@ -148,7 +147,7 @@ export async function resolveVirtualRead(
     }
     case "/ssh": {
       const { readSshPath } = await import("./ssh");
-      return readSshPath(userId, path, isAdmin, folder);
+      return readSshPath(userId, path, isAdmin);
     }
     // Stored files are rows of cortex_nodes, never rendered.
     case DOCUMENTS_PREFIX:
@@ -274,11 +273,11 @@ export function refuseVirtualMountWrite(
 
 /** A turn with a project folder wanted to change something else. */
 function refuseProjectChange(
-  { locale, toolExecutionContext }: MountWriteContext,
+  { locale }: MountWriteContext,
   failure: ProjectRefusal,
 ): ErrorResponseType {
   const { t } = scopedTranslation.scopedT(locale);
-  const folder = toolExecutionContext.projectFolder?.path ?? "";
+  const folder = confinedFolder()?.path ?? "";
   return withRouteFailureSource(
     fail({
       message:
@@ -322,12 +321,7 @@ export async function resolveVirtualWrite(
         onSshFailure?.("admin-required");
         return null;
       }
-      const result = await writeSshPath(
-        ctx.userId,
-        path,
-        content,
-        ctx.toolExecutionContext.projectFolder,
-      );
+      const result = await writeSshPath(ctx.userId, path, content);
       if ("failure" in result) {
         if (
           result.failure === "outside-project" ||
@@ -376,11 +370,7 @@ async function deleteFromMount(
       if (!isSshAllowed(ctx.user)) {
         return null;
       }
-      const result = await deleteSshPath(
-        ctx.userId,
-        path,
-        ctx.toolExecutionContext.projectFolder,
-      );
+      const result = await deleteSshPath(ctx.userId, path);
       return result && "failure" in result
         ? refuseProjectChange(ctx, result.failure)
         : result;
@@ -422,12 +412,7 @@ async function moveInMount(
       if (!isSshAllowed(ctx.user)) {
         return null;
       }
-      const result = await moveSshPath(
-        ctx.userId,
-        fromPath,
-        toPath,
-        ctx.toolExecutionContext.projectFolder,
-      );
+      const result = await moveSshPath(ctx.userId, fromPath, toPath);
       return result && "failure" in result
         ? refuseProjectChange(ctx, result.failure)
         : result;

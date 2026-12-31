@@ -69,6 +69,11 @@ export async function getMountsForConnection(
     );
 }
 
+/** What a mount is called in a path: its name, else that of its folder. */
+export function mountName({ name, path }: MountRow): string {
+  return name ?? path.split("/").filter(Boolean).at(-1) ?? path;
+}
+
 /**
  * If the first path segment after the connection slug matches a mount name,
  * return the real filesystem path with the remainder appended.
@@ -81,13 +86,7 @@ export function resolveMountPath(
   if (segments.length === 0) {
     return null;
   }
-  const mountName = segments[0];
-  // Match by m.name first (what the listing displays), then by path's last segment
-  const mount = mounts.find((m) => {
-    const displayName =
-      m.name ?? m.path.split("/").filter(Boolean).at(-1) ?? m.path;
-    return displayName === mountName;
-  });
+  const mount = mounts.find((m) => mountName(m) === segments[0]);
   if (!mount) {
     return null;
   }

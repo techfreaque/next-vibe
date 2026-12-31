@@ -13,6 +13,7 @@ import { delimiter, join } from "node:path";
 
 import { and, eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { confinedFolder } from "next-vibe/core/project-scope";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -149,7 +150,8 @@ export class CortexExecRepository {
       });
     }
 
-    const folder = toolExecutionContext.projectFolder;
+    // A run with full access starts in its folder and has no limits.
+    const folder = confinedFolder() ?? toolExecutionContext.projectFolder;
     if (isConfined(folder) && conn.kind !== "local") {
       return fail({
         message: t("errors.projectOnly", { folder: folder.path }),
@@ -182,7 +184,7 @@ export class CortexExecRepository {
       conn,
       data.terminalId,
       user,
-      toolExecutionContext,
+      { threadId: toolExecutionContext.threadId, folder },
       logger,
       t,
     );
@@ -289,8 +291,11 @@ export class CortexExecRepository {
     user: JwtPayloadType,
     {
       threadId,
-      projectFolder: folder,
-    }: Pick<ToolExecutionContext, "threadId" | "projectFolder">,
+      folder,
+    }: {
+      threadId: string | undefined;
+      folder: ProjectFolder | undefined;
+    },
     logger: EndpointLogger,
     t: CortexExecT,
   ): Promise<ResponseType<{ sessionId: string }>> {

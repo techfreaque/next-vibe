@@ -817,7 +817,6 @@ export class CortexReadRepository {
         mountPrefix,
         isAdmin,
         locale,
-        toolExecutionContext?.projectFolder,
       );
 
       if (fileProbe && (!result || result.nodeType !== "file")) {

@@ -224,7 +224,6 @@ export class CortexWriteRepository {
                 mountPrefix,
                 !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
                 locale,
-                toolExecutionContext.projectFolder,
               );
         if (!previous) {
           caller.changeScope?.made(path);

@@ -42,7 +42,8 @@ import editEndpoint, {
 } from "../edit/definition";
 import readEndpoint from "../read/definition";
 import { cortexNodeRevisions } from "../db";
-import { listSshPath, MACHINE_TEXT_MAX_BYTES } from "./ssh";
+import { MACHINE_TEXT_MAX_BYTES } from "./machine-file";
+import { listSshPath } from "./ssh";
 
 const label = `files-test-${randomUUID().slice(0, 8)}`;
 const folder = mkdtempSync(join(tmpdir(), "machine-files-"));

@@ -4,11 +4,10 @@ import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
-  isConfined,
   NATIVE_SANDBOX_MODES,
   type ProjectFolder,
 } from "../providers/native-agent/options/schema";
-import { isPathWithinRoot } from "../providers/native-agent/workspace";
+import { isPathWithinRoot } from "../providers/native-agent/paths";
 import type { AiStreamRunPostRequestOutput } from "./definition";
 
 /** Links are followed first: one may lead out of the folder. */
@@ -31,7 +30,7 @@ export function withinParentFolder(
   data: AiStreamRunPostRequestOutput,
   parent: ProjectFolder | undefined,
 ): AiStreamRunPostRequestOutput | null {
-  if (!isConfined(parent)) {
+  if (!parent) {
     return data;
   }
   const cwd = inside(parent, data.cwd ?? "");

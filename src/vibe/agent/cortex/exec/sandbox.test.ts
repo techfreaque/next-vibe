@@ -22,6 +22,7 @@ import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { withProjectFolder } from "next-vibe/core/project-scope";
 import {
   ErrorResponseTypes,
   type ResponseType,
@@ -120,6 +121,15 @@ describe.skipIf(!hasBubblewrap())("a command in a project folder", () => {
     expect(existsSync(join(base, "moved.txt"))).toBe(false);
     expect(existsSync(join(homedir(), "vibe-sandbox-test"))).toBe(false);
     expect(existsSync(join(project, ".git", "hooks", "pre-commit"))).toBe(false);
+  });
+
+  it("keeps a command there that a tool of the run starts without the folder", async () => {
+    const result = await withProjectFolder(
+      { path: project, sandbox: "read-only" },
+      () => run(null, "pwd; echo bad > more.txt; echo code=$?"),
+    );
+    expect(result).toMatchObject({ success: true, data: { cwd: project } });
+    expect(result.success && result.data.output).toContain("code=1");
   });
 
   it("writes nothing at all in a read-only run", async () => {

@@ -5,26 +5,14 @@
 
 import "server-only";
 
-import { constants, existsSync, readdirSync, realpathSync } from "node:fs";
+import { constants } from "node:fs";
 import { type FileHandle, mkdir, open, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 
-import { coreEnv } from "next-vibe/core/env";
-import {
-  LEGACY_ATLAS_DB,
-  LEGACY_CLI_SESSION_PATH,
-  LEGACY_HERMES_DB,
-  LOCAL_STATE_DIR,
-} from "next-vibe/working-paths";
-
+import { secretPaths } from "../../ai-stream/providers/native-agent/closed-places";
 import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
-import {
-  isPathWithinRoot,
-  nativeWorkspaceRoot,
-  sensitiveHomePaths,
-} from "../../ai-stream/providers/native-agent/workspace";
-import { agentEnv } from "../../env";
+import { isPathWithinRoot } from "../../ai-stream/providers/native-agent/paths";
 
 export type ProjectRefusal = "outside-project" | "project-read-only";
 
@@ -87,37 +75,6 @@ export function toolPaths(): string[] {
     ".rustup",
     ".volta",
   ].map((name) => join(homedir(), name));
-}
-
-/**
- * Keys, logins and stored chats: closed also where the project lies around
- * them, and in the folder of this server when that is the project.
- */
-export function secretPaths(): string[] {
-  const root = realpathSync(coreEnv.PROJECT_ROOT ?? process.cwd());
-  return [
-    ...sensitiveHomePaths(),
-    resolve(nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT)),
-    ...readdirSync(root)
-      .filter((name) => name.startsWith(".env") && name !== ".env.example")
-      .map((name) => join(root, name)),
-    ...[
-      LOCAL_STATE_DIR,
-      LEGACY_ATLAS_DB,
-      LEGACY_HERMES_DB,
-      LEGACY_CLI_SESSION_PATH,
-    ].map((name) => join(root, name)),
-    ...(agentEnv.CHAT_STORAGE_TYPE === "filesystem"
-      ? [resolve(root, agentEnv.CHAT_STORAGE_PATH)]
-      : []),
-  ];
-}
-
-export function liesInSecretPlace(path: string): boolean {
-  return secretPaths().some(
-    (secret) =>
-      existsSync(secret) && isPathWithinRoot(path, realpathSync(secret)),
-  );
 }
 
 /** A hook or setting written there would run outside at the next commit. */
