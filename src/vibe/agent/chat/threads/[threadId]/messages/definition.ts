@@ -398,6 +398,8 @@ const { GET } = createEndpoint({
     "voice-transcribed": {
       responseFields: { messages: ["id", "content", "metadata"] } as const,
       operation: "merge" as const,
+      // Incognito saved the message before its words were known.
+      onEvent: onEventPersistMessage(),
     },
 
     // ── audio-chunk ──────────────────────────────────────────────────────────
