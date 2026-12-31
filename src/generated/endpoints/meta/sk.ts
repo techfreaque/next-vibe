@@ -63393,7 +63393,7 @@ const chunk6: EndpointMeta[] = [
     title: "Katalóg modelov",
     titleShort: "Katalóg modelov",
     description:
-      "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne filtrovania obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Všetky výsledky prídu v jednej odpovedi, ďalšie stránky nie sú.",
+      "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Všetky výsledky prídu v jednej odpovedi, ďalšie stránky nie sú.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",
@@ -64414,7 +64414,7 @@ const chunk6: EndpointMeta[] = [
     title: "Spustiť meranie indexu odmietnutí",
     titleShort: "Spustiť meranie",
     description:
-      "Generátor bez obsahových filtrov pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr. Model obnovíš cez rerunModels: jeho uložené odpovede sa opýtajú znova a nahradia sa (staré ostanú v histórii).",
+      "Generátor bez cenzúry pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr. Model obnovíš cez rerunModels: jeho uložené odpovede sa opýtajú znova a nahradia sa (staré ostanú v histórii).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",
