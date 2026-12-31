@@ -232,6 +232,33 @@ it("pools a wave, lets people leave and can be undone", async () => {
   ).toEqual(new Set([102, 104, 105].map(address)));
   expect(await events("signup_wave_pool")).toBe(12);
 
+  // Half of the call was paid with a pack: only the free half counts.
+  await pg.query(
+    `INSERT INTO credit_transactions (wallet_id, type, created_at, amount, balance_after, metadata)
+     VALUES ($1, $2, $3, -4, 0, $4)`,
+    [
+      id(5105),
+      CreditTransactionType.USAGE,
+      "2026-11-10 13:00:00",
+      JSON.stringify({
+        freeCreditsUsed: 2,
+        packCreditsUsed: 2,
+        upstreamCostUsd: 0.03,
+        fallbackCostUsd: 0.01,
+      }),
+    ],
+  );
+  const { signupWaveFacts } = await import("./facts");
+  const facts = await signupWaveFacts(key);
+  expect(facts).toMatchObject({
+    accounts: 14,
+    freeCredits: 2,
+    signupsThatDay: 16,
+    signupsNormalDay: 0,
+  });
+  expect(facts?.costUsd).toBeCloseTo(0.02);
+  expect(await signupWaveFacts("user:1")).toBeNull();
+
   // Someone on the network of a pooled account keeps a pool of their own.
   await signUp(200, at(17), chrome(160), "100.200.25.10");
   const stranger = await resolveRelatedFreePool(`user:${id(200)}`, logger, now);
