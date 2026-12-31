@@ -1,14 +1,22 @@
 /** Outside a dev server the question pages do not exist, and nothing is read. */
 
 import { afterAll, describe, expect, it, mock } from "bun:test";
-import * as actualDatabase from "next-vibe/database";
+import { refusedPagesOpen } from "next-vibe/agent/refusal-index/answers/preview";
+import { RefusalAnswersRepository } from "next-vibe/agent/refusal-index/answers/repository";
 import * as actualEnv from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import * as actualDatabase from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { listQuestionPages } from "@/seo/sitemap/sitemap-source";
+
+import * as question from "./[slug]/page";
+import * as layout from "./layout";
+import * as list from "./page";
 
 const LOCALES = ["en-US", "de-DE"] as const satisfies CountryLanguage[];
 const SLUG = "history-tiananmen-1989";
@@ -30,6 +38,7 @@ const ADMIN: JwtPayloadType = {
 
 let reads = 0;
 const env = { ...actualEnv.coreEnv, NODE_ENV: Environment.PRODUCTION };
+// The mocks replace the loaded modules in place, so keep what they had.
 const realEnv = { ...actualEnv };
 const realDatabase = { ...actualDatabase };
 void mock.module("next-vibe/core/env", () => ({ ...realEnv, coreEnv: env }));
@@ -46,16 +55,6 @@ void mock.module("next-vibe/database", () => ({
 afterAll(() => {
   mock.restore();
 });
-
-const list = await import("./page");
-const question = await import("./[slug]/page");
-const layout = await import("./layout");
-const { RefusalAnswersRepository } = await import(
-  "next-vibe/agent/refusal-index/answers/repository"
-);
-const { refusedPagesOpen } = await import(
-  "next-vibe/agent/refusal-index/answers/preview"
-);
 
 const NOT_FOUND = { digest: expect.stringContaining("404") };
 
@@ -111,7 +110,6 @@ it("stays open for an admin, and for everybody on a dev server", () => {
 });
 
 it("lists no question page in the sitemap", async () => {
-  const { listQuestionPages } = await import("@/seo/sitemap/sitemap-source");
   reads = 0;
   expect(await listQuestionPages(createEndpointLogger(false, "en-US"))).toEqual(
     [],

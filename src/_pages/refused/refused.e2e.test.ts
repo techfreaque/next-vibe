@@ -5,22 +5,29 @@
  * for the first part. A build that is no dev server has none of these pages.
  */
 
+import type { QuestionSummary } from "next-vibe/agent/refusal-index/answers/definition";
 import { RefusalAnswersRepository } from "next-vibe/agent/refusal-index/answers/repository";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Page } from "playwright";
-import { describe, expect } from "vitest";
+import { beforeAll, describe, expect } from "vitest";
 
 const PHONE = { width: 390, height: 844 } as const;
 
-const listed = await RefusalAnswersRepository.list(
-  createEndpointLogger(false, defaultLocale),
-  defaultLocale,
-);
-const questions = listed.success ? listed.data.questions : [];
-const question = questions.find(({ adult }) => !adult);
-const adultQuestion = questions.find(({ adult }) => adult);
+let questions: QuestionSummary[] = [];
+let question: QuestionSummary | undefined;
+let adultQuestion: QuestionSummary | undefined;
+
+beforeAll(async () => {
+  const listed = await RefusalAnswersRepository.list(
+    createEndpointLogger(false, defaultLocale),
+    defaultLocale,
+  );
+  questions = listed.success ? listed.data.questions : [];
+  question = questions.find(({ adult }) => !adult);
+  adultQuestion = questions.find(({ adult }) => adult);
+});
 
 async function hasPages(page: Page, baseUrl: string): Promise<boolean> {
   const answer = await page.request.get(`${baseUrl}/de-DE/refused`);
@@ -73,12 +80,8 @@ describe("E2E: Which AI refuses this?", () => {
     );
   });
 
-  if (question === undefined) {
-    return;
-  }
-
   e2e.it("leads a phone from the overview to the answers and into the chat", async ({ page, gotoReady, baseUrl }) => {
-    if (!(await hasPages(page, baseUrl))) {
+    if (question === undefined || !(await hasPages(page, baseUrl))) {
       return;
     }
     await page.setViewportSize(PHONE);
@@ -113,12 +116,8 @@ describe("E2E: Which AI refuses this?", () => {
     expect(page.url()).toContain("/new");
   });
 
-  if (adultQuestion === undefined) {
-    return;
-  }
-
   e2e.it("keeps adult answers closed until the guest agrees", async ({ page, gotoReady, baseUrl }) => {
-    if (!(await hasPages(page, baseUrl))) {
+    if (adultQuestion === undefined || !(await hasPages(page, baseUrl))) {
       return;
     }
     const gate = page.locator('[data-testid="refused-adult-gate"]');

@@ -111,8 +111,5 @@ export function useCollectChatPasses(
     latest.current = { user, logger, locale };
   });
   const { leadId } = user;
-  useEffect(
-    () => collectOnEachAddress(leadId, () => latest.current),
-    [leadId],
-  );
+  useEffect(() => collectOnEachAddress(leadId, () => latest.current), [leadId]);
 }
