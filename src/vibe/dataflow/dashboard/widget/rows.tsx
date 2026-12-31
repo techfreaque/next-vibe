@@ -167,7 +167,7 @@ const TONE_VARIANT = {
 function rowActions(row: Row, onOpen: (link: SenseLink) => void): ReactNode {
   return row.actions?.map((link, index, all) => (
     <Button
-      key={link.tool}
+      key={`${link.tool}:${index}`}
       type="button"
       size="sm"
       variant={index === 0 && all.length > 1 ? "default" : "outline"}
