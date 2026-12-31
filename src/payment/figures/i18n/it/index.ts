@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Fatture aperte e scadute, fatture fornitori da pagare, bozze e preventivi inviati, in numeri per i cruscotti.",
     fields: {
+      recurringSearch: "Cerca fatture ricorrenti",
       companyId: {
         label: "Azienda",
         description: "La società per mostrare i dati del cruscotto per",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Solo questi dati",
     },
     figures: {
+      recurringMonthly: {
+        label: "Ricorrenti: importo al mese",
+        description: "Quanto portano in un mese le fatture in corso. Trimestri e anni sono ripartiti in parti uguali.",
+      },
+      recurringRunning: "Ricorrenti: in corso",
+      recurringDueSoon: "Ricorrenti: da pagare nei prossimi 7 giorni",
+      recurringOverdue: "Ricorrenti: pagamento scaduto",
       openInvoices: {
         label: "Fatture aperte",
       },
@@ -95,6 +103,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Crea fattura",
     },
     links: {
+      recurring: "Fatture ricorrenti",
       invoices: "Tutte le fatture",
       quotes: "Preventivi",
       bills: "Fatture fornitori",

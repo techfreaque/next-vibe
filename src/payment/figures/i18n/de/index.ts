@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Offene und überfällige Rechnungen, offene Verbindlichkeiten, Entwürfe und versendete Angebote als Zahlen für Übersichten.",
     fields: {
+      recurringSearch: "Wiederkehrende Rechnungen suchen",
       companyId: {
         label: "Firma",
         description: "Unternehmen für die Übersicht",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Nur diese Zahlen",
     },
     figures: {
+      recurringMonthly: {
+        label: "Wiederkehrend: Betrag pro Monat",
+        description: "Was laufende Rechnungen in einem Monat bringen. Quartale und Jahre sind gleichmäßig verteilt.",
+      },
+      recurringRunning: "Wiederkehrend: laufend",
+      recurringDueSoon: "Wiederkehrend: in den nächsten 7 Tagen fällig",
+      recurringOverdue: "Wiederkehrend: Zahlung überfällig",
       openInvoices: {
         label: "Offene Rechnungen",
       },
@@ -97,6 +105,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Rechnung erstellen",
     },
     links: {
+      recurring: "Wiederkehrende Rechnungen",
       invoices: "Alle Rechnungen",
       quotes: "Angebote",
       bills: "Eingangsrechnungen",

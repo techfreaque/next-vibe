@@ -135,7 +135,7 @@ afterAll(async () => {
 it("counts customers over their limit, late instalments and open fees", async () => {
   const { PaymentFiguresRepository } = await import("./repository");
   const answer = await PaymentFiguresRepository.read(
-    USER,
+    { id: USER, roles: [] },
     {
       companyId: COMPANY,
       figures: ["customersOverLimit", "lateInstalments", "lateFeesToApprove"],

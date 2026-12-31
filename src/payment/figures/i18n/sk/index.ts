@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Otvorené faktúry a faktúry po splatnosti, neuhradené prijaté faktúry, koncepty a odoslané ponuky ako čísla pre prehľady.",
     fields: {
+      recurringSearch: "Hľadať opakované faktúry",
       companyId: {
         label: "Firma",
         description: "Firma, ktorej údaje sa zobrazia v prehľade",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Len tieto čísla",
     },
     figures: {
+      recurringMonthly: {
+        label: "Opakované: suma za mesiac",
+        description: "Koľko prinesú bežiace faktúry za mesiac. Štvrťroky a roky sú rozdelené rovnomerne.",
+      },
+      recurringRunning: "Opakované: prebiehajú",
+      recurringDueSoon: "Opakované: splatné do 7 dní",
+      recurringOverdue: "Opakované: platba po splatnosti",
       openInvoices: {
         label: "Otvorené faktúry",
       },
@@ -95,6 +103,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Vytvoriť faktúru",
     },
     links: {
+      recurring: "Opakované faktúry",
       invoices: "Všetky faktúry",
       quotes: "Cenové ponuky",
       bills: "Dodávateľské faktúry",

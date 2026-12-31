@@ -85,7 +85,7 @@ it("keeps amounts separated by currency and excludes bills already paid or still
     const { PaymentFiguresRepository } = await import("./repository");
     const logger = createEndpointLogger(false, defaultLocale);
     const response = await PaymentFiguresRepository.read(
-      userId,
+      { id: userId, roles: [] },
       {
         companyId,
         // Credit control has its own test with its own tables.

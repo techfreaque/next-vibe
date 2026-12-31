@@ -8,6 +8,7 @@ export const translations = {
     description:
       "Open and overdue invoices, unpaid bills, drafts and sent quotes, as numbers for dashboards.",
     fields: {
+      recurringSearch: "Search recurring invoices",
       companyId: {
         label: "Company",
         description: "The company to show dashboard data for",
@@ -16,6 +17,13 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
+      recurringMonthly: {
+        label: "Recurring: amount per month",
+        description: "What running invoices bring in one month. Quarters and years are spread evenly.",
+      },
+      recurringRunning: "Recurring: running",
+      recurringDueSoon: "Recurring: due in the next 7 days",
+      recurringOverdue: "Recurring: payment overdue",
       openInvoices: {
         label: "Open invoices",
       },
@@ -93,6 +101,7 @@ export const translations = {
       makeInvoice: "Make invoice",
     },
     links: {
+      recurring: "Recurring invoices",
       invoices: "All invoices",
       quotes: "Quotes",
       bills: "Supplier bills",

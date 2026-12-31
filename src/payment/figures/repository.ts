@@ -37,6 +37,8 @@ import {
 } from "next-vibe/dataflow/dashboard/figures";
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -60,6 +62,12 @@ import {
   InvoiceDisplayStatus,
 } from "../invoice/list/display-status";
 import { scopedTranslation as invoiceListTranslation } from "../invoice/list/i18n";
+import { RecurringStatus } from "../invoice/recurring/enum";
+import { RECURRING_INVOICES_ALIAS } from "../invoice/recurring/list/layout";
+import {
+  recurringBillingRows,
+  recurringTotals,
+} from "../invoice/recurring/shared/billing-rows";
 import { CREDIT_CONTROL_FIGURES, readCreditControl } from "./credit-control";
 import type {
   PaymentFiguresRequestOutput,
@@ -86,14 +94,14 @@ type Records = NonNullable<PaymentFiguresResponseOutput["recentInvoices"]>;
 
 export class PaymentFiguresRepository {
   static async read(
-    userId: string,
+    user: Pick<JwtPrivatePayloadType, "id" | "roles">,
     data: PaymentFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<PaymentFiguresResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const access = await CompanyAuthRepository.openCompany(
-      userId,
+      user.id,
       data.companyId,
       logger,
       locale,
@@ -135,6 +143,7 @@ export class PaymentFiguresRepository {
         recentInvoices,
         recentQuotes,
         recentBills,
+        recurring,
         creditControl,
       ] = await Promise.all([
         wants("openInvoices", "overdueInvoices") ? readReceivables(scope) : {},
@@ -147,8 +156,19 @@ export class PaymentFiguresRepository {
         wants("recentInvoices") ? readRecentInvoices(scope) : undefined,
         wants("recentQuotes") ? readRecentQuotes(scope) : undefined,
         wants("recentBills") ? readRecentBills(scope) : undefined,
+        wants(
+          "recurringMonthly",
+          "recurringRunning",
+          "recurringDueSoon",
+          "recurringOverdue",
+        )
+          ? readRecurring(scope, {
+              includeSubscriptions: user.roles.includes(UserRole.ADMIN),
+              search: data.recurringSearch,
+            })
+          : {},
         wants(...CREDIT_CONTROL_FIGURES)
-          ? readCreditControl(data, companyId, userId, logger, locale)
+          ? readCreditControl(data, companyId, user.id, logger, locale)
           : success({}),
       ]);
       if (!creditControl.success) {
@@ -165,6 +185,7 @@ export class PaymentFiguresRepository {
         recentInvoices,
         recentQuotes,
         recentBills,
+        ...recurring,
         ...creditControl.data,
       });
     } catch (error) {
@@ -299,6 +320,46 @@ async function readUnpaidBills({
       unpaid: true,
     }),
   });
+}
+
+/** Own schedules, and the subscriptions for the platform's admins. */
+async function readRecurring(
+  { companyId, currency, t }: Scope,
+  filter: { includeSubscriptions: boolean; search?: string },
+): Promise<
+  Pick<
+    PaymentFiguresResponseOutput,
+    | "recurringMonthly"
+    | "recurringRunning"
+    | "recurringDueSoon"
+    | "recurringOverdue"
+  >
+> {
+  const now = new Date();
+  const totals = await recurringTotals(
+    recurringBillingRows({ companyId, now, ...filter }),
+    now,
+  );
+  const link = (status?: string): SenseLink =>
+    listLink(
+      RECURRING_INVOICES_ALIAS,
+      t("get.links.recurring"),
+      companyId,
+      status ? { status } : undefined,
+    );
+  return {
+    recurringMonthly: moneyFigure(totals.monthly, currency, { link: link() }),
+    recurringRunning: countFigure(totals.running, {
+      link: link(RecurringStatus.ACTIVE),
+    }),
+    recurringDueSoon: countFigure(totals.dueSoon, {
+      link: link(RecurringStatus.ACTIVE),
+    }),
+    recurringOverdue: countFigure(totals.overdue, {
+      link: link(RecurringStatus.OVERDUE),
+      better: "lower",
+    }),
+  };
 }
 
 /** Approved bills less what was already paid or credited. */

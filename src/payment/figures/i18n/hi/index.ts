@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "खुले और बकाया इनवॉइस, अनचुकाए बिल, ड्राफ़्ट और भेजे गए एस्टिमेट, डैशबोर्ड के लिए आँकड़ों में।",
     fields: {
+      recurringSearch: "आवर्ती इनवॉइस खोजें",
       companyId: {
         label: "कंपनी",
         description: "जिस कंपनी का डैशबोर्ड डेटा दिखाना है",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "केवल ये आँकड़े",
     },
     figures: {
+      recurringMonthly: {
+        label: "आवर्ती: हर महीने की राशि",
+        description: "चालू इनवॉइस से एक महीने में मिलने वाली रकम। तिमाही और सालाना रकम बराबर बांटी गई है।",
+      },
+      recurringRunning: "आवर्ती: चालू",
+      recurringDueSoon: "आवर्ती: अगले 7 दिनों में देय",
+      recurringOverdue: "आवर्ती: बकाया भुगतान",
       openInvoices: {
         label: "खुले इनवॉइस",
       },
@@ -95,6 +103,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "बिल बनाएं",
     },
     links: {
+      recurring: "आवर्ती इनवॉइस",
       invoices: "सभी इनवॉइस",
       quotes: "एस्टिमेट",
       bills: "सप्लायर बिल",

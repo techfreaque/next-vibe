@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Facturas abiertas y vencidas, facturas de proveedores sin pagar, borradores y presupuestos enviados, en cifras para los paneles.",
     fields: {
+      recurringSearch: "Buscar facturas recurrentes",
       companyId: {
         label: "Empresa",
         description: "La empresa para mostrar datos de panel de control",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Solo estas cifras",
     },
     figures: {
+      recurringMonthly: {
+        label: "Recurrentes: importe al mes",
+        description: "Lo que aportan en un mes las facturas en curso. Los trimestres y años se reparten por igual.",
+      },
+      recurringRunning: "Recurrentes: en curso",
+      recurringDueSoon: "Recurrentes: vencen en los próximos 7 días",
+      recurringOverdue: "Recurrentes: pago vencido",
       openInvoices: {
         label: "Facturas abiertas",
       },
@@ -95,6 +103,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Crear factura",
     },
     links: {
+      recurring: "Facturas recurrentes",
       invoices: "Todas las facturas",
       quotes: "Presupuestos",
       bills: "Facturas de proveedores",

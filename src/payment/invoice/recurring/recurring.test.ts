@@ -447,14 +447,24 @@ describe("Recurring invoices", () => {
           expect(response.success && response.data.schedules).toHaveLength(
             index === 2 ? 1 : 2,
           );
-          expect(response.success && response.data.summary).toMatchObject({
-            running: 3,
-            dueSoon: 3,
-            overdue: 1,
-            monthly: expect.arrayContaining([
-              { currency: "EUR", amount: 297.5 },
-              { currency: "USD", amount: 25 },
-            ]),
+          expect(
+            response.success &&
+              response.data.view?.blocks.map(({ source, result }) => [
+                source.figure,
+                result?.kind === "scalar" && result.current.value,
+              ]),
+          ).toEqual([
+            ["recurringMonthly", 297.5],
+            ["recurringRunning", 3],
+            ["recurringDueSoon", 3],
+            ["recurringOverdue", 1],
+          ]);
+          const monthly =
+            response.success && response.data.view?.blocks[0]?.result;
+          // EUR leads, USD stays apart.
+          expect(monthly).toMatchObject({
+            unit: { currency: "EUR" },
+            more: [{ value: 25, unit: { currency: "USD" } }],
           });
         }
         const rows = pages.flatMap((page) =>

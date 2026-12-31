@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Otwarte i przeterminowane faktury, nieopłacone rachunki, szkice i wysłane oferty jako liczby do pulpitów.",
     fields: {
+      recurringSearch: "Szukaj faktur cyklicznych",
       companyId: {
         label: "Firma",
         description: "Firma do wyświetlenia danych pulpitu",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Tylko te liczby",
     },
     figures: {
+      recurringMonthly: {
+        label: "Cykliczne: kwota miesięczna",
+        description: "Ile bieżące faktury dają w miesiącu. Kwartały i lata są rozłożone równo.",
+      },
+      recurringRunning: "Cykliczne: w toku",
+      recurringDueSoon: "Cykliczne: płatne w ciągu 7 dni",
+      recurringOverdue: "Cykliczne: zaległa płatność",
       openInvoices: {
         label: "Otwarte faktury",
       },
@@ -95,6 +103,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Wystaw fakturę",
     },
     links: {
+      recurring: "Faktury cykliczne",
       invoices: "Wszystkie faktury",
       quotes: "Oferty",
       bills: "Faktury od dostawców",

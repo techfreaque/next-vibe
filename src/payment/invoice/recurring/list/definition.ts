@@ -6,6 +6,8 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -35,6 +37,7 @@ import {
   recurringErrorTypes,
   recurringRoles,
 } from "../shared/endpoint-basics";
+import { RECURRING_INVOICES_ALIAS } from "./layout";
 
 const RecurringListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RecurringListWidget })),
@@ -44,10 +47,16 @@ const RecurringListControls = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RecurringListControls })),
 );
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "list.monthly",
+});
+
 const fields = customWidgetObject({
   render: RecurringListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -122,17 +131,10 @@ const fields = customWidgetObject({
       label: "list.pageSize",
       schema: z.number(),
     }),
-    summary: responseField(scopedTranslation, {
+    canShare: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       hidden: true,
-      schema: z.object({
-        running: z.number(),
-        dueSoon: z.number(),
-        overdue: z.number(),
-        monthly: z.array(
-          z.object({ currency: z.string(), amount: z.number() }),
-        ),
-      }),
+      schema: z.boolean(),
     }),
     schedules: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -223,7 +225,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["payment", "invoice", "recurring", "list"],
-  aliases: ["recurring-invoices"],
+  aliases: [RECURRING_INVOICES_ALIAS],
   title: "recurring.listTitle" as const,
   titleShort: "recurring.listTitle" as const,
   description: "recurring.listDescription" as const,
@@ -317,12 +319,7 @@ const { GET } = createEndpoint({
         total: 1,
         currentPage: 1,
         pageSizeApplied: 20,
-        summary: {
-          running: 1,
-          dueSoon: 1,
-          overdue: 0,
-          monthly: [{ currency: "EUR", amount: 178.5 }],
-        },
+        canShare: true,
         schedules: [
           {
             id: RECURRING_EXAMPLE_IDS.schedule,

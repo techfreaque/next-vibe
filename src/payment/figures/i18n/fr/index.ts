@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Factures ouvertes et en retard, factures fournisseurs impayées, brouillons et devis envoyés, en chiffres pour les tableaux de bord.",
     fields: {
+      recurringSearch: "Rechercher des factures récurrentes",
       companyId: {
         label: "Entreprise",
         description: "L'entreprise dont afficher le tableau de bord",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Seulement ces chiffres",
     },
     figures: {
+      recurringMonthly: {
+        label: "Récurrentes : montant par mois",
+        description: "Ce que rapportent en un mois les factures en cours. Trimestres et années sont répartis à parts égales.",
+      },
+      recurringRunning: "Récurrentes : en cours",
+      recurringDueSoon: "Récurrentes : à payer dans les 7 jours",
+      recurringOverdue: "Récurrentes : paiement en retard",
       openInvoices: {
         label: "Factures ouvertes",
       },
@@ -96,6 +104,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Créer la facture",
     },
     links: {
+      recurring: "Factures récurrentes",
       invoices: "Toutes les factures",
       quotes: "Devis",
       bills: "Factures fournisseurs",

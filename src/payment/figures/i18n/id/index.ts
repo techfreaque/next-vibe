@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Faktur terbuka dan lewat jatuh tempo, tagihan belum lunas, draf, dan penawaran terkirim, dalam angka untuk dasbor.",
     fields: {
+      recurringSearch: "Cari faktur berulang",
       companyId: {
         label: "Perusahaan",
         description: "Perusahaan yang data pembayarannya ingin ditampilkan",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Hanya angka ini",
     },
     figures: {
+      recurringMonthly: {
+        label: "Berulang: jumlah per bulan",
+        description: "Pemasukan sebulan dari faktur yang berjalan. Kuartal dan tahun dibagi rata.",
+      },
+      recurringRunning: "Berulang: berjalan",
+      recurringDueSoon: "Berulang: jatuh tempo dalam 7 hari",
+      recurringOverdue: "Berulang: pembayaran lewat jatuh tempo",
       openInvoices: {
         label: "Faktur terbuka",
       },
@@ -96,6 +104,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Buat faktur",
     },
     links: {
+      recurring: "Faktur berulang",
       invoices: "Semua faktur",
       quotes: "Penawaran harga",
       bills: "Tagihan pemasok",

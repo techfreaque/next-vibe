@@ -121,6 +121,25 @@ const { GET } = createEndpoint({
         label: "get.columns.status",
         schema: z.enum(LATE_CHARGE_DRAFT_STATUSES).optional(),
       }),
+      recurringSearch: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.recurringSearch",
+        schema: z.string().trim().max(200).optional(),
+      }),
+      recurringMonthly: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.recurringMonthly.label",
+        description: "get.figures.recurringMonthly.description",
+      }),
+      recurringRunning: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.recurringRunning",
+      }),
+      recurringDueSoon: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.recurringDueSoon",
+      }),
+      recurringOverdue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.recurringOverdue",
+      }),
       lateFeesApproved: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.lateFeesApproved",
       }),

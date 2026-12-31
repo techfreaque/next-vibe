@@ -1,7 +1,6 @@
 "use client";
 
-import { countFigure, moneyFigure } from "next-vibe/dataflow/dashboard/figures";
-import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -65,59 +64,6 @@ function statusLabel(
   return row.status === RecurringStatus.ENDING && date
     ? t("list.endsOn", { date })
     : t(row.status);
-}
-
-function RecurringSummary({
-  summary,
-}: {
-  summary: RecurringListResponse["summary"];
-}): JSX.Element {
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const [firstCurrency] = summary.monthly;
-  const figures = [
-    {
-      id: "monthly",
-      heading: t("list.monthly"),
-      result: firstCurrency
-        ? moneyFigure(summary.monthly, firstCurrency.currency)
-        : countFigure(0),
-    },
-    {
-      id: "running",
-      heading: t("list.running"),
-      result: countFigure(summary.running),
-    },
-    {
-      id: "dueSoon",
-      heading: t("list.dueSoon"),
-      result: countFigure(summary.dueSoon),
-    },
-    {
-      id: "overdue",
-      heading: t("enums.status.overdue"),
-      result: countFigure(summary.overdue),
-    },
-  ];
-  return (
-    <Div className="grid min-w-0 grid-cols-2 gap-2 @3xl:grid-cols-4">
-      {figures.map(({ id, heading, result }) => (
-        <BlockResult
-          key={id}
-          locale={locale}
-          period={null}
-          block={{
-            id,
-            heading,
-            source: { tool: "recurring-invoices", figure: id },
-            display: "tile",
-            width: 3,
-            result,
-          }}
-        />
-      ))}
-    </Div>
-  );
 }
 
 /** Buttons and notices around the shared list. */
@@ -217,7 +163,7 @@ export function RecurringListControls({
       header={
         companyId && data ? (
           <Div className="flex min-w-0 flex-col gap-3">
-            <RecurringSummary summary={data.summary} />
+            {data.view && <SenseDashboardWidget inline filters={<></>} />}
             {running && !data.companyEnabled && (
               <CompanyOffNotice companyId={companyId} />
             )}
@@ -244,7 +190,7 @@ export function RecurringListWidget(): JSX.Element {
         title={t("recurring.listTitle")}
         subtitle={t("recurring.listDescription")}
       />
-      {data?.selectedCompanyId && <RecurringSummary summary={data.summary} />}
+      {data?.view && <SenseDashboardWidget inline filters={<></>} />}
       {schedules.length === 0 ? (
         <EmptyBlock
           title={t("recurring.empty")}

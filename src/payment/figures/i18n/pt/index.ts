@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     description:
       "Faturas em aberto e em atraso, contas não pagas, rascunhos e orçamentos enviados, em números para os painéis.",
     fields: {
+      recurringSearch: "Buscar faturas recorrentes",
       companyId: {
         label: "Empresa",
         description: "Empresa que você quer consultar no painel",
@@ -18,6 +19,13 @@ export const translations: typeof enTranslations = {
       figures: "Só estes números",
     },
     figures: {
+      recurringMonthly: {
+        label: "Recorrentes: valor por mês",
+        description: "Quanto as faturas em andamento rendem em um mês. Trimestres e anos são divididos por igual.",
+      },
+      recurringRunning: "Recorrentes: em andamento",
+      recurringDueSoon: "Recorrentes: vencem nos próximos 7 dias",
+      recurringOverdue: "Recorrentes: pagamento em atraso",
       openInvoices: {
         label: "Faturas em aberto",
       },
@@ -95,6 +103,7 @@ export const translations: typeof enTranslations = {
       makeInvoice: "Criar fatura",
     },
     links: {
+      recurring: "Faturas recorrentes",
       invoices: "Todas as faturas",
       quotes: "Orçamentos",
       bills: "Contas de fornecedores",

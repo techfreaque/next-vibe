@@ -766,7 +766,7 @@ test("dashboard money keeps currencies apart and uses live document balances and
     },
   });
   const documents = await PaymentFiguresRepository.read(
-    user.id,
+    user,
     { companyId: metricCompany, figures: ["openInvoices", "billsToPay"] },
     logger,
     defaultLocale,
