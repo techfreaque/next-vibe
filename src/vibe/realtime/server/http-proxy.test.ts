@@ -1246,14 +1246,15 @@ it("returns 504 for page headers and gives assets, traffic streams, and writes m
       if (new URL(req.url).pathname.endsWith("/fixture-token")) {
         pageReceived.resolve();
       }
-      await Bun.sleep(225);
+      await Bun.sleep(1200);
       return new Response("upstream");
     },
   });
   const error = mock<EndpointLogger["error"]>();
   const ctx = {
     nextPort: slow.port ?? 0,
-    pageRenderTimeoutMs: 100,
+    // Long enough that a busy machine sends the page before its time is up.
+    pageRenderTimeoutMs: 600,
     databaseReadiness: (): Promise<AbortSignal> =>
       Promise.resolve(new AbortController().signal),
     logger: { ...logger, error },
@@ -1313,7 +1314,7 @@ it("returns 504 for page headers and gives assets, traffic streams, and writes m
         path: "/en-US/user/reset-password/:token",
         phase: "response-headers",
         transport: "native-fetch",
-        pageRenderBudgetMs: 100,
+        pageRenderBudgetMs: ctx.pageRenderTimeoutMs,
         coldDevRender: false,
         clientAborted: false,
         targetPort: ctx.nextPort,
