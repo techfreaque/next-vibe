@@ -52,28 +52,31 @@ export function CloudOrdersWidget(): JSX.Element {
     );
   };
 
-  const rows = orders.map((order) => ({
-    id: order.id,
-    onOpen: interactive ? (): void => open(order.id) : undefined,
-    cells: {
-      company: order.companyName,
-      address: order.address,
-      status: (
-        <Span className="flex flex-wrap items-center gap-2">
-          <CloudStatusPill status={order.status} />
-          {order.overdueSince && (
-            <Span className="text-sm text-destructive">
-              {t("list.overdue", {
-                date: formatDocDate(order.overdueSince, locale),
-              })}
-            </Span>
-          )}
-        </Span>
-      ),
-      assignee: order.assigneeName ?? t("detail.unassigned"),
-      createdAt: formatDocDate(order.createdAt, locale),
-    },
-  }));
+  const rows = orders.map((order) => {
+    const orderStatus = (
+      <Span className="flex flex-wrap items-center gap-2">
+        <CloudStatusPill status={order.status} />
+        {order.overdueSince && (
+          <Span className="text-sm text-destructive">
+            {t("list.overdue", {
+              date: formatDocDate(order.overdueSince, locale),
+            })}
+          </Span>
+        )}
+      </Span>
+    );
+    return {
+      id: order.id,
+      onOpen: interactive ? (): void => open(order.id) : undefined,
+      cells: {
+        company: order.companyName,
+        address: order.address,
+        status: orderStatus,
+        assignee: order.assigneeName ?? t("detail.unassigned"),
+        createdAt: formatDocDate(order.createdAt, locale),
+      },
+    };
+  });
 
   const compact = (
     <Div className="divide-y rounded-sm border">
@@ -163,7 +166,7 @@ export function CloudOrdersWidget(): JSX.Element {
           }
         />
       ) : !data ? (
-        <LoadingBlock label={t("widget.loading")} />
+        <LoadingBlock message={t("widget.loading")} />
       ) : orders.length === 0 ? (
         <EmptyBlock
           size="page"

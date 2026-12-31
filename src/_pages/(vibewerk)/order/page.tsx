@@ -88,7 +88,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("order.title", site),
     description: t("order.intro"),
     category: t("tags.cloud"),
-    imageAlt: site.name,
+    imageAlt: t("tags.cloud"),
     keywords: [t("tags.cloud")],
     additionalMetadata: { robots: NOINDEX_FOLLOW_ROBOTS },
   });

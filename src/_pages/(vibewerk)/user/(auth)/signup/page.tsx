@@ -9,8 +9,8 @@ import {
   TanstackPage as SharedSignUpPage,
 } from "@/_pages/user/(auth)/signup/page";
 
-import { withStartPage } from "../../../_components/after-sign-in";
 import { accountMetadata } from "../../../_components/account-metadata";
+import { withStartPage } from "../../../_components/after-sign-in";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;

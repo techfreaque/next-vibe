@@ -297,7 +297,7 @@ export function CloudOrderDetailWidget(): JSX.Element {
   const step = (action: typeof CloudOrderActionValue): AdminRecordAction => ({
     key: action,
     label: t(action),
-    disabled: update.isSubmitting,
+    disabled: update.isPending,
     destructive: action === CloudOrderAction.END,
     onClick: () => void save({ action }),
     confirm: hints[action]
@@ -360,7 +360,7 @@ export function CloudOrderDetailWidget(): JSX.Element {
         key={`${order.id}:${order.instanceDomain}:${order.note}`}
         order={order}
         save={save}
-        saving={update.isSubmitting}
+        saving={update.isPending}
       />
       {!unpaid && <OrderFacts order={order} />}
     </AdminRecordDetail>

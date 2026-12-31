@@ -135,50 +135,46 @@ export function renderCustomerMail(
   const greeting = t("mail.greeting", { name: customerName });
   if (mail.kind === "ready") {
     const subject = t("mail.ready.subject", { address: mail.domain });
-    return {
-      subject,
-      jsx: (
-        <CustomerMailView
-          locale={locale}
-          heading={subject}
-          paragraphs={[greeting, t("mail.ready.text")]}
-          button={{
-            label: t("mail.ready.button"),
-            href: instanceUrl(mail.domain),
-            address: mail.domain,
-          }}
-          after={[
-            t("mail.ready.accounts", { domain: site.domain }),
-            t("mail.ready.hours", { hours: prices.setupHours }),
-            t("mail.ready.billing", {
-              date: formatDocDate(mail.nextInvoiceDate, locale),
-            }),
-          ]}
-        />
-      ),
-    };
-  }
-  const address = instanceAddress(order.instanceName);
-  const subject = t(`mail.${mail.kind}.subject`, { address });
-  return {
-    subject,
-    jsx: (
+    const jsx = (
       <CustomerMailView
         locale={locale}
         heading={subject}
-        paragraphs={
-          mail.kind === "paid"
-            ? [
-                greeting,
-                t("mail.paid.text", { address }),
-                t("mail.paid.next"),
-                t("mail.paid.question"),
-              ]
-            : [greeting, t("mail.requested.text")]
-        }
+        paragraphs={[greeting, t("mail.ready.text")]}
+        button={{
+          label: t("mail.ready.button"),
+          href: instanceUrl(mail.domain),
+          address: mail.domain,
+        }}
+        after={[
+          t("mail.ready.accounts", { domain: site.domain }),
+          t("mail.ready.hours", { hours: prices.setupHours }),
+          t("mail.ready.billing", {
+            date: formatDocDate(mail.nextInvoiceDate, locale),
+          }),
+        ]}
       />
-    ),
-  };
+    );
+    return { subject, jsx };
+  }
+  const address = instanceAddress(order.instanceName);
+  const subject = t(`mail.${mail.kind}.subject`, { address });
+  const jsx = (
+    <CustomerMailView
+      locale={locale}
+      heading={subject}
+      paragraphs={
+        mail.kind === "paid"
+          ? [
+              greeting,
+              t("mail.paid.text", { address }),
+              t("mail.paid.next"),
+              t("mail.paid.question"),
+            ]
+          : [greeting, t("mail.requested.text")]
+      }
+    />
+  );
+  return { subject, jsx };
 }
 
 /**

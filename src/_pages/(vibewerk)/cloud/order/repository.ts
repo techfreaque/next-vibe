@@ -44,13 +44,13 @@ import { checkInstanceName, normalizeInstanceName } from "../shared/address";
 import { openCloudCheckout } from "../shared/checkout";
 import { writeFirstInvoice } from "../shared/invoice";
 import { sendCustomerMail } from "../shared/mail";
-import { sendTeamMail } from "../shared/team-mail";
 import {
   isOnlineMethod,
   readCloudOffer,
   readCloudPaymentMethods,
   readCloudSaleVat,
 } from "../shared/offer";
+import { sendTeamMail } from "../shared/team-mail";
 import type { CloudOrderRequest, CloudOrderResponse } from "./definition";
 
 export type CloudOrderPrefill = Partial<CloudOrderRequest>;
@@ -307,6 +307,8 @@ async function findOrCreateCompany(
         postalCode: data.postalCode,
         city: data.city,
         email: data.email,
+        phone: undefined,
+        website: undefined,
       },
     },
     logger,

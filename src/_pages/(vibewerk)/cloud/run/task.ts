@@ -21,7 +21,7 @@ export const tasks: Task[] = [
     hidden: false,
     priority: CronTaskPriority.MEDIUM,
     timeout: TASK_TIMEOUTS.MEDIUM,
-    taskInput: {},
+    taskInput: undefined,
   }),
 ];
 

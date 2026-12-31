@@ -95,7 +95,7 @@ function PayButtons({
               variant={
                 method === instance.paymentMethod ? "default" : "outline"
               }
-              disabled={pay.isSubmitting}
+              disabled={pay.isPending}
               onClick={() => void open(method)}
             >
               {t(
@@ -206,7 +206,7 @@ export function CloudMineWidget(): JSX.Element {
     return <EmptyBlock title={response.message} />;
   }
   if (!data) {
-    return <LoadingBlock label={t("widget.loading")} />;
+    return <LoadingBlock message={t("widget.loading")} />;
   }
   if (data.instances.length === 0) {
     return (

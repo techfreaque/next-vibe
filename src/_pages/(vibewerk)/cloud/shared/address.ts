@@ -105,7 +105,7 @@ export function normalizeInstanceDomain(value: string): string | null {
     .toLowerCase()
     .replace(/^https:\/\//, "");
   const url = URL.parse(`https://${typed}`);
-  if (!url || (typed !== url.host && !/[^\u0000-\u007F]/.test(typed))) {
+  if (!url || (typed !== url.host && !/\P{ASCII}/u.test(typed))) {
     return null;
   }
   const { hostname } = url;
