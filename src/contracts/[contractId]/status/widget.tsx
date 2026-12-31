@@ -49,7 +49,8 @@ export function ContractStatusWidget({
   return (
     <AdminForm
       title={chosen && action ? t(action) : t("status.title")}
-      description={t("status.description")}
+      overrideTitle={chosen}
+      description={chosen ? undefined : t("status.description")}
       saved={data !== undefined}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

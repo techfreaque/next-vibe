@@ -34,7 +34,8 @@ export function MilestoneActionWidget({
   return (
     <AdminForm
       title={chosen && action ? t(action) : t("milestone.title")}
-      description={t("milestone.description")}
+      overrideTitle={chosen}
+      description={chosen ? undefined : t("milestone.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: action ?? "milestone.submit" }}
