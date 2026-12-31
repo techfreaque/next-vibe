@@ -5,9 +5,9 @@
  * A download link saves the file itself, under its name and byte for byte.
  */
 
-import { describe, expect } from "bun:test";
 import { readFile } from "node:fs/promises";
 
+import { describe, expect } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import {
   DefaultFolderId,
@@ -22,7 +22,6 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 
 import { until } from "../../ai-stream/testing/e2e-chat";
 import { createE2ECreditUser } from "../../ai-stream/testing/e2e-credit-user";
-import { STORAGE_KEYS } from "../../chat/constants";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import {
@@ -59,10 +58,7 @@ describe("E2E: links between Cortex files", () => {
       const owner = await createE2ECreditUser("file-links", 0);
       cleanup(owner.remove);
       await loginAs(owner.user);
-      await context.addInitScript(
-        (key) => window.localStorage.setItem(key, "true"),
-        STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN,
-      );
+      await suppressOnboarding(context);
       const save = async (path: string, content: string): Promise<void> => {
         const saved = await sendTestRequest({
           endpoint: writeEndpoints.POST,
@@ -223,7 +219,9 @@ describe("E2E: links between Cortex files", () => {
         });
         expect(saved.success, saved.message).toBe(true);
 
-        const expectSaved = async (click: () => Promise<void>): Promise<void> => {
+        const expectSaved = async (
+          click: () => Promise<void>,
+        ): Promise<void> => {
           const [download] = await Promise.all([
             // A link in a new tab reports its download there.
             Promise.any([
@@ -255,14 +253,16 @@ describe("E2E: links between Cortex files", () => {
         await gotoReady(`/threads/private/${threadId}`, () => link.waitFor());
         await expectSaved(() => link.click());
 
-        const file = page
-          .locator('a[href*="ducky-0.1.5.ino"]')
-          .filter({ visible: true })
-          .first();
+        // A small source file opens as text, its download is in the menu.
         await gotoReady(`/cortex?path=${encodeURIComponent(path)}`, () =>
-          file.waitFor(),
+          page.getByText("void setup() {}").first().waitFor(),
         );
-        await expectSaved(() => file.click());
+        await page
+          .getByRole("button", { name: /^More for .*ducky/iu })
+          .last()
+          .click();
+        const download = page.getByRole("menuitem", { name: "Download" });
+        await expectSaved(() => download.click());
       },
     );
   }
