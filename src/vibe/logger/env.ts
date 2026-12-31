@@ -97,7 +97,9 @@ export const {
     schema: z
       .string()
       .optional()
-      .default(isDevCommand || isPreviewMode || isMcpCommand ? TEMP_DIR : "false")
+      .default(
+        isDevCommand || isPreviewMode || isMcpCommand ? TEMP_DIR : "false",
+      )
       .refine((v) => v.length > 0, {
         message: "VIBE_LOG_PATH must be a non-empty directory path",
       }),

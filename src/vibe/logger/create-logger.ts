@@ -21,6 +21,7 @@ import {
   isOperationalOutcome,
   type OperationalOutcomeName,
 } from "./operational-outcomes";
+import { printLoggerLine } from "./logger-line";
 import { outcomeDimensionForSample } from "./outcome-dimension";
 import { serializeLogRecord, serializeLogValue } from "./serialize";
 import { redactLogLine } from "./telemetry-privacy";
@@ -147,6 +148,12 @@ export function createLogger(
   ) => void,
 ): EndpointLogger {
   const onFileLog = withSerializedData(rawOnFileLog);
+  // Without a file sink the line is only on the console, where it is captured.
+  const print = onFileLog
+    ? printLoggerLine
+    : (line: () => void): void => {
+        line();
+      };
   const noTimePrefix = !!process.env["NEXT_RUNTIME"];
 
   const fmt = (message: string): string =>
@@ -179,11 +186,13 @@ export function createLogger(
         onFileLog?.(`[INFO] ${fmt(message)}`, metadataObj);
         return;
       }
-      // oxlint-disable-next-line no-console
-      console.log(
-        fmtC(colorizeLogMessage(redactLogLine(message))),
-        ...prettyConsoleArgs(metadata, message),
-      );
+      print(() => {
+        // oxlint-disable-next-line no-console
+        console.log(
+          fmtC(colorizeLogMessage(redactLogLine(message))),
+          ...prettyConsoleArgs(metadata, message),
+        );
+      });
       onFileLog?.(fmt(message), metadataObj);
     },
 
@@ -209,14 +218,16 @@ export function createLogger(
         );
         return;
       }
-      // oxlint-disable-next-line no-console
-      console.error(
-        fmtC(colorizeLogMessage(redactLogLine(message))),
-        ...(error instanceof Error
-          ? [consoleError(error)]
-          : prettyConsoleArgs(error === undefined ? [] : [error])),
-        ...prettyConsoleArgs(metadata, message),
-      );
+      print(() => {
+        // oxlint-disable-next-line no-console
+        console.error(
+          fmtC(colorizeLogMessage(redactLogLine(message))),
+          ...(error instanceof Error
+            ? [consoleError(error)]
+            : prettyConsoleArgs(error === undefined ? [] : [error])),
+          ...prettyConsoleArgs(metadata, message),
+        );
+      });
       onFileLog?.(fmt(message), hasMetadata ? metadataObj : undefined);
     },
 
@@ -238,11 +249,13 @@ export function createLogger(
         onFileLog?.(`[WARN] ${fmt(message)}`, metadataObj);
         return;
       }
-      // oxlint-disable-next-line no-console
-      console.warn(
-        fmtC(colorizeLogMessage(redactLogLine(message))),
-        ...prettyConsoleArgs(metadata, message),
-      );
+      print(() => {
+        // oxlint-disable-next-line no-console
+        console.warn(
+          fmtC(colorizeLogMessage(redactLogLine(message))),
+          ...prettyConsoleArgs(metadata, message),
+        );
+      });
       onFileLog?.(fmt(message), metadataObj);
     },
 
@@ -253,11 +266,13 @@ export function createLogger(
         onFileLog?.(`[VIBE] ${prefix}${message}`, metadataObj);
         return;
       }
-      // oxlint-disable-next-line no-console
-      console.log(
-        `${noTimePrefix ? "" : `${maybeColorize(`[${getTimePrefix()}]`, semantic.highlight)} `}${colorizeLogMessage(redactLogLine(message))}`,
-        ...prettyConsoleArgs(metadata, message),
-      );
+      print(() => {
+        // oxlint-disable-next-line no-console
+        console.log(
+          `${noTimePrefix ? "" : `${maybeColorize(`[${getTimePrefix()}]`, semantic.highlight)} `}${colorizeLogMessage(redactLogLine(message))}`,
+          ...prettyConsoleArgs(metadata, message),
+        );
+      });
       onFileLog?.(`${prefix}${message}`, metadataObj);
     },
 
@@ -276,8 +291,10 @@ export function createLogger(
       const timeTag = noTimePrefix
         ? ""
         : `${colors.dim}[${getTimePrefix()}]${colors.reset} `;
-      // oxlint-disable-next-line no-console
-      console.log(`${timeTag}${maybeColorize(line, semantic.debug)}`);
+      print(() => {
+        // oxlint-disable-next-line no-console
+        console.log(`${timeTag}${maybeColorize(line, semantic.debug)}`);
+      });
       const meta2 = serializeDebugMeta(metadata, false);
       const timeTag2 = noTimePrefix ? "" : `[${getTimePrefix()}] `;
       onFileLog?.(`${timeTag2}${message}${meta2}`, metadataObj);

@@ -17,6 +17,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Serve, Server } from "bun";
 
+import { captureWorkerConsole } from "../../../logger/console-capture";
 import { serverFileLog } from "../../../logger/file";
 
 declare global {
@@ -34,6 +35,7 @@ declare global {
 
 if (/[/\\]bun-process[/\\]worker\.mjs$/.test(process.argv[1] ?? "")) {
   globalThis.__vibeDevWorkerFileLog = serverFileLog;
+  captureWorkerConsole();
 }
 
 if (

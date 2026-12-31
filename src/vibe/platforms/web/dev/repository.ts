@@ -26,6 +26,7 @@ import { recordDerivedEnvKeys } from "../../../env/derived-env";
 import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../../env/site";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
+import { captureConsole } from "../../../logger/console-capture";
 import {
   appendRawToServerLog,
   noteServerExitReason,
@@ -33,6 +34,7 @@ import {
   truncateClientLogs,
   writeServerLogOfflineHint,
 } from "../../../logger/file";
+import { printLoggerLine } from "../../../logger/logger-line";
 import {
   formatConfig,
   formatHint,
@@ -69,8 +71,10 @@ import { claimDevSession } from "./session";
  */
 export class DevRepository {
   private static log(msg: string): void {
-    // eslint-disable-next-line no-console
-    console.log(msg);
+    printLoggerLine(() => {
+      // eslint-disable-next-line no-console
+      console.log(msg);
+    });
     appendRawToServerLog(msg);
   }
 
@@ -189,10 +193,8 @@ export class DevRepository {
     //   - fd 2 is redirected to a pipe whose read end feeds a `tee` subprocess.
     //   - tee writes every byte to both the original terminal fd and the log file.
     //   - Native/worker writes to fd 2 automatically flow through tee → both outputs.
-    //   - console.warn/error is overridden to bypass the pipe and write directly to
-    //     termFd only — logger already calls onFileLog for the file side, so going
-    //     through tee would double-write to the log file.
-    //   - process.stderr.write → termFd only for the same reason.
+    //   - console and process.stderr.write bypass the pipe and write to the
+    //     terminal and the file themselves, see below.
     if (loggerEnv.VIBE_LOG_TARGET === "file") {
       try {
         const logPath = loggerEnv.VIBE_LOG_FILE;
@@ -242,11 +244,10 @@ export class DevRepository {
             lib.symbols.dup2(pipeFds[1], 2);
           }
 
-          // Logger calls console.warn/error then separately calls onFileLog.
-          // If we let console.* go through fd 2 → tee → file, onFileLog would
-          // add a second copy. So override to write only to termFd (terminal),
-          // trusting logger's onFileLog for the file side.
-          const toTerminal = (args: LoggerMetadata[]): void => {
+          // The logger writes its lines to the file itself, `captureConsole`
+          // adds what others print. The terminal gets both through termFd: on
+          // fd 2 `tee` would write them to the file a second time.
+          const toTerminal = (args: Parameters<typeof console.log>): void => {
             const text = args
               .map((a) =>
                 typeof a === "string"
@@ -259,27 +260,29 @@ export class DevRepository {
             writeSync(termFd, `${text}\n`);
           };
           // eslint-disable-next-line no-console
-          console.error = (...args: LoggerMetadata[]): void => {
-            toTerminal(args);
-          };
+          console.error = (...args): void => toTerminal(args);
           // eslint-disable-next-line no-console
-          console.warn = (...args: LoggerMetadata[]): void => {
-            toTerminal(args);
-          };
+          console.warn = (...args): void => toTerminal(args);
 
-          // JS-layer process.stderr.write → terminal only.
-          // Logger handles its own file writes; this prevents double-writing.
+          // What the page process writes to its stderr arrives here: Bun's own
+          // messages and crash reports. Its console goes to stdout.
+          let writing = false;
           process.stderr.write = (
             chunk: string | Uint8Array,
             encodingOrCb?: BufferEncoding | ((err?: Error | null) => void),
             cb?: (err?: Error | null) => void,
           ): boolean => {
-            writeSync(
-              termFd,
+            const text =
               typeof chunk === "string"
                 ? chunk
-                : Buffer.from(chunk).toString("utf-8"),
-            );
+                : Buffer.from(chunk).toString("utf-8");
+            writeSync(termFd, text);
+            // A failed file write reports itself on stderr.
+            if (!writing) {
+              writing = true;
+              appendRawToServerLog(text);
+              writing = false;
+            }
             const done = typeof encodingOrCb === "function" ? encodingOrCb : cb;
             done?.(undefined);
             return true;
@@ -288,6 +291,8 @@ export class DevRepository {
       } catch {
         // bun:ffi or tee unavailable — stderr capture skipped
       }
+      const terminal = { ...console };
+      captureConsole((level, args) => terminal[level](...args));
     }
 
     // Patch NEXT_PUBLIC_APP_URL to reflect the actual port.

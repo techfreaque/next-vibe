@@ -54,7 +54,7 @@ async function choosePort(
   portsFor: (port: number) => readonly number[],
 ): Promise<{ port: number; reason: string } | undefined> {
   let reason = "";
-  for (let port = wanted; Math.max(...portsFor(port)) <= 65_535; ) {
+  for (let port = wanted; Math.max(...portsFor(port)) <= 65_535;) {
     const taken = await firstTakenPort(portsFor(port));
     if (taken === undefined) {
       return { port, reason };

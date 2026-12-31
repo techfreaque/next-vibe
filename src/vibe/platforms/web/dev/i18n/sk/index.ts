@@ -42,7 +42,8 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "Port",
-        description: "Port pre tento štart. Ak je obsadený, server použije port o 10 vyšší.",
+        description:
+          "Port pre tento štart. Ak je obsadený, server použije port o 10 vyšší.",
       },
       skipGeneratorWatcher: {
         title: "Nespúšťať sledovanie zmien pre generátor",

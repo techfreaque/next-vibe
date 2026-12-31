@@ -1653,6 +1653,7 @@ class ViteCompiler {
       const tanstackRouteTree = `${tanstackSource}/routeTree.gen.ts`;
       const categoryRegistryDirectory = `${sourceWatchPrefix}generated/categories/`;
       const categoryRegistry = `${categoryRegistryDirectory}registry.ts`;
+      const siteFactsDirectory = `${sourceWatchPrefix}generated/site/`;
       const endpointRegistryDirectory = `${sourceWatchPrefix}generated/endpoints/`;
       const endpointMetaDirectory = `${endpointRegistryDirectory}meta/`;
       // Browser lookup table of route-client.ts handlers. Unwatched, a new
@@ -1741,7 +1742,7 @@ class ViteCompiler {
         },
         error(msg: string): void {
           const line = `${fmtVite(msg)}\n`;
-          process.stderr.write(line);
+          process.stdout.write(line);
           serverFileLog(line.trimEnd());
         },
         clearScreen(): void {
@@ -2704,7 +2705,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           watch: watchSources
             ? {
                 // Ignore .tmp dir - build artifacts, not user source.
-                // Watch generated route, category and endpoint data used by both SSR
+                // Watch generated site, route, category and endpoint data used by both SSR
                 // and the browser so either graph can invalidate it after edits.
                 // Keep other generated files out of the Tailwind scan.
                 // Use a function for ignored so it works with disableGlobbing:true.
@@ -2741,6 +2742,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                         filePath.startsWith(endpointMetaDirectory) &&
                         filePath.endsWith(".ts")
                       ) &&
+                      !directoryPath.startsWith(siteFactsDirectory) &&
                       !categoryRegistryDirectory.startsWith(directoryPath) &&
                       !clientRoutesDirectory.startsWith(directoryPath) &&
                       !directoryPath.startsWith(tanstackRoutes) &&
