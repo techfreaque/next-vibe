@@ -90,6 +90,34 @@ it("reads the text token prices and the long-context tier of a chat model", asyn
   expect(result.modalityUpdates).toEqual([]);
 });
 
+it("takes the price a schedule sets from a date on once it starts before the next run", async () => {
+  // The list kept the 30 % discount in its units after it ended (prod Zy885IWB).
+  const day = 24 * 60 * 60 * 1000;
+  const from = (days: number): string => new Date(Date.now() + days * day).toISOString();
+  const rule = (when: { [key: string]: JSONValue }, input: number): JSONValue => ({
+    id: "rule",
+    when,
+    units: [token("provided", input), token("cached", 0.2375), token("generated", 2.5)],
+    thresholds: [],
+  });
+  const scheduled = (...rules: JSONValue[]): JSONValue =>
+    entry({
+      pricing: {
+        currency: "USD",
+        units: [token("provided", 0.525), token("generated", 1.75)],
+        schedule: { rules },
+      },
+    });
+  const ended = await read(
+    scheduled(rule({ effectiveFrom: from(-1) }, 0.75), rule({ effectiveFrom: from(30) }, 9)),
+  );
+  expect(ended.price("inputTokenCost")).toBe(0.75);
+  expect(ended.price("outputTokenCost")).toBe(2.5);
+  expect(ended.price("cacheReadTokenCost")).toBe(0.2375);
+  const hours = rule({ weekdays: ["MON"], windows: [{ start: "01:00", end: "04:00" }] }, 9);
+  expect((await read(scheduled(hours))).price("inputTokenCost")).toBe(0.525);
+});
+
 it("finds a model by its alias, but an own id wins", async () => {
   const id = route?.providerModel ?? "";
   const cheap = { currency: "USD", units: [token("provided", 1), token("generated", 2)] };

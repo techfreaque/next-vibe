@@ -1,7 +1,8 @@
 /**
  * AI/ML API token price fetcher.
- * Public, keyless: the list its pricing page shows. The prices are the ones
- * charged now, so a running discount is already in them.
+ * Public, keyless: the list its pricing page shows. Its units hold a running
+ * discount and stay as they are after it ended: the price from a date on is a
+ * rule of the schedule next to them.
  */
 
 import "server-only";
@@ -32,6 +33,20 @@ const unitSchema = z.object({
 });
 type Unit = z.infer<typeof unitSchema>;
 
+/** The units again, for prompts from this many tokens. */
+const thresholdsSchema = z
+  .array(z.object({ from: z.number(), units: z.array(unitSchema) }))
+  .nullish();
+
+/** A price that applies from a date on, without an end or hours of the day. */
+const datedRuleSchema = z.object({
+  when: z.strictObject({ effectiveFrom: z.iso.datetime({ offset: true }) }),
+  units: z.array(unitSchema),
+  thresholds: thresholdsSchema,
+});
+/** This list is read once a week: a price that starts before the next run counts now. */
+const PRICE_RUN_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
 const modelSchema = z.object({
   id: z.string(),
   type: z.string(),
@@ -40,9 +55,11 @@ const modelSchema = z.object({
     .object({
       currency: z.string(),
       units: z.array(unitSchema),
-      /** The units again, for prompts from this many tokens. */
-      thresholds: z
-        .array(z.object({ from: z.number(), units: z.array(unitSchema) }))
+      thresholds: thresholdsSchema,
+      schedule: z
+        .object({
+          rules: z.array(datedRuleSchema.nullable().catch(null)),
+        })
         .nullish(),
     })
     .nullish(),
@@ -83,9 +100,18 @@ function toTariff(units: Unit[], from: number): FullTariff | undefined {
       };
 }
 
+function startsAt(rule: z.infer<typeof datedRuleSchema>): number {
+  return Date.parse(rule.when.effectiveFrom);
+}
+
 function toEntry({ pricing }: AimlApiModel): TokenPriceEntry | undefined {
+  const dated = pricing?.schedule?.rules
+    .filter((rule) => rule !== null)
+    .filter((rule) => startsAt(rule) <= Date.now() + PRICE_RUN_INTERVAL_MS)
+    .toSorted((a, b) => startsAt(b) - startsAt(a))[0];
+  const price = dated ?? pricing;
   const base =
-    pricing?.currency === "USD" ? toTariff(pricing.units, 0) : undefined;
+    pricing?.currency === "USD" && price ? toTariff(price.units, 0) : undefined;
   if (!base) {
     return undefined;
   }
@@ -95,7 +121,7 @@ function toEntry({ pricing }: AimlApiModel): TokenPriceEntry | undefined {
     cacheRead: base.cacheReadTokenCost,
     cacheWrite: base.cacheWriteTokenCost,
     cacheWrite1h: base.cacheWrite1hTokenCost,
-    pricingTiers: (pricing?.thresholds ?? []).flatMap(({ from, units }) => {
+    pricingTiers: (price?.thresholds ?? []).flatMap(({ from, units }) => {
       const tariff = from > 0 ? toTariff(units, from) : undefined;
       return tariff ? [tariff] : [];
     }),
