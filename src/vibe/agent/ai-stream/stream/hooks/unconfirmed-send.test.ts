@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 
 import { isUnconfirmed, useAIStreamStore } from "./store";
 import type { RequestArrival } from "../../../../realtime/core/event-stream";
-import { watchUnconfirmedSend } from "./unconfirmed-send";
+import { type GivenBackEvidence, watchUnconfirmedSend } from "./unconfirmed-send";
 import { cancelUntilAnswered } from "./cancel-until-answered";
 
 async function pass(ms: number): Promise<void> {
@@ -214,6 +214,40 @@ describe("a message without an answer", () => {
     } finally {
       end();
     }
+  });
+
+  it("does not count the time a visible page slept, and says what the hub answered", async () => {
+    const given: GivenBackEvidence[] = [];
+    let slept = 0;
+    const end = watchUnconfirmedSend({
+      giveUpAfterMs: 120_000,
+      isWatched: () => true,
+      asleepMs: () => {
+        const ms = slept;
+        slept = 0;
+        return ms;
+      },
+      onLineDead: () => undefined,
+      requestId: () => "copy",
+      onGiveUp: (evidence) => given.push(evidence),
+      ask: async () => ({ answered: true, requestArrived: "no" }),
+    });
+    await pass(6_000);
+    // The lid closes for ten minutes: no visibility event, no timer.
+    jest.setSystemTime(Date.now() + 600_000);
+    slept = 600_000;
+    await pass(6_000);
+    expect(given).toEqual([]);
+    await pass(120_000);
+    expect(given).toEqual([
+      {
+        questionsAsked: expect.any(Number),
+        questionsAnswered: given[0]?.questionsAsked ?? -1,
+        lastAnsweredMsAgo: 0,
+        lastArrival: "no",
+      },
+    ]);
+    end();
   });
 
   it("lets the person send again when only a part may have arrived", async () => {

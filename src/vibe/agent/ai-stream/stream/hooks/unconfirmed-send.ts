@@ -12,6 +12,7 @@
  * row means that it is lost, and the send starts a new copy.
  */
 
+import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
 import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 
 import {
@@ -27,6 +28,24 @@ export const QUESTION_TIMEOUT_MS = 4_000;
 
 type Answer = Pick<HubAnswer, "answered" | "requestArrived">;
 
+/**
+ * What the questions said until the message was given back: a hub that
+ * answered all along had the line and still missed the message.
+ */
+export type GivenBackEvidence = {
+  questionsAsked: number;
+  questionsAnswered: number;
+  lastAnsweredMsAgo: number | null;
+  lastArrival: Answer["requestArrived"];
+};
+
+/** A closed laptop or a phone in a pocket runs no page, visible or not. */
+function sleptMs(from: number, to: number): number {
+  const lifecycle = pageLifecycle();
+  lifecycle.checkDeviceSleep();
+  return lifecycle.deviceSleptMs(from, to);
+}
+
 /** Watches one send until the returned function is called. */
 export function watchUnconfirmedSend({
   onLineDead,
@@ -37,6 +56,7 @@ export function watchUnconfirmedSend({
   onStuck = () => undefined,
   isConfirmed = () => false,
   isWatched = () => getVisibilityState() !== "hidden",
+  asleepMs = sleptMs,
   ask = askHubOnPageConnection,
 }: {
   /** Called once. */
@@ -48,7 +68,7 @@ export function watchUnconfirmedSend({
   /** Time in view of the person without any sign of the message. */
   giveUpAfterMs?: number;
   /** Called once; the watch is over. */
-  onGiveUp?: () => void;
+  onGiveUp?: (evidence: GivenBackEvidence) => void;
   /**
    * As long without a sign, but an earlier copy did reach the server, perhaps
    * only in part: nothing is given up, the person decides. Called once.
@@ -57,6 +77,8 @@ export function watchUnconfirmedSend({
   /** The server's copy of the message, or its answer, reached this page. */
   isConfirmed?: () => boolean;
   isWatched?: () => boolean;
+  /** How much of this span the device slept. */
+  asleepMs?: (from: number, to: number) => number;
   ask?: (timeoutMs: number, requestId: string | null) => Promise<Answer>;
 }): () => void {
   let ended = false;
@@ -67,13 +89,17 @@ export function watchUnconfirmedSend({
   let whole = false;
   let withoutSignMs = 0;
   let visibleSinceAnswerMs = 0;
+  let questionsAsked = 0;
+  let questionsAnswered = 0;
+  let lastAnsweredAt: number | null = null;
+  let lastArrival: Answer["requestArrived"] = null;
   let watched = isWatched();
   let lastAt = Date.now();
   let timer: ReturnType<typeof setTimeout>;
   const recordVisibility = (): void => {
     const now = Date.now();
     if (watched) {
-      visibleSinceAnswerMs += now - lastAt;
+      visibleSinceAnswerMs += Math.max(0, now - lastAt - asleepMs(lastAt, now));
     }
     lastAt = now;
     watched = isWatched();
@@ -124,8 +150,14 @@ export function watchUnconfirmedSend({
   const askLater = (ms: number): void => {
     timer = setTimeout(() => {
       const asked = requestId();
+      questionsAsked++;
       void ask(QUESTION_TIMEOUT_MS, asked).then((answer) => {
         if (!ended) {
+          if (answer.answered) {
+            questionsAnswered++;
+            lastAnsweredAt = Date.now();
+            lastArrival = answer.requestArrived;
+          }
           whole ||= answer.requestArrived === "whole";
           begun ||= whole || answer.requestArrived === "begun";
           const isUnderWay =
@@ -134,7 +166,13 @@ export function watchUnconfirmedSend({
               answer.requestArrived === null);
           if (isTimeOver(!isUnderWay)) {
             end();
-            onGiveUp();
+            onGiveUp({
+              questionsAsked,
+              questionsAnswered,
+              lastAnsweredMsAgo:
+                lastAnsweredAt === null ? null : Date.now() - lastAnsweredAt,
+              lastArrival,
+            });
             return undefined;
           }
           // A new copy went out meanwhile: this answer is about the old one.

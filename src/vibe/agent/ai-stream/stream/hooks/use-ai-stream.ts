@@ -1141,13 +1141,15 @@ export function useAIStream(): UseAIStreamReturn {
           }
         },
         isConfirmed: () => hasCachedAdmission(requestData, logger),
-        onGiveUp: () => {
+        onGiveUp: (lineEvidence) => {
           logger.error("Message given back, the connection did not carry it", {
             threadId,
             userMessageId: sentMessageId,
             requestId: attempt.requestId,
             operation: requestData.operation,
             waitedMs: Math.round(performance.now() - requestStartedAt),
+            copiesSent: copies.length,
+            ...lineEvidence,
             online: isOnline(),
           });
           giveUp.abort();
@@ -1319,10 +1321,13 @@ export function useAIStream(): UseAIStreamReturn {
           errorType.errorKey === ErrorResponseTypes.HTTP_ERROR.errorKey;
         const isExpectedNonApiResponse =
           isNonApiResponse && result.expected === true;
-        const transportAlreadyReported = isStreamTransportAlreadyReported(
-          attempt.requestId,
-          attempt.transportFailureReportedId,
-        );
+        // "Message given back" is the report of a send this page gave up.
+        const transportAlreadyReported =
+          giveUp.signal.aborted ||
+          isStreamTransportAlreadyReported(
+            attempt.requestId,
+            attempt.transportFailureReportedId,
+          );
         const userFailMessage = giveUp.signal.aborted
           ? t("post.errors.connectionGone.description")
           : isBrowserNetworkLoss
