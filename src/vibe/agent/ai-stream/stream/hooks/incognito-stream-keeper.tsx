@@ -69,8 +69,16 @@ export function IncognitoStreamKeeper({
   const locale = useWidgetLocale();
   useIncognitoDeliveryCompletion(user, logger, locale);
   const incognitoStreams = useAIStreamStore((s) => s.incognitoStreams);
-
-  const threadIds = useMemo(() => [...incognitoStreams], [incognitoStreams]);
+  const abortingThreads = useAIStreamStore((s) => s.abortingThreads);
+  const threadIds = useMemo(() => {
+    const ids = new Set(incognitoStreams);
+    for (const [threadId, keepIncognito] of abortingThreads) {
+      if (keepIncognito) {
+        ids.add(threadId);
+      }
+    }
+    return [...ids];
+  }, [abortingThreads, incognitoStreams]);
 
   if (threadIds.length === 0) {
     return null;
