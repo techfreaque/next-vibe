@@ -485,6 +485,10 @@ export const OperationalOutcome = {
     "Endpoint write stored by the server, browser lost the response",
   HTTP_WRITE_RECOVERED_AFTER_LOSS:
     "Endpoint write lost before any response, delivered by its one resend",
+  // The person closed the page during the loss; text and files are stored, and
+  // the next page of this chat gives them back (unsent-message.ts).
+  HTTP_WRITE_LEFT_TO_NEXT_PAGE:
+    "Endpoint write lost as its page closed, stored for the next page",
   // A write the browser never sent because the device was offline; its one
   // retry, if any, got a refusal; the user was asked to try again
   // (call-api.ts isOfflineUnsentWrite).
@@ -768,6 +772,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CSP_REPORT_ONLY_VIOLATION,
   OperationalOutcome.HTTP_CREDIT_REFUSAL_BODY_LOST,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
+  OperationalOutcome.HTTP_WRITE_LEFT_TO_NEXT_PAGE,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
   OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,

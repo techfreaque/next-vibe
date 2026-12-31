@@ -27,6 +27,7 @@ import {
   whenGivenBackArrives,
 } from "../hooks/given-back";
 import { useChatInputStore } from "../hooks/input-store";
+import { isLeftToNextPage } from "../hooks/kept-message";
 import type { SendMessageResult } from "../hooks/send-message";
 import {
   forgetUnsentMessage,
@@ -281,10 +282,12 @@ export function useInputHandlers({
         )
         .finally(() => {
           submission.finish();
-          void forgetUnsentMessage(draftKey, identity.messageId, logger);
+          if (!isLeftToNextPage(identity.messageId)) {
+            void forgetUnsentMessage(draftKey, identity.messageId, logger);
+          }
         });
       publishThreadUrl(result, updateUrl);
-      if (result.success) {
+      if (result.success || isLeftToNextPage(identity.messageId)) {
         return;
       }
 

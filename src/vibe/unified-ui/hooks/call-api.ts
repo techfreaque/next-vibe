@@ -2070,6 +2070,13 @@ function reportApiFailure(
             logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, settled);
             return;
           }
+          if (settlement.settledBy === "left-to-next-page") {
+            logger.info(
+              OperationalOutcome.HTTP_WRITE_LEFT_TO_NEXT_PAGE,
+              settled,
+            );
+            return;
+          }
           if (
             settlement.settledBy === "resend-failed" &&
             settlement.everyAttemptOfflineUnsent

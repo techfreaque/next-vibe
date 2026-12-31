@@ -46,6 +46,7 @@ import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { readAttachmentsForResend } from "./attachment-full-read";
 import { isBackingFileGone } from "./attachment-readability";
+import { isLeftToNextPage } from "./kept-message";
 import { isServerCopy } from "./store";
 
 /** One chat message (new, regenerated or edited): lost first try and resend. */
@@ -224,7 +225,14 @@ export async function sendUntilAnswered<
   let settled = false;
   const settle = (outcome: Parameters<typeof settleLostWrite>[1]): void => {
     settled = true;
-    settleLostWrite(signal, outcome);
+    settleLostWrite(
+      signal,
+      !outcome.recovered &&
+        !signal.aborted &&
+        isLeftToNextPage(data.userMessageId)
+        ? { recovered: false, settledBy: "left-to-next-page" }
+        : outcome,
+    );
   };
   try {
     return await resendUntilAnswered({
@@ -240,7 +248,7 @@ export async function sendUntilAnswered<
     });
   } finally {
     if (!settled) {
-      settleLostWrite(signal, {
+      settle({
         recovered: false,
         settledBy: signal.aborted ? "caller-aborted" : "not-resendable",
       });

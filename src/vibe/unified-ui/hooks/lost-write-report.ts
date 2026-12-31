@@ -41,12 +41,15 @@ export type LostWriteSettlement =
  * How a lost write ended without recovery. "attachment-file-gone": before the
  * resend, a picked file could no longer be read (deleted, changed, or its
  * Android content permission lapsed): the user's file, not a transport fault.
+ * "left-to-next-page": the page closed first, and the write is stored whole in
+ * the browser, where the next page finds it and asks the server about it.
  */
 export type LostWriteFailure =
   | "not-resendable"
   | "resend-not-started"
   | "resend-failed"
   | "caller-aborted"
+  | "left-to-next-page"
   | "attachment-file-gone"
   | "attachment-unreadable";
 

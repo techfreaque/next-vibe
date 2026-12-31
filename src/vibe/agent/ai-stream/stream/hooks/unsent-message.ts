@@ -35,7 +35,13 @@ import {
 } from "./given-back";
 import { useChatInputStore } from "./input-store";
 import {
+  isKeptByThisPage,
+  noteKeptMessage,
+  releaseKeptMessage,
+} from "./kept-message";
+import {
   clearDraft,
+  DRAFT_ATTACHMENTS_MAX_BYTES,
   loadDraft,
   loadDraftAttachments,
   saveDraft,
@@ -60,8 +66,6 @@ const ASK_AGAIN_AFTER_MS = [
   1_000, 2_000, 3_000, 5_000, 10_000, 20_000, 40_000, 80_000, 160_000,
 ] as const;
 
-/** Sends of this page: message id to the function that ends its lock. */
-const onTheirWay = new Map<string, () => void>();
 let lastWrite: Promise<void> = Promise.resolve();
 
 async function readList(
@@ -98,10 +102,16 @@ function changeList(
 }
 
 /** The browser frees the lock when this page is gone, however it ends. */
-function holdWhileSending(messageId: string): void {
+function holdWhileSending(messageId: string, files: readonly File[]): void {
   // Not Promise.withResolvers: Safari before 17.4 has none.
   const sending = new Promise<void>((resolve) => {
-    onTheirWay.set(messageId, resolve);
+    noteKeptMessage(messageId, {
+      keptAt: Date.now(),
+      whole:
+        files.reduce((sum, { size }) => sum + size, 0) <=
+        DRAFT_ATTACHMENTS_MAX_BYTES,
+      release: resolve,
+    });
   });
   void getTabLocks()
     ?.request(filesKey(messageId), () => sending)
@@ -110,7 +120,7 @@ function holdWhileSending(messageId: string): void {
 
 /** A page that is still open is sending it and will report how that ends. */
 async function isStillBeingSent(messageId: string): Promise<boolean> {
-  if (onTheirWay.has(messageId)) {
+  if (isKeptByThisPage(messageId)) {
     return true;
   }
   const locks = getTabLocks();
@@ -134,7 +144,7 @@ export function keepUnsentMessage(
   if (message.rootFolderId === DefaultFolderId.INCOGNITO) {
     return;
   }
-  holdWhileSending(message.messageId);
+  holdWhileSending(message.messageId, files);
   void changeList(draftKey, logger, (list) => [
     ...list.filter(({ messageId }) => messageId !== message.messageId),
     message,
@@ -154,8 +164,7 @@ export async function forgetUnsentMessage(
     list.filter((message) => message.messageId !== messageId),
   );
   await clearDraft(filesKey(messageId), logger);
-  onTheirWay.get(messageId)?.();
-  onTheirWay.delete(messageId);
+  releaseKeptMessage(messageId);
 }
 
 /** The answer of a message that arrived late runs: its text must not wait here. */
