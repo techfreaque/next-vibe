@@ -98,7 +98,10 @@ function shownFileLinks(
 function likenessToShownFile(name: string, shown: Iterable<string>): number {
   let best = 0;
   for (const other of shown) {
-    const same = [...name].filter((char, at) => char === other[at]).length;
+    let same = 0;
+    for (let at = 0; at < name.length; at++) {
+      same += name[at] === other[at] ? 1 : 0;
+    }
     best = Math.max(best, same / Math.max(name.length, other.length));
   }
   return Math.round(best * 100);
