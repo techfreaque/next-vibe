@@ -61,6 +61,8 @@ beforeAll(async () => {
     create table payment_accounting_offers(id uuid primary key default gen_random_uuid(),company_id uuid,active boolean);
     create table payment_transactions(id uuid primary key default gen_random_uuid(),user_id uuid,status text,created_at timestamp default now());
     create table payment_invoices(id uuid primary key,company_id uuid,partner_id uuid,currency text,amount numeric(10,2),status text,metadata jsonb);
+    create table payment_bills(id uuid primary key,company_id uuid,vendor_id uuid,currency text,total numeric(12,4),status text,metadata jsonb);
+    create table supplier_evidence_records(id uuid primary key,bill_id uuid,company_id uuid,kind text);
     create table account_nodes(id uuid primary key,company_id uuid,subtype text);
     create table journal_entries(id uuid primary key,company_id uuid,source_type text,source_id uuid,status text,reversal_of_id uuid,reversed_by_id uuid);
     create table journal_entry_lines(journal_entry_id uuid,account_id uuid,type text,amount numeric,currency text);
