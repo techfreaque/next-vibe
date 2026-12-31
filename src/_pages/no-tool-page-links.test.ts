@@ -35,6 +35,16 @@ const ALLOWED_FILES: Record<string, string> = {
   // X sign-in return: redirects the admin who started it back to the
   // admin-only X posts tool.
   [join("social", "x", "connect", "callback", "route.ts")]: "admin-only",
+  // In-app notice to the owners and admins of a company: opens the payment run
+  // that waits for their approval.
+  [join(
+    "payment",
+    "bill",
+    "payment-batch",
+    "[batchId]",
+    "shared",
+    "approvers.ts",
+  )]: "company admins only",
   // Names the pages of each module, so that they close with it. Not a link.
   [join("vibe", "core", "installation-modules", "catalog.ts")]:
     "list of pages",
