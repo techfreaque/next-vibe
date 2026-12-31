@@ -321,19 +321,8 @@ describe("guest lead database deadline (local Postgres)", () => {
   it("raises the server limits when the process freezes while BEGIN runs", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
-      const client = await pool.connect();
-      const query = client.query.bind(client);
+      await pool.query("SELECT 1");
       const deadline = performance.now() + 300;
-      const freeze = spyOn(client, "query").mockImplementation(
-        (...args: Parameters<typeof query>) => {
-          const reply = query(...args);
-          if (String(args[0]).startsWith("BEGIN")) {
-            Bun.sleepSync(Math.max(0, deadline - performance.now()) + 400);
-          }
-          return reply;
-        },
-      );
-      client.release();
       // Little time is left when BEGIN is sent, as after a long checkout.
       const statementMs = await withLeadDatabaseDeadline(
         pool,
@@ -346,11 +335,12 @@ describe("guest lead database deadline (local Postgres)", () => {
           ).rows[0]?.statementMs ?? 0,
         async () => {
           await Bun.sleep(Math.max(0, deadline - performance.now() - 40));
+          // Runs after BEGIN is sent and before its reply is read.
+          setImmediate(() => Bun.sleepSync(400));
           return undefined;
         },
       );
       expect(statementMs).toBeGreaterThan(100);
-      freeze.mockRestore();
     } finally {
       await pool.end();
     }
