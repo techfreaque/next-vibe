@@ -134,8 +134,9 @@ function mkRawToolMsg(
     toolCallId: string;
     toolName: RegisteredToolName;
     args: WidgetData;
-    result: WidgetData;
-    executionTime: number;
+    /** Absent while the call waits for the person's yes. */
+    result?: WidgetData;
+    executionTime?: number;
     callbackMode?: ToolCall["callbackMode"];
   },
 ): ChatMessage {
@@ -153,8 +154,13 @@ function mkRawToolMsg(
       toolCall: {
         ...toolCall,
         args: asStored(toolCall.args),
-        result: asStored(toolCall.result),
-        status: "completed",
+        ...(toolCall.result === undefined
+          ? {
+              status: "pending",
+              requiresConfirmation: true,
+              waitingForConfirmation: true,
+            }
+          : { result: asStored(toolCall.result), status: "completed" }),
       },
     },
   });
@@ -171,6 +177,18 @@ export function mkDemoToolMsg<TEndpoint extends DemoToolEndpoint>(
     args: TEndpoint["types"]["RequestOutput"];
     result: TEndpoint["types"]["ResponseOutput"];
     executionTime: number;
+  },
+): ChatMessage {
+  const { id, threadId, sequenceId, ...toolCall } = params;
+  return mkRawToolMsg({ id, threadId, sequenceId }, toolCall);
+}
+
+/** A tool call that waits for the person's yes. */
+export function mkDemoApprovalMsg<TEndpoint extends DemoToolEndpoint>(
+  params: DemoMsgBase & {
+    toolCallId: string;
+    toolName: RegisteredToolName;
+    args: TEndpoint["types"]["RequestOutput"] & { [key: string]: WidgetData };
   },
 ): ChatMessage {
   const { id, threadId, sequenceId, ...toolCall } = params;
