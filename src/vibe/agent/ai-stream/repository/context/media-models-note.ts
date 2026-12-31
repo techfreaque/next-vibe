@@ -85,7 +85,7 @@ function videoLine(model: VideoGenModelOption, otherModel: string): string {
     frames.includes("last_frame") && '"last"',
   ].filter(Boolean);
   const input = videoGenModelRequiresImage(model.id)
-    ? `animates a picture and cannot start from text alone. Send the picture in frameReferences with role "first". Without one, ask for a picture. For a video from text alone, ${otherModel}`
+    ? `animates a picture and cannot start from text alone. Call it only with a picture from "Files in this chat" or a link the user wrote, in frameReferences with role "first". If there is none, do not call it: ask the user for a picture. For a video from text alone, ${otherModel}`
     : model.inputs.includes("image")
       ? `works from text alone and also takes pictures in frameReferences${roles.length > 0 ? ` (role ${roles.join(" or ")})` : ""}`
       : `works from text alone and cannot use a picture. Do not send frameReferences with it. To animate a picture, ${otherModel}`;
