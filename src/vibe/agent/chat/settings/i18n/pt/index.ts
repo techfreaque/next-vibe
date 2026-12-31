@@ -155,20 +155,46 @@ export const translations: typeof enTranslations = {
       save: "Salvar",
       noLimit: "Sem limite",
     },
+    codingAgent: {
+      label: "Agente de programação",
+      description: "Escreve e altera código quando um chat pede.",
+      choose: "Escolha um agente",
+      skillDefault: "Padrão do Vibe Coder",
+      consentMissing: "Ative “Modelos sem censura” para usar este modelo.",
+      subscription: "Sua assinatura {{name}}",
+      signedOut:
+        "{{name}} está desconectado. Entre de novo ou escolha outro agente.",
+      usedNext: "próxima a ser usada",
+      accounts: "Contas",
+      connect: "Conectar",
+      notConnected: "Use seu plano {{plan}} em vez de créditos.",
+      favoriteGone: "Este favorito foi excluído. Escolha outro agente.",
+      modelGone: "Este modelo não está mais disponível. Escolha outro.",
+      openCodeGone:
+        "O OpenCode não tem mais nenhum modelo. Escolha outro agente.",
+      optionUnsupported: "Este modelo não aceita essa configuração.",
+      folderMissing:
+        "A pasta {{folder}} não existe neste computador. Confira o caminho.",
+      subscriptionsFailed: "Não foi possível ler suas assinaturas.",
+      retry: "Tentar de novo",
+      quota: {
+        left: "restam {{percent}}% nesta semana",
+        usedUp: "esgotada até {{time}}",
+      },
+      sections: {
+        subscriptions: "Suas assinaturas",
+        favorites: "Favoritos",
+        credits: "Pagos com créditos",
+      },
+      options: {
+        fromFavorite: "Como no favorito",
+        noFolder: "Sem pasta de projeto",
+      },
+    },
     searchProvider: {
       label: "Mecanismo de busca",
       description:
         "Escolha seu mecanismo de busca na web. No modo automático, o sistema tenta Brave, Mojeek, Yep e Kagi, nessa ordem, e usa o primeiro que estiver configurado e retornar resultados.",
-    },
-    codingAgent: {
-      label: "Agente de programação",
-      description:
-        "Qual CLI de agente de programação usar quando a IA chamar essa ferramenta. Só administradores podem alterar esta opção.",
-      options: {
-        claudeCode: "Claude Code (padrão)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Última sessão cobrada: {{last}} créditos.",

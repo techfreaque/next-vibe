@@ -39,6 +39,7 @@ export function normalizeSelectedSkill(
   return skillId;
 }
 
+export const VIBE_CODER_SKILL_ID = "vibe-coder" as const;
 export const SKILL_CREATOR_ID = "skill-creator" as const;
 
 /** Auto-upgrade threshold: vote_count >= this → trust_level = VERIFIED */

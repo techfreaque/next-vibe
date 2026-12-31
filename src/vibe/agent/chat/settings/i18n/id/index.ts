@@ -155,20 +155,44 @@ export const translations: typeof enTranslations = {
       save: "Simpan",
       noLimit: "Tanpa batas",
     },
+    codingAgent: {
+      label: "Agen pemrograman",
+      description: "Menulis dan mengubah kode saat chat memintanya.",
+      choose: "Pilih agen",
+      skillDefault: "Bawaan Vibe Coder",
+      consentMissing: "Aktifkan “Model tanpa sensor” untuk memakai model ini.",
+      subscription: "Langganan {{name}} Anda",
+      signedOut: "{{name}} sudah keluar. Masuk lagi atau pilih agen lain.",
+      usedNext: "dipakai berikutnya",
+      accounts: "Akun",
+      connect: "Hubungkan",
+      notConnected: "Pakai paket {{plan}} Anda, bukan kredit.",
+      favoriteGone: "Favorit ini sudah dihapus. Pilih agen lain.",
+      modelGone: "Model ini tidak tersedia lagi. Pilih yang lain.",
+      openCodeGone: "OpenCode tidak punya model lagi. Pilih agen lain.",
+      optionUnsupported: "Model ini tidak mendukung pengaturan itu.",
+      folderMissing:
+        "Folder {{folder}} tidak ada di komputer ini. Periksa jalurnya.",
+      subscriptionsFailed: "Langganan Anda tidak bisa dibaca.",
+      retry: "Coba lagi",
+      quota: {
+        left: "sisa {{percent}}% minggu ini",
+        usedUp: "habis sampai {{time}}",
+      },
+      sections: {
+        subscriptions: "Langganan Anda",
+        favorites: "Favorit",
+        credits: "Dibayar dengan kredit",
+      },
+      options: {
+        fromFavorite: "Sesuai favorit",
+        noFolder: "Tanpa folder proyek",
+      },
+    },
     searchProvider: {
       label: "Penyedia pencarian",
       description:
         "Mesin pencari web pilihan Anda. Mode otomatis mencoba Brave, lalu Mojeek, Yep, dan Kagi, serta memakai yang pertama sudah diatur dan mengembalikan hasil.",
-    },
-    codingAgent: {
-      label: "Agen coding",
-      description:
-        "Pilih CLI yang dipakai saat AI memanggil alat agen coding. Khusus admin.",
-      options: {
-        claudeCode: "Claude Code (bawaan)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Sesi berbayar terakhir: {{last}} kredit.",

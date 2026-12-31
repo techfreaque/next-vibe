@@ -155,20 +155,46 @@ export const translations: typeof enTranslations = {
       save: "Zapisz",
       noLimit: "Bez limitu",
     },
+    codingAgent: {
+      label: "Agent programistyczny",
+      description: "Pisze i zmienia kod, gdy czat go potrzebuje.",
+      choose: "Wybierz agenta",
+      skillDefault: "Domyślny model Vibe Coder",
+      consentMissing: "Włącz „Modele bez cenzury”, aby używać tego modelu.",
+      subscription: "Twoja subskrypcja {{name}}",
+      signedOut:
+        "{{name}}: wylogowano. Zaloguj się ponownie albo wybierz innego agenta.",
+      usedNext: "następne w kolejce",
+      accounts: "Konta",
+      connect: "Połącz",
+      notConnected: "Użyj planu {{plan}} zamiast kredytów.",
+      favoriteGone: "Ten ulubiony został usunięty. Wybierz innego agenta.",
+      modelGone: "Ten model nie jest już dostępny. Wybierz inny.",
+      openCodeGone:
+        "OpenCode nie ma już żadnego modelu. Wybierz innego agenta.",
+      optionUnsupported: "Ten model nie obsługuje tego ustawienia.",
+      folderMissing:
+        "Na tym komputerze nie ma folderu {{folder}}. Sprawdź ścieżkę.",
+      subscriptionsFailed: "Nie udało się odczytać Twoich subskrypcji.",
+      retry: "Spróbuj ponownie",
+      quota: {
+        left: "w tym tygodniu zostało {{percent}}%",
+        usedUp: "wyczerpane do {{time}}",
+      },
+      sections: {
+        subscriptions: "Twoje subskrypcje",
+        favorites: "Ulubione",
+        credits: "Płatne kredytami",
+      },
+      options: {
+        fromFavorite: "Tak jak w ulubionym",
+        noFolder: "Bez folderu projektu",
+      },
+    },
     searchProvider: {
       label: "Dostawca wyszukiwania",
       description:
         "Preferowana wyszukiwarka. Auto próbuje Brave, potem Mojeek, Yep i Kagi i bierze pierwszego skonfigurowanego dostawcę, który zwróci wyniki.",
-    },
-    codingAgent: {
-      label: "Agent kodowania",
-      description:
-        "Który CLI agenta kodowania używać, gdy AI wywołuje narzędzie agenta kodowania. Tylko dla adminów.",
-      options: {
-        claudeCode: "Claude Code (domyślny)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Ostatnia płatna sesja: {{last}} kredytów.",

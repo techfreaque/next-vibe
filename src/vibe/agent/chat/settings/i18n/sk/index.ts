@@ -155,20 +155,47 @@ export const translations: typeof enTranslations = {
       save: "Uložiť",
       noLimit: "Bez limitu",
     },
+    codingAgent: {
+      label: "Programátorský agent",
+      description: "Píše a upravuje kód, keď ho chat potrebuje.",
+      choose: "Vyberte agenta",
+      skillDefault: "Predvolený model Vibe Coder",
+      consentMissing:
+        "Zapnite „Necenzurované modely“, aby sa dal použiť tento model.",
+      subscription: "Vaše predplatné {{name}}",
+      signedOut:
+        "{{name}}: ste odhlásení. Prihláste sa znova alebo vyberte iného agenta.",
+      usedNext: "použije sa ako ďalší",
+      accounts: "Účty",
+      connect: "Pripojiť",
+      notConnected: "Použite svoj plán {{plan}} namiesto kreditov.",
+      favoriteGone:
+        "Táto obľúbená položka bola odstránená. Vyberte iného agenta.",
+      modelGone: "Tento model už nie je dostupný. Vyberte iný.",
+      openCodeGone: "OpenCode už nemá žiadny model. Vyberte iného agenta.",
+      optionUnsupported: "Tento model toto nastavenie nepodporuje.",
+      folderMissing:
+        "Priečinok {{folder}} na tomto počítači neexistuje. Skontrolujte cestu.",
+      subscriptionsFailed: "Vaše predplatné sa nepodarilo načítať.",
+      retry: "Skúsiť znova",
+      quota: {
+        left: "tento týždeň zostáva {{percent}} %",
+        usedUp: "vyčerpané do {{time}}",
+      },
+      sections: {
+        subscriptions: "Vaše predplatné",
+        favorites: "Obľúbené",
+        credits: "Platené kreditmi",
+      },
+      options: {
+        fromFavorite: "Ako v obľúbenej položke",
+        noFolder: "Bez priečinka projektu",
+      },
+    },
     searchProvider: {
       label: "Vyhľadávač",
       description:
         "Vyber vyhľadávač na webe. Auto skúsi Brave, potom Mojeek, Yep a Kagi a použije prvý nastavený vyhľadávač, ktorý vráti výsledky.",
-    },
-    codingAgent: {
-      label: "Programovací agent",
-      description:
-        "Určuje, ktorého agenta príkazového riadka AI použije pri volaní nástroja na programovanie. Nastavenie môžu meniť len správcovia.",
-      options: {
-        claudeCode: "Claude Code (predvolené)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Posledná spoplatnená relácia: {{last}} kreditov.",

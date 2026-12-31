@@ -51,11 +51,39 @@ const savedAgentSchema = z.object({
 });
 export type SavedCodingAgent = z.infer<typeof savedAgentSchema>;
 
+/** What is left of the quota a run would spend. */
+const codingQuotaSchema = z.object({
+  /** Null: nothing current is known. */
+  weeklyLeftPercent: z.number().nullable(),
+  /** Set while a window is used up. */
+  exhaustedUntil: z.string().nullable(),
+});
+export type CodingQuota = z.infer<typeof codingQuotaSchema>;
+
+const codingAccountSchema = z.object({
+  id: z.string(),
+  email: z.string().nullable(),
+  signedIn: z.boolean(),
+  /** The account the next run uses. */
+  next: z.boolean(),
+  quota: codingQuotaSchema,
+});
+export type CodingAccount = z.infer<typeof codingAccountSchema>;
+
 const codingSubscriptionSchema = subscriptionStateSchema.extend({
   model: z.string(),
   /** What this CLI can be limited to on this computer. */
   sandboxes: z.array(nativeSandboxModeSchema),
   efforts: z.array(nativeReasoningEffortSchema),
+  /** Every model of the subscription. Two of one can spend different quotas. */
+  models: z.array(
+    z.object({
+      id: z.enum(ChatModelId),
+      quota: codingQuotaSchema.nullable(),
+    }),
+  ),
+  /** The sign-ins behind the subscription, where there can be several. */
+  accounts: z.array(codingAccountSchema),
   agent: savedAgentSchema.nullable(),
 });
 export type CodingSubscription = z.infer<typeof codingSubscriptionSchema>;
@@ -152,6 +180,21 @@ const { GET } = createEndpoint({
             model: "Claude Sonnet 5.6",
             sandboxes: ["read-only", "workspace-write", "danger-full-access"],
             efforts: ["low", "medium", "high"],
+            models: [
+              {
+                id: ChatModelId.NATIVE_CLAUDE_SONNET_56,
+                quota: { weeklyLeftPercent: 62, exhaustedUntil: null },
+              },
+            ],
+            accounts: [
+              {
+                id: "main",
+                email: "me@example.com",
+                signedIn: true,
+                next: true,
+                quota: { weeklyLeftPercent: 62, exhaustedUntil: null },
+              },
+            ],
             agent: exampleAgent,
           },
         ],

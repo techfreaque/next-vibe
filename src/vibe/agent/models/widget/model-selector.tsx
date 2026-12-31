@@ -12,7 +12,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { ArrowDown } from "next-vibe/ui/components/icons/ArrowDown";
 import { ArrowUp } from "next-vibe/ui/components/icons/ArrowUp";
@@ -41,8 +41,8 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
-import type { JSX } from "react";
-import { useMemo, useState } from "react";
+import type { JSX, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
@@ -486,8 +486,22 @@ export function ModelCard({
 
   const card = (
     <Div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <button> cannot hold the sample and price buttons inside the card
+      role="button"
+      tabIndex={isUnavailable ? -1 : 0}
+      onKeyDown={(event) => {
+        if (
+          !isUnavailable &&
+          event.target === event.currentTarget &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault();
+          onClick();
+        }
+      }}
       onClick={isUnavailable ? undefined : onClick}
       className={cn(
+        "outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "@container flex flex-wrap items-center gap-x-2.5 gap-y-1.5 p-2.5 rounded-lg border transition-all",
         !isUnavailable &&
           "cursor-pointer hover:bg-muted/50 hover:border-primary/30",
@@ -956,6 +970,24 @@ export interface ModelSelectorProps {
    * Use for vision-bridge (requiredInputs={["image"]}) to filter LLMs to vision-capable ones.
    */
   requiredInputs?: Modality[];
+
+  /** Leaves out models that cannot do the job of the caller. Must be stable. */
+  modelFilter?: (model: AnyModelOptionWithVision) => boolean;
+
+  /**
+   * Picks one model from the list: no modes and no preview card, and the
+   * search stays in view while the list scrolls.
+   */
+  listOnly?: boolean;
+
+  /** Rows of the caller above the models. Gets the search, null: no match. */
+  leading?: (query: string) => ReactNode;
+
+  /** Heading of the models, where rows of the caller stand above them. */
+  listTitle?: string;
+
+  /** Order of the list where the selection holds none. */
+  defaultSort?: ModelSortState;
 }
 
 /** Returns true if the model's provider is available given current env */
@@ -1065,6 +1097,11 @@ export function ModelSelector({
   newSelection = false,
   allowedRoles,
   requiredInputs,
+  modelFilter,
+  listOnly = false,
+  leading,
+  listTitle,
+  defaultSort,
 }: ModelSelectorProps): JSX.Element {
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
@@ -1080,12 +1117,14 @@ export function ModelSelector({
     (!modelSelection || isMatchingCharacterSelection) &&
     !!characterModelSelection;
   const [useSkillBased, setUseSkillBased] = useState(initialUseSkillBased);
-  const [sortState, setSortState] = useState<ModelSortState>(() =>
-    resolveInitialModelSort(
-      initialUseSkillBased && characterModelSelection
-        ? characterModelSelection
-        : modelSelection,
-    ),
+  const [sortState, setSortState] = useState<ModelSortState>(
+    () =>
+      defaultSort ??
+      resolveInitialModelSort(
+        initialUseSkillBased && characterModelSelection
+          ? characterModelSelection
+          : modelSelection,
+      ),
   );
 
   // Sync mode/sort when props change externally (e.g. switching skill or clearing override).
@@ -1127,6 +1166,13 @@ export function ModelSelector({
   }
 
   const [searchQuery, setSearchQuery] = useState("");
+  const rootRef = useRef<DivRefObject>(null);
+  // A search starts at its best hits, also when the list was scrolled down.
+  useEffect(() => {
+    if (listOnly && searchQuery) {
+      rootRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [listOnly, searchQuery]);
   const showUnfilteredModels = false;
   const [showLegacyByGroup, setShowLegacyByGroup] = useState<
     Record<string, boolean>
@@ -1658,7 +1704,7 @@ export function ModelSelector({
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   // Get models to show (filtered or all), always constrained by type tab.
   // For admins: append env-unavailable models (grayed out with setup info).
-  const modelsToShow = useMemo(() => {
+  const listedModels = useMemo(() => {
     const typeFilter = (m: AnyModelOptionWithVision): boolean =>
       modelOptionToTypes(m).includes(modelTypeTab) &&
       (modelTypeTab !== "text" ||
@@ -1719,6 +1765,11 @@ export function ModelSelector({
     modelTypeTab,
     availability,
   ]);
+
+  const modelsToShow = useMemo(
+    () => (modelFilter ? listedModels.filter(modelFilter) : listedModels),
+    [listedModels, modelFilter],
+  );
 
   // Compute which model names appear with multiple providers (need provider suffix)
   const duplicateModelNames = useMemo(() => {
@@ -1816,6 +1867,7 @@ export function ModelSelector({
           !shownIds.has(m.id) &&
           typeFilter(m) &&
           roleFilter(m) &&
+          (!modelFilter || modelFilter(m)) &&
           (isAdmin || isProviderAvailable(m, availability)) &&
           (m.name.toLowerCase().includes(q) ||
             modelProviders[m.provider]?.name.toLowerCase().includes(q)),
@@ -1826,6 +1878,7 @@ export function ModelSelector({
     searchQuery,
     searchFilteredModels,
     allowedRoles,
+    modelFilter,
     modelTypeTab,
     isAdmin,
     availability,
@@ -2054,7 +2107,9 @@ export function ModelSelector({
         <ModelCard
           key={`${model.id}:${model.apiProvider}`}
           model={model}
-          isBest={!alwaysDimmed && model.id === bestFilteredModel?.id}
+          isBest={
+            !listOnly && !alwaysDimmed && model.id === bestFilteredModel?.id
+          }
           selected={
             mode === ModelSelectionType.MANUAL && manualModelId === model.id
           }
@@ -2094,6 +2149,7 @@ export function ModelSelector({
           <ModelCard
             model={representative}
             isBest={
+              !listOnly &&
               !alwaysDimmed &&
               group.options.some((o) => o.id === bestFilteredModel?.id)
             }
@@ -2169,7 +2225,7 @@ export function ModelSelector({
     profile.filters.content ||
     profile.filters.price;
 
-  const activeFilterChips = buildFilterChips({
+  const allChips = buildFilterChips({
     filters: profile.filters,
     intelligenceIndices,
     contentIndices,
@@ -2185,12 +2241,20 @@ export function ModelSelector({
     onRemovePrimarySort: handleRemovePrimarySort,
     onRemoveSecondarySort: handleRemoveSecondarySort,
   });
+  // On a phone the search needs the width: icons alone, read out as before.
+  const toolbarLabelClass = listOnly ? "max-sm:sr-only" : undefined;
+  // The sort button names the order already.
+  const activeFilterChips = listOnly
+    ? allChips.filter(({ key }) => key !== "sort" && key !== "sort2")
+    : allChips;
 
   const hasDisplayModels = Object.keys(displayModels).length > 0;
+  const leadingRows = leading?.(searchQuery.trim().toLowerCase()) ?? null;
 
   return (
     <TooltipProvider>
       <Div
+        ref={rootRef}
         className={
           compact
             ? "flex flex-col gap-3"
@@ -2225,65 +2289,69 @@ export function ModelSelector({
         {/* Model selection mode: one segmented control plus a line that says
             what the chosen mode does. "Best match" only where filters can
             tell models apart (not voices or transcription), unless saved. */}
-        <Div className="flex flex-col gap-1.5">
-          <Div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted/60 p-1">
-            {characterModelSelection && (
+        {!listOnly && (
+          <Div className="flex flex-col gap-1.5">
+            <Div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted/60 p-1">
+              {characterModelSelection && (
+                <Button
+                  type="button"
+                  aria-pressed={mode === ModelSelectionType.CHARACTER_BASED}
+                  variant={
+                    mode === ModelSelectionType.CHARACTER_BASED
+                      ? "default"
+                      : "ghost"
+                  }
+                  size="sm"
+                  className="h-8 px-2 text-xs"
+                  onClick={() =>
+                    handleModeChange(ModelSelectionType.CHARACTER_BASED)
+                  }
+                  disabled={readOnly}
+                >
+                  {t("kind.modes.skill")}
+                </Button>
+              )}
+              {(profile.autoMode || mode === ModelSelectionType.FILTERS) && (
+                <Button
+                  type="button"
+                  aria-pressed={mode === ModelSelectionType.FILTERS}
+                  variant={
+                    mode === ModelSelectionType.FILTERS ? "default" : "ghost"
+                  }
+                  size="sm"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => handleModeChange(ModelSelectionType.FILTERS)}
+                  disabled={readOnly}
+                >
+                  {t("kind.modes.auto")}
+                </Button>
+              )}
               <Button
                 type="button"
-                aria-pressed={mode === ModelSelectionType.CHARACTER_BASED}
+                aria-pressed={mode === ModelSelectionType.MANUAL}
                 variant={
-                  mode === ModelSelectionType.CHARACTER_BASED
-                    ? "default"
-                    : "ghost"
+                  mode === ModelSelectionType.MANUAL ? "default" : "ghost"
                 }
                 size="sm"
                 className="h-8 px-2 text-xs"
-                onClick={() =>
-                  handleModeChange(ModelSelectionType.CHARACTER_BASED)
-                }
+                onClick={() => handleModeChange(ModelSelectionType.MANUAL)}
                 disabled={readOnly}
               >
-                {t("kind.modes.skill")}
+                {t("kind.modes.manual")}
               </Button>
-            )}
-            {(profile.autoMode || mode === ModelSelectionType.FILTERS) && (
-              <Button
-                type="button"
-                aria-pressed={mode === ModelSelectionType.FILTERS}
-                variant={
-                  mode === ModelSelectionType.FILTERS ? "default" : "ghost"
-                }
-                size="sm"
-                className="h-8 px-2 text-xs"
-                onClick={() => handleModeChange(ModelSelectionType.FILTERS)}
-                disabled={readOnly}
-              >
-                {t("kind.modes.auto")}
-              </Button>
-            )}
-            <Button
-              type="button"
-              aria-pressed={mode === ModelSelectionType.MANUAL}
-              variant={mode === ModelSelectionType.MANUAL ? "default" : "ghost"}
-              size="sm"
-              className="h-8 px-2 text-xs"
-              onClick={() => handleModeChange(ModelSelectionType.MANUAL)}
-              disabled={readOnly}
-            >
-              {t("kind.modes.manual")}
-            </Button>
+            </Div>
+            <Span className="px-1 text-xs text-muted-foreground">
+              {mode === ModelSelectionType.FILTERS
+                ? t("kind.modes.autoHint")
+                : mode === ModelSelectionType.MANUAL
+                  ? t("kind.modes.manualHint")
+                  : t(INHERITED_HINT_KEYS[inheritedFrom])}
+            </Span>
           </Div>
-          <Span className="px-1 text-xs text-muted-foreground">
-            {mode === ModelSelectionType.FILTERS
-              ? t("kind.modes.autoHint")
-              : mode === ModelSelectionType.MANUAL
-                ? t("kind.modes.manualHint")
-                : t(INHERITED_HINT_KEYS[inheritedFrom])}
-          </Span>
-        </Div>
+        )}
 
         {/* Model preview card */}
-        {bestModel ? (
+        {listOnly ? null : bestModel ? (
           <Div className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
             <Div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Icon icon={bestModel.icon} className="h-5 w-5" />
@@ -2381,7 +2449,12 @@ export function ModelSelector({
 
         {/* Toolbar: search + filters + sort - single integrated row */}
         {(modelTypeTab === "text" || !!allowedRoles) && (
-          <Div className="flex flex-col gap-1.5">
+          <Div
+            className={cn(
+              "flex flex-col gap-1.5",
+              listOnly && "sticky top-0 z-10 bg-popover py-3",
+            )}
+          >
             {/* Row 1: search input + filter button + sort button */}
             <Div className="flex items-center gap-1.5">
               {/* Search input - always visible */}
@@ -2432,15 +2505,17 @@ export function ModelSelector({
                       disabled={readOnly}
                     >
                       <Filter className="h-3 w-3" />
-                      {activeFilterChips.some(
-                        (c) => c.key !== "sort" && c.key !== "sort2",
-                      )
-                        ? t("selector.filtersActive", {
-                            count: activeFilterChips.filter(
-                              (c) => c.key !== "sort" && c.key !== "sort2",
-                            ).length,
-                          })
-                        : t("selector.filters")}
+                      <Span className={toolbarLabelClass}>
+                        {activeFilterChips.some(
+                          (c) => c.key !== "sort" && c.key !== "sort2",
+                        )
+                          ? t("selector.filtersActive", {
+                              count: activeFilterChips.filter(
+                                (c) => c.key !== "sort" && c.key !== "sort2",
+                              ).length,
+                            })
+                          : t("selector.filters")}
+                      </Span>
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -2529,7 +2604,9 @@ export function ModelSelector({
                       disabled={readOnly}
                     >
                       <ArrowDown className="h-3 w-3" />
-                      {t("selector.sortBy")}
+                      <Span className={toolbarLabelClass}>
+                        {t("selector.sortBy")}
+                      </Span>
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -2656,18 +2733,26 @@ export function ModelSelector({
         )}
 
         {/* Models list */}
+        {leadingRows}
         <Div className="flex flex-col gap-3">
+          {listTitle && hasDisplayModels && (
+            <Span className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {listTitle}
+            </Span>
+          )}
           {isChatList && (hasDisplayModels || searchExtraModels.length > 0) && (
             <ChatPriceComparisonNote locale={locale} />
           )}
           {!hasDisplayModels ? (
-            <Div className="p-4 text-center text-sm text-muted-foreground border rounded-lg">
-              {searchQuery.trim()
-                ? t("selector.noSearchResults", { query: searchQuery.trim() })
-                : profile.voiceFilters
-                  ? t("kind.noVoices")
-                  : t("selector.noMatchingModels")}
-            </Div>
+            leadingRows ? null : (
+              <Div className="p-4 text-center text-sm text-muted-foreground border rounded-lg">
+                {searchQuery.trim()
+                  ? t("selector.noSearchResults", { query: searchQuery.trim() })
+                  : profile.voiceFilters
+                    ? t("kind.noVoices")
+                    : t("selector.noMatchingModels")}
+              </Div>
+            )
           ) : (
             <Div className="flex flex-col gap-4">
               {Object.entries(displayModels).map(

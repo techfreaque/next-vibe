@@ -155,20 +155,43 @@ export const translations: typeof enTranslations = {
       save: "सेव करें",
       noLimit: "कोई सीमा नहीं",
     },
+    codingAgent: {
+      label: "कोडिंग एजेंट",
+      description: "चैट को ज़रूरत हो तो कोड लिखता और बदलता है।",
+      choose: "एजेंट चुनें",
+      skillDefault: "Vibe Coder का डिफ़ॉल्ट",
+      consentMissing: "यह मॉडल चलाने के लिए “अनसेंसर्ड मॉडल” चालू करें।",
+      subscription: "आपका {{name}} सब्सक्रिप्शन",
+      signedOut: "{{name}} साइन आउट है। फिर से साइन इन करें या दूसरा एजेंट चुनें।",
+      usedNext: "अगली बार यही",
+      accounts: "खाते",
+      connect: "कनेक्ट करें",
+      notConnected: "क्रेडिट की जगह अपना {{plan}} प्लान इस्तेमाल करें।",
+      favoriteGone: "यह पसंदीदा हटा दिया गया है। दूसरा एजेंट चुनें।",
+      modelGone: "यह मॉडल अब उपलब्ध नहीं है। दूसरा चुनें।",
+      openCodeGone: "OpenCode के पास अब कोई मॉडल नहीं है। दूसरा एजेंट चुनें।",
+      optionUnsupported: "इस मॉडल में यह सेटिंग नहीं चलती।",
+      folderMissing: "इस कंप्यूटर पर {{folder}} फ़ोल्डर नहीं है। पाथ जाँचें।",
+      subscriptionsFailed: "आपके सब्सक्रिप्शन पढ़े नहीं जा सके।",
+      retry: "फिर कोशिश करें",
+      quota: {
+        left: "इस हफ़्ते {{percent}}% बाकी",
+        usedUp: "{{time}} तक कोटा ख़त्म",
+      },
+      sections: {
+        subscriptions: "आपके सब्सक्रिप्शन",
+        favorites: "पसंदीदा",
+        credits: "क्रेडिट से भुगतान",
+      },
+      options: {
+        fromFavorite: "जैसा पसंदीदा में सहेजा है",
+        noFolder: "कोई प्रोजेक्ट फ़ोल्डर नहीं",
+      },
+    },
     searchProvider: {
       label: "सर्च प्रोवाइडर",
       description:
         "आपका पसंदीदा वेब सर्च इंजन। ऑटो पहले Brave, फिर Mojeek, Yep और Kagi आज़माता है और पहला कॉन्फ़िगर किया हुआ इंजन चुनता है जो नतीजे देता है।",
-    },
-    codingAgent: {
-      label: "कोडिंग एजेंट",
-      description:
-        "AI कोडिंग एजेंट टूल बुलाए तो कौन सा कोडिंग एजेंट CLI चले। सिर्फ़ एडमिन के लिए सेटिंग।",
-      options: {
-        claudeCode: "Claude Code (डिफ़ॉल्ट)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "पिछले सेशन में {{last}} क्रेडिट कटे।",

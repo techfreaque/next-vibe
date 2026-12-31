@@ -151,6 +151,7 @@ export class HeadlessRun {
     toolExecutionContext,
     nativeOptions,
     namedThread,
+    useSubAgentFavoriteOverride = true,
   }: {
     data: AiStreamRunPostRequestOutput;
     locale: CountryLanguage;
@@ -162,6 +163,7 @@ export class HeadlessRun {
     nativeOptions?: NativeRunOptions;
     /** A null value means intake already checked the name. */
     namedThread?: NamedThread | null;
+    useSubAgentFavoriteOverride?: boolean;
   }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
     // Generic dispatch regenerates a role-filtered schema. Validate its output
     // before any pre-call can execute, including on direct repository calls.
@@ -483,11 +485,13 @@ export class HeadlessRun {
       const {
         favoriteId: effectiveFavoriteId,
         config: overrideFavoriteConfig,
-      } = await resolveRunFavorite({
-        favoriteId: favoriteIdOverride,
-        skill: data.skill,
-        userId: user.isPublic ? undefined : user.id,
-      });
+      } = useSubAgentFavoriteOverride
+        ? await resolveRunFavorite({
+            favoriteId: favoriteIdOverride,
+            skill: data.skill,
+            userId: user.isPublic ? undefined : user.id,
+          })
+        : { favoriteId: favoriteIdOverride, config: null };
 
       // ── Companion soul injection ─────────────────────────────────────────
       // When the calling companion (toolExecutionContext.skillId) has a companionPrompt

@@ -155,20 +155,45 @@ export const translations: typeof enTranslations = {
       save: "Guardar",
       noLimit: "Sin límite",
     },
+    codingAgent: {
+      label: "Agente de programación",
+      description: "Escribe y cambia código cuando un chat lo pide.",
+      choose: "Elige un agente",
+      skillDefault: "Predeterminado de Vibe Coder",
+      consentMissing: "Activa «Modelos sin censura» para usar este modelo.",
+      subscription: "Tu suscripción de {{name}}",
+      signedOut:
+        "La sesión de {{name}} está cerrada. Vuelve a iniciarla o elige otro agente.",
+      usedNext: "la próxima en usarse",
+      accounts: "Cuentas",
+      connect: "Conectar",
+      notConnected: "Usa tu plan {{plan}} en lugar de créditos.",
+      favoriteGone: "Este favorito se eliminó. Elige otro agente.",
+      modelGone: "Este modelo ya no está disponible. Elige otro.",
+      openCodeGone: "OpenCode ya no tiene ningún modelo. Elige otro agente.",
+      optionUnsupported: "Este modelo no admite ese ajuste.",
+      folderMissing:
+        "No existe la carpeta {{folder}} en este ordenador. Revisa la ruta.",
+      subscriptionsFailed: "No se pudieron leer tus suscripciones.",
+      retry: "Reintentar",
+      quota: {
+        left: "queda el {{percent}} % esta semana",
+        usedUp: "agotada hasta el {{time}}",
+      },
+      sections: {
+        subscriptions: "Tus suscripciones",
+        favorites: "Favoritos",
+        credits: "Se pagan con créditos",
+      },
+      options: {
+        fromFavorite: "Como en el favorito",
+        noFolder: "Sin carpeta de proyecto",
+      },
+    },
     searchProvider: {
       label: "Motor de búsqueda",
       description:
         "Elige tu motor de búsqueda preferido. El modo automático prueba Brave, luego Mojeek, Yep y Kagi, y usa el primero que esté configurado y devuelva resultados.",
-    },
-    codingAgent: {
-      label: "Agente de programación",
-      description:
-        "Elige qué CLI se inicia cuando la IA llama a la herramienta de programación. Solo los administradores pueden cambiarla.",
-      options: {
-        claudeCode: "Claude Code (predeterminado)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Última sesión cobrada: {{last}} créditos.",

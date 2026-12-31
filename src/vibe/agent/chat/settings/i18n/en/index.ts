@@ -154,20 +154,45 @@ export const translations = {
       save: "Save",
       noLimit: "No limit",
     },
+    codingAgent: {
+      label: "Coding agent",
+      description: "Writes and changes code when a chat asks for it.",
+      choose: "Choose an agent",
+      skillDefault: "Vibe Coder’s default",
+      consentMissing: "Turn on “Uncensored models” to run this one.",
+      subscription: "Your {{name}} subscription",
+      signedOut:
+        "{{name}} is signed out. Sign in again or choose another agent.",
+      usedNext: "used next",
+      accounts: "Accounts",
+      connect: "Connect",
+      notConnected: "Use your {{plan}} plan instead of credits.",
+      favoriteGone: "This favorite was deleted. Choose another agent.",
+      modelGone: "This model is no longer available. Choose another one.",
+      openCodeGone: "OpenCode has no model left to run. Choose another agent.",
+      optionUnsupported: "This model does not support that setting.",
+      folderMissing:
+        "There is no folder {{folder}} on this computer. Check the path.",
+      subscriptionsFailed: "Your subscriptions could not be read.",
+      retry: "Try again",
+      quota: {
+        left: "{{percent}}% left this week",
+        usedUp: "used up until {{time}}",
+      },
+      sections: {
+        subscriptions: "Your subscriptions",
+        favorites: "Favorites",
+        credits: "Paid with credits",
+      },
+      options: {
+        fromFavorite: "As saved in the favorite",
+        noFolder: "No project folder",
+      },
+    },
     searchProvider: {
       label: "Search Provider",
       description:
         "Your preferred web search engine. Auto tries Brave, then Mojeek, Yep and Kagi, using the first one that is configured and returns results.",
-    },
-    codingAgent: {
-      label: "Coding Agent",
-      description:
-        "Which coding agent CLI to use when AI calls the coding agent tool. Admin-only setting.",
-      options: {
-        claudeCode: "Claude Code (default)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Last charged session: {{last}} credits.",

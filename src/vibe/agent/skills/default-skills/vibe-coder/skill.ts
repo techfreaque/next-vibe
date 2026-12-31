@@ -8,7 +8,7 @@ import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import type { Skill } from "../../config";
-import { tool } from "../../constants";
+import { tool, VIBE_CODER_SKILL_ID } from "../../constants";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -30,7 +30,7 @@ import { delegationTools, workspaceTools } from "../_shared/workspace-tools";
 
 // PROJECT_INSTRUCTIONS, the source of AGENTS.md, is in skill.prompt.ts.
 export const vibeCoderSkill: Skill = {
-  id: "vibe-coder",
+  id: VIBE_CODER_SKILL_ID,
   name: "skills.vibeCoder.name" as const,
   tagline: "skills.vibeCoder.tagline" as const,
   description: "skills.vibeCoder.description" as const,

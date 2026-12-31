@@ -25,8 +25,12 @@ import {
   sttLanguageSchema,
   ttsLanguageSchema,
 } from "../../media/shared/speech-language";
-import { SearchProviderDB, SearchProviderOptions } from "../../tools/web-search/enum";
+import {
+  SearchProviderDB,
+  SearchProviderOptions,
+} from "../../tools/web-search/enum";
 import { ViewMode, ViewModeDB, ViewModeOptions } from "../enum";
+import { codingAgentPreferenceSchema } from "./coding-agent-preference";
 import {
   CHAT_SETTINGS_GET_ALIAS,
   CHAT_SETTINGS_UPDATE_ALIAS,
@@ -175,13 +179,10 @@ const { GET } = createEndpoint({
         schema: z.enum(SearchProviderDB).nullable(),
       }),
 
-      // Coding agent provider (admin-only). null = "claude-code"
       codingAgent: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
-        schema: z
-          .enum(["claude-code", "open-code", "next-vibe-coder"])
-          .nullable(),
+        schema: codingAgentPreferenceSchema.nullable().optional(),
       }),
 
       // Dreaming pulse settings
@@ -363,7 +364,6 @@ const { GET } = createEndpoint({
         viewMode: ViewMode.LINEAR,
         detailsDisplay: DEFAULT_DETAILS_DISPLAY,
         searchProvider: null,
-        codingAgent: null,
         turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
         turnCreditLimit: DEFAULT_TURN_CREDIT_LIMIT,
         monthlyCreditLimit: DEFAULT_MONTHLY_CREDIT_LIMIT,
@@ -519,32 +519,13 @@ const { POST } = createEndpoint({
         schema: z.enum(SearchProviderDB).nullable().optional(),
       }),
 
-      // Coding agent provider (admin-only). null = "claude-code" (default)
       codingAgent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "post.codingAgent.label" as const,
-        description: "post.codingAgent.description" as const,
+        fieldType: FieldDataType.TEXT,
+        label: "post.codingAgent.label",
+        description: "post.codingAgent.description",
         allowedRoles: [UserRole.ADMIN],
-        columns: 6,
-        options: [
-          {
-            value: "claude-code",
-            label: "post.codingAgent.options.claudeCode" as const,
-          },
-          {
-            value: "open-code",
-            label: "post.codingAgent.options.openCode" as const,
-          },
-          {
-            value: "next-vibe-coder",
-            label: "post.codingAgent.options.nextVibeCoder" as const,
-          },
-        ],
-        schema: z
-          .enum(["claude-code", "open-code", "next-vibe-coder"])
-          .nullable()
-          .optional(),
+        schema: codingAgentPreferenceSchema.nullable().optional(),
       }),
 
       // Dreaming pulse settings

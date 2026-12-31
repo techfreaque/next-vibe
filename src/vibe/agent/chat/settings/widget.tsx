@@ -32,7 +32,6 @@ import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
-import { Monitor } from "next-vibe/ui/components/icons/Monitor";
 import { Moon } from "next-vibe/ui/components/icons/Moon";
 import { Play } from "next-vibe/ui/components/icons/Play";
 import { Input } from "next-vibe/ui/components/input";
@@ -107,6 +106,7 @@ import {
 } from "../../tools/web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "../../tools/web-search/i18n";
 import { parseSkillId } from "../slugify";
+import { CodingAgentRow } from "./coding-agent-row";
 import { turnStepLimitSchema } from "./constants";
 import type {
   ChatSettingsUpdateRequestOutput,
@@ -1504,39 +1504,10 @@ export function ChatSettingsWidget({
         </SettingsSection>
       )}
 
-      {/* Admin-only: Coding Agent */}
       {!automationOnly && isAdmin && (
-        <SettingsSection
-          icon={<Monitor className="h-4 w-4 text-primary" />}
-          title={t("post.codingAgent.label")}
-          description={t("post.codingAgent.description")}
-        >
-          <SettingsRow label={t("post.codingAgent.label")}>
-            <Select
-              value={settings.codingAgent ?? "claude-code"}
-              onValueChange={(value) =>
-                void handleUpdate({
-                  codingAgent: value,
-                })
-              }
-            >
-              <SelectTrigger className="w-full h-8 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="claude-code">
-                  {t("post.codingAgent.options.claudeCode")}
-                </SelectItem>
-                <SelectItem value="open-code">
-                  {t("post.codingAgent.options.openCode")}
-                </SelectItem>
-                <SelectItem value="next-vibe-coder">
-                  {t("post.codingAgent.options.nextVibeCoder")}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </SettingsRow>
-        </SettingsSection>
+        <Div className="overflow-hidden rounded-xl border bg-card">
+          <CodingAgentRow />
+        </Div>
       )}
 
       {/* Dreaming - customers only */}

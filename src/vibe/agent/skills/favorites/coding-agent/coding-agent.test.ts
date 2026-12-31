@@ -11,6 +11,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ChatModelId } from "../../../ai-stream/models";
+import type { CodingAgentPreference } from "../../../chat/settings/coding-agent-preference";
+import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
 import { ModelSelectionType } from "../../enum";
 import { chatFavorites } from "../db";
 import type { CodingAgentSaveRequest } from "./definition";
@@ -139,4 +141,37 @@ it("refuses a folder that does not exist and names it", async () => {
     sandbox: "workspace-write",
   });
   expect(!result.success && result.message).toContain(cwd);
+});
+
+it("accepts only a coding choice that can run", async () => {
+  const { checkCodingAgentPreference } =
+    await import("../../../chat/settings/coding-agent-check");
+  const { t: settingsT } = settingsTranslation.scopedT(defaultLocale);
+  const check = (
+    preference: CodingAgentPreference,
+  ): ReturnType<typeof checkCodingAgentPreference> =>
+    checkCodingAgentPreference(preference, user.id, settingsT);
+  const claude = ChatModelId.NATIVE_CLAUDE_SONNET_56;
+  const missing = join(folder, "missing");
+
+  expect(
+    await check({ model: claude, cwd: folder, sandbox: "read-only" }),
+  ).toMatchObject({ success: true });
+  expect(await check({ model: ChatModelId.KIMI_K3 })).toMatchObject({
+    success: true,
+  });
+  expect(await check({ model: claude, cwd: missing })).toMatchObject({
+    success: false,
+    message: expect.stringContaining(missing),
+  });
+  // A model that is paid with credits has no folder on this computer.
+  expect(
+    await check({ model: ChatModelId.KIMI_K3, cwd: folder }),
+  ).toMatchObject({ success: false });
+  expect(await check({ model: "withdrawn-model" })).toMatchObject({
+    success: false,
+  });
+  expect(await check({ favoriteId: crypto.randomUUID() })).toMatchObject({
+    success: false,
+  });
 });

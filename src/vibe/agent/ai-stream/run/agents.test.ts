@@ -23,6 +23,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import type { CodingAgentPreference } from "../../chat/settings/coding-agent-preference";
 import { chatSettings } from "../../chat/settings/db";
 import { ModelSelectionType } from "../../skills/enum";
 import { chatFavorites } from "../../skills/favorites/db";
@@ -169,6 +170,93 @@ it("runs a subscription's own model in the folder of the command", async () => {
     data: { model: "gpt-6.2-sol" },
   });
   expect(runAndWait.mock.calls[1]?.[0].nativeOptions).toBeUndefined();
+});
+
+it("uses the saved coding agent only for new Vibe Coder runs without explicit choices", async () => {
+  await db.insert(chatSettings).values({
+    userId: admin.id,
+    codingAgent: "favorite:my-coder",
+  });
+  try {
+    await start({ skill: "vibe-coder", prompt: "Work" });
+    await start({ skill: "vibe-coder", model: "gpt-6.2-sol", prompt: "Work" });
+    await start({ skill: "vibe-coder", favoriteId: "another-coder", prompt: "Work" });
+    await start({ skill: "thea", prompt: "Work" });
+    await start(
+      { skill: "vibe-coder", prompt: "Work" },
+      { context: { ...toolExecutionContext, rootFolderId: DefaultFolderId.PUBLIC } },
+    );
+    const [preferred, explicitModel, explicitFavorite, otherSkill, exposed] =
+      runAndWait.mock.calls.map(([call]) => call);
+    expect(preferred).toMatchObject({
+      data: { favoriteId: "my-coder" },
+      useSubAgentFavoriteOverride: false,
+    });
+    expect(explicitModel.data.favoriteId).toBeUndefined();
+    expect(explicitFavorite.data.favoriteId).toBe("another-coder");
+    expect(otherSkill.data.favoriteId).toBeUndefined();
+    expect(exposed.data.favoriteId).toBeUndefined();
+
+    await db.update(chatSettings).set({ codingAgent: "claude-code" }).where(eq(chatSettings.userId, admin.id));
+    await start({ skill: "vibe-coder", prompt: "Work" });
+    expect(runAndWait.mock.calls.at(-1)?.[0]).toMatchObject({
+      data: { model: ChatModelId.NATIVE_CLAUDE_SONNET_56, skill: "vibe-coder" },
+    });
+
+    await db.update(chatSettings).set({ codingAgent: "open-code" }).where(eq(chatSettings.userId, admin.id));
+    expect(await start({ skill: "vibe-coder", prompt: "Work" })).toMatchObject({ success: false });
+    expect(runAndWait).toHaveBeenCalledTimes(6);
+
+    await db.update(chatSettings).set({ codingAgent: "next-vibe-coder" }).where(eq(chatSettings.userId, admin.id));
+    await start({ skill: "vibe-coder", prompt: "Work" });
+    expect(runAndWait.mock.calls.at(-1)?.[0].data.favoriteId).toBeUndefined();
+    expect(runAndWait.mock.calls.at(-1)?.[0].data.model).toBeUndefined();
+  } finally {
+    await db.delete(chatSettings).where(eq(chatSettings.userId, admin.id));
+  }
+});
+
+it("runs the picked model with its folder, access and effort, and names a withdrawn one", async () => {
+  const pick = (codingAgent: CodingAgentPreference) =>
+    db
+      .insert(chatSettings)
+      .values({ userId: admin.id, codingAgent })
+      .onConflictDoUpdate({ target: chatSettings.userId, set: { codingAgent } });
+  // A chat asks here, so the folder is the saved one, not that of a command.
+  const ask = (
+    input: Partial<typeof endpoints.POST.types.RequestInput> = {},
+  ): ReturnType<typeof start> =>
+    start({ skill: "vibe-coder", prompt: "Work", ...input }, { platform: Platform.AI });
+  try {
+    await pick({
+      model: ChatModelId.NATIVE_CLAUDE_OPUS_56,
+      cwd: root,
+      sandbox: "read-only",
+      effort: "high",
+    });
+    await ask();
+    expect(runAndWait.mock.calls.at(-1)?.[0]).toMatchObject({
+      data: { model: ChatModelId.NATIVE_CLAUDE_OPUS_56, skill: "vibe-coder" },
+      nativeOptions: { cwd: root, sandbox: "read-only", effort: "high" },
+    });
+    await ask({ effort: "low" });
+    expect(runAndWait.mock.calls.at(-1)?.[0].nativeOptions?.effort).toBe("low");
+
+    await pick({ model: ChatModelId.KIMI_K3 });
+    await ask();
+    expect(runAndWait.mock.calls.at(-1)?.[0].data.model).toBe(ChatModelId.KIMI_K3);
+    expect(runAndWait.mock.calls.at(-1)?.[0].nativeOptions).toBeUndefined();
+
+    const before = runAndWait.mock.calls.length;
+    await pick({ model: "withdrawn-model" });
+    expect(await ask()).toMatchObject({
+      success: false,
+      message: expect.stringContaining("withdrawn-model"),
+    });
+    expect(runAndWait).toHaveBeenCalledTimes(before);
+  } finally {
+    await db.delete(chatSettings).where(eq(chatSettings.userId, admin.id));
+  }
 });
 
 it("continues a name with its subscription, model and folder", async () => {

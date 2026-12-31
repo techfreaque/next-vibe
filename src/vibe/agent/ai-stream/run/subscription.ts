@@ -6,7 +6,12 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 import { z } from "zod";
 
 import { ApiProvider } from "../../models/models";
-import { ChatModelId, chatModelOptions, isChatModelId } from "../models";
+import {
+  ChatModelId,
+  type ChatModelOption,
+  chatModelOptions,
+  isChatModelId,
+} from "../models";
 import type { NativeOptionCli } from "../providers/native-agent/options/schema";
 import { scopedTranslation } from "../stream/i18n";
 
@@ -52,6 +57,24 @@ export function subscriptionModels(
       ? [{ id, cli, name: providerModel.slice(separator + 1) }]
       : [];
   });
+}
+
+/** The subscription a model runs on. Undefined: it is paid with credits. */
+export function subscriptionOfModel(
+  modelId: ChatModelId,
+): SubscriptionValue | undefined {
+  return Object.values(Subscription).find((subscription) =>
+    subscriptionModels(subscription).some(({ id }) => id === modelId),
+  );
+}
+
+/** The same model on the subscription of the owner whose Claude route pays it. */
+export function subscriptionTwin(
+  route: Pick<ChatModelOption, "apiProvider" | "providerModel"> | undefined,
+): ChatModelId | undefined {
+  return route?.apiProvider === ApiProvider.CLAUDE_CODE
+    ? subscriptionModel(Subscription.CLAUDE, route.providerModel)?.id
+    : undefined;
 }
 
 /**

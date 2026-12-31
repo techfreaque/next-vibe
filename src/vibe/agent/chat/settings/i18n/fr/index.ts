@@ -159,20 +159,48 @@ export const translations: typeof enTranslations = {
       save: "Enregistrer",
       noLimit: "Aucune limite",
     },
+    codingAgent: {
+      label: "Agent de programmation",
+      description: "Écrit et modifie du code quand un chat le demande.",
+      choose: "Choisir un agent",
+      skillDefault: "Réglage par défaut de Vibe Coder",
+      consentMissing:
+        "Activez « Modèles non censurés » pour utiliser ce modèle.",
+      subscription: "Votre abonnement {{name}}",
+      signedOut:
+        "{{name}} est déconnecté. Reconnectez-vous ou choisissez un autre agent.",
+      usedNext: "prochain utilisé",
+      accounts: "Comptes",
+      connect: "Connecter",
+      notConnected:
+        "Utilisez votre abonnement {{plan}} à la place des crédits.",
+      favoriteGone: "Ce favori a été supprimé. Choisissez un autre agent.",
+      modelGone: "Ce modèle n’est plus disponible. Choisissez-en un autre.",
+      openCodeGone:
+        "OpenCode n’a plus aucun modèle. Choisissez un autre agent.",
+      optionUnsupported: "Ce modèle ne prend pas en charge ce réglage.",
+      folderMissing:
+        "Le dossier {{folder}} n’existe pas sur cet ordinateur. Vérifiez le chemin.",
+      subscriptionsFailed: "Impossible de lire vos abonnements.",
+      retry: "Réessayer",
+      quota: {
+        left: "{{percent}} % restants cette semaine",
+        usedUp: "épuisé jusqu’au {{time}}",
+      },
+      sections: {
+        subscriptions: "Vos abonnements",
+        favorites: "Favoris",
+        credits: "Payés en crédits",
+      },
+      options: {
+        fromFavorite: "Comme dans le favori",
+        noFolder: "Aucun dossier de projet",
+      },
+    },
     searchProvider: {
       label: "Moteur de recherche",
       description:
         "Votre moteur de recherche web préféré. Auto essaie Brave, puis Mojeek, Yep et Kagi, et prend le premier moteur configuré qui renvoie des résultats.",
-    },
-    codingAgent: {
-      label: "Agent de code",
-      description:
-        "CLI d'agent de code à utiliser quand l'IA appelle l'outil d'agent de code. Réservé aux admins.",
-      options: {
-        claudeCode: "Claude Code (par défaut)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Dernière session facturée : {{last}} crédits.",

@@ -51,16 +51,8 @@ import definition, {
   type SavedCodingAgent,
 } from "./definition";
 import type { CodingAgentT } from "./i18n";
+import { SUBSCRIPTION_PROGRAMS } from "./programs";
 
-/** The program each subscription runs through. */
-const PROGRAMS: Record<Subscription, { name: string; url: string }> = {
-  "claude-code": {
-    name: "Claude Code",
-    url: "https://claude.com/claude-code",
-  },
-  codex: { name: "Codex", url: "https://developers.openai.com/codex/cli" },
-  antigravity: { name: "Antigravity", url: "https://antigravity.google" },
-};
 const AUTO_EFFORT = "auto" as const;
 
 function stateText(
@@ -283,7 +275,7 @@ function SubscriptionSetup({
   const { provider, installed, signedIn } = subscription;
 
   if (!installed) {
-    const { name, url } = PROGRAMS[provider];
+    const { name, url } = SUBSCRIPTION_PROGRAMS[provider];
     return (
       <Div className="flex flex-col items-start gap-3">
         <P className="text-sm">{t("setup.installHint", { name })}</P>

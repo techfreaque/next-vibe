@@ -11,6 +11,7 @@ import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
+import { CodingAgentRow } from "next-vibe/agent/chat/settings/coding-agent-row";
 import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
@@ -621,12 +622,6 @@ function ChatPrefsSection(): JSX.Element {
   );
 }
 
-const CODING_AGENT_OPTIONS = [
-  { value: "claude-code", label: "post.codingAgent.options.claudeCode" },
-  { value: "open-code", label: "post.codingAgent.options.openCode" },
-  { value: "next-vibe-coder", label: "post.codingAgent.options.nextVibeCoder" },
-] as const;
-
 function AccountChatPrefs(): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -790,36 +785,7 @@ function AccountChatPrefs(): JSX.Element {
           }
         />
       )}
-      {isAdmin && settings && (
-        <HubControlRow
-          icon={<Monitor className="h-4 w-4" />}
-          title={tChat("post.codingAgent.label")}
-          subtitle={tChat("post.codingAgent.description")}
-          control={
-            <Select
-              name="codingAgent"
-              value={settings.codingAgent ?? "claude-code"}
-              onValueChange={(value): void => {
-                const opt = CODING_AGENT_OPTIONS.find((o) => o.value === value);
-                if (opt) {
-                  void updateSettings({ codingAgent: opt.value });
-                }
-              }}
-            >
-              <SelectTrigger className="h-8 min-w-48 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CODING_AGENT_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {tChat(opt.label)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-      )}
+      {isAdmin && settings && <CodingAgentRow />}
       <HubRow
         icon={<Sparkles className="h-4 w-4" />}
         title={t("widget.chatPrefs.automation")}

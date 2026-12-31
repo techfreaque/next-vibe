@@ -20,6 +20,7 @@ import { z } from "zod";
 import type { ChatModelId } from "../../ai-stream/models";
 import type { SearchProviderValue } from "../../tools/web-search/enum";
 import type { ViewModeValue } from "../enum";
+import type { CodingAgentPreference } from "./coding-agent-preference";
 import { DetailsDisplayDB } from "./enum";
 import type { ToolPreferences } from "./tool-preferences";
 
@@ -68,10 +69,8 @@ export const chatSettings = pgTable("chat_settings", {
   // Preferred web search provider. null = auto-detect (cheapest available)
   searchProvider: jsonb("search_provider").$type<SearchProviderValue | null>(),
 
-  // Coding agent provider preference (admin-only). null = "claude-code" (default)
-  codingAgent: jsonb("coding_agent").$type<
-    "claude-code" | "open-code" | "next-vibe-coder"
-  >(),
+  // Default for Vibe Coder sub-agents, including saved values from the old picker.
+  codingAgent: jsonb("coding_agent").$type<CodingAgentPreference>(),
 
   // Dreaming pulse - AI reorganizes cortex on a schedule. null = disabled (false)
   dreamerEnabled: jsonb("dreamer_enabled").$type<boolean>(),

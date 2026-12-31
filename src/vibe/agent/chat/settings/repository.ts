@@ -16,15 +16,17 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { publishAccountToolsChange } from "next-vibe/help-tool/list-invalidation";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
-import { dreamTaskId } from "../../cortex/dream/repository";
 import { getEnvAvailability } from "../../availability/env-availability";
+import { dreamTaskId } from "../../cortex/dream/repository";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
 import { chatThreads } from "../db";
 import { findStandardFolder } from "../folders/standard";
+import { checkCodingAgentPreference } from "./coding-agent-check";
 import { chatSettings } from "./db";
 import type {
   ChatSettingsGetResponseOutput,
@@ -186,7 +188,9 @@ export class ChatSettingsRepository {
         viewMode: setting.viewMode ?? defaults.viewMode,
         detailsDisplay: setting.detailsDisplay ?? defaults.detailsDisplay,
         searchProvider: setting.searchProvider ?? defaults.searchProvider,
-        codingAgent: setting.codingAgent ?? defaults.codingAgent,
+        codingAgent: user.roles.includes(UserPermissionRole.ADMIN)
+          ? setting.codingAgent
+          : null,
         turnStepLimit: setting.turnStepLimit ?? defaults.turnStepLimit,
         turnCreditLimit: setting.turnCreditLimit ?? defaults.turnCreditLimit,
         monthlyCreditLimit:
@@ -254,6 +258,27 @@ export class ChatSettingsRepository {
 
     try {
       logger.debug("Upserting settings", { userId });
+
+      let codingAgent = data.codingAgent;
+      if (data.codingAgent !== undefined) {
+        if (!user.roles.includes(UserPermissionRole.ADMIN)) {
+          return fail({
+            message: t("post.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        if (data.codingAgent) {
+          const checked = await checkCodingAgentPreference(
+            data.codingAgent,
+            userId,
+            t,
+          );
+          if (!checked.success) {
+            return checked;
+          }
+          codingAgent = checked.data;
+        }
+      }
 
       // Get existing settings
       const existing = await db
@@ -357,8 +382,7 @@ export class ChatSettingsRepository {
               data.searchProvider !== undefined
                 ? data.searchProvider
                 : undefined,
-            codingAgent:
-              data.codingAgent !== undefined ? data.codingAgent : undefined,
+            codingAgent,
             turnStepLimit: data.turnStepLimit,
             turnCreditLimit: data.turnCreditLimit,
             monthlyCreditLimit: data.monthlyCreditLimit,
@@ -445,8 +469,7 @@ export class ChatSettingsRepository {
             detailsDisplay: data.detailsDisplay,
             searchProvider:
               data.searchProvider !== undefined ? data.searchProvider : null,
-            codingAgent:
-              data.codingAgent !== undefined ? data.codingAgent : null,
+            codingAgent,
             turnStepLimit: data.turnStepLimit ?? null,
             turnCreditLimit: data.turnCreditLimit ?? null,
             monthlyCreditLimit: data.monthlyCreditLimit ?? null,

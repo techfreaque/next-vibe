@@ -156,20 +156,48 @@ export const translations: typeof enTranslations = {
       save: "Speichern",
       noLimit: "Kein Limit",
     },
+    codingAgent: {
+      label: "Coding-Agent",
+      description: "Schreibt und ändert Code, wenn ein Chat ihn braucht.",
+      choose: "Agent auswählen",
+      skillDefault: "Standard von Vibe Coder",
+      consentMissing:
+        "Schalte „Unzensierte Modelle“ ein, damit dieses Modell läuft.",
+      subscription: "Dein {{name}}-Abo",
+      signedOut:
+        "{{name}} ist abgemeldet. Melde dich neu an oder wähle einen anderen Agenten.",
+      usedNext: "als Nächstes dran",
+      accounts: "Konten",
+      connect: "Verbinden",
+      notConnected: "Nutze dein Abo {{plan}} statt Credits.",
+      favoriteGone:
+        "Dieser Favorit wurde gelöscht. Wähle einen anderen Agenten.",
+      modelGone: "Dieses Modell gibt es nicht mehr. Wähle ein anderes.",
+      openCodeGone:
+        "Für OpenCode gibt es kein Modell mehr. Wähle einen anderen Agenten.",
+      optionUnsupported: "Dieses Modell unterstützt die Einstellung nicht.",
+      folderMissing:
+        "Den Ordner {{folder}} gibt es auf diesem Computer nicht. Prüfe den Pfad.",
+      subscriptionsFailed: "Deine Abos konnten nicht gelesen werden.",
+      retry: "Erneut versuchen",
+      quota: {
+        left: "diese Woche noch {{percent}} % übrig",
+        usedUp: "aufgebraucht bis {{time}}",
+      },
+      sections: {
+        subscriptions: "Deine Abos",
+        favorites: "Favoriten",
+        credits: "Mit Credits bezahlt",
+      },
+      options: {
+        fromFavorite: "Wie im Favoriten gespeichert",
+        noFolder: "Kein Projektordner",
+      },
+    },
     searchProvider: {
       label: "Suchanbieter",
       description:
         "Deine bevorzugte Suchmaschine. Auto probiert Brave, dann Mojeek, Yep und Kagi und nimmt den ersten Anbieter, der konfiguriert ist und Ergebnisse liefert.",
-    },
-    codingAgent: {
-      label: "Coding-Agent",
-      description:
-        "Welcher Coding-Agent-CLI verwendet wird, wenn die KI das Coding-Agent-Tool aufruft. Nur für Admins.",
-      options: {
-        claudeCode: "Claude Code (Standard)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Letzte berechnete Sitzung: {{last}} Credits.",

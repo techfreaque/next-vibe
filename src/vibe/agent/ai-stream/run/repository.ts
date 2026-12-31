@@ -2,6 +2,7 @@ import "server-only";
 
 import { resolve } from "node:path";
 
+import { eq } from "drizzle-orm";
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -13,6 +14,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
@@ -26,6 +28,10 @@ import {
 } from "@/credits/usage-channel-context";
 
 import { ThreadStreamingState } from "../../chat/enum";
+import { readCodingAgentPreference } from "../../chat/settings/coding-agent-preference";
+import { chatSettings } from "../../chat/settings/db";
+import { VIBE_CODER_SKILL_ID } from "../../skills/constants";
+import { isChatModelId } from "../models";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { checkRunRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
@@ -53,6 +59,8 @@ type RunParams = Parameters<typeof HeadlessRun.runAndWait>[0] & {
   platform: Platform;
   request?: NextRequest;
 };
+
+type CodingRunDefaults = ReturnType<typeof readCodingAgentPreference>;
 
 export class AiStreamRunRepository {
   static async run(
@@ -92,14 +100,18 @@ export class AiStreamRunRepository {
         return runDream({ ...run, user, taskId: cronTaskId });
       }
     }
-    if (
-      data.name ||
+    const hasOwnerOptions = Boolean(
       data.promptFile ||
       data.interactiveMode ||
       data.cwd ||
       data.sandbox ||
       data.effort ||
-      AiStreamRunRepository.subscriptionOf(data)
+      AiStreamRunRepository.subscriptionOf(data),
+    );
+    if (
+      data.name ||
+      hasOwnerOptions ||
+      AiStreamRunRepository.usesCodingDefault(data)
     ) {
       const owner = await agentOwner(run);
       if (owner) {
@@ -110,8 +122,8 @@ export class AiStreamRunRepository {
           toolExecutionContext: owner.toolExecutionContext,
         });
       }
-      // Never fall back to a paid run when the subscription has no owner.
-      if (!data.name || data.provider) {
+      // Requests with subscription or workspace options must go through the owner gate.
+      if (data.provider || (!data.name && hasOwnerOptions)) {
         return fail({
           message: t("run.post.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
@@ -125,6 +137,30 @@ export class AiStreamRunRepository {
       });
     }
     return HeadlessRun.runAndWait(run);
+  }
+
+  private static usesCodingDefault(data: RunParams["data"]): boolean {
+    return (
+      data.skill === VIBE_CODER_SKILL_ID &&
+      !data.favoriteId &&
+      !data.model &&
+      !data.provider &&
+      !data.appendThreadId &&
+      !data.interactiveMode &&
+      data.rootFolderId !== DefaultFolderId.PUBLIC &&
+      data.rootFolderId !== DefaultFolderId.INCOGNITO
+    );
+  }
+
+  private static async codingDefault(
+    userId: string,
+  ): Promise<CodingRunDefaults> {
+    const [settings] = await db
+      .select({ codingAgent: chatSettings.codingAgent })
+      .from(chatSettings)
+      .where(eq(chatSettings.userId, userId))
+      .limit(1);
+    return readCodingAgentPreference(settings?.codingAgent);
   }
 
   /** The subscription a request names, directly or through its model. */
@@ -144,8 +180,15 @@ export class AiStreamRunRepository {
   private static async runForOwner(
     params: RunParams & { owner: JwtPrivatePayloadType },
   ): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
-    const { data, owner, platform, logger, locale, t, toolExecutionContext } =
-      params;
+    const {
+      data: request,
+      owner,
+      platform,
+      logger,
+      locale,
+      t,
+      toolExecutionContext,
+    } = params;
     const isAdmin = owner.roles.includes(UserPermissionRole.ADMIN);
     // In a public or incognito chat others could steer a run with these.
     const isExposedCaller =
@@ -153,36 +196,59 @@ export class AiStreamRunRepository {
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
     if (
       (!isAdmin || isExposedCaller) &&
-      (data.provider ||
-        data.promptFile ||
-        data.interactiveMode ||
-        data.cwd ||
-        data.sandbox ||
-        data.effort)
+      (request.provider ||
+        request.promptFile ||
+        request.interactiveMode ||
+        request.cwd ||
+        request.sandbox ||
+        request.effort)
     ) {
       return fail({
         message: t("run.post.errors.forbidden.title"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
-    const prompt = textFrom(data.prompt, data.promptFile);
+    const prompt = textFrom(request.prompt, request.promptFile);
     if (!prompt) {
       return fail({
         message: t("run.post.fields.promptFile.invalid"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    const saved = data.name
-      ? await readNamedThread(owner.id, data.name)
+    const saved = request.name
+      ? await readNamedThread(owner.id, request.name)
       : undefined;
     if (saved && saved.streamingState !== ThreadStreamingState.IDLE) {
       return fail({
         message: runTranslation
           .scopedT(locale)
-          .t("agent.errors.busy", { name: data.name ?? "" }),
+          .t("agent.errors.busy", { name: request.name ?? "" }),
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }
+    const { model: preferredModel, ...preferred }: CodingRunDefaults =
+      isAdmin &&
+      !isExposedCaller &&
+      (!saved || request.fresh) &&
+      AiStreamRunRepository.usesCodingDefault(request)
+        ? await AiStreamRunRepository.codingDefault(owner.id)
+        : {};
+    if (preferredModel !== undefined && !isChatModelId(preferredModel)) {
+      return fail({
+        message: t("errors.modelRetired", { model: preferredModel }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    // Whoever types the command in a folder means that folder.
+    const isLocalCommand = isCliPlatform(platform) || platform === Platform.MCP;
+    const data = {
+      ...request,
+      ...preferred,
+      model: request.model ?? preferredModel,
+      cwd: request.cwd ?? (isLocalCommand ? undefined : preferred.cwd),
+      sandbox: request.sandbox ?? preferred.sandbox,
+      effort: request.effort ?? preferred.effort,
+    };
     const continued = data.fresh ? undefined : saved;
     const requestedModel =
       data.model ??
@@ -221,8 +287,6 @@ export class AiStreamRunRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    // Whoever types the command in a folder means that folder.
-    const isLocalCommand = isCliPlatform(platform) || platform === Platform.MCP;
     const cwd = data.cwd
       ? resolve(data.cwd)
       : subscription && isLocalCommand && !continued?.nativeOptions?.cwd
@@ -262,6 +326,7 @@ export class AiStreamRunRepository {
         },
         toolExecutionContext: context,
         namedThread: saved ?? null,
+        useSubAgentFavoriteOverride: !preferred.favoriteId,
         nativeOptions:
           Object.keys(nativeOptions).length > 0 ? nativeOptions : undefined,
       });

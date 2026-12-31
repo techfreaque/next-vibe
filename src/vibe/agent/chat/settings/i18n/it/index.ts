@@ -155,20 +155,47 @@ export const translations: typeof enTranslations = {
       save: "Salva",
       noLimit: "Nessun limite",
     },
+    codingAgent: {
+      label: "Agente di programmazione",
+      description: "Scrive e modifica il codice quando una chat lo chiede.",
+      choose: "Scegli un agente",
+      skillDefault: "Predefinito di Vibe Coder",
+      consentMissing:
+        "Attiva «Modelli senza censura» per usare questo modello.",
+      subscription: "Il tuo abbonamento {{name}}",
+      signedOut:
+        "{{name}} è disconnesso. Accedi di nuovo o scegli un altro agente.",
+      usedNext: "prossimo a essere usato",
+      accounts: "Account",
+      connect: "Collega",
+      notConnected: "Usa il tuo piano {{plan}} al posto dei crediti.",
+      favoriteGone:
+        "Questo preferito è stato eliminato. Scegli un altro agente.",
+      modelGone: "Questo modello non è più disponibile. Scegline un altro.",
+      openCodeGone: "OpenCode non ha più modelli. Scegli un altro agente.",
+      optionUnsupported: "Questo modello non supporta l’impostazione.",
+      folderMissing:
+        "La cartella {{folder}} non esiste su questo computer. Controlla il percorso.",
+      subscriptionsFailed: "Non è stato possibile leggere i tuoi abbonamenti.",
+      retry: "Riprova",
+      quota: {
+        left: "{{percent}}% rimasto questa settimana",
+        usedUp: "esaurito fino al {{time}}",
+      },
+      sections: {
+        subscriptions: "I tuoi abbonamenti",
+        favorites: "Preferiti",
+        credits: "Pagati con i crediti",
+      },
+      options: {
+        fromFavorite: "Come nel preferito",
+        noFolder: "Nessuna cartella di progetto",
+      },
+    },
     searchProvider: {
       label: "Motore di ricerca",
       description:
         "Scegli il tuo motore di ricerca preferito. La modalità automatica prova Brave, poi Mojeek, Yep e Kagi, e usa il primo configurato che restituisce risultati.",
-    },
-    codingAgent: {
-      label: "Agente di programmazione",
-      description:
-        "Scegli quale CLI avviare quando l’IA chiama lo strumento di programmazione. Solo gli amministratori possono cambiarla.",
-      options: {
-        claudeCode: "Claude Code (predefinito)",
-        openCode: "OpenCode",
-        nextVibeCoder: "Next Vibe Coder",
-      },
     },
     pulseCost: {
       last: "Ultima sessione addebitata: {{last}} crediti.",
