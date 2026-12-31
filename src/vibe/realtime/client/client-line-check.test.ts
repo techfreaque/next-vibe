@@ -647,6 +647,56 @@ it("asks over the HTTP path that just answered, beside the upgrade that answer s
   unregister();
 });
 
+it.each([
+  ["heard the subscribes, its text is still on the way", "heard", false],
+  ["never heard the subscribes", "never", true],
+  ["cannot be asked, the line is busy or dead", "unreachable", false],
+  ["passed the subscribes over", "passed-over", true],
+])(
+  "20 s after a reconnect without acknowledgement: the hub %s",
+  async (_, hub, replaced) => {
+    const { socket, leave } = await openPage();
+    try {
+      socket.drop();
+      const before = TestSocket.sockets.length;
+      for (let i = 0; i < 100 && TestSocket.sockets.length === before; i++) {
+        await pass(100);
+      }
+      const reopened = latest();
+      expect(reopened).not.toBe(socket);
+      const openedAt = Date.now();
+      reopened.openSilently();
+      reopened.receive({ type: "heartbeat" });
+      await pass(19_000);
+      expect(reopened.sent.length).toBeGreaterThan(1);
+      lineWorks = hub !== "unreachable";
+      heardAt = hub === "never" ? openedAt - 1_000 : Date.now() - 14_000;
+      await pass(1_500);
+      if (hub === "passed-over") {
+        expect(reopened.closeRequest).toBeNull();
+        reopened.receive({ type: "heartbeat" });
+      }
+      await pass(8_000);
+      expect(reopened.closeRequest?.reason ?? null).toBe(
+        replaced ? "subscriptions-unrestored" : null,
+      );
+      if (!replaced) {
+        reopened.receive({
+          type: "subscribed",
+          channel,
+          cursor: 9,
+          complete: true,
+        });
+        // Confirmed: the next heartbeat finds nothing left to replace.
+        reopened.receive({ type: "heartbeat" });
+        expect(reopened.closeRequest).toBeNull();
+      }
+    } finally {
+      leave();
+    }
+  },
+);
+
 it("replaces a long poll that delivered a heartbeat but never confirmed subscriptions", async () => {
   const { streams, leave } = await openStreamPage();
   const { recordBrowserEdgeResponse, recordBrowserTransportFailure } =

@@ -249,6 +249,8 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     const next = FakeSocket.sockets.at(-1);
     expect(next).not.toBe(woke);
     next?.open();
+    // The hub greets every connection before it answers anything.
+    next?.frame(WS_BROWSER_HEARTBEAT_FRAME);
     expect(next?.sent).toHaveLength(9);
     hide();
     jest.advanceTimersByTime(2_000);

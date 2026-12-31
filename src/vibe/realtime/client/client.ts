@@ -2185,7 +2185,13 @@ interface SubscriptionRecovery {
     { retryAt: number; deadline: number; identityGrace: boolean }
   >;
   incomplete: boolean;
+  /** When the tracked subscribes were last sent. */
+  sentAt: number;
+  /** Last heartbeat after the one the hub greets every connection with. */
+  heartbeatAt: number | null;
   retrySent: boolean;
+  /** Reported at its deadline; only the decision to replace is still open. */
+  reported: boolean;
   retryTimer: ReturnType<typeof setTimeout> | null;
   timer: ReturnType<typeof setTimeout> | null;
   /** Visible time already spent waiting for the acks. */
@@ -2250,6 +2256,7 @@ function resendPendingSubscriptions(
   }
   if (resent) {
     recovery.retrySent = true;
+    recovery.sentAt = Date.now();
     if (usesEventStream() && cancelWsProbe === null) {
       // The frame POST and polls can share a dead HTTP/2 connection.
       probeWebSocketNow(recovery.logger);
@@ -2298,6 +2305,9 @@ function armSubscriptionRetry(recovery: SubscriptionRecovery): void {
 }
 
 function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
+  if (recovery.reported) {
+    return;
+  }
   if (recovery.timer !== null) {
     clearTimeout(recovery.timer);
   }
@@ -2357,24 +2367,60 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
       httpFailedAfterReopenMs: http.lastFailure?.afterMs ?? null,
     },
   );
-  clearSubscriptionRecovery();
-  // A heartbeat proves the tunnel can deliver bytes. Only the channel's
-  // acknowledgement confirms that its replay completed on this socket.
+  recovery.reported = true;
+  // A stream sends its subscribes in requests of their own: none was answered.
+  const streamNeverAsked =
+    streamSend?.answeredPosts === 0 &&
+    (lastFrameAt !== null || lastHeartbeatAt !== null);
   if (
-    sharedWs?.readyState === WS_OPEN &&
-    (lastFrameAt !== null || lastHeartbeatAt !== null || stalledFramePosts) &&
-    isTabVisible() &&
-    isOnline() &&
-    !pageUnloading
+    stalledFramePosts ||
+    streamNeverAsked ||
+    subscriptionsPassedOver(recovery)
   ) {
-    try {
-      sharedWs.close(
-        WS_BROWSER_HEARTBEAT_STALE_CODE,
-        "subscriptions-unrestored",
-      );
-    } catch {
-      /* already closing */
-    }
+    replaceUnrestoredSocket(recovery);
+    return;
+  }
+  void replaceIfSubscribesNeverArrived(recovery);
+}
+
+/**
+ * A connection delivers in order. A heartbeat after our subscribes that comes
+ * without their acknowledgement means that the hub passed them over.
+ */
+function subscriptionsPassedOver(recovery: SubscriptionRecovery): boolean {
+  return recovery.heartbeatAt !== null && recovery.heartbeatAt >= recovery.sentAt;
+}
+
+/**
+ * Nothing came since the subscribes. A large replay on a slow line looks the
+ * same as a dead socket, and replacing its socket starts that replay over, so
+ * it would never arrive. A socket the hub never heard is dead. For any other
+ * the next heartbeat decides, or its absence.
+ */
+async function replaceIfSubscribesNeverArrived(
+  recovery: SubscriptionRecovery,
+): Promise<void> {
+  const { heardMsAgo } = await askHub(LINE_CHECK_TIMEOUT_MS, sharedWsRequestId);
+  if (heardMsAgo !== null && heardMsAgo > Date.now() - recovery.startedAt) {
+    replaceUnrestoredSocket(recovery);
+  }
+}
+
+function replaceUnrestoredSocket(recovery: SubscriptionRecovery): void {
+  if (
+    subscriptionRecovery !== recovery ||
+    sharedWs?.readyState !== WS_OPEN ||
+    !isTabVisible() ||
+    !isOnline() ||
+    pageUnloading
+  ) {
+    return;
+  }
+  clearSubscriptionRecovery();
+  try {
+    sharedWs.close(WS_BROWSER_HEARTBEAT_STALE_CODE, "subscriptions-unrestored");
+  } catch {
+    /* already closing */
   }
 }
 
@@ -2438,7 +2484,10 @@ function trackReconnectedSubscription(
     evidence: context.evidence,
     pending: new Map(),
     incomplete: false,
+    sentAt: now,
+    heartbeatAt: null,
     retrySent: false,
+    reported: false,
     retryTimer: null,
     timer: null,
     visibleWaitMs: 0,
@@ -3843,11 +3892,19 @@ function openSocket(
       // Heartbeats prove the tunnel is alive. They do not keep an idle
       // background tab subscribed.
       const heartbeatAt = Date.now();
+      const greeting = lastBrowserHeartbeatAt === null;
       if (lastBrowserHeartbeatAt !== null) {
         browserHeartbeatGapMs = heartbeatAt - lastBrowserHeartbeatAt;
       }
       lastBrowserHeartbeatAt = heartbeatAt;
       lastHeartbeatAt = heartbeatAt;
+      const recovery = subscriptionRecovery;
+      if (recovery && !greeting) {
+        recovery.heartbeatAt = heartbeatAt;
+        if (recovery.reported) {
+          replaceUnrestoredSocket(recovery);
+        }
+      }
       return;
     }
     lastFrameAt = Date.now();

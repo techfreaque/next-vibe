@@ -499,6 +499,14 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     // when the proxy never delivers the peer's close. Replay still uses the
     // prior cursor, and a delayed close cannot disturb the replacement.
     foregroundRetry?.frame('{"type":"heartbeat"}');
+    foregroundRetry?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 20,
+        complete: true,
+      }),
+    );
     jest.advanceTimersByTime(60_000);
     expect(foregroundRetry?.closeRequest).toBeNull();
     foregroundRetry?.frame('{"type":"heartbeat"}');

@@ -25,7 +25,10 @@ import {
   protectTestBrowserContext,
 } from "../../tooling/testing/production-guard.mjs";
 import { LIVE_TEXT_WRITE_INTERVAL_MS } from "../../unified-ui/hooks/live-text";
-import { LINE_CHECK_STREAM_ID } from "../core/event-stream";
+import {
+  EVENT_STREAM_ACK_PARAM,
+  LINE_CHECK_STREAM_ID,
+} from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import {
   startWebSocketServer,
@@ -51,6 +54,11 @@ interface Job {
 
 const isLineCheck = (url: string): boolean =>
   new URL(url).searchParams.get("streamId") === LINE_CHECK_STREAM_ID;
+
+/** Opens a stream or long poll. A follow-up poll has an id too, and the ack. */
+const opensConnection = (url: URL): boolean =>
+  url.searchParams.has("requestId") &&
+  !url.searchParams.has(EVENT_STREAM_ACK_PARAM);
 
 describe("E2E: slow, stalling and lost lines", () => {
   let browser: Browser;
@@ -245,7 +253,7 @@ describe("E2E: slow, stalling and lost lines", () => {
           if (transport === "long-poll" && !url.searchParams.has("lp")) {
             return; // held: no byte ever reaches the page
           }
-          if (url.searchParams.has("requestId")) {
+          if (opensConnection(url)) {
             sockets++;
           }
         }
@@ -415,7 +423,7 @@ describe("E2E: slow, stalling and lost lines", () => {
               !url.searchParams.has("lp")
             ) {
               return;
-            } else if (url.searchParams.has("requestId")) {
+            } else if (opensConnection(url)) {
               connections++;
             }
             await route.continue();
