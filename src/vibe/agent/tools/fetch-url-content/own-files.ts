@@ -86,6 +86,8 @@ export function refuseOwnAppRoute(
     "fetch-target-own-instance-url",
     {
       pathCategory,
+      // A stored file whose link was damaged needs another answer than an API.
+      storedFilePath: /\/threads\/files(?:\/|$)/i.test(target?.pathname ?? ""),
       hasQuery: Boolean(target?.search),
       pathDepth: target?.pathname.split("/").filter(Boolean).length,
     },

@@ -291,7 +291,12 @@ it("directs own API links to tool discovery in read and download modes", async (
       expect(source).toMatchObject({
         stage: "handler-result",
         denialCode: "fetch-target-own-instance-url",
-        evidence: { pathCategory: "api", hasQuery: true, pathDepth: 8 },
+        evidence: {
+          pathCategory: "api",
+          storedFilePath: false,
+          hasQuery: true,
+          pathDepth: 8,
+        },
       });
       expect(JSON.stringify(source)).not.toContain("fixture-private-value");
     }
@@ -301,6 +306,26 @@ it("directs own API links to tool discovery in read and download modes", async (
     service.mockRestore();
     download.mockRestore();
   }
+});
+
+it("records that a refused own link points at the stored files", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  // The thread id is missing, so the link names no file of anybody.
+  const url = new URL(
+    "/api/en-US/vibe/agent/chat/threads/files/picture.png",
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  );
+  const result = await FetchUrlContentRepository.fetchUrl(
+    url.href,
+    undefined,
+    createEndpointLogger(false, defaultLocale),
+    t,
+    rootlessToolExecutionContext(),
+  );
+  expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+    denialCode: "fetch-target-own-instance-url",
+    evidence: { pathCategory: "api", storedFilePath: true, pathDepth: 8 },
+  });
 });
 
 it("keeps unrecognized own-instance routes out of the external fetch lane", async () => {
