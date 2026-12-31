@@ -17,6 +17,7 @@ import { EmailLegalIdentity, EmailOptOutLine } from "./legal_identity.email";
 import { TrackedLink } from "./tracked_link.email";
 import { TrackedPixel } from "./tracked_pixel.email";
 import type { TrackingContext } from "./tracking_context.email";
+import { EmailWebsiteOnly } from "./website_only.email";
 
 const emailFontFamily =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -119,18 +120,20 @@ export function EmailTemplate({
                 </tr>
               </tbody>
             </table>
-            <div
-              style={{
-                paddingTop: "12px",
-                fontSize: "14px",
-                fontWeight: "500",
-                color: "#64748b",
-                textAlign: "left",
-                fontStyle: "italic",
-              }}
-            >
-              {t("components.email.tagline")}
-            </div>
+            <EmailWebsiteOnly>
+              <div
+                style={{
+                  paddingTop: "12px",
+                  fontSize: "14px",
+                  fontWeight: "500",
+                  color: "#64748b",
+                  textAlign: "left",
+                  fontStyle: "italic",
+                }}
+              >
+                {t("components.email.tagline")}
+              </div>
+            </EmailWebsiteOnly>
           </Section>
 
           {/* Main content section */}
@@ -189,7 +192,7 @@ export function EmailTemplate({
             }}
           >
             {showFeedback && (
-              <>
+              <EmailWebsiteOnly>
                 <div
                   style={{
                     fontSize: "13px",
@@ -228,7 +231,7 @@ export function EmailTemplate({
                 >
                   {t("components.email.footer.feedbackLink")}
                 </TrackedLink>
-              </>
+              </EmailWebsiteOnly>
             )}
 
             {/* Divider */}

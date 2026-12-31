@@ -15,6 +15,7 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import { getPublicChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { WebsiteOnly } from "next-vibe/core/installation-modules/client-modules";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -163,26 +164,30 @@ export function TanstackPage({
       >
         <PageLayout scrollable={true}>
           <Main className="min-h-screen ">
-            <Navbar
-              user={user}
-              userProfile={userProfile}
-              locale={locale}
-              hasSubscription={hasSubscription}
-              navigationItems={navItems}
-              totalModelCount={totalModelCount}
-            />
+            <WebsiteOnly>
+              <Navbar
+                user={user}
+                userProfile={userProfile}
+                locale={locale}
+                hasSubscription={hasSubscription}
+                navigationItems={navItems}
+                totalModelCount={totalModelCount}
+              />
+            </WebsiteOnly>
             {children}
             <Div id={SITE_FOOTER_ID}>
-              <Footer
-                locale={locale}
-                projectUrl={projectUrl}
-                totalModelCount={totalModelCount}
-                isPublic={user.isPublic}
-                user={user}
-                userEmail={userProfile?.email}
-                newsletterStatus={newsletterStatus}
-                hideNewsletter={hideNewsletter}
-              />
+              <WebsiteOnly>
+                <Footer
+                  locale={locale}
+                  projectUrl={projectUrl}
+                  totalModelCount={totalModelCount}
+                  isPublic={user.isPublic}
+                  user={user}
+                  userEmail={userProfile?.email}
+                  newsletterStatus={newsletterStatus}
+                  hideNewsletter={hideNewsletter}
+                />
+              </WebsiteOnly>
             </Div>
           </Main>
         </PageLayout>

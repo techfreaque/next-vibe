@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   title: "वापसी पर स्वागत है",
   titleShort: "साइन इन करें",
   description: "अनसेंसर्ड AI मॉडल्स और अपनी बातचीत की हिस्ट्री तक पहुँचें।",
+  accountIntro: "अपने अकाउंट से साइन इन करें।",
   tag: "ऑथेंटिकेशन",
   options: {
     category: "यूज़र्स",
@@ -319,8 +320,10 @@ export const translations: typeof enTranslations = {
     pendingEmail: "साइन इन करने से पहले अपना ईमेल कन्फ़र्म करें।",
     resendPending: "कन्फ़र्मेशन ईमेल दोबारा भेजें",
     invalid_credentials: "ईमेल या पासवर्ड ग़लत है। अकाउंट नहीं है? पहले साइन अप करें।",
-    shippedPassword: "यह पासवर्ड ऐप के साथ आता है और सबको पता है। सेटअप पेज पर अपना पासवर्ड रखें।",
-    shippedPasswordReset: "यह पासवर्ड ऐप के साथ आता है और सबको पता है। \"पासवर्ड भूल गए\" लिंक से अपना पासवर्ड रखें।",
+    shippedPassword:
+      "यह पासवर्ड ऐप के साथ आता है और सबको पता है। सेटअप पेज पर अपना पासवर्ड रखें।",
+    shippedPasswordReset:
+      'यह पासवर्ड ऐप के साथ आता है और सबको पता है। "पासवर्ड भूल गए" लिंक से अपना पासवर्ड रखें।',
     two_factor_required: "टू-फ़ैक्टर ऑथेंटिकेशन ज़रूरी है",
     invalid_two_factor_code: "ऑथेंटिकेशन कोड ग़लत है",
     auth_error: "{{email}} के लिए ऑथेंटिकेशन विफल रहा: {{error}}",

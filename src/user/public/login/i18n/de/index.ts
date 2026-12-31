@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   titleShort: "Anmelden",
   description:
     "Greife auf unzensierte KI-Modelle und deine Gesprächsverläufe zu.",
+  accountIntro: "Mit E-Mail und Passwort anmelden.",
   tag: "Authentifizierung",
   options: {
     category: "Benutzer",
@@ -323,8 +324,10 @@ export const translations: typeof enTranslations = {
     resendPending: "Bestätigungsmail erneut senden",
     invalid_credentials:
       "E-Mail oder Passwort falsch. Noch kein Konto? Erst registrieren.",
-    shippedPassword: "Dieses Passwort wird mit der App ausgeliefert, jeder kennt es. Leg auf der Einrichtungsseite dein eigenes fest.",
-    shippedPasswordReset: "Dieses Passwort wird mit der App ausgeliefert, jeder kennt es. Leg über „Passwort vergessen“ dein eigenes fest.",
+    shippedPassword:
+      "Dieses Passwort wird mit der App ausgeliefert, jeder kennt es. Leg auf der Einrichtungsseite dein eigenes fest.",
+    shippedPasswordReset:
+      "Dieses Passwort wird mit der App ausgeliefert, jeder kennt es. Leg über „Passwort vergessen“ dein eigenes fest.",
     two_factor_required: "Zwei-Faktor-Authentifizierung erforderlich",
     invalid_two_factor_code: "Ungültiger Authentifizierungscode",
     auth_error: "Anmeldung für {{email}} fehlgeschlagen: {{error}}",

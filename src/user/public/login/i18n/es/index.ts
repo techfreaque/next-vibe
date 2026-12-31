@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   title: "Hola de nuevo",
   titleShort: "Iniciar sesión",
   description: "Accede a modelos de IA sin censura y a tu historial de chats.",
+  accountIntro: "Entra con tu cuenta.",
   tag: "Autenticación",
   options: {
     category: "Usuarios",
@@ -321,8 +322,10 @@ export const translations: typeof enTranslations = {
     resendPending: "Reenviar el correo de confirmación",
     invalid_credentials:
       "Correo o contraseña incorrectos. ¿Todavía no tienes cuenta? Regístrate.",
-    shippedPassword: "Esta contraseña viene con la aplicación y todo el mundo la conoce. Pon la tuya en la página de configuración.",
-    shippedPasswordReset: "Esta contraseña viene con la aplicación y todo el mundo la conoce. Pon la tuya con el enlace para recuperar la contraseña.",
+    shippedPassword:
+      "Esta contraseña viene con la aplicación y todo el mundo la conoce. Pon la tuya en la página de configuración.",
+    shippedPasswordReset:
+      "Esta contraseña viene con la aplicación y todo el mundo la conoce. Pon la tuya con el enlace para recuperar la contraseña.",
     two_factor_required: "Se requiere autenticación en dos pasos",
     invalid_two_factor_code: "Código de autenticación no válido",
     auth_error: "Error de autenticación para {{email}}: {{error}}",

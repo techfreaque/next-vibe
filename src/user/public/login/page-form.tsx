@@ -2,6 +2,7 @@
 
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { useWebsiteOn } from "next-vibe/core/installation-modules/client-modules";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -139,6 +140,8 @@ export function LoginForm({
   platform,
 }: LoginFormProps): React.JSX.Element {
   const logger = useLogger();
+  const { t } = scopedTranslation.scopedT(locale);
+  const websiteOn = useWebsiteOn();
   const [redirecting, setRedirecting] = useState(false);
   const { mutateAsync: redeemInstallerGrant } = useApiMutation(
     loginEndpoints.POST,
@@ -208,7 +211,10 @@ export function LoginForm({
           and lock the form during post-login redirect so a second tap cannot
           dispatch a duplicate login POST that navigation aborts (3e4e9qnqGcdAcT_q). */}
       <Section inert={!hydrated || redirecting}>
-        <LoginPresentationProvider hideSignUp={hideSignUp}>
+        <LoginPresentationProvider
+          hideSignUp={hideSignUp}
+          intro={websiteOn ? undefined : t("accountIntro")}
+        >
           <EndpointsPage
             logger={logger}
             endpoint={loginEndpoints}

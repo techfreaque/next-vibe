@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   titleShort: "Zaloguj",
   description:
     "Uzyskaj dostęp do niecenzurowanych modeli AI i historii rozmów.",
+  accountIntro: "Zaloguj się na swoje konto.",
   tag: "Uwierzytelnianie",
   options: {
     category: "Użytkownicy",
@@ -323,8 +324,10 @@ export const translations: typeof enTranslations = {
     resendPending: "Wyślij wiadomość z potwierdzeniem ponownie",
     invalid_credentials:
       "Błędny e-mail lub hasło. Nie masz jeszcze konta? Najpierw się zarejestruj.",
-    shippedPassword: "To hasło jest dostarczane z aplikacją i każdy je zna. Ustaw własne na stronie konfiguracji.",
-    shippedPasswordReset: "To hasło jest dostarczane z aplikacją i każdy je zna. Ustaw własne przez link do odzyskiwania hasła.",
+    shippedPassword:
+      "To hasło jest dostarczane z aplikacją i każdy je zna. Ustaw własne na stronie konfiguracji.",
+    shippedPasswordReset:
+      "To hasło jest dostarczane z aplikacją i każdy je zna. Ustaw własne przez link do odzyskiwania hasła.",
     two_factor_required: "Wymagana dwuskładnikowa autoryzacja",
     invalid_two_factor_code: "Nieprawidłowy kod uwierzytelniający",
     auth_error: "Logowanie dla {{email}} nie powiodło się: {{error}}",

@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   titleShort: "Prihlásiť sa",
   description:
     "Získaj prístup k modelom AI bez cenzúry aj k histórii svojich četov.",
+  accountIntro: "Prihlás sa do svojho účtu.",
   tag: "Overenie",
   options: {
     category: "Používatelia",
@@ -323,8 +324,10 @@ export const translations: typeof enTranslations = {
     resendPending: "Poslať potvrdzovací e-mail znova",
     invalid_credentials:
       "Nesprávny e-mail alebo heslo. Ak ešte nemáš účet, zaregistruj sa.",
-    shippedPassword: "Toto heslo sa dodáva s aplikáciou a pozná ho každý. Nastavte si vlastné na stránke nastavenia.",
-    shippedPasswordReset: "Toto heslo sa dodáva s aplikáciou a pozná ho každý. Nastavte si vlastné cez odkaz na zabudnuté heslo.",
+    shippedPassword:
+      "Toto heslo sa dodáva s aplikáciou a pozná ho každý. Nastavte si vlastné na stránke nastavenia.",
+    shippedPasswordReset:
+      "Toto heslo sa dodáva s aplikáciou a pozná ho každý. Nastavte si vlastné cez odkaz na zabudnuté heslo.",
     two_factor_required: "Vyžaduje sa dvojfaktorové overenie",
     invalid_two_factor_code: "Neplatný overovací kód",
     auth_error: "Prihlásenie s adresou {{email}} zlyhalo: {{error}}",
