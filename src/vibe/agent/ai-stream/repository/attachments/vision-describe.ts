@@ -39,6 +39,7 @@ import type { ModelOptionTokenBased } from "../../../models/models";
 import {
   endsOnContentRefusal,
   isContentPolicyRefusal,
+  isModelFamilyPause,
 } from "../../providers/routing/content-refusal-failover";
 import {
   activeProviderAccountHold,
@@ -51,6 +52,7 @@ import {
   detectVisionRefusal,
   isModerationError,
   isReasoningOnlyVisionOutput,
+  MODEL_PAUSED_REASON,
 } from "./vision-refusal";
 
 type VisionGenerateResult = Awaited<ReturnType<typeof generateText>>;
@@ -134,6 +136,8 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
        * take the media instead of trying another way.
        */
       contentRefused?: true;
+      /** Every attempt met the provider's pause of this model for our account. */
+      modelPaused?: true;
     };
 
 /**
@@ -219,6 +223,7 @@ export async function describeWithVisionFallback<
   const triedRoutes: TOption[] = [];
   const failedAttempts: VisionFailureAttempt[] = [];
   let terminalPolicyRefusal = false;
+  let pausedAttempts = 0;
   let current: TOption | null = model;
   let isFallback = false;
   let pendingPrimary: PendingPrimaryFailure | undefined;
@@ -471,12 +476,23 @@ export async function describeWithVisionFallback<
         describeProviderTransportError(
           lastError instanceof Error ? lastError : undefined,
         );
+      const paused =
+        !cancelled &&
+        isModelFamilyPause(
+          upstreamError?.statusCode,
+          upstreamError?.responseBody,
+        );
       terminalPolicyRefusal =
+        !paused &&
         endsOnContentRefusal(current) &&
         upstreamError !== undefined &&
         isContentPolicyRefusal(upstreamError);
-      const moderation = terminalPolicyRefusal || isModerationError(reason);
-      if (moderation) {
+      const moderation =
+        !paused && (terminalPolicyRefusal || isModerationError(reason));
+      if (paused) {
+        pausedAttempts += 1;
+        reason = MODEL_PAUSED_REASON;
+      } else if (moderation) {
         reason = "blocked by provider content filter";
       }
       const requestId = extractHeaderRequestId(
@@ -571,6 +587,8 @@ export async function describeWithVisionFallback<
   }
 
   const reason = reasons.join("; ");
+  const modelPaused =
+    pausedAttempts > 0 && pausedAttempts === failedAttempts.length;
   const payloadTooLarge =
     failedAttempts.length > 0 &&
     failedAttempts.every((attempt) => attempt.upstreamStatus === 413)
@@ -599,6 +617,7 @@ export async function describeWithVisionFallback<
       ...(pendingPrimary.outcome === "unusable-output" && {
         contentRefused: true,
       }),
+      ...(modelPaused && { modelPaused }),
       payloadTooLarge,
     };
   }
@@ -648,6 +667,7 @@ export async function describeWithVisionFallback<
     reason,
     failedAttempts,
     ...(contentRefused && { contentRefused }),
+    ...(modelPaused && { modelPaused }),
     ...(payloadTooLarge && { payloadTooLarge }),
   };
 }

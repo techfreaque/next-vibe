@@ -1222,7 +1222,6 @@ export class SpeechToTextRepository {
 
       if (failed) {
         if (
-          language &&
           failed.availabilityFailure &&
           failed.availabilityFailure.kind !== "audio-rejected"
         ) {

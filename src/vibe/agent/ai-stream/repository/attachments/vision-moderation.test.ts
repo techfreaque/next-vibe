@@ -45,3 +45,53 @@ test("keeps one provider report for moderation on the only still-frame route", a
     "[DescribeVideo] Frames Vision description ended after provider moderation",
   );
 });
+
+test.each([
+  {
+    provider: "NanoGPT",
+    message:
+      "Access to OpenAI models (GPT) is temporarily restricted for this account because of content policy violations. Current restriction ends at 2026-12-31 12:38 UTC.",
+    error: { code: "account_temporarily_restricted" },
+  },
+  {
+    provider: "AI/ML API",
+    message:
+      "Usage policy restriction: access to openai models is closed for this account after usage policy violations reported by the provider. Other models remain available.",
+    error: { data: { kind: "err_trust_provider_closed" } },
+  },
+])(
+  "reports the pause of our $provider account as an outage, not as a refusal of the image",
+  async ({ message, error }) => {
+    const model =
+      imageVisionModelOptions.find((option) => option.provider === "openAI") ??
+      imageVisionModelOptions[0];
+    if (!model) {
+      expect.unreachable("Expected a vision model for the offline fixture");
+    }
+    const outcome = await describeWithVisionFallback({
+      model,
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      run: () =>
+        Promise.reject(
+          new APICallError({
+            message,
+            url: "https://provider.example.test/vision",
+            requestBodyValues: {},
+            statusCode: 403,
+            responseBody: JSON.stringify({ error: { ...error, message } }),
+            isRetryable: false,
+          }),
+        ),
+      logger: createEndpointLogger(false, "en-US"),
+      logTag: "[DescribeImage]",
+    });
+
+    expect(outcome).toMatchObject({ ok: false, modelPaused: true });
+    expect(outcome).not.toHaveProperty("contentRefused");
+    expect(outcome).toHaveProperty(
+      "reason",
+      expect.not.stringMatching(/restrict|violation|account|openai models/i),
+    );
+  },
+);

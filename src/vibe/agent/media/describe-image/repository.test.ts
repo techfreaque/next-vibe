@@ -23,11 +23,13 @@ import {
   LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES,
 } from "../../ai-stream/providers/nano-gpt/nano-gpt";
 import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { clearRouteStalls } from "../../ai-stream/providers/routing/route-stall-breaker";
 import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import {
   logToolCallFailure,
   TOOL_CALL_FAILED,
 } from "../../ai-stream/repository/tools/tool-failure-log";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import {
   ImageVisionModelId,
   imageVisionModelOptions,
@@ -41,7 +43,10 @@ import endpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { DescribeImageRepository } from "./repository";
 
-afterEach(() => mock.restore());
+afterEach(() => {
+  mock.restore();
+  clearRouteStalls();
+});
 
 it("asks for the original image when the saved attachment is missing", async () => {
   const locale = "en-US";
@@ -1253,3 +1258,91 @@ it("classifies foreign HTTP 403 HTML blocks as remote access blocked without log
     }),
   );
 });
+
+it.each([
+  "en-US",
+  "de-DE",
+  "pl-PL",
+  "es-ES",
+  "fr-FR",
+  "it-IT",
+  "sk-SK",
+  "hi-IN",
+  "id-ID",
+  "pt-BR",
+] as const)(
+  "says plainly in %s that a model paused by its provider is unavailable",
+  async (locale) => {
+    const { t } = scopedTranslation.scopedT(locale);
+    const logger = createEndpointLogger(false, locale);
+    const model = imageVisionModelOptions.find(
+      (option) => option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    if (!model) {
+      expect.unreachable("Expected a NanoGPT vision route");
+    }
+    spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+      hasSystem: false,
+      forceSystem: false,
+    });
+    spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(model);
+    spyOn(ModalityResolver, "nextSameModelRoute").mockReturnValue(null);
+    spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
+    const deduct = spyOn(CreditRepository, "deductCreditsForModelUsage");
+    spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 100,
+        free: 100,
+        permanent: 0,
+        expiring: 0,
+        earned: 0,
+        capacity: 100,
+        expiresAt: null,
+      }),
+    );
+    const send = mock(async () =>
+      Response.json(
+        {
+          error: {
+            message:
+              "Access to OpenAI models (GPT) is temporarily restricted for this account because of content policy violations. Current restriction ends at 2099-12-31 12:38 UTC.",
+            code: "account_temporarily_restricted",
+          },
+        },
+        { status: 403 },
+      ),
+    );
+    spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+      createNanoGPT(
+        logger,
+        Object.assign(send, { preconnect: fetch.preconnect }),
+      ),
+    );
+    const png = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#f00" },
+    })
+      .png()
+      .toBuffer();
+    const result = await DescribeImageRepository.describeImage(
+      { fileUrl: `data:image/png;base64,${png.toString("base64")}` },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale,
+      logger,
+      t,
+      undefined,
+      rootlessToolExecutionContext(),
+    );
+    expect(send).toHaveBeenCalled();
+    expect(result).toMatchObject({
+      success: false,
+      message: aiStreamTranslation
+        .scopedT(locale)
+        .t("errors.providerAccountHeld", { model: model.name }),
+    });
+    expect(deduct).not.toHaveBeenCalled();
+  },
+);

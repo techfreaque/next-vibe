@@ -628,9 +628,17 @@ export class DescribeVideoRepository {
         }
         return withRouteFailureSource(
           fail({
-            message: t("post.errors.descriptionFailed", {
-              error: outcome.reason,
-            }),
+            message:
+              outcome.modelPaused ||
+              (!videoOutcome.ok && videoOutcome.modelPaused)
+                ? aiStreamTranslation
+                    .scopedT(locale)
+                    .t("errors.providerAccountHeld", {
+                      model: visionModel.name,
+                    })
+                : t("post.errors.descriptionFailed", {
+                    error: outcome.reason,
+                  }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           }),
           "handler-result",

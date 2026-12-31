@@ -80,7 +80,10 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored/openuncensored";
-import { endsOnContentRefusal } from "../../providers/routing/content-refusal-failover";
+import {
+  endsOnContentRefusal,
+  isModelFamilyPause,
+} from "../../providers/routing/content-refusal-failover";
 import {
   activeProviderAccountHold,
   isRouteStalled,
@@ -130,6 +133,7 @@ import {
   detectVisionRefusal,
   isModerationError,
   isReasoningOnlyVisionOutput,
+  MODEL_PAUSED_REASON,
 } from "./vision-refusal";
 
 const BRIDGE_PROMPTS = {
@@ -1054,7 +1058,11 @@ export async function attemptBridgeModel(params: {
       // Alibaba data_inspection_failed, content-filter refusals) is
       // deterministic: retrying the same payload on the same model only
       // bills a second refusal.
-      if (isModerationError(parsedAttemptErr.message)) {
+      const paused = isModelFamilyPause(
+        apiError?.statusCode,
+        apiError?.responseBody,
+      );
+      if (!paused && isModerationError(parsedAttemptErr.message)) {
         attempts.push({ ...record, stage: "provider-moderation" });
         return {
           kind: "fail",
@@ -1085,7 +1093,7 @@ export async function attemptBridgeModel(params: {
       if (!retriesSameModel(attempt, endedBy, apiError ?? undefined)) {
         return {
           kind: "fail",
-          reason: parsedAttemptErr.message,
+          reason: paused ? MODEL_PAUSED_REASON : parsedAttemptErr.message,
           failureClass: "provider-error",
         };
       }

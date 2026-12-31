@@ -6,9 +6,9 @@
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
 import {
+  isModelFamilyPause,
   isProviderPolicyUnavailable,
   isUnsupportedModelRoute,
-  parseModelFamilyRestriction,
 } from "next-vibe/agent/ai-stream/providers/routing/content-refusal-failover";
 import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
 import {
@@ -20,7 +20,6 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
-import { parseAimlApiFamilyRestriction } from "next-vibe/agent/media/shared/aimlapi-family-restriction";
 import type {
   InferenceAccessRefusal,
   StreamingResponse,
@@ -210,11 +209,8 @@ export function upstreamErrorClass(error: Error | undefined): string {
     return "upstream_model_unavailable";
   }
   if (
-    apiError?.statusCode === 403 &&
-    apiError.responseBody &&
-    (isProviderPolicyUnavailable(403, apiError.responseBody) ||
-      parseModelFamilyRestriction(403, apiError.responseBody) !== null ||
-      parseAimlApiFamilyRestriction(403, apiError.responseBody) !== null)
+    isProviderPolicyUnavailable(apiError?.statusCode, apiError?.responseBody) ||
+    isModelFamilyPause(apiError?.statusCode, apiError?.responseBody)
   ) {
     return UPSTREAM_PROVIDER_POLICY_UNAVAILABLE;
   }

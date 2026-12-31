@@ -42,6 +42,7 @@ import { APICallError } from "@ai-sdk/provider";
 import { isAbortError } from "@ai-sdk/provider-utils";
 import { z } from "zod";
 
+import { parseAimlApiFamilyRestriction } from "../../../media/shared/aimlapi-family-restriction";
 import { extractHeaderRequestId } from "../../../media/shared/provider-job-id";
 import type { ModelOptionBase } from "../../../models/models";
 import { promptOwesNoAnswer } from "../../repository/loop/helpers";
@@ -236,7 +237,23 @@ export function parseModelFamilyRestriction(
   };
 }
 
-/** Which route refusal this is, if any (provider error codes only). */
+/**
+ * The provider paused a model family for our whole account (NanoGPT or AI/ML
+ * API). Its text names "content policy violations", but it says nothing about
+ * this request, so it is never a refusal of the person's prompt or file.
+ */
+export function isModelFamilyPause(
+  status: number | undefined,
+  body: string | undefined,
+): boolean {
+  return (
+    status === 403 &&
+    body !== undefined &&
+    (parseModelFamilyRestriction(status, body) !== null ||
+      parseAimlApiFamilyRestriction(status, body) !== null)
+  );
+}
+
 /**
  * A route that refused our region for this request (403
  * `restricted_jurisdiction` / "... not available in your region"). Shared by
@@ -285,6 +302,7 @@ export function isUnsupportedModelRoute(
   }
 }
 
+/** Which route refusal this is, if any (provider error codes only). */
 export function classifyRouteRefusal(
   error: Error | APICallError,
 ): RouteRefusalKind | null {

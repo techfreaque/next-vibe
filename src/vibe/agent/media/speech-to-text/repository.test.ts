@@ -151,6 +151,7 @@ interface SttFixture {
   providerAvailability: Mock<typeof providers.getEnvAvailability>;
   submit: (
     file?: File,
+    language?: string,
   ) => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
 }
 
@@ -271,6 +272,7 @@ function setup(
         "speech.wav",
         { type: "audio/wav" },
       ),
+      language = "en",
     ): Promise<ResponseType<SpeechToTextPostResponseOutput>> =>
       SpeechToTextRepository.submit(
         sttEndpoints.POST.requestSchema.parse({
@@ -278,7 +280,7 @@ function setup(
             files: [file],
           },
           modelId: SttModelId.WHISPER_LARGE_V3,
-          language: "en",
+          language,
         }),
         user,
         locale,
@@ -511,6 +513,38 @@ describe("STT upstream availability", () => {
       providerJobId: "eden-job",
     });
   });
+});
+
+describe("STT model paused by its provider", () => {
+  afterEach(() => {
+    mock.restore();
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
+  });
+
+  it.each(["en", "auto"])(
+    "never shows the supplier's text when the language is %s",
+    async (language) => {
+      const { submit, deduction } = setup(
+        () =>
+          Response.json(
+            {
+              error: {
+                message:
+                  "Access to OpenAI models (GPT) is temporarily restricted for this account because of content policy violations.",
+                code: "account_temporarily_restricted",
+              },
+            },
+            { status: 403 },
+          ),
+        { sameModelAlternate: false },
+      );
+      expect(await submit(undefined, language)).toMatchObject({
+        success: false,
+        message: t("post.errors.providerUnavailable"),
+      });
+      expect(deduction).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("STT recording shorter than the provider minimum", () => {

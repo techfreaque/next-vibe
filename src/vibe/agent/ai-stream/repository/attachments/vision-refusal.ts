@@ -42,6 +42,10 @@ const MISSING_MEDIA_SCAN_LENGTH = 400;
 /** Real descriptions are long; a refusal is a sentence or two. */
 const REFUSAL_MAX_LENGTH = 600;
 
+/** Stands in for the supplier's text when it paused the model for our account. */
+export const MODEL_PAUSED_REASON =
+  "the model is temporarily unavailable at its provider";
+
 /** True when a thrown provider error is a moderation block. */
 export function isModerationError(message: string): boolean {
   return MODERATION_ERROR_PATTERN.test(message);
