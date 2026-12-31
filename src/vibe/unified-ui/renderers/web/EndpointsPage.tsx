@@ -55,6 +55,7 @@ import {
   isCliPlatform,
   Platform,
 } from "../../../platforms/platforms";
+import { AddressStateContext } from "../../_shared/address-state-context";
 import { useObserveAdminRecordCompany } from "../../_shared/admin-record-company";
 import { AdminRecordContext } from "../../_shared/admin-record-context";
 import { cn } from "../../_shared/cn";
@@ -1532,7 +1533,9 @@ function StackEntryRenderer({
         )}
         {/* A dialog is closed, not left: no way back in it. */}
         <ToolTrailContext.Provider value={dialogTrail}>
-          {children}
+          <AddressStateContext.Provider value={false}>
+            {children}
+          </AddressStateContext.Provider>
         </ToolTrailContext.Provider>
       </DialogContent>
     </Dialog>

@@ -275,8 +275,11 @@ function generateContent(
       const appLink = c.def.appLink
         ? `\n    appLink: ${JSON.stringify(c.def.appLink)},`
         : "";
+      const linkModule = c.def.appLinkModule
+        ? `\n    appLinkModule: ${JSON.stringify(c.def.appLinkModule)},`
+        : "";
 
-      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${mergeInto}${appHome}${launcher}${appLink}${placement}${subcatBlock}\n  },`;
+      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${mergeInto}${appHome}${launcher}${appLink}${linkModule}${placement}${subcatBlock}\n  },`;
     })
     .join("\n");
 

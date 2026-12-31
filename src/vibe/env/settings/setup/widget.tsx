@@ -16,11 +16,13 @@ import { type JSX, useEffect, useState } from "react";
 import { SITE } from "@/generated/site/pages";
 import { Logo } from "@/vibe/ui/branding/logo";
 
+import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
-import type { InstallationModuleId } from "../../../core/installation-modules/catalog";
 import moduleEndpoints from "../../../core/installation-modules/definition";
-import { SetupModuleSettings } from "../../../core/installation-modules/widget";
+import appsEndpoints from "../../../help-tool/apps/definition";
+import { scopedTranslation as appsTranslation } from "../../../help-tool/apps/i18n";
+import { closestSet } from "../../../help-tool/apps/sets";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import {
   SETUP_PATH_SEGMENT,
@@ -31,6 +33,7 @@ import {
 import type { EndpointLogger } from "../../../logger/types";
 import type { Platform } from "../../../platforms/platforms";
 import { useRemoteConnections } from "../../../remote-connection/list/hooks";
+import { AddressStateContext } from "../../../unified-ui/_shared/address-state-context";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -47,15 +50,13 @@ import { InstallerContinueContext } from "../../installer/widget";
 import settingsEndpoints from "../definition";
 import { SetupSettingsContext } from "../widget";
 import { AiStep } from "./ai-step";
+import { AppsStep } from "./apps-step";
 import endpoints, { type SetupGetResponseOutput } from "./definition";
 import { MailStep } from "./mail-step";
 import { SetupStepContext } from "./step-context";
-import { TemplateStep } from "./template-step";
-import { closestTemplate } from "./templates";
-import { scopedTranslation as templateTranslation } from "./templates/i18n";
-import type { SetupTemplate } from "./templates/types";
 
 const moduleRead = { GET: moduleEndpoints.GET };
+const appsRead = { GET: appsEndpoints.GET };
 /** Without the AI module nobody is asked for a provider or for limits. */
 const AI_STEPS: readonly SetupStep[] = ["ai", "limits"];
 
@@ -74,14 +75,16 @@ export function SetupToolSurface({
   return (
     <Main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-8">
       <Logo locale={locale} size="h-9" disabled />
-      <EndpointsPage
-        endpoint={{ GET: endpoints.GET }}
-        locale={locale}
-        logger={logger}
-        platform={platform}
-        user={user}
-        endpointOptions={{ read: { initialData } }}
-      />
+      <AddressStateContext.Provider value>
+        <EndpointsPage
+          endpoint={{ GET: endpoints.GET }}
+          locale={locale}
+          logger={logger}
+          platform={platform}
+          user={user}
+          endpointOptions={{ read: { initialData } }}
+        />
+      </AddressStateContext.Provider>
     </Main>
   );
 }
@@ -166,7 +169,7 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
         </Div>
       )}
       {step === "installer" && (
-        <InstallerContinueContext.Provider value={() => void goTo("templates")}>
+        <InstallerContinueContext.Provider value={() => void goTo("apps")}>
           <EndpointsPage {...props} endpoint={installerEndpoints} />
         </InstallerContinueContext.Provider>
       )}
@@ -186,22 +189,18 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
       {(step === "admin" || step === "ownPassword") && value.writable && (
         <EndpointsPage {...props} endpoint={{ POST: endpoints.POST }} />
       )}
-      {step === "templates" && (
-        <TemplateStep onNext={() => move("templates", 1)} />
+      {step === "apps" && (
+        <AppsStep
+          onNext={() => {
+            void modules.refetch().then(() => goTo("ai"));
+          }}
+        />
       )}
       {step === "ai" && (
         <AiStep
           {...props}
           onBack={() => move("ai", -1)}
           onNext={() => move("ai", 1)}
-        />
-      )}
-      {step === "modules" && (
-        <SetupModuleSettings
-          onBack={() => move("modules", -1)}
-          onNext={() => {
-            void modules.refetch().then(() => goTo("ai"));
-          }}
         />
       )}
       {step === "mail" && (
@@ -231,33 +230,20 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
           </Button>
         </>
       )}
-      {step === "done" && (
-        <SetupDone
-          summary={value.summary}
-          enabled={
-            modules.response?.success
-              ? modules.response.data.enabled
-              : undefined
-          }
-        />
-      )}
+      {step === "done" && <SetupDone summary={value.summary} usesAi={usesAi} />}
     </WidgetShell>
   );
 }
 
-/** Where the first thing to do of a template happens. */
-function firstPlace({ firstTool, modules }: SetupTemplate): string {
-  if (firstTool) {
-    return `tools/${firstTool}`;
-  }
-  return modules.includes("ai") ? "threads/private/new" : "tools/modules";
-}
-
 /** A screen of the app, loaded by its alias: the framework does not import it. */
-function useResolvedEndpoint(alias: string): CreateApiEndpointAny | null {
+function useResolvedEndpoint(
+  alias: string | undefined,
+): CreateApiEndpointAny | null {
   const [endpoint, setEndpoint] = useState<CreateApiEndpointAny | null>(null);
   useEffect(() => {
-    void resolveEndpoint(alias).then(setEndpoint);
+    if (alias) {
+      void resolveEndpoint(alias).then(setEndpoint);
+    }
   }, [alias]);
   return endpoint;
 }
@@ -291,11 +277,10 @@ function SetupLimits(step: {
 
 function SetupDone({
   summary,
-  enabled,
+  usesAi,
 }: {
   summary: SetupGetResponseOutput["summary"];
-  /** Undefined until the modules are read. */
-  enabled: readonly InstallationModuleId[] | undefined;
+  usesAi: boolean;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof endpoints.GET>();
   const user = useWidgetUser();
@@ -304,8 +289,21 @@ function SetupDone({
   const platform = useWidgetPlatform();
   const remote = useRemoteConnections(logger, user);
   const mail = useResolvedEndpoint("system-mail");
-  const { t: templateT } = templateTranslation.scopedT(locale);
-  const template = enabled && closestTemplate(enabled);
+  const { t: appsT } = appsTranslation.scopedT(locale);
+  const { read: apps } = useEndpoint(appsRead, undefined, logger, user);
+  const mine = apps.response?.success
+    ? apps.response.data.apps.flatMap(({ key, state }) =>
+        state === "mine" ? [key] : [],
+      )
+    : [];
+  // The first thing to do of the set that fits what was chosen.
+  const set = closestSet(mine);
+  const firstTool = useResolvedEndpoint(set?.firstTool);
+  const firstPlace = firstTool
+    ? `tools/${endpointToUrlSegment(firstTool)}`
+    : set
+      ? "threads/private/new"
+      : "tools";
   const usesRemoteAi = remote.read?.data?.connections?.some(
     (connection) => connection.isInferenceProvider,
   );
@@ -321,7 +319,7 @@ function SetupDone({
       <P>{t("done.title")}</P>
       <P>{t("done.body")}</P>
       {summary?.email && <P>{t("done.admin", { email: summary.email })}</P>}
-      {summary && enabled?.includes("ai") && <P>{t(ai)}</P>}
+      {summary && usesAi && <P>{t(ai)}</P>}
       {mail && (
         <EndpointsPage
           endpoint={{ GET: mail }}
@@ -334,10 +332,10 @@ function SetupDone({
       <Button
         onClick={async () => {
           await deleteCookie(SETUP_STEP_COOKIE, logger);
-          assignUrl(`/${locale}/${template ? firstPlace(template) : ""}`);
+          assignUrl(`/${locale}/${firstPlace}`);
         }}
       >
-        {template ? templateT(`${template.id}.firstDay`) : t("done.start")}
+        {set ? appsT(`sets.${set.id}.firstDay`) : t("done.start")}
       </Button>
       <P>{t("done.later")}</P>
     </Div>

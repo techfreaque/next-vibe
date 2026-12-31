@@ -250,6 +250,8 @@ describe("authorized admin category landings", () => {
             const { t: shellT } = shellTranslation.scopedT(locale);
             await toolsShellNavigation(page, locale)
               .getByRole("link", { name: shellT("apps"), exact: true })
+              // The menu of Settings has an entry of the same name.
+              .first()
               .click();
             await page.waitForURL((url) => !url.searchParams.has("cat"), {
               timeout: 10_000,

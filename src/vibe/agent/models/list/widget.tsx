@@ -37,6 +37,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -467,6 +468,10 @@ export function ModelsListWidget({
   // K1YUq9xfZPvuz8WD crashed on `models.some`). Render those as not loaded.
   const loaded = appliedFilters ? filteredRead.data : initialData;
   const value = loaded && Array.isArray(loaded.models) ? loaded : undefined;
+  const types = value
+    ? TYPE_ORDER.filter((type) => value.models.some((m) => m.type === type))
+    : [];
+  const [tab, openTab] = useAddressTab(types, types[0] ?? "text");
 
   const filtered = useMemo(() => {
     if (!value) {
@@ -567,10 +572,6 @@ export function ModelsListWidget({
     );
   }
 
-  const types = value
-    ? TYPE_ORDER.filter((type) => value.models.some((m) => m.type === type))
-    : [];
-  const defaultTab = types[0] ?? "text";
   const cards = catalogCards(value?.models ?? []);
   const cardsOf = (type: ModelTypeKey): CatalogCard[] =>
     cards.filter(({ model }) => model.type === type);
@@ -614,11 +615,9 @@ export function ModelsListWidget({
           onClear={hasServerFilters ? clearServerFilters : undefined}
         />
       ) : (
-        // Remount when the type set changes (a refetch narrowed to other types),
-        // else the uncontrolled tab stays on a type that no longer exists.
         <Tabs
-          key={types.join(",")}
-          defaultValue={defaultTab}
+          value={tab}
+          onValueChange={openTab}
           className="flex flex-col gap-3"
         >
           <Div className="flex min-w-0 flex-wrap items-center justify-between gap-2">

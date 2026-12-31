@@ -76,6 +76,18 @@ export const category: CategoryDefinition = {
   key: "bank",
   job: "close-month",
   space: "bank",
+  description: menuLabel({
+    en: "Bring in your bank lines and match them with invoices and bills.",
+    de: "Übernimm deine Kontoumsätze und ordne sie Rechnungen zu.",
+    pl: "Pobieraj operacje z konta i dopasowuj je do faktur.",
+    fr: "Importez vos opérations bancaires et rapprochez-les de vos factures.",
+    it: "Importa i movimenti del conto e abbinali alle fatture.",
+    es: "Importa los movimientos del banco y asígnalos a tus facturas.",
+    sk: "Načítajte pohyby na účte a priraďte ich k faktúram.",
+    hi: "बैंक के लेन-देन लाएँ और उन्हें इनवॉइस और बिल से मिलाएँ।",
+    pt: "Importe os lançamentos do banco e associe cada um às suas faturas.",
+    id: "Ambil mutasi rekening dan cocokkan dengan faktur dan tagihan.",
+  }),
   label: menuLabel({
     en: "Bank",
     de: "Bank",

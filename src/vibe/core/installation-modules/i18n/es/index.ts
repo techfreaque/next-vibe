@@ -4,30 +4,20 @@ export const translations: typeof enTranslations = {
   title: "Módulos",
   change: "Cambiar módulo",
   description: "Elige qué módulos estarán disponibles en esta instalación.",
-  loading: "Cargando módulos…",
   enabled: "Activado",
   disabled: "Desactivado",
   locked: "Todos los módulos están disponibles en esta instalación.",
-  requiredBy: "Lo utiliza {{names}}",
-  requires: "Necesita {{names}}",
   background:
     "Los pagos, los asientos automáticos y las tareas esenciales siguen funcionando aunque desactives módulos.",
-  changeOn: "Al activarlo, también se activarán {{names}}.",
-  changeOff: "Al desactivarlo, también se desactivarán {{names}}.",
   apply: "Aplicar cambio",
-  cancel: "Cancelar",
   reviewFirst: "Revisa los módulos afectados y confirma el cambio.",
   changed:
     "La configuración de módulos cambió. Revísala y vuelve a intentarlo.",
   unavailable: "La configuración de módulos no está disponible.",
   denied:
-    "El módulo {{module}} está desactivado. Un administrador puede activarlo en Configuración > Módulos.",
+    "El módulo {{module}} está desactivado. Un administrador puede activarlo en Ajustes > Aplicaciones.",
   signInRequired: "Inicia sesión para usar esto.",
   preview: "Revisar cambio",
-  back: "Atrás",
-  continue: "Continuar",
-  skip: "Omitir por ahora",
-  retry: "Volver a intentar",
   modules: {
     website: {
       name: "Sitio web",

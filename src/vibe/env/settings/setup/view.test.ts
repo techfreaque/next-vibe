@@ -140,7 +140,7 @@ describe("resolveSetupView", () => {
     ).toEqual({ kind: "wizard", step: "extras" });
     expect(
       resolveSetupView({ status: inProgress, user: admin, stepCookie: null }),
-    ).toEqual({ kind: "wizard", step: "templates" });
+    ).toEqual({ kind: "wizard", step: "apps" });
     expect(
       resolveSetupView({ status: fresh, user: admin, stepCookie: "bogus" }),
     ).toEqual({ kind: "wizard", step: "admin" });

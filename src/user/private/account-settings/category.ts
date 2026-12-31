@@ -1,3 +1,4 @@
+import { APPS_ALIAS } from "next-vibe/help-tool/apps/constants";
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -146,6 +147,23 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuApps: {
+      icon: "grid-3x3",
+      order: 0.5,
+      label: menuLabel({
+        en: "Apps",
+        de: "Apps",
+        pl: "Aplikacje",
+        fr: "Applications",
+        it: "App",
+        es: "Aplicaciones",
+        sk: "Aplikácie",
+        hi: "ऐप्स",
+        pt: "Aplicativos",
+        id: "Aplikasi",
+      }),
+      items: [APPS_ALIAS],
+    },
     appMenuCompany: {
       icon: "building",
       order: 0,

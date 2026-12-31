@@ -1,0 +1,37 @@
+"use client";
+
+import { Span } from "next-vibe/ui/components/span";
+import type { JSX } from "react";
+
+import { cn } from "../../unified-ui/_shared/cn";
+import { Icon } from "../../unified-ui/widgets/form-fields/icon-field/icon-component";
+import { appTileTone } from "../shell/app-tones";
+import { isModuleCard } from "./actions";
+import type { AppCard } from "./definition";
+
+const sizes = {
+  small: ["size-6 rounded", "size-3.5"],
+  normal: ["size-11 rounded-lg", "size-6"],
+} as const;
+
+/** The coloured icon of an app, as on the start page. */
+export function AppTile({
+  app: { key, icon },
+  size = "normal",
+}: {
+  app: Pick<AppCard, "key" | "icon">;
+  size?: keyof typeof sizes;
+}): JSX.Element {
+  const [box, glyph] = sizes[size];
+  return (
+    <Span
+      className={cn(
+        "grid shrink-0 place-items-center",
+        box,
+        isModuleCard(key) ? "bg-muted text-muted-foreground" : appTileTone(key),
+      )}
+    >
+      <Icon icon={icon} className={glyph} />
+    </Span>
+  );
+}

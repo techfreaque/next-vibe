@@ -26,7 +26,7 @@ describe("First Day launcher", () => {
     await fixture.loginAs(customer.user);
     const { page } = fixture;
     await fixture.goto("/tools", locale);
-    await page.getByRole("button", { name: t("title"), exact: true }).click();
+    await page.getByRole("link", { name: t("title"), exact: true }).click();
 
     const shopName = `First Day ${crypto.randomUUID().slice(0, 8)}`;
     await page.getByRole("textbox", { name: t("shopName"), exact: true }).fill(shopName);

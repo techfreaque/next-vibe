@@ -18,7 +18,10 @@ import "server-only";
 
 import { z } from "zod";
 
-import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
+import {
+  currentWorkspaceCompany,
+  listWorkspaceMemberships,
+} from "@/companies/_shared/workspace-company.repository";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
 import type { AgentEnvAvailability } from "../agent/availability/env-availability";
@@ -464,6 +467,15 @@ export class HelpRepository {
       );
       return null;
     }
+  }
+
+  /** The company somebody works in on this device. */
+  static async currentCompanyId(userId: string): Promise<string | undefined> {
+    const company = await currentWorkspaceCompany(
+      userId,
+      await listWorkspaceMemberships(userId),
+    );
+    return company?.id;
   }
 
   static async getTools(
@@ -1019,6 +1031,12 @@ export class HelpRepository {
             locale,
           }),
           ...(hiddenMenuRoutes.length > 0 && { hiddenMenuRoutes }),
+          ...(disabled.size > 0 && {
+            closedApps: CATEGORY_REGISTRY.filter(
+              ({ appLinkModule }) =>
+                appLinkModule !== undefined && disabled.has(appLinkModule),
+            ).map(({ key }) => key),
+          }),
         },
       }),
     };

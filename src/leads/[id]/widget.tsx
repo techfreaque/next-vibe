@@ -105,6 +105,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { RecordChatter } from "next-vibe/unified-ui/templates/record/chatter";
 import {
@@ -1192,7 +1193,6 @@ export function LeadDetailContainer(): React.JSX.Element {
   const leadsT = leadsScopedTranslation.scopedT(locale).t;
   const endpointMutations = useWidgetEndpointMutations();
   const logger = useWidgetLogger();
-  const [activeTab, setActiveTab] = useState("campaign");
   const [copiedId, setCopiedId] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string>();
   const [statusError, setStatusError] = useState(false);
@@ -1200,6 +1200,15 @@ export function LeadDetailContainer(): React.JSX.Element {
   const analyticsT = useLeadAnalyticsT(locale);
 
   const fieldValue = useWidgetValue<typeof definition.GET>();
+  const [activeTab, setActiveTab] = useAddressTab(
+    [
+      "campaign",
+      ...(fieldValue?.traffic ? ["traffic"] : []),
+      "details",
+      "identity",
+    ],
+    "campaign",
+  );
   const isLoading = endpointMutations?.read?.isLoading ?? false;
   const { response } = useWidgetContext();
   const data = fieldValue?.lead;

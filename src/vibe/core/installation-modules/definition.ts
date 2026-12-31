@@ -17,9 +17,10 @@ import {
 import { installationModuleIds } from "./catalog";
 import { scopedTranslation } from "./i18n";
 
+/** One screen for all of it: Settings, Apps. */
 const List = lazyWidget(() =>
-  import("./widget").then(({ ModuleSettings }) => ({
-    default: ModuleSettings,
+  import("../../help-tool/apps/widget").then(({ AppsWidget }) => ({
+    default: AppsWidget,
   })),
 );
 const Change = lazyWidget(() =>
@@ -99,7 +100,7 @@ const { GET } = createEndpoint({
   title: "title",
   titleShort: "title",
   description: "description",
-  admin: { role: "destination" },
+  navigation: { web: false },
   fields: customWidgetObject({
     render: List,
     usage: { response: true },

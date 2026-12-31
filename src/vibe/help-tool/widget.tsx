@@ -126,7 +126,6 @@ import settingsDefinition from "../agent/chat/settings/definition";
 import {
   mergeWebPins,
   type ToolPreferencePatch,
-  withToolPreference,
 } from "../agent/chat/settings/tool-preferences";
 import favoriteByIdDefinition from "../agent/skills/favorites/[id]/definition";
 import favoritesListDefinition from "../agent/skills/favorites/definition";
@@ -148,6 +147,7 @@ import { scopedTranslation as roleTranslation } from "../identity/roles/i18n";
 import { Platform } from "../platforms/platforms";
 import { VibeFrameHost } from "../platforms/vibe-frame/VibeFrameHost";
 import remoteConnectionListDefinition from "../remote-connection/list/definition";
+import { isSamePageAddress } from "../unified-ui/_shared/address-state";
 import { cn } from "../unified-ui/_shared/cn";
 import { formPageTitle } from "../unified-ui/_shared/form-page-title";
 import {
@@ -192,6 +192,8 @@ import {
   CatalogPagination,
   CatalogToolList,
 } from "./admin-workspace";
+import { APPS_ALIAS } from "./apps/constants";
+import appsEndpoints from "./apps/definition";
 import { CatalogOverview } from "./catalog-overview";
 import type { CategoryDefinitionSerialized } from "./category-types";
 import { ChatToolNavigationContext } from "./chat-tool-navigation-context";
@@ -218,17 +220,14 @@ import { SearchPalette } from "./palette/widget";
 import { RecordSearch } from "./record-search";
 import { resolveEffectiveUser } from "./repository/meta-filter";
 import { canOpenToolsRoute, resolveToolsRouteName } from "./route-access";
+import { saveAppVisibility, toolsSettingsKey } from "./shell/app-preferences";
 import {
   isLauncherAppHidden,
   launcherAppPreferenceId,
 } from "./shell/app-visibility";
 import { buildToolsApps, findToolsApp, type ToolsApp } from "./shell/apps";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
-import {
-  LauncherLink,
-  ToolsAppLauncher,
-  ToolsLauncherExtension,
-} from "./shell/launcher";
+import { ToolsAppLauncher, ToolsLauncherExtension } from "./shell/launcher";
 import {
   ToolsLauncherContext,
   type ToolsLauncherSlots,
@@ -935,8 +934,28 @@ export function HelpToolsWidget(): JSX.Element {
     },
   };
 
+  /** True when the address still shows the same page, only in another view. */
+  const followPageViewState = (): boolean => {
+    const search = new URLSearchParams(getCurrentSearch());
+    const samePage =
+      effectivePathnameRef.current === getCurrentPathname() &&
+      isSamePageAddress(effectiveSearchRef.current, search);
+    if (samePage) {
+      effectiveSearchRef.current = search;
+    }
+    return samePage;
+  };
+
   const subscribePopState = (handler: () => void): (() => void) => {
     const wrappedHandler = (): void => {
+      // The page itself follows its view state. Nothing here is restored.
+      if (
+        followPageViewState() &&
+        !urlNavStackRef.current?.current?.renderInModal
+      ) {
+        setToolHistory(getHistoryNavState());
+        return;
+      }
       // Restore effective refs from the real browser URL on back/forward.
       effectivePathnameRef.current = getCurrentPathname();
       effectiveSearchRef.current = new URLSearchParams(getCurrentSearch());
@@ -951,6 +970,8 @@ export function HelpToolsWidget(): JSX.Element {
     return subscribeToBrowserHistory((change) => {
       if (change === "traverse") {
         wrappedHandler();
+      } else {
+        followPageViewState();
       }
     });
   };
@@ -1028,8 +1049,9 @@ export function HelpToolsWidget(): JSX.Element {
     if (
       previous !== undefined &&
       effectivePathnameRef.current === pathname &&
-      effectiveSearchRef.current.toString() === routerSearch
+      isSamePageAddress(effectiveSearchRef.current, browserSearch)
     ) {
+      effectiveSearchRef.current = browserSearch;
       return;
     }
     // A loader or Link updated the router, independent of our silent history.
@@ -1148,7 +1170,7 @@ export function HelpToolsWidget(): JSX.Element {
 
   // ── Active favorite tool config (cascade: favorite → skill → system defaults) ──
 
-  const settingsKey = JSON.stringify(["tools-account-settings", user.id]);
+  const settingsKey = toolsSettingsKey(user.id);
   const settingsRead = useApiQuery({
     endpoint: settingsDefinition.GET,
     requestData: {},
@@ -2285,7 +2307,9 @@ export function HelpToolsWidget(): JSX.Element {
     }
     form.setValue("catalogCompanyId", catalogCompanyId, { shouldDirty: true });
     triggerRefetchRef.current();
-  }, [catalogCompanyId, form, isAdminLayout]);
+    // Another company can open other apps.
+    void apiClient.refetchEndpoint(appsEndpoints.GET, logger);
+  }, [catalogCompanyId, form, isAdminLayout, logger]);
 
   // Write filter params to URL using the effective pathname (tracks silent pushes).
   // Called after any filter change so URL always reflects current state.
@@ -2669,7 +2693,6 @@ export function HelpToolsWidget(): JSX.Element {
     setSavingToolPreference(true);
     setToolPreferenceError(false);
     try {
-      const appsOnly = patches.every(({ key }) => key === "webAppHidden");
       const result = await apiClient.mutate(
         settingsDefinition.POST,
         logger,
@@ -2682,29 +2705,7 @@ export function HelpToolsWidget(): JSX.Element {
         locale,
       );
       const saved = result.success;
-      if (saved && appsOnly) {
-        // A read started before the write cannot replace the acknowledged choice.
-        await queryClient.cancelQueries({
-          queryKey: [settingsKey],
-          exact: true,
-        });
-        queryClient.setQueryData<typeof settingsRead.response>(
-          [settingsKey],
-          (current) =>
-            current?.success
-              ? {
-                  success: true,
-                  data: {
-                    ...current.data,
-                    toolPreferences: patches.reduce(
-                      withToolPreference,
-                      current.data.toolPreferences ?? {},
-                    ),
-                  },
-                }
-              : current,
-        );
-      } else if (saved) {
+      if (saved) {
         await settingsRead.refetch();
         markCatalogRefreshInPlace();
         triggerRefetch();
@@ -3527,22 +3528,20 @@ export function HelpToolsWidget(): JSX.Element {
       ({ key }) => !isLauncherAppHidden(hiddenApps, key),
     );
     const canSaveApps = canEditPreferences && settingsLoaded;
-    const saveApps = (
-      changes: readonly { key: string; hidden: boolean }[],
-    ): Promise<boolean> =>
-      saveToolPreferences(
-        changes.map(({ key, hidden }) => ({
-          key: "webAppHidden",
-          toolId: launcherAppPreferenceId(key),
-          value: hidden,
-        })),
-      );
-    const launcherPreferences = {
-      apps,
-      hiddenApps,
-      onSaveApps: canSaveApps ? saveApps : undefined,
-      savingApps: savingToolPreference,
+    const addCurrentApp = async (key: string): Promise<void> => {
+      setSavingToolPreference(true);
+      const saved = await saveAppVisibility([{ key, hidden: false }], {
+        logger,
+        user,
+        locale,
+      });
+      setToolPreferenceError(!saved);
+      setSavingToolPreference(false);
     };
+    const addAppsHref =
+      hasLocalWorkspace && canEditPreferences
+        ? toolHref(APPS_ALIAS, {}, "accountSettings")
+        : undefined;
     const GuidedLauncher =
       hasLocalWorkspace && canEditPreferences && launcherExtension?.available
         ? launcherExtension.Component
@@ -3813,15 +3812,19 @@ export function HelpToolsWidget(): JSX.Element {
         hrefOf={appHref}
         onOpen={openApp}
         visibleApps={visibleApps}
-        setup={
-          !GuidedLauncher && hasLocalWorkspace && companyCreateRoute ? (
-            <LauncherLink onClick={() => openShellTool(companyCreateRoute)}>
-              {t("erp.createCompany")}
-            </LauncherLink>
-          ) : undefined
+        guide={
+          !GuidedLauncher && hasLocalWorkspace && companyCreateRoute
+            ? {
+                icon: "building",
+                label: t("erp.createCompany"),
+                href: toolHref(companyCreateRoute),
+                onOpen: () => openShellTool(companyCreateRoute),
+              }
+            : undefined
         }
         {...slots}
-        {...launcherPreferences}
+        addAppsHref={addAppsHref}
+        onAddApps={() => openShellTool(APPS_ALIAS, {}, "accountSettings")}
         attention={
           user.isPublic ? undefined : (
             <CatalogOverview
@@ -3873,9 +3876,7 @@ export function HelpToolsWidget(): JSX.Element {
                 variant="outline"
                 size="sm"
                 disabled={savingToolPreference}
-                onClick={() =>
-                  void saveApps([{ key: currentApp.key, hidden: false }])
-                }
+                onClick={() => void addCurrentApp(currentApp.key)}
               >
                 {shellT("appSelection.add")}
               </Button>
@@ -4011,7 +4012,6 @@ export function HelpToolsWidget(): JSX.Element {
           libraryCatalog ? (
             GuidedLauncher && launcherExtension ? (
               <ToolsLauncherExtension
-                {...launcherPreferences}
                 component={GuidedLauncher}
                 launcher={launcher}
                 locale={locale}

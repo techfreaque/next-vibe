@@ -20,7 +20,6 @@ export const translations = {
   openCompany: "Open company",
   appsSaved: "Your app selection is saved.",
   more: "More",
-  moreApps: "More apps",
   preparingBank: "Getting your bank setup ready…",
   bank: "Money in the bank",
   moreBank: "How the money got there",

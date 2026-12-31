@@ -26,6 +26,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import {
   RecordFieldGroup,
   RecordFieldGroups,
@@ -57,6 +58,7 @@ export function VendorCreditGetWidget({
   const navigation = useWidgetNavigation();
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+  const [tab, openTab] = useAddressTab(["lines", "allocations"], "lines");
   const interactive = isInteractive && !responseOnly;
 
   if (!note?.id) {
@@ -469,7 +471,7 @@ export function VendorCreditGetWidget({
           ]}
         />
       </RecordFieldGroups>
-      <Tabs defaultValue="lines">
+      <Tabs value={tab} onValueChange={openTab}>
         <TabsList>
           <TabsTrigger value="lines">
             {t("get.widget.tabLines")} ({note.lines.length})

@@ -10,6 +10,7 @@ import { isCatalogJob, isSelfCatalogActor } from "next-vibe/help-tool/jobs";
 import { parseSidebarPathFromSearch } from "next-vibe/help-tool/sidebar-path";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { isAddressStateKey } from "next-vibe/unified-ui/_shared/address-state";
 
 interface SearchParamsReader {
   get: (name: string) => string | null;
@@ -218,7 +219,10 @@ export function readEndpointSearchParams(
         return [[key.slice(4), value]];
       }
       // Accept links already shared with bare endpoint arguments.
-      return FILTER_PARAM_KEYS.includes(key) || !key || source.has(`arg.${key}`)
+      return FILTER_PARAM_KEYS.includes(key) ||
+        isAddressStateKey(key) ||
+        !key ||
+        source.has(`arg.${key}`)
         ? []
         : [[key, value]];
     }),

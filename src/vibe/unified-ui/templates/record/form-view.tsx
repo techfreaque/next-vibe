@@ -10,7 +10,7 @@ import {
   TabsTrigger,
 } from "next-vibe/ui/components/tabs";
 import { H2, P } from "next-vibe/ui/components/typography";
-import { type JSX, type ReactNode, useState } from "react";
+import type { JSX, ReactNode } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
@@ -289,22 +289,14 @@ export function RecordNotebook({
   onValueChange,
 }: {
   pages: readonly RecordNotebookPage[];
-  value?: string;
-  onValueChange?: (value: string) => void;
+  value: string;
+  onValueChange: (value: string) => void;
 }): JSX.Element | null {
-  const [local, setLocal] = useState(pages[0]?.id ?? "");
-  const active = value ?? local;
   if (!pages.length) {
     return null;
   }
   return (
-    <Tabs
-      value={pages.some((page) => page.id === active) ? active : pages[0]?.id}
-      onValueChange={(next) => {
-        setLocal(next);
-        onValueChange?.(next);
-      }}
-    >
+    <Tabs value={value} onValueChange={onValueChange}>
       <TabsList className="h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-0 border-b bg-transparent p-0">
         {pages.map((page) => (
           <TabsTrigger

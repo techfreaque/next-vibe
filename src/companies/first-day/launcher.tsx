@@ -1,7 +1,17 @@
 "use client";
 
-import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
-import { AppSelection } from "next-vibe/help-tool/shell/app-selection";
+import {
+  type AppActions,
+  isModuleCard,
+} from "next-vibe/help-tool/apps/actions";
+import type {
+  AppCard,
+  AppsResponse,
+} from "next-vibe/help-tool/apps/definition";
+import { scopedTranslation as appsTranslation } from "next-vibe/help-tool/apps/i18n";
+import { isAlwaysThere } from "next-vibe/help-tool/apps/sets";
+import type { AppsChoice } from "next-vibe/help-tool/apps/view";
+import { Apps } from "next-vibe/help-tool/apps/widget";
 import { LauncherLink } from "next-vibe/help-tool/shell/launcher";
 import type { ToolsLauncherOptions } from "next-vibe/help-tool/shell/launcher-context";
 import { Button } from "next-vibe/ui/components/button";
@@ -15,23 +25,15 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import {
-  getLocalItem,
-  getSessionItem,
-  removeSessionItem,
-  setLocalItem,
-  setSessionItem,
-} from "next-vibe/ui/lib/storage";
+import { getLocalItem, setLocalItem } from "next-vibe/ui/lib/storage";
+import { withAddressState } from "next-vibe/unified-ui/_shared/address-state";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { useAddressState } from "next-vibe/unified-ui/hooks/use-address-state";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import bankEntry from "@/chart-of-accounts/journal/[entryId]/get/definition";
-import contactList from "@/contacts/partner/list/definition";
-import bankList from "@/finance/bank/list/definition";
 import openingBalance from "@/finance/opening-balance/definition";
 import inventoryDashboard from "@/inventory/dashboard/definition";
-import invoiceList from "@/payment/invoice/list/definition";
-import catalogList from "@/products/catalog/list/definition";
 
 import { useWorkspaceCompany } from "../_shared/workspace-company-context";
 import companyDetail from "../[companyId]/get/definition";
@@ -47,13 +49,13 @@ import {
 } from "./progress";
 import { StockStep } from "./stock-step";
 
-const firstDayAppRoutes = [
-  invoiceList.GET,
-  bankList.GET,
-  contactList.GET,
-  inventoryDashboard.GET,
-  catalogList.GET,
-].map(endpointToUrlSegment);
+/** Takes the choice of apps out of the address once it is made. */
+const noChoice = { q: undefined, set: undefined, pick: undefined };
+
+/** A guide saves what a person sees, nothing for everyone. */
+function offered({ key, state }: AppCard): boolean {
+  return state !== "off" && !isModuleCard(key);
+}
 
 const steps = ["company", "apps", "bankStock", "invoice"] as const;
 
@@ -63,17 +65,19 @@ export function FirstDayLauncher({
   user,
   platform,
   onCompanyScope,
-  ...preferences
 }: ToolsLauncherOptions): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: appsT } = appsTranslation.scopedT(locale);
   const logger = useLogger();
   const workspace = useWorkspaceCompany();
   const storageKey = `shop-first-day:${user.id}`;
   const last = useRef<FirstDayProgress>({});
   const [progress, setProgress] = useState<FirstDayProgress>({});
   const [loaded, setLoaded] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [editApps, setEditApps] = useState(false);
+  const address = useAddressState();
+  const guide = address.get("guide");
+  const open = guide !== undefined;
+  const editApps = guide === "apps";
   const focusHeading = useCallback((element: DivRefObject | null): void => {
     element?.focus?.();
   }, []);
@@ -83,7 +87,6 @@ export function FirstDayLauncher({
     last.current = saved;
     // oxlint-disable-next-line react/set-state-in-effect -- Read the browser-only checkpoint after hydration.
     setProgress(saved);
-    setOpen(getSessionItem(storageKey, logger) === "open");
     setLoaded(true);
   }, [logger, storageKey]);
 
@@ -111,41 +114,69 @@ export function FirstDayLauncher({
     last.current = {};
     setProgress({});
     setLocalItem(storageKey, "{}", logger);
-    setSessionItem(storageKey, "open", logger);
-    setOpen(true);
+    address.set({ guide: "open" }, { replace: true });
   };
 
-  const leave = (): void => {
-    setEditApps(false);
-    removeSessionItem(storageKey, logger);
-    setOpen(false);
+  const leave = (): void => address.set({ ...noChoice, guide: undefined });
+  const endAppsChoice = (): void =>
+    address.set({ ...noChoice, guide: "open" }, { replace: true });
+  const appsChoice = (data: AppsResponse, actions: AppActions): AppsChoice => {
+    return {
+      offered,
+      initial: data.apps
+        .filter(({ state }) => state === "mine")
+        .map(({ key }) => key),
+      always: data.apps
+        .filter(({ key }) => isAlwaysThere(key))
+        .map(({ key }) => key),
+      sets: progress.appsSaved ? undefined : ["shop"],
+      submitLabel: appsT("save"),
+      onSave: async (marked) => {
+        const saved = await actions.show(
+          data.apps
+            .filter(offered)
+            .map((app) => ({ key: app.key, hidden: !marked.includes(app) })),
+        );
+        if (saved) {
+          update({ appsSaved: true });
+          endAppsChoice();
+        }
+      },
+      secondary: editApps
+        ? { label: appsT("cancel"), onClick: endAppsChoice }
+        : undefined,
+    };
   };
   const savedSetup = company
     ? t("savedSetup", { name: company.name })
     : undefined;
 
+  if (open && !loaded) {
+    return <LoadingBlock />;
+  }
   if (!open) {
-    const start = (label: string): JSX.Element => (
-      <LauncherLink
-        disabled={!loaded}
-        title={savedSetup}
-        onClick={() => {
-          setSessionItem(storageKey, "open", logger);
-          setOpen(true);
-        }}
-      >
-        {label}
-      </LauncherLink>
-    );
+    const openGuide = (): void => address.set({ guide: "open" });
     // Only a company that has booked nothing yet is asked to set up first.
     if (workspace?.active?.hasRecords !== false || progress.bank) {
-      const setup = start(t("title"));
-      return launcher({ setup });
+      const finished = company ? step === 4 : workspace?.active?.hasRecords;
+      return launcher({
+        guide:
+          loaded && !finished
+            ? {
+                icon: "sun",
+                label: t("title"),
+                href: `/${locale}/tools?${withAddressState(new URLSearchParams(), { guide: "open" }).toString()}`,
+                onOpen: openGuide,
+              }
+            : undefined,
+      });
     }
     const notice = (
       <Div className="flex flex-wrap items-center gap-x-3 px-1.5 text-sm text-muted-foreground">
         <P>{t("title")}</P>
-        {start(t(company ? "resume" : "start"))}
+        <LauncherLink disabled={!loaded} title={savedSetup} onClick={openGuide}>
+          {t(company ? "resume" : "start")}
+        </LauncherLink>
       </Div>
     );
     return launcher({ notice });
@@ -154,7 +185,7 @@ export function FirstDayLauncher({
   return (
     <Div
       data-start-page=""
-      className="min-h-full bg-muted/30 px-3 py-5 sm:px-6 sm:py-8"
+      className="min-h-full shrink-0 bg-muted/30 px-3 py-5 sm:px-6 sm:py-8"
     >
       <Div className="mx-auto flex max-w-4xl flex-col gap-4">
         <Div className="flex flex-wrap items-start justify-between gap-2">
@@ -223,22 +254,7 @@ export function FirstDayLauncher({
                   </Link>
                 </Button>
               </ResultBanner>
-              {preferences.onSaveApps ? (
-                <AppSelection
-                  {...preferences}
-                  locale={locale}
-                  more={t("moreApps")}
-                  primaryRoutes={firstDayAppRoutes}
-                  suggestPrimary={!progress.appsSaved}
-                  onSaved={() => {
-                    update({ appsSaved: true });
-                    setEditApps(false);
-                  }}
-                  onCancel={editApps ? () => setEditApps(false) : undefined}
-                />
-              ) : (
-                <LoadingBlock />
-              )}
+              <Apps choice={appsChoice} />
             </>
           )}
           {company && activeStep === 2 && (
@@ -335,7 +351,7 @@ export function FirstDayLauncher({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEditApps(true)}
+                onClick={() => address.set({ guide: "apps" })}
               >
                 {t("steps.apps")}
               </Button>

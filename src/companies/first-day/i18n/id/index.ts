@@ -22,7 +22,6 @@ export const translations: typeof enTranslations = {
   openCompany: "Buka perusahaan",
   appsSaved: "Pilihan aplikasimu sudah disimpan.",
   more: "Lainnya",
-  moreApps: "Aplikasi lain",
   preparingBank: "Kami sedang menyiapkan rekening bankmu…",
   bank: "Uang di bank",
   moreBank: "Asal uang tersebut",

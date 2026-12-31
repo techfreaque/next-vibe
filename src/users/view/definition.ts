@@ -38,6 +38,17 @@ const UserViewContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.UserViewContainer })),
 );
 
+export const userViewTabs = [
+  "overview",
+  "billing",
+  "credits",
+  "referrals",
+  "activity",
+  "connections",
+  "favorites",
+  "skills",
+] as const;
+
 /**
  * GET endpoint for viewing detailed user information
  */
@@ -74,18 +85,7 @@ export const { GET } = createEndpoint({
       tab: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
-        schema: z
-          .enum([
-            "overview",
-            "billing",
-            "credits",
-            "referrals",
-            "activity",
-            "connections",
-            "favorites",
-            "skills",
-          ])
-          .optional(),
+        schema: z.enum(userViewTabs).optional(),
         label: "tabs.overview",
         hidden: true,
       }),
@@ -682,4 +682,4 @@ export type UserViewResponseOutput = typeof GET.types.ResponseOutput;
 
 export default { GET };
 
-export type UserViewTab = NonNullable<(typeof GET.types.RequestOutput)["tab"]>;
+export type UserViewTab = (typeof userViewTabs)[number];

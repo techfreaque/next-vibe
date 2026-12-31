@@ -49,7 +49,6 @@ import {
   libraryPageHref,
 } from "../library/schema";
 import { RecordSearchRow } from "../record-search";
-import type { LauncherAppPreferences } from "../shell/app-selection";
 import { isLauncherAppHidden } from "../shell/app-visibility";
 import { findToolsApp, type ToolsApp } from "../shell/apps";
 import { scopedTranslation as shellTranslation } from "../shell/i18n";
@@ -106,7 +105,7 @@ export interface SearchPaletteProps {
   /** The viewer's pinned tools: the Favorites group, first when nothing is typed. */
   pinned?: readonly LibraryCatalogEntry[];
   apps?: readonly ToolsApp[];
-  hiddenApps?: LauncherAppPreferences["hiddenApps"];
+  hiddenApps?: Readonly<Record<string, boolean>>;
   onOpenApp?: (app: ToolsApp) => void;
 }
 

@@ -5,29 +5,19 @@ export const translations: typeof enTranslations = {
   change: "Modifica modulo",
   description:
     "Scegli quali moduli rendere disponibili in questa installazione.",
-  loading: "Caricamento dei moduli…",
   enabled: "Attivo",
   disabled: "Disattivato",
   locked: "Tutti i moduli sono disponibili in questa installazione.",
-  requiredBy: "Usato da {{names}}",
-  requires: "Richiede {{names}}",
   background:
     "Pagamenti, registrazioni contabili automatiche e attività essenziali proseguono anche se disattivi i moduli.",
-  changeOn: "Verranno attivati anche {{names}}.",
-  changeOff: "Verranno disattivati anche {{names}}.",
   apply: "Applica modifica",
-  cancel: "Annulla",
   reviewFirst: "Controlla i moduli interessati e conferma la modifica.",
   changed: "Le impostazioni dei moduli sono cambiate. Controllale e riprova.",
   unavailable: "Le impostazioni dei moduli non sono disponibili.",
   denied:
-    "Il modulo {{module}} è disattivato. Un amministratore può attivarlo in Impostazioni > Moduli.",
+    "Il modulo {{module}} è disattivato. Un amministratore può attivarlo in Impostazioni > App.",
   signInRequired: "Accedi per usare questa funzione.",
   preview: "Controlla modifica",
-  back: "Indietro",
-  continue: "Avanti",
-  skip: "Salta per ora",
-  retry: "Riprova",
   modules: {
     website: {
       name: "Sito web",

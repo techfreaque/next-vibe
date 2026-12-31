@@ -45,7 +45,7 @@ export function resolveSetupView({
   }
   const step = parseSetupStep(stepCookie);
   if (step === "admin" || step === "done") {
-    return { kind: "wizard", step: "templates" };
+    return { kind: "wizard", step: "apps" };
   }
   return { kind: "wizard", step };
 }

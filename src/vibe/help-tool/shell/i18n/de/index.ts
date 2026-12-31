@@ -38,19 +38,10 @@ export const translations: typeof enTranslations = {
   unpin: "Anheftung entfernen",
   skipToContent: "Zum Inhalt springen",
   apps: "Anwendungen",
+  addApps: "Apps hinzufügen",
   appSelection: {
     add: "Zu meinen Apps hinzufügen",
     hidden: "In deinen Anwendungen ausgeblendet",
-    selectedCount: "{{count}} ausgewählt",
-    title: "Anwendungen auswählen",
-    help: "Wähle, welche Anwendungen du auf der Startseite und im Menü siehst. Deine Auswahl gilt in allen Firmen, in denen du arbeitest.",
-    clear: "Alle abwählen",
-    all: "Alle auswählen",
-    save: "Meine Auswahl speichern",
-    cancel: "Abbrechen",
-    saved:
-      "Deine Auswahl ist gespeichert. Öffne eine Anwendung, um weiterzumachen.",
-    error: "Deine Auswahl konnte nicht gespeichert werden. Versuch es erneut.",
   },
   launcherGroups: {
     money: "Finanzen",

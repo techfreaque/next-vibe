@@ -9,6 +9,7 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 import { SYSTEM_SETTINGS_ALIAS } from "../env/settings/constants";
 import { UserPermissionRole } from "../identity/roles/enum";
 import type { AdminTask } from "./admin-task-types";
+import { APPS_ALIAS } from "./apps/constants";
 import type { CategoryDefinition } from "./category-types";
 import type { translations } from "./i18n/en";
 
@@ -57,7 +58,7 @@ export const category: CategoryDefinition = {
     },
     destinations: [
       "system-settings",
-      "modules",
+      APPS_ALIAS,
       "vibe_env_settings_export-env_GET",
     ],
     destinationDescriptions: {

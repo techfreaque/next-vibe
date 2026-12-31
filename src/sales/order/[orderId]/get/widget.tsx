@@ -25,6 +25,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import {
   RecordFieldGroup,
   RecordFieldGroups,
@@ -88,6 +89,10 @@ export function SalesOrderGetWidget({
   const navigation = useWidgetNavigation();
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+  const [tab, openTab] = useAddressTab(
+    ["lines", "deliveries", "invoices"],
+    "lines",
+  );
   const interactive = isInteractive && !responseOnly;
   const recordPage = useRecordPage();
   const [note, setNote] = useState<string | null>(null);
@@ -735,7 +740,7 @@ export function SalesOrderGetWidget({
             ]}
           />
         </RecordFieldGroups>
-        <Tabs defaultValue="lines">
+        <Tabs value={tab} onValueChange={openTab}>
           <TabsList>
             <TabsTrigger value="lines">
               {t("orderGet.widget.tabLines")} ({order.lines.length})

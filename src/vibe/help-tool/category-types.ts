@@ -14,6 +14,7 @@ import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import type { ToolNavigationDefaults } from "../core/definition/endpoints-meta";
 import type { UiJobId } from "../core/definition/ui-metadata";
 import type { CountryLanguage, Languages } from "../core/i18n/core/config";
+import type { InstallationModuleId } from "../core/installation-modules/catalog";
 import type { UserPermissionRole } from "../identity/roles/enum";
 import type { IconKey } from "../unified-ui/widgets/form-fields/icon-field/icons";
 
@@ -223,6 +224,8 @@ export interface CategoryDefinition extends AdminPlacement {
    * tool, e.g. the AI chat. Shown to every viewer who sees the launcher.
    */
   appLink?: `/${string}`;
+  /** Module `appLink` belongs to. An app with tools has it from its tools. */
+  appLinkModule?: InstallationModuleId;
 }
 
 /**
@@ -262,6 +265,8 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
   launcher?: LauncherPlacement;
   /** Product page the tile opens instead of a tool (see CategoryDefinition). */
   appLink?: string;
+  /** Module `appLink` belongs to (see CategoryDefinition). */
+  appLinkModule?: InstallationModuleId;
   subcategories?: Record<
     string,
     AdminPlacement & {

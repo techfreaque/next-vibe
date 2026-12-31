@@ -38,19 +38,10 @@ export const translations: typeof enTranslations = {
   unpin: "Désépingler l’outil",
   skipToContent: "Aller au contenu",
   apps: "Applications",
+  addApps: "Ajouter des applications",
   appSelection: {
     add: "Ajouter à mes applications",
     hidden: "Masquée dans tes applications",
-    selectedCount: "{{count}} sélectionnées",
-    title: "Choisir mes applications",
-    help: "Choisis les applications à afficher sur l’accueil et dans le menu. Ton choix s’applique à toutes tes entreprises.",
-    clear: "Tout décocher",
-    all: "Tout cocher",
-    save: "Enregistrer ma sélection",
-    cancel: "Annuler",
-    saved:
-      "Ta sélection est enregistrée. Ouvre une application pour continuer.",
-    error: "Impossible d’enregistrer ta sélection. Réessaie.",
   },
   launcherGroups: {
     money: "Finances",

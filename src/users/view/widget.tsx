@@ -107,6 +107,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
@@ -149,7 +150,11 @@ import {
 } from "../format";
 import { UserDeleteDialog } from "../user/[id]/delete-dialog";
 import type definition from "./definition";
-import type { UserViewResponseOutput, UserViewTab } from "./definition";
+import {
+  type UserViewResponseOutput,
+  type UserViewTab,
+  userViewTabs,
+} from "./definition";
 import { formatIncognitoUsage } from "./incognito-usage";
 
 interface CustomWidgetProps {
@@ -427,8 +432,9 @@ export function UserViewContainer({
   const children = field.children;
 
   const requestedTab = form?.watch("tab");
-  const [activeTab, setActiveTab] = useState<UserViewTab>(
-    () => requestedTab ?? "billing",
+  const [activeTab, openTab] = useAddressTab(
+    userViewTabs,
+    requestedTab ?? "billing",
   );
   const [copyIdSuccess, setCopyIdSuccess] = useState(false);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
@@ -729,12 +735,6 @@ export function UserViewContainer({
       count: data.engagement.customSkillsCount,
     },
   ];
-  const selectSection = (value: string): void => {
-    const section = tabs.find((tab) => tab.id === value);
-    if (section) {
-      setActiveTab(section.id);
-    }
-  };
 
   const moreActions = [
     ...(activeTab === "billing"
@@ -1031,7 +1031,7 @@ export function UserViewContainer({
         accountSummary
       )}
 
-      <Tabs value={activeTab} onValueChange={selectSection}>
+      <Tabs value={activeTab} onValueChange={openTab}>
         <Div
           className={
             activeTab === "billing"
@@ -1042,7 +1042,7 @@ export function UserViewContainer({
           <Span className="text-xs font-medium text-muted-foreground">
             {t("tabs.section")}
           </Span>
-          <Select value={activeTab} onValueChange={selectSection}>
+          <Select value={activeTab} onValueChange={openTab}>
             <SelectTrigger aria-label={t("tabs.section")} className="min-h-11">
               <SelectValue />
             </SelectTrigger>

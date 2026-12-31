@@ -40,6 +40,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useId, useState } from "react";
 
@@ -80,6 +81,8 @@ const taxPortalByFormat: Record<
   GENERIC_VAT: null,
 };
 
+const VIEWS = ["overview", "documents", "adviser"] as const;
+
 export function VatReturnWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const result = useWidgetValue<typeof definition.GET>();
@@ -92,9 +95,7 @@ export function VatReturnWidget(): JSX.Element {
   const companyId = form.watch("companyId");
   const period = form.watch("period");
   const [periodReference] = useState(() => new Date());
-  const [view, setView] = useState<"overview" | "documents" | "adviser">(
-    "overview",
-  );
+  const [view, setView] = useAddressTab(VIEWS, "overview", "view");
   const periodId = useId();
   const periodError = Boolean(form.formState.errors.period);
   const [showXml, setShowXml] = useState(false);

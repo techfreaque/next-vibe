@@ -21,7 +21,9 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
+import { useScrollReturn } from "next-vibe/ui/hooks/use-scroll-return";
 import { getElementById } from "next-vibe/ui/lib/dom";
+import { AddressStateContext } from "next-vibe/unified-ui/_shared/address-state-context";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
@@ -213,6 +215,7 @@ export function ToolsShell({
   const { t } = scopedTranslation.scopedT(locale);
   const previousNavigation = useRef(navigationKey);
   const contentId = "tools-main-content";
+  useScrollReturn(contentId);
   useEffect(() => {
     if (
       !hydrated ||
@@ -476,7 +479,9 @@ export function ToolsShell({
           tabIndex={-1}
           className="flex min-h-full min-w-0 flex-1 flex-col focus:outline-none focus-visible:outline-none print:block"
         >
-          {children}
+          <AddressStateContext.Provider value>
+            {children}
+          </AddressStateContext.Provider>
         </Div>
       </Main>
       {overlay}

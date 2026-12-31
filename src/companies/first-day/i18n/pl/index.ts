@@ -22,7 +22,6 @@ export const translations: typeof enTranslations = {
   openCompany: "Otwórz firmę",
   appsSaved: "Twój wybór aplikacji jest zapisany.",
   more: "Więcej",
-  moreApps: "Więcej aplikacji",
   preparingBank: "Przygotowujemy Twoje konto bankowe…",
   bank: "Pieniądze w banku",
   moreBank: "Skąd pochodzą środki",

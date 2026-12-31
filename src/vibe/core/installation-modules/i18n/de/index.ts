@@ -5,31 +5,21 @@ export const translations: typeof enTranslations = {
   change: "Modul ändern",
   description:
     "Wählen Sie, welche Module in dieser Installation verfügbar sind.",
-  loading: "Module werden geladen …",
   enabled: "An",
   disabled: "Aus",
   locked: "In dieser Installation stehen alle Module zur Verfügung.",
-  requiredBy: "Wird von {{names}} genutzt",
-  requires: "Benötigt {{names}}",
   background:
     "Zahlungen, automatische Buchungen und wichtige Aufgaben laufen weiter, auch wenn Module ausgeschaltet sind.",
-  changeOn: "Damit werden auch {{names}} eingeschaltet.",
-  changeOff: "Damit werden auch {{names}} ausgeschaltet.",
   apply: "Änderung übernehmen",
-  cancel: "Abbrechen",
   reviewFirst:
     "Prüfen Sie die betroffenen Module und bestätigen Sie die Änderung.",
   changed:
     "Die Moduleinstellungen wurden geändert. Prüfen Sie sie und versuchen Sie es erneut.",
   unavailable: "Die Moduleinstellungen sind derzeit nicht verfügbar.",
   denied:
-    "Das Modul {{module}} ist ausgeschaltet. Ein Administrator kann es unter Einstellungen > Module einschalten.",
+    "Das Modul {{module}} ist ausgeschaltet. Ein Administrator kann es unter Einstellungen > Apps einschalten.",
   signInRequired: "Melden Sie sich an, um das zu nutzen.",
   preview: "Änderung prüfen",
-  back: "Zurück",
-  continue: "Weiter",
-  skip: "Vorerst überspringen",
-  retry: "Erneut versuchen",
   modules: {
     website: {
       name: "Webseite",

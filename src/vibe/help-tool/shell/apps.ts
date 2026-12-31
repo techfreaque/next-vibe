@@ -547,7 +547,11 @@ export function buildToolsApps(
   // Link tiles (the AI chat): a product page, open to everyone who sees the
   // launcher, so they need no tool of their own.
   for (const category of registry) {
-    if (!category.appLink || grouped.has(category.key)) {
+    if (
+      !category.appLink ||
+      grouped.has(category.key) ||
+      catalog.closedApps?.includes(category.key)
+    ) {
       continue;
     }
     const placement = launcherPlacement(category);
