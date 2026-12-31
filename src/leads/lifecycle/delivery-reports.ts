@@ -16,7 +16,10 @@ import {
   type DeliveryReport,
   isRecipientDeliveryFailure,
 } from "@/user/public/signup/bounces/delivery-report";
-import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
+import {
+  caseFoldedEmailSql,
+  reportedRecipientSql,
+} from "@/user/public/signup/email-guard";
 
 import { lifecycleSends } from "./db";
 
@@ -41,7 +44,7 @@ export async function recordLifecycleDeliveryReport(
     if (!isRecipientDeliveryFailure(failure)) {
       continue;
     }
-    const recipient = normalizeRecipientAddress(failure.recipient);
+    const { recipient } = failure;
     const ids = [envelopeMessageId, messageId].flatMap((value) =>
       value ? [value, value.slice(1, -1)] : [],
     );
@@ -65,7 +68,7 @@ export async function recordLifecycleDeliveryReport(
             eq(emails.channel, MessageChannel.EMAIL),
             isNull(emails.uid),
             eq(caseFoldedEmailSql(emails.senderEmail), sender),
-            eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
+            reportedRecipientSql(emails.recipientEmail, recipient),
             eq(emails.subject, subject),
             gte(emails.sentAt, new Date(sentAt.getTime() - 45_000)),
             lte(emails.sentAt, new Date(sentAt.getTime() + 999)),
@@ -83,11 +86,11 @@ export async function recordLifecycleDeliveryReport(
       // If they point to different sends for the recipient, attribution is
       // ambiguous even when one send already has a recorded failure.
       const candidates = await tx
-        .select({ id: lifecycleSends.id })
+        .select({ id: lifecycleSends.id, email: lifecycleSends.email })
         .from(lifecycleSends)
         .where(
           and(
-            eq(caseFoldedEmailSql(lifecycleSends.email), recipient),
+            reportedRecipientSql(lifecycleSends.email, recipient),
             inArray(lifecycleSends.messageId, ids),
             lte(lifecycleSends.createdAt, new Date(receivedAt.getTime() + 999)),
           ),
@@ -123,7 +126,7 @@ export async function recordLifecycleDeliveryReport(
         });
       if (sends.length > 0) {
         await recordRecipientDeliveryFailure(
-          recipient,
+          candidate.email,
           receivedAt,
           tx,
           logger,

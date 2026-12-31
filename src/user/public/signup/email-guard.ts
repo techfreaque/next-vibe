@@ -51,6 +51,23 @@ export function caseFoldedEmailSql(
   return sql<string>`lower(btrim(${column}))`;
 }
 
+/**
+ * The row holds the address a delivery report names. Google reports a
+ * googlemail.com recipient as gmail.com (prod 2026-12-31), so both domains
+ * count as one. Dots and plus tags are reported as mailed and stay exact.
+ */
+export function reportedRecipientSql(
+  column: AnyColumn,
+  recipient: string,
+): SQL {
+  const address = recipient.trim().toLowerCase();
+  const at = address.lastIndexOf("@");
+  const forms = GMAIL_DOMAINS.includes(address.slice(at + 1))
+    ? GMAIL_DOMAINS.map((domain) => `${address.slice(0, at)}@${domain}`)
+    : [address];
+  return inArray(caseFoldedEmailSql(column), forms);
+}
+
 /** Domains that can hold an alias of this address (uses users_email_domain_created_idx) */
 function inboxDomainFilter(email: string): SQL | undefined {
   const domain = emailDomain(email);

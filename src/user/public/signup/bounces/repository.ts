@@ -63,7 +63,7 @@ import { scopedTranslation as verifyTranslation } from "../../verify-email/i18n"
 import { SignupBounceReason } from "../bounce-reason";
 import { pendingSignups, signupEvents } from "../db";
 import { cachedMx } from "../disposable-mx";
-import { caseFoldedEmailSql } from "../email-guard";
+import { caseFoldedEmailSql, reportedRecipientSql } from "../email-guard";
 import { emailDomain } from "../email-identity";
 import { SignupEventType } from "../event-type";
 import { bounceDedupeKey, recordExpiredSignups } from "../events";
@@ -228,6 +228,7 @@ async function loadMailboxes(
 
 const BOUNCED_ROW = {
   id: pendingSignups.id,
+  email: pendingSignups.email,
   leadId: pendingSignups.leadId,
   sentAt: pendingSignups.sentAt,
 };
@@ -330,7 +331,7 @@ export async function recordSignupDeliveryReport(
   );
   for (const failure of report.failures) {
     const { reason, temporary, delayed } = failure;
-    const recipient = normalizeRecipientAddress(failure.recipient);
+    const { recipient } = failure;
     if (delayed) {
       // The page already turns to "not delivered" once the address is
       // suppressed. Say why: only the person can empty a full mailbox.
@@ -340,7 +341,7 @@ export async function recordSignupDeliveryReport(
           .set({ bounceReason: reason })
           .where(
             and(
-              eq(caseFoldedEmailSql(pendingSignups.email), recipient),
+              reportedRecipientSql(pendingSignups.email, recipient),
               inArray(pendingSignups.messageId, [
                 messageId,
                 messageId.slice(1, -1),
@@ -354,12 +355,29 @@ export async function recordSignupDeliveryReport(
       continue;
     }
     const suppress = isRecipientDeliveryFailure(failure);
-    const suppressionEvidence: RecipientDeliveryEvidence = {
+    const evidence: RecipientDeliveryEvidence = {
       source: "signup-report",
       reason,
       temporary: temporary === true,
       delayed: false,
       matchMethod: messageId ? "message-id" : "subject-and-date",
+    };
+    // The address we mailed, which can differ from the one in the report.
+    const suppressMailed = async (
+      rows: ReadonlyArray<{ email: string }>,
+    ): Promise<void> => {
+      if (!suppress) {
+        return;
+      }
+      for (const email of new Set(rows.map((row) => row.email))) {
+        await recordRecipientDeliveryFailure(
+          email,
+          receivedAt,
+          undefined,
+          logger,
+          evidence,
+        );
+      }
     };
     // A sender block (Microsoft S3150, a listed sending IP) rejected our
     // server, not the address. A bounced challenge never rotates, so it
@@ -374,12 +392,12 @@ export async function recordSignupDeliveryReport(
     const challengeStatus = challengeSoft
       ? { deliveryFailed: true }
       : { bounced: true };
-    const accountAddress = eq(
-      caseFoldedEmailSql(accountEmailChallenges.email),
+    const accountAddress = reportedRecipientSql(
+      accountEmailChallenges.email,
       recipient,
     );
     const recipientAndTime = and(
-      eq(caseFoldedEmailSql(pendingSignups.email), recipient),
+      reportedRecipientSql(pendingSignups.email, recipient),
       lte(pendingSignups.sentAt, new Date(receivedAt.getTime() + 999)),
     );
     const needsReason = or(
@@ -400,7 +418,7 @@ export async function recordSignupDeliveryReport(
               .where(
                 and(
                   inArray(emails.messageId, ids),
-                  eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
+                  reportedRecipientSql(emails.recipientEmail, recipient),
                   inArray(emails.subject, accountSubjects),
                 ),
               ),
@@ -421,7 +439,7 @@ export async function recordSignupDeliveryReport(
             ),
           ),
         )
-        .returning({ id: accountEmailChallenges.userId });
+        .returning({ email: accountEmailChallenges.email });
       marked += bounced.length;
       const matched = await db
         .update(pendingSignups)
@@ -437,15 +455,7 @@ export async function recordSignupDeliveryReport(
           ),
         )
         .returning(BOUNCED_ROW);
-      if (suppress && (matched.length || bounced.length)) {
-        await recordRecipientDeliveryFailure(
-          recipient,
-          receivedAt,
-          undefined,
-          logger,
-          suppressionEvidence,
-        );
-      }
+      await suppressMailed([...matched, ...bounced]);
       await recordBounces(matched, receivedAt);
       marked += matched.length;
       continue;
@@ -480,16 +490,8 @@ export async function recordSignupDeliveryReport(
             ),
           ),
         )
-        .returning({ id: accountEmailChallenges.userId });
-      if (suppress && bounced.length) {
-        await recordRecipientDeliveryFailure(
-          recipient,
-          receivedAt,
-          undefined,
-          logger,
-          suppressionEvidence,
-        );
-      }
+        .returning({ email: accountEmailChallenges.email });
+      await suppressMailed(bounced);
       marked += bounced.length;
     }
     // A returned original Date can identify a dispatch when the DSN omitted
@@ -528,15 +530,7 @@ export async function recordSignupDeliveryReport(
         ),
       )
       .returning(BOUNCED_ROW);
-    if (suppress && updated.length) {
-      await recordRecipientDeliveryFailure(
-        recipient,
-        receivedAt,
-        undefined,
-        logger,
-        suppressionEvidence,
-      );
-    }
+    await suppressMailed(updated);
     await recordBounces(updated, receivedAt);
     marked += updated.length;
   }
@@ -560,14 +554,14 @@ export async function recordOutgoingDeliveryFailures(
   );
   let marked = 0;
   for (const failure of report.failures) {
-    const recipient = normalizeRecipientAddress(failure.recipient);
+    const { recipient } = failure;
     const policy = deliveryPolicy(failure);
     const recipientFailure = isRecipientDeliveryFailure(failure);
     const match = and(
       eq(emails.channel, MessageChannel.EMAIL),
       isNull(emails.uid),
       eq(caseFoldedEmailSql(emails.senderEmail), mailbox),
-      eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
+      reportedRecipientSql(emails.recipientEmail, recipient),
       or(
         lte(emails.sentAt, new Date(receivedAt.getTime() + 999)),
         ids.length
@@ -595,6 +589,7 @@ export async function recordOutgoingDeliveryFailures(
     const outgoing = await db
       .select({
         id: emails.id,
+        recipient: emails.recipientEmail,
         sentAt: emails.sentAt,
         templateId: emails.templateId,
         relayQueueId: sql<
@@ -623,31 +618,32 @@ export async function recordOutgoingDeliveryFailures(
       const receivedBy = new Date(receivedAt.getTime() + 999);
       const [signup, accountChallenge] = await Promise.all([
         db
-          .select({ id: pendingSignups.id })
+          .select({ email: pendingSignups.email })
           .from(pendingSignups)
           .where(
             and(
-              eq(caseFoldedEmailSql(pendingSignups.email), recipient),
+              reportedRecipientSql(pendingSignups.email, recipient),
               inArray(pendingSignups.messageId, ids),
               lte(pendingSignups.sentAt, receivedBy),
             ),
           )
           .limit(1),
         db
-          .select({ id: accountEmailChallenges.userId })
+          .select({ email: accountEmailChallenges.email })
           .from(accountEmailChallenges)
           .where(
             and(
-              eq(caseFoldedEmailSql(accountEmailChallenges.email), recipient),
+              reportedRecipientSql(accountEmailChallenges.email, recipient),
               inArray(accountEmailChallenges.messageId, ids),
               lte(accountEmailChallenges.sentAt, receivedBy),
             ),
           )
           .limit(1),
       ]);
-      if (signup.length || accountChallenge.length) {
+      const [challenge] = [...signup, ...accountChallenge];
+      if (challenge) {
         await recordRecipientDeliveryFailure(
-          recipient,
+          challenge.email,
           receivedAt,
           undefined,
           logger,
@@ -681,7 +677,7 @@ export async function recordOutgoingDeliveryFailures(
     // alert. It does not establish an address-level delivery failure.
     if (recipientFailure) {
       await recordRecipientDeliveryFailure(
-        recipient,
+        outbound.recipient,
         receivedAt,
         undefined,
         logger,
@@ -828,7 +824,7 @@ export async function recordOutgoingDeliverySuccess(
       eq(emails.channel, MessageChannel.EMAIL),
       isNull(emails.uid),
       eq(caseFoldedEmailSql(emails.senderEmail), mailbox),
-      eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
+      reportedRecipientSql(emails.recipientEmail, recipient),
       ids.length ? inArray(emails.messageId, ids) : isNotNull(emails.messageId),
       sql`${emails.metadata}->>'smtpEnvelopeId' = ${delivery.envelopeId}`,
     );

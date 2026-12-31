@@ -109,6 +109,7 @@ const EXTRA = {
   signupDelayed: addr("signup-delayed"),
   signupConflictingReport: addr("signup-conflicting-report"),
   signupSenderBlocked: addr("signup-sender-blocked"),
+  signupGooglemail: addr("signup.google+tag").replace(/@.*$/, "@googlemail.com"),
   signupHardBounce: addr("signup-hard-bounce"),
   signupDeletedDuringPlanning: addr("signup-deleted-during-planning"),
   signupKeptDuringPlanning: addr("signup-kept-during-planning"),
@@ -910,9 +911,14 @@ describe("Unpaid signup series", () => {
 
   it("stops day 3 and 10 after a correlated mailbox-full delay or hard bounce", async () => {
     const mailbox = "sender@example.com";
-    for (const [email, action, diagnostic] of [
+    for (const [email, action, diagnostic, reported = email] of [
       [EXTRA.signupDelayed, "delayed", "452 4.2.2 The recipient's inbox is out of storage space"],
       [EXTRA.signupHardBounce, "failed", "550 5.1.1 Mailbox not found"],
+      // Google names a googlemail.com recipient as gmail.com in its report.
+      [
+        EXTRA.signupGooglemail, "failed", "550 5.1.1 Mailbox not found",
+        EXTRA.signupGooglemail.replace("@googlemail.com", "@gmail.com"),
+      ],
     ]) {
       await seedSignup(email);
       const mailer = recordingTransport();
@@ -935,7 +941,7 @@ describe("Unpaid signup series", () => {
         "Reporting-MTA: dns; mx.example.com",
         `Original-Envelope-Id: ${id?.slice(1, -1)}`,
         "",
-        `Final-Recipient: rfc822; ${email}`,
+        `Final-Recipient: rfc822; ${reported}`,
         `Action: ${action}`,
         `Status: ${action === "delayed" ? "4.2.2" : "5.1.1"}`,
         `Diagnostic-Code: smtp; ${diagnostic}`,

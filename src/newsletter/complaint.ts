@@ -1,7 +1,8 @@
 import "server-only";
 
-import { sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+
+import { reportedRecipientSql } from "@/user/public/signup/email-guard";
 
 import { newsletterSubscriptions } from "./db";
 import { NewsletterSubscriptionStatus } from "./enum";
@@ -15,9 +16,7 @@ export async function recordNewsletterComplaint(email: string): Promise<void> {
   const updated = await db
     .update(newsletterSubscriptions)
     .set({ status: NewsletterSubscriptionStatus.COMPLAINED, updatedAt: now })
-    .where(
-      sql`lower(btrim(${newsletterSubscriptions.email})) = ${email.trim().toLowerCase()}`,
-    )
+    .where(reportedRecipientSql(newsletterSubscriptions.email, email))
     .returning({ id: newsletterSubscriptions.id });
   if (!updated.length) {
     await db

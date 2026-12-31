@@ -1511,6 +1511,109 @@ it("preserves outbound delivery and suppression state when a report names two me
   ]);
 });
 
+it("matches a Gmail report to the googlemail.com address we mailed and suppresses that one", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { MessageStatus } = await import("@/messenger/messages/enum");
+  const { parseDeliveryReport } = await import("./bounces/delivery-report");
+  const { recordOutgoingDeliveryFailures, recordSignupDeliveryReport } =
+    await import("./bounces/repository");
+  const { issueSignupChallenge } = await import("./pending");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const mailbox = "sender@example.com";
+  const receivedAt = new Date();
+  const fixture = await Bun.file(
+    `${import.meta.dir}/bounces/fixtures/gmail-address-not-found.eml`,
+  ).text();
+  const googleReport = async (
+    reported: string,
+    messageId: string,
+  ): Promise<NonNullable<Awaited<ReturnType<typeof parseDeliveryReport>>>> => {
+    const report = await parseDeliveryReport(
+      Buffer.from(
+        fixture
+          .replaceAll("missing@example.com", reported)
+          .replaceAll("<signup-gmail@unbottled.ai>", messageId),
+      ),
+    );
+    if (!report) {
+      expect.unreachable("The Gmail fixture is a delivery report");
+    }
+    return { ...report, sender: mailbox };
+  };
+  const suppressed = async (local: string): Promise<string[]> => {
+    const { rows } = await pg.query<{ email: string }>(
+      "SELECT email FROM recipient_delivery_failures WHERE email LIKE $1",
+      [`${local}@%`],
+    );
+    return rows.map((row) => row.email);
+  };
+
+  // The outbound ledger: newsletter and every other mail we sent.
+  const messageId = "<newsletter-googlemail@example.com>";
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      "first.reader+news@googlemail.com",
+      mailbox,
+      messageId,
+      MessageChannel.EMAIL,
+      new Date(receivedAt.getTime() - 60_000),
+      MessageStatus.SENT,
+    ],
+  );
+  for (const [reported, marked] of [
+    // Google leaves dots and plus tags as mailed: another spelling is no match.
+    ["firstreader+news@gmail.com", 0],
+    ["first.reader+news@gmail.com", 1],
+  ] as const) {
+    expect(
+      await recordOutgoingDeliveryFailures(
+        await googleReport(reported, messageId),
+        receivedAt,
+        mailbox,
+        null,
+        logger,
+      ),
+    ).toBe(marked);
+  }
+  expect(await suppressed("first.reader+news")).toEqual([
+    "first.reader+news@googlemail.com",
+  ]);
+  expect(await suppressed("firstreader+news")).toEqual([]);
+
+  // The signup code.
+  const signupMessageId = "<signup-googlemail@example.com>";
+  const leadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  const issued = await issueSignupChallenge(
+    {
+      leadId,
+      email: "new.reader@googlemail.com",
+      passwordHash: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      subscribeToNewsletter: false,
+      locale: defaultLocale,
+    },
+    null,
+    null,
+    logger,
+    t,
+    async () => signupMessageId,
+  );
+  expect(issued.success).toBe(true);
+  expect(
+    await recordSignupDeliveryReport(
+      await googleReport("new.reader@gmail.com", signupMessageId),
+      new Date(),
+      mailbox,
+    ),
+  ).toBe(1);
+  expect(await suppressed("new.reader")).toEqual(["new.reader@googlemail.com"]);
+});
+
 it("suppresses an unresolved domain only when this server finds no mail server either", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { MessageStatus } = await import("@/messenger/messages/enum");

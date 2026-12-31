@@ -1051,8 +1051,8 @@ export function takeNewestUnseenMail(
   });
 }
 
-// Revisit recent reports that were checked before address-level failures were recorded.
-const DELIVERY_REPORT_CHECKED = "DeliveryReportRecordedV3";
+// Raise the version when the matching improves: recent reports are read once more.
+const DELIVERY_REPORT_CHECKED = "DeliveryReportRecordedV4";
 const DELIVERY_REPORT_LIMIT = 50;
 const DELIVERY_REPORT_MAX_BYTES = 5_000_000;
 const DELIVERY_REPORT_CONNECT_MS = 24_000;
