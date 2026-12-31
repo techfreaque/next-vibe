@@ -24,7 +24,7 @@ export function createTestTempDirectory(): Disposable & { path: string } {
 
 /**
  * Direct Bun tests share the same disk-backed scratch layout as runner children.
- * `afterTests` is Bun's `afterAll`: `bun test` never emits the process event
+ * `afterTests` is Bun's `afterAll`: `bun test` ends without the process event
  * "exit", and with --isolate every file gets its own folder.
  */
 export function installTestTempDirectory(
@@ -41,10 +41,11 @@ export function installTestTempDirectory(
     process.env["TMP"] = scratch.path;
   }
   const dispose = (): void => scratch[Symbol.dispose]();
+  // For a test that calls process.exit, and for a plain process a test started.
+  process.once("exit", dispose);
   try {
     afterTests(dispose);
   } catch {
-    // A plain process that a test started has no test hooks, but it does exit.
-    process.once("exit", dispose);
+    // Only the test runner has hooks. A plain process ends through "exit".
   }
 }
