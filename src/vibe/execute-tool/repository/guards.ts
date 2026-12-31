@@ -11,8 +11,10 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
+import { isConfined } from "../../agent/ai-stream/providers/native-agent/options/schema";
 import { parseSkillId } from "../../agent/chat/slugify";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
+import { scopedTranslation as execTranslation } from "../../agent/cortex/exec/i18n";
 import {
   getPreferredName,
   getPreferredToolName,
@@ -198,11 +200,35 @@ export class ExecuteToolGuards {
     toolName: string;
     instanceId: string | undefined;
     toolExecutionContext: ToolExecutionContext;
+    locale: CountryLanguage;
     logger: EndpointLogger;
     t: AiT;
   }): Promise<ResponseType<RouteExecuteResponseOutput> | null> {
     const { data, toolName, instanceId, toolExecutionContext, logger, t } =
       params;
+
+    // The project folder is on this computer. A machine path sent to another
+    // instance would run there without its limits.
+    const { projectFolder } = toolExecutionContext;
+    if (
+      instanceId &&
+      isConfined(projectFolder) &&
+      Object.values(data.input ?? {}).some(
+        (value) => typeof value === "string" && /^\/*ssh(\/|$)/.test(value),
+      )
+    ) {
+      return withRouteFailureSource(
+        fail({
+          message: execTranslation
+            .scopedT(params.locale)
+            .t("errors.projectOnly", { folder: projectFolder.path }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "endpoint-access",
+        "project-folder-remote-machine-blocked",
+        { toolName },
+      );
+    }
 
     const { FOLDER_ALLOWS_REMOTE_TOOLS, FOLDER_BLOCKED_CALLBACK_MODES } =
       await import("../../agent/chat/config");

@@ -6,11 +6,7 @@
 
 import "server-only";
 
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
-
-import { coreEnv } from "next-vibe/core/env";
+import { existsSync, realpathSync, statSync } from "node:fs";
 
 import {
   BUBBLEWRAP,
@@ -18,16 +14,9 @@ import {
   hasBubblewrap,
 } from "../../ai-stream/providers/native-agent/bubblewrap";
 import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
-import {
-  isPathWithinRoot,
-  nativeWorkspaceRoot,
-  sensitiveHomePaths,
-} from "../../ai-stream/providers/native-agent/workspace";
-import { agentEnv } from "../../env";
+import { isPathWithinRoot } from "../../ai-stream/providers/native-agent/workspace";
+import { gitFolder, privateDirs, secretPaths } from "../_shared/project-folder";
 import { shellEnv } from "./shell-env";
-
-/** Sockets of other programs and files other programs left there. */
-const PRIVATE_DIRS = ["/run", "/tmp", "/var/tmp"];
 
 /** Variables that lead to the person's session or to folders hidden here. */
 const LEFT_OUT = [
@@ -43,16 +32,6 @@ const LEFT_OUT = [
   "XDG_DATA_HOME",
   "XDG_RUNTIME_DIR",
 ];
-
-/** The keys of this server, unless the project is the one they belong to. */
-function serverKeyFiles(project: string): string[] {
-  const root = realpathSync(coreEnv.PROJECT_ROOT ?? process.cwd());
-  return isPathWithinRoot(root, project)
-    ? []
-    : readdirSync(root)
-        .filter((name) => name.startsWith(".env") && name !== ".env.example")
-        .map((name) => join(root, name));
-}
 
 /** An empty folder or file in its place. */
 function hide(path: string): string[] {
@@ -74,8 +53,8 @@ export function sandboxedShell(
     return null;
   }
   const { path, sandbox } = folder;
-  const git = join(path, ".git");
-  const cache = join(homedir(), ".cache");
+  const git = gitFolder(folder);
+  const hidden = privateDirs();
   const env = shellEnv();
   for (const key of LEFT_OUT) {
     delete env[key];
@@ -91,22 +70,18 @@ export function sandboxedShell(
       "/dev",
       "--proc",
       "/proc",
-      ...[...PRIVATE_DIRS, cache].flatMap(hide),
+      ...hidden.flatMap(hide),
       sandbox === "workspace-write" ? "--bind" : "--ro-bind",
       path,
       path,
-      // A hook or setting written here would run outside at the next commit.
       ...(existsSync(git) ? ["--ro-bind", git, git] : []),
-      // After the folder: it may lie around one of these.
-      ...[
-        ...sensitiveHomePaths(),
-        resolve(nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT)),
-        ...serverKeyFiles(path),
-      ]
-        // Hidden with the cache already, unless the folder brought it back.
+      // After the folder: it may lie around one of these. The rest is hidden
+      // already, unless the folder brought it back.
+      ...secretPaths(folder)
         .filter(
-          (hidden) =>
-            isPathWithinRoot(hidden, path) || !isPathWithinRoot(hidden, cache),
+          (secret) =>
+            isPathWithinRoot(secret, path) ||
+            !hidden.some((dir) => isPathWithinRoot(secret, dir)),
         )
         .flatMap(hide),
       "--chdir",

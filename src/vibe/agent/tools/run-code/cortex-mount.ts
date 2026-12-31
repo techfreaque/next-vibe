@@ -255,6 +255,7 @@ interface MountContext {
   locale: CountryLanguage;
   logger: EndpointLogger;
   builder: MountBuilder;
+  projectFolder: ToolExecutionContext["projectFolder"];
 }
 
 /** A caller's own stored file (chat attachment, generated media, saved file). */
@@ -507,6 +508,7 @@ async function mountVirtual(
     mount,
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
     locale,
+    context.projectFolder,
   );
   if (!read || read.nodeType !== "file") {
     builder.refuse(path, "not-found", named);
@@ -636,7 +638,13 @@ export async function planMounts(params: {
 }): Promise<MountPlan> {
   const { user, locale, code, requested, incognito, logger } = params;
   const builder = new MountBuilder();
-  const context: MountContext = { user, locale, logger, builder };
+  const context: MountContext = {
+    user,
+    locale,
+    logger,
+    builder,
+    projectFolder: params.toolExecutionContext?.projectFolder,
+  };
   const timing: RunCodeMountTiming = {
     workspaceIndexMs: 0,
     workspaceTextMs: 0,

@@ -138,6 +138,7 @@ export class RouteExecuteRepository {
           toolName,
           instanceId,
           toolExecutionContext,
+          locale,
           logger,
           t,
         },

@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  projectFolder: {
+    outside:
+      "Toto spustenie pracuje v {{folder}} a súbory mení iba tam, okrem priečinka .git. Zadaj cestu vnútri.",
+    readOnly:
+      "Toto spustenie smie {{folder}} iba čítať. Ak má meniť súbory, spusti ho s právom na zápis.",
+  },
   pin: {
     loaded: "Pravidlo: tento súbor sa načíta do každej konverzácie.",
     notLoaded:

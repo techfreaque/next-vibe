@@ -4,6 +4,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  projectFolder: {
+    outside:
+      "To zadanie pracuje w {{folder}} i tylko tam zmienia pliki, poza folderem .git. Podaj ścieżkę wewnątrz.",
+    readOnly:
+      "To zadanie może tylko czytać {{folder}}. Żeby zmieniało pliki, uruchom je z prawem zapisu.",
+  },
   pin: {
     loaded: "Reguła: ten plik jest wczytywany w każdej rozmowie.",
     notLoaded:

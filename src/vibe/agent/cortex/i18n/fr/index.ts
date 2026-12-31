@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  projectFolder: {
+    outside:
+      "Cette exécution travaille dans {{folder}} et ne modifie des fichiers que là, sauf le dossier .git. Indiquez un chemin à l'intérieur.",
+    readOnly:
+      "Cette exécution peut seulement lire {{folder}}. Pour modifier des fichiers, lancez-la avec un accès en écriture.",
+  },
   pin: {
     loaded: "Règle : ce fichier est chargé dans chaque conversation.",
     notLoaded:

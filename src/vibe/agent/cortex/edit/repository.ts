@@ -714,6 +714,7 @@ export class CortexEditRepository {
         mountPrefix,
         !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
         locale,
+        toolExecutionContext.projectFolder,
       );
       if (!current) {
         return { kind: "missing" as const };
@@ -767,6 +768,9 @@ export class CortexEditRepository {
         applied.content,
         mountPrefix,
       );
+      if (written && "success" in written) {
+        return { kind: "refused" as const, failure: written };
+      }
       return {
         kind: "edited" as const,
         before: current.content,

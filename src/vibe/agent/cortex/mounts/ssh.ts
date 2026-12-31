@@ -33,7 +33,17 @@ import { sshConnectionMounts, sshConnections } from "@/ssh/db";
 import { ClusterRole, SshAuthType } from "@/ssh/enum";
 import { scopedTranslation as sshScopedTranslation } from "@/ssh/i18n";
 
+import {
+  isConfined,
+  type ProjectFolder,
+} from "../../ai-stream/providers/native-agent/options/schema";
 import { decodeUtf8 } from "../../tools/run-code/file-types";
+import {
+  changeInProject,
+  mayRead,
+  type ProjectRefusal,
+  writeInProject,
+} from "../_shared/project-folder";
 import { getSessionsForConnection } from "../exec/pool";
 import type {
   VirtualDeleteResult,
@@ -45,6 +55,9 @@ import type {
 
 /** Minimal t() helper for client helpers — errors yield null returns */
 const stubT: ClientT = sshScopedTranslation.scopedT(defaultLocale).t;
+
+/** The name this computer starts with. */
+const LOCAL_LABEL = "Local Machine";
 
 /** A larger file is read up to here and not edited. */
 export const MACHINE_TEXT_MAX_BYTES = 2 * 1024 * 1024;
@@ -115,6 +128,7 @@ export async function readSshPath(
   userId: string,
   path: string,
   isAdmin: boolean,
+  folder?: ProjectFolder,
 ): Promise<VirtualReadResult | null> {
   // Machine access (local fs / SFTP) is admin-only — hosted users get no
   // terminal or filesystem access to machines.
@@ -146,6 +160,10 @@ export async function readSshPath(
   }
 
   const conn = resolved.row;
+  const confined = isConfined(folder) ? folder : undefined;
+  if (confined && conn.authType !== SshAuthType.LOCAL) {
+    return null;
+  }
   const mounts = await getMountsForConnection(conn.id, userId);
   const afterConn = segments.slice(2); // segments after /ssh/<slug>/
 
@@ -154,7 +172,7 @@ export async function readSshPath(
   const remotePath = resolvedPath ?? `/${afterConn.join("/")}`;
 
   return conn.authType === SshAuthType.LOCAL
-    ? readLocalFile(remotePath)
+    ? readLocalFile(remotePath, confined)
     : readRemoteFile(conn, userId, remotePath);
 }
 
@@ -311,7 +329,7 @@ export async function ensureLocalConnection(
     .insert(sshConnections)
     .values({
       userId,
-      label: "Local Machine",
+      label: LOCAL_LABEL,
       host: "localhost",
       port: 0,
       username: process.env["USER"] ?? "local",
@@ -327,6 +345,22 @@ export async function ensureLocalConnection(
       await import("@/ssh/connections/mounts-bootstrap");
     await ensureDefaultMount(newConn.id, userId);
   }
+}
+
+/** Where the tools find this computer, by the name its owner gave it. */
+export async function localMachinePath(userId: string): Promise<string> {
+  await ensureLocalConnection(userId, true);
+  const [local] = await db
+    .select({ label: sshConnections.label })
+    .from(sshConnections)
+    .where(
+      and(
+        eq(sshConnections.userId, userId),
+        eq(sshConnections.authType, SshAuthType.LOCAL),
+      ),
+    )
+    .limit(1);
+  return `/ssh/${labelToSlug(local?.label ?? LOCAL_LABEL)}`;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -597,11 +631,20 @@ function machineFile(
 
 async function readLocalFile(
   filePath: string,
+  confined: ProjectFolder | undefined,
 ): Promise<VirtualReadResult | null> {
-  const { open } = await import(/* turbopackIgnore: true */ "node:fs/promises");
+  const { open, readlink } = await import(
+    /* turbopackIgnore: true */ "node:fs/promises"
+  );
   try {
     const file = await open(filePath);
     try {
+      if (
+        confined &&
+        !(await mayRead(confined, await readlink(`/proc/self/fd/${file.fd}`)))
+      ) {
+        return null;
+      }
       const { size, mtime } = await file.stat();
       const bytes =
         size > MACHINE_TEXT_MAX_BYTES
@@ -710,52 +753,6 @@ async function readRemoteFile(
   }
 }
 
-// ─── Mkdir ────────────────────────────────────────────────────────────────────
-
-export async function mkdirSshPath(
-  userId: string,
-  path: string,
-): Promise<boolean> {
-  const r = await resolveRealPath(userId, path);
-  if ("failure" in r) {
-    return false;
-  }
-  const { conn, realPath } = r;
-  if (conn.authType === SshAuthType.LOCAL) {
-    const { mkdir } = await import(
-      /* turbopackIgnore: true */ "node:fs/promises"
-    );
-    await mkdir(realPath, { recursive: true });
-    return true;
-  }
-  const { getConnectionCredentials, openSshClient } =
-    await import("@/ssh/client");
-  const credsResult = await getConnectionCredentials(conn.id, userId, stubT);
-  if (!credsResult.success) {
-    return false;
-  }
-  const clientResult = await openSshClient(credsResult.data, stubT);
-  if (!clientResult.success) {
-    return false;
-  }
-  const { client } = clientResult.data;
-  try {
-    await new Promise<void>((resolve, reject) => {
-      client.exec(`mkdir -p "${realPath}"`, (err, stream) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-        stream.on("close", resolve);
-        stream.resume();
-      });
-    });
-    return true;
-  } finally {
-    client.end();
-  }
-}
-
 // ─── Write / Delete / Move ────────────────────────────────────────────────────
 
 type SshPathFailure =
@@ -767,13 +764,18 @@ export type SshWriteFailure =
   | SshPathFailure
   | "credentials-unavailable"
   | "ssh-handshake-failed"
-  | "sftp-write-failed";
+  | "sftp-write-failed"
+  | ProjectRefusal;
 
 /** Resolve real filesystem path for a write/delete/move operation */
 async function resolveRealPath(
   userId: string,
   path: string,
-): Promise<{ conn: SshRow; realPath: string } | { failure: SshPathFailure }> {
+  folder: ProjectFolder | undefined,
+): Promise<
+  | { conn: SshRow; realPath: string; confined: ProjectFolder | undefined }
+  | { failure: SshPathFailure | ProjectRefusal }
+> {
   const segments = path.split("/").filter(Boolean);
   if (segments.length < 3) {
     return { failure: "invalid-file-path" };
@@ -787,23 +789,41 @@ async function resolveRealPath(
     return { failure: "remote-instance-read-only" };
   }
   const conn = resolved.row;
+  const confined = isConfined(folder) ? folder : undefined;
+  if (confined && conn.authType !== SshAuthType.LOCAL) {
+    return { failure: "outside-project" };
+  }
   const mounts = await getMountsForConnection(conn.id, userId);
   const afterConn = segments.slice(2);
   const resolvedPath = resolveMountPath(mounts, afterConn);
   const realPath = resolvedPath ?? `/${afterConn.join("/")}`;
-  return { conn, realPath };
+  return { conn, realPath, confined };
+}
+
+/** Other failures have no text of their own: the target is not there. */
+function projectRefusal(
+  failure: SshPathFailure | ProjectRefusal,
+): { failure: ProjectRefusal } | null {
+  return failure === "outside-project" || failure === "project-read-only"
+    ? { failure }
+    : null;
 }
 
 export async function writeSshPath(
   userId: string,
   path: string,
   content: string,
+  folder: ProjectFolder | undefined,
 ): Promise<VirtualWriteResult | { failure: SshWriteFailure }> {
-  const r = await resolveRealPath(userId, path);
+  const r = await resolveRealPath(userId, path, folder);
   if ("failure" in r) {
     return r;
   }
-  const { conn, realPath } = r;
+  const { conn, realPath, confined } = r;
+  if (confined) {
+    const written = await writeInProject(confined, realPath, content);
+    return "failure" in written ? written : { path, ...written };
+  }
   if (conn.authType === SshAuthType.LOCAL) {
     const fsP = await import(/* turbopackIgnore: true */ "node:fs/promises");
     const parentDir = realPath.split("/").slice(0, -1).join("/") || "/";
@@ -839,17 +859,26 @@ export async function writeSshPath(
 export async function deleteSshPath(
   userId: string,
   path: string,
-): Promise<VirtualDeleteResult | null> {
-  const r = await resolveRealPath(userId, path);
+  folder: ProjectFolder | undefined,
+): Promise<VirtualDeleteResult | { failure: ProjectRefusal } | null> {
+  const r = await resolveRealPath(userId, path, folder);
   if ("failure" in r) {
-    return null;
+    return projectRefusal(r.failure);
   }
-  const { conn, realPath } = r;
+  const { conn, realPath, confined } = r;
   if (conn.authType === SshAuthType.LOCAL) {
     const { unlink } = await import(
       /* turbopackIgnore: true */ "node:fs/promises"
     );
     try {
+      if (confined) {
+        const refused = await changeInProject(
+          confined,
+          [realPath],
+          async ([entry]) => unlink(entry),
+        );
+        return refused ?? { path, deleted: true };
+      }
       await unlink(realPath);
       return { path, deleted: true };
     } catch {
@@ -881,19 +910,34 @@ export async function moveSshPath(
   userId: string,
   fromPath: string,
   toPath: string,
-): Promise<VirtualMoveResult | null> {
-  const fromR = await resolveRealPath(userId, fromPath);
-  const toR = await resolveRealPath(userId, toPath);
-  if ("failure" in fromR || "failure" in toR || fromR.conn.id !== toR.conn.id) {
+  folder: ProjectFolder | undefined,
+): Promise<VirtualMoveResult | { failure: ProjectRefusal } | null> {
+  const fromR = await resolveRealPath(userId, fromPath, folder);
+  const toR = await resolveRealPath(userId, toPath, folder);
+  if ("failure" in fromR) {
+    return projectRefusal(fromR.failure);
+  }
+  if ("failure" in toR) {
+    return projectRefusal(toR.failure);
+  }
+  if (fromR.conn.id !== toR.conn.id) {
     return null; // cross-machine moves not supported
   }
-  const { conn, realPath: realFrom } = fromR;
+  const { conn, realPath: realFrom, confined } = fromR;
   const { realPath: realTo } = toR;
   if (conn.authType === SshAuthType.LOCAL) {
     const { rename } = await import(
       /* turbopackIgnore: true */ "node:fs/promises"
     );
     try {
+      if (confined) {
+        const refused = await changeInProject(
+          confined,
+          [realFrom, realTo],
+          async ([from, to]) => rename(from, to),
+        );
+        return refused ?? { from: fromPath, to: toPath };
+      }
       await rename(realFrom, realTo);
       return { from: fromPath, to: toPath };
     } catch {

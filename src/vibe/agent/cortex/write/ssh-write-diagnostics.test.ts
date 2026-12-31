@@ -138,15 +138,14 @@ it("refuses SSH writes and edits before checking whether the file exists", async
 });
 
 it("preserves the shared path rejection for other SSH operations", async () => {
-  const { deleteSshPath, mkdirSshPath, moveSshPath } =
+  const { deleteSshPath, moveSshPath } =
     await import("../mounts/ssh");
   const userId = "c8d910af-b361-4b3d-9374-e894d0a17929";
   const path = "/ssh/fixture-connection";
   select.mockClear();
 
-  expect(await mkdirSshPath(userId, path)).toBe(false);
-  expect(await deleteSshPath(userId, path)).toBeNull();
-  expect(await moveSshPath(userId, path, path)).toBeNull();
+  expect(await deleteSshPath(userId, path, undefined)).toBeNull();
+  expect(await moveSshPath(userId, path, path, undefined)).toBeNull();
   expect(select).not.toHaveBeenCalled();
 });
 

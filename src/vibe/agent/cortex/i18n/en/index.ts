@@ -4,6 +4,12 @@ export const translations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  projectFolder: {
+    outside:
+      "This run works in {{folder}} and changes files only there, without the .git folder. Name a path inside it.",
+    readOnly:
+      "This run may only read {{folder}}. To change files, start it with write access.",
+  },
   pin: {
     loaded: "Rule: this file is loaded in every chat.",
     notLoaded:

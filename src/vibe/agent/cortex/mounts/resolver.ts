@@ -20,12 +20,15 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
+import type { ProjectRefusal } from "../_shared/project-folder";
 import {
   DOCUMENTS_PREFIX,
   MEMORIES_PREFIX,
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
 } from "../_shared/roots";
+import { scopedTranslation } from "../i18n";
 import { publishCortexListChange } from "../list/list-invalidation";
 import type { CortexRevisionSourceValue } from "../revisions/enum";
 import type { SshWriteFailure } from "./ssh";
@@ -111,6 +114,8 @@ export async function resolveVirtualRead(
   mountPrefix: WorkspaceMount,
   isAdmin: boolean,
   locale: CountryLanguage,
+  /** The project of the turn that reads: it sees no keys and no other machine. */
+  folder?: ProjectFolder,
 ): Promise<VirtualReadResult | null> {
   switch (mountPrefix) {
     case "/threads": {
@@ -143,7 +148,7 @@ export async function resolveVirtualRead(
     }
     case "/ssh": {
       const { readSshPath } = await import("./ssh");
-      return readSshPath(userId, path, isAdmin);
+      return readSshPath(userId, path, isAdmin, folder);
     }
     // Stored files are rows of cortex_nodes, never rendered.
     case DOCUMENTS_PREFIX:
@@ -267,6 +272,26 @@ export function refuseVirtualMountWrite(
   );
 }
 
+/** A turn with a project folder wanted to change something else. */
+function refuseProjectChange(
+  { locale, toolExecutionContext }: MountWriteContext,
+  failure: ProjectRefusal,
+): ErrorResponseType {
+  const { t } = scopedTranslation.scopedT(locale);
+  const folder = toolExecutionContext.projectFolder?.path ?? "";
+  return withRouteFailureSource(
+    fail({
+      message:
+        failure === "project-read-only"
+          ? t("projectFolder.readOnly", { folder })
+          : t("projectFolder.outside", { folder }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+    "handler-result",
+    `cortex-${failure}`,
+  );
+}
+
 /**
  * Resolve a virtual path write - delegates to mount-specific handler
  */
@@ -277,7 +302,7 @@ export async function resolveVirtualWrite(
   mountPrefix: string,
   onSshFailure?: (failure: VirtualSshWriteFailure) => void,
   onSkillFailure?: (failure: VirtualSkillWriteFailure) => void,
-): Promise<VirtualWriteResult | null> {
+): Promise<VirtualWriteResult | ErrorResponseType | null> {
   switch (mountPrefix) {
     case "/skills": {
       const { writeSkillPath } = await import("./skills");
@@ -297,8 +322,19 @@ export async function resolveVirtualWrite(
         onSshFailure?.("admin-required");
         return null;
       }
-      const result = await writeSshPath(ctx.userId, path, content);
+      const result = await writeSshPath(
+        ctx.userId,
+        path,
+        content,
+        ctx.toolExecutionContext.projectFolder,
+      );
       if ("failure" in result) {
+        if (
+          result.failure === "outside-project" ||
+          result.failure === "project-read-only"
+        ) {
+          return refuseProjectChange(ctx, result.failure);
+        }
         onSshFailure?.(result.failure);
         return null;
       }
@@ -340,7 +376,14 @@ async function deleteFromMount(
       if (!isSshAllowed(ctx.user)) {
         return null;
       }
-      return deleteSshPath(ctx.userId, path);
+      const result = await deleteSshPath(
+        ctx.userId,
+        path,
+        ctx.toolExecutionContext.projectFolder,
+      );
+      return result && "failure" in result
+        ? refuseProjectChange(ctx, result.failure)
+        : result;
     }
     default:
       return null;
@@ -379,7 +422,15 @@ async function moveInMount(
       if (!isSshAllowed(ctx.user)) {
         return null;
       }
-      return moveSshPath(ctx.userId, fromPath, toPath);
+      const result = await moveSshPath(
+        ctx.userId,
+        fromPath,
+        toPath,
+        ctx.toolExecutionContext.projectFolder,
+      );
+      return result && "failure" in result
+        ? refuseProjectChange(ctx, result.failure)
+        : result;
     }
     default:
       return null;

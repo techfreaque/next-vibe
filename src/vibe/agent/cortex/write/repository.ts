@@ -224,6 +224,7 @@ export class CortexWriteRepository {
                 mountPrefix,
                 !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
                 locale,
+                toolExecutionContext.projectFolder,
               );
         if (!previous) {
           caller.changeScope?.made(path);
@@ -254,6 +255,9 @@ export class CortexWriteRepository {
             skillFailure = failure;
           },
         );
+        if (result && "success" in result) {
+          return result;
+        }
         if (!result && skillFailure === "skill-not-found") {
           // The caller wrote a skill file for a skill it does not have (prod
           // 2026-12-11 05:58: a model wrote /skills/<slug>.md three times and
