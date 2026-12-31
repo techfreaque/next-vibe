@@ -10,6 +10,11 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { pageLifecycle } from "../../logger/page-lifecycle";
 import type { WidgetData } from "../../core/utils/json";
 import type { EndpointLogger } from "../../logger/types";
+import type {
+  RealtimeCloseEvent,
+  RealtimeMessageEvent,
+  RealtimeSocket,
+} from "./event-stream-socket";
 import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
@@ -49,11 +54,48 @@ class FakeSocket extends EventTarget {
     );
   }
 
-  drop(code: number, wasClean: boolean, reason = ""): void {
+  drop(code: number, wasClean: boolean): void {
     this.readyState = 3;
     this.dispatchEvent(
-      Object.assign(new Event("close"), { code, reason, wasClean }),
+      Object.assign(new Event("close"), { code, reason: "", wasClean }),
     );
+  }
+}
+
+/** The event stream that races a pending upgrade: it only ever fails here. */
+class FailingStream implements RealtimeSocket {
+  readyState = 0;
+  private readonly onClose = new Set<(event: RealtimeCloseEvent) => void>();
+
+  addEventListener(type: "open" | "error", listener: () => void): void;
+  addEventListener(
+    type: "message",
+    listener: (event: RealtimeMessageEvent) => void,
+  ): void;
+  addEventListener(
+    type: "close",
+    listener: (event: RealtimeCloseEvent) => void,
+  ): void;
+  addEventListener(
+    type: string,
+    listener: (event: RealtimeCloseEvent & RealtimeMessageEvent) => void,
+  ): void {
+    if (type === "close") {
+      this.onClose.add((event) => listener({ ...event, data: "" }));
+    }
+  }
+
+  send(): void {}
+
+  close(): void {
+    this.readyState = 2;
+  }
+
+  fail(reason: string): void {
+    this.readyState = 3;
+    for (const listener of this.onClose) {
+      listener({ code: 1006, reason, wasClean: false });
+    }
   }
 }
 
@@ -140,7 +182,7 @@ function edgeAnswers(): void {
 /** A page and its first socket, which has not answered yet. */
 async function openedPage(beforeConnect?: () => void): Promise<{
   socket: FakeSocket;
-  streams: FakeSocket[];
+  streams: FailingStream[];
   keepOpen: () => void;
 }> {
   const note = (message: string): void => {
@@ -160,9 +202,9 @@ async function openedPage(beforeConnect?: () => void): Promise<{
     `./client?left=${scenario}`
   );
   pageLifecycle();
-  const streams: FakeSocket[] = [];
-  client.registerEventStreamTransport((url) => {
-    const stream = new FakeSocket(url);
+  const streams: FailingStream[] = [];
+  client.registerEventStreamTransport(() => {
+    const stream = new FailingStream();
     streams.push(stream);
     return stream;
   });
@@ -315,7 +357,7 @@ it.each([
     edgeAnswers();
     expect(streams).toHaveLength(1);
     jest.advanceTimersByTime(316);
-    streams[0]?.drop(1006, false, "event-stream-network:TypeError");
+    streams[0]?.fail("event-stream-network:TypeError");
     jest.advanceTimersByTime(apartMs);
     socket.drop(1006, true);
     jest.advanceTimersByTime(leftMs);
