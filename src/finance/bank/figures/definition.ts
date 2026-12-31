@@ -1,19 +1,17 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import {
   senseFigureField,
+  SenseFiguresWidgetLazy,
   senseSourceRequestFields,
 } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import {
-  objectField,
-  requestField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { scopedTranslation } from "../i18n";
@@ -34,9 +32,8 @@ const { GET } = createEndpoint({
   icon: "activity",
   tags: ["tags.bank", "tags.reconciliation"],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
+  fields: customWidgetObject({
+    render: SenseFiguresWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       ...bankListScopeFields,

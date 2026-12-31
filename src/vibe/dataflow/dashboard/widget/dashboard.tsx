@@ -375,7 +375,7 @@ export function SenseDashboardWidget({
   );
 }
 
-function BlockGrid({
+export function BlockGrid({
   blocks,
   period,
   locale,
@@ -427,7 +427,7 @@ function Notice({
   );
 }
 
-function useOpenLink(): (link: SenseLink) => void {
+export function useOpenLink(): (link: SenseLink) => void {
   const { push } = useWidgetNavigation();
   return ({ tool, data, urlPathParams, created, overlay }) => {
     void Promise.all([

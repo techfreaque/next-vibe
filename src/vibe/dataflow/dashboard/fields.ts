@@ -22,6 +22,11 @@ export const SenseDashboardWidgetLazy = lazyWidget(() =>
   })),
 );
 
+/** Pass it as `render` of a source, so that its page shows its figures. */
+export const SenseFiguresWidgetLazy = lazyWidget(() =>
+  import("./widget/figures").then((m) => ({ default: m.SenseFiguresWidget })),
+);
+
 interface AnyScoped {
   ScopedTranslationKey: string;
 }

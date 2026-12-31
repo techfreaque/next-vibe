@@ -7,18 +7,16 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import {
   senseFigureField,
+  SenseFiguresWidgetLazy,
   senseSourceRequestFields,
 } from "next-vibe/dataflow/dashboard/fields";
-import {
-  objectField,
-  requestField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { posAllowedRoles } from "../allowed-roles";
@@ -40,9 +38,8 @@ const { GET } = createEndpoint({
   allowedRoles: posAllowedRoles,
   ui: { scope: "company" },
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
+  fields: customWidgetObject({
+    render: SenseFiguresWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {

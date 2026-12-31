@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/hi";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   providerOpsMail: {
     outage: "{{provider}} पर {{model}} के अनुरोध विफल हो रहे हैं",
     outageEvidence:

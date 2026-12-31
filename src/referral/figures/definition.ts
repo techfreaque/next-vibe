@@ -4,18 +4,14 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
-import {
-  EndpointErrorTypes,
-  LayoutType,
-  Methods,
-  WidgetType,
-} from "next-vibe/core/definition/enums";
+import { EndpointErrorTypes, Methods } from "next-vibe/core/definition/enums";
 import {
   senseFigureField,
+  SenseFiguresWidgetLazy,
   senseSourceRequestFields,
 } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 
 import { scopedTranslation } from "../i18n";
 import { REFERRAL_FIGURES_ALIAS } from "./constants";
@@ -42,9 +38,8 @@ const { GET } = createEndpoint({
   allowedRoles,
   ui: { scope: "self" },
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
+  fields: customWidgetObject({
+    render: SenseFiguresWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       ...senseSourceRequestFields(scopedTranslation, {

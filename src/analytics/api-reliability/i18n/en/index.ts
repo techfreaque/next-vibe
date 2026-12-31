@@ -1,4 +1,7 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/en";
+
 export const translations = {
+  ...analyticsTranslations,
   providerOpsMail: {
     outage: "{{model}} is failing through {{provider}}",
     outageEvidence:

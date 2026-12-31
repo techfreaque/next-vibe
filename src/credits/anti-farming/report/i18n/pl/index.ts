@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/pl";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   tags: { antiFarming: "anty-farming", admin: "admin" },
   get: {
     title: "Raport farmingu darmowych kredytów",

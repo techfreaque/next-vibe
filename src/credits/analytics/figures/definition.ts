@@ -6,17 +6,17 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
-import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import {
-  objectField,
-  requestField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+  senseFigureField,
+  SenseFiguresWidgetLazy,
+} from "next-vibe/dataflow/dashboard/fields";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { creditUsageFilterFields } from "../usage/definition";
@@ -38,9 +38,8 @@ const { GET } = createEndpoint({
   allowedRoles: [UserRole.ADMIN],
   ui: { scope: "platform" },
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
+  fields: customWidgetObject({
+    render: SenseFiguresWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,

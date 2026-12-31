@@ -1,10 +1,16 @@
 import { expect, it } from "vitest";
+import { z } from "zod";
 
 import { figureSources } from "@/generated/dataflow/figure-sources";
 
 import { getFullPath } from "../../core/core-utils/path";
+import { defaultLocale } from "../../core/i18n/core/config";
 import { loadRegisteredEndpoint } from "../../core/definition/loader";
-import { figureSourceOf } from "./sources";
+import { figureFieldsOf, figureSourceOf } from "./sources";
+
+const rangeSchema = z.object({
+  children: z.object({ range: z.object({ label: z.string() }) }),
+});
 
 it("lists every source as its definition describes it", async () => {
   expect(figureSources.length).toBeGreaterThan(50);
@@ -13,6 +19,28 @@ it("lists every source as its definition describes it", async () => {
     const endpoint = path ? await loadRegisteredEndpoint(path) : null;
     expect(endpoint && figureSourceOf(endpoint)).toEqual(source);
   }
+});
+
+it("has a screen for every source, so that nobody sees raw data", async () => {
+  const bare: string[] = [];
+  const nameless: string[] = [];
+  for (const { tool } of figureSources) {
+    const path = getFullPath(tool);
+    const endpoint = path ? await loadRegisteredEndpoint(path) : null;
+    if (!endpoint || !("render" in endpoint.fields && endpoint.fields.render)) {
+      bare.push(tool);
+    }
+    const { t } = endpoint?.scopedTranslation.scopedT(defaultLocale) ?? {};
+    const labels = endpoint && [
+      ...figureFieldsOf(endpoint).flatMap(({ label }) => label ?? []),
+      rangeSchema.parse(endpoint.fields).children.range.label,
+    ];
+    if (labels?.some((label) => t?.(label) === label)) {
+      nameless.push(tool);
+    }
+  }
+  expect(bare).toEqual([]);
+  expect(nameless).toEqual([]);
 });
 
 it("separates figures of a company from those of the installation", () => {
