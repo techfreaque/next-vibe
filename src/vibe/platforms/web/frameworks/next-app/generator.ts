@@ -31,6 +31,7 @@ import {
   getApiDir,
   getGeneratedDir,
   getNextAppDir,
+  getSiteGeneratedDir,
   getSrcDir,
   NEXT_APP_DIR,
 } from "../../../../core/project-paths";
@@ -404,7 +405,8 @@ function cleanupStaleShells(
 }
 
 const API_ROUTE_INDEX_FILE = join(
-  getGeneratedDir(),
+  PROJECT_ROOT,
+  getSiteGeneratedDir(),
   "routes",
   "api-route-index.ts",
 );
