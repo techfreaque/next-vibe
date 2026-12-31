@@ -29,6 +29,7 @@ import {
   InvoiceGrouping,
   ProjectBillingMode,
   ProjectInvoiceMode,
+  ProjectsScope,
 } from "../enum";
 import projectFigures from "../figures/definition";
 import projectGet from "../project/[projectId]/get/definition";
@@ -316,7 +317,13 @@ describe("project profitability", () => {
         sendTestRequest({
           toolExecutionContext: undefined,
           endpoint: projectList.GET,
-          data: { companyId, search, page: 1, pageSize: 1 },
+          data: {
+            companyId,
+            search,
+            scope: ProjectsScope.ALL,
+            page: 1,
+            pageSize: 1,
+          },
           user: owner,
         });
       const usd = await list("US rollout");

@@ -161,7 +161,7 @@ export class HrFiguresRepository {
                   key: row.id,
                   cells: {
                     name: row.employeeName,
-                    department: row.departmentName,
+                    department: row.departmentName ?? null,
                     until: row.endDate,
                   },
                   link: {

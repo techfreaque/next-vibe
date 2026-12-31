@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { count, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -28,9 +28,12 @@ import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18
 
 import { RecurringStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { ownScheduleStatus, recurringBillingRows } from "../shared/billing-rows";
-import { recurringDashboard } from "./layout";
+import {
+  ownScheduleStatus,
+  recurringBillingRows,
+} from "../shared/billing-rows";
 import type { RecurringListRequest, RecurringListResponse } from "./definition";
+import { recurringDashboard } from "./layout";
 
 export class RecurringListRepository {
   static async open(
