@@ -5,7 +5,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -19,7 +19,7 @@ import {
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { hrEmployees, hrTimeOffTypes } from "../db";
+import { hrEmployees, hrTimeOffRequests, hrTimeOffTypes } from "../db";
 import departmentCreate from "../department/create/definition";
 import departmentUpdate from "../department/[departmentId]/update/definition";
 import employeeArchive from "../employee/[employeeId]/archive/definition";
@@ -28,6 +28,7 @@ import employeeUpdate from "../employee/[employeeId]/update/definition";
 import employeeCreate from "../employee/create/definition";
 import employeeList from "../employee/list/definition";
 import { HrStatusFilter, TimeOffRequestStatus, TimeOffUnit } from "../enum";
+import hrFigures from "../figures/definition";
 import allocationCreate from "../time-off/allocation/create/definition";
 import balanceDefinition from "../time-off/balance/definition";
 import requestApprove from "../time-off/request/[requestId]/approve/definition";
@@ -499,6 +500,67 @@ describe("hr", () => {
       expect(
         balance.data.balances.find((row) => row.typeId === paidTypeId),
       ).toMatchObject({ allocated: 25, taken: 5, pending: 0, remaining: 20 });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "counts people and time off with the rights of the lists behind them",
+    async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const [request] = await db
+        .insert(hrTimeOffRequests)
+        .values([
+          { companyId, employeeId: workerEmployeeId, typeId: paidTypeId, startDate: today, endDate: today, amount: "1", status: TimeOffRequestStatus.APPROVED },
+          { companyId, employeeId: workerEmployeeId, typeId: paidTypeId, startDate: `${YEAR}-10-04`, endDate: `${YEAR}-10-04`, amount: "1", status: TimeOffRequestStatus.SUBMITTED },
+        ])
+        .returning({ id: hrTimeOffRequests.id });
+      expect(request).toBeTruthy();
+      const read = async (user: JwtPrivatePayloadType, company = companyId) => {
+        const answer = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: hrFigures.GET,
+          data: { companyId: company },
+          user,
+        });
+        return answer.success ? answer.data : undefined;
+      };
+      const all = await read(owner);
+      const active = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeList.GET,
+        data: { companyId, status: HrStatusFilter.ACTIVE, page: 1, pageSize: 50 },
+        user: owner,
+      });
+      const headcount = active.success ? active.data.total : -1;
+      const sum = (rows?: { cells: Record<string, string | number | boolean | null> }[]) =>
+        rows?.reduce((total, { cells }) => total + Number(cells["people"]), 0);
+      expect(sum(all?.peopleByDepartment?.rows)).toBe(headcount);
+      expect(sum(all?.peopleByType?.rows)).toBe(headcount);
+      expect(all).toMatchObject({
+        absentToday: { current: { value: 1 } },
+        requestsToApprove: { current: { value: 1 } },
+      });
+      expect(all?.absentTodayList?.rows).toHaveLength(1);
+
+      // The manager sees and decides for the team, the worker sees only the own day.
+      const team = await read(manager);
+      expect(team).toMatchObject({ absentToday: { current: { value: 1 } }, requestsToApprove: { current: { value: 1 } } });
+      expect(team?.absentToday?.note).toBeTruthy();
+      const own = await read(worker);
+      expect([own?.absentToday?.current.value, own?.requestsToApprove]).toEqual([1, undefined]);
+
+      // Someone without a team gets no number that would read as "nobody is away".
+      const seen = await read(viewer);
+      expect(sum(seen?.peopleByType?.rows)).toBe(headcount);
+      expect([seen?.absentToday, seen?.absentTodayList, seen?.requestsToApprove]).toEqual([undefined, undefined, undefined]);
+      expect(await read(outsider)).toBeUndefined();
+      const empty = await read(outsider, foreignCompanyId);
+      expect([empty?.peopleByType?.rows, empty?.absentToday?.current.value]).toEqual([[], 0]);
+
+      await db.delete(hrTimeOffRequests).where(
+        and(eq(hrTimeOffRequests.companyId, companyId), inArray(hrTimeOffRequests.startDate, [today, `${YEAR}-10-04`])),
+      );
     },
     TIMEOUT,
   );
