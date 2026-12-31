@@ -9,6 +9,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useChatBootContext } from "../../../chat/hooks/context";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
 import { useChatSettings } from "../../../chat/settings/hooks";
@@ -16,7 +17,6 @@ import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-
 import { ViewModeToggle } from "../../../chat/threads/[threadId]/messages/widget/view-mode-toggle";
 import { ReportThreadButton } from "../../../chat/threads/[threadId]/report/report-button";
 import { ThreadHeaderVote } from "../../../chat/threads/[threadId]/vote/widget";
-import { useProviderAvailability } from "../../../availability/env-availability-store";
 
 interface ChatToolbarProps {
   locale: CountryLanguage;
