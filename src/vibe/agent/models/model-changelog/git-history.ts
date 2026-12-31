@@ -83,22 +83,57 @@ function git(root: string, args: readonly string[]): GitResult {
   };
 }
 
-function readFilesAt(root: string, commit: string): RegistryFileText[] {
-  const files: RegistryFileText[] = [];
-  for (const [path, type] of MODEL_REGISTRY_FILES) {
-    const shown = git(root, ["show", `${commit}:${path}`]);
-    if (shown.ok) {
-      files.push({ type, text: shown.stdout });
+/** File texts by `<commit>:<path>`. Files a commit does not have are missing. */
+type CommittedFiles = ReadonlyMap<string, string>;
+
+/** One git process for all files: one per file and commit took minutes. */
+function readCommittedFiles(
+  root: string,
+  commits: readonly string[],
+): CommittedFiles | undefined {
+  const names = commits.flatMap((commit) =>
+    changelogSourceFiles().map((path) => `${commit}:${path}`),
+  );
+  const { status, stdout } = spawnSync("git", ["cat-file", "--batch"], {
+    cwd: root,
+    input: `${names.join("\n")}\n`,
+    maxBuffer: 2 * 1024 * 1024 * 1024,
+  });
+  if (status !== 0) {
+    return undefined;
+  }
+  const files = new Map<string, string>();
+  let offset = 0;
+  for (const name of names) {
+    // `<id> blob <size>`, the content and a line break, or `<name> missing`.
+    const headerEnd = stdout.indexOf("\n", offset);
+    const [, type, size] = stdout.toString("utf8", offset, headerEnd).split(" ");
+    offset = headerEnd + 1;
+    if (type === "blob") {
+      const end = offset + Number(size);
+      files.set(name, stdout.toString("utf8", offset, end));
+      offset = end + 1;
     }
   }
   return files;
 }
 
-function readFactorsAt(root: string, commit: string): PriceFactors {
-  const read = (path: string): string => {
-    const shown = git(root, ["show", `${commit}:${path}`]);
-    return shown.ok ? shown.stdout : "";
-  };
+function readFilesAt(
+  committed: CommittedFiles,
+  commit: string,
+): RegistryFileText[] {
+  return MODEL_REGISTRY_FILES.flatMap(([path, type]) => {
+    const text = committed.get(`${commit}:${path}`);
+    return text === undefined ? [] : [{ type, text }];
+  });
+}
+
+function readFactorsAt(
+  committed: CommittedFiles,
+  commit: string,
+): PriceFactors {
+  const read = (path: string): string =>
+    committed.get(`${commit}:${path}`) ?? "";
   return parsePriceFactors({
     constants: read(PRICE_FACTOR_FILES.constants),
     models: read(PRICE_FACTOR_FILES.models),
@@ -179,16 +214,23 @@ export function collectModelChangelogFromGit(
     .map((line) => line.trim().split(" "))
     .filter((parts) => parts.length === 2);
 
-  let previousFactors = readFactorsAt(root, TRACKING_START_COMMIT);
+  const committed = readCommittedFiles(root, [
+    TRACKING_START_COMMIT,
+    ...commits.map(([commit]) => commit),
+  ]);
+  if (committed === undefined) {
+    return { available: false };
+  }
+  let previousFactors = readFactorsAt(committed, TRACKING_START_COMMIT);
   let previous: ModelSnapshot = buildSnapshot(
-    readFilesAt(root, TRACKING_START_COMMIT),
+    readFilesAt(committed, TRACKING_START_COMMIT),
     previousFactors,
   );
   const events: ModelChangelogEvent[] = [];
   const factorChangeCommits = new Set<string>();
   for (const [commit, date] of commits) {
-    const factors = readFactorsAt(root, commit);
-    const next = buildSnapshot(readFilesAt(root, commit), factors);
+    const factors = readFactorsAt(committed, commit);
+    const next = buildSnapshot(readFilesAt(committed, commit), factors);
     // A commit that fails to parse (0 models) would read as "everything removed".
     if (next.models.size > 0) {
       events.push(...diffSnapshots(previous, next, date, commit));
