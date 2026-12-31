@@ -60,6 +60,18 @@ export async function loadPaymentRunApprovers(
   };
 }
 
+/** The run as the approvers open it. */
+const runLink = (batchId: string): string =>
+  `/tools/payment-batch-get?batchId=${batchId}`;
+
+/** The run is approved, rejected or cancelled: nobody is waited for. */
+export function settlePaymentRunNotices(
+  batchId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  return NotificationsRepository.settle(runLink(batchId), logger);
+}
+
 /** Tells the approvers in the app; returns the names of those it reached. */
 export async function notifyPaymentRunApprovers(
   run: { id: string; companyId: string; batchNumber: string },
@@ -75,7 +87,7 @@ export async function notifyPaymentRunApprovers(
         userId,
         type: NotificationType.PAYMENT_RUN_APPROVAL,
         params: { name: run.batchNumber },
-        link: `/tools/payment-batch-get?batchId=${run.id}`,
+        link: runLink(run.id),
         dedupeKey: `payment-run:${run.id}:${occasion}`,
         metadata: { batchId: run.id, companyId: run.companyId },
       },

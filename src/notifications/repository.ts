@@ -265,6 +265,31 @@ export class NotificationsRepository {
     }
   }
 
+  /**
+   * What a notification asked for is decided: nobody has to look at it any
+   * more. Never throws, like `notify`.
+   */
+  static async settle(link: string, logger: EndpointLogger): Promise<void> {
+    try {
+      const settled = await db
+        .update(notifications)
+        .set({ read: true })
+        .where(and(eq(notifications.link, link), eq(notifications.read, false)))
+        .returning({ userId: notifications.userId });
+      for (const userId of new Set(settled.map((row) => row.userId))) {
+        publishAccountCollectionChange(
+          userId,
+          NOTIFICATIONS_COLLECTION,
+          logger,
+        );
+      }
+    } catch (error) {
+      logger.error("Failed to settle notifications", parseError(error), {
+        link,
+      });
+    }
+  }
+
   /** Mark one (own) notification, or all of the user's, as read. */
   static async markRead(
     data: { id?: string | undefined; all?: boolean | undefined },

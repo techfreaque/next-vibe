@@ -29,7 +29,10 @@ import { paymentBatches, paymentBatchItems } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import { loadBillOpenSnapshots } from "../../model";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
-import { loadPaymentRunApprovers } from "../shared/approvers";
+import {
+  loadPaymentRunApprovers,
+  settlePaymentRunNotices,
+} from "../shared/approvers";
 import type {
   PaymentBatchApproveRequestOutput,
   PaymentBatchApproveResponseOutput,
@@ -79,7 +82,7 @@ export class PaymentBatchApproveRepository {
         return authResult;
       }
 
-      return await db.transaction(async (tx) => {
+      const reviewed = await db.transaction(async (tx) => {
         await lockLedgerCompany(tx, observed.companyId);
 
         const txAuth = await CompanyAuthRepository.requireMember(
@@ -347,6 +350,10 @@ export class PaymentBatchApproveRepository {
           approvalNote: cancelled.approvalNote,
         });
       });
+      if (reviewed.success) {
+        await settlePaymentRunNotices(reviewed.data.id, logger);
+      }
+      return reviewed;
     } catch (error) {
       logger.error("Failed to review payment batch", parseError(error));
       return fail({

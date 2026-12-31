@@ -1120,6 +1120,11 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       data: { status: "CANCELLED" },
     });
     expect((await remind(makerAccountantId)).success).toBe(false);
+    const waiting = await pg.query(
+      `SELECT id FROM notifications WHERE link = $1 AND NOT read`,
+      [`/tools/payment-batch-get?batchId=${batchId}`],
+    );
+    expect(waiting.rows).toEqual([]);
   });
 
   it("lets an owner approve their own run only while nobody else could", async () => {
