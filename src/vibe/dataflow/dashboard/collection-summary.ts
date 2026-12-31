@@ -130,8 +130,15 @@ export function collectionSummaryResult({
       byCurrency.set(key, row);
     }
   }
+  // A lone count belongs beside the amounts it stands for, not in a row of dashes.
+  const [amountRow] = byCurrency.values();
+  const besideAmounts =
+    counts.length === 1 && !counts[0].tone && byCurrency.size === 1;
+  if (besideAmounts) {
+    amountRow.cells.count = counts[0].value;
+  }
   const rows: Records["rows"] = [
-    ...counts.map(({ key, label, value, tone }) => ({
+    ...(besideAmounts ? [] : counts).map(({ key, label, value, tone }) => ({
       key,
       cells: { label, count: value },
       tone,
@@ -143,7 +150,7 @@ export function collectionSummaryResult({
     columns: [
       textColumn(
         "label",
-        withCurrency && counts.length === 0
+        withCurrency && (counts.length === 0 || besideAmounts)
           ? t("currency")
           : t("filteredTotal"),
       ),

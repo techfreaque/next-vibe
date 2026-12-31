@@ -161,12 +161,13 @@ function table(
   }
 }
 
-/** Text amounts stay letter by letter as long as nothing has to be converted. */
+/** Text amounts stay letter by letter, numbers lose the noise of adding decimals. */
 function shown(value: Value, scale: number): number | string | null {
   if (value === null || value === undefined) {
     return null;
   }
-  return scale === 1 || Number.isNaN(Number(value))
+  return (scale === 1 && typeof value === "string") ||
+    Number.isNaN(Number(value))
     ? value
     : Number((Number(value) / scale).toPrecision(12));
 }

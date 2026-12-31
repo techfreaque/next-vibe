@@ -48,6 +48,19 @@ test("a table is saved in the units people read", () => {
   );
 });
 
+test("an added up amount is saved without the noise of its decimals", () => {
+  const csv = blockCsv(
+    {
+      kind: "scalar",
+      unit: { kind: "money", currency: "EUR", precision: 2, scale: "major" },
+      current: { value: 9281.269999999999 },
+    },
+    "Sold",
+    defaultLocale,
+  );
+  expect(csv).toContain("Sold,9281.27,EUR");
+});
+
 test("durations are typed and saved in a unit of their size", () => {
   const unit: SenseUnit = { kind: "duration", scale: "ms" };
   expect(readableUnit(unit, 7_200_000, defaultLocale)).toEqual({

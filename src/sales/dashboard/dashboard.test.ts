@@ -26,7 +26,13 @@ import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { warehouses } from "@/inventory/db";
 import { paymentEstimates } from "@/payment/db";
+import billsDefinition from "@/payment/bill/list/definition";
+import instalmentsDefinition from "@/payment/credit-control/instalments/definition";
+import creditLimitsDefinition from "@/payment/credit-control/limits/definition";
 import { EstimateStatus } from "@/payment/enum";
+import invoicesDefinition from "@/payment/invoice/list/definition";
+import vendorCreditsDefinition from "@/payment/vendor-credit/list/definition";
+import tillOrdersDefinition from "@/pos/order/list/definition";
 
 import ordersDefinition from "../order/list/definition";
 import dashboardDefinition from "./definition";
@@ -276,14 +282,23 @@ test(
       ["owner", true],
       ["viewer", false],
     ] as const) {
-      const orders = await sendTestRequest({
-        endpoint: ordersDefinition.GET,
+      const request = {
         data: { companyId: company },
         user: person(name),
         toolExecutionContext: undefined,
-      });
-      assert(orders.success);
-      expect(orders.data.view?.canShare).toBe(canShare);
+      };
+      const lists = await Promise.all([
+        sendTestRequest({ endpoint: ordersDefinition.GET, ...request }),
+        sendTestRequest({ endpoint: billsDefinition.GET, ...request }),
+        sendTestRequest({ endpoint: invoicesDefinition.GET, ...request }),
+        sendTestRequest({ endpoint: vendorCreditsDefinition.GET, ...request }),
+        sendTestRequest({ endpoint: creditLimitsDefinition.GET, ...request }),
+        sendTestRequest({ endpoint: instalmentsDefinition.GET, ...request }),
+        sendTestRequest({ endpoint: tillOrdersDefinition.GET, ...request }),
+      ]);
+      expect(
+        lists.map((list) => list.success && list.data.view?.canShare),
+      ).toEqual(lists.map(() => canShare));
     }
   },
   TIMEOUT,

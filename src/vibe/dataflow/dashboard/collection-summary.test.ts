@@ -41,6 +41,31 @@ describe("Sense collection summary", () => {
     ]);
   });
 
+  it("puts a lone count beside the amounts of one currency and above those of several", () => {
+    const rows = (currencies: string[]) =>
+      collectionSummaryResult({
+        locale: defaultLocale,
+        labels: { gross: "Gross" },
+        counts: [{ key: "orders", label: "Orders", value: 21 }],
+        amounts: {
+          scope: "all",
+          cells: {
+            gross: {
+              scope: "all",
+              sums: currencies.map((currency) => ({ amount: "12.34", currency })),
+            },
+          },
+        },
+      }).rows.map(({ cells }) => [cells.label, cells["sum.gross"], cells.count]);
+    expect(rows(["EUR"])).toEqual([["EUR", "12.34", 21]]);
+    expect(rows(["EUR", "USD"])).toEqual([
+      ["Orders", undefined, 21],
+      ["EUR", "12.34", undefined],
+      ["USD", "12.34", undefined],
+    ]);
+    expect(rows([])).toEqual([["Orders", undefined, 21]]);
+  });
+
   it("dates only the independent block read", () => {
     const range = { from: new Date("2026-12-01T00:00:00.000Z"), to: new Date("2027-01-01T00:00:00.000Z") };
     const figures = ["collectionSummary"];

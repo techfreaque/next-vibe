@@ -52,7 +52,6 @@ import {
 } from "../../db";
 import { PosOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { orderTotalsByCurrency } from "../shared/display-totals";
 import { POS_ORDER_LIST_ALIAS } from "./constants";
 import type {
   PosOrderListRequestOutput,
@@ -100,15 +99,12 @@ export class PosOrderListRepository {
         ...(data.pageSize ? { pageSize: data.pageSize } : {}),
       },
       logger,
-      result: ({ count: orderCount, totals, orders }) =>
+      result: ({ count: orderCount, totals }) =>
         collectionSummaryResult({
           locale,
           range,
           currencyPrecision: 4,
-          labels: {
-            total: t("orderList.get.response.total"),
-            page: t("orderList.get.response.total"),
-          },
+          labels: { total: t("orderList.get.response.total") },
           counts: [
             {
               key: "orders",
@@ -117,19 +113,8 @@ export class PosOrderListRepository {
             },
           ],
           amounts: {
-            scope: "mixed",
-            cells: {
-              total: { scope: "all", sums: totals ?? [] },
-              page: {
-                scope: "page",
-                sums: orderTotalsByCurrency(orders).map(
-                  ({ currency, amount }) => ({
-                    currency,
-                    amount: String(amount),
-                  }),
-                ),
-              },
-            },
+            scope: "all",
+            cells: { total: { scope: "all", sums: totals ?? [] } },
           },
         }),
     });
