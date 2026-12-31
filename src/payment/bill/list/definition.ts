@@ -110,6 +110,13 @@ const fields = customWidgetObject({
       schema: z.boolean().optional(),
       includeInCacheKey: true,
     }),
+    overdue: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "widget.overdue",
+      schema: z.boolean().optional(),
+      includeInCacheKey: true,
+    }),
     needsReview: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
@@ -374,6 +381,11 @@ const presets: BillListPreset[] = [
     request: { status: BillListStatus.AWAITING_BANK },
   },
   {
+    id: "overdue",
+    title: "widget.overdue",
+    request: { overdue: true },
+  },
+  {
     id: "due-week",
     title: "collection.dueWeek",
     request: { dueInSevenDays: true },
@@ -406,6 +418,12 @@ const { GET } = createEndpoint({
     scope: "company",
     savedViews: [
       { id: "all", title: "status.placeholder", filters: [] },
+      {
+        id: "overdue",
+        title: "widget.overdue",
+        filters: [{ column: "overdue", operator: "equals", value: true }],
+        sort: { column: "due", direction: "asc" },
+      },
       {
         id: "due-week",
         title: "collection.dueWeek",
@@ -475,6 +493,7 @@ const { GET } = createEndpoint({
         "dateTo",
         "unpaid",
         "needsReview",
+        "overdue",
         "dueInSevenDays",
       ],
       paging: {

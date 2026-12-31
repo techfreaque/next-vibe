@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
       notApproved: "belum disetujui",
       noIban: "rekening bank belum ada",
     },
+    solve: {
+      notApproved: "Buka tagihan",
+    },
     summary: "Tagihan: {{count}}, {{amount}}",
     nothing: "Tidak ada tagihan yang bisa dibayar sampai hari ini",
     nothingHint:

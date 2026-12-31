@@ -261,6 +261,11 @@ const fields = customWidgetObject({
             hidden: true,
             schema: planRowSchema.shape.manualAmount,
           }),
+          batchId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.batchId,
+          }),
           batchNumber: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.batchNumber" as const,
@@ -424,6 +429,7 @@ const { GET } = createEndpoint({
             holdReason: null,
             note: null,
             manualAmount: false,
+            batchId: null,
             batchNumber: null,
             hasIban: true,
             canChange: true,

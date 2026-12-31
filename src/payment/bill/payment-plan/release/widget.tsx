@@ -29,10 +29,21 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect } from "react";
 
 import { PlanStatus } from "../enum";
-import { PLAN_BLOCKER_KEYS, planBlockers } from "../shared/blockers";
+import {
+  PLAN_BLOCKER_KEYS,
+  type PlanBlocker,
+  planBlockers,
+} from "../shared/blockers";
 import type { PlanRowOut } from "../shared/endpoint-basics";
 import { useOpenBills } from "../shared/use-open-bills";
+import { useSolveBlocker } from "../shared/use-solve-blocker";
 import type definition from "./definition";
+
+const SOLVE_KEYS = {
+  held: "schedule.title",
+  notApproved: "release.solve.notApproved",
+  noIban: "plan.addIban",
+} as const satisfies Record<PlanBlocker, string>;
 
 const billName = (bill: PlanRowOut): string =>
   [bill.supplierName, bill.billNumber].filter(Boolean).join(", ");
@@ -42,6 +53,7 @@ function RunBills({ bills }: { bills: PlanRowOut[] }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const locale = useWidgetLocale();
+  const solveBlocker = useSolveBlocker();
   const chosenIds = form.watch("billIds");
   const payable = bills.filter((bill) => planBlockers(bill).length === 0);
   const left = bills.filter((bill) => planBlockers(bill).length > 0);
@@ -118,9 +130,31 @@ function RunBills({ bills }: { bills: PlanRowOut[] }): JSX.Element {
               <DetailField
                 key={bill.billId}
                 label={billName(bill)}
-                value={planBlockers(bill)
-                  .map((blocker) => t(PLAN_BLOCKER_KEYS[blocker]))
-                  .join(" · ")}
+                value={
+                  <Div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {planBlockers(bill).map((blocker) => (
+                      <Span
+                        key={blocker}
+                        className="flex flex-wrap items-center gap-x-2"
+                      >
+                        <Span>{t(PLAN_BLOCKER_KEYS[blocker])}</Span>
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="min-h-11 p-0 @lg:min-h-0"
+                          onClick={(): void => solveBlocker(blocker, bill)}
+                        >
+                          {t(
+                            blocker === "noIban" && !bill.vendorId
+                              ? "release.solve.notApproved"
+                              : SOLVE_KEYS[blocker],
+                          )}
+                        </Button>
+                      </Span>
+                    ))}
+                  </Div>
+                }
               />
             ))}
           </DetailGrid>

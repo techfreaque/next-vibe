@@ -145,6 +145,7 @@ const { POST } = createEndpoint({
           holdReason: null,
           note: null,
           manualAmount: false,
+          batchId: null,
           batchNumber: null,
           hasIban: true,
         },

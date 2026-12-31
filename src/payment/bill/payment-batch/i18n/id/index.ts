@@ -299,10 +299,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Sisa tagihan saat ini",
       balanceComparison:
         "Sisa saat disiapkan: {{before}} · Sisa saat ini: {{now}}",
-      balanceWarning:
-        "Ada pembayaran tersimpan yang melebihi sisa tagihan. Periksa tagihannya sebelum menyetujui kelompok pembayaran.",
-      exportFormatHint:
-        "Format ekspor bawaan: {{format}}. Berkasnya memakai rincian pembayaran yang tersimpan di bawah.",
+      balanceWarning: "Batch ini membayar terlalu banyak",
+      balanceDifference:
+        "{{bills}}: batch berisi {{saved}}, padahal sisa tagihan hanya {{open}}. Kelebihannya {{difference}}. Batalkan batch ini dan buat lagi dengan sisa tagihan.",
+      createAgain: "Buat lagi dengan sisa tagihan",
+      exportFormatHint: "Format berkas: {{format}}.",
       sepaExportExplanation:
         "Impor berkas ini ke layanan perbankan online untuk memasukkan beberapa transfer sekaligus.",
       exportAfterApproval: "Berkas bisa diekspor setelah disetujui.",

@@ -292,10 +292,11 @@ export const translations = {
     widget: {
       currentOpenAmount: "Open balance now",
       balanceComparison: "Open when prepared: {{before}} · Open now: {{now}}",
-      balanceWarning:
-        "A saved payment exceeds the current open balance. Check the bill before approving the run.",
-      exportFormatHint:
-        "Default export: {{format}}. It uses the saved payment details below.",
+      balanceWarning: "This run pays too much",
+      balanceDifference:
+        "{{bills}}: the run holds {{saved}}, but only {{open}} is still open. That is {{difference}} too much. Cancel this run and create it again with the open amounts.",
+      createAgain: "Create again with open amounts",
+      exportFormatHint: "File format: {{format}}.",
       sepaExportExplanation:
         "Import this bank file into online banking to enter several transfers at once.",
       exportAfterApproval: "Export is available after approval.",

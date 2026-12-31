@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
       notApproved: "noch nicht freigegeben",
       noIban: "Bankkonto fehlt",
     },
+    solve: {
+      notApproved: "Rechnung öffnen",
+    },
     summary: "Rechnungen: {{count}}, {{amount}}",
     nothing: "Bis zu diesem Tag lässt sich keine Rechnung zahlen",
     nothingHint:

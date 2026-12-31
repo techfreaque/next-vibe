@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
       notApproved: "अभी मंज़ूर नहीं",
       noIban: "बैंक खाता नहीं है",
     },
+    solve: {
+      notApproved: "बिल खोलें",
+    },
     summary: "बिल: {{count}}, {{amount}}",
     nothing: "इस दिन तक कोई बिल नहीं चुकाया जा सकता",
     nothingHint:

@@ -1,6 +1,7 @@
 "use client";
 
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -165,13 +166,28 @@ export function PaymentPlanControls({
           return undefined;
         }
         const obstacles = words.obstacles(row);
+        const { batchId } = row;
         return (
           <Div className="min-w-0">
             <StatusPill
               status={row.status}
-              label={words.status(row)}
+              label={t(row.status)}
               variant={STATUS_VARIANTS[row.status]}
             />
+            {batchId ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="block h-auto p-0 text-xs"
+                onClick={(event): void => {
+                  event.stopPropagation();
+                  push(batchGet.GET, { urlPathParams: { batchId } });
+                }}
+              >
+                {row.batchNumber}
+              </Button>
+            ) : null}
             {obstacles ? (
               <Span className="block text-xs whitespace-normal text-muted-foreground">
                 {obstacles}

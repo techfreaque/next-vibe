@@ -301,10 +301,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Saldo atual em aberto",
       balanceComparison:
         "Em aberto na preparação: {{before}} · Em aberto agora: {{now}}",
-      balanceWarning:
-        "Um pagamento guardado excede o saldo atual em aberto. Confirma a fatura antes de aprovares o lote.",
-      exportFormatHint:
-        "Formato de exportação predefinido: {{format}}. O ficheiro utiliza os dados de pagamento guardados abaixo.",
+      balanceWarning: "Este lote paga a mais",
+      balanceDifference:
+        "{{bills}}: o lote tem {{saved}}, mas só faltam {{open}}. São {{difference}} a mais. Cancele o lote e crie de novo com os valores em aberto.",
+      createAgain: "Criar de novo com os valores em aberto",
+      exportFormatHint: "Formato do arquivo: {{format}}.",
       sepaExportExplanation:
         "Importe esse arquivo no internet banking para cadastrar várias transferências de uma vez.",
       exportAfterApproval: "Podes exportar o ficheiro após a aprovação.",

@@ -115,11 +115,19 @@ export function PaymentBatchGetWidget({
   const exportFormat = defaultPaymentBatchExportFormat(data.currency);
   const awaitingApproval =
     data.status === "DRAFT" || data.status === "PENDING_APPROVAL";
-  const exceedsOpenBalance = data.items.some(
-    (item) =>
-      typeof item.currentOpenAmount === "string" &&
-      Number(item.amount) > Number(item.currentOpenAmount),
+  const overpaid = data.items.flatMap((item) =>
+    typeof item.currentOpenAmount === "string" &&
+    Number(item.amount) > Number(item.currentOpenAmount)
+      ? [{ ...item, open: Number(item.currentOpenAmount) }]
+      : [],
   );
+  const savedAmount = overpaid.reduce(
+    (sum, bill) => sum + Number(bill.amount),
+    0,
+  );
+  const openAmount = overpaid.reduce((sum, bill) => sum + bill.open, 0);
+  const money = (amount: number): string =>
+    formatMoney(amount, data.currency, locale);
 
   const amountComparison = (
     item: (typeof data.items)[number],
@@ -152,6 +160,20 @@ export function PaymentBatchGetWidget({
     })();
   };
 
+  /** A new run with the same bills and what is open on them today. */
+  const createAgain = (): void => {
+    void import("../../create/definition").then((def) =>
+      push(def.default.POST, {
+        data: {
+          companyId: data.companyId,
+          selectedBillIds: data.items
+            .filter((item) => Number(item.currentOpenAmount ?? 0) > 0)
+            .map((item) => item.billId),
+        },
+      }),
+    );
+  };
+
   /** "10 Dec 2026 · name", the part that is known. */
   const by = (
     at: Date | string | null,
@@ -163,6 +185,11 @@ export function PaymentBatchGetWidget({
       .join(" · ");
   const buttons = interactive ? (
     <>
+      {data.canCreateAgain ? (
+        <Button type="button" size="sm" onClick={createAgain}>
+          {t("get.widget.createAgain")}
+        </Button>
+      ) : null}
       {data.canApprove ? (
         <Button
           type="button"
@@ -224,15 +251,97 @@ export function PaymentBatchGetWidget({
           message={t("get.widget.selfApprovalNoticeBody")}
         />
       ) : null}
-      {awaitingApproval && exceedsOpenBalance ? (
+      {awaitingApproval && overpaid.length > 0 ? (
         <ResultBanner
           variant="warning"
           title={t("get.widget.balanceWarning")}
+          message={t("get.widget.balanceDifference", {
+            bills: overpaid.map((bill) => bill.billNumber).join(", "),
+            saved: money(savedAmount),
+            open: money(openAmount),
+            difference: money(savedAmount - openAmount),
+          })}
         />
       ) : null}
       {data.canExport ? (
         <ResultBanner variant="info" title={t("disclaimer")} />
       ) : null}
+      <Div className="flex min-w-0 flex-col gap-2">
+        <P className="text-base font-semibold">
+          {t("get.widget.itemsSection")}
+        </P>
+        <RecordTable
+          label={t("get.widget.itemsSection")}
+          compact={data.items.map((item) => (
+            <RecordCompactRow
+              key={item.id}
+              title={item.supplierName}
+              amount={formatMoney(item.amount, item.currency, locale)}
+              onOpen={
+                interactive ? (): void => openBill(item.billId) : undefined
+              }
+              details={
+                <>
+                  <Span>{item.billNumber}</Span>
+                  <Span>{groupedIban(item.creditorIban)}</Span>
+                  {item.creditorBic ? <Span>{item.creditorBic}</Span> : null}
+                  <Span>{`${item.remittanceInfo} · ${item.endToEndId}`}</Span>
+                  {amountComparison(item)}
+                </>
+              }
+            />
+          ))}
+          columns={[
+            { id: "supplier", label: t("get.widget.supplier") },
+            { id: "bill", label: t("get.widget.billNumber") },
+            { id: "account", label: t("get.widget.creditorIban") },
+            { id: "reference", label: t("get.widget.remittanceInfo") },
+            { id: "amount", label: t("get.widget.amount"), numeric: true },
+          ]}
+          rows={data.items.map((item) => {
+            const bill = (
+              <>
+                {item.billNumber}
+                {amountComparison(item)}
+              </>
+            );
+            return {
+              id: item.id,
+              onOpen: interactive
+                ? (): void => openBill(item.billId)
+                : undefined,
+              cells: {
+                supplier: item.supplierName,
+                bill,
+                account: [groupedIban(item.creditorIban), item.creditorBic]
+                  .filter(Boolean)
+                  .join(" · "),
+                reference: `${item.remittanceInfo} · ${item.endToEndId}`,
+                amount: formatMoney(item.amount, item.currency, locale),
+              },
+            };
+          })}
+          footer={{
+            supplier: t("get.widget.metricTotal"),
+            amount: formatMoney(data.controlSum, data.currency, locale),
+          }}
+        />
+        {data.status !== "CANCELLED" ? (
+          <P className="text-sm text-muted-foreground">
+            {[
+              exportFormat === "sepa_pain001"
+                ? t("get.widget.sepaExportExplanation")
+                : null,
+              awaitingApproval ? t("get.widget.exportAfterApproval") : null,
+              t("get.widget.exportFormatHint", {
+                format: t(`enums.exportFormat.${exportFormat}`),
+              }),
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </P>
+        ) : null}
+      </Div>
       <RecordFieldGroups>
         <RecordFieldGroup
           title={t("get.widget.detailsSection")}
@@ -314,80 +423,6 @@ export function PaymentBatchGetWidget({
           ]}
         />
       </RecordFieldGroups>
-      <Div className="flex min-w-0 flex-col gap-2">
-        <P className="text-base font-semibold">
-          {t("get.widget.itemsSection")}
-        </P>
-        {data.status !== "CANCELLED" ? (
-          <P className="text-sm text-muted-foreground">
-            {t("get.widget.exportFormatHint", {
-              format: t(`enums.exportFormat.${exportFormat}`),
-            })}
-            {exportFormat === "sepa_pain001"
-              ? ` ${t("get.widget.sepaExportExplanation")}`
-              : null}
-            {awaitingApproval
-              ? ` ${t("get.widget.exportAfterApproval")}`
-              : null}
-          </P>
-        ) : null}
-        <RecordTable
-          label={t("get.widget.itemsSection")}
-          compact={data.items.map((item) => (
-            <RecordCompactRow
-              key={item.id}
-              title={item.supplierName}
-              amount={formatMoney(item.amount, item.currency, locale)}
-              onOpen={
-                interactive ? (): void => openBill(item.billId) : undefined
-              }
-              details={
-                <>
-                  <Span>{item.billNumber}</Span>
-                  <Span>{groupedIban(item.creditorIban)}</Span>
-                  {item.creditorBic ? <Span>{item.creditorBic}</Span> : null}
-                  <Span>{`${item.remittanceInfo} · ${item.endToEndId}`}</Span>
-                  {amountComparison(item)}
-                </>
-              }
-            />
-          ))}
-          columns={[
-            { id: "supplier", label: t("get.widget.supplier") },
-            { id: "bill", label: t("get.widget.billNumber") },
-            { id: "account", label: t("get.widget.creditorIban") },
-            { id: "reference", label: t("get.widget.remittanceInfo") },
-            { id: "amount", label: t("get.widget.amount"), numeric: true },
-          ]}
-          rows={data.items.map((item) => {
-            const bill = (
-              <>
-                {item.billNumber}
-                {amountComparison(item)}
-              </>
-            );
-            return {
-              id: item.id,
-              onOpen: interactive
-                ? (): void => openBill(item.billId)
-                : undefined,
-              cells: {
-                supplier: item.supplierName,
-                bill,
-                account: [groupedIban(item.creditorIban), item.creditorBic]
-                  .filter(Boolean)
-                  .join(" · "),
-                reference: `${item.remittanceInfo} · ${item.endToEndId}`,
-                amount: formatMoney(item.amount, item.currency, locale),
-              },
-            };
-          })}
-          footer={{
-            supplier: t("get.widget.metricTotal"),
-            amount: formatMoney(data.controlSum, data.currency, locale),
-          }}
-        />
-      </Div>
     </RecordSheet>
   );
 

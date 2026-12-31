@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
       notApproved: "ainda não aprovada",
       noIban: "sem conta bancária",
     },
+    solve: {
+      notApproved: "Abrir conta",
+    },
     summary: "Faturas: {{count}}, {{amount}}",
     nothing: "Nenhuma fatura pode ser paga até este dia",
     nothingHint:

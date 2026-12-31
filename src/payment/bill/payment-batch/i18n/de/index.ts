@@ -306,10 +306,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Jetzt offen",
       balanceComparison:
         "Bei Erstellung offen: {{before}} · Jetzt offen: {{now}}",
-      balanceWarning:
-        "Ein gespeicherter Zahlbetrag ist höher als der aktuell offene Betrag. Prüfe die Rechnung vor der Freigabe.",
-      exportFormatHint:
-        "Vorgesehener Dateityp: {{format}}. Die Datei enthält die unten gespeicherten Zahlungsdaten.",
+      balanceWarning: "Dieser Lauf zahlt zu viel",
+      balanceDifference:
+        "{{bills}}: Im Lauf stehen {{saved}}, offen sind nur noch {{open}}. Das sind {{difference}} zu viel. Brich den Lauf ab und erstelle ihn mit den offenen Beträgen neu.",
+      createAgain: "Mit offenen Beträgen neu erstellen",
+      exportFormatHint: "Dateiformat: {{format}}.",
       sepaExportExplanation:
         "Mit dieser Bankdatei kannst du mehrere Überweisungen auf einmal ins Onlinebanking übernehmen.",
       exportAfterApproval: "Nach der Freigabe kannst du die Datei erstellen.",

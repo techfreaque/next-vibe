@@ -304,10 +304,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Solde restant actuel",
       balanceComparison:
         "Solde à la préparation : {{before}} · Solde actuel : {{now}}",
-      balanceWarning:
-        "Un paiement enregistré dépasse le solde restant. Vérifie la facture avant d’approuver le lot.",
-      exportFormatHint:
-        "Format d’export par défaut : {{format}}. Le fichier reprend les données de paiement enregistrées ci-dessous.",
+      balanceWarning: "Ce lot paie trop",
+      balanceDifference:
+        "{{bills}} : le lot contient {{saved}}, mais il ne reste que {{open}} à payer. C’est {{difference}} de trop. Annule ce lot et recrée-le avec les montants restants.",
+      createAgain: "Recréer avec les montants restants",
+      exportFormatHint: "Format du fichier : {{format}}.",
       sepaExportExplanation:
         "Importe ce fichier dans ta banque en ligne pour saisir plusieurs virements d’un coup.",
       exportAfterApproval: "Tu peux exporter le fichier après approbation.",

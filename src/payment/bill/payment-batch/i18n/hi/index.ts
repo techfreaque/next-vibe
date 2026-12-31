@@ -283,10 +283,11 @@ export const translations: typeof enTranslations = {
     widget: {
       currentOpenAmount: "अभी बकाया",
       balanceComparison: "तैयारी के समय बकाया: {{before}} · अभी बकाया: {{now}}",
-      balanceWarning:
-        "सहेजी गई एक भुगतान राशि मौजूदा बकाये से ज़्यादा है। मंज़ूरी देने से पहले बिल देखें।",
-      exportFormatHint:
-        "निर्यात का डिफ़ॉल्ट फ़ॉर्मैट: {{format}}। फ़ाइल में नीचे सहेजे गए भुगतान विवरण होंगे।",
+      balanceWarning: "यह रन ज़्यादा भुगतान कर रहा है",
+      balanceDifference:
+        "{{bills}}: रन में {{saved}} हैं, जबकि बकाया सिर्फ़ {{open}} है। यानी {{difference}} ज़्यादा। यह रन रद्द करें और बकाया राशि के साथ नया बनाएँ।",
+      createAgain: "बकाया राशि के साथ फिर बनाएँ",
+      exportFormatHint: "फ़ाइल फ़ॉर्मैट: {{format}}।",
       sepaExportExplanation:
         "कई ट्रांसफ़र एक साथ दर्ज करने के लिए इस फ़ाइल को ऑनलाइन बैंकिंग में आयात करें।",
       exportAfterApproval: "मंज़ूरी के बाद फ़ाइल बनाई जा सकती है।",

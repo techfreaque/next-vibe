@@ -304,10 +304,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Saldo ancora da pagare",
       balanceComparison:
         "Da pagare alla preparazione: {{before}} · Da pagare ora: {{now}}",
-      balanceWarning:
-        "Un pagamento salvato supera il saldo residuo. Controlla la fattura prima di approvare il gruppo.",
-      exportFormatHint:
-        "Formato di esportazione predefinito: {{format}}. Il file usa i dati di pagamento salvati qui sotto.",
+      balanceWarning: "Questo lotto paga troppo",
+      balanceDifference:
+        "{{bills}}: nel lotto ci sono {{saved}}, ma restano da pagare solo {{open}}. Sono {{difference}} di troppo. Annulla il lotto e ricrealo con gli importi ancora aperti.",
+      createAgain: "Ricrea con gli importi aperti",
+      exportFormatHint: "Formato del file: {{format}}.",
       sepaExportExplanation:
         "Importa questo file nella tua banca online per caricare più bonifici insieme.",
       exportAfterApproval: "Puoi esportare il file dopo l’approvazione.",

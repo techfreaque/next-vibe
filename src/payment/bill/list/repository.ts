@@ -120,6 +120,7 @@ export class BillListRepository {
         ...(data.search === undefined ? {} : { search: data.search }),
         ...(data.status === undefined ? {} : { status: data.status }),
         ...(data.unpaid === undefined ? {} : { unpaid: data.unpaid }),
+        ...(data.overdue === undefined ? {} : { overdue: data.overdue }),
         ...(data.needsReview === undefined
           ? {}
           : { needsReview: data.needsReview }),
@@ -190,6 +191,7 @@ export class BillListRepository {
         data.companyId ||
         data.status ||
         data.search ||
+        data.overdue ||
         data.dueInSevenDays ||
         data.dateFrom ||
         data.dateTo ||
@@ -300,8 +302,9 @@ export class BillListRepository {
               )
             : undefined;
       const dueThisWeek = sql`${paymentBills.dueDate} >= ${dueFrom}::date and ${paymentBills.dueDate} < ${dueToExclusive}::date`;
+      const pastDue = sql`${paymentBills.dueDate} < ${dueFrom}::date`;
       const priority = sql`case
-        when ${payable} and ${paymentBills.dueDate} < ${dueFrom}::date then 0
+        when ${payable} and ${pastDue} then 0
         when ${payable} and ${dueThisWeek} then 1
         when ${paymentBills.status} = ${BillStatus.DRAFT} then 2
         else 3
@@ -328,6 +331,7 @@ export class BillListRepository {
         data.dateTo
           ? lt(paymentBills.billDate, nextAccountingDay(new Date(data.dateTo)))
           : undefined,
+        data.overdue ? and(payable, pastDue) : undefined,
         data.dueInSevenDays ? and(payable, dueThisWeek) : undefined,
         pattern
           ? or(
@@ -397,9 +401,7 @@ export class BillListRepository {
             dueDate: sql<Date | null>`case
               when ${receipt} or ${paymentBills.status} = ${BillStatus.PAID} then null
               else ${paymentBills.dueDate}
-            end`.mapWith({
-              mapFromDriverValue: (value: string): Date => new Date(value),
-            }),
+            end`.mapWith(paymentBills.dueDate),
             currency: paymentBills.currency,
             totalExact: sql<string>`${paymentBills.total}::text`,
             status: paymentBills.status,

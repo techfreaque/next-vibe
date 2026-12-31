@@ -219,6 +219,11 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      canCreateAgain: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
       items: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -369,6 +374,7 @@ const { GET } = createEndpoint({
         canApprove: true,
         isMakerSelfApprovalBlocked: false,
         canExport: false,
+        canCreateAgain: false,
         items: [
           {
             id: "33333333-3333-4333-8333-333333333333",

@@ -123,6 +123,13 @@ export class PaymentBatchGetRepository {
         isAccountantOrHigher &&
         (batch.status === "APPROVED" || batch.status === "EXPORTED");
 
+      const canCreateAgain =
+        isAccountantOrHigher &&
+        batch.status === "CANCELLED" &&
+        items.some(
+          (item) => (currentBalances.get(item.billId)?.openCents ?? 0) > 0,
+        );
+
       return success({
         id: batch.id,
         companyId: batch.companyId,
@@ -155,6 +162,7 @@ export class PaymentBatchGetRepository {
         canApprove,
         isMakerSelfApprovalBlocked,
         canExport,
+        canCreateAgain,
         items: items.map((item) => ({
           id: item.id,
           billId: item.billId,

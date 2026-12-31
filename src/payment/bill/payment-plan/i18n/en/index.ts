@@ -59,6 +59,9 @@ export const translations = {
       notApproved: "not approved yet",
       noIban: "no bank account",
     },
+    solve: {
+      notApproved: "Open bill",
+    },
     summary: "Bills: {{count}}, {{amount}}",
     nothing: "No bill can be paid by this day",
     nothingHint:

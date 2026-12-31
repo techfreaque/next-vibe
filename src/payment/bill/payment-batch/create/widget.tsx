@@ -175,13 +175,32 @@ export function PaymentBatchCreateWidget({
     );
   }, [approvedBills, form, interactive, scopedBillIds]);
 
-  // The check is done: the next click saves the run.
-  const checked = Boolean(interactive && data?.dryRunResult);
+  // The check counts for exactly what was checked: then the next click saves
+  // the run. After any change its result goes and the check is on again.
+  const request = JSON.stringify(
+    form.watch([
+      "companyId",
+      "requestedExecutionDate",
+      "items",
+      "debtorName",
+      "debtorIban",
+      "debtorBic",
+    ]),
+  );
+  const [check, setCheck] = useState<{
+    result: typeof data;
+    request: string;
+  }>();
+  const hasCheck = Boolean(interactive && data?.dryRunResult);
+  if (hasCheck && check?.result !== data) {
+    setCheck({ result: data, request });
+  }
+  const checkIsCurrent = hasCheck && check?.request === request;
   useEffect(() => {
-    if (checked) {
-      form.setValue("dryRun", false);
+    if (hasCheck) {
+      form.setValue("dryRun", !checkIsCurrent);
     }
-  }, [checked, form]);
+  }, [checkIsCurrent, form, hasCheck]);
 
   const openBatchDetail = (batchId: string): void => {
     void (async (): Promise<void> => {
@@ -263,7 +282,7 @@ export function PaymentBatchCreateWidget({
 
       <FormAlertWidget field={{}} />
 
-      {data?.dryRunResult && (
+      {data && checkIsCurrent && (
         <ResultBanner
           variant="info"
           title={t("create.widget.dryRunTitle")}

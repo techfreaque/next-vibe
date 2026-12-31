@@ -13,7 +13,6 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -31,6 +30,7 @@ import { type JSX, useEffect, useRef } from "react";
 import billGet from "../../[billId]/get/definition";
 import { PlanDateSource, PlanStatus } from "../enum";
 import { useOpenBills } from "../shared/use-open-bills";
+import { useSolveBlocker } from "../shared/use-solve-blocker";
 import type definition from "./definition";
 
 export function PaymentPlanScheduleWidget({
@@ -42,7 +42,7 @@ export function PaymentPlanScheduleWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
-  const { push } = useWidgetNavigation();
+  const solveBlocker = useSolveBlocker();
   const form = useWidgetForm<typeof definition.POST>();
   const [billId, onHold] = form.watch(["billId", "onHold"]);
   const bill = useApiQuery({
@@ -82,15 +82,6 @@ export function PaymentPlanScheduleWidget({
     planned?.manualAmount === true ||
     planned?.dateSource === PlanDateSource.MANUAL ||
     planned?.status === PlanStatus.HELD;
-  const openSupplier = (partnerId: string): void => {
-    void import("@/contacts/partner/[partnerId]/update/definition").then(
-      ({ default: supplier }) =>
-        push(supplier.PATCH, {
-          urlPathParams: { partnerId },
-          popNavigationOnSuccess: 1,
-        }),
-    );
-  };
 
   return (
     <AdminForm
@@ -146,7 +137,7 @@ export function PaymentPlanScheduleWidget({
             type="button"
             size="sm"
             variant="outline"
-            onClick={(): void => openSupplier(planned.vendorId ?? "")}
+            onClick={(): void => solveBlocker("noIban", planned)}
           >
             {t("plan.addIban")}
           </Button>

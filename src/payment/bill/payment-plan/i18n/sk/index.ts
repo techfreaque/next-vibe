@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
       notApproved: "ešte neschválená",
       noIban: "chýba bankový účet",
     },
+    solve: {
+      notApproved: "Otvoriť faktúru",
+    },
     summary: "Faktúry: {{count}}, {{amount}}",
     nothing: "Do tohto dňa sa nedá uhradiť žiadna faktúra",
     nothingHint:

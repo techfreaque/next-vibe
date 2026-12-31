@@ -77,6 +77,7 @@ export const planRowSchema = z.object({
   holdReason: z.string().nullable(),
   note: z.string().nullable(),
   manualAmount: z.boolean(),
+  batchId: z.uuid().nullable(),
   batchNumber: z.string().nullable(),
   hasIban: z.boolean(),
 });

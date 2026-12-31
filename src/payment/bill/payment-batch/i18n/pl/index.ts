@@ -298,10 +298,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Bieżąca kwota do zapłaty",
       balanceComparison:
         "Do zapłaty przy tworzeniu: {{before}} · Teraz do zapłaty: {{now}}",
-      balanceWarning:
-        "Zapisana płatność przekracza bieżącą kwotę do zapłaty. Sprawdź fakturę przed zatwierdzeniem paczki.",
-      exportFormatHint:
-        "Domyślny format eksportu: {{format}}. Plik wykorzystuje zapisane poniżej dane płatności.",
+      balanceWarning: "Ta paczka płaci za dużo",
+      balanceDifference:
+        "{{bills}}: w paczce jest {{saved}}, a do zapłaty zostało tylko {{open}}. To o {{difference}} za dużo. Anuluj paczkę i utwórz ją ponownie z kwotami, które zostały do zapłaty.",
+      createAgain: "Utwórz ponownie z aktualnymi kwotami",
+      exportFormatHint: "Format pliku: {{format}}.",
       sepaExportExplanation:
         "Wczytaj ten plik w bankowości internetowej, aby wprowadzić kilka przelewów naraz.",
       exportAfterApproval: "Plik możesz wyeksportować po zatwierdzeniu.",

@@ -295,10 +295,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Aktuálna neuhradená suma",
       balanceComparison:
         "Neuhradené pri príprave: {{before}} · Neuhradené teraz: {{now}}",
-      balanceWarning:
-        "Uložená platba prevyšuje aktuálnu neuhradenú sumu. Pred schválením dávky skontroluj faktúru.",
-      exportFormatHint:
-        "Predvolený formát exportu: {{format}}. Súbor použije uložené platobné údaje nižšie.",
+      balanceWarning: "Táto dávka platí priveľa",
+      balanceDifference:
+        "{{bills}}: v dávke je {{saved}}, no uhradiť zostáva len {{open}}. To je o {{difference}} viac. Zruš dávku a vytvor ju znova s neuhradenými sumami.",
+      createAgain: "Vytvoriť znova s neuhradenými sumami",
+      exportFormatHint: "Formát súboru: {{format}}.",
       sepaExportExplanation:
         "Importuj tento súbor do internet bankingu a zadaj viac prevodov naraz.",
       exportAfterApproval: "Súbor môžeš exportovať po schválení.",

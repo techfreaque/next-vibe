@@ -1522,6 +1522,19 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       expect(cancelled.data.revision).toBe(2);
     }
 
+    // Whoever prepares runs can start a new one with the bills still open
+    expect(
+      await PaymentBatchGetRepository.getBatch(
+        makerAccountantId,
+        { batchId },
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({
+      success: true,
+      data: { canCreateAgain: true, canApprove: false, canExport: false },
+    });
+
     // Cancelled batch cannot be exported
     const exportCancelled = await PaymentBatchExportRepository.exportBatch(
       makerAccountantId,

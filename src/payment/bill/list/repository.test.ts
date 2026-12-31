@@ -95,6 +95,29 @@ test("bill list joins UUID settlements and separates paid receipts from payable 
       success: true,
       data: { totalCount: 1, bills: [{ id: payableId, dueDate, openAmount: 12 }] },
     });
+    // Bun runs tests in UTC, a developer's or customer's server may not.
+    const timeZone = process.env.TZ;
+    process.env.TZ = "Europe/Berlin";
+    try {
+      expect(new Date(2026, 0, 1).toISOString()).toBe("2025-12-31T23:00:00.000Z");
+      expect(
+        await BillListRepository.listBills(admin.id, { ...request, unpaid: true }, logger),
+      ).toMatchObject({ success: true, data: { bills: [{ id: payableId, dueDate }] } });
+    } finally {
+      process.env.TZ = timeZone ?? "UTC";
+    }
+    for (const [due, totalCount] of [
+      ["2099-01-01T00:00:00Z", 0],
+      ["2020-01-01T00:00:00Z", 1],
+    ] as const) {
+      await db
+        .update(paymentBills)
+        .set({ dueDate: new Date(due) })
+        .where(eq(paymentBills.id, payableId));
+      expect(
+        await BillListRepository.listBills(admin.id, { ...request, overdue: true }, logger),
+      ).toMatchObject({ success: true, data: { totalCount } });
+    }
     const draft = await BillListRepository.listBills(
       admin.id,
       { ...request, status: BillStatus.DRAFT },

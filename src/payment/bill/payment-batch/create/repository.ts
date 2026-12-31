@@ -405,7 +405,7 @@ export class PaymentBatchCreateRepository {
           const remittanceInfo = (
             reqItem.remittanceInfo?.trim() ||
             snapshot.bankDetails.remittanceInfo ||
-            `Bill ${billRef}`
+            billRef
           ).slice(0, 140);
 
           validatedItems.push({

@@ -305,10 +305,11 @@ export const translations: typeof enTranslations = {
       currentOpenAmount: "Saldo pendiente actual",
       balanceComparison:
         "Pendiente al preparar: {{before}} · Pendiente ahora: {{now}}",
-      balanceWarning:
-        "Un pago guardado supera el saldo pendiente actual. Revisa la factura antes de aprobar la remesa.",
-      exportFormatHint:
-        "Formato de exportación predeterminado: {{format}}. Usa los datos de pago guardados que ves abajo.",
+      balanceWarning: "Esta remesa paga de más",
+      balanceDifference:
+        "{{bills}}: la remesa incluye {{saved}}, pero solo quedan {{open}} por pagar. Sobran {{difference}}. Cancela la remesa y créala de nuevo con los importes pendientes.",
+      createAgain: "Crear de nuevo con lo pendiente",
+      exportFormatHint: "Formato del archivo: {{format}}.",
       sepaExportExplanation:
         "Importa este archivo en tu banca en línea para cargar varias transferencias a la vez.",
       exportAfterApproval:

@@ -54,6 +54,7 @@ export interface PlanRow {
   holdReason: string | null;
   note: string | null;
   manualAmount: boolean;
+  batchId: string | null;
   batchNumber: string | null;
   hasIban: boolean;
 }
@@ -143,6 +144,7 @@ export async function loadPaymentPlan(
   const batched = await tx
     .select({
       billId: paymentBatchItems.billId,
+      batchId: paymentBatches.id,
       batchNumber: paymentBatches.batchNumber,
     })
     .from(paymentBatchItems)
@@ -154,9 +156,7 @@ export async function loadPaymentPlan(
         inArray(paymentBatches.status, [...BATCH_LOCK_STATUSES]),
       ),
     );
-  const batchByBill = new Map(
-    batched.map((row) => [row.billId, row.batchNumber]),
-  );
+  const batchByBill = new Map(batched.map((row) => [row.billId, row]));
 
   const rows: PlanRow[] = [];
   for (const bill of bills) {
@@ -187,7 +187,7 @@ export async function loadPaymentPlan(
           ? snapshot.openCents - date.discountCents
           : snapshot.openCents),
     );
-    const batchNumber = batchByBill.get(bill.id) ?? null;
+    const batch = batchByBill.get(bill.id);
     const onHold = schedule?.onHold ?? false;
     rows.push({
       billId: bill.id,
@@ -205,7 +205,7 @@ export async function loadPaymentPlan(
       discountCents: date.discountCents,
       discountUntil: date.discountUntil,
       status: planStatus({
-        inBatch: batchNumber !== null,
+        inBatch: batch !== undefined,
         onHold,
         plannedDate: date.plannedDate,
         today,
@@ -214,7 +214,8 @@ export async function loadPaymentPlan(
       holdReason: schedule?.holdReason ?? null,
       note: schedule?.note ?? null,
       manualAmount: manualCents !== null,
-      batchNumber,
+      batchId: batch?.batchId ?? null,
+      batchNumber: batch?.batchNumber ?? null,
       hasIban: Boolean(snapshot.bankDetails.iban),
     });
   }
@@ -264,6 +265,7 @@ export function planRowOut(row: PlanRow): PlanRowOut {
     holdReason: row.holdReason,
     note: row.note,
     manualAmount: row.manualAmount,
+    batchId: row.batchId,
     batchNumber: row.batchNumber,
     hasIban: row.hasIban,
   };
