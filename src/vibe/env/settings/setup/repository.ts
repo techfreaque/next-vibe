@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next-vibe/ui/lib/headers";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { scopedTranslation as loginTranslation } from "@/user/public/login/i18n";
+import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import {
@@ -17,15 +17,18 @@ import { AuthRepository } from "../../../identity/auth/repository";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { DEFAULT_ADMIN_EMAIL } from "../../../identity/default-admin-password";
 import { identityEnv } from "../../../identity/env";
+import { LeadAuthRepository } from "../../../identity/lead/device-auth";
 import { UserPermissionRole, UserRole } from "../../../identity/roles/enum";
+import { loginSessionKind } from "../../../identity/session/issuance";
+import { SessionRepository } from "../../../identity/session/repository";
 import {
   checkSetupCode,
   endSetupCode,
   hasSetupCode,
 } from "../../../identity/setup-code";
-import {
-  SETUP_STEP_COOKIE,
-} from "../../../identity/setup-state";
+import { SETUP_STEP_COOKIE } from "../../../identity/setup-state";
+import { UserDetailLevel } from "../../../identity/user/enum";
+import { UserRepository } from "../../../identity/user/repository";
 import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
 import { InstallerRepository } from "../../installer/repository";
@@ -168,22 +171,12 @@ export class SetupRepository {
           if (platform !== Platform.NEXT_API || !user.leadId) {
             return;
           }
-          const { LoginRepository } =
-            await import("@/user/public/login/repository");
-          const login = await LoginRepository.login(
-            { email, password, rememberMe: true },
-            {
-              isPublic: true,
-              leadId: user.leadId,
-              roles: [UserPermissionRole.PUBLIC],
-            },
-            locale,
+          signedIn = await this.signIn(email, user.leadId, {
             request,
-            logger,
             platform,
-            loginTranslation.scopedT(locale).t,
-          );
-          signedIn = login.success;
+            locale,
+            logger,
+          });
         },
       );
       if (result !== "created") {
@@ -205,6 +198,66 @@ export class SetupRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Signs the new owner in within the same request, before `.env` changes. */
+  private static async signIn(
+    email: string,
+    leadId: string,
+    {
+      request,
+      platform,
+      locale,
+      logger,
+    }: Pick<FirstAdminRequest, "request" | "platform" | "locale" | "logger">,
+  ): Promise<boolean> {
+    const owner = await UserRepository.getUserByEmail(
+      email,
+      UserDetailLevel.STANDARD,
+      locale,
+      logger,
+    );
+    if (!owner.success) {
+      return false;
+    }
+    const userId = owner.data.id;
+    await LeadAuthRepository.linkLeadToUser(leadId, userId, logger);
+    const token = await AuthRepository.signJwt(
+      {
+        id: userId,
+        leadId,
+        isPublic: false,
+        roles: [UserPermissionRole.ADMIN],
+      },
+      logger,
+      locale,
+    );
+    if (!token.success) {
+      return false;
+    }
+    const session = await SessionRepository.create(
+      {
+        userId,
+        token: token.data,
+        expiresAt: new Date(
+          Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
+        ),
+        kind: loginSessionKind(platform, request?.headers, undefined),
+      },
+      locale,
+    );
+    if (!session.success) {
+      return false;
+    }
+    const stored = await AuthRepository.storeAuthTokenForPlatform(
+      token.data,
+      userId,
+      leadId,
+      platform,
+      logger,
+      locale,
+    );
+    return stored.success;
   }
 
   private static async getSummary(

@@ -9,7 +9,7 @@ import {
   getCurrentUrl,
   silentReplaceState,
 } from "next-vibe/ui/lib/location";
-import { type JSX, useEffect, useState } from "react";
+import { type JSX, useEffect, useSyncExternalStore } from "react";
 
 import { coreClientEnv } from "../../../core/env-client";
 import { broadcastAuthChange } from "../../../identity/auth/tab-sync";
@@ -36,6 +36,16 @@ import type endpoints from "./definition";
 
 const DEV_RESTART_MS = 20_000;
 
+let linkCode: string | undefined;
+
+/** The code of the opened link, kept after it left the address bar. */
+function readLinkCode(): string {
+  linkCode ??= getCurrentUrl().split(SETUP_CODE_FRAGMENT)[1] ?? "";
+  return linkCode;
+}
+
+const neverChanges = (): (() => void) => () => undefined;
+
 export function FirstAdminForm({
   field,
 }: {
@@ -50,18 +60,21 @@ export function FirstAdminForm({
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const created = useWidgetValue<typeof endpoints.POST>();
-  const [codeFromLink, setCodeFromLink] = useState(false);
+  const codeFromLink = useSyncExternalStore(
+    neverChanges,
+    readLinkCode,
+    () => "",
+  );
 
   useEffect(() => {
-    const url = new URL(getCurrentUrl());
-    if (!form || !url.hash.startsWith(SETUP_CODE_FRAGMENT)) {
+    if (!form || !codeFromLink) {
       return;
     }
-    form.setValue("code", url.hash.slice(SETUP_CODE_FRAGMENT.length));
-    setCodeFromLink(true);
+    form.setValue("code", codeFromLink);
+    const url = new URL(getCurrentUrl());
     url.hash = "";
     silentReplaceState(url.href);
-  }, [form]);
+  }, [form, codeFromLink]);
 
   useEffect(() => {
     if (!created) {

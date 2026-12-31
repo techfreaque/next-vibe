@@ -58,10 +58,7 @@ import {
 import { EndpointsPage } from "../../unified-ui/renderers/web/EndpointsPage";
 import type endpoints from "./definition";
 import exportEnvEndpoints from "./export-env/definition";
-import {
-  EXTRA_SETUP_KEYS,
-  S3_REQUIRED_SETUP_KEYS,
-} from "./setup/fields";
+import { EXTRA_SETUP_KEYS, S3_REQUIRED_SETUP_KEYS } from "./setup/fields";
 import { scopedTranslation as setupTranslation } from "./setup/i18n";
 
 export const SetupSettingsContext = createContext<{

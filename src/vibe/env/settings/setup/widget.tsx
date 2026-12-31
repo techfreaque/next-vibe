@@ -126,7 +126,9 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
     (item) => usesAi || !AI_STEPS.includes(item),
   );
   const step =
-    current === "installer" || current === "welcome" || current === "ownPassword"
+    current === "installer" ||
+    current === "welcome" ||
+    current === "ownPassword"
       ? current
       : (SETUP_STEPS.slice(SETUP_STEPS.indexOf(current)).find((item) =>
           steps.includes(item),
@@ -153,9 +155,7 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
       {step !== "welcome" && step !== "ownPassword" && (
         <P aria-live="polite">
           {t("stepOf", {
-            current: String(
-              step === "installer" ? 2 : steps.indexOf(step) + 1,
-            ),
+            current: String(step === "installer" ? 2 : steps.indexOf(step) + 1),
             total: String(steps.length),
           })}
         </P>

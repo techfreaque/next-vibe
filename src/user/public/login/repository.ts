@@ -342,7 +342,9 @@ export class LoginRepository {
           locale,
         );
         if (!roles.success || roles.data.includes(UserPermissionRole.ADMIN)) {
-          logger.info("Login refused: the administrator has a shipped password");
+          logger.info(
+            "Login refused: the administrator has a shipped password",
+          );
           const response = withRouteFailureSource(
             (await FirstAdminRepository.isOpen())
               ? fail({

@@ -14,7 +14,10 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createTransport } from "nodemailer";
 
-import { hasNeverContactRecipient, neverContactMessage } from "../../never-contact";
+import {
+  hasNeverContactRecipient,
+  neverContactMessage,
+} from "../../never-contact";
 import { EmailSecurityType } from "../../providers/email/enum";
 import { isMailSinkActive } from "../../providers/email/mail-sink";
 import { messengerAccounts } from "../db";
@@ -118,7 +121,9 @@ export class SystemMailRepository {
     } catch (error) {
       const detail = parseError(error).message;
       const code =
-        error instanceof Error && "code" in error ? String(error.code) : undefined;
+        error instanceof Error && "code" in error
+          ? String(error.code)
+          : undefined;
       logger.info("The test mail of the mail setup failed", { code, detail });
       return fail({
         message: t(`errors.${mailProblem(code)}`, {

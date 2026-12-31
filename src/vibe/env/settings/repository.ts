@@ -413,9 +413,7 @@ export class SystemSettingsRepository {
       if (keysToUpdate.has(key)) {
         keysToUpdate.delete(key);
         const rawValue = settingsToWrite[key] ?? "";
-        if (
-          SystemSettingsRepository.isDefaultValue(key, rawValue, schemaMap)
-        ) {
+        if (SystemSettingsRepository.isDefaultValue(key, rawValue, schemaMap)) {
           skippedKeys.push(key);
         } else {
           updatedKeys.push(key);

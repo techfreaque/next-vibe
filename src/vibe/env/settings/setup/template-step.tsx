@@ -86,7 +86,6 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
         <P className="text-muted-foreground">{t("step.body")}</P>
       </Div>
       <Input
-        type="search"
         aria-label={t("step.search")}
         placeholder={t("step.search")}
         value={search}
@@ -101,7 +100,9 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
             key={template.id}
             template={template}
             pressed={picked.includes(template.id)}
-            onToggle={() => setPicked((ids) => toggleTemplate(ids, template.id))}
+            onToggle={() =>
+              setPicked((ids) => toggleTemplate(ids, template.id))
+            }
           />
         ))}
       </Div>
@@ -155,9 +156,7 @@ function TemplateCard({
         {t(`${id}.sentence`)}
       </Span>
       <Span className="mt-1 text-sm">
-        <Span className="text-muted-foreground">
-          {t("step.firstDayLabel")}
-        </Span>{" "}
+        <Span className="text-muted-foreground">{t("step.firstDayLabel")}</Span>{" "}
         {t(`${id}.firstDay`)}
       </Span>
     </Button>

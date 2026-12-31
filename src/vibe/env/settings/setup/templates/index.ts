@@ -3,11 +3,11 @@
  * nothing remembers it afterwards. A new one is a file here plus its texts.
  */
 
+import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import {
   enableModuleRequirements,
   type InstallationModuleId,
 } from "../../../../core/installation-modules/catalog";
-import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import { template as developer } from "./developer";
 import { template as empty } from "./empty";
 import { template as freelancer } from "./freelancer";
@@ -59,14 +59,16 @@ export function templateModules(
 export function closestTemplate(
   enabled: readonly InstallationModuleId[],
 ): SetupTemplate {
-  const size = ({ modules }: SetupTemplate): number =>
-    modules === "all" ? 0 : modules.length;
   return setupTemplates
     .filter(
       ({ modules }) =>
         modules !== "all" && modules.every((id) => enabled.includes(id)),
     )
-    .reduce((best, item) => (size(item) > size(best) ? item : best), empty);
+    .reduce<SetupTemplate>(
+      (best, item) =>
+        item.modules.length > best.modules.length ? item : best,
+      empty,
+    );
 }
 
 const MIN_STEM = 4;

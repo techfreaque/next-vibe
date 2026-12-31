@@ -19,6 +19,7 @@ import { useEndpoint } from "../../../unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "../../../unified-ui/renderers/web/EndpointsPage";
 import { PROVIDER_KEYS, type ProviderKey } from "../../providers/catalog";
 import { scopedTranslation as providerTranslation } from "../../providers/i18n";
+import { isUnlocksKey } from "../../providers/unlocks";
 import { scopedTranslation } from "./i18n";
 
 const SOURCES = ["account", "key", "server", "all"] as const;
@@ -164,7 +165,9 @@ function KeyForm(props: PageProps): JSX.Element {
         options={CHAT_KEYS.map((key) => ({
           value: key.envKey,
           title: key.name,
-          hint: providerT(`keys.${key.envKey}`),
+          hint: isUnlocksKey(key.envKey)
+            ? providerT(`keys.${key.envKey}`)
+            : undefined,
         }))}
         onChange={setEnvKey}
       />

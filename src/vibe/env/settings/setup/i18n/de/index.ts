@@ -59,7 +59,8 @@ export const translations: typeof enTranslations = {
     question: "Such dir einen Weg aus",
     another: "Noch einen Weg hinzufügen",
     connected: "Verbunden: {{names}}",
-    problem: "Antwortet nicht: {{names}}. Prüf dort den Schlüssel und das Guthaben.",
+    problem:
+      "Antwortet nicht: {{names}}. Prüf dort den Schlüssel und das Guthaben.",
     provider: "Welcher Anbieter?",
     later: "Später machen",
     account: {

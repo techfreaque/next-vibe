@@ -15,6 +15,4 @@ export const scopedTranslation = createScopedTranslation({
   id: () => require("./id").translations,
 });
 
-export type SystemMailT = ReturnType<
-  typeof scopedTranslation.scopedT
->["t"];
+export type SystemMailT = ReturnType<typeof scopedTranslation.scopedT>["t"];

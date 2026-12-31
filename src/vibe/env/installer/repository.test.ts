@@ -124,6 +124,7 @@ describe("InstallerRepository status and actions", () => {
   it("keeps the installer tool private after setup completes", async () => {
     spyOn(SetupStatusRepository, "getStatus").mockResolvedValue({
       firstRun: false,
+      alreadySetUp: true,
       pending: false,
       complete: true,
       writable: false,
@@ -148,6 +149,7 @@ describe("InstallerRepository status and actions", () => {
   it("shows and changes nothing for a visitor while the setup is open", async () => {
     spyOn(SetupStatusRepository, "getStatus").mockResolvedValue({
       firstRun: true,
+      alreadySetUp: false,
       pending: true,
       complete: false,
       writable: true,

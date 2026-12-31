@@ -35,6 +35,7 @@ const login = { email: "owner@example.com", password: "an-own-password" };
 const project = process.cwd();
 const open = {
   firstRun: true,
+  alreadySetUp: false,
   pending: true,
   complete: false,
   writable: true,

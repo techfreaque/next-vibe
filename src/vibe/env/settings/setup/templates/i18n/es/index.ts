@@ -23,25 +23,30 @@ export const translations: typeof enTranslations = {
     name: "Autónomo",
     sentence: "Trabajas para clientes y llevas tú el papeleo.",
     firstDay: "Escribe tu primera factura.",
-    words: "autónomo, freelance, factura, facturas, clientes, diseñador, fotógrafo, redactor, coach, traductor",
+    words:
+      "autónomo, freelance, factura, facturas, clientes, diseñador, fotógrafo, redactor, coach, traductor",
   },
   shop: {
     name: "Tienda o café",
     sentence: "Vendes en el mostrador.",
     firstDay: "Añade un producto, abre la caja y véndelo.",
-    words: "tienda, panadería, café, cafetería, restaurante, bar, quiosco, caja, mostrador, almacén, peluquería",
+    words:
+      "tienda, panadería, café, cafetería, restaurante, bar, quiosco, caja, mostrador, almacén, peluquería",
   },
   wholeCompany: {
     name: "Toda la empresa",
-    sentence: "Ventas, compras, almacén, proyectos, personal y contabilidad en un solo sitio.",
+    sentence:
+      "Ventas, compras, almacén, proyectos, personal y contabilidad en un solo sitio.",
     firstDay: "Escribe una factura y encuéntrala en tu contabilidad.",
-    words: "empresa, negocio, erp, todo, contabilidad, personal, empleados, almacén",
+    words:
+      "empresa, negocio, erp, todo, contabilidad, personal, empleados, almacén",
   },
   developer: {
     name: "Desarrollador",
     sentence: "Creas tu propia app. Solo la IA está activada.",
     firstDay: "Encarga una herramienta: será página, comando y API.",
-    words: "desarrollador, código, programar, app, api, software, crear, framework",
+    words:
+      "desarrollador, código, programar, app, api, software, crear, framework",
   },
   empty: {
     name: "Vacío",
