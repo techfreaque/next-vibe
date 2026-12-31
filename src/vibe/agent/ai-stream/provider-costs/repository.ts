@@ -1010,19 +1010,21 @@ export class ProviderCostsRepository {
   private static async findBilledEstimateMessages(
     rows: readonly ProviderGenerationAttemptRow[],
   ): Promise<Map<string, Set<string>>> {
+    const estimated = rows.filter(
+      (row) => row.costSource === "estimate" && row.messageId !== null,
+    );
     const messageIds = [
       ...new Set(
-        rows.flatMap((row) =>
-          row.costSource === "estimate" && row.messageId !== null
-            ? [row.messageId]
-            : [],
-        ),
+        estimated.flatMap((row) => (row.messageId ? [row.messageId] : [])),
       ),
     ];
     const found = new Map<string, Set<string>>();
     if (messageIds.length === 0) {
       return found;
     }
+    const earliest = Math.min(
+      ...estimated.map((row) => row.startedAt.getTime()),
+    );
     const matches = await db
       .select({
         apiProvider: sql<
@@ -1035,6 +1037,11 @@ export class ProviderCostsRepository {
         and(
           eq(creditTransactions.type, CreditTransactionType.USAGE),
           sql`(${creditTransactions.amount} < 0 or ${creditTransactions.metadata} ? 'uncollectedCredits')`,
+          // No index covers messageId: the time keeps this off the whole ledger.
+          gte(
+            creditTransactions.createdAt,
+            new Date(earliest - LEDGER_LOOKBACK_MS),
+          ),
           inArray(creditTransactions.messageId, messageIds),
           sql`coalesce((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0) > 0`,
         ),
