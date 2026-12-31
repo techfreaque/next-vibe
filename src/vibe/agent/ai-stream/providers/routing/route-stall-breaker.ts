@@ -423,6 +423,8 @@ export const providerFamilyHoldSchema = z.object({
   familyLabel: z.string().nullable(),
   heldAt: z.number(),
   until: z.number(),
+  /** Set when the provider stated no end: `until` is only our next try. */
+  endUnknown: z.boolean().optional(),
   /** Start of the logged episode (one log row per provider family episode). */
   episodeStartedAt: z.number(),
   /** Set when the hold covers this one model of the family only. */
@@ -493,7 +495,8 @@ export function recordProviderFamilyHold(
   apiProvider: string,
   providerModel: string,
   hold: {
-    readonly until: number;
+    /** The end the provider stated, if any. */
+    readonly until?: number;
     readonly familyLabel: string | null;
     readonly modelOnly?: boolean;
     readonly endUserId?: string;
@@ -525,7 +528,11 @@ export function recordProviderFamilyHold(
     family,
     familyLabel: hold.familyLabel ?? previous?.familyLabel ?? null,
     heldAt: now,
-    until: Math.max(hold.until, now + 1_000),
+    until: Math.max(
+      hold.until ?? now + PROVIDER_FAMILY_REPROBE_MS,
+      now + 1_000,
+    ),
+    ...(hold.until === undefined && { endUnknown: true }),
     episodeStartedAt: continues ? previous.episodeStartedAt : now,
     ...(hold.modelOnly && { providerModel }),
     ...(endUserId !== undefined && { endUserId }),

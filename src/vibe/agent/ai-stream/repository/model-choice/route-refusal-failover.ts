@@ -791,13 +791,19 @@ function recordReplacedAnswerCost(
 
 /**
  * What the user reads when a paused model family has no other route: the
- * family, until when, and to pick another model.
+ * family, until when, and to pick another model. Without an end from the
+ * provider no time is named: ours is only when we ask again.
  */
 export function modelFamilyPausedMessage(
   t: AiStreamT,
   hold: ProviderFamilyHold,
   model: ChatModelId,
 ): ReturnType<AiStreamT> {
+  if (hold.endUnknown) {
+    return t("errors.providerAccountHeld", {
+      model: getChatModelById(model).name,
+    });
+  }
   return t("errors.providerModelFamilyPaused", {
     family: familyHoldDisplayName(hold, getChatModelById(model).name),
     until: formatFamilyHoldEnd(hold.until),
@@ -814,20 +820,17 @@ export function activeFamilyHoldForModel(
   model: ChatModelId,
   now: number = Date.now(),
 ): ProviderFamilyHold | undefined {
-  for (const option of chatModelOptionsPool) {
-    if (option.id !== model) {
-      continue;
-    }
-    const hold = activeProviderFamilyHold(
-      option.apiProvider,
-      option.providerModel,
-      now,
-    );
-    if (hold) {
-      return hold;
-    }
-  }
-  return undefined;
+  const holds = chatModelOptionsPool.flatMap((option) =>
+    option.id === model
+      ? (activeProviderFamilyHold(
+          option.apiProvider,
+          option.providerModel,
+          now,
+        ) ?? [])
+      : [],
+  );
+  // The first end a provider stated is when the model works again.
+  return holds.find((hold) => !hold.endUnknown) ?? holds[0];
 }
 
 /**

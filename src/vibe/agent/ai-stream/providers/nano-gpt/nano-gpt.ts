@@ -69,7 +69,6 @@ import {
   clearProviderModelHold,
   hasRecordedEmptyResponseShapes,
   PROVIDER_BALANCE_REPROBE_MS,
-  PROVIDER_FAMILY_REPROBE_MS,
   type ProviderAccountHold,
   providerAccountHoldRetryAfterSeconds,
   providerModelHoldMs,
@@ -1550,7 +1549,7 @@ export function createNanoGPT(
             ? familyRestriction.endsAt
             : Number.isFinite(retryDelayMs) && retryDelayMs > 0
               ? Date.now() + retryDelayMs
-              : Date.now() + PROVIDER_FAMILY_REPROBE_MS;
+              : undefined;
           const { hold, opened } = recordProviderFamilyHold(
             ApiProvider.NANO_GPT,
             requestModel,
@@ -1590,7 +1589,7 @@ export function createNanoGPT(
             logger.error(
               heldForAll
                 ? "[NanoGPT] Provider paused a model family for our account"
-                : "[NanoGPT] Provider paused a model family for one end user",
+                : "[NanoGPT] Provider paused a model family, seen by one end user so far",
               familyEvidence,
             );
           } else {

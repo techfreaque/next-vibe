@@ -53,7 +53,6 @@ import type { RouteRefusalKind } from "./routing/content-refusal-failover";
 import {
   activeProviderFamilyHold,
   PROVIDER_BALANCE_REPROBE_MS,
-  PROVIDER_FAMILY_REPROBE_MS,
   recordProviderAccountHold,
   recordProviderFamilyHold,
   recordRouteStall,
@@ -388,7 +387,6 @@ export function createAimlApi(
         : parseAimlApiFamilyRestriction(response.status, upstreamError.body);
     if (familyRestriction && model !== null) {
       const { hold } = recordProviderFamilyHold(ApiProvider.AIMLAPI, model, {
-        until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
         familyLabel: familyRestriction.familyLabel,
         modelOnly: true,
         refusal: {

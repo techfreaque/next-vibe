@@ -35,7 +35,12 @@ import { CreditRepository } from "@/credits/repository";
 import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import * as envAvailabilityModule from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
-import { ChatModelId, chatModelOptionsPool } from "../../models";
+import {
+  ChatModelId,
+  type ChatModelOption,
+  chatModelOptionsPool,
+  getChatModelById,
+} from "../../models";
 import {
   classifyRouteRefusal,
   parseModelFamilyRestriction,
@@ -49,7 +54,9 @@ import { attemptReplacedMarkerSchema } from "../../providers/openrouter/replacem
 import {
   activeProviderFamilyHold,
   clearRouteStalls,
+  formatFamilyHoldEnd,
   isRouteStalled,
+  recordProviderFamilyHold,
 } from "../../providers/routing/route-stall-breaker";
 import {
   isProviderRequestFailureLogged,
@@ -1077,6 +1084,43 @@ describe("compaction on a paused model family", () => {
         ending: "no-other-route",
       }),
     );
+  });
+});
+
+describe("a pause without an end from the provider", () => {
+  const { t } = aiStreamScopedTranslation.scopedT("en-US");
+  const refusal = { status: 403, statusText: "", body: "", contentType: null };
+  const model = ChatModelId.CLAUDE_SONNET_5_5;
+  const pause = (option: ChatModelOption, until?: number): void => {
+    recordProviderFamilyHold(option.apiProvider, option.providerModel, {
+      familyLabel: "Claude (Anthropic)",
+      ...(until !== undefined && { until }),
+      refusal,
+    });
+  };
+  const shown = (): string => {
+    const hold = activeFamilyHoldForModel(model);
+    return hold ? modelFamilyPausedMessage(t, hold, model) : "no hold";
+  };
+
+  it("names no time, until another route's provider states one", () => {
+    clearRouteStalls();
+    try {
+      pause(route(ApiProvider.GAB_AI));
+      expect(shown()).toBe(
+        t("errors.providerAccountHeld", { model: getChatModelById(model).name }),
+      );
+      const until = Date.now() + 3 * 60 * 60_000;
+      pause(route(ApiProvider.NANO_GPT), until);
+      expect(shown()).toBe(
+        t("errors.providerModelFamilyPaused", {
+          family: "Claude",
+          until: formatFamilyHoldEnd(until),
+        }),
+      );
+    } finally {
+      clearRouteStalls();
+    }
   });
 });
 

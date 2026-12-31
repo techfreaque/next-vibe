@@ -21,10 +21,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import {
-  PROVIDER_FAMILY_REPROBE_MS,
-  recordProviderFamilyHold,
-} from "../../../ai-stream/providers/routing/route-stall-breaker";
+import { recordProviderFamilyHold } from "../../../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
@@ -991,7 +988,6 @@ export async function generateWithAimlapi(params: {
             ApiProvider.AIMLAPI,
             providerModel,
             {
-              until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
               familyLabel: familyRestriction.familyLabel,
               modelOnly: true,
               refusal: {

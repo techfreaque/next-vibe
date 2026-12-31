@@ -126,7 +126,7 @@ it("keeps the family open for everyone else when one end user is paused", async 
   expect(activeProviderFamilyHold(ApiProvider.NANO_GPT, MODEL)).toBeUndefined();
   expect(api.errors).toHaveBeenCalledTimes(1);
   expect(api.errors.mock.calls[0]?.[0]).toBe(
-    "[NanoGPT] Provider paused a model family for one end user",
+    "[NanoGPT] Provider paused a model family, seen by one end user so far",
   );
   expect(JSON.stringify(api.errors.mock.calls)).not.toContain(FIRST);
 });

@@ -16,10 +16,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import {
-  PROVIDER_FAMILY_REPROBE_MS,
-  recordProviderFamilyHold,
-} from "../../../ai-stream/providers/routing/route-stall-breaker";
+import { recordProviderFamilyHold } from "../../../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import { aimlapiEndUserBlocks } from "../../image-generation/providers/aimlapi-end-user-block";
@@ -637,7 +634,6 @@ export async function generateVideoWithAimlapi(params: {
           ApiProvider.AIMLAPI,
           providerModel,
           {
-            until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
             familyLabel: familyRestriction.familyLabel,
             modelOnly: true,
             refusal: {
