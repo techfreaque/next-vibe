@@ -329,6 +329,8 @@ const HIDDEN_TIMER_THROTTLE_OVERRUN_MS = 500;
  * outage: the first foreground wake upgrade had not even reached its deadline.
  */
 const UNSEEN_OUTAGE_MAX_VISIBLE_MS = 1_000;
+/** Connections that end this close to each other were ended by one cause. */
+const CUT_TOGETHER_MS = 20;
 /** A close this soon after the return happened while the tab was hidden. */
 const FOUND_DEAD_ON_RETURN_MS = 500;
 
@@ -1871,6 +1873,23 @@ const BROWSER_CUT_STREAM =
   /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:(?:before-headers|response-body)|(?:event-stream|long-poll)-post-network)$/;
 
 /**
+ * The upgrade and the event stream racing it ended together: two connections
+ * do not fail in the same instant, the browser cancelled the page's traffic
+ * (prod iT-2azRJU5o_pPou 12-31, Firefox: 5 ms apart, page gone after 563 ms).
+ * The caller checks that the page then unloaded.
+ */
+function endedWithItsRacingStream(drop: DropInfo): boolean {
+  return raceFailures.some(
+    (stream) =>
+      stream.upgradeRequestId === drop.requestId &&
+      stream.onlineAtClose &&
+      BROWSER_CUT_STREAM.test(stream.closeReason) &&
+      Math.abs(drop.closedAtMs - stream.startedAtMs - stream.durationMs) <=
+        CUT_TOGETHER_MS,
+  );
+}
+
+/**
  * Every retry since the drop was cut by the browser as well. WebKit refuses
  * all requests of a page from the moment a navigation starts until the next
  * document answers (prod L8Y-HbrfLLMjhvfl: one retry, 1 ms, never sent).
@@ -2083,7 +2102,8 @@ function reportDrop(
     !pendingDrop.sawOfflineDuringDrop &&
     retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
-      streamEndedWithPageRequests(pendingDrop)) &&
+      streamEndedWithPageRequests(pendingDrop) ||
+      endedWithItsRacingStream(pendingDrop)) &&
     pageLifecycle().lifecycleCause(dropLifecycleWindow(pendingDrop))?.reason ===
       "teardown"
   ) {

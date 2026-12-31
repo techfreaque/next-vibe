@@ -49,10 +49,10 @@ class FakeSocket extends EventTarget {
     );
   }
 
-  drop(code: number, wasClean: boolean): void {
+  drop(code: number, wasClean: boolean, reason = ""): void {
     this.readyState = 3;
     this.dispatchEvent(
-      Object.assign(new Event("close"), { code, reason: "", wasClean }),
+      Object.assign(new Event("close"), { code, reason, wasClean }),
     );
   }
 }
@@ -140,6 +140,7 @@ function edgeAnswers(): void {
 /** A page and its first socket, which has not answered yet. */
 async function openedPage(beforeConnect?: () => void): Promise<{
   socket: FakeSocket;
+  streams: FakeSocket[];
   keepOpen: () => void;
 }> {
   const note = (message: string): void => {
@@ -159,6 +160,12 @@ async function openedPage(beforeConnect?: () => void): Promise<{
     `./client?left=${scenario}`
   );
   pageLifecycle();
+  const streams: FakeSocket[] = [];
+  client.registerEventStreamTransport((url) => {
+    const stream = new FakeSocket(url);
+    streams.push(stream);
+    return stream;
+  });
   beforeConnect?.();
   client.subscribeToChannel<{ payload: { reply?: string } }>(
     "thread",
@@ -174,6 +181,7 @@ async function openedPage(beforeConnect?: () => void): Promise<{
   }
   return {
     socket,
+    streams,
     keepOpen: () => client.preWarmChannel("thread", "en-US", logger),
   };
 }
@@ -288,6 +296,29 @@ it.each([
     }
     show("hidden");
     jest.advanceTimersByTime(65);
+    leave();
+    expect(rows).toContain(row);
+    expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+  },
+);
+
+// Prod iT-2azRJU5o_pPou 12-31: Firefox, both connections cut by a navigation.
+it.each([
+  [5, 563, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [300, 563, STILL_DOWN],
+  [5, 1_500, STILL_DOWN],
+])(
+  "upgrade lost %i ms after its racing stream, page left %i ms later",
+  async (apartMs, leftMs, row) => {
+    const { socket, streams } = await openedPage();
+    jest.advanceTimersByTime(1_000);
+    edgeAnswers();
+    expect(streams).toHaveLength(1);
+    jest.advanceTimersByTime(316);
+    streams[0]?.drop(1006, false, "event-stream-network:TypeError");
+    jest.advanceTimersByTime(apartMs);
+    socket.drop(1006, true);
+    jest.advanceTimersByTime(leftMs);
     leave();
     expect(rows).toContain(row);
     expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
