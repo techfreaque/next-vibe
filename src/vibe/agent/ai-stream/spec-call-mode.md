@@ -1,161 +1,65 @@
-# AI Stream - Call Mode Spec
+# AI Stream: call mode
 
-## Core Principle
+You speak, pause, and hear the answer. You can cut in at any time. It works the same with every chat model: speech is turned into text, the model answers, and the answer is read aloud sentence by sentence. The server path is the one of a recorded voice message (`isCallMode` asks for short, speakable replies).
 
-Call mode makes every model feel like a live voice conversation. The user speaks naturally, pauses are detected automatically, and the AI always responds with audio. Whether the active model is GPT-4o Realtime or DeepSeek, the interaction feels the same - the pipeline fills whatever gaps exist silently.
+The call takes place inside the chat input, on every width. There is no other view. The normal input stays in place unseen below it, so height, draft and thread position are the same before, during and after a call. What was said stands in the thread as normal messages.
 
----
+One line says what happens now, with level bars that follow the voice. A quiet second line shows a problem, or what the person can do now. Below stand four controls that never move:
 
-## User Experience
+| Place | Hands-free                                                                                       | Push to talk     |
+| ----- | ------------------------------------------------------------------------------------------------ | ---------------- |
+| 1     | Mute                                                                                             | Hold to talk     |
+| 2     | Hands-free (on)                                                                                  | Hands-free (off) |
+| 3     | Stop reply, only while the reply plays (or "Tap to play", when the browser holds the sound back) | the same         |
+| 4     | End call                                                                                         | End call         |
 
-```
-user speaks → natural pause → AI responds with audio → user speaks again
-```
+Push to talk has no mute: nothing is recorded unless the button is held. When the call cannot go on, "Try again" or "Resume call" takes places 1 and 2. A browser that cannot make calls gets "Back to typing" there, and nothing to hang up. On a phone the controls carry a short word where the full one would wrap (`stopReplyShort`, `holdToTalkShort`). After hanging up, the empty input shows how long the call was until something is typed. A first-turn interim transcript stays on the device until the ordinary message takes its place.
 
-The user can interrupt the AI at any point. Speaking while the AI is playing audio cancels playback and starts a new turn. No buttons to hold, no manual send.
+## States
 
----
+The composer uses `stream/hooks/call-mode/call-session.ts` (`liveCall`, outside React, so a composer remount keeps the call).
 
-## Client-Side Voice Activity Detection (VAD)
+| Phase          | What happens                                            | Leaves when                            |
+| -------------- | ------------------------------------------------------- | -------------------------------------- |
+| `starting`     | The browser asks for the microphone                     | It opens, or `error`                   |
+| `listening`    | The person's turn                                       | A voice is heard                       |
+| `hearing`      | A sentence is being recorded                            | 700 ms of silence, or the key released |
+| `sending`      | The recording is uploaded                               | The server has accepted it             |
+| `thinking`     | The model works, also during tool calls                 | The first sound plays                  |
+| `speaking`     | The answer is read aloud                                | The last sentence ends, or a cut-in    |
+| `reconnecting` | No internet, or the microphone was taken away           | It is back, or `error` after 60 s      |
+| `error`        | The call cannot go on. The server's own reason is shown | "Try again" or "Resume call"           |
 
-The client listens continuously via the WebAudio API. VAD runs in a `ScriptProcessorNode` or `AudioWorklet`, computing RMS amplitude on each audio frame (~20ms).
+A failure that costs only one sentence is a notice inside the call, never the end of it: not understood, not sent, no reply.
 
-```
-speaking:  RMS > threshold → accumulate audio chunks
-silence:   RMS < threshold for 800ms after speech → seal chunk, send
-```
+## Hearing (`mic-engine.ts`)
 
-Tunable parameters (with sensible defaults):
+- Loudness decides, against a floor that follows the noise of the room. A steady noise is never taken for a voice.
+- While the answer plays, the threshold is higher and the voice must last longer, so the speakers do not interrupt themselves. Pauses between syllables count only in part: a short "Wait, stop" is enough.
+- A cut-in stops the sound, cancels the running answer and sends the new sentence only after the cancel is through. Words spoken in the meantime join it. A reply that is already written to its end only stops playing: there is nothing to cancel.
+- Push to talk is the second way to speak: hold the button or the space bar.
+- The numbers stand at the top of the file, with their reasons.
 
-- `silenceThresholdMs: 800` - how long silence must hold before triggering send
-- `speechThresholdRms: 0.01` - amplitude above which input is considered speech
-- `minSpeechDurationMs: 300` - ignore sub-300ms utterances (cough, breath)
+## Leaving and coming back
 
-The client does not stream raw audio continuously to the server. It accumulates audio during speech, then sends the sealed chunk as a single request when VAD triggers - same as the existing manual voice recording flow, just automated.
+- Hidden tab or locked phone: the call stays. It keeps the live connection open (`keepConnectionInBackground`), which a hidden page closes otherwise, so the answer still arrives. If the system takes the microphone, it reopens when the page is visible.
+- No internet: the spoken sentence waits and is sent when the connection is back.
+- Another chat, "End call" or the credit card of the chat end the call and release the microphone.
 
-**Why client-side VAD**: consistent behavior regardless of network conditions. Avoids streaming silence. Reuses the existing audio recording infrastructure. Server-side VAD (used by GPT-4o Realtime and Gemini Live natively) is handled by those models' own APIs when in native mode.
+## Where is what
 
----
-
-## Interruption
-
-When the user starts speaking while the AI is playing TTS audio:
-
-1. VAD detects voice activity (`RMS > threshold`)
-2. Client immediately cancels TTS audio playback
-3. Client sends abort signal to server (existing `/cancel` endpoint)
-4. Existing abort controller tears down the active stream
-5. Client accumulates the new audio chunk
-6. On VAD pause → sends as a new turn
-
-This works identically whether the pipeline is native (GPT-4o Realtime) or assembled (STT+LLM+TTS). For native models the abort cancels the WebSocket session and starts a new one. For assembled models it uses the existing HTTP stream abort.
-
----
-
-## Pipeline Variants in Call Mode
-
-The active model's `inputs` and `outputs` determine which pipeline runs. The user sees none of this.
-
-### Native (audio in, audio out)
-
-Models: GPT-4o Realtime, Gemini Live
-
-```
-sealed audio chunk → native model WebSocket → audio stream back
-```
-
-Transcript captured as side channel, stored as text variant on the message.
-
-### Semi-native (audio in, text out)
-
-Models: any LLM with `inputs: ["audio"]` but `outputs: ["text"]`
-
-```
-sealed audio chunk → LLM → text response → TTS bridge → audio stream back
-```
-
-No STT step - audio passed directly to the LLM.
-
-### Assembled (text in, text out) - most models today
-
-Models: Claude, DeepSeek, Grok, most OpenRouter models
-
-```
-sealed audio chunk → STT bridge → transcript → LLM → text response → TTS bridge → audio stream back
-```
-
-Latency breakdown:
-
-- VAD pause detection: 800ms (tunable)
-- STT transcription: ~400-600ms
-- LLM first token: ~300-800ms
-- TTS first chunk: ~200ms
-- **Total to first audio**: ~1.8-2.5s after pause
-
----
-
-## Turn Lifecycle
-
-```
-[IDLE]
-  client listening, VAD running
-
-[SPEAKING]
-  voice activity detected
-  accumulating audio
-
-[SENDING]
-  VAD triggered (pause detected)
-  audio chunk sealed and sent
-  frontend hint shown ("Transcribing..." or "Thinking...")
-
-[AI_RESPONDING]
-  stream active
-  TTS playing chunk by chunk
-  client listening for interruption (VAD active, low sensitivity)
-
-[INTERRUPTED]
-  voice detected during AI_RESPONDING
-  playback cancelled, stream aborted
-  → back to SPEAKING with new audio
-
-[IDLE]
-  AI finished, TTS drained
-  client listening again
-```
-
-State is managed in the voice mode store (`stream/hooks/voice-mode/store.ts`), extended with call mode states.
-
----
-
-## Persistence
-
-Call mode threads persist by default - same as voice mode. Every turn is stored as a message with `inputModality: "audio"` and a text variant (transcript). The user can scroll back and read the full conversation, toggle to see transcripts, or re-play generated audio if the URL is still valid.
-
----
-
-## Relationship to Voice Mode
-
-`voice` and `call` mode use the same gap-filling pipeline. The only difference is how audio input is triggered:
-
-| Mode    | Input trigger                   | Output                                 |
-| ------- | ------------------------------- | -------------------------------------- |
-| `voice` | User manually records and sends | TTS auto-plays                         |
-| `call`  | VAD auto-sends on pause         | TTS auto-plays, interruption supported |
-
-`call` mode is `voice` mode with VAD + interruption added. The server-side pipeline is identical.
-
----
-
-## Related Files
-
-| File                                  | Change                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| `stream/hooks/voice-mode/store.ts`    | Add call mode states: IDLE, SPEAKING, SENDING, AI_RESPONDING, INTERRUPTED       |
-| `stream/hooks/voice-mode/vad.ts`      | New: VAD implementation via WebAudio API, configurable thresholds               |
-| `stream/hooks/use-voice-recording.ts` | Extend to support continuous mode with VAD trigger instead of manual stop       |
-| `stream/hooks/audio-queue.ts`         | Interruption: cancel playback on new VAD trigger                                |
-| `stream/hooks/send-message.ts`        | Auto-send on VAD trigger in call mode                                           |
-| `stream/widget/`                      | Call mode UI: ambient indicator (not a record button), turn state visualization |
-| `agent/chat/favorites/db.ts`          | `defaultChatMode` can be set to `"call"`                                        |
-| `agent/chat/skills/config.ts`         | `defaultChatMode` on skill - companion skills default to `"call"`               |
+| Path                                  | Content                                                    |
+| ------------------------------------- | ---------------------------------------------------------- |
+| `stream/hooks/call-mode/`             | The call itself, without any look                          |
+| `call-session.ts`                     | State machine                                              |
+| `use-composer-call.ts`                | Connects the call with the composer and its chat           |
+| `mic-engine.ts`                       | Microphone, voice detection, recording                     |
+| `captions.ts`, `local-transcript.ts`  | Which words, replies and sounds belong to the running turn |
+| `cancel.ts`                           | Stopping a reply                                           |
+| `preferences.ts`                      | Hands-free or push-to-talk preference                      |
+| `stream/widget/call-mode/`            | Composer controls and localized call status                |
+| `call-bar.tsx`                        | The call in the input: status line and controls            |
+| `call-status.ts`                      | Which words stand there in which state                     |
+| `level-bars.tsx`, `call-duration.tsx` | Bars and timer                                             |
+| `hold-to-talk.ts`                     | Pointer, touch, space bar and Enter for push to talk       |
+| `call-mode.e2e.test.ts`               | Browser test with a real recorder and a replayed server    |

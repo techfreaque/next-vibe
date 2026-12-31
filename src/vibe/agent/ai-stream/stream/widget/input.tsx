@@ -799,7 +799,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     onValueChange: setInput,
     onSubmitText: submitWithContent,
     canSubmitAudio,
-    onSubmitAudio: submitWithAudio,
+    onSubmitAudio: async (file): Promise<void> => {
+      await submitWithAudio(file);
+    },
     logger,
     locale,
   });

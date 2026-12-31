@@ -15,7 +15,11 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
-import { ThreadStatus, ThreadStreamingState } from "../../../chat/enum";
+import {
+  ChatMessageRole,
+  ThreadStatus,
+  ThreadStreamingState,
+} from "../../../chat/enum";
 import folderContentsDefinition from "../../../chat/folder-contents/[rootFolderId]/definition";
 import { useChatStore } from "../../../chat/hooks/store";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
@@ -30,10 +34,15 @@ import {
   isBackingFileGone,
 } from "./attachment-readability";
 import { getAudioQueue } from "./audio-queue";
-import { isParentOfAnotherChat, resolveSendParentId } from "./send-parent";
+import { isCallSpeech } from "./call-mode/captions";
+import type { SendIdentity } from "./given-back";
+import {
+  isClientOnly,
+  isParentOfAnotherChat,
+  resolveSendParentId,
+} from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
-import type { SendIdentity } from "./given-back";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure } from "./use-ai-stream";
 
@@ -477,6 +486,8 @@ export async function sendMessage(
       sendStage = "rollback-thread";
       const rollback = {
         ...failure,
+        // Translated text would split one error into a group per language.
+        message: undefined,
         threadId: createdThreadIdForNewThread,
         rootFolderId: currentRootFolderId,
         model: settings.selectedModel,
@@ -496,6 +507,30 @@ export async function sendMessage(
           "Stream failed - reverting optimistic new thread",
           rollback,
         );
+      }
+
+      if (
+        currentRootFolderId === DefaultFolderId.INCOGNITO &&
+        params.audioInput &&
+        isCallSpeech(params.audioInput.file)
+      ) {
+        const { getMessagesForThread, deleteThread } =
+          await import("../../../chat/incognito/storage");
+        const persisted = await getMessagesForThread(
+          createdThreadIdForNewThread,
+          logger,
+        );
+        // A later successful send owns this thread now. Only roll back the
+        // empty provisional thread created for this rejected first utterance.
+        if (
+          persisted.some(
+            (message) =>
+              message.role !== ChatMessageRole.ERROR && !isClientOnly(message),
+          )
+        ) {
+          return { success: false, createdThreadId: null, failure };
+        }
+        await deleteThread(createdThreadIdForNewThread, logger);
       }
 
       // Remove from threads sidebar cache
@@ -547,7 +582,11 @@ export async function sendMessage(
       );
 
       // Revert navigation back to where the user was
-      if (preNavigationUrl && getCurrentUrl() === optimisticNavigationUrl) {
+      if (
+        preNavigationUrl &&
+        optimisticNavigationUrl !== preNavigationUrl &&
+        getCurrentUrl() === optimisticNavigationUrl
+      ) {
         silentReplaceState(preNavigationUrl);
       }
       if (!onThreadCreated) {
@@ -571,6 +610,7 @@ export async function sendMessage(
     return {
       success: streamStarted,
       createdThreadId: createdThreadIdForNewThread,
+      ...(failure ? { failure } : {}),
     };
   } catch (error) {
     if (createdThreadIdForNewThread) {

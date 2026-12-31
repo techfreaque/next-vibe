@@ -29,6 +29,7 @@ import {
   describeChannelDelivery,
   hasChannelListener,
   preWarmChannel,
+  waitForChannelListener,
 } from "next-vibe/realtime/client/client";
 import {
   buildUserWsChannel,
@@ -64,6 +65,7 @@ import {
   getVisibleRunId,
   removeAllOptimistic,
   removeMessage,
+  removeOptimisticByParentId,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { isUncensoredContent } from "../../../models/uncensored-consent/constants";
 import {
@@ -78,6 +80,8 @@ import type { AiStreamPostRequestOutput } from "../definition";
 import definitions from "../definition";
 import { scopedTranslation } from "../i18n";
 import { getAudioQueue } from "./audio-queue";
+import type { CancelOutcome, CancelStream } from "./call-mode/cancel";
+import { callSpeechSignal, dropCallSpeech } from "./call-mode/captions";
 import { cancelUntilAnswered } from "./cancel-until-answered";
 import {
   canResendUnadmittedSend,
@@ -139,6 +143,7 @@ export interface StreamFailure {
   stage:
     | "consent"
     | "upload-limit"
+    | "call-listener"
     | "transport"
     | "non-api-response"
     | "server-rejection"
@@ -154,6 +159,8 @@ export interface StreamFailure {
   errorKey?: string;
   errorCode?: number;
   inferenceAccess?: InferenceAccessRefusal;
+  /** What the server told the user, in their language. */
+  message?: string;
 }
 
 export interface UseAIStreamReturn {
@@ -161,7 +168,7 @@ export interface UseAIStreamReturn {
     data: AiStreamPostRequestOutput,
     onFailure?: (failure: StreamFailure) => void,
   ) => Promise<boolean>;
-  cancelStream: (threadId: string) => Promise<void>;
+  cancelStream: CancelStream;
 }
 
 /**
@@ -275,6 +282,8 @@ export interface ExecuteCancelStreamParams {
   stopAudio: () => void;
   getOnline?: () => boolean;
   getVisibility?: () => string;
+  /** Call mode waits for the cancel's answer before it records again. */
+  onOutcome?: (outcome: CancelOutcome) => void;
   /**
    * Whether a mounted view listens on the thread's messages channel. Without
    * one, stream-finished has no receiver on this page.
@@ -341,6 +350,7 @@ export async function executeCancelStream({
   stopAudio,
   getOnline = isOnline,
   getVisibility = getVisibilityState,
+  onOutcome,
   hasThreadListener = (): boolean => true,
   describeThreadDelivery = (): LoggerMetadata => null,
   readServerStreamingState = async (): Promise<string> => "not-read",
@@ -529,16 +539,17 @@ export async function executeCancelStream({
       CANCEL_STREAM_FINISHED_SAFETY_MS,
     );
   };
-  const finish = (): void => {
+  const finish = (outcome: CancelOutcome): void => {
     clearSafetyTimeout();
     settle();
+    onOutcome?.(outcome);
   };
 
   // Placeholder ids (e.g. "new" before the thread exists) have nothing to
   // cancel server-side - the endpoint would just reject them as invalid UUIDs.
   if (!z.string().uuid().safeParse(threadId).success) {
     logger.warn("Cancel skipped: thread id is not a UUID", { threadId });
-    finish();
+    finish("idle");
     return;
   }
 
@@ -555,7 +566,7 @@ export async function executeCancelStream({
         },
       });
       if (takenBack.success && takenBack.data.cancelled) {
-        finish();
+        finish("idle");
         return;
       }
     }
@@ -584,7 +595,7 @@ export async function executeCancelStream({
         status: result.errorType.errorCode,
       });
       // Even if cancel endpoint fails, clear aborting UI
-      finish();
+      finish("failed");
       return;
     }
 
@@ -603,9 +614,10 @@ export async function executeCancelStream({
       // is lost whenever the socket is suspended (hidden mobile tab).
       // The HTTP answer is authoritative: unlock now.
       if (result.data.cancelled) {
+        onOutcome?.("requested");
         armStreamFinishedSafetyTimeout();
       } else {
-        finish();
+        finish("idle");
       }
       return;
     }
@@ -617,7 +629,7 @@ export async function executeCancelStream({
       elapsedMs: Date.now() - cancelStartedAt,
     });
     // Even if cancel endpoint fails, clear aborting UI
-    finish();
+    finish("failed");
     return;
   }
 
@@ -636,7 +648,7 @@ export async function executeCancelStream({
   attempt.resend = resend;
   if (!postStarted) {
     // The server refused the stream: nothing runs, nothing to stop.
-    finish();
+    finish("idle");
     return;
   }
   // Keep the spinner up (a courtesy stream-finished from the first answer
@@ -664,7 +676,7 @@ export async function executeCancelStream({
         errorKey: second.errorType.errorKey,
         status: second.errorType.errorCode,
       });
-      finish();
+      finish("failed");
       return;
     }
     resend.ackMs = Date.now() - resendStartedAt;
@@ -678,9 +690,10 @@ export async function executeCancelStream({
       resendAckMs: resend.ackMs,
     });
     if (second.data.cancelled) {
+      onOutcome?.("requested");
       armStreamFinishedSafetyTimeout();
     } else {
-      finish();
+      finish("idle");
     }
   } catch (error) {
     resend.outcome = "failed";
@@ -690,7 +703,7 @@ export async function executeCancelStream({
       requestId: resend.requestId,
       firstRequestId: attempt.requestId,
     });
-    finish();
+    finish("failed");
   }
 }
 
@@ -935,7 +948,47 @@ export function useAIStream(): UseAIStreamReturn {
 
       // Warm the same channel the message emitter uses. On the first send
       // the view and keeper may not have mounted the new thread's listener.
-      if (threadId) {
+      const callSignal = data.audioInput?.file
+        ? callSpeechSignal(data.audioInput.file)
+        : undefined;
+      if (threadId && callSignal) {
+        const params = { threadId };
+        const scope = { rootFolderId: data.rootFolderId };
+        const userId = user.isPublic ? user.leadId : user.id;
+        const channel = messagesUseResourceChannel(data.rootFolderId)
+          ? buildWsChannel(messagesDefinitions.GET, params, scope, logger)
+          : userId
+            ? buildUserWsChannel(
+                messagesDefinitions.GET,
+                userId,
+                params,
+                scope,
+                logger,
+              )
+            : null;
+        // The widget or incognito keeper opens this exact subscription. A
+        // prewarm ACK by itself has no handler and cannot preserve an utterance.
+        if (
+          !channel ||
+          !(await waitForChannelListener(channel, "__event__", callSignal)) ||
+          callSignal.aborted
+        ) {
+          onFailure?.({ stage: "call-listener" });
+          if (data.userMessageId) {
+            removeOptimisticByParentId(threadId, data.userMessageId, logger);
+            removeMessage(
+              threadId,
+              data.rootFolderId,
+              logger,
+              data.userMessageId,
+            );
+          }
+          if (isIncognitoStream) {
+            useAIStreamStore.getState().removeIncognitoStream(threadId);
+          }
+          return false;
+        }
+      } else if (threadId) {
         const urlPathParams = { threadId };
         const scope = { rootFolderId: data.rootFolderId };
         const channel = messagesUseResourceChannel(data.rootFolderId)
@@ -1291,8 +1344,40 @@ export function useAIStream(): UseAIStreamReturn {
           requestId: attempt.requestId,
           errorKey: errorType.errorKey,
           errorCode: errorType.errorCode,
+          message:
+            isBrowserNetworkLoss || isNonApiResponse
+              ? undefined
+              : result.message,
         });
         const activeThreadId = data.threadId;
+        // A voice-call clip the server refused as a recording (too short,
+        // audio every speech route rejected, our own reply heard through the
+        // speakers) starts no turn: drop it and keep the call listening. No
+        // card, no toast; the server leaves no thread card for it either.
+        const callClip = callSignal ? data.audioInput?.file : null;
+        if (
+          callClip &&
+          (errorType.errorKey ===
+            ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
+            errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey)
+        ) {
+          if (activeThreadId) {
+            discardOptimisticTurn(
+              activeThreadId,
+              data.rootFolderId,
+              logger,
+              data.userMessageId,
+            );
+          }
+          dropCallSpeech(callClip);
+          logger.info("Call clip refused as a recording, dropped", {
+            requestId: attempt.requestId,
+            errorKey: errorType.errorKey,
+            threadId: data.threadId,
+            fileSize: callClip.size,
+          });
+          return false;
+        }
         const errorMessageId =
           activeThreadId && !isCreditRefusal && !isConsentRefusal
             ? addErrorMessageToChat(
@@ -1481,8 +1566,8 @@ export function useAIStream(): UseAIStreamReturn {
    *    may have reached the server before the run could hear it, so the cancel
    *    is sent again once the POST settles.
    */
-  const cancelStream = useCallback(
-    (threadId: string): Promise<void> =>
+  const cancelStream = useCallback<CancelStream>(
+    (threadId, onOutcome) =>
       executeCancelStream({
         threadId,
         logger,
@@ -1511,6 +1596,7 @@ export function useAIStream(): UseAIStreamReturn {
             : undefined;
         },
         stopAudio: () => getAudioQueue(logger).stop(),
+        onOutcome,
         hasThreadListener: (id) => {
           // Same channel the messages view subscribes and the emitter uses.
           const ownerId = user.isPublic ? user.leadId : user.id;

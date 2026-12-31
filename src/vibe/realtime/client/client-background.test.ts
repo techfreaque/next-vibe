@@ -118,8 +118,12 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     value: true,
   });
   try {
-    const { getChannelCursor, preWarmChannel, subscribeToChannel } =
-      await import("./client");
+    const {
+      getChannelCursor,
+      keepConnectionInBackground,
+      preWarmChannel,
+      subscribeToChannel,
+    } = await import("./client");
     const { recordBrowserEdgeResponse } =
       await import("../../logger/browser-transport-evidence");
     // Subscribing before the socket opened used to read `null.send` when the
@@ -159,7 +163,12 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
 
     // Hide before the new-socket quiet timer can fire. Its subscription is
     // ready, so parking does not depend on a timer in the hidden tab.
+    // A running call keeps it open, and only as long as it runs.
+    const endCall = keepConnectionInBackground();
     hide();
+    jest.advanceTimersByTime(120_000);
+    expect(first?.closeRequest).toBeNull();
+    endCall();
     expect(first?.closeRequest).toEqual({
       code: 1000,
       reason: "background-park",

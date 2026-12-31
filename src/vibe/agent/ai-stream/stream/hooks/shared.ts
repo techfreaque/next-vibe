@@ -27,9 +27,9 @@ import {
 import { uploadLargeChatFile } from "../../../chat/uploads/client";
 import { splitPreUploadedAttachments } from "../../../chat/uploads/constants";
 import { scopedTranslation as uploadsTranslation } from "../../../chat/uploads/i18n";
+import { DEFAULT_TTS_VOICE_ID } from "../../../media/text-to-speech/constants";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
-import { DEFAULT_TTS_VOICE_ID } from "../../../media/text-to-speech/constants";
 import type { ChatModelId } from "../../models";
 import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
@@ -39,14 +39,19 @@ import {
   attachmentAudioModes,
   getFileAudioMode,
 } from "./audio-attachment-preferences";
+import {
+  bindCallSpeech,
+  isCallSpeech,
+  isInterruptedCallSpeech,
+} from "./call-mode/captions";
 import { hasCachedAdmission } from "./confirm-admitted-send";
-import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
 import {
   noteUndeliveredTurn,
   sendGivenBackAgain,
   takeUndeliveredTurn,
   whenGivenBackArrives,
 } from "./given-back";
+import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
 import { rememberReplacedBranch } from "./replaced-branch";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure, UseAIStreamReturn } from "./use-ai-stream";
@@ -249,6 +254,12 @@ export async function createAndSendUserMessage(
       incognitoThreadDescription = incognitoThread?.description ?? null;
     }
 
+    // A hang-up or barge-in while the thread was loading wins over the
+    // pending upload. No provisional bubble or request for the old turn.
+    if (audioInput && isInterruptedCallSpeech(audioInput.file)) {
+      return false;
+    }
+
     // Incognito user message whose save waits for large uploads.
     let incognitoUnsaved: ChatMessage | null = null;
 
@@ -322,7 +333,9 @@ export async function createAndSendUserMessage(
         id: newMessageId!,
         threadId,
         role: ChatMessageRole.USER,
-        content: audioInput ? "" : content,
+        content: audioInput
+          ? (bindCallSpeech(audioInput.file, threadId, newMessageId!) ?? "")
+          : content,
         parentId: parentMessageId,
         sequenceId: null,
         authorId:
@@ -433,7 +446,8 @@ export async function createAndSendUserMessage(
       : undefined;
     const effectiveVoiceMode = {
       language: languageSettings?.ttsLanguage,
-      enabled: settings.ttsAutoplay,
+      enabled:
+        settings.ttsAutoplay || (!!audioInput && isCallSpeech(audioInput.file)),
       voice: resolvedVoice,
     };
 

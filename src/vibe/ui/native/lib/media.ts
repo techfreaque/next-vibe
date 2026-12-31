@@ -101,3 +101,8 @@ export function getNetworkConnection(): NetworkConnectionInfo {
     saveData: null,
   };
 }
+
+/** No screen lock control on this platform. */
+export function keepScreenAwake(): Promise<() => void> {
+  return Promise.resolve((): void => undefined);
+}

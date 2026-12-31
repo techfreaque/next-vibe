@@ -1241,8 +1241,33 @@ let noticeableDownMs = 0;
 let noticeableSince: number | null = null;
 let dropCheckTimer: ReturnType<typeof setInterval> | null = null;
 
+/** Things that go on for the person while the tab is hidden, like a call. */
+let backgroundUses = 0;
+
+/** On screen, or in use by ear: both notice when events stop. */
 function isTabVisible(): boolean {
-  return typeof window === "undefined" || getVisibilityState() === "visible";
+  return (
+    typeof window === "undefined" ||
+    backgroundUses > 0 ||
+    getVisibilityState() === "visible"
+  );
+}
+
+/**
+ * Keeps the connection open while the tab is hidden, until the returned
+ * function is called: the answer of a voice call has to arrive there too.
+ */
+export function keepConnectionInBackground(): () => void {
+  backgroundUses++;
+  let released = false;
+  return (): void => {
+    if (released) {
+      return;
+    }
+    released = true;
+    backgroundUses--;
+    scheduleBackgroundPark();
+  };
 }
 
 function readHandshakeContext(): ReturnType<typeof navigationTimingEvidence> & {

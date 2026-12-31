@@ -28,19 +28,16 @@ import {
   DefaultFolderId,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ChatMessageRole } from "../../../chat/enum";
 import { readSpeechLanguagePreference } from "../../../chat/settings/speech-language";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import type { AgentEnvAvailability } from "../../../availability/env-availability";
-import { ApiProvider, ttsBilledCharacters } from "../../../models/models";
-import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import {
   checkMediaBalance,
   type MediaBalanceCheckResult,
 } from "../../../media/shared/media-generation";
 import { resolveTtsLanguage } from "../../../media/shared/speech-language";
-import { ModelSelectionType } from "../../../skills/enum";
 import { billAfterDelivery } from "../../../media/text-to-speech/after-delivery";
 import { scopedTranslation as ttsTranslation } from "../../../media/text-to-speech/i18n";
 import {
@@ -63,6 +60,9 @@ import {
 } from "../../../media/text-to-speech/voices/clone-models";
 import { VoicesRepository } from "../../../media/text-to-speech/voices/repository";
 import type { VoiceForSynthesis } from "../../../media/text-to-speech/voices/types";
+import { ApiProvider, ttsBilledCharacters } from "../../../models/models";
+import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
+import { ModelSelectionType } from "../../../skills/enum";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { serializeError } from "../errors/error-utils";
 import {
@@ -688,12 +688,13 @@ export class StreamingTTSHandler {
       this.wsEmit("error", {
         urlPathParams: { threadId: this.threadId ?? "" },
         responseData: {
+          audioMessageId: this.messageId,
           messages: [
             {
               id: crypto.randomUUID(),
               role: ChatMessageRole.ERROR,
               content: message,
-              parentId: null,
+              parentId: this.messageId,
               sequenceId: null,
               model: null,
               skill: null,

@@ -50,10 +50,25 @@ export interface MicrophoneRequestResult {
 }
 
 /**
+ * Constraints for a live voice call: the AI's own voice plays through the
+ * speakers while the mic stays open, so echo cancellation is what keeps it
+ * from triggering barge-in. Mono is all speech recognition needs.
+ */
+const VOICE_CALL_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+};
+
+/**
  * Like getMicrophoneStream, but keeps WHY it failed so the caller can show the
  * right message (permission denied vs no device vs mic busy) and log it.
  */
-export async function requestMicrophoneStream(): Promise<MicrophoneRequestResult> {
+export async function requestMicrophoneStream(options?: {
+  /** Open the mic for a full-duplex voice call (echo cancellation forced on). */
+  voiceCall?: boolean;
+}): Promise<MicrophoneRequestResult> {
   const userActivationActive = navigator.userActivation?.isActive ?? null;
   if (!navigator.mediaDevices?.getUserMedia) {
     // Insecure context (http) or an old browser: the API is simply absent.
@@ -65,7 +80,9 @@ export async function requestMicrophoneStream(): Promise<MicrophoneRequestResult
     };
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: options?.voiceCall ? VOICE_CALL_AUDIO_CONSTRAINTS : true,
+    });
     return {
       stream,
       errorName: null,
@@ -165,6 +182,22 @@ export function getGeolocation(): Promise<GeolocationCoordinates | null> {
 export function isOnline(): boolean {
   // Headless runtimes can have a navigator without a connectivity flag.
   return !Object.is(navigator.onLine, false);
+}
+
+/**
+ * Keep the screen on while something runs that a locked phone would end, such
+ * as a voice call. The browser drops it when the page is hidden: ask again when
+ * it is back. Browsers without the API, or low on battery, simply refuse.
+ */
+export async function keepScreenAwake(): Promise<() => void> {
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    return (): void => {
+      void lock.release();
+    };
+  } catch {
+    return (): void => undefined;
+  }
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -27,6 +28,14 @@ import {
 import { z } from "zod";
 
 import { ChatModelId } from "../../../../ai-stream/models";
+import { confirmCallIdle } from "../../../../ai-stream/stream/hooks/call-mode/cancel";
+import {
+  acceptCallTranscript,
+  canPlayCallAudio,
+  failCallReply,
+  linkCallReply,
+  reportCallAudioUnavailable,
+} from "../../../../ai-stream/stream/hooks/call-mode/captions";
 import {
   isUnconfirmed,
   useAIStreamStore,
@@ -148,6 +157,9 @@ const { GET } = createEndpoint({
         useChatStore.getState().clearThreadPendingCreate(threadId);
 
         if (arrived.role === ChatMessageRole.USER) {
+          if (arrived.id && arrived.content) {
+            acceptCallTranscript(threadId, arrived.id);
+          }
           // When a queued user message is dequeued and re-confirmed, the optimistic
           // assistant placeholder that was added when the message was first sent
           // (parentId = arrived.id) must be removed - the real stream will add its
@@ -166,6 +178,13 @@ const { GET } = createEndpoint({
               removeOptimisticByParentId(threadId, msgId, logger);
             }
           }
+        } else if (arrived.role === ChatMessageRole.ERROR) {
+          failCallReply(
+            threadId,
+            arrived.id,
+            arrived.parentId,
+            arrived.metadata?.streamError ?? { key: arrived.errorCode },
+          );
         } else if (
           arrived.role === ChatMessageRole.ASSISTANT ||
           arrived.role === ChatMessageRole.TOOL
@@ -177,6 +196,7 @@ const { GET } = createEndpoint({
           // Error role messages are excluded - they are not replacements for
           // optimistic placeholders and must not remove them.
           const newParentId = arrived.parentId;
+          linkCallReply(threadId, arrived.id, newParentId);
           if (newParentId) {
             const { removeOptimisticByParentId } =
               await import("./hooks/update-messages");
@@ -321,6 +341,7 @@ const { GET } = createEndpoint({
       remoteEvent: true,
       syncDomain: "threads" as const,
       responseFields: {
+        audioMessageId: true as const,
         messages: [
           "id",
           "role",
@@ -339,6 +360,15 @@ const { GET } = createEndpoint({
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
       onEvent: async (ctx) => {
+        const audioId = ctx.responseData.audioMessageId;
+        if (
+          audioId &&
+          ctx.responseData.messages?.[0]?.errorCode ===
+            ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
+          reportCallAudioUnavailable(ctx.urlPathParams.threadId, audioId)
+        ) {
+          return;
+        }
         const currentHref = getCurrentUrl();
         if (currentHref) {
           const url = new URL(currentHref);
@@ -352,6 +382,7 @@ const { GET } = createEndpoint({
         const msg = ctx.responseData.messages?.[0];
         const msgId = msg?.id;
         const threadId = ctx.urlPathParams["threadId"] ?? "";
+        failCallReply(threadId, msgId, msg?.parentId, { key: msg?.errorCode });
         if (msgId) {
           await persistMessageIfIncognito(
             threadId,
@@ -398,8 +429,15 @@ const { GET } = createEndpoint({
     "voice-transcribed": {
       responseFields: { messages: ["id", "content", "metadata"] } as const,
       operation: "merge" as const,
-      // Incognito saved the message before its words were known.
-      onEvent: onEventPersistMessage(),
+      onEvent: async (ctx) => {
+        const heard = ctx.responseData.messages?.[0];
+        if (heard?.id && typeof heard.content === "string") {
+          acceptCallTranscript(ctx.urlPathParams.threadId, heard.id);
+        }
+        // Voice input first appears in incognito storage as a pending bubble.
+        // Save the authoritative text too so reloads keep both sides of the turn.
+        await onEventPersistMessage()(ctx);
+      },
     },
 
     // ── audio-chunk ──────────────────────────────────────────────────────────
@@ -426,6 +464,15 @@ const { GET } = createEndpoint({
         // when the upload failed, the inline data URL; resolveMediaSrc keeps
         // data URLs and rebases the path for native (no page origin).
         const { resolveMediaSrc } = await import("../../../storage/media-src");
+        // Recheck after imports: Stop or End can run while chunks load.
+        if (
+          !canPlayCallAudio(
+            ctx.urlPathParams.threadId,
+            responseData.audioMessageId,
+          )
+        ) {
+          return;
+        }
         getAudioQueue(logger).enqueueForThread(
           ctx.urlPathParams.threadId,
           audioData.length > 0 ? resolveMediaSrc(audioData) : audioData,
@@ -605,6 +652,9 @@ const { GET } = createEndpoint({
           // (removed when real assistant message-created arrived), but guards
           // against edge cases where the stream ends without emitting a message.
           removeAllOptimistic(threadId, ctx.logger);
+        }
+        if (ctx.responseData.streamingState === ThreadStreamingState.IDLE) {
+          confirmCallIdle(threadId);
         }
         const rootFolderId =
           typeof ctx.requestData["rootFolderId"] === "string"

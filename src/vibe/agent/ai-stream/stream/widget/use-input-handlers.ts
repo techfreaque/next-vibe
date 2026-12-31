@@ -17,7 +17,6 @@ import {
   useChatNavigationStore,
   useChatNavigationStoreApi,
 } from "../../../chat/hooks/use-chat-navigation-store";
-import { useChatInputStore } from "../hooks/input-store";
 import {
   dropArrivedDraft,
   identityForSend,
@@ -27,6 +26,7 @@ import {
   settleReplaced,
   whenGivenBackArrives,
 } from "../hooks/given-back";
+import { useChatInputStore } from "../hooks/input-store";
 import type { SendMessageResult } from "../hooks/send-message";
 import {
   forgetUnsentMessage,
@@ -90,8 +90,12 @@ interface UseInputHandlersReturn {
   submitWithContent: (content: string) => Promise<void>;
   /** Whether a recording can go out now. If not, the composer shows why. */
   canSubmitAudio: () => Promise<boolean>;
-  /** Submit with audio file - for voice-to-voice mode (server transcribes) */
-  submitWithAudio: (audioFile: File) => Promise<void>;
+  /** Submit a recording (the server transcribes it). Null: not sent, the
+   * composer shows why. */
+  submitWithAudio: (
+    audioFile: File,
+    onAdoptThread?: (threadId: string) => boolean,
+  ) => Promise<SendMessageResult | null>;
   handleSubmit: () => Promise<void>;
   handleKeyDown: (e: TextareaKeyboardEvent) => void;
   handleScreenshot: () => Promise<void>;
@@ -317,6 +321,7 @@ export function useInputHandlers({
           .clearThreadPendingCreate(result.createdThreadId);
         const revert = {
           ...result.failure,
+          message: undefined,
           navigationRestored: ownsComposer,
           threadId: result.createdThreadId,
         };
@@ -378,23 +383,26 @@ export function useInputHandlers({
    * Server will transcribe audio and respond with TTS
    */
   const submitWithAudio = useCallback(
-    async (audioFile: File) => {
+    async (audioFile: File, onAdoptThread?: (threadId: string) => boolean) => {
       const original = navigationStore.getState();
       if (canSendRef.current && !(await canSendRef.current(false))) {
-        return;
+        return null;
       }
       const composer = useChatInputStore.getState();
       if (
         composer.draftKey !== draftKey ||
         !ownsSendNavigation(navigationStore.getState(), original, null)
       ) {
-        return;
+        return null;
       }
-      const currentAttachments = composer.attachments;
+      // A call does not send the text composer's draft.
+      const currentAttachments = onAdoptThread ? [] : composer.attachments;
       if (canSendMediaRef.current?.("", currentAttachments) === false) {
-        return;
+        return null;
       }
-      const restoreDraft = composer.consumeDraft(draftKey, false);
+      const restoreDraft = onAdoptThread
+        ? undefined
+        : composer.consumeDraft(draftKey, false);
 
       const result = await sendMessageRef.current(
         {
@@ -406,12 +414,15 @@ export function useInputHandlers({
           if (!ownsSendNavigation(navigationStore.getState(), original, null)) {
             return;
           }
+          if (onAdoptThread && !onAdoptThread(threadId)) {
+            return;
+          }
           adoptThread(threadId, rootFolderId, subFolderId);
         },
       );
       publishThreadUrl(result, pushState);
       if (!result.success) {
-        restoreDraft();
+        restoreDraft?.();
         if (
           result.createdThreadId &&
           ownsSendNavigation(
@@ -428,6 +439,7 @@ export function useInputHandlers({
             .clearThreadPendingCreate(result.createdThreadId);
         }
       }
+      return result;
     },
     [
       adoptThread,
