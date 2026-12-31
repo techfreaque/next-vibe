@@ -10,6 +10,7 @@ import {
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_EDIT_ALIAS,
+  CORTEX_EXEC_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_MKDIR_ALIAS,
   CORTEX_MOVE_ALIAS,
@@ -17,6 +18,7 @@ import {
   CORTEX_PROTECT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SEARCH_ALIAS,
+  CORTEX_TERMINALS_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import {
@@ -44,6 +46,13 @@ const workspaceCapabilities = {
     ...edit,
     CORTEX_MOVE_ALIAS,
     CORTEX_MKDIR_ALIAS,
+    CORTEX_SEARCH_ALIAS,
+  ],
+  /** Work in a project on a machine. Only admins reach one. */
+  machine: [
+    ...edit,
+    CORTEX_EXEC_ALIAS,
+    CORTEX_TERMINALS_ALIAS,
     CORTEX_SEARCH_ALIAS,
   ],
 };

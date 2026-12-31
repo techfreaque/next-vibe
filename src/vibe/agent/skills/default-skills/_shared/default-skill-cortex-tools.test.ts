@@ -12,6 +12,7 @@ import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
+  CORTEX_EXEC_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_MKDIR_ALIAS,
   CORTEX_MOVE_ALIAS,
@@ -19,6 +20,7 @@ import {
   CORTEX_PROTECT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SEARCH_ALIAS,
+  CORTEX_TERMINALS_ALIAS,
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
@@ -46,7 +48,7 @@ const workspaceWhitelists: Partial<Record<string, SkillToolConfigItem[]>> = {
     tool(CORTEX_EDIT_ALIAS),
     tool(CORTEX_DELETE_ALIAS, true),
   ],
-  "vibe-coder": [...workspaceTools("edit"), tool(CORTEX_DELETE_ALIAS, true)],
+  "vibe-coder": [...workspaceTools("machine"), tool(CORTEX_DELETE_ALIAS, true)],
 };
 
 const workspacePins: Partial<Record<string, SkillToolConfigItem[]>> = {
@@ -150,10 +152,17 @@ describe("default skill Cortex tools", () => {
       CORTEX_AUDIT_ALIAS,
     ];
     const organize = [...edit, CORTEX_MOVE_ALIAS, CORTEX_MKDIR_ALIAS, CORTEX_SEARCH_ALIAS];
+    const machine = [
+      ...edit,
+      CORTEX_EXEC_ALIAS,
+      CORTEX_TERMINALS_ALIAS,
+      CORTEX_SEARCH_ALIAS,
+    ];
     for (const [capability, aliases] of [
       ["publish", publish],
       ["edit", edit],
       ["organize", organize],
+      ["machine", machine],
     ] as const) {
       expect(workspaceTools(capability)).toEqual(aliases.map((alias) => tool(alias)));
     }

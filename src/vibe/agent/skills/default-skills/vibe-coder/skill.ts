@@ -43,7 +43,7 @@ export const vibeCoderSkill: Skill = {
     tool(EXECUTE_TOOL_ALIAS),
     tool(TOOL_HELP_ALIAS),
     tool(HEALTH_ALIAS),
-    ...workspaceTools("edit"),
+    ...workspaceTools("machine"),
     tool(CORTEX_DELETE_ALIAS, true),
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
