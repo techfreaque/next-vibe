@@ -68,6 +68,11 @@ import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constant
 import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { IMAGE_BACKGROUND_PATTERN } from "next-vibe/agent/media/shared/image-format";
 import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/media/text-to-speech/constants";
+import {
+  VOICE_BLOCK_ALIAS,
+  VOICE_DELETE_ALIAS,
+  VOICE_UPDATE_ALIAS,
+} from "next-vibe/agent/media/text-to-speech/voices/constants";
 import { VIDEO_AUDIO_EXTRACT_ALIAS } from "next-vibe/agent/media/video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/media/video-frame/constants";
@@ -76,7 +81,13 @@ import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
 import {
   SKILL_CREATE_ALIAS,
+  SKILL_DELETE_ALIAS,
+  SKILL_EXPORT_ALIAS,
+  SKILL_GET_ALIAS,
+  SKILL_PUBLISH_ALIAS,
+  SKILL_REPORT_ALIAS,
   SKILL_UPDATE_ALIAS,
+  SKILL_VOTE_ALIAS,
 } from "next-vibe/agent/skills/constants";
 import {
   ContentLevel,
@@ -105,6 +116,11 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
+import {
+  CRON_DELETE_ALIAS,
+  CRON_GET_ALIAS,
+  CRON_UPDATE_ALIAS,
+} from "next-vibe/tasks/cron/[id]/constants";
 import { z } from "zod";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
@@ -1593,6 +1609,14 @@ const MOVE_FIELD_PAIRS = [
   ["source", "target"],
 ] as const;
 
+/** Tools whose `id` is the id of one record, which models also call `name`. */
+function recordIdAliases(
+  name: string,
+  tools: readonly string[],
+): Readonly<Record<string, Readonly<Record<string, string>>>> {
+  return Object.fromEntries(tools.map((tool) => [tool, { [name]: "id" }]));
+}
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -1682,17 +1706,32 @@ const TOOL_FIELD_ALIASES: Readonly<
   [VIDEO_FRAME_ALIAS]: { fileUrl: "videoUrl" },
   [VIDEO_AUDIO_EXTRACT_ALIAS]: VIDEO_SOURCE_ALIASES,
   [VIDEO_AUDIO_MUX_ALIAS]: VIDEO_SOURCE_ALIASES,
-  // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
-  // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
-  [FAVORITE_UPDATE_ALIAS]: {
-    favoriteId: "id",
-  },
-  [FAVORITE_DELETE_ALIAS]: {
-    favoriteId: "id",
-  },
-  [FAVORITE_GET_ALIAS]: {
-    favoriteId: "id",
-  },
+  // Models name the one id after the record: favorite-update { favoriteId }
+  // (prod 2026-12-19 dy3ChDxv), skill-get { skillId } (2026-12-31 nc9R26PC).
+  ...recordIdAliases("favoriteId", [
+    FAVORITE_UPDATE_ALIAS,
+    FAVORITE_DELETE_ALIAS,
+    FAVORITE_GET_ALIAS,
+  ]),
+  ...recordIdAliases("skillId", [
+    SKILL_GET_ALIAS,
+    SKILL_UPDATE_ALIAS,
+    SKILL_DELETE_ALIAS,
+    SKILL_VOTE_ALIAS,
+    SKILL_REPORT_ALIAS,
+    SKILL_PUBLISH_ALIAS,
+    SKILL_EXPORT_ALIAS,
+  ]),
+  ...recordIdAliases("voiceId", [
+    VOICE_UPDATE_ALIAS,
+    VOICE_DELETE_ALIAS,
+    VOICE_BLOCK_ALIAS,
+  ]),
+  ...recordIdAliases("taskId", [
+    CRON_GET_ALIAS,
+    CRON_UPDATE_ALIAS,
+    CRON_DELETE_ALIAS,
+  ]),
   // qwen4 filtered the model list by provider (prod 2026-12-19 93s-qzbQ:
   // models { modelType, provider, sort }); query already matches provider
   // names.

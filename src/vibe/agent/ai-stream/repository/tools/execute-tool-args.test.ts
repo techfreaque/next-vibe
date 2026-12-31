@@ -841,6 +841,22 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("reads a record's own name for its id (prod nc9R26PC)", () => {
+    for (const [toolName, name] of [
+      ["skill-get", "skillId"],
+      ["skill-vote", "skillId"],
+      ["voice-update", "voiceId"],
+      ["cron-get", "taskId"],
+    ] as const) {
+      expect(
+        normalizeExecuteToolArgs({ toolName, input: { [name]: "r1" } }),
+      ).toEqual({ toolName, input: { id: "r1" } });
+    }
+    // A favorite has a skill of its own: that field keeps its name.
+    const own = { toolName: "favorite-update", input: { skillId: "s1" } };
+    expect(normalizeExecuteToolArgs(own)).toEqual(own);
+  });
+
   it.each(["favorite-delete", "favorite-get"])(
     "%s uses the supplied favorite ID and rejects conflicting IDs",
     (toolName) => {

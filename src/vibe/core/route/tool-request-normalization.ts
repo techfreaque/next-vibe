@@ -32,10 +32,13 @@ export function unwrapToolInputField(
 
 /** "16/9", "16x9" and "16 : 9" as the "16:9" every ratio list uses. */
 const RATIO = /^(\d{1,5})\s*[:/x×]\s*(\d{1,5})$/i;
+/** A plain decimal: no exponent, no sign but minus, no leading zero. */
+const DECIMAL = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
 /**
  * A text that has one reading in its field but not the field's type: "true"
- * for a yes/no field (glm-5.4, prod 2026-12-27 26URBer0). A ratio a list does
+ * for a yes/no field (glm-5.4, prod 2026-12-27 26URBer0), "41" for a number
+ * (glm-5.3, prod 2026-12-31 Izgxju6e: browser reqid). A ratio a list does
  * not hold becomes the nearest listed one, as for a model that cannot make the
  * requested one (prod zyn4TM-q: 1:2). Undefined when nothing needs changing.
  */
@@ -43,10 +46,16 @@ function scalarFieldValue(
   trimmed: string,
   value: string,
   field: z.core.$ZodType | undefined,
-): boolean | string | undefined {
+): boolean | number | string | undefined {
   if (field instanceof z.ZodBoolean) {
     const word = trimmed.toLowerCase();
     return word === "true" ? true : word === "false" ? false : undefined;
+  }
+  if (field instanceof z.ZodNumber && DECIMAL.test(trimmed)) {
+    const number = Number(trimmed);
+    // A longer number than JavaScript holds would arrive as another one.
+    const exact = !Number.isInteger(number) || Number.isSafeInteger(number);
+    return exact && z.safeParse(field, number).success ? number : undefined;
   }
   if (field instanceof z.ZodEnum && !z.safeParse(field, value).success) {
     const ratio = RATIO.exec(trimmed);
