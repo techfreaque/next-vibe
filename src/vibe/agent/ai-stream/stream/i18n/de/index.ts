@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "Den Ordner {{cwd}} gibt es nicht.",
           label: "Projektordner",
           description:
-            "Der Ordner, in dem ein Agent über dein eigenes Abo arbeitet. Leer: ein eigener Arbeitsordner. Ein benannter Agent behält ihn.",
+            "Der Ordner auf diesem Computer, in dem der Agent arbeitet. Nur für Admins. Leer: Ein Agent über dein eigenes Abo bekommt einen eigenen Arbeitsordner, jedes andere Modell keinen. Ein benannter Agent behält ihn.",
         },
         sandbox: {
           label: "Was er darf",
           description:
-            "Was ein Agent über dein eigenes Abo auf diesem Computer darf. Ein benannter Agent behält die Einstellung.",
+            "Was der Agent in seinem Ordner auf diesem Computer darf. Ein benannter Agent behält die Einstellung.",
           options: {
             readOnly: "Nur lesen",
             workspaceWrite: "Dateien im Ordner ändern",
@@ -685,8 +685,10 @@ export const translations: typeof enTranslations = {
         "{{model}} hat keine Einstellung für den Denkaufwand. Lass effort weg.",
       effortUnsupported:
         "{{model}} kennt den Denkaufwand {{effort}} nicht. Möglich sind: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} kann nicht in einem Ordner auf diesem Computer arbeiten. Lass cwd und sandbox weg oder setze provider, damit dein eigenes Abo die Arbeit übernimmt.",
+      folderAdminOnly:
+        "Nur ein eigener Chat eines Admins kann in einem Ordner auf diesem Computer arbeiten. Gast-Chats, öffentliche, Inkognito- und weitergeleitete Chats können das nicht. Lass cwd und sandbox weg.",
+      accessNeedsFolder:
+        "sandbox legt den Zugriff auf einen Projektordner fest, und dieser Lauf hat keinen. Gib mit cwd den Ordner an oder lass sandbox weg.",
       missingModelOrSkill:
         "Modell, Skill oder provider erforderlich - direkt angeben oder favoriteId mit auflösbarer Modellauswahl bereitstellen",
       favoriteNotFound:

@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "Le dossier {{cwd}} n’existe pas.",
           label: "Dossier du projet",
           description:
-            "Le dossier où travaille un agent sur votre propre abonnement. Vide : un dossier de travail à part. Un agent nommé le garde.",
+            "Le dossier de cet ordinateur où travaille l’agent. Réservé aux administrateurs. Vide : un agent sur votre propre abonnement reçoit un dossier de travail à part, les autres modèles aucun. Un agent nommé le garde.",
         },
         sandbox: {
           label: "Ce qu’il peut faire",
           description:
-            "Ce qu’un agent sur votre propre abonnement peut faire sur cet ordinateur. Un agent nommé garde ce réglage.",
+            "Ce que l’agent peut faire dans son dossier sur cet ordinateur. Un agent nommé garde ce réglage.",
           options: {
             readOnly: "Lire seulement",
             workspaceWrite: "Modifier les fichiers du dossier",
@@ -690,8 +690,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} n’a pas de réglage d’effort. Retirez effort.",
       effortUnsupported:
         "{{model}} n’accepte pas l’effort {{effort}}. Valeurs possibles : {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} ne peut pas travailler dans un dossier de cet ordinateur. Retirez cwd et sandbox, ou indiquez provider pour utiliser votre propre abonnement.",
+      folderAdminOnly:
+        "Seule une discussion personnelle d'un administrateur peut travailler dans un dossier de cet ordinateur. Les discussions d'invités, publiques, incognito et relayées ne le peuvent pas. Retirez cwd et sandbox.",
+      accessNeedsFolder:
+        "sandbox règle l'accès à un dossier de projet, et cette exécution n'en a pas. Indiquez le dossier dans cwd ou retirez sandbox.",
       missingModelOrSkill:
         "model, skill ou provider requis : passez-en un directement ou fournissez un favoriteId avec une sélection de modèle résolvable",
       favoriteNotFound:

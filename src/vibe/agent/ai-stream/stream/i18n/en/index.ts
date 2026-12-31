@@ -50,12 +50,12 @@ export const translations = {
           missing: "The folder {{cwd}} does not exist.",
           label: "Project folder",
           description:
-            "The folder an agent on your own subscription works in. Empty: its own scratch folder. A named agent keeps it.",
+            "The folder on this computer the agent works in. Admins only. Empty: an agent on your own subscription gets its own scratch folder, any other model none. A named agent keeps it.",
         },
         sandbox: {
           label: "What it may do",
           description:
-            "What an agent on your own subscription may do on this computer. A named agent keeps it.",
+            "What the agent may do in its folder on this computer. A named agent keeps it.",
           options: {
             readOnly: "Only read",
             workspaceWrite: "Change files in the folder",
@@ -683,8 +683,10 @@ export const translations = {
       noEffort: "{{model}} takes no effort setting. Leave effort out.",
       effortUnsupported:
         "{{model}} does not take the effort {{effort}}. It takes: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} cannot work in a folder on this computer. Leave out cwd and sandbox, or set provider to run on your own subscription.",
+      folderAdminOnly:
+        "Only an admin's own chat can work in a folder on this computer. Guest, public, incognito and relayed chats cannot. Leave out cwd and sandbox.",
+      accessNeedsFolder:
+        "sandbox sets the access to a project folder, and this run has none. Add cwd with the folder, or leave out sandbox.",
       missingModelOrSkill:
         "model, skill or provider required - pass one directly or provide a favoriteId with a resolvable model selection",
       favoriteNotFound:

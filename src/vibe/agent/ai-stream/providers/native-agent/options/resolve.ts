@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -9,6 +10,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { chatThreads } from "../../../../chat/db";
 import { isUuid } from "../../../../chat/slugify";
@@ -31,7 +33,11 @@ import {
 import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
 import { nativeWorkspaceRoot } from "../workspace";
 import { getSupportedEffortsForModel } from "./capabilities";
-import { type ResolvedNativeRunPolicy, resolveNativeRunPolicy } from "./policy";
+import {
+  type ResolvedNativeRunPolicy,
+  resolveNativeRunPolicy,
+  resolveProjectFolder,
+} from "./policy";
 import {
   mergeNativeRunOptions,
   nativeOptionCliSchema,
@@ -56,6 +62,8 @@ interface TurnRunParams {
   /** The turn, as the shared rule needs it to find its favorite. */
   slot: TurnSlotParams;
   isRelayed: boolean;
+  /** Where the chat lies. Unset: a credit model gets no folder. */
+  rootFolderId?: DefaultFolderId;
   runOptions: NativeRunOptions | undefined;
   locale: CountryLanguage;
 }
@@ -75,25 +83,47 @@ async function savedThreadOptions({
   return thread?.options ?? undefined;
 }
 
+async function savedFavoriteOptions(
+  slot: TurnSlotParams,
+): Promise<NativeRunOptions | undefined> {
+  const favorite = slot.user.isPublic ? undefined : await resolveTurnSlot(slot);
+  if (!favorite || !isUuid(favorite.id) || slot.user.isPublic) {
+    return undefined;
+  }
+  const [row] = await db
+    .select({ options: chatFavorites.nativeOptions })
+    .from(chatFavorites)
+    .where(
+      and(
+        eq(chatFavorites.id, favorite.id),
+        eq(chatFavorites.userId, slot.user.id),
+      ),
+    );
+  return row?.options ?? undefined;
+}
+
+/** Chats of the admin alone, on this instance. */
+const FOLDER_ROOTS: readonly (DefaultFolderId | undefined)[] = [
+  DefaultFolderId.PRIVATE,
+  DefaultFolderId.SHARED,
+  DefaultFolderId.BACKGROUND,
+];
+
 /**
- * A model paid with credits has no folder of its own, and an effort only where
- * its provider reads one. What the run asks for and the model lacks is refused;
- * what the chat remembers from another model is left out.
+ * A model paid with credits works in a folder through vibe's own tools, and
+ * has an effort only where its provider reads one. What the run asks for and
+ * cannot have is refused; an effort the chat remembers from another model is
+ * left out.
  */
 async function resolveCreditRun(
   option: ChatModelOption,
-  { slot, runOptions, locale }: TurnRunParams,
+  { slot, runOptions, rootFolderId, isRelayed, locale }: TurnRunParams,
 ): Promise<ResponseType<TurnRunOptions | null>> {
   const { t } = streamTranslation.scopedT(locale);
   const refuse = (
     message: ReturnType<typeof t>,
   ): ResponseType<TurnRunOptions | null> =>
     fail({ message, errorType: ErrorResponseTypes.VALIDATION_ERROR });
-  if (runOptions?.cwd || runOptions?.sandbox) {
-    return refuse(
-      t("headless.errors.folderNeedsSubscription", { model: option.name }),
-    );
-  }
   const efforts = effortsOf(option);
   const asked = runOptions?.effort;
   if (asked && !efforts.some((effort) => effort === asked)) {
@@ -107,14 +137,62 @@ async function resolveCreditRun(
         : t("headless.errors.noEffort", { model: option.name }),
     );
   }
-  // Only runs carry an effort. A person's own message is spared the lookup.
-  const threadOptions = slot.interactive
-    ? runOptions
-    : mergeNativeRunOptions(await savedThreadOptions(slot), runOptions);
-  const effort = efforts.find((value) => value === threadOptions?.effort);
+  const mayHaveFolder =
+    !slot.user.isPublic &&
+    slot.user.roles.includes(UserPermissionRole.ADMIN) &&
+    !slot.isIncognito &&
+    !isRelayed &&
+    FOLDER_ROOTS.includes(rootFolderId);
+  if (!mayHaveFolder && (runOptions?.cwd || runOptions?.sandbox)) {
+    return fail({
+      message: t("headless.errors.folderAdminOnly"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+  // A person's own message carries no effort and, without a folder to look
+  // for, is spared the lookup.
+  const threadOptions =
+    slot.interactive && !mayHaveFolder
+      ? runOptions
+      : mergeNativeRunOptions(await savedThreadOptions(slot), runOptions);
+  const effort = efforts.find(
+    (value) =>
+      value === (slot.interactive ? asked : (threadOptions?.effort ?? null)),
+  );
+  let folder: ProjectFolder | null = null;
+  if (mayHaveFolder) {
+    // A slot that only fits a run by skill and model gives it no rights on
+    // this computer: somebody has to name it.
+    const isNamed = slot.interactive || Boolean(slot.favoriteIdOverride);
+    const options = mergeNativeRunOptions(
+      isNamed ? await savedFavoriteOptions(slot) : undefined,
+      threadOptions,
+    );
+    const resolved = resolveProjectFolder({
+      auth: {
+        user: slot.user,
+        isIncognito: slot.isIncognito,
+        relayReceiver: isRelayed,
+      },
+      options,
+      workspaceRoot: nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT),
+      locale,
+    });
+    if (!resolved.success) {
+      return resolved;
+    }
+    folder = resolved.data;
+    if (!folder && runOptions?.sandbox) {
+      return refuse(t("headless.errors.accessNeedsFolder"));
+    }
+  }
   return success(
-    effort
-      ? { effort, threadOptions: runOptions ? (threadOptions ?? null) : null }
+    effort || folder
+      ? {
+          ...(effort && { effort }),
+          ...(folder && { folder }),
+          threadOptions: runOptions ? (threadOptions ?? null) : null,
+        }
       : null,
   );
 }
@@ -139,24 +217,13 @@ export async function resolveTurnRunOptions(
   if (user.isPublic) {
     return success(null);
   }
-  const favorite = await resolveTurnSlot(params.slot);
-  const [favorites, saved] = await Promise.all([
-    favorite && isUuid(favorite.id)
-      ? db
-          .select({ options: chatFavorites.nativeOptions })
-          .from(chatFavorites)
-          .where(
-            and(
-              eq(chatFavorites.id, favorite.id),
-              eq(chatFavorites.userId, user.id),
-            ),
-          )
-      : [],
+  const [favoriteOptions, saved] = await Promise.all([
+    savedFavoriteOptions(params.slot),
     savedThreadOptions(params.slot),
   ]);
   const threadOptions = mergeNativeRunOptions(saved, params.runOptions);
   const { effort, ...options } = mergeNativeRunOptions(
-    favorites[0]?.options ?? undefined,
+    favoriteOptions,
     threadOptions,
   );
   if (!effort && Object.keys(options).length === 0) {

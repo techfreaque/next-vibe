@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "Folder {{cwd}} tidak ada.",
           label: "Folder proyek",
           description:
-            "Folder tempat agen bekerja dengan langganan Anda sendiri. Kosong: folder kerja terpisah. Agen bernama tetap memakainya.",
+            "Folder di komputer ini tempat agen bekerja. Khusus admin. Kosong: agen dengan langganan Anda sendiri mendapat folder kerja terpisah, model lain tidak. Agen bernama tetap memakainya.",
         },
         sandbox: {
           label: "Yang boleh dilakukan",
           description:
-            "Yang boleh dilakukan agen dengan langganan Anda sendiri di komputer ini. Agen bernama tetap memakainya.",
+            "Yang boleh dilakukan agen di foldernya di komputer ini. Agen bernama tetap memakainya.",
           options: {
             readOnly: "Hanya membaca",
             workspaceWrite: "Mengubah file di folder",
@@ -692,8 +692,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} tidak punya pengaturan effort. Hapus effort.",
       effortUnsupported:
         "{{model}} tidak menerima effort {{effort}}. Yang diterima: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} tidak bisa bekerja di folder komputer ini. Hapus cwd dan sandbox, atau isi provider untuk memakai langganan Anda sendiri.",
+      folderAdminOnly:
+        "Hanya chat milik admin sendiri yang bisa bekerja di folder komputer ini. Chat tamu, publik, penyamaran, dan yang diteruskan tidak bisa. Hapus cwd dan sandbox.",
+      accessNeedsFolder:
+        "sandbox mengatur akses ke folder proyek, dan proses ini tidak punya folder. Isi cwd dengan foldernya, atau hapus sandbox.",
       missingModelOrSkill:
         "model, skill, atau provider diperlukan. Berikan salah satunya secara langsung atau masukkan favoriteId yang mengarah ke pilihan model yang tersedia.",
       favoriteNotFound:

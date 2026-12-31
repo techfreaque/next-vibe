@@ -51,12 +51,12 @@ export const translations: typeof enTranslations = {
           missing: "La carpeta {{cwd}} no existe.",
           label: "Carpeta del proyecto",
           description:
-            "La carpeta donde trabaja un agente con tu propia suscripción. Vacío: una carpeta de trabajo propia. Un agente con nombre la conserva.",
+            "La carpeta de este ordenador donde trabaja el agente. Solo para administradores. Vacío: un agente con tu propia suscripción recibe una carpeta de trabajo propia y los demás modelos, ninguna. Un agente con nombre la conserva.",
         },
         sandbox: {
           label: "Qué puede hacer",
           description:
-            "Qué puede hacer en este ordenador un agente con tu propia suscripción. Un agente con nombre lo conserva.",
+            "Qué puede hacer el agente en su carpeta de este ordenador. Un agente con nombre lo conserva.",
           options: {
             readOnly: "Solo leer",
             workspaceWrite: "Cambiar archivos de la carpeta",
@@ -697,8 +697,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} no tiene ajuste de esfuerzo. Quita effort.",
       effortUnsupported:
         "{{model}} no admite el esfuerzo {{effort}}. Admite: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} no puede trabajar en una carpeta de este ordenador. Quita cwd y sandbox, o indica provider para usar tu propia suscripción.",
+      folderAdminOnly:
+        "Solo un chat propio de un administrador puede trabajar en una carpeta de este ordenador. Los chats de invitados, públicos, de incógnito y retransmitidos no pueden. Quita cwd y sandbox.",
+      accessNeedsFolder:
+        "sandbox fija el acceso a una carpeta de proyecto y esta ejecución no tiene ninguna. Indica la carpeta en cwd o quita sandbox.",
       missingModelOrSkill:
         "modelo, habilidad o provider requerido - pasar uno directamente o proporcionar un favoriteId con una selección de modelo resolvable",
       favoriteNotFound:

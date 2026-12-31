@@ -734,9 +734,10 @@ it("gives a credit model the effort it knows and refuses what it lacks", async (
     success: false,
     message: expect.stringContaining("low, medium, high"),
   });
+  // Its folder: native-agent/tests/project-folder-turn.test.ts.
   expect(await resolve(thinks, { cwd: root })).toMatchObject({
     success: false,
-    message: expect.stringContaining("provider"),
+    message: expect.stringContaining("admin"),
   });
   // What the chat remembers from another model stops nothing.
   expect(await resolve(plain)).toMatchObject({ success: true, data: null });

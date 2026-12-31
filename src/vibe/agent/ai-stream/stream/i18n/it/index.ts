@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "La cartella {{cwd}} non esiste.",
           label: "Cartella del progetto",
           description:
-            "La cartella in cui lavora un agente con il tuo abbonamento. Vuoto: una cartella di lavoro separata. Un agente con un nome la conserva.",
+            "La cartella di questo computer in cui lavora l’agente. Solo per amministratori. Vuoto: un agente con il tuo abbonamento riceve una cartella di lavoro separata, gli altri modelli nessuna. Un agente con un nome la conserva.",
         },
         sandbox: {
           label: "Cosa può fare",
           description:
-            "Cosa può fare su questo computer un agente con il tuo abbonamento. Un agente con un nome conserva l’impostazione.",
+            "Cosa può fare l’agente nella sua cartella su questo computer. Un agente con un nome conserva l’impostazione.",
           options: {
             readOnly: "Solo leggere",
             workspaceWrite: "Modificare i file della cartella",
@@ -700,8 +700,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} non ha un’impostazione per lo sforzo. Togli effort.",
       effortUnsupported:
         "{{model}} non accetta lo sforzo {{effort}}. Valori possibili: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} non può lavorare in una cartella di questo computer. Togli cwd e sandbox oppure indica provider per usare il tuo abbonamento.",
+      folderAdminOnly:
+        "Solo una chat propria di un amministratore può lavorare in una cartella di questo computer. Le chat di ospiti, pubbliche, in incognito e inoltrate non possono. Togli cwd e sandbox.",
+      accessNeedsFolder:
+        "sandbox stabilisce l'accesso a una cartella di progetto e questa esecuzione non ne ha una. Indica la cartella in cwd oppure togli sandbox.",
       missingModelOrSkill:
         "modello, abilità o provider richiesto - passare uno direttamente o fornire un favoriteId con una selezione di modelli risolvibile",
       favoriteNotFound:

@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "Priečinok {{cwd}} neexistuje.",
           label: "Priečinok projektu",
           description:
-            "Priečinok, v ktorom pracuje agent cez tvoje vlastné predplatné. Prázdne: vlastný pracovný priečinok. Pomenovaný agent si ho ponechá.",
+            "Priečinok na tomto počítači, v ktorom agent pracuje. Iba pre administrátorov. Prázdne: agent cez tvoje vlastné predplatné dostane vlastný pracovný priečinok, iný model žiadny. Pomenovaný agent si ho ponechá.",
         },
         sandbox: {
           label: "Čo smie robiť",
           description:
-            "Čo smie agent cez tvoje vlastné predplatné na tomto počítači. Pomenovaný agent si nastavenie ponechá.",
+            "Čo smie agent vo svojom priečinku na tomto počítači. Pomenovaný agent si nastavenie ponechá.",
           options: {
             readOnly: "Iba čítať",
             workspaceWrite: "Meniť súbory v priečinku",
@@ -687,8 +687,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} nemá nastavenie úsilia. Vynechaj effort.",
       effortUnsupported:
         "{{model}} nepodporuje úsilie {{effort}}. Podporuje: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} nemôže pracovať v priečinku na tomto počítači. Vynechaj cwd a sandbox, alebo nastav provider a použi vlastné predplatné.",
+      folderAdminOnly:
+        "V priečinku na tomto počítači môže pracovať iba vlastný čet administrátora. Čety hostí, verejné, inkognito a presmerované nemôžu. Vynechaj cwd a sandbox.",
+      accessNeedsFolder:
+        "sandbox určuje prístup k priečinku projektu a toto spustenie žiadny nemá. Zadaj priečinok v cwd alebo vynechaj sandbox.",
       missingModelOrSkill:
         "Chýba model, zručnosť alebo provider. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
       favoriteNotFound:

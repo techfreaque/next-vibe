@@ -1,0 +1,193 @@
+/** Which folder a turn on a credit model gets from its run, chat and favorite. */
+
+import "server-only";
+
+import { mkdirSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+
+import { chatThreads } from "../../../../chat/db";
+import { ModelSelectionType } from "../../../../skills/enum";
+import { chatFavorites } from "../../../../skills/favorites/db";
+import { ChatModelId } from "../../../models";
+import { resolveTurnRunOptions } from "../options/resolve";
+import type { NativeRunOptions } from "../options/schema";
+
+const root = join(process.cwd(), ".tmp", "project-folder-turn");
+for (const name of ["chat", "favorite", "run"]) {
+  mkdirSync(join(root, name), { recursive: true });
+}
+const base = realpathSync(root);
+const model = ChatModelId.CLAUDE_SONNET_4_5;
+let admin: JwtPrivatePayloadType;
+let chatId: string;
+let favoriteId: string;
+
+interface Turn {
+  runOptions?: NativeRunOptions;
+  threadId?: string;
+  favorite?: string;
+  rootFolderId?: DefaultFolderId;
+  interactive?: boolean;
+  isIncognito?: boolean;
+  isRelayed?: boolean;
+  user?: JwtPrivatePayloadType;
+}
+
+const resolve = ({
+  runOptions,
+  threadId = crypto.randomUUID(),
+  favorite,
+  rootFolderId = DefaultFolderId.BACKGROUND,
+  interactive = false,
+  isIncognito = false,
+  isRelayed = false,
+  user = admin,
+}: Turn): ReturnType<typeof resolveTurnRunOptions> =>
+  resolveTurnRunOptions({
+    model,
+    slot: {
+      user,
+      favoriteIdOverride: favorite,
+      clientFavorite: undefined,
+      threadId,
+      isIncognito,
+      hasHistory: false,
+      interactive,
+      skill: "vibe-coder",
+      model,
+      logger: createEndpointLogger(false, defaultLocale),
+    },
+    isRelayed,
+    rootFolderId,
+    runOptions,
+    locale: defaultLocale,
+  });
+
+describe("the folder of a turn on a credit model", () => {
+  beforeAll(async () => {
+    admin = await resolveTestAdminUser();
+    chatId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: chatId,
+      userId: admin.id,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      title: "project folder",
+      nativeOptions: { cwd: join(base, "chat"), sandbox: "read-only" },
+    });
+    const [favorite] = await db
+      .insert(chatFavorites)
+      .values({
+        userId: admin.id,
+        slug: `folder-${chatId.slice(0, 8)}`,
+        skillId: "vibe-coder",
+        position: 0,
+        modelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: model,
+        },
+        nativeOptions: {
+          cwd: join(base, "favorite"),
+          sandbox: "danger-full-access",
+        },
+      })
+      .returning({ id: chatFavorites.id });
+    favoriteId = favorite?.id ?? "";
+  });
+  afterAll(async () => {
+    await db.delete(chatThreads).where(eq(chatThreads.id, chatId));
+    await db.delete(chatFavorites).where(eq(chatFavorites.id, favoriteId));
+  });
+
+  it("comes from the run first, and the chat remembers it", async () => {
+    const cwd = join(base, "run");
+    expect(await resolve({ runOptions: { cwd } })).toMatchObject({
+      success: true,
+      data: {
+        folder: { path: cwd, sandbox: "workspace-write" },
+        threadOptions: { cwd },
+      },
+    });
+    expect(
+      await resolve({ runOptions: { cwd }, threadId: chatId }),
+    ).toMatchObject({ data: { folder: { path: cwd, sandbox: "read-only" } } });
+  });
+
+  it("comes from the chat, also for the admin's own next message", async () => {
+    for (const interactive of [true, false]) {
+      expect(
+        await resolve({
+          threadId: chatId,
+          interactive,
+          rootFolderId: DefaultFolderId.PRIVATE,
+        }),
+      ).toMatchObject({
+        success: true,
+        data: {
+          folder: { path: join(base, "chat"), sandbox: "read-only" },
+          threadOptions: null,
+        },
+      });
+    }
+  });
+
+  it("comes from the favorite, with the access it names", async () => {
+    expect(await resolve({ favorite: favoriteId })).toMatchObject({
+      data: {
+        folder: {
+          path: join(base, "favorite"),
+          sandbox: "danger-full-access",
+        },
+      },
+    });
+  });
+
+  it("is not there when nobody chose one", async () => {
+    // The favorite above fits this run by skill and model, but nobody named it.
+    expect(await resolve({})).toMatchObject({ success: true, data: null });
+    expect(await resolve({ runOptions: { effort: "high" } })).toEqual(
+      expect.objectContaining({
+        data: { effort: "high", threadOptions: { effort: "high" } },
+      }),
+    );
+    expect(await resolve({ runOptions: { sandbox: "read-only" } })).toMatchObject(
+      { success: false, message: expect.stringContaining("cwd") },
+    );
+    expect(
+      await resolve({ runOptions: { cwd: join(homedir(), ".ssh") } }),
+    ).toMatchObject({ success: false });
+  });
+
+  it("is refused where others are, and a remembered one is left out", async () => {
+    const places: Turn[] = [
+      { user: { ...admin, roles: [UserPermissionRole.CUSTOMER] } },
+      { rootFolderId: DefaultFolderId.PUBLIC },
+      { rootFolderId: DefaultFolderId.INCOGNITO, isIncognito: true },
+      { rootFolderId: DefaultFolderId.REMOTE },
+      { isRelayed: true },
+    ];
+    for (const place of places) {
+      expect(
+        await resolve({ ...place, runOptions: { cwd: join(base, "run") } }),
+      ).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+      expect(await resolve({ ...place, threadId: chatId })).toMatchObject({
+        success: true,
+        data: null,
+      });
+    }
+  });
+});

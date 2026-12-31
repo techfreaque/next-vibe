@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "Folder {{cwd}} nie istnieje.",
           label: "Folder projektu",
           description:
-            "Folder, w którym pracuje agent z twojej własnej subskrypcji. Puste: osobny folder roboczy. Agent z nazwą go zachowuje.",
+            "Folder na tym komputerze, w którym pracuje agent. Tylko dla administratorów. Puste: agent z twojej własnej subskrypcji dostaje osobny folder roboczy, inny model żadnego. Agent z nazwą go zachowuje.",
         },
         sandbox: {
           label: "Co może robić",
           description:
-            "Co agent z twojej własnej subskrypcji może robić na tym komputerze. Agent z nazwą zachowuje to ustawienie.",
+            "Co agent może robić w swoim folderze na tym komputerze. Agent z nazwą zachowuje to ustawienie.",
           options: {
             readOnly: "Tylko czytać",
             workspaceWrite: "Zmieniać pliki w folderze",
@@ -673,8 +673,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} nie ma ustawienia wysiłku. Pomiń effort.",
       effortUnsupported:
         "{{model}} nie obsługuje wysiłku {{effort}}. Dostępne: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} nie może pracować w folderze na tym komputerze. Pomiń cwd i sandbox albo ustaw provider, żeby użyć własnej subskrypcji.",
+      folderAdminOnly:
+        "W folderze na tym komputerze może pracować tylko własny czat administratora. Czaty gości, publiczne, incognito i przekazywane nie mogą. Pomiń cwd i sandbox.",
+      accessNeedsFolder:
+        "sandbox ustala dostęp do folderu projektu, a to zadanie go nie ma. Podaj folder w cwd albo pomiń sandbox.",
       missingModelOrSkill:
         "Wymagany model, charakter lub provider - podaj bezpośrednio lub podaj favoriteId z rozwiązywalnym wyborem modelu",
       favoriteNotFound:

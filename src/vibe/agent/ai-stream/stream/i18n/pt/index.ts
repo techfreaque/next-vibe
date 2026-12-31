@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
           missing: "A pasta {{cwd}} não existe.",
           label: "Pasta do projeto",
           description:
-            "A pasta em que um agente trabalha com a sua própria assinatura. Vazio: uma pasta de trabalho separada. Um agente com nome a mantém.",
+            "A pasta deste computador em que o agente trabalha. Só para administradores. Vazio: um agente com a sua própria assinatura recebe uma pasta de trabalho separada; os outros modelos, nenhuma. Um agente com nome a mantém.",
         },
         sandbox: {
           label: "O que ele pode fazer",
           description:
-            "O que um agente com a sua própria assinatura pode fazer neste computador. Um agente com nome mantém a escolha.",
+            "O que o agente pode fazer na pasta dele neste computador. Um agente com nome mantém a escolha.",
           options: {
             readOnly: "Só ler",
             workspaceWrite: "Alterar arquivos da pasta",
@@ -693,8 +693,10 @@ export const translations: typeof enTranslations = {
       noEffort: "{{model}} não tem ajuste de esforço. Remova effort.",
       effortUnsupported:
         "{{model}} não aceita o esforço {{effort}}. Aceita: {{efforts}}.",
-      folderNeedsSubscription:
-        "{{model}} não pode trabalhar em uma pasta deste computador. Remova cwd e sandbox ou informe provider para usar sua própria assinatura.",
+      folderAdminOnly:
+        "Só um chat próprio de um administrador pode trabalhar em uma pasta deste computador. Chats de convidados, públicos, anônimos e retransmitidos não podem. Remova cwd e sandbox.",
+      accessNeedsFolder:
+        "sandbox define o acesso a uma pasta de projeto, e esta execução não tem nenhuma. Informe a pasta em cwd ou remova sandbox.",
       missingModelOrSkill:
         "Informe model, skill ou provider diretamente ou use um favoriteId que permita identificar o modelo",
       favoriteNotFound:

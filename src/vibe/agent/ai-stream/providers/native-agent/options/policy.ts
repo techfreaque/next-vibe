@@ -189,8 +189,12 @@ export function resolveProjectFolder(params: {
     requireGitRepo: false,
   });
   if (!checked.ok) {
+    const isPersonRefused =
+      checked.code === "admin_required" || checked.code === "local_only";
     return fail({
-      message: t("route.errors.invalidRequestData", { issue: checked.reason }),
+      message: isPersonRefused
+        ? t("headless.errors.folderAdminOnly")
+        : t("route.errors.invalidRequestData", { issue: checked.reason }),
       errorType:
         checked.code === "invalid_workspace"
           ? ErrorResponseTypes.BAD_REQUEST
