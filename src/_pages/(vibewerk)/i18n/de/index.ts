@@ -26,13 +26,13 @@ export const translations: typeof enTranslations = {
   ask: {
     caption: "Die KI bereitet vor. Sie geben frei.",
     sample: "Beispiel mit Musterdaten",
-    message: "„{{task}}“ ist fertig. Setz den Auftrag auf erledigt.",
-    confirmed: "Erledigt. Der Auftrag „{{task}}“ ist geschlossen.",
-    denied: "Gut, ich ändere nichts. Der Auftrag bleibt offen.",
+    message: "„{{task}}“ ist fertig. Setz die Aufgabe auf erledigt.",
+    confirmed: "Erledigt. Die Aufgabe „{{task}}“ ist geschlossen.",
+    denied: "Gut, ich ändere nichts. Die Aufgabe bleibt offen.",
   },
   places: {
     title: "Im Browser, im Chat oder ganz von allein",
-    text: "Aufgaben, Angebote, Verträge und Rechnungen bringt {{name}} schon mit. Was fehlt, beschreiben Sie. Jedes Werkzeug können Sie auf vier Wegen nutzen, hier am Beispiel der Aufgabenliste.",
+    text: "Aufgaben, Angebote, Verträge und Rechnungen bringt {{name}} schon mit. Fehlt etwas, beschreiben Sie es einfach. Jedes Werkzeug können Sie auf vier Wegen nutzen, hier am Beispiel der Aufgabenliste.",
     tabs: {
       browser: "Im Browser",
       chat: "Im Chat",
@@ -48,17 +48,18 @@ export const translations: typeof enTranslations = {
     },
   },
   sample: {
-    question: "Welche Aufträge sind noch offen?",
+    question: "Welche Aufgaben sind noch offen?",
     answer:
-      "Drei Aufträge sind offen. Am dringendsten ist „{{task}}“: Petra Lang kümmert sich darum, fällig am Mittwoch.",
+      "Drei Aufgaben sind offen. Am dringendsten ist „{{task}}“: Petra Lang kümmert sich darum, fällig am Mittwoch.",
     scheduleQuestion: "Was läuft bei uns automatisch?",
     scheduleAnswer:
-      "Ein Werkzeug: „Offene Aufträge am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
-    schedule: "Offene Aufträge am Morgen",
+      "Ein Werkzeug: „Offene Aufgaben am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
+    schedule: "Offene Aufgaben am Morgen",
   },
   cases: {
     pick: "Wählen Sie Ihren Bereich",
     say: "Sie sagen:",
+    asksBack: "Die KI fragt nach:",
     get: "Die KI baut:",
     toSecurity: "Zum Security Pack",
     groups: {
@@ -66,7 +67,9 @@ export const translations: typeof enTranslations = {
         name: "Rathaus",
         hook: "Wer hat welchen Schlüssel?",
         sentence:
-          "„Ich will wissen, wer welchen Schlüssel hat, wann er zurückkommt und wie viel Pfand wir dafür haben.“",
+          "„Ich will wissen, wer welchen Schlüssel hat und wann er zurückkommt.“",
+        question: "„Soll ich auch das Pfand festhalten?“",
+        reply: "„Ja, in Euro.“",
         tasks: {
           first: {
             title: "Heizung im Kindergarten entlüften",
@@ -94,7 +97,9 @@ export const translations: typeof enTranslations = {
         name: "Handwerk",
         hook: "Der Tagesbericht von der Baustelle",
         sentence:
-          "„Meine Leute sollen abends eintragen, wo sie waren, wie lange, was sie verbaut haben und was noch fehlt.“",
+          "„Meine Leute sollen abends eintragen, wo sie waren, wie lange und was sie verbaut haben.“",
+        question: "„Sollen sie auch melden, was noch fehlt?“",
+        reply: "„Ja, dann bestelle ich es gleich.“",
         tasks: {
           first: {
             title: "Wallbox bei Familie Berger anschließen",
@@ -122,7 +127,9 @@ export const translations: typeof enTranslations = {
         name: "Kanzlei",
         hook: "Neue Mandate, sauber erfasst",
         sentence:
-          "„Bei jedem neuen Mandat brauche ich Mandant, Gegenseite, Rechtsgebiet und den Tag, an dem der Anspruch verjährt.“",
+          "„Bei jedem neuen Mandat brauche ich Mandant, Gegenseite und Rechtsgebiet.“",
+        question: "„Soll ich auch festhalten, wann der Anspruch verjährt?“",
+        reply: "„Ja, unbedingt.“",
         tasks: {
           first: {
             title: "Klage für Autohaus Lindner einreichen",
@@ -150,7 +157,9 @@ export const translations: typeof enTranslations = {
         name: "Sicherheitsteam",
         hook: "Jede Schwachstelle mit Frist",
         sentence:
-          "„Zu jeder Schwachstelle: welches System, wie schwer, was genau, und bis wann sie behoben sein muss.“",
+          "„Zu jeder Schwachstelle: welches System, wie schwer und was genau.“",
+        question: "„Soll jede auch eine Frist bekommen?“",
+        reply: "„Ja, sonst bleibt sie liegen.“",
         tasks: {
           first: {
             title: "Offenen Port am Mailserver schließen",
@@ -180,6 +189,8 @@ export const translations: typeof enTranslations = {
     tag: "Beispiel",
     save: "Speichern",
     note: "Probieren Sie es aus. Nach dem Neuladen ist Ihr Eintrag wieder weg.",
+    added: "Gespeichert. Ihr Eintrag steht jetzt in der Liste.",
+    pickDay: "Tag wählen",
     saved: "Gespeichert.",
     failed: "Das hat nicht geklappt.",
     keys: {
@@ -238,7 +249,7 @@ export const translations: typeof enTranslations = {
     },
     weakness: {
       list: "Offene Schwachstellen",
-      until: "behoben bis {{date}}",
+      until: "zu beheben bis {{date}}",
       entries: {
         first: {
           system: "Verzeichnisdienst",
@@ -250,7 +261,7 @@ export const translations: typeof enTranslations = {
       system: "System",
       severity: "Schweregrad",
       what: "Beschreibung",
-      due: "Behoben bis",
+      due: "Zu beheben bis",
       levels: { high: "Hoch", medium: "Mittel", low: "Niedrig" },
       sample: { system: "Mailserver", what: "Port 8080 steht offen" },
     },
@@ -290,7 +301,7 @@ export const translations: typeof enTranslations = {
       },
       models: {
         title: "Modelle",
-        text: "Sie bestimmen, welche Modelle erlaubt sind, auf Wunsch nur solche mit Verarbeitung in der EU. Fragen an die KI gehen an den Anbieter des Modells.",
+        text: "Sie bestimmen, welche Modelle erlaubt sind, auf Wunsch nur solche mit Verarbeitung in der EU. Der Anbieter des Modells bekommt die Frage und das, was die KI dafür liest.",
       },
       server: {
         title: "Server und Daten",
@@ -304,8 +315,10 @@ export const translations: typeof enTranslations = {
   },
   security: {
     title: "Security Pack: nur für Sicherheitsteams",
-    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Mit dem Security Pack kommen unzensierte Modelle dazu. Es ist ab Werk ausgeschaltet, und nur Ihre Administration kann es einschalten.",
+    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Mit dem Security Pack kommen unzensierte Modelle dazu. Es ist ab Werk ausgeschaltet, und nur Ihre Administratoren können es einschalten.",
     cta: "Security Pack anfragen",
+    enquiry:
+      "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",
   },
   prices: {
     title: "Was es kostet",
@@ -322,9 +335,10 @@ export const translations: typeof enTranslations = {
     },
     server: {
       name: "{{name}} auf Ihrem Server",
-      text: "Die Plattform und Ihre Daten liegen in Ihrem Haus. Wir richten sie ein und übernehmen die Wartung.",
+      text: "Plattform und Datenbank laufen in Ihrem Haus, wir richten ein und warten. Nur was die KI für eine Antwort braucht, geht an den Anbieter des Modells.",
       monthly: "Wartung durch uns",
       cta: "Angebot anfragen",
+      enquiry: "Wir möchten {{name}} auf unserem eigenen Server nutzen.",
     },
     self: {
       name: "Alles in Eigenregie",
@@ -350,7 +364,7 @@ export const translations: typeof enTranslations = {
     direct: "Lieber direkt per E-Mail:",
     hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",
     fields: {
-      message: "Was machen Ihre Leute heute noch von Hand?",
+      message: "Worum geht es?",
       name: "Ihr Name",
       email: "Ihre E-Mail-Adresse",
     },

@@ -18,6 +18,10 @@ import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-
 import { GITHUB_REPO_URL } from "@/env/constants";
 
 import { ChosenFieldProvider } from "./_components/chosen-field";
+import {
+  EnquiryButton,
+  EnquiryDraftProvider,
+} from "./_components/enquiry-draft";
 import { EnquiryForm } from "./_components/enquiry-form";
 import { FieldPicker, SECURITY_ID } from "./_components/field-picker";
 import { CONTACT_ID, CONTAINER, SiteFrame } from "./_components/frame";
@@ -226,126 +230,126 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
           </Ul>
         </SiteSection>
 
-        <SiteSection
-          id="prices"
-          title={t("prices.title")}
-          text={t("prices.net")}
-          wide
-        >
-          <Div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
-            <PriceBlock
-              name={t("prices.cloud.name", site)}
-              text={t("prices.cloud.text", site)}
-              rows={[
-                { label: setupLabel, price: setupPrice },
-                {
-                  label: t("prices.cloud.monthly"),
-                  price: monthly(prices.ourServerMonthly),
-                },
-                firstYear(prices.ourServerMonthly),
-              ]}
-              action={
-                <Button asChild size="lg" className={BUTTON}>
-                  <Link href={`/${locale}/${ORDER_PATH}`}>
-                    {t("prices.cloud.cta", site)}
-                  </Link>
-                </Button>
-              }
-            />
-            <PriceBlock
-              name={t("prices.server.name", site)}
-              text={t("prices.server.text")}
-              rows={[
-                { label: setupLabel, price: setupPrice },
-                {
-                  label: t("prices.server.monthly"),
-                  price: monthly(prices.yourServerMonthly),
-                },
-                firstYear(prices.yourServerMonthly),
-              ]}
-              action={
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={cn(BUTTON, "bg-card")}
-                >
-                  <Link href={`#${CONTACT_ID}`}>{t("prices.server.cta")}</Link>
-                </Button>
-              }
-            />
-            <PriceBlock
-              name={t("prices.self.name")}
-              text={t("prices.self.text", site)}
-              rows={[
-                {
-                  label: t("prices.self.label"),
-                  price: t("prices.self.price"),
-                },
-              ]}
-              action={
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={cn(BUTTON, "bg-card")}
-                >
-                  <ExternalLink href={GITHUB_REPO_URL}>
-                    {t("prices.self.cta")}
-                  </ExternalLink>
-                </Button>
-              }
-            />
-          </Div>
-          <Div className="mt-14 grid gap-x-12 gap-y-4 border-t border-border pt-6 text-base text-muted-foreground lg:grid-cols-3">
-            <P>{t("prices.usage")}</P>
-            <P>{t("prices.hour", { price: money.format(prices.hour) })}</P>
-            <P>{t("prices.pay")}</P>
-          </Div>
-        </SiteSection>
-
-        <SiteSection id={SECURITY_ID} title={t("security.title")}>
-          <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
-            {t("security.text")}
-          </P>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className={cn(BUTTON, "mt-6 bg-card")}
+        <EnquiryDraftProvider>
+          <SiteSection
+            id="prices"
+            title={t("prices.title")}
+            text={t("prices.net")}
+            wide
           >
-            <Link href={`#${CONTACT_ID}`}>{t("security.cta")}</Link>
-          </Button>
-        </SiteSection>
-
-        <SiteSection
-          id={CONTACT_ID}
-          title={t("contact.title")}
-          text={t("contact.text")}
-          aside={
-            <>
-              <Ul className="mt-5 flex flex-col gap-3">
-                {(["first", "second", "third"] as const).map((step, index) => (
-                  <Li
-                    key={step}
-                    className="grid grid-cols-[1.75rem_1fr] text-base"
+            <Div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
+              <PriceBlock
+                name={t("prices.cloud.name", site)}
+                text={t("prices.cloud.text", site)}
+                rows={[
+                  { label: setupLabel, price: setupPrice },
+                  {
+                    label: t("prices.cloud.monthly"),
+                    price: monthly(prices.ourServerMonthly),
+                  },
+                  firstYear(prices.ourServerMonthly),
+                ]}
+                action={
+                  <Button asChild size="lg" className={BUTTON}>
+                    <Link href={`/${locale}/${ORDER_PATH}`}>
+                      {t("prices.cloud.cta", site)}
+                    </Link>
+                  </Button>
+                }
+              />
+              <PriceBlock
+                name={t("prices.server.name", site)}
+                text={t("prices.server.text")}
+                rows={[
+                  { label: setupLabel, price: setupPrice },
+                  {
+                    label: t("prices.server.monthly"),
+                    price: monthly(prices.yourServerMonthly),
+                  },
+                  firstYear(prices.yourServerMonthly),
+                ]}
+                action={
+                  <EnquiryButton
+                    sentence={t("prices.server.enquiry", site)}
+                    className={cn(BUTTON, "bg-card")}
                   >
-                    <Span className="font-semibold text-primary tabular-nums">
-                      {index + 1}
-                    </Span>
-                    <Span>{t(`contact.steps.${step}`)}</Span>
-                  </Li>
-                ))}
-              </Ul>
-              <Div className="mt-6 text-base">
-                <P className="text-muted-foreground">{t("contact.direct")}</P>
-                <OperatorMail locale={locale} />
-              </Div>
-            </>
-          }
-        >
-          <EnquiryForm locale={locale} />
-        </SiteSection>
+                    {t("prices.server.cta")}
+                  </EnquiryButton>
+                }
+              />
+              <PriceBlock
+                name={t("prices.self.name")}
+                text={t("prices.self.text", site)}
+                rows={[
+                  {
+                    label: t("prices.self.label"),
+                    price: t("prices.self.price"),
+                  },
+                ]}
+                action={
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className={cn(BUTTON, "bg-card")}
+                  >
+                    <ExternalLink href={GITHUB_REPO_URL}>
+                      {t("prices.self.cta")}
+                    </ExternalLink>
+                  </Button>
+                }
+              />
+            </Div>
+            <Div className="mt-14 grid gap-x-12 gap-y-4 border-t border-border pt-6 text-base text-muted-foreground lg:grid-cols-3">
+              <P>{t("prices.usage")}</P>
+              <P>{t("prices.hour", { price: money.format(prices.hour) })}</P>
+              <P>{t("prices.pay")}</P>
+            </Div>
+          </SiteSection>
+
+          <SiteSection id={SECURITY_ID} title={t("security.title")}>
+            <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
+              {t("security.text")}
+            </P>
+            <EnquiryButton
+              sentence={t("security.enquiry")}
+              className={cn(BUTTON, "mt-6 bg-card")}
+            >
+              {t("security.cta")}
+            </EnquiryButton>
+          </SiteSection>
+
+          <SiteSection
+            id={CONTACT_ID}
+            title={t("contact.title")}
+            text={t("contact.text")}
+            aside={
+              <>
+                <Ul className="mt-5 flex flex-col gap-3">
+                  {(["first", "second", "third"] as const).map(
+                    (step, index) => (
+                      <Li
+                        key={step}
+                        className="grid grid-cols-[1.75rem_1fr] text-base"
+                      >
+                        <Span className="font-semibold text-primary tabular-nums">
+                          {index + 1}
+                        </Span>
+                        <Span>{t(`contact.steps.${step}`)}</Span>
+                      </Li>
+                    ),
+                  )}
+                </Ul>
+                <Div className="mt-6 text-base">
+                  <P className="text-muted-foreground">{t("contact.direct")}</P>
+                  <OperatorMail locale={locale} />
+                </Div>
+              </>
+            }
+          >
+            <EnquiryForm locale={locale} />
+          </SiteSection>
+        </EnquiryDraftProvider>
       </ChosenFieldProvider>
     </SiteFrame>
   );

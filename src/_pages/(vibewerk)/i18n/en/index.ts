@@ -24,13 +24,13 @@ export const translations = {
   ask: {
     caption: "The AI prepares. You approve.",
     sample: "Example with sample data",
-    message: "“{{task}}” is finished. Mark the job as done.",
-    confirmed: "Done. The job “{{task}}” is closed.",
-    denied: "All right, I changed nothing. The job stays open.",
+    message: "“{{task}}” is finished. Mark the task as done.",
+    confirmed: "Done. The task “{{task}}” is closed.",
+    denied: "All right, I changed nothing. The task stays open.",
   },
   places: {
     title: "In the browser, in the chat or all by itself",
-    text: "Tasks, quotes, contracts and invoices come with {{name}}. Whatever is missing, you describe. You can use every tool in four ways, shown here with the task list.",
+    text: "Tasks, quotes, contracts and invoices come with {{name}}. Need something else? Just describe it. You can use every tool in four ways, shown here with the task list.",
     tabs: {
       browser: "In the browser",
       chat: "In the chat",
@@ -46,25 +46,27 @@ export const translations = {
     },
   },
   sample: {
-    question: "Which jobs are still open?",
+    question: "Which tasks are still open?",
     answer:
-      "Three jobs are open. The most urgent is “{{task}}”: Petra Lang is on it, due on Wednesday.",
+      "Three tasks are open. The most urgent is “{{task}}”: Petra Lang is on it, due on Wednesday.",
     scheduleQuestion: "What runs automatically here?",
     scheduleAnswer:
-      "One tool: “Open jobs in the morning”, every day at 7. Today it ran without an error.",
-    schedule: "Open jobs in the morning",
+      "One tool: “Open tasks in the morning”, every day at 7. Today it ran without an error.",
+    schedule: "Open tasks in the morning",
   },
   cases: {
     pick: "Choose your field",
     say: "You say:",
+    asksBack: "The AI asks back:",
     get: "The AI builds:",
     toSecurity: "See the Security Pack",
     groups: {
       office: {
         name: "Town hall",
         hook: "Who has which key?",
-        sentence:
-          "“I want to know who has which key, when it comes back and how much deposit we hold.”",
+        sentence: "“I want to know who has which key and when it comes back.”",
+        question: "“Should I record the deposit too?”",
+        reply: "“Yes, in euros.”",
         tasks: {
           first: {
             title: "Bleed the heating in the kindergarten",
@@ -92,7 +94,9 @@ export const translations = {
         name: "Trades",
         hook: "The daily report from the site",
         sentence:
-          "“In the evening my people should enter where they were, for how long, what they fitted and what is still missing.”",
+          "“In the evening my people should enter where they were, for how long and what they fitted.”",
+        question: "“Should they also report what is still missing?”",
+        reply: "“Yes, then I can order it right away.”",
         tasks: {
           first: {
             title: "Connect the wall charger at the Bergers",
@@ -120,7 +124,9 @@ export const translations = {
         name: "Law firm",
         hook: "New matters, properly recorded",
         sentence:
-          "“For every new matter I need the client, the other side, the area of law and the day the claim expires.”",
+          "“For every new matter I need the client, the other side and the area of law.”",
+        question: "“Should I also record when the claim expires?”",
+        reply: "“Yes, always.”",
         tasks: {
           first: {
             title: "File the claim for Autohaus Lindner",
@@ -148,7 +154,9 @@ export const translations = {
         name: "Security team",
         hook: "Every vulnerability with a deadline",
         sentence:
-          "“For every vulnerability: which system, how severe, what exactly, and by when it must be fixed.”",
+          "“For every vulnerability: which system, how severe and what exactly.”",
+        question: "“Should each one get a deadline too?”",
+        reply: "“Yes, or nobody gets to it.”",
         tasks: {
           first: {
             title: "Close the open port on the mail server",
@@ -178,6 +186,8 @@ export const translations = {
     tag: "Example",
     save: "Save",
     note: "Try it. Your entry is gone when you reload the page.",
+    added: "Saved. Your entry is now in the list.",
+    pickDay: "Pick a day",
     saved: "Saved.",
     failed: "That did not work.",
     keys: {
@@ -251,7 +261,7 @@ export const translations = {
       system: "System",
       severity: "Severity",
       what: "Description",
-      due: "Fixed by",
+      due: "Fix by",
       levels: { high: "High", medium: "Medium", low: "Low" },
       sample: { system: "Mail server", what: "Port 8080 is open" },
     },
@@ -291,7 +301,7 @@ export const translations = {
       },
       models: {
         title: "Models",
-        text: "You choose which models are allowed, if you wish only those with processing in the EU. Questions to the AI go to the provider of the model.",
+        text: "You choose which models are allowed, and you can limit them to processing in the EU. The model provider receives the question and what the AI reads to answer it.",
       },
       server: {
         title: "Server and data",
@@ -307,6 +317,7 @@ export const translations = {
     title: "Security Pack: for security teams only",
     text: "If you test your own systems, you need answers, not lectures. The Security Pack adds uncensored models. It is off by default, and only your administrators can switch it on.",
     cta: "Ask about the Security Pack",
+    enquiry: "We want to use the Security Pack to test our own systems.",
   },
   prices: {
     title: "What it costs",
@@ -323,9 +334,10 @@ export const translations = {
     },
     server: {
       name: "{{name}} on your server",
-      text: "The platform and your data stay in your building. We set it up and maintain it.",
+      text: "Platform and database run in your building, we set up and maintain them. Only what the AI needs for an answer goes to the model provider.",
       monthly: "Maintenance by us",
       cta: "Ask for a quote",
+      enquiry: "We want to run {{name}} on our own server.",
     },
     self: {
       name: "Run it yourself",
@@ -348,10 +360,10 @@ export const translations = {
       third:
         "Once you say yes, we set everything up and build your first tool.",
     },
-    direct: "Rather write directly:",
+    direct: "Prefer e-mail?",
     hint: "Helpful for a quote: how many people will use it, and whether the server should be with you or with us.",
     fields: {
-      message: "What do your people still do by hand?",
+      message: "What is it about?",
       name: "Your name",
       email: "Your e-mail address",
     },

@@ -90,7 +90,9 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
             platform={Platform.NEXT_PAGE}
           />
         </NavigationStackProvider>
-        <P className="mt-3 text-sm text-muted-foreground">{t("tools.note")}</P>
+        <P aria-live="polite" className="mt-3 text-sm text-muted-foreground">
+          {t(added.length > 0 ? "tools.added" : "tools.note")}
+        </P>
       </Div>
     </Div>
   );

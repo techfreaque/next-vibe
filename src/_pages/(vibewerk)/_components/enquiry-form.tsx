@@ -19,6 +19,7 @@ import contactDefinitions from "@/contact/definition";
 import { ContactSubject } from "@/contact/enum";
 
 import { scopedTranslation } from "../i18n";
+import { useEnquiryDraft } from "./enquiry-draft";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
@@ -43,7 +44,7 @@ export function EnquiryForm({
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const { message, write } = useEnquiryDraft();
   const [checked, setChecked] = useState(false);
   // Sent before the page is ready, the enquiry would leave this form.
   const ready = useSyncExternalStore(
@@ -109,7 +110,7 @@ export function EnquiryForm({
         <Textarea
           id="enquiry-message"
           value={message}
-          onChangeText={setMessage}
+          onChangeText={write}
           rows={5}
           className={cn("mt-1.5 text-base", mark("message"))}
         />

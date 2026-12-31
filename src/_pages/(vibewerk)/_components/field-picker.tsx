@@ -53,10 +53,23 @@ function FieldSample({
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <>
-      <P className="text-sm text-muted-foreground">{t("cases.say")}</P>
-      <P className="mt-1 max-w-4xl text-xl leading-snug font-medium text-pretty md:text-2xl">
-        {t(`cases.groups.${field}.sentence`)}
-      </P>
+      <Div className="grid gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <Div>
+          <P className="text-sm text-muted-foreground">{t("cases.say")}</P>
+          <P className="mt-1 text-xl leading-snug font-medium text-pretty md:text-2xl">
+            {t(`cases.groups.${field}.sentence`)}
+          </P>
+        </Div>
+        <Div>
+          <P className="text-sm text-muted-foreground">{t("cases.asksBack")}</P>
+          <P className="mt-1 text-lg leading-snug">
+            {t(`cases.groups.${field}.question`)}
+          </P>
+          <P className="mt-1 text-lg leading-snug font-medium">
+            {t(`cases.groups.${field}.reply`)}
+          </P>
+        </Div>
+      </Div>
       <P className="mt-5 mb-2 text-sm text-muted-foreground">
         {t("cases.get")}
       </P>

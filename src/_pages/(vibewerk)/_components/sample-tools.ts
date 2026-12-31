@@ -93,6 +93,7 @@ const { POST: keys } = createEndpoint({
         columns: 1,
         fieldType: FieldDataType.DATE,
         label: "tools.keys.back",
+        placeholder: "tools.pickDay",
         schema: required,
       }),
       deposit: requestField(scopedTranslation, {
@@ -194,6 +195,7 @@ const { POST: matter } = createEndpoint({
         columns: 1,
         fieldType: FieldDataType.DATE,
         label: "tools.matter.limitation",
+        placeholder: "tools.pickDay",
         schema: required,
       }),
       saved,
@@ -256,6 +258,7 @@ const { POST: weakness } = createEndpoint({
         columns: 1,
         fieldType: FieldDataType.DATE,
         label: "tools.weakness.due",
+        placeholder: "tools.pickDay",
         schema: required,
       }),
       saved,
