@@ -317,6 +317,7 @@ export function ExpenseReportCollectionControls({
     <CollectionSlots
       wrapPresetTabs
       compactRowDetail
+      summary={data?.view && <SenseDashboardWidget inline filters={<></>} />}
       header={
         <>
           {scope === ExpenseReportScope.TO_APPROVE && (
@@ -324,7 +325,6 @@ export function ExpenseReportCollectionControls({
               {t("widget.approvalQueue", { mine: t(ExpenseReportScope.MINE) })}
             </Span>
           )}
-          {data?.view && <SenseDashboardWidget inline filters={<></>} />}
           {data && <ExpenseReportPrerequisite data={data} />}
         </>
       }

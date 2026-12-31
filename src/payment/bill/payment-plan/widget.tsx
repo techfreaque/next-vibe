@@ -131,7 +131,7 @@ export function PaymentPlanControls({
           },
         },
       ]}
-      header={<PlanNumbers />}
+      summary={<PlanNumbers />}
       selectionActions={(keys) => {
         const chosen = keys.flatMap((key) => rows.get(key) ?? []);
         const oneCurrency =

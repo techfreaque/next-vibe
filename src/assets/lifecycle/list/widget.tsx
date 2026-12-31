@@ -30,7 +30,7 @@ export function LifecycleControls({
   return (
     <CollectionButtons
       allowed={data?.canWrite}
-      header={data?.view && <SenseDashboardWidget inline />}
+      summary={data?.view && <SenseDashboardWidget inline />}
       main={{
         label: t("list.postAction"),
         onClick: () => {

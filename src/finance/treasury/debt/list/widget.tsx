@@ -30,7 +30,7 @@ export function DebtListControls({
   return (
     <CollectionButtons
       allowed={data?.canWrite}
-      header={data?.view && <SenseDashboardWidget inline />}
+      summary={data?.view && <SenseDashboardWidget inline />}
       main={{
         label: t("list.createAction"),
         onClick: () => {

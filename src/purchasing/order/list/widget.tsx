@@ -53,7 +53,7 @@ export function OrderListControls({
 }): JSX.Element {
   const view = useWidgetValue<typeof definition.GET>()?.view;
   return (
-    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+    <CollectionSlots summary={view && <SenseDashboardWidget inline />}>
       {children}
     </CollectionSlots>
   );

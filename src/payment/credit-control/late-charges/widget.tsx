@@ -133,16 +133,6 @@ export function LateChargeControls({
       }),
     );
   };
-  const header = matchedData && (
-    <Div className="flex flex-col gap-3">
-      <ResultBanner
-        variant="warning"
-        title={t("lateCharges.disclaimerTitle")}
-        message={matchedData.disclaimer}
-      />
-      <SenseDashboardWidget inline />
-    </Div>
-  );
   return (
     <CollectionButtons
       allowed={matchedData?.canManage}
@@ -163,7 +153,16 @@ export function LateChargeControls({
           everybody: true,
         },
       ]}
-      header={header}
+      header={
+        matchedData && (
+          <ResultBanner
+            variant="warning"
+            title={t("lateCharges.disclaimerTitle")}
+            message={matchedData.disclaimer}
+          />
+        )
+      }
+      summary={matchedData && <SenseDashboardWidget inline />}
       renderCell={(column, status) => {
         if (
           column === "status" &&

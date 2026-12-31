@@ -39,7 +39,7 @@ export function ContractsCollectionControls({
     <CollectionButtons
       allowed={data?.canManage}
       wrapPresetTabs
-      header={data?.view && <SenseDashboardWidget inline filters={<></>} />}
+      summary={data?.view && <SenseDashboardWidget inline filters={<></>} />}
       main={{
         label: t("list.new"),
         onClick: () => {

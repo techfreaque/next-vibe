@@ -74,7 +74,7 @@ export function StockCollectionControls({
   return (
     <CollectionButtons
       allowed={view?.canWrite}
-      header={view?.view && <SenseDashboardWidget inline />}
+      summary={view?.view && <SenseDashboardWidget inline />}
       main={
         productId
           ? { label: t("stockReceive.post.title"), onClick: receive }

@@ -21,8 +21,8 @@ export interface CollectionSlotsProps {
   emptyAction?: ReactNode;
   /** Above the records, below the control panel (a quick-add line). */
   header?: ReactNode;
-  /** Keep the existing collection summary above records at narrow widths. */
-  summaryBeforeRows?: true;
+  /** Figures about the records: above them, on a phone below them. */
+  summary?: ReactNode;
   /** Show matches before presets and supplementary controls during a search. */
   searchResultsFirst?: boolean;
   footer?: ReactNode;

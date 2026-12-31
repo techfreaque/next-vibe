@@ -179,7 +179,6 @@ export interface ResourceWorkspaceProps {
   /** Above the records, below the control panel: e.g. a quick-add line. */
   header?: ReactNode;
   summary?: ReactNode;
-  summaryBeforeRows?: boolean;
   afterRows?: ReactNode;
   totals?: ReactNode;
   footer?: ReactNode;
@@ -742,7 +741,6 @@ export function ResourceWorkspace({
   onMove,
   header,
   summary: collectionSummary,
-  summaryBeforeRows,
   afterRows,
   totals,
   footer,
@@ -1650,13 +1648,7 @@ export function ResourceWorkspace({
       >
         {header}
         {collectionSummary && (
-          <Div
-            className={cn(
-              "mb-3",
-              !summaryBeforeRows &&
-                "order-last mt-3 mb-0 @2xl/rw:order-none @2xl/rw:mt-0 @2xl/rw:mb-3",
-            )}
-          >
+          <Div className="order-last mt-3 empty:hidden @2xl/rw:order-none @2xl/rw:mt-0 @2xl/rw:mb-3">
             {collectionSummary}
           </Div>
         )}

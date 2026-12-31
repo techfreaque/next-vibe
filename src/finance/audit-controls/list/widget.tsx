@@ -74,7 +74,7 @@ export function AuditControlsListControls({
     <CollectionButtons
       allowed={data?.canWrite === true}
       main={{ label: t("list.scanAction"), onClick: scan }}
-      header={data?.view && <SenseDashboardWidget inline />}
+      summary={data?.view && <SenseDashboardWidget inline />}
       renderCell={(...[column, , { id }]) => {
         const row = typeof id === "string" ? rows.get(id) : undefined;
         if (row && column === "severity") {

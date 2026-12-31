@@ -160,14 +160,13 @@ export function RecurringListControls({
         </Div>
       }
       emptyAction={create || null}
+      summary={
+        companyId &&
+        data?.view && <SenseDashboardWidget inline filters={<></>} />
+      }
       header={
-        companyId && data ? (
-          <Div className="flex min-w-0 flex-col gap-3">
-            {data.view && <SenseDashboardWidget inline filters={<></>} />}
-            {running && !data.companyEnabled && (
-              <CompanyOffNotice companyId={companyId} />
-            )}
-          </Div>
+        companyId && data && running && !data.companyEnabled ? (
+          <CompanyOffNotice companyId={companyId} />
         ) : undefined
       }
     >

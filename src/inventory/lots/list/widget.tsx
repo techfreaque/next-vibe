@@ -38,7 +38,7 @@ export function InventoryLotsControls({
   return (
     <CollectionButtons
       allowed={data?.canWrite}
-      header={data?.view && <SenseDashboardWidget inline />}
+      summary={data?.view && <SenseDashboardWidget inline />}
       main={{
         label: t("list.receiveAction"),
         onClick: () => {

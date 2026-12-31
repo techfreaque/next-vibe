@@ -39,7 +39,7 @@ export function AssetListControls({
 }): JSX.Element {
   const view = useWidgetValue<typeof definitions.GET>()?.view;
   return (
-    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+    <CollectionSlots summary={view && <SenseDashboardWidget inline />}>
       {children}
     </CollectionSlots>
   );

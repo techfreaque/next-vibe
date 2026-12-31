@@ -81,7 +81,6 @@ export function TimesheetCollectionControls({
   return (
     <CollectionSlots
       wrapPresetTabs
-      summaryBeforeRows
       renderCell={(columnId, value, row) =>
         columnId === "billingState" &&
         value === TimesheetBillingState.INVOICED &&

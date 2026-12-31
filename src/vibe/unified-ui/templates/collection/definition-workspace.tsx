@@ -1868,9 +1868,9 @@ export function DefinitionWorkspace({
       {slots.header}
     </Div>
   );
-  const listSummary = senseSummary && (
-    <SenseDashboardWidget inline filters={<></>} />
-  );
+  const listSummary =
+    slots.summary ??
+    (senseSummary && <SenseDashboardWidget inline filters={<></>} />);
   const hasCustomFilters = Object.keys(appliedCustom).length > 0;
   const filtered = narrowedKeys.length > 0 || hasSearch || hasCustomFilters;
   const clearFilters = (): void => {
@@ -1940,7 +1940,6 @@ export function DefinitionWorkspace({
       onMove={onMove}
       header={searchResultsFirst ? undefined : listControls}
       summary={searchResultsFirst ? undefined : listSummary}
-      summaryBeforeRows={slots.summaryBeforeRows}
       afterRows={
         searchResultsFirst ? (
           <>
