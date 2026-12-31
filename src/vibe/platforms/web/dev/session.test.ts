@@ -2,6 +2,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -141,6 +142,9 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
     const base = mkdtempSync(join(tmpdir(), "dev-sessions-"));
     const first = checkout(base, "first");
     const second = checkout(base, "second");
+    // Like the export of a release: its packages are those of the first folder.
+    mkdirSync(join(first, "node_modules"));
+    symlinkSync(join(first, "node_modules"), join(second, "node_modules"));
     const wanted = wantedPort();
 
     const atlas = await start(first, "atlas", wanted);

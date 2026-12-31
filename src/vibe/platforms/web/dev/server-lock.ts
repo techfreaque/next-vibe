@@ -2,13 +2,15 @@
  * One dev server per role and site in a folder, held by a lock that lasts as long
  * as the server. PID files alone do not see a start with its own `.tmp` or in its
  * own process namespace. `node_modules` is the one folder every start of a
- * checkout has to share.
+ * checkout has to share. A linked one belongs to another checkout, as in the
+ * export that the release tests: that has its lock in its own `.tmp`.
  */
 
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
   ftruncateSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -16,14 +18,21 @@ import {
   readlinkSync,
   writeSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { lockOpenFile } from "../../../core/utils/machine";
 import { parseError } from "../../../core/utils/parse-error";
 import { readProcess } from "./process-identity";
 
-const LOCK_DIR = "node_modules/.vibe-dev";
 const NOTE = /^(\d+) (\d+)$/;
+
+function lockDir(): string {
+  const modules = "node_modules";
+  const linked = lstatSync(modules, {
+    throwIfNoEntry: false,
+  })?.isSymbolicLink();
+  return join(linked ? ".tmp" : modules, ".vibe-dev");
+}
 
 export interface DevServerId {
   role: "Atlas" | "Hermes";
@@ -38,7 +47,7 @@ export interface DevServerLock {
 }
 
 function lockFile({ role, site }: DevServerId): string {
-  return join(LOCK_DIR, `${role}-${site}.lock`);
+  return join(lockDir(), `${role}-${site}.lock`);
 }
 
 function readNote(file: string): { pid: number; port: number } | undefined {
@@ -80,7 +89,7 @@ export async function takeServerLock(
   graceMs: number,
 ): Promise<DevServerLock | string> {
   const file = lockFile(id);
-  mkdirSync(LOCK_DIR, { recursive: true });
+  mkdirSync(dirname(file), { recursive: true });
   // Never closed: the lock ends with this process.
   const fd = openSync(file, "a+");
   const lock: DevServerLock = {
@@ -122,8 +131,9 @@ export function describeProcess(pid: number | undefined): string {
   if (pid === undefined) {
     return "a program of another user";
   }
-  const file = (existsSync(LOCK_DIR) ? readdirSync(LOCK_DIR) : [])
-    .map((name) => join(LOCK_DIR, name))
+  const folderOfLocks = lockDir();
+  const file = (existsSync(folderOfLocks) ? readdirSync(folderOfLocks) : [])
+    .map((name) => join(folderOfLocks, name))
     .find((path) => readNote(path)?.pid === pid);
   const [, role, site] = /([^/]+?)-([^/]+)\.lock$/.exec(file ?? "") ?? [];
   if (role !== undefined && site !== undefined) {
