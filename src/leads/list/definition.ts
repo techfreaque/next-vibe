@@ -454,7 +454,9 @@ const { GET } = createEndpoint({
     recordOf: "lead",
     scope: "platform",
     view: {
-      rows: "response.leads",
+      // A full check reads the files in changing order and widened this nested
+      // path to string in two of three runs.
+      rows: "response.leads" as const,
       identity: "id",
       title: "email",
       presentation: {
