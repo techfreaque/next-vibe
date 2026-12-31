@@ -84,8 +84,16 @@ function dropSpans(html: string, open: RegExp, close: RegExp): string {
   return kept + html.slice(position);
 }
 
+/**
+ * The converter reads a run of blanks again from each of its characters:
+ * 100,000 spaces took 7 s. Only a <pre> shows such a run, shortened here.
+ */
+const LONG_BLANKS = /(?:\s|&nbsp;|&#160;|&#xa0;){200,}/gi;
+
 function cleanHtml(html: string): string {
-  let cleaned = html;
+  let cleaned = html.replaceAll(LONG_BLANKS, (blanks) =>
+    blanks.includes("\n") ? "\n\n" : " ".repeat(80),
+  );
   for (const [open, close] of PAGE_FURNITURE) {
     cleaned = dropSpans(cleaned, open, close);
   }
