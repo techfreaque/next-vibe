@@ -30,7 +30,7 @@ import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import {
   fileExtensionFromName,
-  withDeclaredFileType,
+  withHandledFileType,
 } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { messageMetadataSchema } from "../../../chat/message-schema";
@@ -503,9 +503,8 @@ export async function createUserMessageWithAttachments(params: {
     });
   }
 
-  const normalizedAttachments = attachments?.map(
-    (file) => withDeclaredFileType(file) ?? file,
-  );
+  const normalizedAttachments =
+    attachments && (await Promise.all(attachments.map(withHandledFileType)));
   const unsupported = normalizedAttachments?.find(
     (file) => !isAllowedFileType(file.type),
   );

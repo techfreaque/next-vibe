@@ -64,7 +64,7 @@ export class FileAttachmentHandler {
       params;
 
     const { getStorageAdapter } = await import("../../../chat/storage");
-    const { fileExtensionFromName, withDeclaredFileType } =
+    const { fileExtensionFromName, withHandledFileType } =
       await import("../../../chat/incognito/file-type-from-name");
     const { isAllowedFileType } =
       await import("../../../chat/incognito/file-utils");
@@ -83,7 +83,7 @@ export class FileAttachmentHandler {
     }> = [];
 
     for (const [index, rawFile] of attachments.entries()) {
-      const file = withDeclaredFileType(rawFile) ?? rawFile;
+      const file = await withHandledFileType(rawFile);
       // Validate file type
       if (!isAllowedFileType(file.type)) {
         const fileExtension = fileExtensionFromName(file.name);

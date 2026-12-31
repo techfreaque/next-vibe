@@ -6,6 +6,7 @@ import {
   fileExtensionFromName,
   mimeTypeFromFileName,
   withDeclaredFileType,
+  withHandledFileType,
 } from "./file-type-from-name";
 
 describe("withDeclaredFileType", () => {
@@ -101,5 +102,34 @@ describe("withDeclaredFileType", () => {
     expect(csFile?.type.split(";", 1)[0]).toBe("text/plain");
     expect(csFile && isAllowedFileType(csFile.type)).toBe(true);
     expect(csFile?.name).toBe("Program.cs");
+  });
+});
+
+describe("withHandledFileType", () => {
+  // 50 ms of a tone, once alone and once under a black 16 x 16 picture.
+  const SOUND_ONLY =
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAI7EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggFMTbuMU6uEHFO7a1OsggIl7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhATQAAAAAAABZUrmvxrgEAAAAAAABo14EBc8WIcan5MoefvTOcgQAitZyDdW5kiIEAhoZBX09QVVNWqoNjLqBWu4QExLQAg4ECI+ODhAExLQDhkZ+BAbWIQOdwAAAAAABiZIEQVe6BAGOik09wdXNIZWFkAQE4AYC7AAAAAAASVMNn+3Nzn2PAgGfImUWjh0VOQ09ERVJEh4xMYXZmNjMuMS4xMDJzc9ZjwItjxYhxqfkyh5+9M2fIoUWjh0VOQ09ERVJEh5RMYXZjNjMuMS4xMDIgbGlib3B1c2fIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuMDU4MDAwMDAwAB9DtnXU54EAo5GBAACACINtgtAc/epJ/gE/wKOagQAVgAinGqWr+vJF027nO3V6xRDuzC/QvOCgoKGVgQApAAihh8CYLVSLsrX7dVAQOHiAm4ERdaKDNWfgHFO7a5G7j7OBALeK94EB8YIBzPCBAw==";
+  const PICTURE_AND_SOUND =
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAMREU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggGkTbuMU6uEHFO7a1OsggL77AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhATQAAAAAAABZUrmtAyK4BAAAAAAAATteBAXPFiH4LnddGIvVcnIEAIrWcg3VuZIiBAIaFVl9WUDiDgQEj44OEAmJaAOCQsIEQuoEQmoECVbCEVbmBAVXugQDsAQAAAAAAAAIAAK4BAAAAAAAAaNeBAnPFiLGNsAtxHZ+lnIEAIrWcg3VuZIiBAIaGQV9PUFVTVqqDYy6gVruEBMS0AIOBAiPjg4QBMS0A4ZGfgQG1iEDncAAAAAAAYmSBEFXugQBjopNPcHVzSGVhZAEBOAGAuwAAAAAAElTDZ0DTc3OfY8CAZ8iZRaOHRU5DT0RFUkSHjExhdmY2My4xLjEwMnNz1WPAi2PFiH4LnddGIvVcZ8igRaOHRU5DT0RFUkSHk0xhdmM2My4xLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAwLjA0MDAwMDAwMABzc9ZjwItjxYixjbALcR2fpWfIoUWjh0VOQ09ERVJEh5RMYXZjNjMuMS4xMDIgbGlib3B1c2fIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuMDU4MDAwMDAwAB9DtnX554EAo5GCAACACINtgtAc/epJ/gE/wKOjgQAAgBACAJ0BKhAAEAAARwiFhYiFhIgCAgAMDWAA/v+rUICjmoIAFYAIpxqlq/ryRdNu5zt1esUQ7swv0LzgoKChlYIAKQAIoYfAmC1Ui7K1+3VQEDh4gJuBEXWigzVn4BxTu2uRu4+zgQC3iveBAfGCAn3wgRY=";
+  const webm = (base64: string, type: string): File =>
+    new File([Buffer.from(base64, "base64")], "note.webm", { type });
+
+  it("handles a .webm that holds only sound as sound, whatever the browser calls it", async () => {
+    const sound = await withHandledFileType(webm(SOUND_ONLY, "video/webm"));
+    expect(sound.type).toBe("audio/webm");
+    expect(sound.name).toBe("note.webm");
+    expect(Buffer.from(await sound.arrayBuffer()).toString("base64")).toBe(
+      SOUND_ONLY,
+    );
+    expect((await withHandledFileType(webm(SOUND_ONLY, ""))).type).toBe(
+      "audio/webm",
+    );
+  });
+
+  it("leaves a .webm with a picture and a broken one a video", async () => {
+    const clip = webm(PICTURE_AND_SOUND, "video/webm");
+    expect(await withHandledFileType(clip)).toBe(clip);
+    const broken = webm("GkXfow==", "video/webm");
+    expect(await withHandledFileType(broken)).toBe(broken);
   });
 });

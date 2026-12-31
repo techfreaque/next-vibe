@@ -137,3 +137,45 @@ export function withDeclaredFileType(file: File): File | undefined {
   }
   return new File([file], file.name, { type, lastModified: file.lastModified });
 }
+
+/** The track list of a WebM file stands before its first frame. */
+const WEBM_TRACK_LIST_BYTES = 64 * 1024;
+
+/** Whether a WebM file names a sound codec and no picture codec. */
+function isSoundOnlyWebm(start: Uint8Array): boolean {
+  let sound = false;
+  for (let at = 0; at + 3 < start.length; at += 1) {
+    // Element 0x86 is a track's codec: "V_VP9", "A_OPUS".
+    if (
+      start[at] !== 0x86 ||
+      (start[at + 1] ?? 0) < 0x80 ||
+      start[at + 3] !== 0x5f
+    ) {
+      continue;
+    }
+    if (start[at + 2] === 0x56) {
+      return false;
+    }
+    sound ||= start[at + 2] === 0x41;
+  }
+  return sound;
+}
+
+/**
+ * The file under the type it is handled as. Browsers and Bun's form parser
+ * call every .webm a video, also a voice recording, and a video model refuses
+ * a video without a picture (prod 2026-12-31 U1YZPxqe).
+ */
+export async function withHandledFileType(file: File): Promise<File> {
+  const typed = withDeclaredFileType(file) ?? file;
+  if (typed.type.split(";", 1)[0] !== "video/webm") {
+    return typed;
+  }
+  const start = await typed.slice(0, WEBM_TRACK_LIST_BYTES).arrayBuffer();
+  return isSoundOnlyWebm(new Uint8Array(start))
+    ? new File([typed], typed.name, {
+        type: "audio/webm",
+        lastModified: typed.lastModified,
+      })
+    : typed;
+}
