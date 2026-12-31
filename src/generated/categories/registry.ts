@@ -253,6 +253,7 @@ export type SubCategoryKey =
   | "Company Members"
   | "Connections"
   | "Linux"
+  | "appMenuApps"
   | "appMenuCompany"
   | "appMenuMyAccount"
   | "appMenuPlan"
@@ -301,8 +302,32 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     icon: "message-square",
     order: 1,
     defaultEntryAlias: "user-me",
+    descriptions: {
+      "en-US":
+        "Ask, write, research and create pictures with the AI model you choose.",
+      "en-GLOBAL":
+        "Ask, write, research and create pictures with the AI model you choose.",
+      "de-DE":
+        "Frag, schreib, recherchiere und erstelle Bilder mit dem KI-Modell deiner Wahl.",
+      "pl-PL":
+        "Pytaj, pisz, szukaj informacji i twórz obrazy z wybranym modelem AI.",
+      "fr-FR":
+        "Posez vos questions, écrivez, cherchez et créez des images avec le modèle d'IA de votre choix.",
+      "it-IT":
+        "Chiedi, scrivi, fai ricerche e crea immagini con il modello di IA che preferisci.",
+      "es-ES":
+        "Pregunta, escribe, investiga y crea imágenes con el modelo de IA que elijas.",
+      "sk-SK":
+        "Pýtajte sa, píšte, hľadajte a tvorte obrázky s AI modelom, ktorý si vyberiete.",
+      "hi-IN": "अपनी पसंद के AI मॉडल से पूछें, लिखें, खोजें और तस्वीरें बनाएँ।",
+      "pt-BR":
+        "Pergunte, escreva, pesquise e crie imagens com o modelo de IA que preferir.",
+      "id-ID":
+        "Bertanya, menulis, meriset, dan membuat gambar dengan model AI pilihan Anda.",
+    },
     launcher: { group: "ai", order: 1 },
     appLink: "/threads/private/new",
+    appLinkModule: "ai",
   },
   {
     key: "modelCatalog",
@@ -1431,6 +1456,30 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     icon: "sparkles",
     order: 11,
     defaultEntryAlias: "skills",
+    descriptions: {
+      "en-US":
+        "AI helpers set up for one task each. Use a ready one or write your own.",
+      "en-GLOBAL":
+        "AI helpers set up for one task each. Use a ready one or write your own.",
+      "de-DE":
+        "KI-Helfer für je eine Aufgabe. Nimm einen fertigen oder schreib deinen eigenen.",
+      "pl-PL":
+        "Pomocnicy AI, każdy do jednego zadania. Weź gotowego albo napisz własnego.",
+      "fr-FR":
+        "Des assistants IA conçus chacun pour une tâche. Prenez-en un prêt ou écrivez le vôtre.",
+      "it-IT":
+        "Assistenti IA, ognuno per un compito. Usane uno pronto o scrivi il tuo.",
+      "es-ES":
+        "Asistentes de IA, cada uno para una tarea. Usa uno listo o escribe el tuyo.",
+      "sk-SK":
+        "AI pomocníci, každý na jednu úlohu. Použite hotového alebo si napíšte vlastného.",
+      "hi-IN":
+        "AI सहायक, हर एक किसी एक काम के लिए। तैयार वाला लें या अपना बनाएँ।",
+      "pt-BR":
+        "Assistentes de IA, cada um para uma tarefa. Use um pronto ou escreva o seu.",
+      "id-ID":
+        "Asisten AI, masing-masing untuk satu tugas. Pakai yang sudah ada atau tulis sendiri.",
+    },
     appHome: ["skills", "favorites"],
     launcher: { group: "ai", order: 4 },
     subcategories: {
@@ -6082,6 +6131,26 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     icon: "receipt",
     order: 2,
     defaultEntryAlias: "payment-bill-list",
+    descriptions: {
+      "en-US":
+        "Enter what suppliers charge you, see what is due and mark it paid.",
+      "en-GLOBAL":
+        "Enter what suppliers charge you, see what is due and mark it paid.",
+      "de-DE":
+        "Erfasse, was Lieferanten dir berechnen, und sieh, was wann fällig ist.",
+      "pl-PL":
+        "Wpisuj faktury od dostawców i sprawdzaj, co i kiedy trzeba zapłacić.",
+      "fr-FR":
+        "Saisissez les factures de vos fournisseurs et voyez ce qui est à payer.",
+      "it-IT": "Registra le fatture dei fornitori e vedi cosa scade e quando.",
+      "es-ES":
+        "Registra las facturas de tus proveedores y mira qué toca pagar.",
+      "sk-SK":
+        "Zapisujte faktúry od dodávateľov a sledujte, čo treba kedy zaplatiť.",
+      "hi-IN": "सप्लायर के बिल दर्ज करें और देखें कि किसका भुगतान कब करना है।",
+      "pt-BR": "Lance as faturas dos fornecedores e veja o que vence e quando.",
+      "id-ID": "Catat tagihan pemasok dan lihat apa yang jatuh tempo.",
+    },
     appHome: ["payment-bill-list"],
     launcher: { group: "money", order: 2 },
     subcategories: {
@@ -6268,6 +6337,23 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     icon: "wallet",
     order: 3,
     defaultEntryAlias: "bank-statement-lines",
+    descriptions: {
+      "en-US":
+        "Bring in your bank lines and match them with invoices and bills.",
+      "en-GLOBAL":
+        "Bring in your bank lines and match them with invoices and bills.",
+      "de-DE": "Übernimm deine Kontoumsätze und ordne sie Rechnungen zu.",
+      "pl-PL": "Pobieraj operacje z konta i dopasowuj je do faktur.",
+      "fr-FR":
+        "Importez vos opérations bancaires et rapprochez-les de vos factures.",
+      "it-IT": "Importa i movimenti del conto e abbinali alle fatture.",
+      "es-ES": "Importa los movimientos del banco y asígnalos a tus facturas.",
+      "sk-SK": "Načítajte pohyby na účte a priraďte ich k faktúram.",
+      "hi-IN": "बैंक के लेन-देन लाएँ और उन्हें इनवॉइस और बिल से मिलाएँ।",
+      "pt-BR":
+        "Importe os lançamentos do banco e associe cada um às suas faturas.",
+      "id-ID": "Ambil mutasi rekening dan cocokkan dengan faktur dan tagihan.",
+    },
     searchTerms: {
       "bank-statement-lines": {
         en: [
@@ -10080,6 +10166,27 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     icon: "help-circle",
     order: 9,
     defaultEntryAlias: "support-tickets-admin",
+    descriptions: {
+      "en-US": "Answer requests from customers and see which ones still wait.",
+      "en-GLOBAL":
+        "Answer requests from customers and see which ones still wait.",
+      "de-DE":
+        "Beantworte Anfragen deiner Kunden und sieh, welche noch warten.",
+      "pl-PL":
+        "Odpowiadaj na zgłoszenia klientów i sprawdzaj, które jeszcze czekają.",
+      "fr-FR":
+        "Répondez aux demandes des clients et voyez lesquelles attendent encore.",
+      "it-IT":
+        "Rispondi alle richieste dei clienti e vedi quali aspettano ancora.",
+      "es-ES":
+        "Responde a las consultas de tus clientes y mira cuáles siguen esperando.",
+      "sk-SK":
+        "Odpovedajte na žiadosti zákazníkov a sledujte, ktoré ešte čakajú.",
+      "hi-IN":
+        "ग्राहकों के अनुरोधों का जवाब दें और देखें कि कौन से अभी बाकी हैं।",
+      "pt-BR": "Responda aos pedidos dos clientes e veja quais ainda esperam.",
+      "id-ID": "Jawab permintaan pelanggan dan lihat mana yang masih menunggu.",
+    },
     appHome: ["support-tickets-admin", "support-tickets"],
     launcher: { group: "customers", order: 9 },
     subcategories: {
@@ -12593,6 +12700,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           },
         ],
       },
+      appMenuApps: {
+        icon: "grid-3x3",
+        order: 0.5,
+        label: "Apps",
+        labels: {
+          "en-US": "Apps",
+          "en-GLOBAL": "Apps",
+          "de-DE": "Apps",
+          "pl-PL": "Aplikacje",
+          "fr-FR": "Applications",
+          "it-IT": "App",
+          "es-ES": "Aplicaciones",
+          "sk-SK": "Aplikácie",
+          "hi-IN": "ऐप्स",
+          "pt-BR": "Aplicativos",
+          "id-ID": "Aplikasi",
+        },
+        items: ["apps"],
+      },
       appMenuMyAccount: {
         icon: "user",
         order: 1,
@@ -13865,7 +13991,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       },
       destinations: [
         "system-settings",
-        "modules",
+        "apps",
         "vibe_env_settings_export-env_GET",
       ],
       destinationDescriptions: {
