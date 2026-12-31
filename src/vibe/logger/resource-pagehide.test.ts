@@ -2206,6 +2206,32 @@ describe("extensionWrappedFetchFailure", () => {
       failure: "network",
     });
   });
+  it("knows a wrapper without a name by the page frame below it (prod XH1ur3gFKUN8mApe)", () => {
+    const extension = [
+      "TypeError: Failed to fetch",
+      "    at chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js:1:3633",
+      "    at chrome-extension://almalgbpmcfpdaopimbdchdliminoign/executors/200.js:1:26619",
+    ];
+    const page =
+      "    at G (https://unbottled.ai/_next/static/chunks/130824-d02922b75eea5545.js:1:44550)";
+    expect(
+      extensionWrappedFetchFailure(
+        "Failed to fetch",
+        [...extension, page].join("\n"),
+      ),
+    ).toEqual({
+      extensionId: "eppiocemhmnlbhjplcgkofciiegomcon",
+      wrapperFrames: 1,
+      failure: "network",
+    });
+    // The extension's own request, or another error above our frame.
+    expect(
+      extensionWrappedFetchFailure("Failed to fetch", extension.join("\n")),
+    ).toBeNull();
+    expect(
+      extensionWrappedFetchFailure("Boom", [...extension, page].join("\n")),
+    ).toBeNull();
+  });
   it("names an error the wrapper threw in its own code (prod _qtcuGosDBxvzFpM)", () => {
     const thrown = [
       "DataCloneError: Failed to execute 'structuredClone' on 'Window': FormData object could not be cloned.",

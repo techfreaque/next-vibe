@@ -2891,6 +2891,8 @@ const EXTENSION_FRAME =
  * structuredClone of our multipart FormData, DataCloneError, our request
  * went on with no failure row). A request of ours that fails is always
  * reported by callApi itself, so only the extension's fork is classified.
+ * A wrapper without a name shows for a lost request as the extension's frame
+ * directly above the page's (prod XH1ur3gFKUN8mApe 12-31: Urban VPN).
  * Returns the id of the extension whose frame is on top, or null when the
  * rejection is not that shape.
  */
@@ -2910,14 +2912,25 @@ export function extensionWrappedFetchFailure(
     .map((line) => line.trim())
     .filter((line) => line.startsWith("at "));
   const top = frames[0] ? EXTENSION_FRAME.exec(frames[0]) : null;
+  if (top?.[1] === undefined) {
+    return null;
+  }
   const isWrapper = (line: string): boolean =>
     line.startsWith("at window.fetch (") && EXTENSION_FRAME.test(line);
   const wrapperFrames = frames.filter(isWrapper).length;
-  if (top?.[1] === undefined || wrapperFrames === 0) {
-    return null;
-  }
   if (NETWORK_FETCH_FAILURE.test(message.trim())) {
-    return { extensionId: top[1], wrapperFrames, failure: "network" };
+    const caller = frames.findIndex((line) => !EXTENSION_FRAME.test(line));
+    const calledByPage = /https?:\/\//.test(frames[caller] ?? "");
+    return wrapperFrames > 0 || calledByPage
+      ? {
+          extensionId: top[1],
+          wrapperFrames: Math.max(wrapperFrames, 1),
+          failure: "network",
+        }
+      : null;
+  }
+  if (wrapperFrames === 0) {
+    return null;
   }
   // Thrown in the wrapper's own code: every frame up to the first wrapper
   // frame is the extension's or a native one (`<anonymous>`).
