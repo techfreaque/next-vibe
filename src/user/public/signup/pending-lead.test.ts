@@ -1969,7 +1969,7 @@ it("learns a still-retrying signup delivery from its delay report without an out
   const { parseDeliveryReport } = await import("./bounces/delivery-report");
   const { recordOutgoingDeliveryFailures, recordSignupDeliveryReport } =
     await import("./bounces/repository");
-  const { issueSignupChallenge } = await import("./pending");
+  const { issueSignupChallenge, pendingStatus } = await import("./pending");
   const { loadAutomatedMailSuppression } =
     await import("@/messenger/system-mailbox/suppression/automated-mail");
   const logger = createEndpointLogger(false, defaultLocale);
@@ -2045,6 +2045,7 @@ it("learns a still-retrying signup delivery from its delay report without an out
   if (!report) {
     return;
   }
+  expect(await recordSignupDeliveryReport(report, receivedAt, mailbox)).toBe(1);
   expect(await recordSignupDeliveryReport(report, receivedAt, mailbox)).toBe(0);
   expect(
     await recordOutgoingDeliveryFailures(
@@ -2061,11 +2062,29 @@ it("learns a still-retrying signup delivery from its delay report without an out
   expect(
     (
       await pg.query(
-        "SELECT bounced, delivery_failed FROM pending_signups WHERE id = $1",
+        "SELECT bounced, delivery_failed, bounce_reason FROM pending_signups WHERE id = $1",
         [issued.data.id],
       )
     ).rows,
-  ).toEqual([{ bounced: false, delivery_failed: false }]);
+  ).toEqual([
+    {
+      bounced: false,
+      delivery_failed: false,
+      bounce_reason: SignupBounceReason.MAILBOX_FULL,
+    },
+  ]);
+  // What the open signup page reads on its next look.
+  expect(
+    pendingStatus(
+      { ...issued.data, bounceReason: SignupBounceReason.MAILBOX_FULL },
+      t,
+      "code",
+      true,
+    ),
+  ).toMatchObject({
+    bounced: true,
+    message: t("confirmation.bounceMailboxFull", { email }),
+  });
   const denied = await issueSignupChallenge(
     input,
     null,

@@ -332,6 +332,25 @@ export async function recordSignupDeliveryReport(
     const { reason, temporary, delayed } = failure;
     const recipient = normalizeRecipientAddress(failure.recipient);
     if (delayed) {
+      // The page already turns to "not delivered" once the address is
+      // suppressed. Say why: only the person can empty a full mailbox.
+      if (messageId && reason === SignupBounceReason.MAILBOX_FULL) {
+        const explained = await db
+          .update(pendingSignups)
+          .set({ bounceReason: reason })
+          .where(
+            and(
+              eq(caseFoldedEmailSql(pendingSignups.email), recipient),
+              inArray(pendingSignups.messageId, [
+                messageId,
+                messageId.slice(1, -1),
+              ]),
+              isNull(pendingSignups.bounceReason),
+            ),
+          )
+          .returning({ id: pendingSignups.id });
+        marked += explained.length;
+      }
       continue;
     }
     const suppress = isRecipientDeliveryFailure(failure);
