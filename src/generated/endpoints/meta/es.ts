@@ -13147,7 +13147,13 @@ const chunk1: EndpointMeta[] = [
           capExceeded: false,
           perLeadCap: 70,
           perIpCap: 130,
-          stage: "prompt",
+          stage: "limited",
+          rule: "plan",
+          plan: {
+            roomPercent: 80,
+            newPeopleHourSpend: 21,
+            newPeopleHourLimit: 50,
+          },
           slotHourUtc: 10,
           slotBudget: 20.83,
           slotCarryOver: 85.5,
@@ -63981,7 +63987,7 @@ const chunk6: EndpointMeta[] = [
     title: "Catálogo de modelos",
     titleShort: "Catálogo de modelos",
     description:
-      "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Todos los resultados llegan en una sola respuesta, sin más páginas.",
+      "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Un modelo de IA recibe 40 modelos por página: el aviso dice cuántos hay y con page llegan los siguientes.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",

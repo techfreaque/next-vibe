@@ -13158,7 +13158,13 @@ const chunk1: EndpointMeta[] = [
           capExceeded: false,
           perLeadCap: 70,
           perIpCap: 130,
-          stage: "prompt",
+          stage: "limited",
+          rule: "plan",
+          plan: {
+            roomPercent: 80,
+            newPeopleHourSpend: 21,
+            newPeopleHourLimit: 50,
+          },
           slotHourUtc: 10,
           slotBudget: 20.83,
           slotCarryOver: 85.5,
@@ -64035,7 +64041,7 @@ const chunk6: EndpointMeta[] = [
     title: "Catalogue de modèles",
     titleShort: "Catalogue de modèles",
     description:
-      "Parcourir tous les modèles d'IA. Filtrer par type (text/image/video/audio), niveau de contenu, intelligence. Pour les modèles vidéo : supportedDurations liste les durées de clip valides en secondes, supportedAspectRatios liste les formats valides, supportedFrameImages indique les images d'entrée acceptées (first_frame = image vers vidéo, last_frame = animer vers une image finale), allowedPassthroughParameters liste les options supplémentaires acceptées par le modèle (ex. negative_prompt, cfg_scale), generateAudio indique que le modèle produit l'audio dans la vidéo. Passez l'id du modèle comme paramètre model lors de l'appel à generate_video. Tous les résultats arrivent en une seule réponse, sans autres pages.",
+      "Parcourir tous les modèles d'IA. Filtrer par type (text/image/video/audio), niveau de contenu, intelligence. Pour les modèles vidéo : supportedDurations liste les durées de clip valides en secondes, supportedAspectRatios liste les formats valides, supportedFrameImages indique les images d'entrée acceptées (first_frame = image vers vidéo, last_frame = animer vers une image finale), allowedPassthroughParameters liste les options supplémentaires acceptées par le modèle (ex. negative_prompt, cfg_scale), generateAudio indique que le modèle produit l'audio dans la vidéo. Passez l'id du modèle comme paramètre model lors de l'appel à generate_video. Un modèle d’IA reçoit 40 modèles par page : l’indication donne le total, et page affiche les suivants.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",

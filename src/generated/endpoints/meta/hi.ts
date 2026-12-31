@@ -13114,7 +13114,13 @@ const chunk1: EndpointMeta[] = [
           capExceeded: false,
           perLeadCap: 70,
           perIpCap: 130,
-          stage: "prompt",
+          stage: "limited",
+          rule: "plan",
+          plan: {
+            roomPercent: 80,
+            newPeopleHourSpend: 21,
+            newPeopleHourLimit: 50,
+          },
           slotHourUtc: 10,
           slotBudget: 20.83,
           slotCarryOver: 85.5,
@@ -63806,7 +63812,7 @@ const chunk6: EndpointMeta[] = [
     title: "मॉडल कैटलॉग",
     titleShort: "मॉडल कैटलॉग",
     description:
-      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। सारे नतीजे एक ही जवाब में आते हैं, अगला पेज नहीं होता।",
+      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। AI मॉडल को हर पेज पर 40 मॉडल मिलते हैं: संकेत में कुल संख्या होती है, अगले मॉडल page से मिलते हैं।",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",

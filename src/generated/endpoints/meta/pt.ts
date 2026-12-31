@@ -13130,7 +13130,13 @@ const chunk1: EndpointMeta[] = [
           capExceeded: false,
           perLeadCap: 70,
           perIpCap: 130,
-          stage: "prompt",
+          stage: "limited",
+          rule: "plan",
+          plan: {
+            roomPercent: 80,
+            newPeopleHourSpend: 21,
+            newPeopleHourLimit: 50,
+          },
           slotHourUtc: 10,
           slotBudget: 20.83,
           slotCarryOver: 85.5,
@@ -63943,7 +63949,7 @@ const chunk6: EndpointMeta[] = [
     title: "Catálogo de modelos",
     titleShort: "Catálogo de modelos",
     description:
-      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Todos os resultados vêm em uma só resposta, sem outras páginas.",
+      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Um modelo de IA recebe 40 modelos por página: o aviso diz quantos são, e page traz os próximos.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",

@@ -13110,7 +13110,13 @@ const chunk1: EndpointMeta[] = [
           capExceeded: false,
           perLeadCap: 70,
           perIpCap: 130,
-          stage: "prompt",
+          stage: "limited",
+          rule: "plan",
+          plan: {
+            roomPercent: 80,
+            newPeopleHourSpend: 21,
+            newPeopleHourLimit: 50,
+          },
           slotHourUtc: 10,
           slotBudget: 20.83,
           slotCarryOver: 85.5,
@@ -63828,7 +63834,7 @@ const chunk6: EndpointMeta[] = [
     title: "Model catalog",
     titleShort: "Model catalog",
     description:
-      "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. Every match comes in one answer, there are no pages.",
+      "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. A model gets 40 models per page: the hint says how many there are, set page for the next ones.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",
