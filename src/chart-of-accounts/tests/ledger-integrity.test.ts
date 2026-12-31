@@ -427,6 +427,9 @@ test("accounting dashboard loads a single active company and its current open pe
   const { AccountingDashboardRepository } =
     await import("../dashboard/repository");
   const { AccountingFiguresRepository } = await import("../figures/repository");
+  await pg.exec(
+    "CREATE TABLE installation_module_settings (singleton boolean PRIMARY KEY DEFAULT true, disabled text[] NOT NULL, revision uuid NOT NULL DEFAULT gen_random_uuid())",
+  );
   await pg.exec(`CREATE TABLE sense_dashboards (
     id uuid, dashboard text, company_id uuid, user_id uuid, blocks jsonb, updated_at timestamptz
   )`);
