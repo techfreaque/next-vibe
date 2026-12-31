@@ -2,11 +2,14 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { ExpenseReportStatus } from "../enum";
+import { MARK_REPAYMENT_PAID_ALIAS } from "./constants";
+import type { ExpenseFiguresResponse } from "./definition";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -15,6 +18,7 @@ const companyId = crypto.randomUUID();
 const otherCompany = crypto.randomUUID();
 const manager = crypto.randomUUID();
 const viewer = crypto.randomUUID();
+const accountant = crypto.randomUUID();
 const managerEmployee = crypto.randomUUID();
 const directReport = crypto.randomUUID();
 const unrelatedEmployee = crypto.randomUUID();
@@ -32,7 +36,8 @@ beforeAll(async () => {
     insert into companies values ('${companyId}', true, 'EUR'), ('${otherCompany}', true, 'EUR');
     insert into company_members(company_id, user_id, role, is_active) values
       ('${companyId}', '${manager}', '${CompanyMemberRole.MEMBER}', true),
-      ('${companyId}', '${viewer}', '${CompanyMemberRole.VIEWER}', true);
+      ('${companyId}', '${viewer}', '${CompanyMemberRole.VIEWER}', true),
+      ('${companyId}', '${accountant}', '${CompanyMemberRole.ACCOUNTANT}', true);
     insert into hr_employees values
       ('${managerEmployee}', '${companyId}', '${manager}', null, 'Manager'),
       ('${directReport}', '${companyId}', null, '${managerEmployee}', 'Alex'),
@@ -95,4 +100,45 @@ test("viewers see company totals, search and status carry through, and outsiders
     defaultLocale,
   );
   expect(forbidden.success).toBe(false);
+});
+
+test("only finance roles get the step that marks a person's sum as paid", async () => {
+  const { ExpenseFiguresRepository } = await expenseFiguresModule;
+  const rows = async (
+    userId: string,
+    employeeId?: string,
+  ): Promise<
+    NonNullable<
+      ExpenseFiguresResponse["openRepaymentsByEmployee"]
+    >["rows"]
+  > => {
+    const result = await ExpenseFiguresRepository.read(
+      { companyId, employeeId, search: "fare" },
+      userId,
+      logger,
+      defaultLocale,
+    );
+    return result.success
+      ? (result.data.openRepaymentsByEmployee?.rows ?? [])
+      : [];
+  };
+  expect((await rows(viewer)).some(({ actions }) => actions)).toBe(false);
+  expect(await rows(accountant, directReport)).toMatchObject([
+    {
+      link: { data: { employeeId: directReport, search: "fare" } },
+      actions: [
+        {
+          tool: MARK_REPAYMENT_PAID_ALIAS,
+          data: {
+            companyId,
+            employeeId: directReport,
+            currency: "EUR",
+            expectedAmount: 12.4,
+            search: "fare",
+          },
+        },
+      ],
+    },
+    { actions: [{ data: { currency: "USD", expectedAmount: 8 } }] },
+  ]);
 });

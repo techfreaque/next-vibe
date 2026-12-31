@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   figures: {
     title: "Vertragskennzahlen",
     monthlyOutgoingCosts: "Vertragskosten pro Monat",
+    monthlyScope:
+      "Die Beträge gelten für dein ganzes Unternehmen. Suche und Filter ändern sie nicht.",
     description:
       "Monatliche Verpflichtungen gegenüber Lieferanten in der jeweiligen Vertragswährung. Laufende Verträge und Entwürfe stehen getrennt. Beendete Verträge fehlen in der Übersicht.",
     active: "Laufende Verträge",
@@ -155,8 +157,6 @@ export const translations: typeof enTranslations = {
     to: "Bis",
   },
   list: {
-    monthlyScope:
-      "Die Beträge gelten für dein ganzes Unternehmen. Suche und Filter ändern nur die Liste darunter.",
     title: "Verträge",
     titleShort: "Verträge",
     description:

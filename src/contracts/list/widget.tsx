@@ -1,7 +1,6 @@
 "use client";
 
-import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
-import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   formatDocDate,
   formatMoney,
@@ -9,71 +8,18 @@ import {
 import {
   useWidgetForm,
   useWidgetLocale,
-  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
 import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
-import { type JSX, type ReactNode, useMemo } from "react";
+import type { JSX, ReactNode } from "react";
 
-import { CONTRACT_FIGURES_ALIAS } from "../figures/constants";
-import contractFigures from "../figures/definition";
 import { isoToday } from "../shared/logic";
 import { cellPill, statusVariant } from "../shared/widget-parts";
 import type definition from "./definition";
 import type { ContractsRequest } from "./definition";
-
-function MonthlyContractCosts({
-  companyId,
-}: {
-  companyId: string;
-}): JSX.Element {
-  const locale = useWidgetLocale();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const options = useMemo(
-    () => ({
-      read: { initialState: { companyId, figures: ["monthlyOutgoingCosts"] } },
-    }),
-    [companyId],
-  );
-  const { read } = useEndpoint(contractFigures, options, logger, user);
-  const result = read?.data?.monthlyOutgoingCosts;
-  if (!result && read?.response?.success !== false) {
-    return <LoadingBlock />;
-  }
-  return (
-    <BlockResult
-      locale={locale}
-      period={null}
-      block={{
-        id: "monthlyOutgoingCosts",
-        source: {
-          tool: CONTRACT_FIGURES_ALIAS,
-          figure: "monthlyOutgoingCosts",
-        },
-        display: "table",
-        width: 12,
-        heading: t("figures.monthlyOutgoingCosts"),
-        result: result
-          ? {
-              ...result,
-              note: [t("list.monthlyScope"), result.note]
-                .filter(Boolean)
-                .join(" "),
-            }
-          : null,
-        problem:
-          read?.response?.success === false ? read.response.message : undefined,
-      }}
-    />
-  );
-}
 
 export function ContractsCollectionControls({
   children,
@@ -94,9 +40,7 @@ export function ContractsCollectionControls({
       allowed={data?.canManage}
       wrapPresetTabs
       header={
-        companyId ? (
-          <MonthlyContractCosts key={companyId} companyId={companyId} />
-        ) : undefined
+        data?.view && <SenseDashboardWidget inline filters={<></>} />
       }
       main={{
         label: t("list.new"),

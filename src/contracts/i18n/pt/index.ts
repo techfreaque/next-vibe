@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   figures: {
     title: "Dados dos contratos",
     monthlyOutgoingCosts: "Custos mensais de fornecedores",
+    monthlyScope:
+      "Os totais abrangem toda a tua empresa. A pesquisa e os filtros não os alteram.",
     description:
       "Compromissos mensais com fornecedores na moeda de cada contrato. Os contratos ativos e os rascunhos são apresentados em separado. Os contratos terminados ficam de fora.",
     active: "Contratos ativos",
@@ -149,8 +151,6 @@ export const translations: typeof enTranslations = {
     to: "Até",
   },
   list: {
-    monthlyScope:
-      "Os totais abrangem toda a tua empresa. A pesquisa e os filtros só alteram a lista abaixo.",
     title: "Contratos",
     titleShort: "Contratos",
     description:

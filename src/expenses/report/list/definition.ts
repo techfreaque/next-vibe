@@ -14,6 +14,8 @@ import {
 } from "next-vibe/core/definition/enums";
 import type { ResourceViewConfig } from "next-vibe/core/definition/resource-view";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -57,10 +59,16 @@ const ExpenseReportCollectionControls = lazyWidget(() =>
   })),
 );
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.expenseDate.label",
+});
+
 const fields = customWidgetObject({
   render: ListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
     companyId: expensesCompanyFilterField,
     scope: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

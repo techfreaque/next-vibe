@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 
 import { ExpenseReportStatusDB, ExpenseReportStatusOptions } from "../../enum";
+import { MARK_REPAYMENT_PAID_ALIAS } from "../../figures/constants";
 import { scopedTranslation } from "../../i18n";
 import {
   EXPENSES_EXAMPLE_IDS,
@@ -26,7 +27,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["expenses", "repayment", "mark-paid"],
-  aliases: ["expense-repayment-mark-paid"],
+  aliases: [MARK_REPAYMENT_PAID_ALIAS],
   title: "repayment.mark",
   titleShort: "repayment.mark",
   description: "repayment.explain",

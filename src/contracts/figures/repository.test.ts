@@ -68,6 +68,7 @@ test("monthly supplier costs keep currencies, active commitments and drafts sepa
     { key: "USD", cells: { active: "0.00", draft: null, activeMissing: 0 } },
   ]);
   if (result.success) {
+    expect(result.data.monthlyOutgoingCosts?.note).toContain("whole company");
     expect(result.data.monthlyOutgoingCosts?.columns.map(({ id }) => id)).toEqual([
       "currencyName", "active", "draft", "activeMissing", "draftMissing",
     ]);

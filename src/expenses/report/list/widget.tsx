@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -20,7 +21,6 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
-  useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
@@ -36,7 +36,6 @@ import {
 } from "../../shared/widget-parts";
 import type definition from "./definition";
 import type { ExpenseReportListResponseOutput } from "./definition";
-import { ExpenseRepaymentBlocks } from "./repayment-blocks";
 
 type Report = ExpenseReportListResponseOutput["reports"][number];
 type Action = "approve" | "refuse" | "post" | "reimburse";
@@ -313,14 +312,7 @@ export function ExpenseReportCollectionControls({
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const onSubmit = useWidgetOnSubmit();
-  const [scope, employeeId, search, status] = form.watch([
-    "scope",
-    "employeeId",
-    "search",
-    "status",
-  ]);
-  const companyId = data?.selectedCompanyId;
+  const scope = form.watch("scope");
   return (
     <CollectionSlots
       wrapPresetTabs
@@ -332,21 +324,7 @@ export function ExpenseReportCollectionControls({
               {t("widget.approvalQueue", { mine: t(ExpenseReportScope.MINE) })}
             </Span>
           )}
-          {companyId && scope === ExpenseReportScope.OPEN_REPAYMENTS && (
-            <ExpenseRepaymentBlocks
-              key={JSON.stringify([companyId, employeeId, search, status])}
-              companyId={companyId}
-              canMarkPaid={data?.canMarkPaid}
-              employeeId={employeeId}
-              search={search}
-              status={status}
-              onEmployee={(id) => {
-                form.setValue("employeeId", id, { shouldDirty: true });
-                form.setValue("page", 1, { shouldDirty: true });
-                onSubmit?.();
-              }}
-            />
-          )}
+          {data?.view && <SenseDashboardWidget inline filters={<></>} />}
           {data && <ExpenseReportPrerequisite data={data} />}
         </>
       }

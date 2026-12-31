@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   figures: {
     title: "Údaje o zmluvách",
     monthlyOutgoingCosts: "Mesačné náklady na dodávateľov",
+    monthlyScope:
+      "Súčty platia pre celú tvoju firmu. Vyhľadávanie a filtre ich nemenia.",
     description:
       "Mesačné záväzky voči dodávateľom v mene každej zmluvy. Aktívne zmluvy a návrhy sú zobrazené oddelene. Ukončené zmluvy sa nezapočítavajú.",
     active: "Aktívne zmluvy",
@@ -150,8 +152,6 @@ export const translations: typeof enTranslations = {
     to: "Do",
   },
   list: {
-    monthlyScope:
-      "Súčty platia pre celú tvoju firmu. Vyhľadávanie a filtre menia iba zoznam nižšie.",
     title: "Zmluvy",
     titleShort: "Zmluvy",
     description:

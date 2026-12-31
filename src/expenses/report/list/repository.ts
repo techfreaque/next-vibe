@@ -29,15 +29,19 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
+import { CompanyAuthRepository } from "@/companies/repository";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 
 import { expenseLines, expenseReports } from "../../db";
 import { ExpenseReportScope, ExpenseReportStatus } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   expensesServerError,
   isExpensesAdmin,
@@ -53,8 +57,53 @@ import type {
   ExpenseReportListRequestOutput,
   ExpenseReportListResponseOutput,
 } from "./definition";
+import { openRepaymentsDashboard } from "./layout";
 
 export class ExpenseReportListRepository {
+  /** The reports; what the company still owes people stands above its view. */
+  static async open(
+    data: ExpenseReportListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ExpenseReportListResponseOutput>> {
+    const list = await this.listReports(data, user.id, logger, locale);
+    const companyId = list.success ? list.data.selectedCompanyId : null;
+    if (
+      !list.success ||
+      !companyId ||
+      // Saving a layout asks without the filter of the page.
+      (data.scope !== ExpenseReportScope.OPEN_REPAYMENTS && !data.editing)
+    ) {
+      return list;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: openRepaymentsDashboard,
+      title: scopedTranslation
+        .scopedT(locale)
+        .t("enums.reportScope.openRepayments"),
+      actor: { user, locale },
+      companyId,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        companyId,
+        logger,
+        locale,
+      ),
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        ...(data.employeeId ? { employeeId: data.employeeId } : {}),
+        ...(data.status ? { status: data.status } : {}),
+        ...(data.search ? { search: data.search } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...list.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listReports(
     data: ExpenseReportListRequestOutput,
     userId: string,

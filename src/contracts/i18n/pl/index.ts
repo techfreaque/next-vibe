@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   figures: {
     title: "Dane o umowach",
     monthlyOutgoingCosts: "Miesięczne koszty dostawców",
+    monthlyScope:
+      "Sumy obejmują całą firmę. Wyszukiwanie i filtry ich nie zmieniają.",
     description:
       "Miesięczne zobowiązania wobec dostawców w walucie każdej umowy. Aktywne umowy i wersje robocze są osobno. Zakończone umowy są pomijane.",
     active: "Aktywne umowy",
@@ -148,8 +150,6 @@ export const translations: typeof enTranslations = {
     to: "Do",
   },
   list: {
-    monthlyScope:
-      "Sumy obejmują całą firmę. Wyszukiwanie i filtry zmieniają tylko listę poniżej.",
     title: "Umowy",
     titleShort: "Umowy",
     description:

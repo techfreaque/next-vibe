@@ -6,6 +6,8 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -37,6 +39,7 @@ import {
   EXAMPLE_PARTNER_ID,
 } from "../shared/endpoint-basics";
 import { contractHeaderSchema } from "../shared/fields";
+import { CONTRACTS_ALIAS } from "./layout";
 
 const ContractsWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractsWidget })),
@@ -46,12 +49,16 @@ const ContractsControls = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractsCollectionControls })),
 );
 
-export const CONTRACTS_ALIAS = "contracts" as const;
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "figures.range",
+});
 
 const fields = customWidgetObject({
   render: ContractsWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,

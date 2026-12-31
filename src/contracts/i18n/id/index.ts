@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   figures: {
     title: "Angka kontrak",
     monthlyOutgoingCosts: "Biaya pemasok bulanan",
+    monthlyScope:
+      "Total mencakup seluruh perusahaanmu. Pencarian dan penyaring tidak mengubahnya.",
     description:
       "Komitmen bulanan kepada pemasok dalam mata uang setiap kontrak. Kontrak aktif dan draf ditampilkan terpisah. Kontrak yang sudah berakhir tidak disertakan.",
     active: "Kontrak aktif",
@@ -152,8 +154,6 @@ export const translations: typeof enTranslations = {
     to: "Sampai",
   },
   list: {
-    monthlyScope:
-      "Total mencakup seluruh perusahaanmu. Pencarian dan penyaring hanya mengubah daftar di bawah.",
     title: "Kontrak",
     titleShort: "Kontrak",
     description:

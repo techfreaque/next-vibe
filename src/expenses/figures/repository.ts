@@ -25,9 +25,14 @@ import { expenseReports } from "../db";
 import { ExpenseReportScope } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { EXPENSE_REPORTS_ALIAS } from "../report/list/constants";
-import { expensesServerError, resolveExpensesCompany } from "../shared/access";
+import {
+  expensesServerError,
+  isFinance,
+  resolveExpensesCompany,
+} from "../shared/access";
 import { openRepaymentReportWhere } from "../shared/open-repayments";
 import { fromCents } from "../shared/report";
+import { MARK_REPAYMENT_PAID_ALIAS } from "./constants";
 import type {
   ExpenseFiguresRequest,
   ExpenseFiguresResponse,
@@ -99,6 +104,10 @@ export class ExpenseFiguresRepository {
       }
 
       const { t } = scopedTranslation.scopedT(locale);
+      const filters = {
+        ...(data.status ? { status: data.status } : {}),
+        ...(data.search ? { search: data.search } : {}),
+      };
       const link: SenseLink = {
         tool: EXPENSE_REPORTS_ALIAS,
         label: t("enums.reportScope.openRepayments"),
@@ -106,10 +115,10 @@ export class ExpenseFiguresRepository {
           companyId,
           scope: ExpenseReportScope.OPEN_REPAYMENTS,
           ...(data.employeeId ? { employeeId: data.employeeId } : {}),
-          ...(data.status ? { status: data.status } : {}),
-          ...(data.search ? { search: data.search } : {}),
+          ...filters,
         },
       };
+      const canMarkPaid = isFinance(member.role);
       return success({
         openRepaymentsTotal: moneyFigure(
           [...centsByCurrency].map(([currency, cents]) => ({
@@ -130,9 +139,29 @@ export class ExpenseFiguresRepository {
             key: `${employeeId}:${row.currency}`,
             cells: { ...row, amount: fromCents(cents) },
             link: { ...link, data: { ...link.data, employeeId } },
+            ...(canMarkPaid
+              ? {
+                  actions: [
+                    {
+                      tool: MARK_REPAYMENT_PAID_ALIAS,
+                      label: t("repayment.mark"),
+                      data: {
+                        companyId,
+                        employeeId,
+                        currency: row.currency,
+                        expectedAmount: fromCents(cents),
+                        ...filters,
+                      },
+                    },
+                  ],
+                }
+              : {}),
           })),
           filteredTotal: rows.length,
           nextCursor: null,
+          ...(rows.length === 0
+            ? { note: t("widget.nothingToReimburse") }
+            : {}),
         },
       });
     } catch (error) {

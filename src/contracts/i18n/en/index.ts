@@ -2,6 +2,8 @@ export const translations = {
   figures: {
     title: "Contract figures",
     monthlyOutgoingCosts: "Monthly supplier costs",
+    monthlyScope:
+      "Totals cover the whole company. Search and filters do not change them.",
     description:
       "Monthly supplier commitments in each contract’s currency. Active and draft contracts are shown separately, and ended contracts are excluded.",
     active: "Active contracts",
@@ -145,8 +147,6 @@ export const translations = {
     to: "To",
   },
   list: {
-    monthlyScope:
-      "Totals cover the whole company. List filters only change the contracts below.",
     title: "Contracts",
     titleShort: "Contracts",
     description:

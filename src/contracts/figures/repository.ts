@@ -148,6 +148,7 @@ export class ContractFiguresRepository {
           })),
           filteredTotal: rows.length,
           nextCursor: null,
+          note: t("figures.monthlyScope"),
         },
       });
     } catch (error) {
