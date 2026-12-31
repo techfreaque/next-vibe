@@ -121,7 +121,9 @@ export const ReferralCodeReportRepository = {
         from: new Date(covered.from),
         to: new Date(Date.parse(covered.to) + 86_400_000),
       },
-      defaultSourceParams: covered.previousFrom ? undefined : { compare: false },
+      defaultSourceParams: covered.previousFrom
+        ? undefined
+        : { compare: false },
       sourceParams: { code, granularity },
     });
     return opened.success

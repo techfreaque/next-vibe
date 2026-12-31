@@ -4,6 +4,10 @@ import type { SenseBlock } from "./schema";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:T|$)/u;
 
+function isDate(value: WidgetData): boolean {
+  return typeof value === "string" && ISO_DATE.test(value);
+}
+
 /**
  * A link that opens the page it stands on leads nowhere. It stays when it adds
  * a filter, or when the block covers a period of its own.
@@ -18,8 +22,6 @@ export function withoutLinkToItself(
   if (!outcome?.result || link?.tool !== dashboard || block.period) {
     return outcome;
   }
-  const isDate = (value: WidgetData): boolean =>
-    typeof value === "string" && ISO_DATE.test(value);
   const repeats = Object.entries(link.data ?? {}).every(
     ([key, value]) =>
       value === null ||

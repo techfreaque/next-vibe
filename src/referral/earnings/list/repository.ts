@@ -92,26 +92,26 @@ export const EarningsListRepository = {
       result: ({ totals }) => {
         const rows = shownTotals(totals);
         return {
-        kind: "records",
-        columns: [
-          textColumn("status", t("earnings.list.get.widget.col.status")),
-          numberColumn("count", t("earnings.list.get.titleShort")),
-          ...moneyColumns("amount", t("earnings.list.get.widget.col.amount")),
-        ],
-        rows: rows.map(({ status, currency, count, amountCents }) => ({
-          key: `${status}:${currency}`,
-          cells: {
-            status: t(status),
-            count,
-            amount: amountCents / 100,
-            currency,
-          },
-        })),
-        filteredTotal: rows.length,
-        nextCursor: null,
-        supportsPeriod: true,
-        ...context({ range }),
-      };
+          kind: "records",
+          columns: [
+            textColumn("status", t("earnings.list.get.widget.col.status")),
+            numberColumn("count", t("earnings.list.get.titleShort")),
+            ...moneyColumns("amount", t("earnings.list.get.widget.col.amount")),
+          ],
+          rows: rows.map(({ status, currency, count, amountCents }) => ({
+            key: `${status}:${currency}`,
+            cells: {
+              status: t(status),
+              count,
+              amount: amountCents / 100,
+              currency,
+            },
+          })),
+          filteredTotal: rows.length,
+          nextCursor: null,
+          supportsPeriod: true,
+          ...context({ range }),
+        };
       },
     });
   },
