@@ -196,9 +196,14 @@ const spendingUserId = sql`COALESCE(w.user_id, link.user_id)`;
 
 const usageWalletAndActor = sql`
   JOIN credit_wallets w ON w.id = t.wallet_id
-  LEFT JOIN leads actor ON actor.id =
-    CASE WHEN t.metadata->>'actorLeadId' ~ '^[0-9a-fA-F-]{36}$'
-      THEN (t.metadata->>'actorLeadId')::uuid END
+  -- One key lookup per guest charge: a plain join reads every visitor.
+  LEFT JOIN LATERAL (
+    SELECT l.id FROM leads l
+    WHERE w.user_id IS NULL
+      AND l.id = CASE WHEN t.metadata->>'actorLeadId' ~ '^[0-9a-fA-F-]{36}$'
+        THEN (t.metadata->>'actorLeadId')::uuid END
+    LIMIT 1
+  ) actor ON true
   LEFT JOIN LATERAL (
     SELECT l.user_id FROM user_lead_links l
     WHERE w.user_id IS NULL
