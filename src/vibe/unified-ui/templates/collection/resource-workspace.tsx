@@ -267,6 +267,10 @@ function LoadingRows(): JSX.Element {
   );
 }
 
+/** The title button of a phone row covers the row: links in it stay tappable. */
+const LINKS_ABOVE_ROW =
+  "[&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10";
+
 /** The focusable buttons of one row, once in the table and once on phones. */
 const ROW_BUTTONS = [
   "open-table",
@@ -1361,7 +1365,12 @@ export function ResourceWorkspace({
             </Button>
           ))}
         {phoneFacts(row).length > 0 && (
-          <Div className="flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
+          <Div
+            className={cn(
+              "flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs",
+              LINKS_ABOVE_ROW,
+            )}
+          >
             {phoneFacts(row).map(({ id, label, labelled }) => (
               <Div key={id} className="min-w-0 wrap-anywhere">
                 {labelled && <Span>{`${label}: `}</Span>}
@@ -1371,7 +1380,12 @@ export function ResourceWorkspace({
           </Div>
         )}
       </Div>
-      <Div className="col-start-2 col-end-4 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <Div
+        className={cn(
+          "col-start-2 col-end-4 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1",
+          LINKS_ABOVE_ROW,
+        )}
+      >
         {phoneAmounts(row).map(({ id, label, labelled }) => (
           <Div
             key={id}
