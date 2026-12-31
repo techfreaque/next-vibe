@@ -38,7 +38,7 @@ const { GET } = createEndpoint({
   category: "ai",
   subCategory: "Tools",
   tags: ["title"],
-  ui: { kind: "dashboard", scope: "self" },
+  ui: { kind: "dashboard" },
   icon: "bar-chart-3",
   allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.PRODUCTION_OFF],
   defaultWebPinned: [UserRole.ADMIN],
