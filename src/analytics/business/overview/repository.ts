@@ -58,7 +58,7 @@ export class BusinessOverviewRepository {
         companyId: null,
         canShare: true,
         editing: data.editing,
-        range: win,
+        defaultRange: win,
         sourceParams: {
           granularity: data.granularity,
           ...(win.previousFrom ? {} : { compare: false }),
