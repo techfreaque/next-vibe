@@ -68,6 +68,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
 import { SESSION_IDLE_HEADER } from "../../identity/session/idle";
 import {
+  browserHttpPathSince,
   browserTransportComparison,
   nearbyBrowserTransportFailure,
   otherConnectionSince,
@@ -777,22 +778,33 @@ function navigationCutRead(diag: CallDiagnostics): boolean {
  * page unloaded: the navigation had already started (prod GE0uyTcfWZPsgp-Z,
  * nR1PgFvSiUGqA7LB: a read and a tracking event refused in 3 and 5 ms while
  * our edge had just answered another request, page gone under 1 s later).
+ * WebKit keeps no timing of a request it cancels. There another answer of our
+ * edge during the request proves the line (prod uaFJD3Dx_KpOGALA 12-31: edge
+ * answered at 488 ms, read cut at 750 ms, retry refused in 0 ms, page gone
+ * 0.1 s later).
  */
 function isRefusedByNavigation(
   first: CallDiagnostics,
-  retry: CallDiagnostics,
+  retry: { startedAt: number; failedAt: number },
 ): boolean {
-  const startedAt = retry.fetchStartedAt ?? retry.startedAt;
+  const timing = first.transportTiming;
+  const neverSent =
+    timing?.responseStatus === 0 &&
+    timing.resourceTimingPhase === "no-request-start";
+  const edgeAnsweredAfterMs = browserHttpPathSince(
+    first.startedAt,
+  ).firstEdgeAnswerAfterMs;
+  const cutOnWorkingLine =
+    timing?.resourceTimingCandidateCount === 0 &&
+    first.failedAt !== undefined &&
+    edgeAnsweredAfterMs !== null &&
+    edgeAnsweredAfterMs <= first.failedAt - first.startedAt;
   return (
     first.phase === "fetch" &&
-    first.transportTiming?.responseStatus === 0 &&
-    first.transportTiming.resourceTimingPhase === "no-request-start" &&
-    retry.phase === "fetch" &&
-    retry.failedAt !== undefined &&
-    retry.failedAt - startedAt < REFUSED_IN_BROWSER_MS &&
+    (neverSent || cutOnWorkingLine) &&
+    retry.failedAt - retry.startedAt < REFUSED_IN_BROWSER_MS &&
     browserOnline() &&
-    pageLifecycle().lifecycleCause({ startedAt, failedAt: retry.failedAt })
-      ?.reason === "teardown"
+    pageLifecycle().lifecycleCause(retry)?.reason === "teardown"
   );
 }
 
@@ -1973,6 +1985,7 @@ function reportApiFailure(
       // could not be told from a dead line until the page really left (prod
       // uaFJD3Dx_KpOGALA 12-28 12:20: lost together with the next view's data).
       const navigationCut = navigationCutRead(diag);
+      const lostRetry = diag.retryOutcome?.lost;
       if (
         settlement.reason === "page-left" &&
         (retryCutByUnload(diag) ||
@@ -1981,16 +1994,18 @@ function reportApiFailure(
             diag.startedAt,
             navigationCut,
           ) &&
-            isReadTornDownByPageUnload({
-              isIdempotentRead: true,
-              isBrowserNetworkLoss: true,
-              abortedReadBody: false,
-              cause: readFailureLifecycle({
-                diag,
-                failedAt: diag.failedAt ?? diag.startedAt,
-                abortedReadBody: navigationCut,
-              }),
-            })))
+            ((lostRetry !== undefined &&
+              isRefusedByNavigation(diag, lostRetry)) ||
+              isReadTornDownByPageUnload({
+                isIdempotentRead: true,
+                isBrowserNetworkLoss: true,
+                abortedReadBody: false,
+                cause: readFailureLifecycle({
+                  diag,
+                  failedAt: diag.failedAt ?? diag.startedAt,
+                  abortedReadBody: navigationCut,
+                }),
+              }))))
       ) {
         logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
         onTransportFailureReported?.(diag.requestId);
@@ -2491,7 +2506,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
             teardown.siblingDrops,
             previous.diag.startedAt,
           ) &&
-          isRefusedByNavigation(previous.diag, diag)
+          diag.phase === "fetch" &&
+          diag.failedAt !== undefined &&
+          isRefusedByNavigation(previous.diag, {
+            startedAt: diag.fetchStartedAt ?? diag.startedAt,
+            failedAt: diag.failedAt,
+          })
         ) {
           previous.diag.unloadedReadTeardown = true;
         }

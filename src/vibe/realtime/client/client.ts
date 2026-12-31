@@ -329,6 +329,8 @@ const HIDDEN_TIMER_THROTTLE_OVERRUN_MS = 500;
  * outage: the first foreground wake upgrade had not even reached its deadline.
  */
 const UNSEEN_OUTAGE_MAX_VISIBLE_MS = 1_000;
+/** A close this soon after the return happened while the tab was hidden. */
+const FOUND_DEAD_ON_RETURN_MS = 500;
 
 declare global {
   /** Page Lifecycle API (Chromium): fired when a page is frozen / runs again. */
@@ -1898,12 +1900,35 @@ function browserRefusesPage(drop: DropInfo): boolean {
   );
 }
 
+/** Lost while the tab was hidden, named on the return, and our edge answers. */
+function foundDeadOnReturn(drop: DropInfo): boolean {
+  return (
+    !drop.hiddenAtClose &&
+    drop.connectedForMs !== null &&
+    drop.msSinceVisibilityChange !== null &&
+    drop.msSinceVisibilityChange < FOUND_DEAD_ON_RETURN_MS &&
+    browserHttpPathSince(drop.closedAtMs).edgeAnswered
+  );
+}
+
+/** Firefox says goodbye on an open socket when the page starts to leave. */
+function closedAsGoingAway(drop: DropInfo): boolean {
+  return drop.connectedForMs !== null && drop.wasClean && drop.code === 1001;
+}
+
+/**
+ * A navigation ends a stream or an open socket before the next document
+ * answers, however long that takes (prod MCWjWm6o03IdaTI5 12-30: on the way to
+ * the checkout, socket closed 0.7 s after the navigation started, page gone
+ * 2.5 s later).
+ */
 function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
   return {
     startedAt: drop.closedAtMs,
     failedAt: drop.closedAtMs,
     cancelledByBrowser: browserRefusesPage(drop),
-    ...(BROWSER_CUT_STREAM.test(drop.reason ?? "") && {
+    ...((BROWSER_CUT_STREAM.test(drop.reason ?? "") ||
+      closedAsGoingAway(drop)) && {
       navigationInterruptibleSince:
         drop.closedAtMs - (drop.connectedForMs ?? 0) - drop.handshakeMs,
     }),
@@ -1988,8 +2013,8 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    pendingDrop.hiddenAtClose &&
-    reconnectHeldForVisibility &&
+    ((pendingDrop.hiddenAtClose && reconnectHeldForVisibility) ||
+      foundDeadOnReturn(pendingDrop)) &&
     failedHandshakesDuringDrop === 0 &&
     wakeHandshake !== null &&
     wakeHandshake.visibleAtStart &&
@@ -2001,8 +2026,10 @@ function reportDrop(
     // while the first wake upgrade was still inside its budget: no attempt
     // failed, so nothing shows the connection could not recover (prod
     // `VU0sKgSl7Ak0Lh7s` 12-18 17:07: closed hidden, retry held, wake upgrade
-    // pending 706 ms, page left after 1.1 s visible). A wake upgrade that
-    // times out, or a user who stays, still reaches the error.
+    // pending 706 ms, page left after 1.1 s visible). Safari names a socket it
+    // lost in the background only on the return (gTHqL-oPjrcGru6r 12-30: 52 ms
+    // after it, new upgrade accepted by our server, page hidden 1 s later). A
+    // wake upgrade that times out, or a user who stays, still reaches the error.
     logger.info(OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN, {
       ...evidence,
       leftDuringWakeHandshakeMs: reportedAt - wakeHandshake.startedAt,
@@ -2039,9 +2066,7 @@ function reportDrop(
     retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
       streamEndedWithPageRequests(pendingDrop) ||
-      (pendingDrop.connectedForMs !== null &&
-        pendingDrop.wasClean &&
-        pendingDrop.code === 1001 &&
+      (closedAsGoingAway(pendingDrop) &&
         (dropReconnectCount === 0 ||
           (dropReconnectCount === 1 &&
             pendingHandshake !== null &&
@@ -2075,8 +2100,12 @@ function reportDrop(
         ? null
         : reportedAt -
           (pendingDrop.closedAtMs + httpPath.firstEdgeAnswerAfterMs);
+    // A retry refused while the browser said offline proves the same as a
+    // failed HTTP request (prod L8Y-HbrfLLMjhvfl 12-30: a laptop fell asleep,
+    // woke up without wifi, and the page left).
+    const failedOffline = retryHandshakes.some((retry) => !retry.onlineAtClose);
     if (
-      httpPath.lastFailure !== null &&
+      (httpPath.lastFailure !== null || failedOffline) &&
       (firstEdgeAnswerBeforeLeaveMs === null ||
         firstEdgeAnswerBeforeLeaveMs < FIRST_WAKE_HANDSHAKE_MS)
     ) {

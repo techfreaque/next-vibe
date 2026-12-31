@@ -132,18 +132,37 @@ describe("page lifecycle", () => {
         pagehideAfterFailureMs: 1_083,
       },
     });
+    // Prod 42EF_zBN5UD9H2LQ 12-31: the read started while the navigation waited.
     expect(
       page.lifecycle.lifecycleCause({
         ...span,
         navigationInterruptibleSince: startedAt + 21,
-      }),
-    ).toBeNull();
+      })?.reason,
+    ).toBe("teardown");
     navigation.abort();
     expect(page.lifecycle.lifecycleCause(interruptedLoad)).toBeNull();
     expect(page.lifecycle.lifecycleEvidence(span)).not.toHaveProperty(
       "documentNavigationOffsetMs",
     );
   });
+  it("does not blame a navigation that had led nowhere for a load after it", () => {
+    const page = fakePage();
+    page.startDocumentNavigation();
+    page.advance(9_000);
+    const startedAt = page.now();
+    page.advance(90);
+    const failedAt = page.now();
+    page.advance(1_346);
+    page.fire("pagehide");
+    expect(
+      page.lifecycle.lifecycleCause({
+        startedAt,
+        failedAt,
+        navigationInterruptibleSince: startedAt,
+      }),
+    ).toBeNull();
+  });
+
   it("classifies a failure 3 ms before a non-persisted pagehide as teardown", () => {
     const page = fakePage();
     const startedAt = page.now();

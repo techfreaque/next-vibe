@@ -128,8 +128,9 @@ export interface LifecycleWindow {
    */
   cancelledByBrowser?: boolean;
   /**
-   * Start of an interrupted browser load. An active document navigation
-   * during that load can cancel it before the destination is ready.
+   * Start of an interrupted browser load. A document navigation cancels it
+   * before the destination is ready, also a load that starts while the
+   * navigation still waits (prod 42EF_zBN5UD9H2LQ 12-31: 16 ms after it).
    */
   navigationInterruptibleSince?: number;
 }
@@ -312,10 +313,12 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
     const navigationInterruption =
       span.navigationInterruptibleSince !== undefined &&
       documentNavigation !== null &&
-      documentNavigation.at >= span.navigationInterruptibleSince &&
       documentNavigation.at <= failedAt &&
       documentNavigation.isActive() &&
-      pagehide?.persisted === false;
+      pagehide?.persisted === false &&
+      // An older one may have led nowhere (a mail link, an empty answer).
+      (documentNavigation.at >= span.navigationInterruptibleSince ||
+        pagehide.at - documentNavigation.at <= NAVIGATION_LEAD_MS);
     if (
       pagehide !== null &&
       pagehide.at >= startedAt &&

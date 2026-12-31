@@ -5,7 +5,10 @@ import creditsDefinition from "@/credits/definition";
 import logoutDefinition from "@/user/private/logout/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
-import { resetBrowserTransportEvidenceForTests } from "../../logger/browser-transport-evidence";
+import {
+  recordBrowserEdgeResponse,
+  resetBrowserTransportEvidenceForTests,
+} from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { pageLifecycle } from "../../logger/page-lifecycle";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
@@ -273,6 +276,65 @@ describe("a lost read that was held", () => {
       });
       expect(await read()).toBe(false);
       expect(calls).toBe(2);
+      leavePage(afterMs);
+      expect(rows).toEqual([row]);
+    },
+  );
+
+  // Prod uaFJD3Dx_KpOGALA 12-31, WebKit, which keeps no timing of a request it
+  // cancels. Without an answer during the read, with a retry that was on the
+  // network or with a page that stayed, the line is the failure.
+  it.each([
+    [488, 0, 100, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [null, 0, 100, failed],
+    [488, 300, 100, failed],
+    [488, 0, 1_500, failed],
+  ])(
+    "lost at 750 ms, edge answered at %p, retry lost after %i ms, page left %i ms later",
+    async (edgeAnsweredAt, retryMs, afterMs, row) => {
+      let calls = 0;
+      const wait = (ms: number): void => {
+        jest.setSystemTime(Date.now() + ms);
+      };
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: (): Promise<Response> => {
+          calls += 1;
+          if (calls > 1) {
+            wait(retryMs);
+          } else {
+            if (edgeAnsweredAt !== null) {
+              recordBrowserEdgeResponse({
+                at: Date.now() + edgeAnsweredAt,
+                node: "s1",
+                status: 200,
+                endpoint: "vibe/help-tool/GET",
+                requestId: "another-request",
+                edgeRequestId: null,
+              });
+            }
+            wait(750);
+          }
+          return Promise.reject(new TypeError("Load failed"));
+        },
+      });
+      // Right after the network came back a read waits before each of two retries.
+      page.dispatchEvent(new Event("online"));
+      let settled = false;
+      const pending = read().finally(() => {
+        settled = true;
+      });
+      for (let step = 0; step < 400 && !settled; step++) {
+        for (let turn = 0; turn < 50; turn++) {
+          await Promise.resolve();
+        }
+        if (!settled) {
+          jest.advanceTimersByTime(50);
+        }
+      }
+      expect(await pending).toBe(false);
+      expect(calls).toBe(3);
       leavePage(afterMs);
       expect(rows).toEqual([row]);
     },

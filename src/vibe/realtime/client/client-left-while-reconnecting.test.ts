@@ -1,0 +1,254 @@
+/** A page that leaves during its first reconnect: whose loss was the socket? */
+import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
+
+import {
+  recordBrowserEdgeResponse,
+  resetBrowserTransportEvidenceForTests,
+} from "../../logger/browser-transport-evidence";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
+import type { WidgetData } from "../../core/utils/json";
+import type { EndpointLogger } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
+
+class FakeSocket extends EventTarget {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  static sockets: FakeSocket[] = [];
+
+  readyState = 0;
+
+  constructor(readonly url: string) {
+    super();
+    collectPageSocket(FakeSocket.sockets, this);
+  }
+
+  send(): void {}
+
+  close(): void {
+    this.readyState = 2;
+  }
+
+  open(): void {
+    this.readyState = 1;
+    this.dispatchEvent(new Event("open"));
+    this.frame({
+      type: "subscribed",
+      channel: "thread",
+      cursor: 1,
+      complete: true,
+    });
+  }
+
+  frame(data: WidgetData): void {
+    this.dispatchEvent(
+      Object.assign(new Event("message"), { data: JSON.stringify(data) }),
+    );
+  }
+
+  drop(code: number, wasClean: boolean): void {
+    this.readyState = 3;
+    this.dispatchEvent(
+      Object.assign(new Event("close"), { code, reason: "", wasClean }),
+    );
+  }
+}
+
+const STILL_DOWN = "[WS Client] Connection was still down when the page left";
+const saved = ["window", "document", "WebSocket"].map(
+  (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+);
+const savedOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+let page = new EventTarget();
+let tab = Object.assign(new EventTarget(), {
+  visibilityState: "visible",
+  cookie: "",
+});
+let navigation = new EventTarget();
+let rows: string[] = [];
+let scenario = 0;
+let jitter = spyOn(Math, "random");
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jitter = spyOn(Math, "random").mockReturnValue(0);
+  rows = [];
+  FakeSocket.sockets = [];
+  navigation = new EventTarget();
+  page = Object.assign(new EventTarget(), {
+    location: { protocol: "https:", host: "example.com" },
+    navigation,
+  });
+  tab = Object.assign(new EventTarget(), {
+    visibilityState: "visible",
+    cookie: "",
+  });
+  for (const [name, value] of [
+    ["window", page],
+    ["document", tab],
+    ["WebSocket", FakeSocket],
+  ] as const) {
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+  }
+  setOnline(true);
+  resetBrowserTransportEvidenceForTests();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+  jitter.mockRestore();
+  for (const [name, descriptor] of saved) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, name);
+    }
+  }
+  Object.defineProperty(
+    navigator,
+    "onLine",
+    savedOnline ?? { configurable: true, value: undefined },
+  );
+});
+
+function setOnline(value: boolean): void {
+  Object.defineProperty(navigator, "onLine", { configurable: true, value });
+  page.dispatchEvent(new Event(value ? "online" : "offline"));
+}
+
+function show(visibilityState: "visible" | "hidden"): void {
+  tab.visibilityState = visibilityState;
+  tab.dispatchEvent(new Event("visibilitychange"));
+}
+
+function leave(): void {
+  page.dispatchEvent(
+    Object.assign(new Event("pagehide"), { persisted: false }),
+  );
+}
+
+function edgeAnswers(): void {
+  recordBrowserEdgeResponse({
+    at: Date.now(),
+    requestId: "signed-urls",
+    edgeRequestId: null,
+    node: "s1",
+    status: 200,
+  });
+}
+
+/** A page whose socket has been open for a minute. */
+async function connectedPage(): Promise<FakeSocket> {
+  const note = (message: string): void => {
+    rows.push(message);
+  };
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: note,
+    warn: note,
+    vibe: () => undefined,
+    error: note,
+  };
+  scenario += 1;
+  // A fresh module instance per case: its outage state is module-level.
+  const client: typeof import("./client") = await import(
+    `./client?left=${scenario}`
+  );
+  client.subscribeToChannel<{ payload: { reply?: string } }>(
+    "thread",
+    "__event__",
+    () => undefined,
+    () => undefined,
+    "en-US",
+    logger,
+  );
+  const socket = FakeSocket.sockets[0];
+  if (!socket) {
+    expect.unreachable("no socket was opened");
+  }
+  socket.open();
+  jest.advanceTimersByTime(60_000);
+  // An answer is being written: the socket stays open in the background.
+  client.preWarmChannel("thread", "en-US", logger);
+  socket.frame({
+    channel: "thread",
+    event: "__event__",
+    data: { payload: {} },
+    seq: 2,
+  });
+  rows = [];
+  return socket;
+}
+
+// Prod MCWjWm6o03IdaTI5 12-30: on the way to the checkout.
+it.each([
+  ["another document", OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  ["nothing", STILL_DOWN],
+])("closed as going away 0.7 s after a navigation to %s", async (to, row) => {
+  const socket = await connectedPage();
+  if (to === "another document") {
+    navigation.dispatchEvent(
+      Object.assign(new Event("navigate"), {
+        destination: { sameDocument: false },
+        downloadRequest: null,
+        signal: new AbortController().signal,
+      }),
+    );
+  }
+  jest.advanceTimersByTime(701);
+  socket.drop(1001, true);
+  jest.advanceTimersByTime(2_463);
+  leave();
+  expect(rows).toContain(row);
+  expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+});
+
+// Prod gTHqL-oPjrcGru6r 12-30: iPad, lost in the background.
+it.each([
+  [52, true, OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN],
+  [52, false, STILL_DOWN],
+  [2_000, true, STILL_DOWN],
+])(
+  "found dead %i ms after the return, edge answers: %p",
+  async (afterReturnMs, answers, row) => {
+    const socket = await connectedPage();
+    show("hidden");
+    jest.advanceTimersByTime(2_050);
+    show("visible");
+    jest.advanceTimersByTime(afterReturnMs);
+    socket.drop(1006, false);
+    jest.advanceTimersByTime(965);
+    if (answers) {
+      edgeAnswers();
+    }
+    show("hidden");
+    jest.advanceTimersByTime(290);
+    leave();
+    expect(rows).toContain(row);
+    expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+  },
+);
+
+// Prod L8Y-HbrfLLMjhvfl 12-30: a laptop woke up without its wifi.
+it.each([
+  [false, OperationalOutcome.WS_OUTAGE_VISITOR_NETWORK_DOWN],
+  [true, STILL_DOWN],
+])("retry refused with the browser online: %p", async (online, row) => {
+  const socket = await connectedPage();
+  socket.drop(1006, false);
+  jest.advanceTimersByTime(300);
+  setOnline(false);
+  if (online) {
+    setOnline(true);
+  }
+  const retry = FakeSocket.sockets.at(-1);
+  expect(retry).not.toBe(socket);
+  retry?.drop(1006, false);
+  setOnline(true);
+  jest.advanceTimersByTime(1_200);
+  leave();
+  expect(rows).toContain(row);
+  expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+});
