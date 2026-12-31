@@ -36,7 +36,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/abliterated-model-gguf-guide": "8636dec6",
   "/story/blog/abliterated-vs-uncensored-models": "5320aaea",
   "/story/blog/ai-agent-runs-a-startup": "5c32fedb",
-  "/story/blog/ai-chat-no-sign-up": "accc8479",
+  "/story/blog/ai-chat-no-sign-up": "63b1623a",
   "/story/blog/ai-fanfiction-writing-workflow": "38fa9548",
   "/story/blog/ai-music-and-voice-generators": "9bd65e92",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "f97f11a5",
@@ -168,7 +168,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/terms-of-service": "b8e865db",
   "/story/uncensored-ai": "3e52d3ca",
   "/story/uncensored-ai-faq": "7404a71d",
-  "/subscription": "e28a629a",
-  "/subscription/overview": "08b0b558",
+  "/subscription": "1d4a26b4",
+  "/subscription/overview": "e738efda",
   "/subscription/prices": "5320376f",
 };

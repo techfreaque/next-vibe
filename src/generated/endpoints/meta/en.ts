@@ -31811,8 +31811,8 @@ const chunk2: EndpointMeta[] = [
     examples: {
       responses: {
         default: {
-          offer: "enum.offer.pendingConfirmation",
-          balance: null,
+          offer: "enum.offer.active",
+          balance: 90,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",
