@@ -240,7 +240,7 @@ export async function readAnswers(
       .filter(Boolean)
       .join(" | ")
       .slice(0, MAX_CAUSE);
-    const advice = adviceFor(failure, reason);
+    const advice = adviceFor(failure, reason, row.model);
     if (
       (data.reason && data.reason !== cause) ||
       (data.advice && data.advice !== advice)

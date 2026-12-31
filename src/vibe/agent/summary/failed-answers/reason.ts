@@ -125,14 +125,19 @@ const ADVICE_OF: Partial<Record<Reason, Advice>> = {
 export function adviceFor(
   failure: Failure,
   reason: Reason | undefined,
+  /** Null: no model was stored, so there is none to replace. */
+  model: string | null,
 ): Advice {
   if (reason && PASSING.has(reason)) {
     return "wait";
   }
-  return (
-    (reason && ADVICE_OF[reason]) ??
-    (failure === "account" ? "account" : "otherModel")
-  );
+  if (reason && ADVICE_OF[reason]) {
+    return ADVICE_OF[reason];
+  }
+  if (failure === "account") {
+    return "account";
+  }
+  return model ? "otherModel" : "errorLog";
 }
 
 /** Whether somebody has to do something, or it ends by itself. */

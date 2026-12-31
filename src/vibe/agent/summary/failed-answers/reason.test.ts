@@ -70,9 +70,9 @@ test("a report of a coding agent becomes a reason with its own next step", () =>
     "The model is not supported when using this account.",
   );
   expect(limit).toBe("failures.reasons.planLimit");
-  expect(adviceFor("error", limit)).toBe("wait");
+  expect(adviceFor("error", limit, "a-model")).toBe("wait");
   expect(model).toBe("failures.reasons.notInPlan");
-  expect(adviceFor("error", model)).toBe("agentAccount");
+  expect(adviceFor("error", model, "a-model")).toBe("agentAccount");
   expect(
     agentReasonOf("The agent stopped before it was done: app-server exited: exit SIGKILL"),
   ).toBe("failures.reasons.agentStopped");
@@ -80,13 +80,15 @@ test("a report of a coding agent becomes a reason with its own next step", () =>
     agentReasonOf("GPT-6.2 Sol (Codex) Weekly quota reached the owner reserve (99% used)"),
   ).toBe("failures.reasons.planLimit");
   expect(agentReasonOf("Something else")).toBeUndefined();
-  expect(adviceFor("account", undefined)).toBe("account");
+  expect(adviceFor("account", undefined, "a-model")).toBe("account");
 });
 
 test("only what a person must do is work", () => {
-  expect(needsPerson(adviceFor("error", "failures.reasons.busy"))).toBe(false);
-  expect(needsPerson(adviceFor("error", "failures.reasons.restart"))).toBe(false);
-  expect(adviceFor("error", "failures.reasons.notSaved")).toBe("errorLog");
+  expect(needsPerson(adviceFor("error", "failures.reasons.busy", "a-model"))).toBe(false);
+  expect(needsPerson(adviceFor("error", "failures.reasons.restart", "a-model"))).toBe(false);
+  expect(adviceFor("error", "failures.reasons.notSaved", "a-model")).toBe("errorLog");
+  expect(adviceFor("error", undefined, "a-model")).toBe("otherModel");
+  expect(adviceFor("error", undefined, null)).toBe("errorLog");
   expect(needsPerson("errorLog")).toBe(true);
-  expect(needsPerson(adviceFor("refused", "failures.reasons.refused"))).toBe(true);
+  expect(needsPerson(adviceFor("refused", "failures.reasons.refused", "a-model"))).toBe(true);
 });
