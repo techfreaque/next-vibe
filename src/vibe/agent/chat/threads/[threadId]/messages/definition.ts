@@ -154,7 +154,11 @@ const { GET } = createEndpoint({
         // visibility is now driven by streamingState WS events instead.
         useAIStreamStore.getState().setPending(threadId, false);
         const { useChatStore } = await import("../../../hooks/store");
-        useChatStore.getState().clearThreadPendingCreate(threadId);
+        // A refused first send shows its card on a page whose thread was never
+        // stored: reading that thread or its votes would only answer 404.
+        if (arrived.metadata?.isLocalOnly !== true) {
+          useChatStore.getState().clearThreadPendingCreate(threadId);
+        }
 
         if (arrived.role === ChatMessageRole.USER) {
           if (arrived.id && arrived.content) {
