@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ChoiceCards } from "./choice-cards";
+import { ChoiceCards, ChoiceRow } from "./choice-cards";
+import { RadioGroup } from "./radio-group";
 
 const day = { value: "day", title: "Day" };
 const week = { value: "week", title: "Week", hint: "Monday to Sunday" };
@@ -46,4 +47,17 @@ test("a single option is text, not a choice", () => {
   const text = html([day]);
   expect(text).toContain("Day");
   expect(text).not.toContain('role="radio"');
+});
+
+test("a row with its own content is a radio without any mark", () => {
+  const rows = renderToStaticMarkup(
+    <RadioGroup value="plus">
+      <ChoiceRow value="starter">Starter $8</ChoiceRow>
+      <ChoiceRow value="plus">Plus $20</ChoiceRow>
+    </RadioGroup>,
+  );
+  expect(rows.match(/role="radio"/g)).toHaveLength(2);
+  expect(rows).toMatch(/aria-checked="true"[^>]*>Plus/);
+  expect(rows).not.toContain("<svg");
+  expect(rows).not.toContain("rounded-full");
 });

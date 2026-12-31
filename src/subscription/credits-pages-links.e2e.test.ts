@@ -720,13 +720,13 @@ describe("E2E: every button on the credits pages leads somewhere", () => {
     await open(fixtures, "/subscription/buy");
     const picker = page.locator("[data-hydrated]").getByTestId("plan-picker");
     const own = picker.getByTestId(`plan-tier-${ProductIds.SUBSCRIPTION_PLUS}`);
-    const circle = own.locator("button[role=radio]");
-    // Their own plan is no choice: no circle.
-    expect(await circle.isVisible()).toBe(false);
+    const choice = own.locator("button[role=radio]");
+    // Their own plan is no choice.
+    expect(await choice.isVisible()).toBe(false);
     await picker.locator("#change-yearly").click();
     const button = picker.getByTestId("plan-change");
     await button.waitFor();
-    expect(await circle.isVisible()).toBe(true);
+    expect(await choice.isVisible()).toBe(true);
     const price = /\$[\d,]+/;
     const charged = (await button.innerText()).match(price)?.[0];
     expect(charged).toBeTruthy();

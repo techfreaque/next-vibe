@@ -32,6 +32,45 @@ export interface ChoiceCardsProps<TValue extends string> {
   columns?: boolean;
 }
 
+export interface ChoiceRowProps<TValue extends string> {
+  id?: string;
+  value: TValue;
+  className?: string;
+  children: React.ReactNode;
+}
+
+const FOCUS =
+  "focus-visible:outline-2 focus-visible:-outline-offset-5 focus-visible:outline-ring";
+// An inset ring, so that the text does not move.
+const CHOSEN =
+  "data-[state=checked]:bg-primary/5 data-[state=checked]:ring-inset data-[state=checked]:ring-primary";
+
+/**
+ * A choice with content of its own in a list whose rows touch. Goes into a
+ * `RadioGroup` and is marked like a chosen card. Its corners are the parent's.
+ */
+export function ChoiceRow<TValue extends string>({
+  id,
+  value,
+  className,
+  children,
+}: ChoiceRowProps<TValue>): React.JSX.Element {
+  return (
+    <RadioGroupPrimitive.Item
+      id={id}
+      value={value}
+      className={cn(
+        "flex w-full cursor-pointer items-center rounded-[inherit] text-start transition-colors hover:bg-accent/40 data-[state=checked]:ring-2",
+        FOCUS,
+        CHOSEN,
+        className,
+      )}
+    >
+      {children}
+    </RadioGroupPrimitive.Item>
+  );
+}
+
 /** One choice of several, each a card. A single option is shown as text. */
 export function ChoiceCards<TValue extends string>({
   id,
@@ -88,10 +127,10 @@ export function ChoiceCards<TValue extends string>({
                 disabled={option.disabled}
                 aria-labelledby={`${optionId}-title`}
                 aria-describedby={line ? `${optionId}-hint` : undefined}
-                // The second pixel of the chosen border is an inset ring, so
-                // that the text does not move.
                 className={cn(
-                  "flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-md border border-input bg-background px-3 py-3 text-start text-sm leading-5 text-foreground shadow-sm transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-5 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:shadow-none disabled:hover:bg-background data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:font-medium data-[state=checked]:ring-1 data-[state=checked]:ring-inset data-[state=checked]:ring-primary disabled:data-[state=checked]:border-primary/40 disabled:data-[state=checked]:ring-primary/40 sm:min-h-9",
+                  "flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-md border border-input bg-background px-3 py-3 text-start text-sm leading-5 text-foreground shadow-sm transition-colors hover:bg-accent/50 disabled:cursor-not-allowed disabled:text-muted-foreground disabled:shadow-none disabled:hover:bg-background data-[state=checked]:border-primary data-[state=checked]:font-medium data-[state=checked]:ring-1 disabled:data-[state=checked]:border-primary/40 disabled:data-[state=checked]:ring-primary/40 sm:min-h-9",
+                  FOCUS,
+                  CHOSEN,
                   line ? "sm:py-2.5" : "sm:py-1.5",
                 )}
               >

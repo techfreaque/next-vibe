@@ -3,12 +3,9 @@
 /** The four plans as rows of one block, for new buyers and for members. */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { ChoiceRow } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
-import { Label } from "next-vibe/ui/components/label";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "next-vibe/ui/components/radio-group";
+import { RadioGroup } from "next-vibe/ui/components/radio-group";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
@@ -30,6 +27,9 @@ const FOR_WHOM = {
   [ProductIds.SUBSCRIPTION_PRO]: "forWhom.pro",
   [ProductIds.SUBSCRIPTION_ULTRA]: "forWhom.ultra",
 } as const;
+
+const ROW =
+  "flex items-center px-3 py-2.5 text-sm leading-none sm:px-7 sm:py-5";
 
 /** The whole row, for bringing it into view. */
 export function planRowId(productId: SubscriptionTierProductId): string {
@@ -89,93 +89,96 @@ export function PlanRows({
     const entryYearly =
       (own && !otherPeriod ? currentYearly : yearly) &&
       entry.yearlyPrice !== null;
-    // The plan they have is no choice: no circle, no hand.
+    // The plan they have is no choice. A tap on it takes back another pick.
     const closed = own && !selected && !currentOpen;
-    const id = `plan-${entry.productId}`;
     const mark = note(entry.productId);
+    const content = (
+      <Span
+        className={cn(
+          "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 md:items-center md:gap-x-6",
+          readOnly
+            ? "md:grid-cols-[13rem_minmax(0,1fr)_auto]"
+            : "md:grid-cols-[15.75rem_minmax(0,1fr)_auto]",
+        )}
+      >
+        <Span className="flex flex-wrap items-baseline gap-x-2.5 text-lg font-semibold leading-tight tracking-tight sm:text-2xl">
+          {productT(entry.name)}
+          {mark && (
+            <Span
+              data-testid={`plan-note-${entry.productId}`}
+              className="text-[15px] font-normal tracking-normal text-muted-foreground"
+            >
+              {mark}
+            </Span>
+          )}
+        </Span>
+        <Span className="flex items-baseline gap-1.5 whitespace-nowrap md:order-last">
+          <Span className="text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-3xl">
+            {entryYearly ? entry.yearlyPriceLabel : entry.priceLabel}
+          </Span>
+          <Span className="text-[15px] text-muted-foreground sm:text-base">
+            {t(entryYearly ? "perYear" : "perMonth")}
+          </Span>
+        </Span>
+        <Span className="col-span-2 flex flex-col text-[15px] leading-snug sm:text-base md:col-span-1">
+          <Span>{t(FOR_WHOM[entry.productId])}</Span>
+          <Span className="text-muted-foreground">
+            {t("creditsMonthly", { credits: entry.creditsLabel })}
+          </Span>
+        </Span>
+        {otherPeriod && (
+          <Span
+            data-testid="plan-pays-now"
+            className="col-span-2 text-[15px] leading-snug text-muted-foreground md:order-last md:col-span-3 md:text-right"
+          >
+            {t("paysNow", {
+              price: `${
+                (currentYearly ? entry.yearlyPriceLabel : null) ??
+                entry.priceLabel
+              } ${t(currentYearly ? "perYear" : "perMonth")}`,
+            })}
+          </Span>
+        )}
+        {!otherPeriod && entryYearly && entry.yearlyPrice !== null && (
+          <Span className="col-span-2 text-[15px] leading-snug text-muted-foreground md:order-last md:col-span-3 md:text-right">
+            {t("perMonthPrice", {
+              price: formatPriceLabel(
+                Math.round((entry.yearlyPrice / 12) * 100) / 100,
+                entry.currency,
+                locale,
+              ),
+            })}
+          </Span>
+        )}
+      </Span>
+    );
     return (
       <Div
         key={entry.productId}
         id={planRowId(entry.productId)}
-        className="scroll-mb-40 scroll-mt-4"
+        data-testid={`plan-tier-${entry.productId}`}
+        className="scroll-mb-40 scroll-mt-4 first:rounded-t-[inherit]"
       >
-        <Label
-          htmlFor={id}
-          data-testid={`plan-tier-${entry.productId}`}
-          className={cn(
-            "flex items-center gap-2.5 px-3 py-2.5 font-normal transition-colors sm:gap-5 sm:px-7 sm:py-5",
-            !readOnly && (!closed || value !== null) && "cursor-pointer",
-            closed && value === null && "cursor-default",
-            selected
-              ? "bg-primary/10"
-              : !readOnly && !closed && "hover:bg-accent/40",
-          )}
-        >
-          {!readOnly && (
-            <RadioGroupItem
-              id={id}
-              value={entry.productId}
-              className={cn(
-                "grid size-6 shrink-0 place-items-center [&_svg]:fill-none [&_svg]:stroke-[3]",
-                selected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-muted-foreground",
-                closed && "invisible",
-              )}
-            />
-          )}
-          <Span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 md:grid-cols-[13rem_minmax(0,1fr)_auto] md:items-center md:gap-x-6">
-            <Span className="flex flex-wrap items-baseline gap-x-2.5 text-lg font-semibold leading-tight tracking-tight sm:text-2xl">
-              {productT(entry.name)}
-              {mark && (
-                <Span
-                  data-testid={`plan-note-${entry.productId}`}
-                  className="text-[15px] font-normal tracking-normal text-muted-foreground"
-                >
-                  {mark}
-                </Span>
-              )}
-            </Span>
-            <Span className="flex items-baseline gap-1.5 whitespace-nowrap md:order-last">
-              <Span className="text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-3xl">
-                {entryYearly ? entry.yearlyPriceLabel : entry.priceLabel}
-              </Span>
-              <Span className="text-[15px] text-muted-foreground sm:text-base">
-                {t(entryYearly ? "perYear" : "perMonth")}
-              </Span>
-            </Span>
-            <Span className="col-span-2 flex flex-col text-[15px] leading-snug sm:text-base md:col-span-1">
-              <Span>{t(FOR_WHOM[entry.productId])}</Span>
-              <Span className="text-muted-foreground">
-                {t("creditsMonthly", { credits: entry.creditsLabel })}
-              </Span>
-            </Span>
-            {otherPeriod && (
-              <Span
-                data-testid="plan-pays-now"
-                className="col-span-2 text-[15px] leading-snug text-muted-foreground md:order-last md:col-span-3 md:text-right"
-              >
-                {t("paysNow", {
-                  price: `${
-                    (currentYearly ? entry.yearlyPriceLabel : null) ??
-                    entry.priceLabel
-                  } ${t(currentYearly ? "perYear" : "perMonth")}`,
-                })}
-              </Span>
-            )}
-            {!otherPeriod && entryYearly && entry.yearlyPrice !== null && (
-              <Span className="col-span-2 text-[15px] leading-snug text-muted-foreground md:order-last md:col-span-3 md:text-right">
-                {t("perMonthPrice", {
-                  price: formatPriceLabel(
-                    Math.round((entry.yearlyPrice / 12) * 100) / 100,
-                    entry.currency,
-                    locale,
-                  ),
-                })}
-              </Span>
-            )}
-          </Span>
-        </Label>
+        {readOnly || closed ? (
+          <Div
+            className={cn(ROW, closed && value !== null && "cursor-pointer")}
+            onClick={
+              closed && value !== null
+                ? (): void => onChange?.(entry.productId)
+                : undefined
+            }
+          >
+            {content}
+          </Div>
+        ) : (
+          <ChoiceRow
+            id={`plan-${entry.productId}`}
+            value={entry.productId}
+            className={ROW}
+          >
+            {content}
+          </ChoiceRow>
+        )}
       </Div>
     );
   });
@@ -191,7 +194,7 @@ export function PlanRows({
           onChange?.(tier);
         }
       }}
-      className="gap-0 divide-y"
+      className="gap-0 divide-y rounded-t-[inherit]"
     >
       {rows}
     </RadioGroup>

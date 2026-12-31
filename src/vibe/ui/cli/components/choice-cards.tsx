@@ -1,11 +1,15 @@
 import { Box, Text } from "ink";
 import type { JSX } from "react";
 
-import type { ChoiceCardsProps } from "../../web/components/choice-cards";
+import type {
+  ChoiceCardsProps,
+  ChoiceRowProps,
+} from "../../web/components/choice-cards";
 
 export type {
   ChoiceCardOption,
   ChoiceCardsProps,
+  ChoiceRowProps,
 } from "../../web/components/choice-cards";
 
 /** The chosen title, or every title while nothing is chosen. */
@@ -26,4 +30,10 @@ export function ChoiceCards<TValue extends string>({
       ))}
     </Box>
   );
+}
+
+export function ChoiceRow<TValue extends string>({
+  children,
+}: ChoiceRowProps<TValue>): JSX.Element {
+  return <Box>{children}</Box>;
 }

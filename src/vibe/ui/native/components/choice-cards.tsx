@@ -6,18 +6,40 @@ import { cn } from "../../../unified-ui/_shared/cn";
 import type {
   ChoiceCardOption,
   ChoiceCardsProps,
+  ChoiceRowProps,
 } from "../../web/components/choice-cards";
 import { styledNative } from "../utils/style-converter";
 
 export type {
   ChoiceCardOption,
   ChoiceCardsProps,
+  ChoiceRowProps,
 } from "../../web/components/choice-cards";
 
 const StyledView = styledNative(View);
 const StyledText = styledNative(Text);
 const StyledRoot = styledNative(RadioGroupPrimitive.Root);
 const StyledItem = styledNative(RadioGroupPrimitive.Item);
+const StyledIndicator = styledNative(RadioGroupPrimitive.Indicator);
+
+/** A choice with content of its own, inside a `RadioGroup`. */
+export function ChoiceRow<TValue extends string>({
+  id,
+  value,
+  className,
+  children,
+}: ChoiceRowProps<TValue>): React.JSX.Element {
+  return (
+    <StyledItem
+      nativeID={id}
+      value={value}
+      className={cn("flex-row items-center", className)}
+    >
+      <StyledIndicator className="absolute inset-0 border-2 border-primary bg-primary/5" />
+      {children}
+    </StyledItem>
+  );
+}
 
 /** One choice of several, each a card. A single option is shown as text. */
 export function ChoiceCards<TValue extends string>({
