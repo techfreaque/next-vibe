@@ -134,6 +134,19 @@ describe("lifecycle due pages", () => {
       });
     }
 
+    // The mail logins take nothing now: every step stays due.
+    const refused = vi.fn();
+    expect(
+      await advanceDue({
+        now: NOW,
+        settings,
+        transport: { room: () => Promise.resolve(0), send: refused },
+        logger,
+        onlyEmails: queued,
+      }),
+    ).toEqual({ sent: 0, exited: 0, deferred: 0, failed: 0 });
+    expect(refused).not.toHaveBeenCalled();
+
     const sent: LifecycleMail[] = [];
     const result = await advanceDue({
       now: NOW,
