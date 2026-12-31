@@ -275,7 +275,8 @@ export function MarkdownEditor({
 
   // Sync external value changes (e.g. form reset) into the editor
   useEffect(() => {
-    if (!editor) {
+    // A remounted form runs this once more with the editor it just destroyed.
+    if (!editor || editor.isDestroyed) {
       return;
     }
     latest.current = value;
@@ -292,7 +293,7 @@ export function MarkdownEditor({
 
   // Keep editable in sync
   useEffect(() => {
-    if (editor) {
+    if (editor && !editor.isDestroyed) {
       editor.setEditable(!disabled);
     }
   }, [editor, disabled]);
