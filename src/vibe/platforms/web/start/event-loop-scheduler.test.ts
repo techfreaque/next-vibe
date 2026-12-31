@@ -2,28 +2,29 @@ import { describe, expect, it } from "bun:test";
 
 import {
   cgroupCpuUsageMs,
-  pressureWindow,
   cpuThrottleWindow,
+  describeHostContainerCpu,
   describeHostCpuContention,
   describeHostCpuSteal,
   describeSchedulerEvidence,
+  gcThreadCpuMs,
   hostCpuStealPercent,
   hostCpuWindow,
   isHostCpuStealLag,
   isLagBeforeTraffic,
   parseCgroupCpuStat,
   parseHostCpuSample,
-  parseVoluntarySwitches,
   parseThreadVcpu,
+  parseVoluntarySwitches,
   peakVcpuStealMs,
-  vcpuStealMs,
+  pressureWindow,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
   schedulerReadBeforeStall,
   schedulerReadWindow,
   schedulerStallBounds,
   threadSchedulerDelta,
-  describeHostContainerCpu,
+  vcpuStealMs,
 } from "./event-loop-scheduler";
 
 describe("hostCpuStealPercent", () => {
@@ -547,6 +548,8 @@ describe("threadSchedulerDelta", () => {
       // Idle collector threads would report 0.
       expect(delta.stallGcThreadCpuMs).toBeGreaterThan(10);
     }
+    // The first window after the start has nothing to compare with.
+    expect(gcThreadCpuMs(undefined, before)).toBeUndefined();
   });
 });
 

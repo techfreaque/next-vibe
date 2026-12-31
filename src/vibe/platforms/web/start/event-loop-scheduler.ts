@@ -394,11 +394,11 @@ async function readGcThreadCpu(): Promise<
 }
 
 /** CPU time the collector's threads used between two samples, over all cores. */
-function gcThreadCpuMs(
-  before: ThreadSchedulerSample,
-  after: ThreadSchedulerSample,
+export function gcThreadCpuMs(
+  before: ThreadSchedulerSample | undefined,
+  after: ThreadSchedulerSample | undefined,
 ): number | undefined {
-  if (!before.gcCpuNs || !after.gcCpuNs) {
+  if (!before?.gcCpuNs || !after?.gcCpuNs) {
     return undefined;
   }
   let usedNs = 0;

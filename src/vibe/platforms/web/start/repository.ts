@@ -138,6 +138,7 @@ import {
   describeHostCpuContention,
   describeHostCpuSteal,
   describeSchedulerEvidence,
+  gcThreadCpuMs,
   hostCpuStealPercent,
   hostCpuWindow,
   isHostCpuStealLag,
@@ -841,6 +842,7 @@ export class ServerStartRepository {
       }
       let lastSchedulerSample: SchedulerSample | undefined;
       let precedingSchedulerSample: SchedulerSample | undefined;
+      let windowStartCounters: SchedulerSample["counters"];
       let schedulerRead: Promise<SchedulerSample> | undefined;
       const sampleScheduler = (): Promise<SchedulerSample> => {
         if (schedulerRead) {
@@ -1078,6 +1080,13 @@ export class ServerStartRepository {
           // histogram. The async procfs reads below can finish in the next window.
           const stall = worstStall;
           worstStall = null;
+          // A stall only the histogram saw has no scheduler sample of its own.
+          const windowEndCounters = lastSchedulerSample?.counters;
+          const windowGcThreadCpuMs = gcThreadCpuMs(
+            windowStartCounters,
+            windowEndCounters,
+          );
+          windowStartCounters = windowEndCounters;
           const tickerEvidence = {
             tickerSamples,
             maxTickerDelayMs: Math.round(maxTickerDelayMs),
@@ -1322,6 +1331,7 @@ export class ServerStartRepository {
             // Compare total container CPU with the process's own counters.
             // This is window context, not a measurement of the stall itself.
             windowCgroupCpuMs,
+            windowGcThreadCpuMs,
             windowHostCpuStealPct,
             windowHostCpu,
             // Per-container CPU from the host (who held the CPUs).
