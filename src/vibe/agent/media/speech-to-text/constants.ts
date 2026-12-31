@@ -92,6 +92,6 @@ registerSystemPick({
 /** Transcribes when nobody chose a model. Follows the selection above. */
 export let DEFAULT_STT_MODEL_ID: SttModelId =
   DEFAULT_STT_MODEL_SELECTION.manualModelId;
-onInstallationModels(() => {
+onInstallationModels(DEFAULT_STT_MODEL_SELECTION, () => {
   DEFAULT_STT_MODEL_ID = DEFAULT_STT_MODEL_SELECTION.manualModelId;
 });

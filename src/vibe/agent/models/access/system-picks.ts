@@ -56,7 +56,7 @@ export function registerSystemPick<TId extends string>(
   const isId = (id: string): id is TId => Object.hasOwn(catalog, id);
   const runs = (id: string, availability: AgentEnvAvailability): boolean =>
     isId(id) && runsForEverybody(id, catalog[id], availability);
-  onInstallationModels((availability) => {
+  onInstallationModels(selection, (availability) => {
     const decisions = availability.installationModels;
     const preset = decisions?.defaults[kind];
     const keepsShipped =

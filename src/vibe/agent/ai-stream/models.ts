@@ -454,7 +454,7 @@ export const chatModelOptionsPool: ChatModelOption[] =
 
 // Models on own servers fill their places in the lists above, so a picker, a
 // price or a route check needs no second list for them.
-onInstallationModels(({ installationModels }) => {
+onInstallationModels(chatModelOptions, ({ installationModels }) => {
   const own = new Map(
     installationModels?.own.map((model) => [model.place, model]),
   );

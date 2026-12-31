@@ -100,6 +100,7 @@ class EmailPreviewCache {
   }
 
   set(key: PreviewCacheKey, result: EmailTemplateResult): void {
+    this.cleanup();
     const cacheKey = this.getCacheKey(key);
     this.cache.set(cacheKey, {
       result,
@@ -111,8 +112,7 @@ class EmailPreviewCache {
     this.cache.clear();
   }
 
-  // Cleanup expired entries
-  cleanup(): void {
+  private cleanup(): void {
     const now = Date.now();
     for (const [key, entry] of this.cache.entries()) {
       if (now - entry.timestamp > this.TTL) {
@@ -132,18 +132,6 @@ class EmailPreviewCache {
 
 // Global preview cache instance
 const previewCache = new EmailPreviewCache();
-
-// Cleanup expired cache entries every 10 minutes
-// Allow Node.js to exit even if interval is active by calling unref()
-const _cacheCleanupInterval = setInterval(
-  () => {
-    previewCache.cleanup();
-  },
-  10 * 60 * 1000,
-);
-// Node.js Timeout objects have .unref() to prevent keeping the process alive
-type NodeTimeout = ReturnType<typeof setInterval> & { unref?: () => void };
-(_cacheCleanupInterval as NodeTimeout).unref?.();
 
 /**
  * Journey Template Registry

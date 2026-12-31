@@ -29,7 +29,7 @@ registerSystemPick({
 /** The voice that speaks when nobody chose one. Follows the selection above. */
 export let DEFAULT_TTS_VOICE_ID: TtsModelId =
   DEFAULT_TTS_MODEL_SELECTION.manualModelId;
-onInstallationModels(() => {
+onInstallationModels(DEFAULT_TTS_MODEL_SELECTION, () => {
   DEFAULT_TTS_VOICE_ID = DEFAULT_TTS_MODEL_SELECTION.manualModelId;
 });
 
