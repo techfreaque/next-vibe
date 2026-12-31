@@ -96,7 +96,7 @@ export const translations = {
         "Seedream 4.5 by ByteDance generates and edits images from text and reference photos. See its NSFW limits, the price per image and the uncensored options.",
       heading: "Can Seedream 4.5 make NSFW images?",
       answer:
-        "Not reliably. Seedream 4.5 sits in our Open tier: light filters, and ByteDance and the host keep their own content rules, so explicit prompts can be refused upstream. We add no censorship on top. For explicit images, switch to Lustify v8 or Chroma in the Uncensored tier. Seedream 5.5 is the newer version of this model.",
+        "Not reliably. Seedream 4.5 sits in our Open tier: it takes many edgy topics, but ByteDance and the host keep their own content rules, so explicit prompts can be refused upstream. We add no censorship on top. For explicit images, switch to Lustify v8 or Chroma in the Uncensored tier. Seedream 5.5 is the newer version of this model.",
       link: "Seedream 4.5: NSFW limits and price",
     },
     liberty: {

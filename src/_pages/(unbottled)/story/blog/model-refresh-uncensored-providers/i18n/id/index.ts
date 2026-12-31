@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     grokNote: "Terbaru dari xAI: dinilai open, bukan mainstream.",
     openModels: "Model open",
     openModelsNote:
-      "Kimi, DeepSeek, GLM, dan MiniMax: kuat dan lebih sedikit filter.",
+      "Kimi, DeepSeek, GLM, dan MiniMax: kuat dan aturan kontennya lebih longgar.",
   },
   uncensored: {
     title: "Tanpa sensor dapat upgrade nyata",

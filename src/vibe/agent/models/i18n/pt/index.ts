@@ -196,7 +196,8 @@ export const translations: typeof enTranslations = {
       uncensoredDesc: "Sem restrições",
       mainstreamHelp:
         "Filtros dos grandes laboratórios. Recusa temas sensíveis.",
-      openHelp: "Filtros leves. Encara a maioria dos temas polêmicos.",
+      openHelp:
+        "Regras de conteúdo flexíveis. Encara a maioria dos temas polêmicos.",
       uncensoredHelp:
         "Dois tipos. Sem recusas: modelos mainstream que param de desconversar, mantendo a mesma visão de mundo. UncensoredLM: treinado em livros e documentos banidos da internet convencional, com posições políticas fora do mainstream.",
     },

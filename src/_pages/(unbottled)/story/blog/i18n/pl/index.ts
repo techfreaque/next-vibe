@@ -412,7 +412,7 @@ export const translations: typeof enTranslations = {
       title:
         "Seedream bez cenzury? Na co pozwalają 4.5 i 5.5 i czego użyć zamiast",
       excerpt:
-        "Seedream to mocny edytor z lekkimi filtrami, a nie model bez cenzury. Poziomy i ceny na żywo oraz modele obrazów, które przyjmują dosadne prompty.",
+        "Seedream to mocny edytor o luźnych zasadach, ale nie model bez cenzury. Poziomy i ceny na żywo oraz modele obrazów, które przyjmują dosadne prompty.",
       readTime: "6 min czytania",
     },
     deepseekR1Guide: {

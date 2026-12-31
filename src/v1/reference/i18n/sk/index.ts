@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     intro:
       "`GET /v1/models` vypíše modely, ktoré môžeš použiť so svojím kľúčom, vrátane veľkosti kontextového okna, podpory nástrojov a cien v kreditoch za milión tokenov. ID modelu zadaj v poli `model`.",
     note: "Zoznam závisí od účtu. Neznáme alebo nedostupné ID vráti 404 `model_not_found`. Pri volaní `/v1/messages` smerujú predvolené ID z Claude Code na náš najnovší model z rovnakej rodiny Claude.",
-    browse: "Prezri si všetky modely s cenami a filtrami",
+    browse: "Prezri si všetky modely s cenami a úrovňami obsahu",
     rates: {
       tiers:
         "Ak odpoveď obsahuje `pricing.tiers`, použi rovnaké cenové polia z príslušného pásma. Pásmo platí od `min_prompt_tokens` vrátane. Polia `utc_start` a `utc_end` sú časy UTC vo formáte HHMM. Začiatok patrí do intervalu a koniec už nie.",

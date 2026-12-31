@@ -16,7 +16,7 @@ export const translations = {
       "Seedream is a strong editor, not an uncensored model. Live tiers and prices per image, plus the models that do take explicit prompts.",
   },
   intro: {
-    lead: "Seedream is not uncensored. {{newName}} and {{oldName}} are ByteDance image models with light filters; for explicit images, {{appName}} has uncensored image models in the same app.",
+    lead: "Seedream is not uncensored. {{newName}} and {{oldName}} are ByteDance image models with loose content rules; for explicit images, {{appName}} has uncensored image models in the same app.",
     p2: "That does not make Seedream useless for adult creators. It is very good at edits, faces and composing several reference images. Use it for what it does well, and switch models for the rest.",
   },
   answer: {
@@ -56,7 +56,7 @@ export const translations = {
     intro:
       "Every model in our catalog carries one of three tiers. Seedream and the NSFW models sit in different ones.",
     openTitle: "Open (Seedream)",
-    open: "Light filters. Takes on most edgy topics, but ByteDance and the host we route through keep their own content rules. We add nothing on top, and we cannot switch theirs off.",
+    open: "Loose content rules. Takes on most edgy topics, but ByteDance and the host we route through keep their own content rules. We add nothing on top, and we cannot switch theirs off.",
     uncensoredTitle:
       "Uncensored ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -98,7 +98,7 @@ export const translations = {
     title: "FAQ",
     nsfw: {
       q: "Can Seedream 4.5 make NSFW images?",
-      a: "Not reliably. We list {{oldName}} and {{newName}} in the Open tier: light filters, and the upstream model and host keep their own content rules. For explicit images use {{lustifyName}} or {{chromaName}}.",
+      a: "Not reliably. We list {{oldName}} and {{newName}} in the Open tier: we add no censorship, but the upstream model and host keep their own content rules. For explicit images use {{lustifyName}} or {{chromaName}}.",
     },
     filter: {
       q: "Does {{appName}} censor Seedream?",

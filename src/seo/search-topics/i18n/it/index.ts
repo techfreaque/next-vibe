@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "Seedream 4.5 di ByteDance genera e modifica immagini da testo e foto di riferimento. Scopri i limiti NSFW, il costo per immagine e le alternative senza censura.",
       heading: "Seedream 4.5 può creare immagini NSFW?",
       answer:
-        "Non in modo affidabile. Seedream 4.5 rientra nella nostra fascia Aperti: filtri leggeri, e sia ByteDance sia l’host applicano le proprie regole sui contenuti, quindi i prompt espliciti possono essere rifiutati a monte. Noi non aggiungiamo alcuna censura. Per immagini esplicite, passa a Lustify v8 o Chroma nella fascia Senza censura. Seedream 5.5 è la versione più recente di questo modello.",
+        "Non in modo affidabile. Seedream 4.5 rientra nella nostra fascia Aperti: accetta molti temi spinti, ma sia ByteDance sia l’host applicano le proprie regole sui contenuti, quindi i prompt espliciti possono essere rifiutati a monte. Noi non aggiungiamo alcuna censura. Per immagini esplicite, passa a Lustify v8 o Chroma nella fascia Senza censura. Seedream 5.5 è la versione più recente di questo modello.",
       link: "Seedream 4.5: limiti NSFW e prezzo",
     },
     liberty: {

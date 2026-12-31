@@ -121,7 +121,7 @@ export const translations = {
     },
     open: {
       name: "Open",
-      line: "Open-weight models with lighter filters. Discuss more, refuse less.",
+      line: "Open-weight models with looser content rules. Discuss more, refuse less.",
     },
     uncensored: {
       name: "Uncensored",
@@ -194,7 +194,7 @@ export const translations = {
     apiIdLegacy: "Not on the API anymore. Use {{successor}}.",
     apiIdLegacyNoSuccessor: "Not on the API anymore.",
     notListed: "Not listed",
-    notUncensored: "Filtered",
+    notUncensored: "Not uncensored",
     fixedPrice: "Fixed price per message.",
     notPublished: "Not published",
     apiIdUnsupported: "This model is outside the text chat API.",
@@ -295,7 +295,7 @@ export const translations = {
         "Google's top tier that reads text, images, video and audio. Strong at reasoning and code over mixed media.",
       geminiFlash:
         "Fast Gemini that still reads images, video and audio. Good value for analysis and code at speed.",
-      grok: "xAI's flagship with lighter filters than the other big labs. Strong reasoning and code, fewer refusals.",
+      grok: "xAI's flagship with looser content rules than the other big labs. Strong reasoning and code, fewer refusals.",
       deepseekPro:
         "DeepSeek's big reasoning model. Top-tier code and analysis at a fraction of what the closed flagships charge.",
       deepseekFlash:
@@ -385,7 +385,7 @@ export const translations = {
       q: "Is {{model}} uncensored?",
       mainstream:
         "No. {{model}} keeps {{lab}}'s safety filters and refuses some topics. For those, switch to an uncensored model in the same chat.",
-      open: "{{model}} is in the Open tier. Its responses can still be filtered.",
+      open: "{{model}} is in the Open tier. It can still refuse some requests.",
       yes: "Yes.",
       consent: "Uncensored chat models require a one-time 18+ confirmation.",
       ownFilter: "{{appName}} adds no refusal layer or censorship of its own.",
@@ -452,7 +452,7 @@ export const translations = {
     uncensored: {
       q: "Is {{model}} uncensored?",
       mainstream: "No. {{model}} runs with {{lab}}'s content filters.",
-      open: "Partly. {{model}} has lighter filters than mainstream models, but it is not fully uncensored.",
+      open: "Partly. {{model}} has looser content rules than mainstream models, but it is not fully uncensored.",
       uncensored: "This model is in the uncensored tier.",
       consent: "Uncensored models need a one-time 18+ confirmation.",
     },
@@ -572,7 +572,8 @@ export const translations = {
     back: "All models",
     eyebrow: "Head to head",
     title: "{{a}} vs {{b}}",
-    subtitle: "Price, context, inputs and filters. No benchmarks theatre.",
+    subtitle:
+      "Price, context, inputs and content level. No benchmarks theatre.",
     fact: "Fact",
     cheaper: "{{model}} costs {{times}}× less per message.",
     samePrice: "Both cost about the same per message.",
@@ -585,11 +586,11 @@ export const translations = {
       "{{model}} sits in the {{tier}} tier, {{other}} in {{otherTier}}.",
     verdictHeading: "Which one should you pick?",
     verdictIntro:
-      "Straight from the specs: price, context, filters, inputs. No benchmark claims.",
+      "Straight from the specs: price, context, content level, inputs. No benchmark claims.",
     edge: "Where {{model}} has the edge",
     noEdge: "No edge over {{other}} on the facts we track.",
     similar:
-      "On paper, {{a}} and {{b}} are close: same filters, similar price, similar context. Send both the same prompt and keep the one you prefer.",
+      "On paper, {{a}} and {{b}} are close: same content level, similar price, similar context. Send both the same prompt and keep the one you prefer.",
     moreHeading: "More comparisons",
     moreWith: "More {{model}} comparisons",
     both: "{{a}} and {{b}}",
@@ -599,7 +600,7 @@ export const translations = {
       free: "No credits per message.",
       context:
         "More context: {{tokens}} tokens (about {{pages}} pages) vs {{otherTokens}}.",
-      lessFiltered: "Fewer filters: {{tier}} tier vs {{otherTier}}.",
+      lessFiltered: "Looser content rules: {{tier}} tier vs {{otherTier}}.",
       mainstream: "Safety filters from {{lab}}, built for work and research.",
       kind: {
         ownWorldview:

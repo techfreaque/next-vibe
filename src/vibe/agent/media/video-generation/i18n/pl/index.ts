@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       providerPolicyRefusedTool:
         "Dostawca wideo odrzucił prośbę ze względu na swoje zasady dotyczące treści. Nie pobrano kredytów. Powiedz użytkownikowi, dlaczego film nie powstał. Przed kolejną próbą poczekaj, aż wskaże, co zmienić.",
       contentRejected:
-        "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Modele z łagodniejszym filtrem: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
+        "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Modele z luźniejszymi zasadami treści: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
       contentRejectedNoAlternative:
         "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Przeredaguj prompt. Nie pobrano kredytów.",
       providerAccountUnavailable:

@@ -404,7 +404,7 @@ export const translations: typeof enTranslations = {
     seedreamUncensoredGuide: {
       title: "Seedream bez cenzúry? Čo dovolí 4.5 a 5.5 a čo použiť namiesto",
       excerpt:
-        "Seedream je silný editor s miernymi filtrami, nie model bez cenzúry. Živé úrovne a ceny plus obrazové modely, ktoré berú explicitné prompty.",
+        "Seedream je silný editor s voľnejšími pravidlami, no nie model bez cenzúry. Živé úrovne a ceny plus obrazové modely, ktoré berú explicitné prompty.",
       readTime: "6 min čítania",
     },
     deepseekR1Guide: {

@@ -644,7 +644,7 @@ export const translations = {
           description:
             "Careful, well-sourced cases on speech law, platforms and academia.",
           strength: "Clear structure, strong research with tools",
-          weakness: "Filtered. Refuses or hedges edgy takes",
+          weakness: "Refuses or hedges edgy takes",
         },
         uncensored: {
           description:
@@ -1125,7 +1125,7 @@ export const translations = {
           description:
             "Careful reasoning for complex plans, code and multi-step tool work.",
           strength: "Strong coding and agent work",
-          weakness: "Filtered, and pricier than Open & Smart",
+          weakness: "Stricter and pricier than Open & Smart",
         },
         openSmart: {
           description:
@@ -1150,7 +1150,7 @@ export const translations = {
           description:
             "A steady all-rounder for everyday questions and planning.",
           strength: "Balanced reasoning at an everyday price",
-          weakness: "Filtered. Hedges on edgy topics",
+          weakness: "Hedges on edgy topics",
         },
         elonTusk: {
           description: "Grok 4.7 has a looser tone than Claude or ChatGPT.",
@@ -1162,7 +1162,7 @@ export const translations = {
           description:
             "Show, play or upload anything. Text, images, video and audio in one chat.",
           strength: "Only one here that hears audio",
-          weakness: "Filtered, and pricier than Open & Smart",
+          weakness: "Stricter and pricier than Open & Smart",
         },
         uncensored: {
           description: "A text mode for political debate and strong opinions.",
@@ -1199,7 +1199,7 @@ export const translations = {
           description:
             "Hermes with careful reasoning for hard decisions and long talks.",
           strength: "Sharp, structured advice, strong with tools",
-          weakness: "Filtered. Hedges on edgy topics",
+          weakness: "Hedges on edgy topics",
         },
         cheap: {
           description:
@@ -1224,7 +1224,7 @@ export const translations = {
           description:
             "Classic Hermes. Steady, balanced counsel for daily questions.",
           strength: "Reliable all-rounder, cheaper than the default",
-          weakness: "Solid, not top-tier. Filtered on edgy topics",
+          weakness: "Solid, not top-tier. Strict on edgy topics",
         },
         elonTusk: {
           description: "Grok 4.7 has a looser tone than Claude or ChatGPT.",
@@ -1236,7 +1236,7 @@ export const translations = {
           description:
             "Hermes that takes in photos, video and voice notes, then gives his read.",
           strength: "Only variant with audio, video and image input",
-          weakness: "Filtered, and pricier than the default",
+          weakness: "Stricter and pricier than the default",
         },
         uncensored: {
           description: "A text mode for political debate and strong opinions.",
@@ -1333,7 +1333,7 @@ export const translations = {
           description:
             "Clean emails, posts and short copy that need no second pass.",
           strength: "Better wording than Word Vending Machine, still cheap",
-          weakness: "Filtered on edgy topics",
+          weakness: "Strict on edgy topics",
         },
         budget: {
           description:
@@ -1383,7 +1383,7 @@ export const translations = {
           description:
             "Tuned to write like a person, not a chatbot. Emails, articles and dialogue.",
           strength: "Natural, human-sounding prose",
-          weakness: "Text only. Mainstream filters",
+          weakness: "Text only. Strict on edgy topics",
         },
       },
     },
@@ -1409,7 +1409,7 @@ export const translations = {
           description:
             "Publication-grade prose with layered style and tight structure.",
           strength: "Top writing quality on the platform",
-          weakness: "Most expensive here, and filtered",
+          weakness: "Most expensive here, and strict on edgy topics",
         },
         poetic: {
           description:
@@ -1700,7 +1700,7 @@ export const translations = {
           description:
             "Campaign plans, positioning and copy with a clear angle.",
           strength: "Balanced quality and price for daily marketing",
-          weakness: "Filtered. Tames edgy campaign ideas",
+          weakness: "Tames edgy campaign ideas",
         },
         budget: {
           description:
@@ -1846,7 +1846,7 @@ export const translations = {
           description:
             "Translate text, screenshots, signs, video and voice recordings.",
           strength: "Fast. Reads images, video and audio",
-          weakness: "Filtered on sensitive content",
+          weakness: "Strict on sensitive content",
         },
         budget: {
           description:
@@ -1890,7 +1890,7 @@ export const translations = {
           description:
             "Numbers, models and plans you can hand to a team. Strong with tools.",
           strength: "Reliable structure and tool use",
-          weakness: "Most expensive here, and filtered",
+          weakness: "Most expensive here, and strict on edgy topics",
         },
         uncensored: {
           description:
@@ -2151,7 +2151,7 @@ export const translations = {
           description:
             "Strategy, hooks and campaign plans that need real thinking.",
           strength: "Deep reasoning, reads screenshots",
-          weakness: "Filtered. Skips edgy angles",
+          weakness: "Skips edgy angles",
         },
         budget: {
           description:
@@ -2225,7 +2225,7 @@ export const translations = {
           description:
             "Careful steelmanning of both sides on ethics, tech and policy.",
           strength: "Clear, well-organized arguments",
-          weakness: "Filtered. Refuses or hedges edgy takes",
+          weakness: "Refuses or hedges edgy takes",
         },
         uncensored: {
           description:
@@ -2268,7 +2268,7 @@ export const translations = {
         techBro: {
           description: "Tight arguments, clean logic, every premise checked.",
           strength: "Rigorous structure, spots weak premises",
-          weakness: "Filtered, and pricier than Armchair Sage",
+          weakness: "Stricter and pricier than Armchair Sage",
         },
         uncensored: {
           description:
@@ -2382,7 +2382,7 @@ export const translations = {
         gemini: {
           description: "Deep research across pages, video and audio sources.",
           strength: "Top-tier smarts, reads every media type",
-          weakness: "Priciest here, and filtered",
+          weakness: "Priciest here, and strict on edgy topics",
         },
         flash: {
           description: "Quick lookups and page reads with multimodal input.",
@@ -2398,7 +2398,7 @@ export const translations = {
           description:
             "Simple lookups and page summaries for the lowest price.",
           strength: "Cheapest option, reliable with tools",
-          weakness: "Fast, but filtered",
+          weakness: "Fast, but strict on edgy topics",
         },
         uncensored: {
           description:

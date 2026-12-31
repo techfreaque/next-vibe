@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} działa na {{model}}, modelu dużego dostawcy z własnymi filtrami bezpieczeństwa. Drażliwe prośby może odrzucić.",
-    open: "{{name}} działa na {{model}}, otwartym modelu z lżejszymi filtrami. Porusza więcej tematów i rzadziej odmawia niż boty wielkich firm.",
+    open: "{{name}} działa na {{model}}, otwartym modelu z luźniejszymi zasadami treści. Porusza więcej tematów i rzadziej odmawia niż boty wielkich firm.",
     uncensored:
       "{{name}} działa na {{model}}, modelu bez cenzury i bez tematów tabu. Przed pierwszą wiadomością jednorazowe potwierdzenie 18+.",
     ownWorldview:
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "Domyślna wersja działa na {{model}}, który ma własne filtry. Przełącz na {{variant}}, a dostaniesz model bez cenzury i zero odmów.",
     uncensoredOpen:
-      "Częściowo. Domyślna wersja działa na {{model}}, otwartym modelu z lżejszymi filtrami niż u wielkich firm. Odmawia rzadziej, ale nie jest w pełni bez cenzury.",
+      "Częściowo. Domyślna wersja działa na {{model}}, otwartym modelu z luźniejszymi zasadami treści niż u wielkich firm. Odmawia rzadziej, ale nie jest w pełni bez cenzury.",
     uncensoredNo:
       "Nie. {{name}} działa na modelach z własnymi filtrami bezpieczeństwa, więc drażliwe prośby może odrzucić. Nie chcesz odmów? Wybierz skill bez cenzury.",
     costQ: "Ile kosztuje {{name}}?",

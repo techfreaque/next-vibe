@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     grokNote: "Le dernier de xAI, classé open source, pas grand public.",
     openModels: "Modèles open source",
     openModelsNote:
-      "Kimi, DeepSeek, GLM et MiniMax : solides et moins filtrés.",
+      "Kimi, DeepSeek, GLM et MiniMax : solides et plus permissifs.",
   },
   uncensored: {
     title: "Le non-censuré a eu droit à une vraie mise à niveau",

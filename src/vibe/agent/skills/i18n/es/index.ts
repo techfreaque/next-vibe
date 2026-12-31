@@ -648,7 +648,7 @@ export const translations: typeof enTranslations = {
           description:
             "Argumentos cuidados y bien documentados sobre leyes de expresión, plataformas y universidades.",
           strength: "Estructura clara e investigación sólida con herramientas",
-          weakness: "Con filtros. Rechaza o suaviza las opiniones atrevidas",
+          weakness: "Rechaza o suaviza las opiniones atrevidas",
         },
         uncensored: {
           description:
@@ -1145,7 +1145,7 @@ export const translations: typeof enTranslations = {
           description:
             "Razona con cuidado en planes complejos, código y tareas de varios pasos con herramientas.",
           strength: "Muy bueno en código y trabajo de agente",
-          weakness: "Con filtros y más caro que Abierto e inteligente",
+          weakness: "Más estricto y más caro que Abierto e inteligente",
         },
         openSmart: {
           description:
@@ -1172,7 +1172,7 @@ export const translations: typeof enTranslations = {
           description:
             "Un todoterreno fiable para el día a día y para planificar.",
           strength: "Razonamiento equilibrado a precio de diario",
-          weakness: "Con filtros. Se anda con rodeos en temas delicados",
+          weakness: "Se anda con rodeos en temas delicados",
         },
         elonTusk: {
           description:
@@ -1185,7 +1185,7 @@ export const translations: typeof enTranslations = {
           description:
             "Enseña, reproduce o sube lo que quieras. Texto, imágenes, vídeo y audio en un solo chat.",
           strength: "El único de aquí que escucha audio",
-          weakness: "Con filtros y más caro que Abierto e inteligente",
+          weakness: "Más estricto y más caro que Abierto e inteligente",
         },
         uncensored: {
           description:
@@ -1223,7 +1223,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes razona con calma para decisiones difíciles y charlas largas.",
           strength: "Consejos claros y ordenados, muy bueno con herramientas",
-          weakness: "Con filtros. Se anda con rodeos en temas delicados",
+          weakness: "Se anda con rodeos en temas delicados",
         },
         cheap: {
           description:
@@ -1250,7 +1250,7 @@ export const translations: typeof enTranslations = {
             "Hermes clásico. Consejo sereno y equilibrado para el día a día.",
           strength: "Todoterreno fiable y más barato que el predeterminado",
           weakness:
-            "Cumple, pero no es de primer nivel. Con filtros en temas delicados",
+            "Cumple, pero no es de primer nivel. Estricto en temas delicados",
         },
         elonTusk: {
           description:
@@ -1263,7 +1263,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes mira fotos, vídeos y notas de voz y te da su lectura.",
           strength: "El único modo que acepta audio, vídeo e imágenes",
-          weakness: "Con filtros y más caro que el predeterminado",
+          weakness: "Más estricto y más caro que el predeterminado",
         },
         uncensored: {
           description:
@@ -1362,7 +1362,7 @@ export const translations: typeof enTranslations = {
             "Correos, publicaciones y textos cortos limpios que no necesitan otra vuelta.",
           strength:
             "Redacta mejor que Churrería de textos y sigue siendo barato",
-          weakness: "Con filtros en temas delicados",
+          weakness: "Estricto en temas delicados",
         },
         budget: {
           description:
@@ -1412,7 +1412,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ajustado para escribir como una persona, no como un chatbot. Correos, artículos y diálogos.",
           strength: "Prosa natural que suena humana",
-          weakness: "Solo texto. Con los filtros habituales",
+          weakness: "Solo texto. Estricto en temas delicados",
         },
       },
     },
@@ -1438,7 +1438,7 @@ export const translations: typeof enTranslations = {
           description:
             "Prosa lista para publicar, con estilo de varias capas y estructura ajustada.",
           strength: "La mejor calidad de escritura de la plataforma",
-          weakness: "El más caro de aquí, y con filtros",
+          weakness: "El más caro de aquí, y estricto en temas delicados",
         },
         poetic: {
           description:
@@ -1737,7 +1737,7 @@ export const translations: typeof enTranslations = {
           description:
             "Planes de campaña, posicionamiento y textos con un enfoque claro.",
           strength: "Calidad y precio equilibrados para el marketing diario",
-          weakness: "Con filtros. Rebaja las ideas de campaña más atrevidas",
+          weakness: "Rebaja las ideas de campaña más atrevidas",
         },
         budget: {
           description:
@@ -1887,7 +1887,7 @@ export const translations: typeof enTranslations = {
           description:
             "Traduce texto, capturas de pantalla, carteles, vídeos y notas de voz.",
           strength: "Rápido. Lee imágenes, vídeo y audio",
-          weakness: "Filtra los contenidos sensibles",
+          weakness: "Estricto con los contenidos sensibles",
         },
         budget: {
           description:
@@ -1932,7 +1932,7 @@ export const translations: typeof enTranslations = {
           description:
             "Números, modelos y planes que puedes pasarle a tu equipo. Se maneja bien con herramientas.",
           strength: "Estructura y uso de herramientas fiables",
-          weakness: "El más caro de aquí, y con filtros",
+          weakness: "El más caro de aquí, y estricto en temas delicados",
         },
         uncensored: {
           description:
@@ -2198,7 +2198,7 @@ export const translations: typeof enTranslations = {
           description:
             "Estrategia, ganchos y planes de campaña que exigen pensar de verdad.",
           strength: "Razonamiento profundo, lee capturas",
-          weakness: "Con filtros. Evita los enfoques atrevidos",
+          weakness: "Evita los enfoques atrevidos",
         },
         budget: {
           description:
@@ -2276,7 +2276,7 @@ export const translations: typeof enTranslations = {
           description:
             "Presenta con rigor la mejor versión de cada postura en ética, tecnología y política.",
           strength: "Argumentos claros y bien ordenados",
-          weakness: "Con filtros. Rechaza o suaviza las opiniones atrevidas",
+          weakness: "Rechaza o suaviza las opiniones atrevidas",
         },
         uncensored: {
           description:
@@ -2323,7 +2323,7 @@ export const translations: typeof enTranslations = {
           description:
             "Argumentos sólidos, lógica limpia y cada premisa revisada.",
           strength: "Estructura rigurosa, detecta las premisas débiles",
-          weakness: "Con filtros, y más caro que Filósofo de sofá",
+          weakness: "Más estricto y más caro que Filósofo de sofá",
         },
         uncensored: {
           description:
@@ -2445,7 +2445,7 @@ export const translations: typeof enTranslations = {
           description: "Investigación a fondo en páginas web, vídeos y audios.",
           strength:
             "Inteligencia de primer nivel, lee cualquier tipo de archivo multimedia",
-          weakness: "El más caro de aquí, y con filtros",
+          weakness: "El más caro de aquí, y estricto en temas delicados",
         },
         flash: {
           description:
@@ -2463,7 +2463,7 @@ export const translations: typeof enTranslations = {
           description:
             "Consultas sencillas y resúmenes de páginas al precio más bajo.",
           strength: "La opción más barata, fiable con herramientas",
-          weakness: "Rápido, pero con filtros",
+          weakness: "Rápido, pero estricto en temas delicados",
         },
         uncensored: {
           description:

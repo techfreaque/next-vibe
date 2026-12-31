@@ -162,19 +162,19 @@ export const translations: typeof enTranslations = {
         kimiK2:
           "Model berbobot terbuka dari Moonshot AI rilisan Juli 2025. Arsitektur campuran pakar 1T parameter yang dikenal karena kemampuan agen memakai alat dan menulis kode. Cepat, khusus teks, dengan konteks 262K dan kebijakan konten yang longgar. Tanpa mode penalaran. Kimi K3 adalah model andalan yang lebih baru dengan harga sekitar dua kali lipat.",
         kimiK2_5:
-          "Kimi dari Moonshot rilisan Januari 2026. Kemampuan multimodalnya mendukung masukan gambar. Andal untuk pemrograman dengan konteks panjang, mengubah tangkapan layar menjadi kode, dan menulis kreatif. Konteks 262K dengan penyaringan konten yang longgar. Kimi K3 lebih baru dengan harga sekitar dua kali lipat.",
+          "Kimi dari Moonshot rilisan Januari 2026. Kemampuan multimodalnya mendukung masukan gambar. Andal untuk pemrograman dengan konteks panjang, mengubah tangkapan layar menjadi kode, dan menulis kreatif. Konteks 262K dengan aturan konten yang longgar. Kimi K3 lebih baru dengan harga sekitar dua kali lipat.",
         kimiK2_6:
           "Kimi K2.6 dari Moonshot ditujukan untuk pemrograman jangka panjang, membuat antarmuka dari prompt atau tangkapan layar, dan menjalankan banyak subagen secara paralel. Cepat dan cerdas, dengan masukan gambar, konteks 262K, dan kebijakan konten yang longgar. Kimi K3 lebih baru dengan harga lebih tinggi.",
         claudeSonnet45:
           "Sonnet dari Anthropic rilisan September 2025, dikenal andal untuk pemrograman dan sesi agen otonom yang panjang. Masih cocok untuk menulis teks dan kode, dengan konteks 1M di sini. Berhati-hati pada topik kontroversial dan kurang cocok untuk bermain peran. Claude Sonnet 5.5 lebih baru dan murah per pesan.",
         grok4:
-          "Model andalan xAI rilisan Juli 2025 ini selalu melakukan penalaran sebelum menjawab. Andal untuk matematika, sains, dan analisis, dengan penyaringan konten lebih ringan dari kebanyakan model arus utama. Lebih lambat dari model obrolan biasa. Grok 4.7 adalah versi Grok saat ini dengan harga lebih tinggi.",
+          "Model andalan xAI rilisan Juli 2025 ini selalu melakukan penalaran sebelum menjawab. Andal untuk matematika, sains, dan analisis, dengan aturan konten lebih longgar dari kebanyakan model arus utama. Lebih lambat dari model obrolan biasa. Grok 4.7 adalah versi Grok saat ini dengan harga lebih tinggi.",
         grok4Fast:
           "Grok versi lama dari xAI yang mengutamakan kecepatan. Sejak xAI menghentikan kelas Fast yang murah, nama ini merujuk pada Grok 4.3 dengan harga Grok 4.3. Bisa membaca gambar dan memanggil alat, dengan konteks 1M serta kebijakan konten yang longgar. Penerusnya, Grok 4.7, bernalar lebih mendalam dengan biaya keluaran sekitar dua kali lipat. Untuk obrolan cepat dan murah, MiniMax M3.1 Flash atau DeepSeek V4.1 Flash jauh lebih hemat.",
         grok43:
           "Versi lanjutan Grok 4 untuk alur kerja agen dan riset mendalam. Penalaran selalu aktif, dengan konteks 1M, panggilan alat, masukan gambar, dan kebijakan konten yang longgar. Harganya sama dengan Grok 4 dan lebih murah dari Grok 4.7, versi yang lebih baru.",
         grok420Beta:
-          "Mantan model andalan xAI, dengan konteks 2M, panggilan alat oleh agen, dan masukan gambar. Cocok untuk dokumen berukuran besar dan tugas agen yang panjang, dengan penyaringan konten yang longgar. Grok 4.7 lebih baru dengan harga lebih tinggi.",
+          "Mantan model andalan xAI, dengan konteks 2M, panggilan alat oleh agen, dan masukan gambar. Cocok untuk dokumen berukuran besar dan tugas agen yang panjang, dengan aturan konten yang longgar. Grok 4.7 lebih baru dengan harga lebih tinggi.",
         gpt5Pro:
           "GPT-5 dengan penalaran lebih panjang, diperkenalkan OpenAI pada 2025 untuk pertanyaan tersulit. Teliti, tetapi lambat dan sangat mahal untuk generasi lama. GPT-6 Astra merupakan pilihan kelas Pro yang lebih baru dengan harga lebih rendah.",
         gpt5Codex:
@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
         gpt5Nano:
           "GPT-5 terkecil dari OpenAI dan masih termasuk model termurah di katalog. Cocok untuk klasifikasi, pelabelan, dan balasan singkat dalam volume tinggi. Kurang cocok untuk pemrograman atau analisis mendalam. GPT-6 Luna adalah model hemat yang lebih baru dengan harga sedikit lebih tinggi.",
         gptOss120b:
-          "Model berbobot terbuka dari OpenAI memakai arsitektur campuran pakar dengan total 117B parameter dan lisensi Apache 2.0. Andal untuk penalaran dan pemrograman dengan biaya rendah. Khusus teks, bisa memanggil alat, dengan konteks 131K. Penyaringan kontennya lebih ringan dari GPT-6, dan tetap punya batasan. GLM-5.3 berharga kurang lebih sama dengan konteks 1M.",
+          "Model berbobot terbuka dari OpenAI memakai arsitektur campuran pakar dengan total 117B parameter dan lisensi Apache 2.0. Andal untuk penalaran dan pemrograman dengan biaya rendah. Khusus teks, bisa memanggil alat, dengan konteks 131K. Aturan kontennya lebih longgar dari GPT-6, dan tetap punya batasan. GLM-5.3 berharga kurang lebih sama dengan konteks 1M.",
         kimiK2Thinking:
           "Kimi K2 versi penalaran dari November 2025. Dirancang untuk menjaga alur penalaran selama ratusan panggilan alat beruntun. Cocok untuk riset dan tugas agen bertahap dengan harga murah dan kebijakan konten yang longgar. Khusus teks dan lebih lambat dari K2 biasa. Kimi K3 adalah pilihan yang lebih baru.",
         minimaxM27:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
         flux2Flex:
           "FLUX.2 Flex adalah model gambar dari Black Forest Labs yang menangani perenderan teks kompleks, tipografi, dan penyuntingan dengan banyak referensi dalam satu arsitektur.",
         flux2Pro:
-          "FLUX.2 dari Black Forest Labs untuk membuat dan mengedit gambar. Mendukung teks dan gambar referensi, menjaga konsistensi karakter atau produk di berbagai gambar, dan menangani prompt panjang. Harganya menengah. Penyaringan kontennya lebih ringan dari Imagen 4. Untuk konten eksplisit, gunakan Chroma atau Lustify v8. Pilih FLUX.2 Max jika detail sangat penting.",
+          "FLUX.2 dari Black Forest Labs untuk membuat dan mengedit gambar. Mendukung teks dan gambar referensi, menjaga konsistensi karakter atau produk di berbagai gambar, dan menangani prompt panjang. Harganya menengah. Aturan kontennya lebih longgar dari Imagen 4. Untuk konten eksplisit, gunakan Chroma atau Lustify v8. Pilih FLUX.2 Max jika detail sangat penting.",
         gemini3ProImagePreview:
           "Gemini 3 Pro Image dari Google, masih dalam pratinjau. Varian Nano Banana yang lebih mumpuni ini mengikuti prompt rumit dengan lebih baik, membuat teks dalam gambar terbaca jelas, dan bisa mengedit gambar yang Anda unggah. Menggunakan penyaringan konten arus utama, tanpa panggilan alat, dengan konteks 64K. Harganya beberapa kali lipat dari Nano Banana. Pilih saat kualitas gambar penting.",
         gpt5ImageMini:
@@ -249,7 +249,7 @@ export const translations: typeof enTranslations = {
         gpt54Image2:
           "Menggabungkan penalaran GPT-5.4 dan pembuatan gambar GPT Image 2. Beralih dari analisis atau kode ke gambar jadi dalam satu obrolan. Model ini juga bisa membaca gambar. Tanpa panggilan alat, dengan biaya tinggi. GPT-5 Image Mini jauh lebih murah. Nano Banana dan Nano Banana Pro juga termasuk pilihan gambar saat ini.",
         seedream45:
-          "Model ByteDance untuk membuat dan mengedit gambar. Andal membuat potret, menjaga konsistensi subjek, dan menggabungkan beberapa gambar menjadi satu adegan. Harganya menengah, mendekati FLUX.2 Pro. Penyaringan kontennya lebih ringan dari model arus utama dan masih membatasi konten eksplisit. Coba jika hasil FLUX.2 Pro belum sesuai. Versi lama. Penggantinya, Seedream 5.5, berharga separuhnya.",
+          "Model ByteDance untuk membuat dan mengedit gambar. Andal membuat potret, menjaga konsistensi subjek, dan menggabungkan beberapa gambar menjadi satu adegan. Harganya menengah, mendekati FLUX.2 Pro. Aturan kontennya lebih longgar dari model arus utama dan masih membatasi konten eksplisit. Coba jika hasil FLUX.2 Pro belum sesuai. Versi lama. Penggantinya, Seedream 5.5, berharga separuhnya.",
         cassetteMusic:
           "CassetteAI Music mengubah teks menjadi musik dengan cepat lewat Fal.ai, dengan durasi klip hingga tiga menit.",
         musicgenStereo:
@@ -259,7 +259,7 @@ export const translations: typeof enTranslations = {
         modelsLabElevenlabsMusic:
           "Model musik dari ElevenLabs. Buat lagu utuh dengan vokal dan lirik dalam beberapa bahasa atau musik instrumental sesuai prompt. Penyaringan konten arus utama berlaku. Harganya termasuk tinggi untuk model musik. Cocok untuk lagu dengan produksi rapi yang siap diputar di radio. Untuk lagu utuh dengan vokal yang lebih murah, coba Sonauto Song.",
         modelsLabSonautoSong:
-          "Model pembuat lagu dari Sonauto. Buat lagu utuh dengan vokal dan lirik dalam beragam genre dengan harga rendah. Penyaringan kontennya lebih ringan dari ElevenLabs. Kerapian hasilnya bervariasi. Untuk hasil pencampuran audio yang lebih bersih, pilih ElevenLabs Music atau Lyria 3 Pro Preview dengan harga lebih tinggi.",
+          "Model pembuat lagu dari Sonauto. Buat lagu utuh dengan vokal dan lirik dalam beragam genre dengan harga rendah. Aturan kontennya lebih longgar dari ElevenLabs. Kerapian hasilnya bervariasi. Untuk hasil pencampuran audio yang lebih bersih, pilih ElevenLabs Music atau Lyria 3 Pro Preview dengan harga lebih tinggi.",
         modelsLabLyria3:
           "Lyria 3 dari Google membuat musik orisinal berdurasi sekitar 30 detik dari prompt teks, dengan kualitas produksi tinggi dan biaya rendah. Penyaringan konten Google berlaku. Untuk membuat lagu utuh, gunakan Lyria 3 Pro Preview.",
         modelsLabWan27T2V:
@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
         modelsLabLipsync2:
           "lipsync-2 dari Sync menyelaraskan gerakan mulut dalam video yang sudah ada dengan trek audio baru. Cocok untuk sulih suara, narasi terjemahan, dan memperbaiki dialog pada rekaman. Untuk membuat orang berbicara dari satu foto, gunakan Omnihuman 1.5.",
         modelsLabGrokT2V:
-          "Grok Imagine dari xAI membuat video dari teks. Klip 1 sampai 15 detik pada 480p atau 720p, dengan bingkai awal opsional. Cepat, fleksibel, dan berharga menengah. Penyaringan kontennya lebih ringan dari Veo atau Sora dan tetap membatasi konten eksplisit. Grok Imagine Video 1.5 menambahkan 1080p. Versi lama. Penggantinya, Grok Imagine Video 1.5 Lite, berharga kurang dari separuhnya.",
+          "Grok Imagine dari xAI membuat video dari teks. Klip 1 sampai 15 detik pada 480p atau 720p, dengan bingkai awal opsional. Cepat, fleksibel, dan berharga menengah. Aturan kontennya lebih longgar dari Veo atau Sora dan tetap membatasi konten eksplisit. Grok Imagine Video 1.5 menambahkan 1080p. Versi lama. Penggantinya, Grok Imagine Video 1.5 Lite, berharga kurang dari separuhnya.",
         modelsLabGrokI2V:
           "Grok Imagine dari xAI menganimasikan gambar diam menjadi klip HD hingga 15 detik. Sedikit lebih murah dari Grok T2V. Cocok untuk animasi singkat dari gambar diam. Untuk resolusi lebih tinggi, pilih Grok Imagine Video 1.5. Versi lama. Grok Imagine Video 1.5 Lite menganimasikan gambar diam dengan biaya lebih rendah.",
         klingV30Std:
@@ -329,7 +329,7 @@ export const translations: typeof enTranslations = {
         modelsLabWan27T2I:
           "Model gambar Wan 2.7 dari Alibaba, satu keluarga dengan model video Wan. Membuat gambar dari teks dengan harga di bawah rata-rata kelas menengah. Serbaguna untuk ilustrasi dan adegan. Untuk mengedit dari gambar referensi, gunakan Qwen Image 3 atau Seedream 4.5.",
         modelsLabGrokT2I:
-          "Grok Imagine dari xAI membuat gambar dari teks dengan biaya rendah. Penyaringan kontennya lebih ringan dari Imagen 4, dengan pembatasan konten eksplisit. Cocok untuk gambar cepat yang menarik perhatian. Grok Imagine Image 2.0 lebih baru, bisa mengedit dari gambar referensi, dan harganya sedikit lebih tinggi.",
+          "Grok Imagine dari xAI membuat gambar dari teks dengan biaya rendah. Aturan kontennya lebih longgar dari Imagen 4, dengan pembatasan konten eksplisit. Cocok untuk gambar cepat yang menarik perhatian. Grok Imagine Image 2.0 lebih baru, bisa mengedit dari gambar referensi, dan harganya sedikit lebih tinggi.",
         modelsLabZImageBase:
           "Versi dasar Z-Image yang lengkap dan belum melalui distilasi. Ini model gambar berbobot terbuka dari laboratorium Tongyi milik Alibaba. Biaya per gambarnya termasuk yang termurah di katalog. Hasilnya lebih beragam dari Z Image Turbo, dengan waktu pemrosesan lebih lama. Cocok untuk produksi massal dan eksperimen berbiaya rendah. Pilih FLUX.2 Pro untuk hasil akhir yang lebih rapi.",
         modelsLabZImageTurbo:
@@ -341,7 +341,7 @@ export const translations: typeof enTranslations = {
         modelsLabImagen4:
           "Imagen 4 standar dari Google menawarkan detail fotorealistis, tipografi yang rapi, dan hasil yang konsisten dengan prompt. Harganya menengah. Penyaringan konten Google berlaku, jadi prompt yang sensitif bisa ditolak. Imagen 4 Fast berharga sekitar separuhnya dan cocok untuk draf. Gunakan Imagen 4 Ultra untuk hasil akhir.",
         modelsLabImagen4Fast:
-          "Varian cepat Imagen 4 dari Google. Pilihan Imagen termurah ini cocok untuk draf dan pemrosesan massal. Detail dan ketepatan mengikuti prompt di bawah Imagen 4 dan Ultra. Penyaringan konten arus utama berlaku. Untuk volume tinggi dengan biaya lebih rendah dan penyaringan yang lebih longgar, coba Z Image Turbo.",
+          "Varian cepat Imagen 4 dari Google. Pilihan Imagen termurah ini cocok untuk draf dan pemrosesan massal. Detail dan ketepatan mengikuti prompt di bawah Imagen 4 dan Ultra. Penyaringan konten arus utama berlaku. Untuk volume tinggi dengan biaya lebih rendah dan aturan konten yang lebih longgar, coba Z Image Turbo.",
         modelsLabQwenT2I:
           "Model Qwen dari Alibaba untuk membuat gambar dari teks. Seri gambar Qwen unggul dalam merender huruf, termasuk aksara Tionghoa, sehingga cocok untuk poster, papan tanda, dan maket. Harganya termasuk yang terendah di katalog. Hanya menerima teks. Untuk penyuntingan gambar, pilih Qwen Image 3.",
         modelsLabRealtimeT2I:
@@ -357,7 +357,7 @@ export const translations: typeof enTranslations = {
         grok45:
           "Grok 4.5 dari xAI adalah model penalaran yang andal untuk analisis dan pemrograman. Bisa membaca gambar, dengan konteks 500K dan kebijakan konten Grok yang longgar. Grok 4.7 lebih baru dan berharga sama. Pilih versi tersebut kecuali jika Anda membutuhkan 4.5 secara khusus.",
         grok46:
-          "Grok 4.6 meningkatkan penalaran dan pemrograman dari 4.5. Mendukung masukan gambar, dengan konteks 500K dan penyaringan konten xAI yang lebih ringan. Masih andal untuk yang membutuhkan pembatasan konten lebih longgar. Penerusnya, Grok 4.7, berharga sama.",
+          "Grok 4.6 meningkatkan penalaran dan pemrograman dari 4.5. Mendukung masukan gambar, dengan konteks 500K dan aturan konten xAI yang lebih longgar. Masih andal untuk yang membutuhkan pembatasan konten lebih longgar. Penerusnya, Grok 4.7, berharga sama.",
         gpt56Luna:
           "Varian cepat dan murah seri GPT-5.6 dari OpenAI, untuk obrolan harian dan tugas singkat. Konteks 1M dan mendukung masukan gambar. Kemampuannya terbatas untuk analisis mendalam. GPT-6 Luna lebih baru dengan harga sekitar separuhnya.",
         gpt56LunaPro:
@@ -377,15 +377,15 @@ export const translations: typeof enTranslations = {
         gemini37Flash:
           "Gemini 3.7 Flash meningkatkan kemampuan penalaran dan analisis seri Flash. Konteks 1M, dengan masukan teks, gambar, video, dan audio. Cocok untuk pekerjaan harian dengan harga wajar. Penerusnya, Gemini 3.8 Flash, sedikit lebih mahal.",
         kimiK3:
-          "Kimi K3 dari Moonshot AI adalah model kelas papan atas untuk pemrograman, analisis, penulisan kreatif, dan sesi agen yang panjang. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Penyaringan kontennya lebih ringan dari model pengembang AS. Kimi K3.1 Pro lebih baru dan andal dengan harga hampir dua kali lipat.",
+          "Kimi K3 dari Moonshot AI adalah model kelas papan atas untuk pemrograman, analisis, penulisan kreatif, dan sesi agen yang panjang. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Aturan kontennya lebih longgar dari model pengembang AS. Kimi K3.1 Pro lebih baru dan andal dengan harga hampir dua kali lipat.",
         glm52:
           "GLM-5.2 dari Z.AI menawarkan penalaran andal, inferensi cepat, dan konteks 1M. Cocok untuk pemrograman dan analisis masukan yang panjang. Khusus teks, dengan kebijakan konten yang longgar. GLM-5.3 lebih baru dengan harga sekitar sepertiganya.",
         minimaxM3:
-          "Mantan model andalan MiniMax, andal untuk pemrograman, penalaran, dan analisis. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M dan penyaringan yang lebih ringan dari model arus utama. Penerusnya, MiniMax M3.1 Flash, lebih andal dalam tugas agen dan pemrograman dengan harga separuhnya atau lebih rendah.",
+          "Mantan model andalan MiniMax, andal untuk pemrograman, penalaran, dan analisis. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M dan aturan konten yang lebih longgar dari model arus utama. Penerusnya, MiniMax M3.1 Flash, lebih andal dalam tugas agen dan pemrograman dengan harga separuhnya atau lebih rendah.",
         qwen37Flash:
           "Model Flash dari Alibaba ini termasuk pilihan termurah di katalog. Konteks 1M, dengan masukan teks, gambar, video, dan panggilan alat. Cocok untuk pekerjaan massal dan obrolan singkat. Penalarannya kurang mendalam untuk masalah rumit. Qwen 3.8 Flash lebih baru dan cerdas dengan harga beberapa kali lipat.",
         qwen38Max:
-          "Qwen andalan Alibaba unggul untuk penalaran, pemrograman, dan analisis. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Penyaringan kontennya lebih ringan dari model pengembang AS. Harganya premium untuk model terbuka. Jika cukup dengan masukan teks, DeepSeek V4 Pro mencapai kelas yang sama dengan harga jauh di bawah separuhnya.",
+          "Qwen andalan Alibaba unggul untuk penalaran, pemrograman, dan analisis. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Aturan kontennya lebih longgar dari model pengembang AS. Harganya premium untuk model terbuka. Jika cukup dengan masukan teks, DeepSeek V4 Pro mencapai kelas yang sama dengan harga jauh di bawah separuhnya.",
         mimoV25:
           "MiMo V2.5 dari Xiaomi cepat dan efisien untuk pemrograman. Konteks 1M dengan masukan teks, gambar, video, dan audio. Kebijakan kontennya longgar. MiMo V2.6 Flash lebih baru dengan harga kurang dari sepertiganya.",
         mimoV25Pro:
@@ -409,17 +409,17 @@ export const translations: typeof enTranslations = {
         gpt61Sol:
           "Sol dari generasi sebelumnya mendukung teks, gambar, dan panggilan alat. Penerusnya adalah GPT-6.2 Sol.",
         gpt61Terra:
-          "Model kelas menengah OpenAI dengan kemampuan seimbang. Andal untuk pemrograman, analisis, dan obrolan harian. Bisa membaca gambar dan memanggil alat, dengan konteks 1M. Harganya separuh GPT-6.1 Sol. Memakai penyaringan konten arus utama dan kurang cocok untuk bermain peran. Jika ingin penyaringan yang lebih longgar, DeepSeek V4 Pro menawarkan kemampuan satu tingkat lebih tinggi dengan biaya lebih rendah.",
+          "Model kelas menengah OpenAI dengan kemampuan seimbang. Andal untuk pemrograman, analisis, dan obrolan harian. Bisa membaca gambar dan memanggil alat, dengan konteks 1M. Harganya separuh GPT-6.1 Sol. Memakai penyaringan konten arus utama dan kurang cocok untuk bermain peran. Jika ingin aturan konten yang lebih longgar, DeepSeek V4 Pro menawarkan kemampuan satu tingkat lebih tinggi dengan biaya lebih rendah.",
         gpt6Luna:
-          "GPT-6 versi ringan dari OpenAI, dengan jawaban cepat dan biaya rendah. Bisa membaca gambar dan memanggil alat, dengan konteks 1M. Cocok untuk pertanyaan singkat dan tugas sederhana. Kurang cocok untuk penalaran mendalam atau bermain peran. Harganya sama dengan Claude Haiku 5.5. DeepSeek V4.1 Flash lebih murah dengan penyaringan konten lebih ringan.",
+          "GPT-6 versi ringan dari OpenAI, dengan jawaban cepat dan biaya rendah. Bisa membaca gambar dan memanggil alat, dengan konteks 1M. Cocok untuk pertanyaan singkat dan tugas sederhana. Kurang cocok untuk penalaran mendalam atau bermain peran. Harganya sama dengan Claude Haiku 5.5. DeepSeek V4.1 Flash lebih murah dengan aturan konten lebih longgar.",
         gemini4Argon:
           "Gemini andalan Google menawarkan penalaran, pemrograman, dan analisis kelas atas. Menerima teks, gambar, video, dan audio serta bisa memanggil alat, dengan konteks 1M. Cocok untuk menganalisis rekaman, video, atau banyak tangkapan layar. Penyaringan konten arus utama berlaku. Harganya setara Claude Sonnet 5.5 dan GPT-6.1 Sol. Gemini 4 Carbon bernalar lebih mendalam untuk tugas tersulit. Gemini 4 Hydrogen lebih cepat dan seperempat lebih murah.",
         gemini38Flash:
           "Model Flash Google saat ini. Cepat untuk pemrograman dan analisis, menerima teks, gambar, video, dan audio, serta bisa memanggil alat. Konteks 1M. Memakai penyaringan konten arus utama. Harganya menengah, jauh di bawah separuh harga Gemini 4 Argon, tetapi jauh di atas model terbuka yang cepat seperti Qwen 3.8 Flash. Gemini 4 Hydrogen jauh lebih cerdas dan cepat dengan harga hampir dua kali lipat.",
         grok47:
-          "Grok terbaru dari xAI, dengan penalaran dan pemrograman yang andal. Bisa membaca gambar dan memanggil alat. Konteksnya 500K, separuh dari kapasitas kebanyakan model andalan di katalog. Kebijakan kontennya longgar, sehingga mau menjawab lebih banyak permintaan dari model arus utama, dengan beberapa pembatasan yang tetap berlaku. Harganya setara Qwen 3.8 Max. xAI sudah tidak menawarkan kelas Fast yang murah. Untuk obrolan cepat dan murah dengan penyaringan longgar, coba MiniMax M3.1 Flash atau Meta Muse Ember.",
+          "Grok terbaru dari xAI, dengan penalaran dan pemrograman yang andal. Bisa membaca gambar dan memanggil alat. Konteksnya 500K, separuh dari kapasitas kebanyakan model andalan di katalog. Kebijakan kontennya longgar, sehingga mau menjawab lebih banyak permintaan dari model arus utama, dengan beberapa pembatasan yang tetap berlaku. Harganya setara Qwen 3.8 Max. xAI sudah tidak menawarkan kelas Fast yang murah. Untuk obrolan cepat dan murah dengan aturan konten yang longgar, coba MiniMax M3.1 Flash atau Meta Muse Ember.",
         kimiK31Pro:
-          "Kimi paling andal dari Moonshot AI. Penalaran, pemrograman, penulisan kreatif, dan eksekusi agen jangka panjang kelas atas. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Penyaringan kontennya lebih ringan dari model pengembang AS. Harganya setara Claude Sonnet 5.5. Kimi K3 menawarkan kemampuan yang hampir sama dengan harga sedikit di atas separuhnya.",
+          "Kimi paling andal dari Moonshot AI. Penalaran, pemrograman, penulisan kreatif, dan eksekusi agen jangka panjang kelas atas. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Aturan kontennya lebih longgar dari model pengembang AS. Harganya setara Claude Sonnet 5.5. Kimi K3 menawarkan kemampuan yang hampir sama dengan harga sedikit di atas separuhnya.",
         gpt62Sol:
           "Sol membaca teks dan gambar, menulis kode, serta memanggil alat.",
         gpt63Astra:
@@ -529,7 +529,7 @@ export const translations: typeof enTranslations = {
         maiImage27Flash:
           "Varian MAI Image 2.7 yang lebih cepat membuat gambar 1K dari teks.",
         qwen4Max:
-          "Model andalan baru Alibaba dan Qwen 4 pertama. Penalaran, pemrograman, dan analisis kelas atas. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Penyaringan kontennya lebih ringan dari model pengembang AS. Model menalar sebelum memberi setiap jawaban sehingga perlu sedikit waktu. Harganya seperempat lebih murah dari Qwen 3.8 Max yang digantikannya.",
+          "Model andalan baru Alibaba dan Qwen 4 pertama. Penalaran, pemrograman, dan analisis kelas atas. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Aturan kontennya lebih longgar dari model pengembang AS. Model menalar sebelum memberi setiap jawaban sehingga perlu sedikit waktu. Harganya seperempat lebih murah dari Qwen 3.8 Max yang digantikannya.",
         kimiK31ProUncensored:
           "Kimi paling andal dari Moonshot AI, dengan perilaku penolakan yang dihapus lewat ablasi. Model tanpa sensor kelas teratas untuk penalaran, pemrograman, penulisan panjang, dan penggunaan alat, dengan konteks 1M. Jawaban politik masih mengikuti sudut pandang Kimi dasar. Untuk pandangan politik di luar arus utama, pilih UncensoredLM. Khusus teks. Harganya premium, beberapa kali lipat dari GLM 5.3 Uncensored yang juga andal.",
         hy4: "Hy4 adalah model andalan Tencent. Penalaran aktif secara bawaan. Model ini bisa menulis kode, membaca gambar, dan memanggil alat, dengan konteks 1M. Memakai penyaringan konten arus utama dan harganya rendah untuk kelasnya. Karena model ini relatif baru, coba dengan prompt Anda sendiri. Hy4 Flash adalah varian yang murah dan cepat.",
@@ -542,41 +542,41 @@ export const translations: typeof enTranslations = {
         qwen3827bUncensored:
           "Qwen 3.8 27B yang disetel agar tidak menolak permintaan. Ukuran menengah dan respons cepat, cocok untuk obrolan, penulisan kreatif, dan pemrograman. Bisa membaca gambar dan memanggil alat, dengan konteks 1M. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
         glm54:
-          "GLM-5.4 dari Z.AI, model unggulan pertama mereka yang bisa melihat: membaca gambar dan video di samping teks. Dirancang untuk sesi pemrograman dan kerja agen yang panjang, bernalar, memanggil alat, dengan konteks 1M. Penyaringan konten lebih ringan daripada lab AS. Harga output sekitar tiga kali GLM-5.3, jadi untuk pekerjaan teks saja dengan biaya serendah mungkin, GLM-5.3 tetap pilihan terbaik.",
+          "GLM-5.4 dari Z.AI, model unggulan pertama mereka yang bisa melihat: membaca gambar dan video di samping teks. Dirancang untuk sesi pemrograman dan kerja agen yang panjang, bernalar, memanggil alat, dengan konteks 1M. Aturan konten lebih longgar daripada lab AS. Harga output sekitar tiga kali GLM-5.3, jadi untuk pekerjaan teks saja dengan biaya serendah mungkin, GLM-5.3 tetap pilihan terbaik.",
         minimaxM4:
-          "M4, model unggulan MiniMax dengan bobot terbuka: mixture-of-experts 2,74T dengan 66B parameter aktif. Berpikir sebelum setiap jawaban, sanggup menangani kode sulit dan tugas agen yang panjang, membaca gambar dan video, memanggil alat, dengan konteks 1M. Penyaringan konten lebih ringan daripada lab AS. Untuk obrolan cepat dan murah, MiniMax M3.1 Flash hanya seperlima harganya atau kurang.",
+          "M4, model unggulan MiniMax dengan bobot terbuka: mixture-of-experts 2,74T dengan 66B parameter aktif. Berpikir sebelum setiap jawaban, sanggup menangani kode sulit dan tugas agen yang panjang, membaca gambar dan video, memanggil alat, dengan konteks 1M. Aturan konten lebih longgar daripada lab AS. Untuk obrolan cepat dan murah, MiniMax M3.1 Flash hanya seperlima harganya atau kurang.",
         amazonErgo1:
           "Ergo 1.0, model Amazon dengan bobot terbuka: mixture-of-experts 1,1T dengan 55B parameter aktif, dirancang untuk pemrograman dan kerja agen yang panjang. Selalu bernalar, memanggil alat, dengan konteks 1M. Khusus teks. Penyaringan konten standar. Namanya masih baru, jadi uji dengan prompt Anda sendiri.",
         qwen435b:
-          "Qwen 4 versi kecil dari Alibaba: total 35B, 3B aktif, dengan arsitektur yang sama seperti Qwen 4 Max. Membaca teks, gambar, dan video, menulis kode, memanggil alat, dengan konteks 1M. Salah satu model termurah di katalog, dengan penyaringan konten lebih ringan. Mengutamakan kecepatan daripada kedalaman. Untuk masalah sulit, pilih Qwen 4 Max.",
+          "Qwen 4 versi kecil dari Alibaba: total 35B, 3B aktif, dengan arsitektur yang sama seperti Qwen 4 Max. Membaca teks, gambar, dan video, menulis kode, memanggil alat, dengan konteks 1M. Salah satu model termurah di katalog, dengan aturan konten lebih longgar. Mengutamakan kecepatan daripada kedalaman. Untuk masalah sulit, pilih Qwen 4 Max.",
         qwen435bUncensored:
           "Qwen 4 versi kecil yang penolakannya dihapus lewat ablasi: model 35B dari Alibaba, sedikit diubah agar tidak menghindari pertanyaan. Cepat dan murah untuk obrolan, penulisan kreatif, dan pemrograman, serta bisa memanggil alat. Khusus teks, konteks 262K. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
         metaMuseEmber11:
-          "Muse Ember 1.1 dari Meta adalah versi baru dan lebih murah dari Muse terkecilnya. Dirancang untuk tugas yang berulang kali dijalankan agen, seperti panggilan alat, perutean, ekstraksi data, dan obrolan singkat. Bisa membaca teks dan gambar, selalu bernalar sebelum menjawab, memanggil alat, dengan konteks 1M dan penyaringan konten lebih ringan dari model arus utama. Lebih murah dari Muse Ember yang digantikannya. Kemampuannya terbatas untuk pemrograman rumit dan penalaran mendalam, untuk itu pilih Meta Muse Spark 1.3.",
+          "Muse Ember 1.1 dari Meta adalah versi baru dan lebih murah dari Muse terkecilnya. Dirancang untuk tugas yang berulang kali dijalankan agen, seperti panggilan alat, perutean, ekstraksi data, dan obrolan singkat. Bisa membaca teks dan gambar, selalu bernalar sebelum menjawab, memanggil alat, dengan konteks 1M dan aturan konten lebih longgar dari model arus utama. Lebih murah dari Muse Ember yang digantikannya. Kemampuannya terbatas untuk pemrograman rumit dan penalaran mendalam, untuk itu pilih Meta Muse Spark 1.3.",
         amazonErgo1Uncensored:
           "Ergo 1.0 dari Amazon yang penolakannya dihapus lewat ablasi: hanya kebiasaan menolak yang dibuang, para ahlinya tetap milik Amazon. Pemrograman, analisis, dan kerja agen yang panjang tanpa ceramah. Selalu bernalar, memanggil alat, dengan konteks 1M. Khusus teks. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
         nanoBanana3:
           "Nano Banana 3 dari Google, Nano Banana terbaru. Membuat gambar dari teks atau mengedit gambar referensi, dengan detail lebih halus dan teks lebih bersih dibanding versi 2.1. Harganya sekitar satu setengah kali Nano Banana 2.1, yang tetap jadi pilihan hemat untuk edit cepat. Penyaringan konten arus utama dari Google berlaku.",
         happywan:
-          "HappyWan dari Alibaba adalah penerus serbabisa Wan 3.0. Membuat klip 2 sampai 45 detik dengan audio bawaan, resolusi 480p hingga 1080p, dari teks atau bingkai awal. Biaya per detiknya lebih murah dari Wan 3.0. Cocok untuk klip panjang berbiaya hemat. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "HappyWan dari Alibaba adalah penerus serbabisa Wan 3.0. Membuat klip 2 sampai 45 detik dengan audio bawaan, resolusi 480p hingga 1080p, dari teks atau bingkai awal. Biaya per detiknya lebih murah dari Wan 3.0. Cocok untuk klip panjang berbiaya hemat. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         flux31Video:
-          "FLUX 3.1 Video dari Black Forest Labs membuat klip 5 sampai 20 detik bersuara dari teks atau bingkai awal, dengan resolusi 720p hingga 4K. Biaya per detiknya lebih murah dari Flux 3 Video yang digantikannya. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit. Untuk klip panjang berbiaya hemat, pilih HappyWan.",
+          "FLUX 3.1 Video dari Black Forest Labs membuat klip 5 sampai 20 detik bersuara dari teks atau bingkai awal, dengan resolusi 720p hingga 4K. Biaya per detiknya lebih murah dari Flux 3 Video yang digantikannya. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit. Untuk klip panjang berbiaya hemat, pilih HappyWan.",
         deepseekV41Flash:
-          "Model cepat DeepSeek kini bisa membaca gambar. Andal untuk pemrograman dan analisis dengan biaya nyaris nol, paling murah di katalog. Bisa memanggil alat, dengan konteks 1M dan penyaringan konten yang lebih ringan. Penalarannya terbatas untuk masalah rumit. Pilih DeepSeek V4 Pro untuk masalah sulit, atau DeepSeek V4.1 Flash Uncensored untuk jawaban tanpa penolakan.",
+          "Model cepat DeepSeek kini bisa membaca gambar. Andal untuk pemrograman dan analisis dengan biaya nyaris nol, paling murah di katalog. Bisa memanggil alat, dengan konteks 1M dan aturan konten yang lebih longgar. Penalarannya terbatas untuk masalah rumit. Pilih DeepSeek V4 Pro untuk masalah sulit, atau DeepSeek V4.1 Flash Uncensored untuk jawaban tanpa penolakan.",
         qwen38Flash:
-          "Qwen versi cepat dari Alibaba. Menerima teks, gambar, dan video, bisa menulis kode dan memanggil alat, serta punya konteks 1M. Respons cepat, harga hemat, dan penyaringan konten lebih ringan. Cocok untuk pekerjaan sehari-hari. Untuk masalah yang butuh penalaran mendalam, pilih Qwen 4 Max.",
+          "Qwen versi cepat dari Alibaba. Menerima teks, gambar, dan video, bisa menulis kode dan memanggil alat, serta punya konteks 1M. Respons cepat, harga hemat, dan aturan konten lebih longgar. Cocok untuk pekerjaan sehari-hari. Untuk masalah yang butuh penalaran mendalam, pilih Qwen 4 Max.",
         glm53:
-          "GLM-5.3 adalah model dasar dari Z.AI. Penalaran dan pemrogramannya andal dengan biaya rendah. Bisa memanggil alat dengan konteks 1M. Khusus teks, dengan penyaringan konten yang lebih ringan. Salah satu model berpenalaran kuat yang paling murah di katalog. Jika ingin jawaban tanpa penolakan, pilih GLM 5.3 Uncensored.",
+          "GLM-5.3 adalah model dasar dari Z.AI. Penalaran dan pemrogramannya andal dengan biaya rendah. Bisa memanggil alat dengan konteks 1M. Khusus teks, dengan aturan konten yang lebih longgar. Salah satu model berpenalaran kuat yang paling murah di katalog. Jika ingin jawaban tanpa penolakan, pilih GLM 5.3 Uncensored.",
         glm53Flash:
-          "GLM cepat dari Z.AI. Bisa membaca teks, gambar, dan video, menulis kode, serta memanggil alat. Konteks 1M. Dirancang untuk pekerjaan volume tinggi dengan biaya hemat dan penyaringan konten yang lebih ringan. Penalarannya lebih ringan dari GLM-5.3, yang berharga sama. Pilih Flash untuk masukan media dan kecepatan.",
+          "GLM cepat dari Z.AI. Bisa membaca teks, gambar, dan video, menulis kode, serta memanggil alat. Konteks 1M. Dirancang untuk pekerjaan volume tinggi dengan biaya hemat dan aturan konten yang lebih longgar. Penalarannya lebih ringan dari GLM-5.3, yang berharga sama. Pilih Flash untuk masukan media dan kecepatan.",
         mimoV26Pro:
-          "MiMo andalan Xiaomi. Penalaran, pemrograman, dan analisis kelas atas, dengan masukan teks, gambar, video, dan audio. Bisa memanggil alat, dengan konteks 1M dan penyaringan konten lebih ringan. Termurah di kelas penalaran tertinggi dalam katalog, dengan harga jauh di bawah Gemini 4 Argon dan jenis masukan serupa. Karena model ini relatif baru, coba dengan prompt Anda sendiri.",
+          "MiMo andalan Xiaomi. Penalaran, pemrograman, dan analisis kelas atas, dengan masukan teks, gambar, video, dan audio. Bisa memanggil alat, dengan konteks 1M dan aturan konten lebih longgar. Termurah di kelas penalaran tertinggi dalam katalog, dengan harga jauh di bawah Gemini 4 Argon dan jenis masukan serupa. Karena model ini relatif baru, coba dengan prompt Anda sendiri.",
         mimoV26Flash:
-          "MiMo cepat dari Xiaomi. Menerima teks, gambar, video, dan audio, serta bisa memanggil alat, dengan konteks 1M. Kemampuan pemrogramannya baik untuk harga yang sangat rendah. Penyaringan kontennya lebih ringan. Model mengutamakan kecepatan. Pilih MiMo V2.6 Pro untuk penalaran lebih mendalam, atau MiMo V2.6 Flash Abliterated untuk jawaban tanpa penolakan.",
+          "MiMo cepat dari Xiaomi. Menerima teks, gambar, video, dan audio, serta bisa memanggil alat, dengan konteks 1M. Kemampuan pemrogramannya baik untuk harga yang sangat rendah. Aturan kontennya lebih longgar. Model mengutamakan kecepatan. Pilih MiMo V2.6 Pro untuk penalaran lebih mendalam, atau MiMo V2.6 Flash Abliterated untuk jawaban tanpa penolakan.",
         metaMuseSpark13:
-          "Muse kelas menengah dari Meta. Menalar dan menganalisis teks, gambar, dan video, serta bisa memanggil alat, dengan konteks 1M dan penyaringan konten yang lebih ringan. Kurang cocok untuk pemrograman. Dengan harga ini, Kimi K3 menawarkan kemampuan satu tingkat lebih tinggi. Jika ingin model andalan Meta, pilih Meta Muse Wonder.",
+          "Muse kelas menengah dari Meta. Menalar dan menganalisis teks, gambar, dan video, serta bisa memanggil alat, dengan konteks 1M dan aturan konten yang lebih longgar. Kurang cocok untuk pemrograman. Dengan harga ini, Kimi K3 menawarkan kemampuan satu tingkat lebih tinggi. Jika ingin model andalan Meta, pilih Meta Muse Wonder.",
         metaMuseWonder:
-          "Muse andalan Meta menawarkan penalaran, pemrograman, analisis, dan pekerjaan kreatif kelas atas. Menerima teks, gambar, video, dan audio serta bisa memanggil alat. Konteks 1M, dengan penyaringan konten lebih ringan dari model arus utama. Harganya setara Claude Opus 5.5. Kimi K3.1 Pro dan Gemini 4 Argon berada di kelas yang sama dengan harga separuhnya.",
+          "Muse andalan Meta menawarkan penalaran, pemrograman, analisis, dan pekerjaan kreatif kelas atas. Menerima teks, gambar, video, dan audio serta bisa memanggil alat. Konteks 1M, dengan aturan konten lebih longgar dari model arus utama. Harganya setara Claude Opus 5.5. Kimi K3.1 Pro dan Gemini 4 Argon berada di kelas yang sama dengan harga separuhnya.",
         mistralLarge4:
           "Model andalan Mistral AI dari pengembang Eropa. Andal untuk pemrograman dan analisis. Bisa membaca gambar dan memanggil alat, dengan konteks 1M dan harga menengah. Penyaringan konten arus utama berlaku. Jika butuh penalaran lebih mendalam, DeepSeek V4 Pro berharga sedikit lebih tinggi.",
         gemini4Hydrogen:
@@ -590,9 +590,9 @@ export const translations: typeof enTranslations = {
         gemini4Carbon:
           "Gemini paling andal dari Google, dan salah satu model terbaik saat ini. Untuk pemrograman tersulit, sesi agen panjang, dan penalaran kompleks. Menerima teks, gambar, video, dan audio serta bisa memanggil alat. Konteks 1M dengan penyaringan konten arus utama. Menggunakan lebih banyak token per tugas dari Argon, sehingga biaya praktiknya lebih tinggi. Harga peluncuran setara Argon, Claude Sonnet 5.5, dan GPT-6.1 Sol sampai 30 November, lalu menjadi dua kali lipat, setara Claude Opus 5.5.",
         minimaxM31Flash:
-          "Model cepat MiniMax meningkatkan kemampuan agen, pemrograman, dan keamanan secara signifikan dari M3. Bisa membaca gambar dan video dan memanggil alat, dengan konteks 1M dan penyaringan konten lebih ringan dari model arus utama. Model selalu menalar sebelum menjawab dan cenderung menulis panjang, sehingga jawabannya lebih lambat dan lebih panjang dari model Flash lain. Biayanya separuh M3 atau kurang, setara kelas hemat DeepSeek V4.1 Flash dan Qwen 3.8 Flash.",
+          "Model cepat MiniMax meningkatkan kemampuan agen, pemrograman, dan keamanan secara signifikan dari M3. Bisa membaca gambar dan video dan memanggil alat, dengan konteks 1M dan aturan konten lebih longgar dari model arus utama. Model selalu menalar sebelum menjawab dan cenderung menulis panjang, sehingga jawabannya lebih lambat dan lebih panjang dari model Flash lain. Biayanya separuh M3 atau kurang, setara kelas hemat DeepSeek V4.1 Flash dan Qwen 3.8 Flash.",
         metaMuseEmber:
-          "Muse terkecil dari Meta dirancang untuk tugas yang berulang kali dijalankan agen, seperti panggilan alat, perutean, ekstraksi data, dan obrolan singkat. Bisa membaca teks, gambar, video, dan audio, dengan konteks 1M dan penyaringan konten lebih ringan dari model arus utama. Untuk ukurannya, model ini andal memakai alat dan mengerjakan tugas komputer. Kemampuannya terbatas untuk pemrograman rumit dan penalaran mendalam. Harganya sama dengan GPT-6 Luna dan Claude Haiku 5.5, lalu naik tiga kali lipat untuk prompt di atas 200K token.",
+          "Muse terkecil dari Meta dirancang untuk tugas yang berulang kali dijalankan agen, seperti panggilan alat, perutean, ekstraksi data, dan obrolan singkat. Bisa membaca teks, gambar, video, dan audio, dengan konteks 1M dan aturan konten lebih longgar dari model arus utama. Untuk ukurannya, model ini andal memakai alat dan mengerjakan tugas komputer. Kemampuannya terbatas untuk pemrograman rumit dan penalaran mendalam. Harganya sama dengan GPT-6 Luna dan Claude Haiku 5.5, lalu naik tiga kali lipat untuk prompt di atas 200K token.",
         veniceDeepseekV41FlashUncensored:
           "Venice menyediakan DeepSeek V4.1 Flash dengan perilaku menolak yang sudah dihapus. Andal untuk pemrograman, analisis, fiksi, dan bermain peran tanpa menggurui. Bisa membaca gambar dan memanggil alat, dengan konteks 1M dan harga rendah. Pelatihan dan sudut pandang DeepSeek tetap memengaruhi jawaban politik dan bisa melunakkan adegan paling gelap. UncensoredLM menawarkan sudut pandang lain. Harganya sekitar empat kali DeepSeek V4.1 Flash biasa. GLM 5.3 Flash Uncensored adalah alternatif tanpa sensor yang lebih murah.",
         drummerArtemis31b:
@@ -600,7 +600,7 @@ export const translations: typeof enTranslations = {
         hermes4405b:
           "Hermes 4 dari Nous Research berbasis Llama 3.1 405B dari Meta. Bobot terbukanya diselaraskan secara ringan, sehingga model mengikuti prompt sistem, menjaga konsistensi karakter, dan jauh lebih jarang menolak daripada model arus utama. Model ini masih bisa menolak sebagian permintaan karena tidak melalui ablasi. Penalaran hibrida memungkinkan model berpikir bertahap saat diperlukan. Khusus teks, dengan konteks 131K dan tanpa panggilan alat di jalur ini. Cocok untuk fiksi panjang, bermain peran, dan percakapan terbuka. Kemampuan pemrogramannya tertinggal dari model papan atas saat ini. Untuk jawaban tanpa penolakan, pilih GLM 5.3 Uncensored atau DeepSeek V4.1 Flash Uncensored.",
         grokImagineImage2:
-          "Model gambar Grok Imagine generasi kedua dari xAI. Menerima teks atau gambar referensi untuk membuat gambar baru maupun mengeditnya. Harganya menengah. Penyaringan lebih ringan dari model arus utama dan tetap membatasi konten eksplisit. Pilih versi ini jika perlu menyunting gambar atau mendapat hasil yang lebih sesuai dengan prompt daripada Grok Imagine T2I.",
+          "Model gambar Grok Imagine generasi kedua dari xAI. Menerima teks atau gambar referensi untuk membuat gambar baru maupun mengeditnya. Harganya menengah. Aturan konten lebih longgar dari model arus utama dan tetap membatasi konten eksplisit. Pilih versi ini jika perlu menyunting gambar atau mendapat hasil yang lebih sesuai dengan prompt daripada Grok Imagine T2I.",
         recraftV41:
           "Recraft V4.1 dirancang untuk desain logo, poster, kemasan, iklan, dan karya yang memuat teks. Tipografi rapi, komposisi kuat, dan mendukung satu gambar referensi. Resolusi sekitar 1K dengan harga per gambar di kelas menengah. Penyaringan konten arus utama berlaku. Pilih Pro untuk hasil 2K siap cetak atau Flash untuk draf murah.",
         recraftV41Pro:
@@ -620,7 +620,7 @@ export const translations: typeof enTranslations = {
         flux3Video:
           "Flux 3 Video adalah model video andalan Black Forest Labs untuk membuat klip berkualitas tinggi yang mengikuti prompt dengan cermat.",
         grokImagineVideo15:
-          "Grok Imagine Video 1.5 dari xAI. Klip hingga 15 detik pada 480p, 720p, atau 1080p dengan bingkai awal opsional. Resolusinya lebih tinggi dari Grok T2V dengan biaya sekitar dua kali lipat. Penyaringan kontennya lebih ringan dari Veo dan Sora, dengan pembatasan pada konten eksplisit.",
+          "Grok Imagine Video 1.5 dari xAI. Klip hingga 15 detik pada 480p, 720p, atau 1080p dengan bingkai awal opsional. Resolusinya lebih tinggi dari Grok T2V dengan biaya sekitar dua kali lipat. Aturan kontennya lebih longgar dari Veo dan Sora, dengan pembatasan pada konten eksplisit.",
         lyria3ProPreview:
           "Lyria 3 versi premium dari Google, masih dalam pratinjau. Dirancang untuk membuat lagu utuh dengan kualitas produksi tinggi. Penyaringan konten Google berlaku. Harganya sekitar 1,5 kali Lyria 3. Perilaku model dan ketersediaannya masih bisa berubah selama pratinjau.",
         lyria3ClipPreview:
@@ -628,13 +628,13 @@ export const translations: typeof enTranslations = {
         geminiNanoBanana21:
           "Nano Banana 2.1 dari Google. Membuat dan mengedit gambar langsung di obrolan dengan teks dan gambar dalam satu jawaban. Harga per gambarnya separuh Nano Banana versi awal yang digantikannya. Andal untuk edit yang presisi dan membuat teks terbaca jelas di gambar. Penyaringan konten arus utama berlaku, tanpa panggilan alat. Nano Banana Pro masih unggul untuk adegan rumit dengan biaya sekitar empat kali lipat.",
         seedream55:
-          "Seedream 5.5 dari ByteDance membuat gambar dari teks atau mengedit dengan hingga sepuluh gambar referensi. Andal untuk potret, konsistensi karakter, dan adegan yang menggabungkan beberapa gambar. Harganya separuh Seedream 4.5 yang digantikannya. Penyaringan kontennya lebih ringan dari model arus utama, dengan pembatasan pada konten eksplisit.",
+          "Seedream 5.5 dari ByteDance membuat gambar dari teks atau mengedit dengan hingga sepuluh gambar referensi. Andal untuk potret, konsistensi karakter, dan adegan yang menggabungkan beberapa gambar. Harganya separuh Seedream 4.5 yang digantikannya. Aturan kontennya lebih longgar dari model arus utama, dengan pembatasan pada konten eksplisit.",
         flux3Image:
           "FLUX.3 dari Black Forest Labs membuat gambar dari teks atau gambar referensi dengan detail lebih tajam, teks lebih jelas, dan hasil yang lebih sesuai dengan prompt daripada FLUX.2. Lebih murah dari FLUX.2 Max yang digantikannya. Kebijakan kontennya longgar, dengan pembatasan pada konten eksplisit. FLUX.2 Pro masih lebih murah untuk pemakaian sehari-hari, sedangkan FLUX.3 Klein cocok untuk volume tinggi.",
         flux3Klein:
-          "FLUX.3 versi kecil dan cepat. Termasuk model gambar termurah di katalog dan masih menerima gambar referensi untuk edit. Cocok untuk draf, gambar mini, dan pemrosesan massal. Detailnya di bawah FLUX.3 versi penuh. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "FLUX.3 versi kecil dan cepat. Termasuk model gambar termurah di katalog dan masih menerima gambar referensi untuk edit. Cocok untuk draf, gambar mini, dan pemrosesan massal. Detailnya di bawah FLUX.3 versi penuh. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         flux31Image:
-          "FLUX.3.1 dari Black Forest Labs. Membuat gambar dari teks atau mengedit dari hingga sepuluh gambar referensi, dengan detail lebih tajam dan teks lebih rapi. Harganya sekitar sepertiga FLUX.3 yang digantikannya. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit. Untuk draf massal, FLUX.3 Klein tetap lebih murah.",
+          "FLUX.3.1 dari Black Forest Labs. Membuat gambar dari teks atau mengedit dari hingga sepuluh gambar referensi, dengan detail lebih tajam dan teks lebih rapi. Harganya sekitar sepertiga FLUX.3 yang digantikannya. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit. Untuk draf massal, FLUX.3 Klein tetap lebih murah.",
         gptImage26Flare:
           "GPT Image 2.6 varian cepat dari OpenAI. Menerima teks atau gambar referensi dan memberi hasil rapi dengan cepat, termasuk teks dan tata letak. Harganya sekitar dua pertiga Sunburst. Penyaringan konten ketat OpenAI berlaku. Untuk komposisi yang padat dan edit dengan banyak detail, gunakan varian Sunburst.",
         gptImage26Sunburst:
@@ -642,11 +642,11 @@ export const translations: typeof enTranslations = {
         geminiOmni12Flash:
           "Gemini Omni 1.2 Flash adalah model video Google. Klip 3 sampai 15 detik dengan audio bawaan, resolusi 360p hingga 4K, dan kontrol bingkai awal serta akhir. Lebih murah dari Veo 3.1 Fast pada resolusi yang sama. Penyaringan konten Google berlaku.",
         grokImagineVideo15Lite:
-          "Varian cepat dan murah Grok Imagine Video 1.5 dari xAI. Klip 1 sampai 15 detik pada 480p, 720p, atau 1080p, dengan bingkai awal opsional. Pada 720p, harganya kurang dari separuh Grok Imagine versi awal yang digantikannya. Varian ini mengutamakan kecepatan. Untuk kualitas lebih tinggi, pilih Grok Imagine Video 1.5 versi penuh. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Varian cepat dan murah Grok Imagine Video 1.5 dari xAI. Klip 1 sampai 15 detik pada 480p, 720p, atau 1080p, dengan bingkai awal opsional. Pada 720p, harganya kurang dari separuh Grok Imagine versi awal yang digantikannya. Varian ini mengutamakan kecepatan. Untuk kualitas lebih tinggi, pilih Grok Imagine Video 1.5 versi penuh. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         wan30:
-          "Wan 3.0 dari Alibaba membuat klip 2 sampai 30 detik dengan audio bawaan, resolusi 480p hingga 1080p, dan kontrol bingkai awal serta akhir. Menggantikan Wan 2.7. Pada 480p, biayanya separuh dari 720p. Cocok untuk klip panjang berbiaya hemat. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Wan 3.0 dari Alibaba membuat klip 2 sampai 30 detik dengan audio bawaan, resolusi 480p hingga 1080p, dan kontrol bingkai awal serta akhir. Menggantikan Wan 2.7. Pada 480p, biayanya separuh dari 720p. Cocok untuk klip panjang berbiaya hemat. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance2Mini:
-          "Seedance 2.0 versi hemat. Membuat video dari teks atau gambar, dengan durasi 4 sampai 15 detik pada 480p atau 720p. Mendukung audio bawaan dan kontrol bingkai awal serta akhir. Per detiknya lebih murah dari Seedance 2.0 Fast. Cocok untuk draf dan klip media sosial. Pilih Seedance 2.0 jika perlu 4K. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Seedance 2.0 versi hemat. Membuat video dari teks atau gambar, dengan durasi 4 sampai 15 detik pada 480p atau 720p. Mendukung audio bawaan dan kontrol bingkai awal serta akhir. Per detiknya lebih murah dari Seedance 2.0 Fast. Cocok untuk draf dan klip media sosial. Pilih Seedance 2.0 jika perlu 4K. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance26:
           "Seedance 2.6 dari ByteDance membuat klip 4 sampai 30 detik lengkap dengan suara, dari teks atau dari bingkai pertama dan terakhir. Gambarnya hingga 4K, untuk adegan yang harus tampil matang.",
         seedance26Flash:
@@ -654,7 +654,7 @@ export const translations: typeof enTranslations = {
         museVideo2:
           "Muse Video 2 dari Meta mengubah teks menjadi klip 720p berdurasi 4 sampai 30 detik dengan suara yang sesuai. Untuk iklan, storyboard, dan media sosial.",
         seedance25Flash:
-          "Seedance 2.5 Flash adalah varian cepat Seedance 2.5 dari ByteDance. Membuat video dari teks atau gambar, dengan durasi 4 sampai 30 detik pada 480p atau 720p dan audio bawaan. Harganya sedikit lebih murah dari Seedance 2.5 versi penuh pada kedua resolusi. Cocok untuk klip panjang berbiaya hemat. Berjalan secara anonim lewat Venice.ai. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Seedance 2.5 Flash adalah varian cepat Seedance 2.5 dari ByteDance. Membuat video dari teks atau gambar, dengan durasi 4 sampai 30 detik pada 480p atau 720p dan audio bawaan. Harganya sedikit lebih murah dari Seedance 2.5 versi penuh pada kedua resolusi. Cocok untuk klip panjang berbiaya hemat. Berjalan secara anonim lewat Venice.ai. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance25Uncensored:
           "Seedance 2.5 dari ByteDance tanpa sensor, disediakan lewat AI/ML API. Video dari teks atau dari gambar awal, 4 sampai 30 detik, 480p atau 720p, tanpa suara. Menampilkan ketelanjangan dan adegan sensual yang ditolak Seedance 2.5 biasa. Adegan seks eksplisit keluar dalam versi yang diperhalus, dan pemeriksaan output milik ByteDance masih menghentikan sebagian klip; klip yang dihentikan tidak ditagih. Kelas tanpa sensor, khusus 18+.",
         seedance25FlashUncensored:
@@ -666,9 +666,9 @@ export const translations: typeof enTranslations = {
         seedream55Uncensored:
           "Khusus usia 18 tahun ke atas. Seedream 5.5 dari ByteDance mengubah teks atau gambar referensi menjadi gambar dua megapiksel dengan tanda air AI yang terlihat jelas. Model ini bisa membuat adegan eksplisit dewasa, tetapi AI/ML API menyaring permintaan: sekitar 9% ditolak (~5% karena kebijakan penggunaan, ~4% karena hak cipta, diukur dari 1.632 permintaan). Percobaan yang ditolak tidak dikenai biaya. Kategori terbuka, disaring oleh AI/ML API.",
         hailuo3Max:
-          "Hailuo 3 Max dari MiniMax adalah varian Hailuo 3 yang dilatih agar lebih cepat. Klip 5 sampai 15 detik pada 768p atau 480p, dengan kontrol bingkai awal dan akhir, tanpa suara. Biayanya jauh di bawah Hailuo 3. Cocok untuk mencoba variasi dengan cepat. Hailuo 3 mendukung resolusi 2K dan audio bawaan. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Hailuo 3 Max dari MiniMax adalah varian Hailuo 3 yang dilatih agar lebih cepat. Klip 5 sampai 15 detik pada 768p atau 480p, dengan kontrol bingkai awal dan akhir, tanpa suara. Biayanya jauh di bawah Hailuo 3. Cocok untuk mencoba variasi dengan cepat. Hailuo 3 mendukung resolusi 2K dan audio bawaan. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         runwayGen45:
-          "Gen-4.5 dari Runway memberi gerakan bergaya sinema dan hasil yang mengikuti prompt dengan baik. Menerima teks atau bingkai awal. Klip 2 sampai 10 detik pada 720p, tanpa suara. Harga per detiknya di kelas menengah atas. Cocok untuk adegan bergaya film. Jika memerlukan suara, gunakan Veo 3.1 Fast atau Wan 3.0. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Gen-4.5 dari Runway memberi gerakan bergaya sinema dan hasil yang mengikuti prompt dengan baik. Menerima teks atau bingkai awal. Klip 2 sampai 10 detik pada 720p, tanpa suara. Harga per detiknya di kelas menengah atas. Cocok untuk adegan bergaya film. Jika memerlukan suara, gunakan Veo 3.1 Fast atau Wan 3.0. Aturan kontennya longgar, dengan pembatasan pada konten eksplisit.",
       },
     },
   },

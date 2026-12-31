@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     grok: "Grok",
     grokNote: "L'ultimo di xAI: classificato come aperto, non mainstream.",
     openModels: "Modelli aperti",
-    openModelsNote: "Kimi, DeepSeek, GLM e MiniMax: potenti e meno filtrati.",
+    openModelsNote: "Kimi, DeepSeek, GLM e MiniMax: potenti e più permissivi.",
   },
   uncensored: {
     title: "Il senza censura ha fatto un vero salto",

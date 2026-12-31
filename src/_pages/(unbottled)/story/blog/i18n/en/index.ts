@@ -402,7 +402,7 @@ export const translations = {
       title:
         "Seedream uncensored? What 4.5 and 5.5 allow, and what to use instead",
       excerpt:
-        "Seedream is a strong editor with light filters, not an uncensored model. Live tiers and prices, plus the image models that take explicit prompts.",
+        "Seedream is a strong editor that takes most edgy topics, not an uncensored model. Live tiers and prices, plus the image models that take explicit prompts.",
       readTime: "6 min read",
     },
     deepseekR1Guide: {

@@ -210,6 +210,31 @@ const OWN_FILTER_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
     ),
   },
   {
+    // "lighter filters", "lockerere Filter", "filtres plus légers". Nobody is
+    // named as the owner of the filter, so the rules above do not see it.
+    name: "an open model has looser content rules",
+    pattern: new RegExp(
+      [
+        String.raw`(?<!\p{L})(?:light(?:er)?|looser?|fewer|less|open)[ -](?:content |safety )?filter`,
+        String.raw`(?<!\p{L})(?:leichte|locker|offene|weniger )\p{L}* ?(?:streng )?(?:\p{L}*filter|gefilter)`,
+        String.raw`(?<!\p{L})(?:lekk|lżejsz|luźn|łagodn|otwart)\p{L}* filt|mniej filtr|filtry (?:luźn|łagodn|lżejsz)`,
+        String.raw`(?<!\p{L})(?:miern|voľn|ľahš)\p{L}* filt|menej filt|filtre sú (?:miern|voľn)|filtrujú menej`,
+        String.raw`(?<!\p{L})(?:filtros?|filtres?|filtr[io])(?: d[ei] \p{L}+| sui contenuti)?(?: são| sont| sono)?(?: más| mais| plus| più)? (?:liger|lax|leve|suave|flexib|abiert|lég|soup|ouvert|legger|apert)`,
+        String.raw`(?<!\p{L})(?:menos|moins(?: de)?|meno) filt`,
+        String.raw`(?:filter|penyaringan)(?:nya)?(?: konten(?:nya)?)?(?: yang)?(?: lebih)? (?:ringan|longgar|sedikit)|lebih sedikit filter`,
+        String.raw`(?:हल्क\p{M}*|खुले|ढीले|कम) (?:कंटेंट )?फ\u093c?िल्टर|फ\u093c?िल्टर हल्के`,
+      ].join("|"),
+      "iu",
+    ),
+  },
+  {
+    name: "a weakness says what the model does, not that it is filtered",
+    pattern: new RegExp(
+      String.raw`^\s*weakness:(?!.*filter the pile).*${FILTER_WORD}`,
+      "iu",
+    ),
+  },
+  {
     name: "uncensored, not a filter taken away",
     pattern:
       /without the mainstream filter|filter stripped|ohne den üblichen filter|bez typowego filtra|sin el filtro habitual|sans le filtre habituel|senza il filtro abituale|bez bežného filtra|tanpa filter yang biasa|sem o filtro de sempre/iu,
@@ -222,7 +247,7 @@ const NOT_ABOUT_US: ReadonlyArray<{ path: RegExp; reason: string }> = [
     reason: "the story home keeps its wording until the owner changes it",
   },
   {
-    path: /^src\/(?:users|leads\/(?:list|export|stats|batch)|vibe\/(?:identity\/lead|tasks|help-tool))\//u,
+    path: /^src\/(?:users|subscription\/admin|credits\/analytics|leads\/(?:list|export|stats|batch)|vibe\/(?:identity\/lead|tasks|help-tool))\//u,
     reason: "list filters of admin screens and tools",
   },
 ];

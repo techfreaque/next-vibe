@@ -176,7 +176,7 @@ export const translations = {
       generationFailed: "Image generation failed",
       generationFailedWithReason: "Image generation failed: {{error}}",
       contentRejected:
-        "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Less filtered models: {{models}}. Offer one to the user or rephrase the prompt. You were not charged.",
+        "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Models with looser content rules: {{models}}. Offer one to the user or rephrase the prompt. You were not charged.",
       contentRejectedNoAlternative:
         "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Rephrase the prompt. You were not charged.",
       providerPromptRejected:

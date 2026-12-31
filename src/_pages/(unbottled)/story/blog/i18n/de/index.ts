@@ -414,7 +414,7 @@ export const translations: typeof enTranslations = {
       title:
         "Seedream unzensiert? Was 4.5 und 5.5 erlauben und was du stattdessen nimmst",
       excerpt:
-        "Seedream ist ein starker Bildeditor mit leichten Filtern, kein unzensiertes Modell. Live-Stufen und Preise, dazu die Bildmodelle, die explizite Prompts annehmen.",
+        "Seedream ist ein starker Bildeditor mit lockeren Regeln, aber kein unzensiertes Modell. Live-Stufen und Preise, dazu die Bildmodelle, die explizite Prompts annehmen.",
       readTime: "6 Min. Lesezeit",
     },
     deepseekR1Guide: {

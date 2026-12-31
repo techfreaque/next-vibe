@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     intro: "Jedes Bildmodell hat eine von drei Stufen.",
     mainstream:
       "Mainstream ({{mainstreamCount}} Modelle): OpenAI und Recraft. Strenge Filter. Stark bei Schrift und Design, unbrauchbar für alles, was eine Markensicherheitsabteilung beanstanden würde.",
-    open: "Offen ({{openCount}} Modelle): FLUX, Seedream, Qwen, Grok Imagine, Wan und mehr. Lockerere Filter, gut für düstere Kunst und erwachsene Themen, aber nicht explizit.",
+    open: "Offen ({{openCount}} Modelle): FLUX, Seedream, Qwen, Grok Imagine, Wan und mehr. Lockerere Inhaltsregeln, gut für düstere Kunst und erwachsene Themen, aber nicht explizit.",
     uncensored:
       "Unzensiert ({{uncensoredCount}} Modelle): keine Zensurschicht von uns. Spezialisierte unzensierte Bildmodelle auf unserer Live-Modellseite, gebaut für explizite Bilder, wenn du diese Inhaltsstufe wählst.",
     p1: "Die Stufe wählst du pro Bild, nicht pro Konto. Sauberes Produktfoto? Offenes Modell. Die Szene, die deine Geschichte wirklich braucht? Unzensiertes Modell. Gleiches Guthaben, gleicher Chat.",

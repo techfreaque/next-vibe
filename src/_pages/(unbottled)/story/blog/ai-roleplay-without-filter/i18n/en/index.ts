@@ -30,7 +30,7 @@ export const translations = {
     intro: "Every model carries one of three content levels.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Great writers, strict filters. Violence gets softened, intimacy fades to black, dark themes get a disclaimer.",
-    open: "Open: Kimi, MiniMax, DeepSeek, GLM. Light filters. Most mature scenes work, the darkest ones get toned down.",
+    open: "Open: Kimi, MiniMax, DeepSeek, GLM. Loose content rules. Most mature scenes work, the darkest ones get toned down.",
     uncensored:
       "Uncensored: zero refusals. Explicit, violent, taboo: the scene plays out as written.",
     twoKinds:
@@ -62,7 +62,7 @@ export const translations = {
     glmFlash: "Fast and cheap, reads images",
     venice: "Cheap all-rounder",
     minimaxFlash: "Cheapest, open tier",
-    kimi: "Rich characters, light filter",
+    kimi: "Rich characters, loose rules",
     sonnet: "Top prose, mainstream filter",
   },
   picks: {

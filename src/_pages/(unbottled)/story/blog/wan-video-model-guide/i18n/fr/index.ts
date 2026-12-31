@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Wan 3.0 est le modèle vidéo d'Alibaba. Sur {{appName}}, il passe par {{provider}} dans notre niveau ouvert : du texte ou une image de départ en entrée, {{minSeconds}} à {{maxSeconds}} secondes en sortie, {{resolutions}}, avec son propre son. À partir de {{lowRate}} crédits la seconde.",
-    p2: "Réponse nette à la recherche qui amène ici la plupart des gens : {{wan30}} standard est filtré, {{wan30Uncensored}} ne l'est pas. {{appName}} propose les deux. Le même modèle est servi par différents fournisseurs selon des règles différentes. Ci-dessous : ces règles, un storyboard sage transformé en clips étape par étape, chaque entrée, les vrais coûts et les limites.",
+    p2: "Réponse nette à la recherche qui amène ici la plupart des gens : {{wan30}} standard garde sa censure, {{wan30Uncensored}} n'en a pas. {{appName}} propose les deux. Le même modèle est servi par différents fournisseurs selon des règles différentes. Ci-dessous : ces règles, un storyboard sage transformé en clips étape par étape, chaque entrée, les vrais coûts et les limites.",
     unavailable:
       "Wan 3.0 n'est pas disponible sur cette instance pour le moment. Les faits sur les règles des fournisseurs restent valables ; les prix ne s'affichent que pour les modèles disponibles.",
   },

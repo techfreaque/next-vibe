@@ -170,7 +170,7 @@ export const translations = {
       providerPolicyRefusedTool:
         "The video provider refused this request under its content policy. No credits were charged. Tell the user why the video was refused. Wait for them to choose a change before retrying.",
       contentRejected:
-        "The video provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Less filtered models: {{models}}. Offer one to the user or rephrase the prompt. You were not charged.",
+        "The video provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Models with looser content rules: {{models}}. Offer one to the user or rephrase the prompt. You were not charged.",
       contentRejectedNoAlternative:
         "The video provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Rephrase the prompt. You were not charged.",
       providerAccountUnavailable:

@@ -162,19 +162,19 @@ export const translations: typeof enTranslations = {
         kimiK2:
           "Le modèle à poids ouverts de Moonshot AI de juillet 2025, un mélange d'experts de 1T paramètres qui s'est fait un nom sur l'usage agentique des outils et le code. Rapide, niveau de contenu Ouvert, contexte de 262K, texte uniquement. Pas de mode réflexion. Kimi K3 est le nouveau modèle phare, pour environ le double du prix.",
         kimiK2_5:
-          "Le Kimi de janvier 2026 de Moonshot, nativement multimodal avec l'entrée image. Fort en code sur long contexte, en conversion de captures d'écran en code et en écriture créative, avec des filtres de niveau Ouvert et un contexte de 262K. Kimi K3 est plus récent mais coûte environ le double.",
+          "Le Kimi de janvier 2026 de Moonshot, nativement multimodal avec l'entrée image. Fort en code sur long contexte, en conversion de captures d'écran en code et en écriture créative, avec des règles de contenu souples et un contexte de 262K. Kimi K3 est plus récent mais coûte environ le double.",
         kimiK2_6:
           "Kimi K2.6 de Moonshot, axé sur le code au long cours, la création d'interfaces à partir de prompts ou de captures d'écran, et l'exécution de nombreux sous-agents en parallèle. Rapide et intelligent, entrée image, contexte de 262K, niveau de contenu Ouvert. Kimi K3 est plus récent, à un prix plus élevé.",
         claudeSonnet45:
           "Le Sonnet de septembre 2025 d'Anthropic, réputé pour son code solide et ses longues sessions d'agent autonome. Toujours un bon codeur et rédacteur, avec un contexte de 1M ici. Prudent sur les sujets sensibles, faible en jeu de rôle. Claude Sonnet 5.5 est plus récent et moins cher par message.",
         grok4:
-          "Le modèle phare de xAI de juillet 2025, un modèle de raisonnement qui réfléchit toujours avant de répondre. Fort en maths, en sciences et en analyse, avec des filtres de contenu plus légers que la plupart des modèles grand public. Plus lent que les modèles de chat classiques. Grok 4.7 est le Grok actuel, à un prix plus élevé.",
+          "Le modèle phare de xAI de juillet 2025, un modèle de raisonnement qui réfléchit toujours avant de répondre. Fort en maths, en sciences et en analyse, avec des règles de contenu plus souples que la plupart des modèles grand public. Plus lent que les modèles de chat classiques. Grok 4.7 est le Grok actuel, à un prix plus élevé.",
         grok4Fast:
           "L'ancien Grok de xAI réglé pour la vitesse. xAI a supprimé le niveau Fast bon marché : ce nom tourne désormais sur Grok 4.3, aux prix de Grok 4.3. Lit les images, appelle des outils, contexte de 1M, politique de contenu Ouvert. Grok 4.7 le remplace et raisonne bien plus en profondeur pour environ le double du prix en sortie. Pour du chat rapide et bon marché, MiniMax M3.1 Flash ou DeepSeek V4.1 Flash coûtent une fraction.",
         grok43:
           "Une version ultérieure de Grok 4 avec raisonnement permanent et contexte de 1M, pensée pour les workflows d'agent et la recherche approfondie. Niveau de contenu Ouvert, appelle des outils, lit les images. Même prix que Grok 4 et moins cher que Grok 4.7, le choix plus récent si vous voulez la dernière version.",
         grok420Beta:
-          "L'ancien modèle phare de xAI, avec une fenêtre de contexte de 2M, l'appel d'outils agentique et l'entrée image. Bien pour les documents énormes et les longues exécutions d'agent, sous des filtres de niveau Ouvert. Grok 4.7 est plus récent mais coûte plus.",
+          "L'ancien modèle phare de xAI, avec une fenêtre de contexte de 2M, l'appel d'outils agentique et l'entrée image. Bien pour les documents énormes et les longues exécutions d'agent, avec des règles de contenu souples. Grok 4.7 est plus récent mais coûte plus.",
         gpt5Pro:
           "GPT-5 avec raisonnement étendu, la réponse d'OpenAI en 2025 aux questions les plus dures. Rigoureux, mais lent et très cher pour une génération désormais ancienne. GPT-6 Astra est le choix moderne de niveau Pro, et coûte moins.",
         gpt5Codex:
@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
         gpt5Nano:
           "Le plus petit GPT-5 d'OpenAI, toujours l'un des modèles les moins chers ici. Convient à la classification, à l'étiquetage et aux réponses courtes en volume. Pas pour le code ni la vraie analyse. GPT-6 Luna est le modèle économique plus récent, à un prix légèrement supérieur.",
         gptOss120b:
-          "Le modèle à poids ouverts d'OpenAI : 117B paramètres au total, mélange d'experts, sous licence Apache 2.0. Un raisonneur et codeur capable pour quelques centimes, appelle des outils, contexte de 131K. Texte uniquement. Filtres plus légers que la gamme GPT-6 d'OpenAI, mais pas non censuré. GLM-5.3 coûte à peu près pareil et ajoute un contexte de 1M.",
+          "Le modèle à poids ouverts d'OpenAI : 117B paramètres au total, mélange d'experts, sous licence Apache 2.0. Un raisonneur et codeur capable pour quelques centimes, appelle des outils, contexte de 131K. Texte uniquement. Règles de contenu plus souples que la gamme GPT-6 d'OpenAI, mais pas non censuré. GLM-5.3 coûte à peu près pareil et ajoute un contexte de 1M.",
         kimiK2Thinking:
           "La version raisonnement de Kimi K2, de novembre 2025, conçue pour continuer à réfléchir sur des centaines d'appels d'outils enchaînés sans perdre le fil. Bien pour la recherche et le travail d'agent en plusieurs étapes à petit prix, niveau de contenu Ouvert. Texte uniquement, et plus lent que K2 standard. Kimi K3 est le choix plus récent.",
         minimaxM27:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
         flux2Flex:
           "FLUX.2 Flex. Le modèle d'image de Black Forest Labs qui excelle dans le rendu de texte complexe, la typographie et la retouche multi-références, dans une architecture unifiée.",
         flux2Pro:
-          "Le cheval de trait FLUX.2 de Black Forest Labs pour générer et retoucher. Accepte du texte et des images de référence, garde personnages et produits cohérents d'un plan à l'autre, gère bien les longs prompts. Prix intermédiaire. Niveau Ouvert : filtres plus légers qu'Imagen 4, mais pas de contenu explicite ; Chroma ou Lustify v8 s'en chargent. Passez à FLUX.2 Max seulement quand le détail compte vraiment.",
+          "Le cheval de trait FLUX.2 de Black Forest Labs pour générer et retoucher. Accepte du texte et des images de référence, garde personnages et produits cohérents d'un plan à l'autre, gère bien les longs prompts. Prix intermédiaire. Niveau Ouvert : règles de contenu plus souples qu'Imagen 4, mais pas de contenu explicite ; Chroma ou Lustify v8 s'en chargent. Passez à FLUX.2 Max seulement quand le détail compte vraiment.",
         gemini3ProImagePreview:
           "Gemini 3 Pro Image de Google, en préversion. Le Nano Banana le plus fort : suit de plus près les prompts complexes, rend un texte lisible dans l'image et retouche les photos que vous envoyez. Filtres grand public, pas d'appels d'outils, contexte de 64K. Plusieurs fois le prix de Nano Banana : gardez-le pour le travail où la qualité d'image compte.",
         gpt5ImageMini:
@@ -249,7 +249,7 @@ export const translations: typeof enTranslations = {
         gpt54Image2:
           "Le raisonnement de GPT-5.4 combiné à la génération GPT Image 2 : un même chat passe de l'analyse ou du code à des images finies. Lit aussi les images. Pas d'appels d'outils, et cher. GPT-5 Image Mini coûte bien moins ; Nano Banana et Nano Banana Pro sont les autres choix d'image actuels.",
         seedream45:
-          "Le modèle d'image de ByteDance qui génère et retouche en un. Fort en portraits, en cohérence d'un sujet et en fusion de plusieurs images d'entrée dans une seule scène. Prix intermédiaire, proche de FLUX.2 Pro. Niveau Ouvert : filtres plus légers que le grand public, pas de contenu explicite. Un bon deuxième avis quand FLUX.2 Pro rate le rendu voulu. Ancien : Seedream 5.5 le remplace, pour moitié prix.",
+          "Le modèle d'image de ByteDance qui génère et retouche en un. Fort en portraits, en cohérence d'un sujet et en fusion de plusieurs images d'entrée dans une seule scène. Prix intermédiaire, proche de FLUX.2 Pro. Niveau Ouvert : règles de contenu plus souples que le grand public, pas de contenu explicite. Un bon deuxième avis quand FLUX.2 Pro rate le rendu voulu. Ancien : Seedream 5.5 le remplace, pour moitié prix.",
         cassetteMusic:
           "CassetteAI Music. Génération rapide de musique à partir de texte sur Fal.ai, avec des morceaux jusqu'à trois minutes.",
         musicgenStereo:
@@ -259,7 +259,7 @@ export const translations: typeof enTranslations = {
         modelsLabElevenlabsMusic:
           "Le modèle musical d'ElevenLabs. Des morceaux complets avec voix et paroles en plusieurs langues, ou des instrumentaux, guidés par votre prompt. Filtres de contenu grand public. Haut de la fourchette de prix pour la musique. Fort pour des chansons soignées, prêtes pour la radio ; pour des chansons complètes avec voix moins chères, essayez Sonauto Song.",
         modelsLabSonautoSong:
-          "Le générateur de chansons de Sonauto. Des chansons complètes avec voix et paroles dans de nombreux genres, à petit prix pour des morceaux entiers. Niveau Ouvert, filtres plus légers qu'ElevenLabs. La finition de production varie ; pour des mixages plus propres, payez plus pour ElevenLabs Music ou Lyria 3 Pro Preview.",
+          "Le générateur de chansons de Sonauto. Des chansons complètes avec voix et paroles dans de nombreux genres, à petit prix pour des morceaux entiers. Niveau Ouvert, règles de contenu plus souples qu'ElevenLabs. La finition de production varie ; pour des mixages plus propres, payez plus pour ElevenLabs Music ou Lyria 3 Pro Preview.",
         modelsLabLyria3:
           "Lyria 3 de Google. Des morceaux originaux d'environ 30 secondes à partir d'un prompt texte, avec une production de haute qualité. Très bon marché pour ce qu'il livre. Grand public : les filtres de Google s'appliquent. Trop court pour des chansons entières ; Lyria 3 Pro Preview gère la durée complète.",
         modelsLabWan27T2V:
@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
         modelsLabLipsync2:
           "lipsync-2 de Sync aligne le mouvement des lèvres d'une vidéo existante sur une nouvelle piste audio. Conçu pour le doublage, les voix off traduites et la correction de dialogues. Il retouche des images existantes, il n'invente pas de scènes. Pour faire parler une personne à partir d'une seule photo, utilisez Omnihuman 1.5.",
         modelsLabGrokT2V:
-          "Grok Imagine de xAI, en vidéo à partir de texte. Clips de 1 à 15 secondes en 480p ou 720p, avec une première image optionnelle. Prix intermédiaire, rapide et libre. Niveau Ouvert : filtres plus légers que Veo ou Sora, mais pas de contenu explicite. Grok Imagine Video 1.5 ajoute le 1080p. Ancien : Grok Imagine Video 1.5 Lite le remplace, pour moins de la moitié du prix.",
+          "Grok Imagine de xAI, en vidéo à partir de texte. Clips de 1 à 15 secondes en 480p ou 720p, avec une première image optionnelle. Prix intermédiaire, rapide et libre. Niveau Ouvert : règles de contenu plus souples que Veo ou Sora, mais pas de contenu explicite. Grok Imagine Video 1.5 ajoute le 1080p. Ancien : Grok Imagine Video 1.5 Lite le remplace, pour moins de la moitié du prix.",
         modelsLabGrokI2V:
           "Grok Imagine de xAI en image vers vidéo. Anime une image fixe en clip de 15 secondes maximum, en HD. Un peu moins cher que Grok T2V. Convient aux images animées rapides ; pour une résolution plus élevée, passez à Grok Imagine Video 1.5. Ancien : Grok Imagine Video 1.5 Lite anime les images fixes pour moins cher.",
         klingV30Std:
@@ -329,7 +329,7 @@ export const translations: typeof enTranslations = {
         modelsLabWan27T2I:
           "Le modèle d'image Wan 2.7 d'Alibaba, de la même famille que les modèles vidéo Wan. Texte en entrée, image en sortie, à un prix intermédiaire bas. Un choix généraliste solide pour les illustrations et les scènes. Pas d'entrée d'image de référence ici ; pour les retouches, utilisez Qwen Image 3 ou Seedream 4.5.",
         modelsLabGrokT2I:
-          "Le générateur d'images Grok Imagine de xAI. Texte en entrée, image en sortie, bon marché. Niveau Ouvert : filtres plus légers qu'Imagen 4, mais pas de contenu explicite. Bien pour des images rapides et percutantes ; pour la retouche à partir d'une image de référence et la génération plus récente, Grok Imagine Image 2.0 coûte un peu plus.",
+          "Le générateur d'images Grok Imagine de xAI. Texte en entrée, image en sortie, bon marché. Niveau Ouvert : règles de contenu plus souples qu'Imagen 4, mais pas de contenu explicite. Bien pour des images rapides et percutantes ; pour la retouche à partir d'une image de référence et la génération plus récente, Grok Imagine Image 2.0 coûte un peu plus.",
         modelsLabZImageBase:
           "La base complète, non distillée, de Z-Image, le modèle d'image à poids ouverts du laboratoire Tongyi d'Alibaba. Parmi les images les moins chères du catalogue. Plus de variété que Z Image Turbo, plus lent par image. Bien pour le volume à bas coût et l'expérimentation ; pour une image finale soignée, passez à FLUX.2 Pro.",
         modelsLabZImageTurbo:
@@ -341,7 +341,7 @@ export const translations: typeof enTranslations = {
         modelsLabImagen4:
           "Imagen 4 standard de Google. Détail photoréaliste, bonne typographie et suivi de prompt fiable, à un prix intermédiaire. Grand public : les filtres de Google s'appliquent, attendez-vous à des refus sur les prompts osés. Imagen 4 Fast coûte environ moitié moins pour les brouillons ; Imagen 4 Ultra s'occupe de la touche finale.",
         modelsLabImagen4Fast:
-          "Le niveau rapide d'Imagen 4 de Google. L'Imagen le moins cher, des résultats rapides, bien pour les brouillons et les lots en masse. Sacrifie un peu de détail et de précision par rapport à Imagen 4 et Ultra. Filtres grand public. Pour du volume encore moins cher avec des filtres plus légers, essayez Z Image Turbo.",
+          "Le niveau rapide d'Imagen 4 de Google. L'Imagen le moins cher, des résultats rapides, bien pour les brouillons et les lots en masse. Sacrifie un peu de détail et de précision par rapport à Imagen 4 et Ultra. Filtres grand public. Pour du volume encore moins cher avec des règles de contenu plus souples, essayez Z Image Turbo.",
         modelsLabQwenT2I:
           "Le modèle texte vers image Qwen d'Alibaba. La gamme d'images Qwen se distingue par le rendu du texte dans l'image, caractères chinois compris, idéal pour affiches, panneaux et maquettes. Au prix le plus bas du catalogue. Texte en entrée uniquement ; pour la retouche, prenez Qwen Image 3.",
         modelsLabRealtimeT2I:
@@ -357,7 +357,7 @@ export const translations: typeof enTranslations = {
         grok45:
           "Le modèle de raisonnement Grok 4.5 de xAI : fort en analyse et en code, lit les images, contexte de 500K, avec la politique de contenu Ouvert de Grok. Grok 4.7 est plus récent au même prix : passez-y, sauf si vous avez besoin de cette version précise.",
         grok46:
-          "Grok 4.6 a affûté le raisonnement et le code par rapport à la 4.5, avec l'entrée image, un contexte de 500K et les filtres de contenu plus légers de xAI. Toujours un modèle capable à filtres Ouverts. Grok 4.7 coûte pareil et le remplace.",
+          "Grok 4.6 a affûté le raisonnement et le code par rapport à la 4.5, avec l'entrée image, un contexte de 500K et les règles de contenu plus souples de xAI. Toujours un modèle capable du niveau Ouvert. Grok 4.7 coûte pareil et le remplace.",
         gpt56Luna:
           "Le niveau rapide et bon marché de la gamme GPT-5.6 d'OpenAI, pour le chat quotidien et les tâches courtes, avec un contexte de 1M et l'entrée image. Pas conçu pour l'analyse approfondie. GPT-6 Luna est plus récent et coûte environ moitié moins.",
         gpt56LunaPro:
@@ -377,15 +377,15 @@ export const translations: typeof enTranslations = {
         gemini37Flash:
           "Gemini 3.7 Flash a apporté un meilleur raisonnement et une meilleure analyse à la gamme Flash, avec un contexte de 1M et des entrées texte, image, vidéo et audio. Un bon modèle du quotidien à un prix correct. Gemini 3.8 Flash le remplace, pour à peine plus.",
         kimiK3:
-          "Kimi K3 de Moonshot AI, un modèle de niveau pointe. Fort en code, en analyse, en écriture créative et en longues exécutions d'agent, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus légers que les laboratoires américains. Kimi K3.1 Pro est la version plus récente et plus forte, pour presque le double du prix.",
+          "Kimi K3 de Moonshot AI, un modèle de niveau pointe. Fort en code, en analyse, en écriture créative et en longues exécutions d'agent, lit images et vidéos, appelle des outils, contexte de 1M. Règles de contenu plus souples que les laboratoires américains. Kimi K3.1 Pro est la version plus récente et plus forte, pour presque le double du prix.",
         glm52:
           "GLM-5.2 de Z.AI : raisonnement solide, inférence rapide et contexte de 1M. Bien pour le code et l'analyse sur de longues entrées, texte uniquement, niveau de contenu Ouvert. GLM-5.3 est plus récent, pour environ un tiers du prix.",
         minimaxM3:
-          "L'ancien modèle phare de MiniMax. Bon en code, en raisonnement et en analyse, lit images et vidéos, appelle des outils, contexte de 1M, filtres plus légers que les grands laboratoires grand public. MiniMax M3.1 Flash le remplace : nettement plus fort en agents et en code, pour moitié prix ou moins.",
+          "L'ancien modèle phare de MiniMax. Bon en code, en raisonnement et en analyse, lit images et vidéos, appelle des outils, contexte de 1M, règles de contenu plus souples que les grands laboratoires grand public. MiniMax M3.1 Flash le remplace : nettement plus fort en agents et en code, pour moitié prix ou moins.",
         qwen37Flash:
           "Le modèle Flash ultra bon marché d'Alibaba, l'une des options les moins chères du catalogue : contexte de 1M, entrées texte, image et vidéo, appels d'outils. Excellent pour les traitements en masse et le chat rapide, superficiel sur le raisonnement difficile. Qwen 3.8 Flash est plus récent et plus intelligent, mais coûte plusieurs fois plus.",
         qwen38Max:
-          "Le meilleur Qwen d'Alibaba. Raisonnement, code et analyse de niveau pointe, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus légers que les laboratoires américains. Premium pour un modèle ouvert : DeepSeek V4 Pro atteint le même niveau pour bien moins de la moitié du prix, si une entrée texte seule vous suffit.",
+          "Le meilleur Qwen d'Alibaba. Raisonnement, code et analyse de niveau pointe, lit images et vidéos, appelle des outils, contexte de 1M. Règles de contenu plus souples que les laboratoires américains. Premium pour un modèle ouvert : DeepSeek V4 Pro atteint le même niveau pour bien moins de la moitié du prix, si une entrée texte seule vous suffit.",
         mimoV25:
           "MiMo V2.5 de Xiaomi, efficace : rapide et bon en code, avec un contexte de 1M et des entrées texte, image, vidéo et audio. Niveau de contenu Ouvert. MiMo V2.6 Flash est plus récent et coûte moins d'un tiers du prix.",
         mimoV25Pro:
@@ -409,17 +409,17 @@ export const translations: typeof enTranslations = {
         gpt61Sol:
           "Cette version de Sol accepte le texte et les images et utilise des outils. GPT-6.2 Sol lui succède.",
         gpt61Terra:
-          "Le niveau intermédiaire équilibré d'OpenAI. Bon en code, en analyse et en chat quotidien, lit les images, appelle des outils, contexte de 1M. Moitié prix de GPT-6.1 Sol. Filtres grand public, faible en jeu de rôle. Si des filtres plus légers vous conviennent, DeepSeek V4 Pro atteint un niveau supérieur pour moins cher.",
+          "Le niveau intermédiaire équilibré d'OpenAI. Bon en code, en analyse et en chat quotidien, lit les images, appelle des outils, contexte de 1M. Moitié prix de GPT-6.1 Sol. Filtres grand public, faible en jeu de rôle. Si des règles de contenu plus souples vous conviennent, DeepSeek V4 Pro atteint un niveau supérieur pour moins cher.",
         gpt6Luna:
-          "Le GPT-6 léger d'OpenAI. Des réponses rapides pour quelques centimes, lit les images, appelle des outils, contexte de 1M. Bien pour les questions rapides et les corvées simples, pas pour le raisonnement profond ni le jeu de rôle. Même prix que Claude Haiku 5.5. DeepSeek V4.1 Flash est encore moins cher, avec des filtres plus légers.",
+          "Le GPT-6 léger d'OpenAI. Des réponses rapides pour quelques centimes, lit les images, appelle des outils, contexte de 1M. Bien pour les questions rapides et les corvées simples, pas pour le raisonnement profond ni le jeu de rôle. Même prix que Claude Haiku 5.5. DeepSeek V4.1 Flash est encore moins cher, avec des règles de contenu plus souples.",
         gemini4Argon:
           "Le Gemini phare de Google. Accepte texte, images, vidéo et audio, puis raisonne, code et analyse au plus haut niveau. Appelle des outils, contexte de 1M. Un choix fort quand l'entrée est un enregistrement, une vidéo ou une pile de captures d'écran. Filtres grand public. Au même prix que Claude Sonnet 5.5 et GPT-6.1 Sol. Gemini 4 Carbon va plus loin sur les tâches les plus dures ; Gemini 4 Hydrogen est plus rapide et coûte un quart de moins.",
         gemini38Flash:
           "Le Flash actuel de Google. Rapide, bon en code et en analyse, accepte texte, images, vidéo et audio, appelle des outils, contexte de 1M. Filtres grand public. Prix moyen : bien moins de la moitié de Gemini 4 Argon, mais bien au-dessus des modèles ouverts rapides comme Qwen 3.8 Flash. Gemini 4 Hydrogen est bien plus intelligent et plus rapide, pour presque le double du prix.",
         grok47:
-          "Le Grok le plus récent de xAI. Raisonnement et code affûtés, lit les images, appelle des outils, contexte de 500K, la moitié de ce qu'offrent la plupart des modèles phares ici. Politique de contenu Ouvert : il répond à plus de choses que les grands laboratoires grand public, sans être totalement non censuré. Au prix de Qwen 3.8 Max. xAI n'a plus de niveau Fast bon marché : pour du chat rapide et peu coûteux avec des filtres Ouverts, essayez MiniMax M3.1 Flash ou Meta Muse Ember.",
+          "Le Grok le plus récent de xAI. Raisonnement et code affûtés, lit les images, appelle des outils, contexte de 500K, la moitié de ce qu'offrent la plupart des modèles phares ici. Politique de contenu Ouvert : il répond à plus de choses que les grands laboratoires grand public, sans être totalement non censuré. Au prix de Qwen 3.8 Max. xAI n'a plus de niveau Fast bon marché : pour du chat rapide et peu coûteux avec des règles de contenu souples, essayez MiniMax M3.1 Flash ou Meta Muse Ember.",
         kimiK31Pro:
-          "Le Kimi le plus fort de Moonshot AI. Raisonnement, code, écriture créative et longues exécutions d'agent au plus haut niveau, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus légers que les laboratoires américains. Au même prix que Claude Sonnet 5.5. Kimi K3 s'en approche pour un peu plus de la moitié du prix.",
+          "Le Kimi le plus fort de Moonshot AI. Raisonnement, code, écriture créative et longues exécutions d'agent au plus haut niveau, lit images et vidéos, appelle des outils, contexte de 1M. Règles de contenu plus souples que les laboratoires américains. Au même prix que Claude Sonnet 5.5. Kimi K3 s'en approche pour un peu plus de la moitié du prix.",
         gpt62Sol:
           "Sol analyse textes et images, écrit du code et utilise des outils.",
         gpt63Astra:
@@ -529,7 +529,7 @@ export const translations: typeof enTranslations = {
         maiImage27Flash:
           "Cette variante plus rapide de MAI Image 2.7 crée une image en 1K à partir de texte.",
         qwen4Max:
-          "Le nouveau modèle phare d'Alibaba, et le premier Qwen 4. Raisonnement, code et analyse de niveau pointe, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus légers que les laboratoires américains. Il réfléchit avant chaque réponse : les réponses prennent un instant. Un quart moins cher que Qwen 3.8 Max, qu'il remplace.",
+          "Le nouveau modèle phare d'Alibaba, et le premier Qwen 4. Raisonnement, code et analyse de niveau pointe, lit images et vidéos, appelle des outils, contexte de 1M. Règles de contenu plus souples que les laboratoires américains. Il réfléchit avant chaque réponse : les réponses prennent un instant. Un quart moins cher que Qwen 3.8 Max, qu'il remplace.",
         kimiK31ProUncensored:
           "Le Kimi le plus fort de Moonshot AI, refus retirés (ablitéré). Le nouveau sommet de la gamme non censurée : raisonnement, code, écriture longue et outils, contexte de 1M. Refus retirés, vision du monde intacte : en politique, il répond avec le cadrage du Kimi de base. Pour des positions politiques à contre-courant, prenez UncensoredLM. Texte uniquement. Prix premium, plusieurs fois celui de GLM 5.3 Uncensored, le poids lourd moins cher.",
         hy4: "Hy4, le modèle phare de Tencent. Raisonne par défaut, code, lit les images, appelle des outils, contexte de 1M. Filtres grand public, prix bas pour sa catégorie. Un nom encore récent : testez-le sur vos propres prompts. Hy4 Flash est son petit frère rapide et bon marché.",
@@ -542,17 +542,17 @@ export const translations: typeof enTranslations = {
         qwen3827bUncensored:
           "Qwen 3.8 27B avec ses refus retirés par entraînement. Taille moyenne et rapide : chat, écriture créative et code, lit les images, appelle des outils, contexte de 1M. Refus retirés, vision du monde intacte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
         glm54:
-          "GLM-5.4 de Z.AI, son premier modèle phare qui voit : il lit images et vidéos en plus du texte. Conçu pour les longues sessions de code et d'agent, raisonne, appelle des outils, contexte de 1M. Filtres plus souples que les labos américains. Sa sortie coûte environ trois fois celle de GLM-5.3 : pour du texte seul à prix plancher, GLM-5.3 reste le meilleur choix.",
+          "GLM-5.4 de Z.AI, son premier modèle phare qui voit : il lit images et vidéos en plus du texte. Conçu pour les longues sessions de code et d'agent, raisonne, appelle des outils, contexte de 1M. Règles de contenu plus souples que les labos américains. Sa sortie coûte environ trois fois celle de GLM-5.3 : pour du texte seul à prix plancher, GLM-5.3 reste le meilleur choix.",
         minimaxM4:
-          "M4, le modèle phare à poids ouverts de MiniMax : un mixture-of-experts de 2,74T avec 66B actifs. Réfléchit avant chaque réponse, s'attaque au code difficile et aux longues tâches d'agent, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus souples que les labos américains. Pour un chat rapide et bon marché, MiniMax M3.1 Flash coûte cinq fois moins, voire moins encore.",
+          "M4, le modèle phare à poids ouverts de MiniMax : un mixture-of-experts de 2,74T avec 66B actifs. Réfléchit avant chaque réponse, s'attaque au code difficile et aux longues tâches d'agent, lit images et vidéos, appelle des outils, contexte de 1M. Règles de contenu plus souples que les labos américains. Pour un chat rapide et bon marché, MiniMax M3.1 Flash coûte cinq fois moins, voire moins encore.",
         amazonErgo1:
           "Ergo 1.0, le modèle à poids ouverts d'Amazon : un mixture-of-experts de 1,1T avec 55B actifs, conçu pour le code et les longues sessions d'agent. Raisonne toujours, appelle des outils, contexte de 1M. Texte uniquement. Filtres grand public. Un nom récent : testez-le sur vos propres prompts.",
         qwen435b:
-          "Le petit Qwen 4 d'Alibaba : 35B au total, 3B actifs, construit comme Qwen 4 Max. Lit texte, images et vidéos, code, appelle des outils, contexte de 1M. L'un des modèles les moins chers du catalogue, avec des filtres plus souples. Mise sur la vitesse plutôt que la profondeur : Qwen 4 Max prend les problèmes difficiles.",
+          "Le petit Qwen 4 d'Alibaba : 35B au total, 3B actifs, construit comme Qwen 4 Max. Lit texte, images et vidéos, code, appelle des outils, contexte de 1M. L'un des modèles les moins chers du catalogue, avec des règles de contenu plus souples. Mise sur la vitesse plutôt que la profondeur : Qwen 4 Max prend les problèmes difficiles.",
         qwen435bUncensored:
           "Le petit Qwen 4, refus retirés (ablitéré) : le modèle 35B d'Alibaba, légèrement modifié pour qu'il ne se dérobe plus. Rapide et bon marché pour discuter, écrire de la fiction et coder, appelle des outils. Texte uniquement, contexte de 262K. Refus retirés, vision du monde intacte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
         metaMuseEmber11:
-          "Muse Ember 1.1 de Meta : la nouvelle version, moins chère, de son plus petit Muse. Conçu pour le travail que les agents répètent toute la journée : appels d'outils, routage, extraction de données et chat rapide. Lit texte et images, raisonne toujours avant de répondre, appelle des outils, contexte de 1M, filtres plus légers que les grands laboratoires grand public. Coûte moins cher que Muse Ember, qu'il remplace. Superficiel sur le code difficile et le raisonnement profond : Meta Muse Spark 1.3 va plus loin.",
+          "Muse Ember 1.1 de Meta : la nouvelle version, moins chère, de son plus petit Muse. Conçu pour le travail que les agents répètent toute la journée : appels d'outils, routage, extraction de données et chat rapide. Lit texte et images, raisonne toujours avant de répondre, appelle des outils, contexte de 1M, règles de contenu plus souples que les grands laboratoires grand public. Coûte moins cher que Muse Ember, qu'il remplace. Superficiel sur le code difficile et le raisonnement profond : Meta Muse Spark 1.3 va plus loin.",
         amazonErgo1Uncensored:
           "Ergo 1.0 d'Amazon, refus retirés (ablitéré) : seul le réflexe de refus a été supprimé, les experts restent ceux d'Amazon. Code, analyse et longues sessions d'agent sans leçons de morale. Raisonne toujours, appelle des outils, contexte de 1M. Texte uniquement. Refus retirés, vision du monde intacte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
         nanoBanana3:
@@ -562,21 +562,21 @@ export const translations: typeof enTranslations = {
         flux31Video:
           "FLUX 3.1 Video de Black Forest Labs. Un texte ou une première image en entrée, des clips de 5 à 20 secondes avec son, de 720p jusqu'à la 4K. Moins cher à la seconde que Flux 3 Video, qu'il remplace. Niveau Ouvert, pas de contenu explicite. Pour de longues prises à petit budget, prenez HappyWan.",
         deepseekV41Flash:
-          "Le modèle rapide de DeepSeek, désormais avec la vision. Du code et de l'analyse sérieux pour presque rien : le modèle le moins cher du catalogue. Appelle des outils, contexte de 1M, filtres plus légers. Pas un raisonneur profond. Passez à DeepSeek V4 Pro pour les problèmes durs, ou prenez DeepSeek V4.1 Flash Uncensored pour zéro refus.",
+          "Le modèle rapide de DeepSeek, désormais avec la vision. Du code et de l'analyse sérieux pour presque rien : le modèle le moins cher du catalogue. Appelle des outils, contexte de 1M, règles de contenu plus souples. Pas un raisonneur profond. Passez à DeepSeek V4 Pro pour les problèmes durs, ou prenez DeepSeek V4.1 Flash Uncensored pour zéro refus.",
         qwen38Flash:
-          "Le Qwen rapide d'Alibaba. Texte, images et vidéo en entrée, réponses rapides en sortie, code correct, appelle des outils, contexte de 1M. Prix économique, filtres plus légers. Un modèle du quotidien, pas un penseur profond. Qwen 4 Max prend les problèmes durs.",
+          "Le Qwen rapide d'Alibaba. Texte, images et vidéo en entrée, réponses rapides en sortie, code correct, appelle des outils, contexte de 1M. Prix économique, règles de contenu plus souples. Un modèle du quotidien, pas un penseur profond. Qwen 4 Max prend les problèmes durs.",
         glm53:
-          "Le modèle de fondation GLM-5.3 de Z.AI. Raisonnement et code solides pour quelques centimes, appelle des outils, contexte de 1M. Texte uniquement, filtres plus légers. Parmi les modèles intelligents les moins chers du catalogue. Vous voulez zéro refus ? GLM 5.3 Uncensored est la variante non censurée.",
+          "Le modèle de fondation GLM-5.3 de Z.AI. Raisonnement et code solides pour quelques centimes, appelle des outils, contexte de 1M. Texte uniquement, règles de contenu plus souples. Parmi les modèles intelligents les moins chers du catalogue. Vous voulez zéro refus ? GLM 5.3 Uncensored est la variante non censurée.",
         glm53Flash:
-          "Le GLM rapide de Z.AI. Lit texte, images et vidéo, code, appelle des outils, contexte de 1M. Conçu pour le travail à gros volume à prix économique, avec des filtres plus légers. Plus léger en raisonnement que GLM-5.3, qui coûte pareil : prenez Flash pour l'entrée média et la vitesse.",
+          "Le GLM rapide de Z.AI. Lit texte, images et vidéo, code, appelle des outils, contexte de 1M. Conçu pour le travail à gros volume à prix économique, avec des règles de contenu plus souples. Plus léger en raisonnement que GLM-5.3, qui coûte pareil : prenez Flash pour l'entrée média et la vitesse.",
         mimoV26Pro:
-          "Le meilleur MiMo de Xiaomi. Raisonnement, code et analyse au plus haut niveau, avec texte, images, vidéo et audio en entrée. Appelle des outils, contexte de 1M, filtres plus légers. Le modèle le moins cher du niveau d'intelligence le plus élevé ici, une fraction de Gemini 4 Argon pour une gamme d'entrées similaire. Un nom récent : testez-le sur vos propres prompts.",
+          "Le meilleur MiMo de Xiaomi. Raisonnement, code et analyse au plus haut niveau, avec texte, images, vidéo et audio en entrée. Appelle des outils, contexte de 1M, règles de contenu plus souples. Le modèle le moins cher du niveau d'intelligence le plus élevé ici, une fraction de Gemini 4 Argon pour une gamme d'entrées similaire. Un nom récent : testez-le sur vos propres prompts.",
         mimoV26Flash:
-          "Le MiMo rapide de Xiaomi. Accepte texte, images, vidéo et audio, code bien pour son prix, appelle des outils, contexte de 1M. Très bon marché, filtres plus légers. Sacrifie la profondeur à la vitesse. MiMo V2.6 Pro est le cran au-dessus, et MiMo V2.6 Flash Abliterated supprime les refus.",
+          "Le MiMo rapide de Xiaomi. Accepte texte, images, vidéo et audio, code bien pour son prix, appelle des outils, contexte de 1M. Très bon marché, règles de contenu plus souples. Sacrifie la profondeur à la vitesse. MiMo V2.6 Pro est le cran au-dessus, et MiMo V2.6 Flash Abliterated supprime les refus.",
         metaMuseSpark13:
-          "Le Muse de milieu de gamme de Meta. Raisonne et analyse sur texte, images et vidéo, appelle des outils, contexte de 1M, filtres plus légers. Pas conçu pour le code. À ce prix, Kimi K3 atteint un niveau supérieur, et Meta Muse Wonder est le modèle phare de Meta.",
+          "Le Muse de milieu de gamme de Meta. Raisonne et analyse sur texte, images et vidéo, appelle des outils, contexte de 1M, règles de contenu plus souples. Pas conçu pour le code. À ce prix, Kimi K3 atteint un niveau supérieur, et Meta Muse Wonder est le modèle phare de Meta.",
         metaMuseWonder:
-          "Le Muse phare de Meta. Raisonnement, code, analyse et travail créatif au plus haut niveau, avec texte, images, vidéo et audio en entrée. Appelle des outils, contexte de 1M, filtres plus légers que les grands laboratoires grand public. Premium, au prix de Claude Opus 5.5. Kimi K3.1 Pro et Gemini 4 Argon sont au même niveau pour moitié prix.",
+          "Le Muse phare de Meta. Raisonnement, code, analyse et travail créatif au plus haut niveau, avec texte, images, vidéo et audio en entrée. Appelle des outils, contexte de 1M, règles de contenu plus souples que les grands laboratoires grand public. Premium, au prix de Claude Opus 5.5. Kimi K3.1 Pro et Gemini 4 Argon sont au même niveau pour moitié prix.",
         mistralLarge4:
           "Le modèle phare de Mistral AI, un laboratoire européen. Bon en code et en analyse, lit les images, appelle des outils, contexte de 1M, à un prix modéré. Filtres grand public. Pas au plus haut niveau : DeepSeek V4 Pro coûte un peu plus et raisonne plus profondément.",
         gemini4Hydrogen:
@@ -590,9 +590,9 @@ export const translations: typeof enTranslations = {
         gemini4Carbon:
           "Le Gemini le plus fort de Google, et l'un des meilleurs modèles du moment, tous fournisseurs confondus. Fait pour le code le plus dur, les longues exécutions d'agent et le raisonnement complexe, avec texte, images, vidéo et audio en entrée. Appelle des outils, contexte de 1M. Filtres grand public. Consomme plus de tokens qu'Argon par tâche : en pratique, il coûte plus. Son prix de lancement égale celui d'Argon, de Claude Sonnet 5.5 et de GPT-6.1 Sol jusqu'au 30 novembre, puis double pour atteindre le niveau de Claude Opus 5.5.",
         minimaxM31Flash:
-          "Le modèle rapide de MiniMax, un grand bond par rapport à M3 : bien meilleur en agents, en code et en sécurité. Lit images et vidéos, appelle des outils, contexte de 1M, filtres plus légers que les grands laboratoires grand public. Il réfléchit toujours avant de répondre et écrit long : réponses plus lentes et plus longues que les autres modèles Flash. Coûte la moitié de M3 ou moins, dans la même tranche économique que DeepSeek V4.1 Flash et Qwen 3.8 Flash.",
+          "Le modèle rapide de MiniMax, un grand bond par rapport à M3 : bien meilleur en agents, en code et en sécurité. Lit images et vidéos, appelle des outils, contexte de 1M, règles de contenu plus souples que les grands laboratoires grand public. Il réfléchit toujours avant de répondre et écrit long : réponses plus lentes et plus longues que les autres modèles Flash. Coûte la moitié de M3 ou moins, dans la même tranche économique que DeepSeek V4.1 Flash et Qwen 3.8 Flash.",
         metaMuseEmber:
-          "Le plus petit Muse de Meta, conçu pour le travail que les agents répètent toute la journée : appels d'outils, routage, extraction de données et chat rapide. Lit texte, images, vidéo et audio, contexte de 1M, filtres plus légers que les grands laboratoires grand public. Fort en usage d'outils et en tâches informatiques pour sa taille, superficiel sur le code difficile et le raisonnement profond. Même prix que GPT-6 Luna et Claude Haiku 5.5, multiplié par trois pour les prompts de plus de 200K tokens.",
+          "Le plus petit Muse de Meta, conçu pour le travail que les agents répètent toute la journée : appels d'outils, routage, extraction de données et chat rapide. Lit texte, images, vidéo et audio, contexte de 1M, règles de contenu plus souples que les grands laboratoires grand public. Fort en usage d'outils et en tâches informatiques pour sa taille, superficiel sur le code difficile et le raisonnement profond. Même prix que GPT-6 Luna et Claude Haiku 5.5, multiplié par trois pour les prompts de plus de 200K tokens.",
         veniceDeepseekV41FlashUncensored:
           "DeepSeek V4.1 Flash, refus retirés, servi par Venice. Du vrai code et de l'analyse, plus de la fiction et du jeu de rôle, sans sermons. Lit les images, appelle des outils, contexte de 1M, bon marché. Même entraînement, même vision du monde : le cadrage de DeepSeek façonne toujours les réponses politiques et peut adoucir les scènes les plus sombres. UncensoredLM apporte une autre vision du monde. Environ quatre fois le prix de DeepSeek V4.1 Flash standard. GLM 5.3 Flash Uncensored est l'alternative non censurée moins chère.",
         drummerArtemis31b:
@@ -600,7 +600,7 @@ export const translations: typeof enTranslations = {
         hermes4405b:
           "Hermes 4 de Nous Research, construit sur Llama 3.1 405B de Meta. Des poids ouverts à l'alignement léger : il suit votre prompt système, tient un personnage et refuse bien moins que les grands labos. Il n'est pas ablitéré, il peut donc encore décliner certaines demandes. Son raisonnement hybride avance étape par étape quand la tâche l'exige. Contexte 131K, texte seul, pas d'appels d'outils sur cette route. Fait pour la fiction longue, le jeu de rôle et les échanges francs ; en retrait des modèles de pointe pour le code. Pour zéro refus, prenez GLM 5.3 Uncensored ou DeepSeek V4.1 Flash Uncensored.",
         grokImagineImage2:
-          "Le modèle d'image Grok Imagine de deuxième génération de xAI. Accepte du texte ou une image de référence : il gère les retouches comme les nouvelles images. Prix intermédiaire. Niveau Ouvert : filtres plus légers que le grand public, pas de contenu explicite. Le cran au-dessus de Grok Imagine T2I quand vous avez besoin de retouches ou d'un suivi de prompt plus serré.",
+          "Le modèle d'image Grok Imagine de deuxième génération de xAI. Accepte du texte ou une image de référence : il gère les retouches comme les nouvelles images. Prix intermédiaire. Niveau Ouvert : règles de contenu plus souples que le grand public, pas de contenu explicite. Le cran au-dessus de Grok Imagine T2I quand vous avez besoin de retouches ou d'un suivi de prompt plus serré.",
         recraftV41:
           "Recraft V4.1. Conçu pour le design : logos, affiches, packaging, publicités et tout ce qui contient du texte. Typographie propre, composition solide, accepte une image de référence. Rendu en 1K environ, prix par image dans la moyenne. Filtres grand public. Passez à Pro pour une sortie 2K de qualité impression, à Flash pour des brouillons bon marché.",
         recraftV41Pro:
@@ -620,7 +620,7 @@ export const translations: typeof enTranslations = {
         flux3Video:
           "Flux 3 Video. Le modèle phare de génération vidéo de Black Forest Labs, d'une qualité et d'un suivi de prompt exceptionnels.",
         grokImagineVideo15:
-          "Grok Imagine Video 1.5 de xAI. Clips jusqu'à 15 secondes en 480p, 720p ou 1080p, avec une première image optionnelle. Un cran au-dessus de Grok T2V en résolution, pour environ le double du prix. Niveau Ouvert : filtres plus légers que Veo ou Sora, pas de contenu explicite.",
+          "Grok Imagine Video 1.5 de xAI. Clips jusqu'à 15 secondes en 480p, 720p ou 1080p, avec une première image optionnelle. Un cran au-dessus de Grok T2V en résolution, pour environ le double du prix. Niveau Ouvert : règles de contenu plus souples que Veo ou Sora, pas de contenu explicite.",
         lyria3ProPreview:
           "Le niveau premium de Lyria 3 de Google, encore en préversion. Conçu pour des chansons complètes avec une production de haute qualité. Grand public : les filtres de Google s'appliquent. Environ une fois et demie le prix de Lyria 3. En préversion, son comportement et sa disponibilité peuvent encore changer.",
         lyria3ClipPreview:
@@ -628,7 +628,7 @@ export const translations: typeof enTranslations = {
         geminiNanoBanana21:
           "Nano Banana 2.1 de Google. Génère et retouche des images directement dans le chat, texte et images dans la même réponse. L'image coûte moitié moins que sur le Nano Banana d'origine, qu'il remplace. Fort en retouches précises et en texte lisible dans l'image. Filtres grand public, pas d'appels d'outils. Nano Banana Pro reste meilleur sur les scènes complexes, pour environ quatre fois le prix.",
         seedream55:
-          "Seedream 5.5 de ByteDance. Génère à partir de texte ou retouche à partir de dix images de référence maximum. Fort en portraits, en personnages cohérents et en scènes multi-images. Moitié prix de Seedream 4.5, qu'il remplace. Niveau Ouvert : filtres plus légers que le grand public, pas de contenu explicite.",
+          "Seedream 5.5 de ByteDance. Génère à partir de texte ou retouche à partir de dix images de référence maximum. Fort en portraits, en personnages cohérents et en scènes multi-images. Moitié prix de Seedream 4.5, qu'il remplace. Niveau Ouvert : règles de contenu plus souples que le grand public, pas de contenu explicite.",
         flux3Image:
           "FLUX.3 de Black Forest Labs. Détail plus net, texte plus propre et suivi de prompt plus serré que FLUX.2, à partir de texte ou d'images de référence. Moins cher que FLUX.2 Max, qu'il remplace. Niveau Ouvert, pas de contenu explicite. FLUX.2 Pro reste moins cher au quotidien ; FLUX.3 Klein gère le volume.",
         flux3Klein:

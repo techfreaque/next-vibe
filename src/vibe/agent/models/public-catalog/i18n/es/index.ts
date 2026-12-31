@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     open: {
       name: "Abiertos",
-      line: "Modelos de pesos abiertos con filtros más flexibles. Más respuestas, menos rechazos.",
+      line: "Modelos de pesos abiertos con normas de contenido más laxas. Más respuestas, menos rechazos.",
     },
     uncensored: {
       name: "Sin censura",
@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
     apiIdLegacy: "Ya no está disponible en la API. Usa {{successor}}.",
     apiIdLegacyNoSuccessor: "Ya no está disponible en la API.",
     notListed: "No aparece en la lista",
-    notUncensored: "Con filtros",
+    notUncensored: "Con restricciones",
     fixedPrice: "Precio fijo por mensaje.",
     notPublished: "Sin publicar",
     apiIdUnsupported:
@@ -304,7 +304,7 @@ export const translations: typeof enTranslations = {
         "El modelo de gama alta de Google: lee texto, imágenes, vídeo y audio. Razona y programa bien mezclando formatos.",
       geminiFlash:
         "Un Gemini rápido que también lee imágenes, vídeo y audio. Barato para analizar y programar sin esperas.",
-      grok: "El modelo insignia de xAI, con filtros más flexibles que los de otros grandes laboratorios. Razona y programa bien, con menos rechazos.",
+      grok: "El modelo insignia de xAI, con normas de contenido más laxas que las de otros grandes laboratorios. Razona y programa bien, con menos rechazos.",
       deepseekPro:
         "El gran modelo de razonamiento de DeepSeek. Código y análisis de alto nivel por una fracción del precio de los modelos cerrados más potentes.",
       deepseekFlash:
@@ -397,7 +397,7 @@ export const translations: typeof enTranslations = {
       q: "¿{{model}} funciona sin censura?",
       mainstream:
         "No. {{model}} conserva los filtros de seguridad de {{lab}} y rechaza algunos temas. Para esos temas, cambia a un modelo sin censura en el mismo chat.",
-      open: "{{model}} está en la categoría de modelos abiertos. Algunas respuestas aún pueden pasar por filtros.",
+      open: "{{model}} está en la categoría de modelos abiertos. Aún puede rechazar algunas peticiones.",
       yes: "Sí.",
       consent:
         "Para usar los modelos de chat sin censura debes confirmar una sola vez que tienes al menos 18 años.",
@@ -466,7 +466,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       q: "¿{{model}} funciona sin censura?",
       mainstream: "No. {{model}} usa los filtros de contenido de {{lab}}.",
-      open: "En parte. {{model}} tiene filtros más flexibles que los modelos convencionales. Algunas restricciones siguen activas.",
+      open: "En parte. {{model}} tiene normas de contenido más laxas que los modelos convencionales. Algunas restricciones siguen activas.",
       uncensored: "Este modelo pertenece a la categoría sin censura.",
       consent:
         "Para usar los modelos sin censura debes confirmar una sola vez que tienes al menos 18 años.",
@@ -590,7 +590,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Cara a cara",
     title: "{{a}} frente a {{b}}",
     subtitle:
-      "Precio, contexto, entradas y filtros. Los datos que necesitas para elegir.",
+      "Precio, contexto, entradas y nivel de contenido. Los datos que necesitas para elegir.",
     fact: "Dato",
     cheaper: "{{model}} cuesta {{times}} veces menos por mensaje.",
     samePrice: "Los dos cuestan más o menos lo mismo por mensaje.",
@@ -603,11 +603,11 @@ export const translations: typeof enTranslations = {
       "Categoría de {{model}}: {{tier}}. Categoría de {{other}}: {{otherTier}}.",
     verdictHeading: "¿Cuál elegir?",
     verdictIntro:
-      "Solo datos: precio, contexto, filtros y entradas. Nada de benchmarks prometidos.",
+      "Solo datos: precio, contexto, nivel de contenido y entradas. Nada de benchmarks prometidos.",
     edge: "Dónde lleva ventaja {{model}}",
     noEdge: "En los datos que medimos, no supera a {{other}} en nada.",
     similar:
-      "Sobre el papel, {{a}} y {{b}} van casi parejos: mismos filtros, precio y contexto parecidos. Envía el mismo prompt a los dos y quédate con el que prefieras.",
+      "Sobre el papel, {{a}} y {{b}} van casi parejos: mismo nivel de contenido, precio y contexto parecidos. Envía el mismo prompt a los dos y quédate con el que prefieras.",
     moreHeading: "Más comparaciones",
     moreWith: "Más comparaciones con {{model}}",
     both: "{{a}} y {{b}}",
@@ -617,7 +617,8 @@ export const translations: typeof enTranslations = {
       free: "Ningún crédito por mensaje.",
       context:
         "Más contexto: {{tokens}} tokens (unas {{pages}} páginas) en lugar de {{otherTokens}}.",
-      lessFiltered: "Menos filtros: {{tier}} en lugar de {{otherTier}}.",
+      lessFiltered:
+        "Normas de contenido más laxas: {{tier}} en lugar de {{otherTier}}.",
       mainstream:
         "Filtros de seguridad de {{lab}}, pensado para trabajo e investigación.",
       kind: {

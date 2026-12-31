@@ -191,7 +191,7 @@ export const translations = {
       openDesc: "Fewer restrictions",
       uncensoredDesc: "No restrictions",
       mainstreamHelp: "Big-lab safety filters. Declines sensitive topics.",
-      openHelp: "Light filters. Takes on most edgy topics.",
+      openHelp: "Loose content rules. Takes on most edgy topics.",
       uncensoredHelp:
         "Two kinds. Refusals removed: mainstream models that stop dodging, same worldview. UncensoredLM: trained on books and documents banned from the mainstream internet, political takes against the mainstream.",
     },

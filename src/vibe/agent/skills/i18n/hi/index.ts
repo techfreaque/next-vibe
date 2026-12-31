@@ -641,7 +641,7 @@ export const translations: typeof enTranslations = {
           description:
             "अभिव्यक्ति के कानून, प्लेटफ़ॉर्म और शिक्षा जगत पर सावधान, स्रोतों वाली दलीलें।",
           strength: "साफ़ ढाँचा, टूल के साथ दमदार रिसर्च",
-          weakness: "फ़िल्टर वाला। तीखी राय पर मना करता है या घुमा देता है",
+          weakness: "तीखी राय पर मना करता है या घुमा देता है",
         },
         uncensored: {
           description:
@@ -1112,7 +1112,7 @@ export const translations: typeof enTranslations = {
           description:
             "जटिल प्लान, कोड और कई चरणों वाले टूल काम के लिए सावधान रीज़निंग।",
           strength: "मज़बूत कोडिंग और एजेंट काम",
-          weakness: "फ़िल्टर वाला, और ओपन और स्मार्ट से महँगा",
+          weakness: "ओपन और स्मार्ट से ज़्यादा सख़्त और महँगा",
         },
         openSmart: {
           description:
@@ -1135,7 +1135,7 @@ export const translations: typeof enTranslations = {
         oracle: {
           description: "रोज़ के सवालों और प्लानिंग के लिए भरोसेमंद हरफ़नमौला।",
           strength: "रोज़ाना की कीमत पर संतुलित रीज़निंग",
-          weakness: "फ़िल्टर वाला। तीखे विषयों पर घुमा देता है",
+          weakness: "तीखे विषयों पर घुमा देता है",
         },
         elonTusk: {
           description:
@@ -1148,7 +1148,7 @@ export const translations: typeof enTranslations = {
           description:
             "कुछ भी दिखाएँ, चलाएँ या अपलोड करें। एक ही चैट में टेक्स्ट, इमेज, वीडियो और ऑडियो।",
           strength: "यहाँ अकेला जो ऑडियो सुनता है",
-          weakness: "फ़िल्टर वाला, और ओपन और स्मार्ट से महँगा",
+          weakness: "ओपन और स्मार्ट से ज़्यादा सख़्त और महँगा",
         },
         uncensored: {
           description: "राजनीति पर बहस और बेबाक राय के लिए टेक्स्ट मोड।",
@@ -1184,7 +1184,7 @@ export const translations: typeof enTranslations = {
           description:
             "मुश्किल फ़ैसलों और लंबी बातचीत के लिए सावधान रीज़निंग वाला Hermes।",
           strength: "धारदार, ढाँचेदार सलाह, टूल के साथ मज़बूत",
-          weakness: "फ़िल्टर वाला। तीखे विषयों पर घुमा देता है",
+          weakness: "तीखे विषयों पर घुमा देता है",
         },
         cheap: {
           description:
@@ -1207,7 +1207,7 @@ export const translations: typeof enTranslations = {
         oracle: {
           description: "क्लासिक Hermes। रोज़ के सवालों के लिए ठहरी हुई, संतुलित सलाह।",
           strength: "भरोसेमंद हरफ़नमौला, डिफ़ॉल्ट से सस्ता",
-          weakness: "ठोस है, टॉप-क्लास नहीं। तीखे विषयों पर फ़िल्टर",
+          weakness: "ठोस है, टॉप-क्लास नहीं। तीखे विषयों पर सख़्त",
         },
         elonTusk: {
           description:
@@ -1220,7 +1220,7 @@ export const translations: typeof enTranslations = {
           description:
             "वह Hermes जो फ़ोटो, वीडियो और वॉइस नोट लेकर अपनी राय देता है।",
           strength: "अकेला वैरिएंट जिसमें ऑडियो, वीडियो और इमेज इनपुट हैं",
-          weakness: "फ़िल्टर वाला, और डिफ़ॉल्ट से महँगा",
+          weakness: "डिफ़ॉल्ट से ज़्यादा सख़्त और महँगा",
         },
         uncensored: {
           description: "राजनीति पर बहस और बेबाक राय के लिए टेक्स्ट मोड।",
@@ -1317,7 +1317,7 @@ export const translations: typeof enTranslations = {
           description:
             "साफ़ ईमेल, पोस्ट और छोटी कॉपी जिन्हें दोबारा देखने की ज़रूरत नहीं पड़ती।",
           strength: "शब्दों की वेंडिंग मशीन से बेहतर शब्द, फिर भी सस्ता",
-          weakness: "तीखे विषयों पर फ़िल्टर",
+          weakness: "तीखे विषयों पर सख़्त",
         },
         budget: {
           description: "सरल लेखन कामों के लिए सबसे कम कीमत पर तेज़ ड्राफ़्ट।",
@@ -1365,7 +1365,7 @@ export const translations: typeof enTranslations = {
           description:
             "चैटबॉट नहीं, इंसान की तरह लिखने के लिए ट्यून किया गया। ईमेल, लेख और संवाद।",
           strength: "सहज, इंसानी लगने वाला लेखन",
-          weakness: "सिर्फ़ टेक्स्ट। मेनस्ट्रीम फ़िल्टर",
+          weakness: "सिर्फ़ टेक्स्ट। तीखे विषयों पर सख़्त",
         },
       },
     },
@@ -1389,7 +1389,7 @@ export const translations: typeof enTranslations = {
         literary: {
           description: "परतदार शैली और कसे ढाँचे वाला प्रकाशन-स्तर का गद्य।",
           strength: "प्लेटफ़ॉर्म पर सबसे बेहतरीन लेखन क्वालिटी",
-          weakness: "यहाँ सबसे महँगा, और फ़िल्टर वाला",
+          weakness: "यहाँ सबसे महँगा, और तीखे विषयों पर सख़्त",
         },
         poetic: {
           description: "कम कीमत पर लयबद्ध ड्राफ़्ट, कविता और लय पर चलने वाला गद्य।",
@@ -1670,7 +1670,7 @@ export const translations: typeof enTranslations = {
         snappy: {
           description: "साफ़ एंगल के साथ कैंपेन प्लान, पोज़िशनिंग और कॉपी।",
           strength: "रोज़ की मार्केटिंग के लिए क्वालिटी और कीमत का संतुलन",
-          weakness: "फ़िल्टर वाला। तीखे कैंपेन आइडिया को नरम कर देता है",
+          weakness: "तीखे कैंपेन आइडिया को नरम कर देता है",
         },
         budget: {
           description: "चंद पैसों में झटपट हेडलाइन, पोस्ट ड्राफ़्ट और छोटे आइडिया।",
@@ -1811,7 +1811,7 @@ export const translations: typeof enTranslations = {
           description:
             "टेक्स्ट, स्क्रीनशॉट, साइनबोर्ड, वीडियो और वॉइस रिकॉर्डिंग का अनुवाद करें।",
           strength: "तेज़। इमेज, वीडियो और ऑडियो पढ़ता है",
-          weakness: "संवेदनशील कंटेंट पर फ़िल्टर",
+          weakness: "संवेदनशील कंटेंट पर सख़्त",
         },
         budget: {
           description: "लंबे दस्तावेज़ों का बारीक टेक्स्ट अनुवाद, यहाँ की सबसे कम कीमत पर।",
@@ -1854,7 +1854,7 @@ export const translations: typeof enTranslations = {
           description:
             "संख्याएँ, मॉडल और प्लान जो आप टीम को सौंप सकें। टूल के साथ मज़बूत।",
           strength: "भरोसेमंद ढाँचा और टूल का इस्तेमाल",
-          weakness: "यहाँ सबसे महँगा, और फ़िल्टर वाला",
+          weakness: "यहाँ सबसे महँगा, और तीखे विषयों पर सख़्त",
         },
         uncensored: {
           description:
@@ -2105,7 +2105,7 @@ export const translations: typeof enTranslations = {
         snappy: {
           description: "रणनीति, हुक और कैंपेन प्लान जिनमें असली सोच लगती है।",
           strength: "गहरी रीज़निंग, स्क्रीनशॉट पढ़ता है",
-          weakness: "फ़िल्टर वाला। तीखे एंगल छोड़ देता है",
+          weakness: "तीखे एंगल छोड़ देता है",
         },
         budget: {
           description: "चंद पैसों में झटपट कैप्शन, पोस्ट आइडिया और हैशटैग के बैच।",
@@ -2176,7 +2176,7 @@ export const translations: typeof enTranslations = {
           description:
             "नैतिकता, टेक और नीति पर दोनों पक्षों की सावधानी से मज़बूत से मज़बूत दलील।",
           strength: "साफ़, सुव्यवस्थित दलीलें",
-          weakness: "फ़िल्टर वाला। तीखी राय पर मना करता है या घुमा देता है",
+          weakness: "तीखी राय पर मना करता है या घुमा देता है",
         },
         uncensored: {
           description:
@@ -2218,7 +2218,7 @@ export const translations: typeof enTranslations = {
         techBro: {
           description: "कसी दलीलें, साफ़ तर्क, हर आधार की जाँच।",
           strength: "सख़्त ढाँचा, कमज़ोर आधार पकड़ लेता है",
-          weakness: "फ़िल्टर वाला, और नुक्कड़ दार्शनिक से महँगा",
+          weakness: "नुक्कड़ दार्शनिक से ज़्यादा सख़्त और महँगा",
         },
         uncensored: {
           description: "राजनीतिक दर्शन, वर्जित और अपरंपरागत सवाल, पूरी तरह अनसेंसर्ड।",
@@ -2330,7 +2330,7 @@ export const translations: typeof enTranslations = {
         gemini: {
           description: "पेज, वीडियो और ऑडियो स्रोतों में गहरी रिसर्च।",
           strength: "टॉप-क्लास समझ, हर तरह का मीडिया पढ़ता है",
-          weakness: "यहाँ सबसे महँगा, और फ़िल्टर वाला",
+          weakness: "यहाँ सबसे महँगा, और तीखे विषयों पर सख़्त",
         },
         flash: {
           description: "मल्टीमॉडल इनपुट के साथ झटपट खोज और पेज पढ़ना।",
@@ -2345,7 +2345,7 @@ export const translations: typeof enTranslations = {
         claude: {
           description: "सबसे कम कीमत पर सरल खोज और पेज की समरी।",
           strength: "सबसे सस्ता विकल्प, टूल के साथ भरोसेमंद",
-          weakness: "तेज़ है, पर फ़िल्टर वाला",
+          weakness: "तेज़ है, पर तीखे विषयों पर सख़्त",
         },
         uncensored: {
           description:

@@ -179,7 +179,7 @@ export const translations: typeof enTranslations = {
       generationFailedWithReason:
         "Generowanie obrazu nie powiodło się: {{error}}",
       contentRejected:
-        "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Modele z łagodniejszym filtrem: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
+        "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Modele z luźniejszymi zasadami treści: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
       contentRejectedNoAlternative:
         "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Przeredaguj prompt. Nie pobrano kredytów.",
       providerPromptRejected:

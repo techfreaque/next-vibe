@@ -46,7 +46,7 @@ export const translations = {
     grokNote: "xAI's latest: rated open, not mainstream.",
     openModels: "Open models",
     openModelsNote:
-      "Kimi, DeepSeek, GLM and MiniMax: strong and less filtered.",
+      "Kimi, DeepSeek, GLM and MiniMax: strong, with looser content rules.",
   },
   uncensored: {
     title: "Uncensored got a real upgrade",

@@ -409,7 +409,7 @@ export const translations: typeof enTranslations = {
       title:
         "Seedream senza censura? Cosa accettano 4.5 e 5.5, e cosa usare invece",
       excerpt:
-        "Seedream è un ottimo editor con filtri leggeri, non un modello senza censura. Livelli e prezzi in tempo reale, più i modelli di immagini che accettano prompt espliciti.",
+        "Seedream è un ottimo editor con regole permissive, ma non un modello senza censura. Livelli e prezzi in tempo reale, più i modelli di immagini che accettano prompt espliciti.",
       readTime: "6 min di lettura",
     },
     deepseekR1Guide: {

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Seedream est un excellent éditeur, pas un modèle non censuré. Niveaux et prix par image en direct, plus les modèles qui acceptent vraiment les prompts explicites.",
   },
   intro: {
-    lead: "Seedream n'est pas non censuré. {{newName}} et {{oldName}} sont des modèles d'image de ByteDance aux filtres légers ; pour les images explicites, {{appName}} propose des modèles d'image non censurés dans la même application.",
+    lead: "Seedream n'est pas non censuré. {{newName}} et {{oldName}} sont des modèles d'image de ByteDance aux règles de contenu souples ; pour les images explicites, {{appName}} propose des modèles d'image non censurés dans la même application.",
     p2: "Cela ne rend pas Seedream inutile pour les créateurs de contenu adulte. Il excelle en retouche, sur les visages et pour assembler plusieurs images de référence. Servez-vous-en pour ce qu'il fait bien, et changez de modèle pour le reste.",
   },
   answer: {
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Chaque modèle de notre catalogue appartient à l'un de trois niveaux. Seedream et les modèles NSFW ne sont pas dans le même.",
     openTitle: "Ouvert (Seedream)",
-    open: "Filtres légers. Accepte la plupart des sujets osés, mais ByteDance et l'hébergeur par lequel nous passons gardent leurs propres règles de contenu. Nous n'ajoutons rien, et nous ne pouvons pas désactiver les leurs.",
+    open: "Règles de contenu souples. Accepte la plupart des sujets osés, mais ByteDance et l'hébergeur par lequel nous passons gardent leurs propres règles de contenu. Nous n'ajoutons rien, et nous ne pouvons pas désactiver les leurs.",
     uncensoredTitle:
       "Non censuré ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     nsfw: {
       q: "Seedream 4.5 peut-il créer des images NSFW ?",
-      a: "Pas de façon fiable. Nous classons {{oldName}} et {{newName}} dans le niveau Ouvert : filtres légers, et le modèle comme l'hébergeur en amont gardent leurs propres règles de contenu. Pour les images explicites, prenez {{lustifyName}} ou {{chromaName}}.",
+      a: "Pas de façon fiable. Nous classons {{oldName}} et {{newName}} dans le niveau Ouvert : nous n'ajoutons aucune censure, mais le modèle comme l'hébergeur en amont gardent leurs propres règles de contenu. Pour les images explicites, prenez {{lustifyName}} ou {{chromaName}}.",
     },
     filter: {
       q: "{{appName}} censure-t-il Seedream ?",

@@ -202,7 +202,8 @@ export const translations: typeof enTranslations = {
       uncensoredDesc: "Keine Einschränkungen",
       mainstreamHelp:
         "Sicherheitsfilter der großen Anbieter. Weicht heiklen Themen aus.",
-      openHelp: "Leichte Filter. Geht auf die meisten heiklen Themen ein.",
+      openHelp:
+        "Lockere Inhaltsregeln. Geht auf die meisten heiklen Themen ein.",
       uncensoredHelp:
         "Zwei Sorten. Verweigerung entfernt: Mainstream-Modelle, die nicht mehr ausweichen, gleiches Weltbild. UncensoredLM: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, politisch gegen den Mainstream.",
     },

@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} roda em {{model}}, um modelo de big tech com filtros de segurança próprios. Pode recusar pedidos mais ousados.",
-    open: "{{name}} roda em {{model}}, um modelo open-weight com filtros mais leves. Topa discutir mais e recusa menos que os bots das big techs.",
+    open: "{{name}} roda em {{model}}, um modelo open-weight com regras de conteúdo mais flexíveis. Topa discutir mais e recusa menos que os bots das big techs.",
     uncensored:
       "{{name}} roda em {{model}}, um modelo sem censura e sem temas proibidos. Verificação única de 18+ antes da primeira mensagem.",
     ownWorldview:
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "A versão padrão roda em {{model}}, que tem filtros próprios. Mude para {{variant}} e tenha um modelo sem censura, com zero recusas.",
     uncensoredOpen:
-      "Em parte. A versão padrão roda em {{model}}, um modelo aberto com filtros mais leves que os das big techs. Recusa menos, mas não é totalmente sem censura.",
+      "Em parte. A versão padrão roda em {{model}}, um modelo aberto com regras de conteúdo mais flexíveis que as das big techs. Recusa menos, mas não é totalmente sem censura.",
     uncensoredNo:
       "Não. {{name}} roda em modelos com filtros de segurança próprios, então pode recusar pedidos mais ousados. Para zero recusas, escolha uma skill sem censura.",
     costQ: "Quanto custa {{name}}?",

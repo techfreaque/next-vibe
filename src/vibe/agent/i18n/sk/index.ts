@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
         claudeSonnet45:
           "Sonnet od Anthropicu zo septembra 2025 sa presadil programovaním a dlhými samostatnými reláciami agentov. Stále dobre programuje a píše. V ponuke má kontext 1 milión tokenov. Pri kontroverzných témach je opatrný a pri hraní rolí slabší. Claude Sonnet 5.5 je novší a stojí menej za správu.",
         grok4:
-          "Vlajkový model od xAI z júla 2025 vždy uvažuje pred odpoveďou. Vyniká v matematike, vede a analýze a používa miernejšie filtre ako väčšina bežných modelov. Odpovedá pomalšie ako jednoduché konverzačné modely. Novší Grok 4.7 stojí viac.",
+          "Vlajkový model od xAI z júla 2025 vždy uvažuje pred odpoveďou. Vyniká v matematike, vede a analýze a používa voľnejšie pravidlá obsahu ako väčšina bežných modelov. Odpovedá pomalšie ako jednoduché konverzačné modely. Novší Grok 4.7 stojí viac.",
         grok4Fast:
           "Starší model Grok od xAI zameraný na rýchlosť. Lacný variant Fast už výrobca ukončil, takže pod týmto názvom teraz beží Grok 4.3 za cenu Grok 4.3. Spracúva obrázky, volá nástroje, má otvorené pravidlá pre obsah a kontext 1 milión tokenov. Nástupca Grok 4.7 uvažuje dôkladnejšie a jeho výstup stojí približne dvojnásobok. Na rýchle a lacné rozhovory stoja MiniMax M3.1 Flash a DeepSeek V4.1 Flash zlomok ceny.",
         grok43:
@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
         gpt5Nano:
           "Najmenší model radu GPT-5 od OpenAI stále patrí k najlacnejším v ponuke. Hodí sa na triedenie, označovanie a krátke odpovede pri veľkom objeme. Na programovanie a dôkladnú analýzu je slabý. Novší úsporný GPT-6 Luna stojí o niečo viac.",
         gptOss120b:
-          "Model OpenAI s otvorenými váhami a licenciou Apache 2.0. Architektúra MoE má spolu 117 miliárd parametrov. Model dobre uvažuje a programuje za pár centov, volá nástroje a pracuje len s textom. Kontext má 131 000 tokenov. Jeho filtre sú miernejšie než pri rade GPT-6 od OpenAI. GLM-5.3 stojí približne rovnako a ponúka kontext 1 milión tokenov.",
+          "Model OpenAI s otvorenými váhami a licenciou Apache 2.0. Architektúra MoE má spolu 117 miliárd parametrov. Model dobre uvažuje a programuje za pár centov, volá nástroje a pracuje len s textom. Kontext má 131 000 tokenov. Jeho pravidlá obsahu sú voľnejšie než pri rade GPT-6 od OpenAI. GLM-5.3 stojí približne rovnako a ponúka kontext 1 milión tokenov.",
         kimiK2Thinking:
           "Variant modelu Kimi K2 z novembra 2025 uvažuje aj pri stovkách nadväzujúcich volaní nástrojov a drží sa úlohy. Hodí sa na výskum a prácu agentov s viacerými krokmi za nízku cenu. Má otvorené pravidlá pre obsah, spracúva len text a je pomalší ako bežný K2. Novšou možnosťou je Kimi K3.",
         minimaxM27:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
         flux2Flex:
           "FLUX.2 Flex. Obrazový model od Black Forest Labs vyniká v zložitom vykresľovaní textu, typografii a úpravách podľa viacerých referenčných obrázkov.",
         flux2Pro:
-          "Všestranný FLUX.2 od Black Forest Labs na tvorbu aj úpravu obrázkov. Prijíma text a referenčné obrázky, zachováva vzhľad postáv a výrobkov a dobre zvláda dlhé zadania. Stojí stredne veľa. Otvorená kategória používa miernejšie filtre než Imagen 4. Explicitný obsah podporujú Chroma a Lustify v8. Ak naozaj záleží na detailoch, použite FLUX.2 Max.",
+          "Všestranný FLUX.2 od Black Forest Labs na tvorbu aj úpravu obrázkov. Prijíma text a referenčné obrázky, zachováva vzhľad postáv a výrobkov a dobre zvláda dlhé zadania. Stojí stredne veľa. Otvorená kategória používa voľnejšie pravidlá obsahu než Imagen 4. Explicitný obsah podporujú Chroma a Lustify v8. Ak naozaj záleží na detailoch, použite FLUX.2 Max.",
         gemini3ProImagePreview:
           "Gemini 3 Pro Image od Googlu v predbežnej verzii. Lepšie ako základný Nano Banana dodržiava zložité zadania, kreslí čitateľný text do obrázkov a upravuje nahraté obrázky. Používa bežné filtre, nevolá nástroje a má kontext 64 000 tokenov. Stojí niekoľkonásobok ceny Nano Banana, takže sa oplatí, keď záleží na kvalite.",
         gpt5ImageMini:
@@ -249,7 +249,7 @@ export const translations: typeof enTranslations = {
         gpt54Image2:
           "Spája uvažovanie GPT-5.4 s tvorbou obrázkov GPT Image 2. V tom istom čete prejdete od analýzy alebo programovania k hotovým obrázkom. Prijíma obrázky, nevolá nástroje a stojí veľa. GPT-5 Image Mini je výrazne lacnejší. Ďalšími možnosťami sú Nano Banana a Nano Banana Pro.",
         seedream45:
-          "Model od ByteDance na tvorbu aj úpravu obrázkov. Dobre zvláda portréty, zachováva vzhľad objektov a spája niekoľko obrázkov do jednej scény. Cena je podobná ako pri FLUX.2 Pro. Otvorená kategória má miernejšie filtre ako bežné modely. Explicitné zadania nepodporuje. Je ďalšou možnosťou, keď vám vzhľad z FLUX.2 Pro nevyhovuje. Nahradil ho Seedream 5.5 za polovicu ceny.",
+          "Model od ByteDance na tvorbu aj úpravu obrázkov. Dobre zvláda portréty, zachováva vzhľad objektov a spája niekoľko obrázkov do jednej scény. Cena je podobná ako pri FLUX.2 Pro. Otvorená kategória má voľnejšie pravidlá obsahu ako bežné modely. Explicitné zadania nepodporuje. Je ďalšou možnosťou, keď vám vzhľad z FLUX.2 Pro nevyhovuje. Nahradil ho Seedream 5.5 za polovicu ceny.",
         cassetteMusic:
           "CassetteAI Music. Pomocou Fal.ai rýchlo vytvorí hudbu z textu. Skladby môžu mať až tri minúty.",
         musicgenStereo:
@@ -259,7 +259,7 @@ export const translations: typeof enTranslations = {
         modelsLabElevenlabsMusic:
           "Model od ElevenLabs tvorí podľa zadania celé skladby so spevom a textom vo viacerých jazykoch aj inštrumentálne skladby. Používa bežné obsahové filtre. Patrí medzi drahšie hudobné modely a hodí sa na dotiahnuté skladby pripravené do rádia. Lacnejšie celé skladby so spevom vytvorí Sonauto Song.",
         modelsLabSonautoSong:
-          "Sonauto tvorí celé skladby so spevom a textom v rôznych žánroch za nízku cenu. Patrí do otvorenej kategórie a má miernejšie filtre než ElevenLabs. Produkčná kvalita kolíše. Čistejšiu zvukovú zmes ponúkajú ElevenLabs Music a Lyria 3 Pro Preview za vyššiu cenu.",
+          "Sonauto tvorí celé skladby so spevom a textom v rôznych žánroch za nízku cenu. Patrí do otvorenej kategórie a má voľnejšie pravidlá obsahu než ElevenLabs. Produkčná kvalita kolíše. Čistejšiu zvukovú zmes ponúkajú ElevenLabs Music a Lyria 3 Pro Preview za vyššiu cenu.",
         modelsLabLyria3:
           "Lyria 3 od Googlu vytvára z textového zadania pôvodné skladby dlhé približne 30 sekúnd vo vysokej produkčnej kvalite a za nízku cenu. Platia filtre Googlu. Celé skladby vytvorí Lyria 3 Pro Preview.",
         modelsLabWan27T2V:
@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
         modelsLabLipsync2:
           "lipsync-2 od Sync zosúladí pohyb úst v existujúcom videu s novým zvukom. Hodí sa na dabing, preložený hovorený komentár a opravu dialógov. Upravuje existujúce zábery. Hovoriacu postavu z jednej fotografie vytvorí Omnihuman 1.5.",
         modelsLabGrokT2V:
-          "Grok Imagine od xAI tvorí z textu klipy od 1 do 15 sekúnd v rozlíšení 480p alebo 720p. Voliteľne možno určiť prvý záber. Pracuje rýchlo a ponúka strednú cenu. Otvorená kategória má miernejšie filtre ako Veo alebo Sora. Explicitný obsah nepodporuje. Grok Imagine Video 1.5 pridáva 1080p. Tento starší model nahradil Grok Imagine Video 1.5 Lite za menej ako polovicu ceny.",
+          "Grok Imagine od xAI tvorí z textu klipy od 1 do 15 sekúnd v rozlíšení 480p alebo 720p. Voliteľne možno určiť prvý záber. Pracuje rýchlo a ponúka strednú cenu. Otvorená kategória má voľnejšie pravidlá obsahu ako Veo alebo Sora. Explicitný obsah nepodporuje. Grok Imagine Video 1.5 pridáva 1080p. Tento starší model nahradil Grok Imagine Video 1.5 Lite za menej ako polovicu ceny.",
         modelsLabGrokI2V:
           "Grok Imagine od xAI premení obrázok na klip v HD s dĺžkou až 15 sekúnd. Je o niečo lacnejší ako Grok T2V a hodí sa na rýchle rozhýbanie záberu. Vyššie rozlíšenie ponúka Grok Imagine Video 1.5. Lacnejšou náhradou je Grok Imagine Video 1.5 Lite.",
         klingV30Std:
@@ -329,7 +329,7 @@ export const translations: typeof enTranslations = {
         modelsLabWan27T2I:
           "Wan 2.7 od Alibaby patrí do rovnakej rodiny ako video modely Wan. Tvorí obrázky z textu za cenu v dolnej časti strednej kategórie. Je všestranný pri ilustráciách a scénach. Referenčné obrázky nepodporuje. Na úpravy použite Qwen Image 3 alebo Seedream 4.5.",
         modelsLabGrokT2I:
-          "Grok Imagine od xAI tvorí obrázky z textu lacno a rýchlo. Je v otvorenej kategórii a má miernejšie filtre ako Imagen 4. Explicitný obsah nepodporuje. Hodí sa na výrazné obrázky na počkanie. Novší Grok Imagine Image 2.0 upravuje obrázky podľa referencií a stojí o niečo viac.",
+          "Grok Imagine od xAI tvorí obrázky z textu lacno a rýchlo. Je v otvorenej kategórii a má voľnejšie pravidlá obsahu ako Imagen 4. Explicitný obsah nepodporuje. Hodí sa na výrazné obrázky na počkanie. Novší Grok Imagine Image 2.0 upravuje obrázky podľa referencií a stojí o niečo viac.",
         modelsLabZImageBase:
           "Plná nedestilovaná verzia základného modelu Z-Image s otvorenými váhami z laboratória Tongyi od Alibaby. Je medzi najlacnejšími v katalógu. Oproti Z Image Turbo vytvára rozmanitejšie obrázky, no trvá mu to dlhšie. Hodí sa na experimentovanie aj hromadnú tvorbu. Dotiahnuté finálne vizuály ponúka FLUX.2 Pro.",
         modelsLabZImageTurbo:
@@ -341,7 +341,7 @@ export const translations: typeof enTranslations = {
         modelsLabImagen4:
           "Štandardný Imagen 4 od Googlu ponúka fotorealistické detaily, dobrú typografiu a spoľahlivé dodržanie zadania za strednú cenu. Platia filtre Googlu a pri citlivých zadaniach môže model odmietnuť. Návrhy vytvorí Imagen 4 Fast približne za polovicu. Na finálny výstup slúži Imagen 4 Ultra.",
         modelsLabImagen4Fast:
-          "Rýchly variant Imagen 4 od Googlu je najlacnejší model radu. Hodí sa na návrhy a hromadnú tvorbu. Oproti Imagen 4 a Ultra zachytáva menej detailov a menej presne dodržiava zadanie. Platia bežné filtre. Ešte lacnejšiu hromadnú tvorbu s miernejšími filtrami ponúka Z Image Turbo.",
+          "Rýchly variant Imagen 4 od Googlu je najlacnejší model radu. Hodí sa na návrhy a hromadnú tvorbu. Oproti Imagen 4 a Ultra zachytáva menej detailov a menej presne dodržiava zadanie. Platia bežné filtre. Ešte lacnejšiu hromadnú tvorbu s voľnejšími pravidlami obsahu ponúka Z Image Turbo.",
         modelsLabQwenT2I:
           "Qwen od Alibaby tvorí obrázky z textu. Rad Qwen vyniká vo vykresľovaní textu v obrázkoch vrátane čínskych znakov, preto sa hodí na plagáty, nápisy a makety. Patrí k najlacnejším v katalógu. Na úpravy existujúcich obrázkov použite Qwen Image 3.",
         modelsLabRealtimeT2I:
@@ -357,7 +357,7 @@ export const translations: typeof enTranslations = {
         grok45:
           "Grok 4.5 od xAI je model na uvažovanie so silnou analýzou a programovaním. Spracúva obrázky, má kontext 500 000 tokenov a otvorené pravidlá pre obsah. Novší Grok 4.7 stojí rovnako.",
         grok46:
-          "Grok 4.6 zlepšil uvažovanie a programovanie oproti 4.5. Prijíma obrázky, má kontext 500 000 tokenov a používa miernejšie filtre xAI. Stále je schopným modelom v otvorenej kategórii. Nástupca Grok 4.7 stojí rovnako.",
+          "Grok 4.6 zlepšil uvažovanie a programovanie oproti 4.5. Prijíma obrázky, má kontext 500 000 tokenov a používa voľnejšie pravidlá obsahu xAI. Stále je schopným modelom v otvorenej kategórii. Nástupca Grok 4.7 stojí rovnako.",
         gpt56Luna:
           "Rýchly a lacný variant radu GPT-5.6 od OpenAI na bežné rozhovory a krátke úlohy. Prijíma obrázky a má kontext 1 milión tokenov. Na dôkladnú analýzu sa nehodí. Novší GPT-6 Luna stojí približne polovicu.",
         gpt56LunaPro:
@@ -377,15 +377,15 @@ export const translations: typeof enTranslations = {
         gemini37Flash:
           "Gemini 3.7 Flash priniesol lepšie uvažovanie a analýzu do radu Flash. Prijíma text, obrázky, video a zvuk a má kontext 1 milión tokenov. Hodí sa na bežnú prácu za primeranú cenu. Nástupca Gemini 3.8 Flash stojí len o niečo viac.",
         kimiK3:
-          "Kimi K3 od Moonshot AI je špičkový model na programovanie, analýzu, tvorivé písanie a dlhú prácu agentov. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Používa miernejšie filtre ako americkí poskytovatelia. Novší a výkonnejší Kimi K3.1 Pro stojí takmer dvojnásobok.",
+          "Kimi K3 od Moonshot AI je špičkový model na programovanie, analýzu, tvorivé písanie a dlhú prácu agentov. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Používa voľnejšie pravidlá obsahu ako americkí poskytovatelia. Novší a výkonnejší Kimi K3.1 Pro stojí takmer dvojnásobok.",
         glm52:
           "GLM-5.2 od Z.AI dobre uvažuje, rýchlo odpovedá a má kontext 1 milión tokenov. Hodí sa na programovanie a analýzu dlhých vstupov. Pracuje len s textom a má otvorené pravidlá pre obsah. Novší GLM-5.3 stojí približne tretinu.",
         minimaxM3:
-          "Bývalý vlajkový MiniMax dobre programuje, uvažuje a analyzuje. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Jeho filtre sú miernejšie než pri bežných poskytovateľoch. Nástupca MiniMax M3.1 Flash je citeľne lepší v práci agentov aj programovaní a stojí najviac polovicu.",
+          "Bývalý vlajkový MiniMax dobre programuje, uvažuje a analyzuje. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Jeho pravidlá obsahu sú voľnejšie než pri bežných poskytovateľoch. Nástupca MiniMax M3.1 Flash je citeľne lepší v práci agentov aj programovaní a stojí najviac polovicu.",
         qwen37Flash:
           "Mimoriadne lacný model Flash od Alibaby patrí k najúspornejším v katalógu. Spracúva text, obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Hodí sa na hromadné úlohy a krátke rozhovory. Pri náročnom uvažovaní je plytší. Novší Qwen 3.8 Flash je schopnejší, ale stojí niekoľkonásobne viac.",
         qwen38Max:
-          "Špičkový Qwen od Alibaby na uvažovanie, programovanie a analýzu. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Jeho filtre sú miernejšie ako pri amerických poskytovateľoch. Patrí k drahším otvoreným modelom. Ak stačí len textový vstup, DeepSeek V4 Pro dosahuje podobnú úroveň za výrazne menej ako polovicu ceny.",
+          "Špičkový Qwen od Alibaby na uvažovanie, programovanie a analýzu. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Jeho pravidlá obsahu sú voľnejšie ako pri amerických poskytovateľoch. Patrí k drahším otvoreným modelom. Ak stačí len textový vstup, DeepSeek V4 Pro dosahuje podobnú úroveň za výrazne menej ako polovicu ceny.",
         mimoV25:
           "Úsporný MiMo V2.5 od Xiaomi rýchlo odpovedá a dobre programuje. Prijíma text, obrázky, video a zvuk, má otvorené pravidlá pre obsah a kontext 1 milión tokenov. Novší MiMo V2.6 Flash stojí menej ako tretinu.",
         mimoV25Pro:
@@ -409,17 +409,17 @@ export const translations: typeof enTranslations = {
         gpt61Sol:
           "Predchádzajúce vydanie radu Sol podporuje text, obrázky aj nástroje. Nahradil ho GPT-6.2 Sol.",
         gpt61Terra:
-          "Vyvážený model strednej triedy od OpenAI. Dobre programuje, analyzuje aj četuje, prijíma obrázky, volá nástroje a má kontext 1 milión tokenov. Stojí polovicu ceny GPT-6.1 Sol. Používa bežné filtre a pri hraní rolí je slabší. DeepSeek V4 Pro ponúka vyšší výkon za menej a s miernejšími filtrami.",
+          "Vyvážený model strednej triedy od OpenAI. Dobre programuje, analyzuje aj četuje, prijíma obrázky, volá nástroje a má kontext 1 milión tokenov. Stojí polovicu ceny GPT-6.1 Sol. Používa bežné filtre a pri hraní rolí je slabší. DeepSeek V4 Pro ponúka vyšší výkon za menej a s voľnejšími pravidlami obsahu.",
         gpt6Luna:
-          "Ľahký GPT-6 od OpenAI odpovedá rýchlo a za pár centov. Prijíma obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na krátke otázky a jednoduché úlohy. Pri dôkladnom uvažovaní a hraní rolí je slabší. Stojí rovnako ako Claude Haiku 5.5. DeepSeek V4.1 Flash je ešte lacnejší a má miernejšie filtre.",
+          "Ľahký GPT-6 od OpenAI odpovedá rýchlo a za pár centov. Prijíma obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na krátke otázky a jednoduché úlohy. Pri dôkladnom uvažovaní a hraní rolí je slabší. Stojí rovnako ako Claude Haiku 5.5. DeepSeek V4.1 Flash je ešte lacnejší a má voľnejšie pravidlá obsahu.",
         gemini4Argon:
           "Vlajkový Gemini od Googlu na špičkové uvažovanie, programovanie a analýzu. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Hodí sa na nahrávky, videá aj väčšie množstvo snímok obrazovky. Používa bežné filtre a stojí rovnako ako Claude Sonnet 5.5 a GPT-6.1 Sol. Gemini 4 Carbon zvláda najťažšie úlohy dôkladnejšie. Gemini 4 Hydrogen je rýchlejší a o štvrtinu lacnejší.",
         gemini38Flash:
           "Model radu Flash od Googlu rýchlo odpovedá a dobre programuje aj analyzuje. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa bežné filtre. Stojí výrazne menej ako polovicu ceny Gemini 4 Argon, ale výrazne viac ako rýchle otvorené modely, napríklad Qwen 3.8 Flash. Gemini 4 Hydrogen je citeľne schopnejší a rýchlejší za takmer dvojnásobnú cenu.",
         grok47:
-          "Grok od xAI s pokročilým uvažovaním a programovaním. Prijíma obrázky, volá nástroje a má kontext 500 000 tokenov, polovicu oproti väčšine vlajkových modelov v ponuke. Otvorené pravidlá pre obsah mu umožňujú odpovedať na viac tém než bežné modely, pričom niektoré filtre stále platia. Stojí podobne ako Qwen 3.8 Max. Lacný variant Grok Fast už xAI neponúka. Na rýchly a lacný čet s miernejšími filtrami sa hodí MiniMax M3.1 Flash alebo Meta Muse Ember.",
+          "Grok od xAI s pokročilým uvažovaním a programovaním. Prijíma obrázky, volá nástroje a má kontext 500 000 tokenov, polovicu oproti väčšine vlajkových modelov v ponuke. Otvorené pravidlá pre obsah mu umožňujú odpovedať na viac tém než bežné modely, no niektoré obmedzenia stále platia. Stojí podobne ako Qwen 3.8 Max. Lacný variant Grok Fast už xAI neponúka. Na rýchly a lacný čet s voľnejšími pravidlami obsahu sa hodí MiniMax M3.1 Flash alebo Meta Muse Ember.",
         kimiK31Pro:
-          "Najvýkonnejší Kimi od Moonshot AI. Vyniká v uvažovaní, programovaní, tvorivom písaní a dlhej práci agentov. Spracúva obrázky a video, volá nástroje a má kontext 1 milión tokenov. Má miernejšie filtre než americkí poskytovatelia. Stojí rovnako ako Claude Sonnet 5.5. Kimi K3 sa mu výkonom približuje za o niečo viac ako polovicu ceny.",
+          "Najvýkonnejší Kimi od Moonshot AI. Vyniká v uvažovaní, programovaní, tvorivom písaní a dlhej práci agentov. Spracúva obrázky a video, volá nástroje a má kontext 1 milión tokenov. Má voľnejšie pravidlá obsahu než americkí poskytovatelia. Stojí rovnako ako Claude Sonnet 5.5. Kimi K3 sa mu výkonom približuje za o niečo viac ako polovicu ceny.",
         gpt62Sol: "Sol pracuje s textom a obrázkami, píše kód a volá nástroje.",
         gpt63Astra:
           "Vlajkový model OpenAI na programovanie vo veľkých projektoch, technické analýzy a prácu so snímkami obrazovky či diagramami.",
@@ -528,7 +528,7 @@ export const translations: typeof enTranslations = {
         maiImage27Flash:
           "Rýchlejší variant MAI Image 2.7 vytvára z textu obrázky v rozlíšení 1K.",
         qwen4Max:
-          "Vlajkový model od Alibaby a prvý Qwen 4. Zvláda špičkové uvažovanie, programovanie a analýzu, prijíma obrázky a video, volá nástroje a má kontext 1 milión tokenov. Používa miernejšie filtre ako americkí poskytovatelia. Uvažuje pred každou odpoveďou, preto odpovede chvíľu trvajú. Nahrádza Qwen 3.8 Max a je o štvrtinu lacnejší.",
+          "Vlajkový model od Alibaby a prvý Qwen 4. Zvláda špičkové uvažovanie, programovanie a analýzu, prijíma obrázky a video, volá nástroje a má kontext 1 milión tokenov. Používa voľnejšie pravidlá obsahu ako americkí poskytovatelia. Uvažuje pred každou odpoveďou, preto odpovede chvíľu trvajú. Nahrádza Qwen 3.8 Max a je o štvrtinu lacnejší.",
         kimiK31ProUncensored:
           "Najvýkonnejší Kimi od Moonshot AI s odstráneným odmietaním. Patrí k špičkovým modelom bez cenzúry na uvažovanie, programovanie, dlhé písanie a volanie nástrojov. Pracuje len s textom a má kontext 1 milión tokenov. Pri politike zachováva pohľad základného modelu. Názory mimo hlavného prúdu ponúka UncensoredLM. Stojí niekoľkonásobok ceny výkonného GLM 5.3 Uncensored.",
         hy4: "Hy4, vlajková loď Tencentu. Predvolene uvažuje, programuje, číta obrázky, volá nástroje, kontext 1M. Bežné filtre za nízku cenu na svoju triedu. Je to nové meno, preto ho vyskúšaj na vlastných promptoch. Hy4 Flash je jeho lacnejší a rýchlejší súrodenec.",
@@ -541,17 +541,17 @@ export const translations: typeof enTranslations = {
         qwen3827bUncensored:
           "Qwen 3.8 27B s odmietaním odstráneným tréningom. Stredne veľký a rýchly: chat, kreatívne písanie a kód, číta obrázky, volá nástroje, kontext 1M. Odmietanie preč, pohľad na svet nezmenený. Na politické názory proti prúdu si vyber UncensoredLM.",
         glm54:
-          "GLM-5.4 od Z.AI je prvý vlajkový model tejto firmy, ktorý vidí: popri texte číta obrázky aj videá. Je stavaný na dlhé programovanie a prácu agentov, uvažuje, volá nástroje a má kontext 1 milión tokenov. Filtre sú miernejšie ako u amerických laboratórií. Výstup stojí zhruba trojnásobok GLM-5.3, takže na čisto textovú prácu za pár centov je GLM-5.3 stále lepšia voľba.",
+          "GLM-5.4 od Z.AI je prvý vlajkový model tejto firmy, ktorý vidí: popri texte číta obrázky aj videá. Je stavaný na dlhé programovanie a prácu agentov, uvažuje, volá nástroje a má kontext 1 milión tokenov. Pravidlá obsahu sú voľnejšie ako u amerických laboratórií. Výstup stojí zhruba trojnásobok GLM-5.3, takže na čisto textovú prácu za pár centov je GLM-5.3 stále lepšia voľba.",
         minimaxM4:
-          "M4 je vlajkový model od MiniMax s otvorenými váhami: mixture-of-experts s 2,74T parametrami, z toho 66B aktívnych. Pred každou odpoveďou premýšľa, zvláda náročné programovanie aj dlhé úlohy agentov, číta obrázky a videá, volá nástroje a má kontext 1 milión tokenov. Filtre sú miernejšie ako u amerických laboratórií. Na rýchly a lacný chat stojí MiniMax M3.1 Flash pätinu alebo menej.",
+          "M4 je vlajkový model od MiniMax s otvorenými váhami: mixture-of-experts s 2,74T parametrami, z toho 66B aktívnych. Pred každou odpoveďou premýšľa, zvláda náročné programovanie aj dlhé úlohy agentov, číta obrázky a videá, volá nástroje a má kontext 1 milión tokenov. Pravidlá obsahu sú voľnejšie ako u amerických laboratórií. Na rýchly a lacný chat stojí MiniMax M3.1 Flash pätinu alebo menej.",
         amazonErgo1:
           "Ergo 1.0 je model od Amazonu s otvorenými váhami: mixture-of-experts s 1,1T parametrami, z toho 55B aktívnych, stavaný na programovanie a dlhú prácu agentov. Vždy uvažuje, volá nástroje a má kontext 1 milión tokenov. Pracuje len s textom. Bežné filtre. Je to nové meno, preto ho otestuj na vlastných promptoch.",
         qwen435b:
-          "Malý Qwen 4 od Alibaby: 35B parametrov, z toho 3B aktívnych, postavený rovnako ako Qwen 4 Max. Číta text, obrázky aj videá, programuje, volá nástroje a má kontext 1 milión tokenov. Patrí k najlacnejším modelom v katalógu a má miernejšie filtre. Uprednostňuje rýchlosť pred hĺbkou, ťažké úlohy zvládne Qwen 4 Max.",
+          "Malý Qwen 4 od Alibaby: 35B parametrov, z toho 3B aktívnych, postavený rovnako ako Qwen 4 Max. Číta text, obrázky aj videá, programuje, volá nástroje a má kontext 1 milión tokenov. Patrí k najlacnejším modelom v katalógu a má voľnejšie pravidlá obsahu. Uprednostňuje rýchlosť pred hĺbkou, ťažké úlohy zvládne Qwen 4 Max.",
         qwen435bUncensored:
           "Malý Qwen 4 s odmietaním odstráneným abliteráciou: 35B model od Alibaby, mierne upravený, aby sa nevyhýbal odpovediam. Rýchly a lacný na chat, tvorivé písanie a programovanie, volá nástroje. Pracuje len s textom a má kontext 262 tisíc tokenov. Pri politike zachováva pohľad základného modelu. Názory mimo hlavného prúdu ponúka UncensoredLM.",
         metaMuseEmber11:
-          "Muse Ember 1.1 od Meta je novšia a lacnejšia verzia najmenšieho modelu Muse. Je určený na opakujúce sa úlohy agentov, napríklad volanie nástrojov, smerovanie, získavanie údajov a krátky čet. Prijíma text a obrázky, pred odpoveďou vždy uvažuje, volá nástroje a má kontext 1 milión tokenov s miernejšími filtrami než bežní poskytovatelia. Stojí menej ako Muse Ember, ktorý nahrádza. Slabšie zvláda náročné programovanie a hlboké uvažovanie, na to je Meta Muse Spark 1.3.",
+          "Muse Ember 1.1 od Meta je novšia a lacnejšia verzia najmenšieho modelu Muse. Je určený na opakujúce sa úlohy agentov, napríklad volanie nástrojov, smerovanie, získavanie údajov a krátky čet. Prijíma text a obrázky, pred odpoveďou vždy uvažuje, volá nástroje a má kontext 1 milión tokenov s voľnejšími pravidlami obsahu než bežní poskytovatelia. Stojí menej ako Muse Ember, ktorý nahrádza. Slabšie zvláda náročné programovanie a hlboké uvažovanie, na to je Meta Muse Spark 1.3.",
         amazonErgo1Uncensored:
           "Ergo 1.0 od Amazonu s odmietaním odstráneným abliteráciou: upravené je iba odmietanie, experti zostali Amazonu. Programovanie, analýza a dlhá práca agentov bez kázania. Vždy uvažuje, volá nástroje a má kontext 1 milión tokenov. Pracuje len s textom. Pri politike zachováva pohľad základného modelu. Názory mimo hlavného prúdu ponúka UncensoredLM.",
         nanoBanana3:
@@ -561,21 +561,21 @@ export const translations: typeof enTranslations = {
         flux31Video:
           "FLUX 3.1 Video od Black Forest Labs vytvára z textu alebo prvého záberu klipy od 5 do 20 sekúnd so zvukom, v rozlíšení od 720p až po 4K. Sekunda stojí menej ako pri Flux 3 Video, ktorý nahrádza. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje. Na lacné dlhé zábery je HappyWan.",
         deepseekV41Flash:
-          "Rýchly DeepSeek teraz spracúva obrázky. Zvláda náročné programovanie a analýzu za najnižšiu cenu v katalógu. Volá nástroje, má kontext 1 milión tokenov a miernejšie filtre. Na dôkladné uvažovanie je vhodnejší DeepSeek V4 Pro. Na odpovede bez odmietania vyberte DeepSeek V4.1 Flash Uncensored.",
+          "Rýchly DeepSeek teraz spracúva obrázky. Zvláda náročné programovanie a analýzu za najnižšiu cenu v katalógu. Volá nástroje, má kontext 1 milión tokenov a voľnejšie pravidlá obsahu. Na dôkladné uvažovanie je vhodnejší DeepSeek V4 Pro. Na odpovede bez odmietania vyberte DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
-          "Rýchly Qwen od Alibaby prijíma text, obrázky a video. Rýchlo odpovedá, dobre programuje a volá nástroje. Má kontext 1 milión tokenov, nízku cenu a miernejšie filtre. Hodí sa na každodenné úlohy. Ťažké problémy lepšie zvládne Qwen 4 Max.",
+          "Rýchly Qwen od Alibaby prijíma text, obrázky a video. Rýchlo odpovedá, dobre programuje a volá nástroje. Má kontext 1 milión tokenov, nízku cenu a voľnejšie pravidlá obsahu. Hodí sa na každodenné úlohy. Ťažké problémy lepšie zvládne Qwen 4 Max.",
         glm53:
-          "Základný GLM-5.3 od Z.AI dobre uvažuje, programuje a volá nástroje za nízku cenu. Spracúva len text, má kontext 1 milión tokenov a miernejšie filtre. Patrí medzi najlacnejšie výkonné modely. GLM 5.3 Uncensored je variant bez cenzúry.",
+          "Základný GLM-5.3 od Z.AI dobre uvažuje, programuje a volá nástroje za nízku cenu. Spracúva len text, má kontext 1 milión tokenov a voľnejšie pravidlá obsahu. Patrí medzi najlacnejšie výkonné modely. GLM 5.3 Uncensored je variant bez cenzúry.",
         glm53Flash:
-          "Rýchly GLM od Z.AI prijíma text, obrázky a video, programuje a volá nástroje. Má kontext 1 milión tokenov a miernejšie filtre. Je určený na veľké množstvo požiadaviek za nízku cenu. GLM-5.3 stojí rovnako a uvažuje dôkladnejšie. Flash vyniká rýchlosťou a podporou médií.",
+          "Rýchly GLM od Z.AI prijíma text, obrázky a video, programuje a volá nástroje. Má kontext 1 milión tokenov a voľnejšie pravidlá obsahu. Je určený na veľké množstvo požiadaviek za nízku cenu. GLM-5.3 stojí rovnako a uvažuje dôkladnejšie. Flash vyniká rýchlosťou a podporou médií.",
         mimoV26Pro:
-          "Špičkový MiMo od Xiaomi na uvažovanie, programovanie a analýzu textu, obrázkov, videa a zvuku. Volá nástroje, má kontext 1 milión tokenov a miernejšie filtre. Je najlacnejší model v najvyššej výkonovej triede a stojí zlomok ceny Gemini 4 Argon pri podobných vstupoch. Je novší, preto sa ho oplatí skúsiť na vlastných zadaniach.",
+          "Špičkový MiMo od Xiaomi na uvažovanie, programovanie a analýzu textu, obrázkov, videa a zvuku. Volá nástroje, má kontext 1 milión tokenov a voľnejšie pravidlá obsahu. Je najlacnejší model v najvyššej výkonovej triede a stojí zlomok ceny Gemini 4 Argon pri podobných vstupoch. Je novší, preto sa ho oplatí skúsiť na vlastných zadaniach.",
         mimoV26Flash:
-          "Rýchly MiMo od Xiaomi prijíma text, obrázky, video a zvuk. Na svoju cenu dobre programuje, volá nástroje a má kontext 1 milión tokenov. Je veľmi lacný a používa miernejšie filtre. Uprednostňuje rýchlosť pred hĺbkou uvažovania. Výkonnejší je MiMo V2.6 Pro. MiMo V2.6 Flash Abliterated má odstránené odmietanie.",
+          "Rýchly MiMo od Xiaomi prijíma text, obrázky, video a zvuk. Na svoju cenu dobre programuje, volá nástroje a má kontext 1 milión tokenov. Je veľmi lacný a používa voľnejšie pravidlá obsahu. Uprednostňuje rýchlosť pred hĺbkou uvažovania. Výkonnejší je MiMo V2.6 Pro. MiMo V2.6 Flash Abliterated má odstránené odmietanie.",
         metaMuseSpark13:
-          "Muse od Meta zo strednej triedy uvažuje nad textom, obrázkami a videom, analyzuje ich a volá nástroje. Má kontext 1 milión tokenov a miernejšie filtre. Na programovanie nie je určený. Kimi K3 je pri tejto cene výkonnejší. Vlajkový model od Meta je Meta Muse Wonder.",
+          "Muse od Meta zo strednej triedy uvažuje nad textom, obrázkami a videom, analyzuje ich a volá nástroje. Má kontext 1 milión tokenov a voľnejšie pravidlá obsahu. Na programovanie nie je určený. Kimi K3 je pri tejto cene výkonnejší. Vlajkový model od Meta je Meta Muse Wonder.",
         metaMuseWonder:
-          "Vlajkový Muse od Meta zvláda špičkové uvažovanie, programovanie, analýzu a tvorivé úlohy. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa miernejšie filtre než bežní poskytovatelia. Patrí do prémiovej triedy a stojí približne rovnako ako Claude Opus 5.5. Kimi K3.1 Pro a Gemini 4 Argon ponúkajú podobnú úroveň za polovicu.",
+          "Vlajkový Muse od Meta zvláda špičkové uvažovanie, programovanie, analýzu a tvorivé úlohy. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa voľnejšie pravidlá obsahu než bežní poskytovatelia. Patrí do prémiovej triedy a stojí približne rovnako ako Claude Opus 5.5. Kimi K3.1 Pro a Gemini 4 Argon ponúkajú podobnú úroveň za polovicu.",
         mistralLarge4:
           "Vlajkový model Mistral AI z európskeho laboratória dobre programuje a analyzuje. Prijíma obrázky, volá nástroje a za strednú cenu ponúka kontext 1 milión tokenov. Používa bežné filtre. DeepSeek V4 Pro stojí o niečo viac a uvažuje dôkladnejšie.",
         gemini4Hydrogen:
@@ -589,9 +589,9 @@ export const translations: typeof enTranslations = {
         gemini4Carbon:
           "Najvýkonnejší Gemini od Googlu patrí medzi špičkové modely. Zvláda najťažšie programovanie, dlhé úlohy agentov a zložité uvažovanie. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa bežné filtre. Na úlohu spotrebuje viac tokenov ako Argon, takže v praxi stojí viac. Do 30. novembra má rovnakú úvodnú sadzbu ako Argon, Claude Sonnet 5.5 a GPT-6.1 Sol. Potom sa sadzba zdvojnásobí na úroveň Claude Opus 5.5.",
         minimaxM31Flash:
-          "Rýchly model od MiniMax výrazne zlepšil prácu agentov, programovanie a bezpečnostné úlohy oproti M3. Prijíma obrázky a video, volá nástroje a má kontext 1 milión tokenov. Používa miernejšie filtre ako bežní poskytovatelia. Vždy uvažuje pred odpoveďou a píše podrobne. Odpovede sú preto pomalšie a dlhšie než pri iných modeloch Flash. Stojí polovicu ceny M3 alebo menej, v podobnej triede ako DeepSeek V4.1 Flash a Qwen 3.8 Flash.",
+          "Rýchly model od MiniMax výrazne zlepšil prácu agentov, programovanie a bezpečnostné úlohy oproti M3. Prijíma obrázky a video, volá nástroje a má kontext 1 milión tokenov. Používa voľnejšie pravidlá obsahu ako bežní poskytovatelia. Vždy uvažuje pred odpoveďou a píše podrobne. Odpovede sú preto pomalšie a dlhšie než pri iných modeloch Flash. Stojí polovicu ceny M3 alebo menej, v podobnej triede ako DeepSeek V4.1 Flash a Qwen 3.8 Flash.",
         metaMuseEmber:
-          "Najmenší Muse od Meta je určený na opakujúce sa úlohy agentov, napríklad volanie nástrojov, smerovanie, získavanie údajov a krátky čet. Prijíma text, obrázky, video a zvuk, má kontext 1 milión tokenov a miernejšie filtre než bežní poskytovatelia. Na svoju veľkosť dobre pracuje s nástrojmi a počítačom, no slabšie zvláda náročné programovanie a uvažovanie. Stojí rovnako ako GPT-6 Luna a Claude Haiku 5.5. Pri zadaniach nad 200 000 tokenov je sadzba trojnásobná.",
+          "Najmenší Muse od Meta je určený na opakujúce sa úlohy agentov, napríklad volanie nástrojov, smerovanie, získavanie údajov a krátky čet. Prijíma text, obrázky, video a zvuk, má kontext 1 milión tokenov a voľnejšie pravidlá obsahu než bežní poskytovatelia. Na svoju veľkosť dobre pracuje s nástrojmi a počítačom, no slabšie zvláda náročné programovanie a uvažovanie. Stojí rovnako ako GPT-6 Luna a Claude Haiku 5.5. Pri zadaniach nad 200 000 tokenov je sadzba trojnásobná.",
         veniceDeepseekV41FlashUncensored:
           "DeepSeek V4.1 Flash s odstráneným odmietaním cez Venice. Zvláda programovanie, analýzu, fikciu a hranie rolí bez poučovania. Prijíma obrázky, volá nástroje, má kontext 1 milión tokenov a nízku cenu. Tréning a pohľad pôvodného modelu zostali, takže ovplyvňujú politické odpovede a môžu zjemniť najtemnejšie scény. Odlišný pohľad ponúka UncensoredLM. Táto verzia stojí približne štvornásobok ceny bežného DeepSeek V4.1 Flash. Lacnejšia alternatíva bez cenzúry je GLM 5.3 Flash Uncensored.",
         drummerArtemis31b:
@@ -599,7 +599,7 @@ export const translations: typeof enTranslations = {
         hermes4405b:
           "Hermes 4 od Nous Research, postavený na Llama 3.1 405B od Mety. Otvorené váhy s ľahkým alignmentom: počúva systémový prompt, drží postavu a odmieta oveľa menej ako veľké laboratóriá. Nie je abliterovaný, takže niektoré požiadavky stále odmietne. Hybridné uvažovanie postupuje krok za krokom, keď to úloha vyžaduje. Kontext 131K, iba text, na tejto trase bez volania nástrojov. Na dlhú fikciu, roleplay a otvorené rozhovory; v programovaní zaostáva za špičkovými modelmi. Nulové odmietnutia ponúkajú GLM 5.3 Uncensored a DeepSeek V4.1 Flash Uncensored.",
         grokImagineImage2:
-          "Druhá generácia obrazového modelu Grok Imagine od xAI. Prijíma text alebo referenčný obrázok, takže zvláda nové obrázky aj úpravy za strednú cenu. V otvorenej kategórii má miernejšie filtre než bežné modely. Explicitný obsah nepodporuje. Oproti Grok Imagine T2I umožňuje úpravy a presnejšie sa drží zadania.",
+          "Druhá generácia obrazového modelu Grok Imagine od xAI. Prijíma text alebo referenčný obrázok, takže zvláda nové obrázky aj úpravy za strednú cenu. V otvorenej kategórii má voľnejšie pravidlá obsahu než bežné modely. Explicitný obsah nepodporuje. Oproti Grok Imagine T2I umožňuje úpravy a presnejšie sa drží zadania.",
         recraftV41:
           "Recraft V4.1 je určený na logá, plagáty, obaly, reklamu a ďalšiu grafiku s textom. Má čistú typografiu, dobrú kompozíciu a prijíma jeden referenčný obrázok. Tvorí obrázky v rozlíšení približne 1K za strednú cenu. Platia bežné filtre. Variant Pro ponúka tlačovú kvalitu v 2K, Flash lacnejšie návrhy.",
         recraftV41Pro:
@@ -619,7 +619,7 @@ export const translations: typeof enTranslations = {
         flux3Video:
           "Flux 3 Video. Vlajkový model od Black Forest Labs na tvorbu kvalitných videí, ktoré sa presne držia zadania.",
         grokImagineVideo15:
-          "Grok Imagine Video 1.5 od xAI vytvára klipy do 15 sekúnd v rozlíšení 480p, 720p alebo 1080p. Voliteľne môžete určiť prvý záber. Oproti Grok T2V má vyššie rozlíšenie za približne dvojnásobok ceny. Patrí do otvorenej kategórie s miernejšími filtrami ako Veo alebo Sora. Explicitný obsah nepodporuje.",
+          "Grok Imagine Video 1.5 od xAI vytvára klipy do 15 sekúnd v rozlíšení 480p, 720p alebo 1080p. Voliteľne môžete určiť prvý záber. Oproti Grok T2V má vyššie rozlíšenie za približne dvojnásobok ceny. Patrí do otvorenej kategórie s voľnejšími pravidlami obsahu ako Veo alebo Sora. Explicitný obsah nepodporuje.",
         lyria3ProPreview:
           "Prémiová predbežná verzia Lyria 3 od Googlu je určená na celé skladby vo vysokej produkčnej kvalite. Platia filtre Googlu. Stojí približne jedenapolnásobok ceny Lyria 3. Počas predbežného vydania sa fungovanie aj dostupnosť môžu meniť.",
         lyria3ClipPreview:
@@ -627,7 +627,7 @@ export const translations: typeof enTranslations = {
         geminiNanoBanana21:
           "Nano Banana 2.1 od Googlu vytvára a upravuje obrázky priamo v čete. V odpovedi kombinuje text a obrázky. Obrázok stojí polovicu toho, čo pri pôvodnom Nano Banana, ktorý nahrádza. Presne upravuje a vykresľuje čitateľný text. Používa bežné filtre a nevolá nástroje. Pri zložitých scénach je Nano Banana Pro lepší za približne štvornásobnú cenu.",
         seedream55:
-          "Seedream 5.5 od ByteDance vytvára obrázky z textu alebo ich upravuje podľa najviac desiatich referenčných obrázkov. Zvláda portréty, zachovanie vzhľadu postáv a scény z viacerých obrázkov. Stojí polovicu ceny modelu Seedream 4.5, ktorý nahrádza. Má miernejšie filtre než bežné modely. Explicitný obsah nepodporuje.",
+          "Seedream 5.5 od ByteDance vytvára obrázky z textu alebo ich upravuje podľa najviac desiatich referenčných obrázkov. Zvláda portréty, zachovanie vzhľadu postáv a scény z viacerých obrázkov. Stojí polovicu ceny modelu Seedream 4.5, ktorý nahrádza. Má voľnejšie pravidlá obsahu než bežné modely. Explicitný obsah nepodporuje.",
         flux3Image:
           "FLUX.3 od Black Forest Labs lepšie vykresľuje detaily aj text a presnejšie dodržiava zadanie než FLUX.2. Prijíma text alebo referenčné obrázky. Stojí menej než FLUX.2 Max, ktorý nahrádza. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje. FLUX.2 Pro je pri bežnej práci lacnejší. FLUX.3 Klein zvláda hromadnú tvorbu.",
         flux3Klein:

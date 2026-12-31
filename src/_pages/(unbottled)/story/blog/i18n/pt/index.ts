@@ -60,7 +60,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title:
         "Seedream sem censura? O que o 4.5 e o 5.5 aceitam e o que usar no lugar",
       excerpt:
-        "O Seedream é um ótimo editor com filtros leves, não um modelo sem censura. Níveis e preços ao vivo, mais os modelos de imagem que aceitam prompts explícitos.",
+        "O Seedream é um ótimo editor com regras flexíveis, mas não um modelo sem censura. Níveis e preços ao vivo, mais os modelos de imagem que aceitam prompts explícitos.",
       readTime: "6 min de leitura",
     },
     deepseekR1Guide: {

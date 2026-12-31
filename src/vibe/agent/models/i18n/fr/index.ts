@@ -203,7 +203,8 @@ export const translations: typeof enTranslations = {
       uncensoredDesc: "Aucune restriction",
       mainstreamHelp:
         "Filtres de sécurité des grands labos. Refuse les sujets sensibles.",
-      openHelp: "Filtres légers. Aborde la plupart des sujets délicats.",
+      openHelp:
+        "Règles de contenu souples. Aborde la plupart des sujets délicats.",
       uncensoredHelp:
         "Deux familles. Refus retirés : des modèles grand public qui n'esquivent plus, même vision du monde. UncensoredLM : entraîné sur des livres et des documents bannis de l'internet grand public, des positions politiques à contre-courant.",
     },

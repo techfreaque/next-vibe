@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
     },
     open: {
       name: "Open",
-      line: "Model open-weight dengan filter lebih ringan. Mau membahas lebih banyak, lebih jarang menolak.",
+      line: "Model open-weight dengan aturan konten lebih longgar. Mau membahas lebih banyak, lebih jarang menolak.",
     },
     uncensored: {
       name: "Tanpa sensor",
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     apiIdLegacy: "Sudah tidak ada di API. Pakai {{successor}}.",
     apiIdLegacyNoSuccessor: "Sudah tidak ada di API.",
     notListed: "Tidak tercantum",
-    notUncensored: "Difilter",
+    notUncensored: "Masih ada batasan",
     fixedPrice: "Harga tetap per pesan.",
     notPublished: "Tidak dipublikasikan",
     apiIdUnsupported: "Model ini di luar API chat teks.",
@@ -298,7 +298,7 @@ export const translations: typeof enTranslations = {
         "Tier teratas Google yang membaca teks, gambar, video, dan audio. Kuat di penalaran dan kode lintas media.",
       geminiFlash:
         "Gemini cepat yang tetap membaca gambar, video, dan audio. Hemat untuk analisis dan kode yang perlu cepat.",
-      grok: "Model unggulan xAI dengan filter lebih ringan dibanding lab besar lain. Penalaran dan kode kuat, lebih jarang menolak.",
+      grok: "Model unggulan xAI dengan aturan konten lebih longgar dibanding lab besar lain. Penalaran dan kode kuat, lebih jarang menolak.",
       deepseekPro:
         "Model penalaran besar DeepSeek. Kode dan analisis kelas atas dengan biaya jauh di bawah model unggulan tertutup.",
       deepseekFlash:
@@ -389,7 +389,7 @@ export const translations: typeof enTranslations = {
       q: "Apakah {{model}} tanpa sensor?",
       mainstream:
         "Tidak. {{model}} tetap memakai filter keamanan {{lab}} dan menolak beberapa topik. Untuk topik itu, ganti ke model tanpa sensor di chat yang sama.",
-      open: "{{model}} ada di tier Open. Jawabannya masih bisa difilter.",
+      open: "{{model}} ada di tier Open. Model ini masih bisa menolak sebagian permintaan.",
       yes: "Ya.",
       consent: "Model chat tanpa sensor perlu konfirmasi 18+ satu kali.",
       ownFilter:
@@ -457,7 +457,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       q: "Apakah {{model}} tanpa sensor?",
       mainstream: "Tidak. {{model}} berjalan dengan filter konten {{lab}}.",
-      open: "Sebagian. Filter {{model}} lebih ringan dari model populer, tapi tidak sepenuhnya tanpa sensor.",
+      open: "Sebagian. Aturan konten {{model}} lebih longgar dari model populer, tapi tidak sepenuhnya tanpa sensor.",
       uncensored: "Model ini ada di tier tanpa sensor.",
       consent: "Model tanpa sensor perlu konfirmasi 18+ satu kali.",
     },
@@ -580,7 +580,8 @@ export const translations: typeof enTranslations = {
     back: "Semua model",
     eyebrow: "Adu langsung",
     title: "{{a}} vs {{b}}",
-    subtitle: "Harga, context, input, dan filter. Tanpa drama benchmark.",
+    subtitle:
+      "Harga, context, input, dan tingkat konten. Tanpa drama benchmark.",
     fact: "Fakta",
     cheaper: "{{model}} {{times}}× lebih murah per pesan.",
     samePrice: "Biaya per pesan keduanya hampir sama.",
@@ -592,11 +593,11 @@ export const translations: typeof enTranslations = {
     tierLine: "{{model}} ada di tier {{tier}}, {{other}} di {{otherTier}}.",
     verdictHeading: "Mana yang sebaiknya Anda pilih?",
     verdictIntro:
-      "Langsung dari spesifikasi: harga, context, filter, input. Tanpa klaim benchmark.",
+      "Langsung dari spesifikasi: harga, context, tingkat konten, input. Tanpa klaim benchmark.",
     edge: "Keunggulan {{model}}",
     noEdge: "Tidak unggul dari {{other}} pada fakta yang kami pantau.",
     similar:
-      "Di atas kertas, {{a}} dan {{b}} mirip: filter sama, harga serupa, context serupa. Kirim prompt yang sama ke keduanya dan pakai yang Anda suka.",
+      "Di atas kertas, {{a}} dan {{b}} mirip: tingkat konten sama, harga serupa, context serupa. Kirim prompt yang sama ke keduanya dan pakai yang Anda suka.",
     moreHeading: "Perbandingan lain",
     moreWith: "Perbandingan {{model}} lainnya",
     both: "{{a}} dan {{b}}",
@@ -606,7 +607,8 @@ export const translations: typeof enTranslations = {
       free: "Tanpa kredit per pesan.",
       context:
         "Context lebih besar: {{tokens}} token (sekitar {{pages}} halaman) vs {{otherTokens}}.",
-      lessFiltered: "Filter lebih sedikit: tier {{tier}} vs {{otherTier}}.",
+      lessFiltered:
+        "Aturan konten lebih longgar: tier {{tier}} vs {{otherTier}}.",
       mainstream: "Filter keamanan dari {{lab}}, dibuat untuk kerja dan riset.",
       kind: {
         ownWorldview:

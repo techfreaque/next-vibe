@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     intro:
       "`GET /v1/models` muestra los modelos que tu clave puede usar ahora mismo, con el tamaño del contexto, la compatibilidad con herramientas y los precios en créditos por millón de tokens. Usa el id en el campo `model` de tus solicitudes.",
     note: "La lista depende de tu cuenta. Los ids desconocidos o no disponibles devuelven 404 `model_not_found`. Solo hay una excepción: en `/v1/messages`, los ids de Claude que Claude Code envía por defecto pasan a nuestro Claude más reciente de la misma familia.",
-    browse: "Ver todos los modelos con precios y filtros",
+    browse: "Ver todos los modelos con precios y niveles de contenido",
     rates: {
       tiers:
         "Si aparece pricing.tiers, usa los precios en créditos del tramo correspondiente. El umbral min_prompt_tokens está incluido. utc_start y utc_end son horas UTC en formato HHMM, con el inicio incluido y el fin excluido.",

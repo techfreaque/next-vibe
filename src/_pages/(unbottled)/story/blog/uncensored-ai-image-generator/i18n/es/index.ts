@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     intro: "Cada modelo de imagen tiene uno de estos tres niveles.",
     mainstream:
       "Convencionales ({{mainstreamCount}} modelos): OpenAI y Recraft. Filtros estrictos. Muy buenos con texto y diseño, inútiles para todo lo que marcaría un equipo de seguridad de marca.",
-    open: "Abiertos ({{openCount}} modelos): FLUX, Seedream, Qwen, Grok Imagine, Wan y más. Filtros más suaves, válidos para arte oscuro y temas adultos, pero no para contenido explícito.",
+    open: "Abiertos ({{openCount}} modelos): FLUX, Seedream, Qwen, Grok Imagine, Wan y más. Normas más laxas, válidas para arte oscuro y temas adultos, pero no para contenido explícito.",
     uncensored:
       "Sin censura ({{uncensoredCount}} modelos): ninguna capa de censura por nuestra parte. Modelos de imagen sin censura disponibles en nuestra página de modelos en vivo, creados para contenido explícito cuando eliges este nivel.",
     p1: "Elige el nivel para cada imagen, no para toda la cuenta. ¿Necesitas una foto de producto limpia? Usa un modelo abierto. ¿Necesitas la escena que tu historia pide de verdad? Usa uno sin censura. Mismo saldo, mismo chat.",

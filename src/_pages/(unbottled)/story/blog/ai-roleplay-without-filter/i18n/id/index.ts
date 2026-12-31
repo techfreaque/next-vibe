@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     intro: "Setiap model punya salah satu dari tiga tingkat konten.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Penulis hebat, filter ketat. Kekerasan diperhalus, adegan intim dipotong, tema gelap diberi disclaimer.",
-    open: "Terbuka: Kimi, MiniMax, DeepSeek, GLM. Filter ringan. Sebagian besar adegan dewasa lolos, yang paling gelap diredam.",
+    open: "Terbuka: Kimi, MiniMax, DeepSeek, GLM. Aturan konten longgar. Sebagian besar adegan dewasa lolos, yang paling gelap diredam.",
     uncensored:
       "Tanpa sensor: nol penolakan. Eksplisit, keras, tabu: adegan berjalan sesuai yang ditulis.",
     twoKinds:
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     glmFlash: "Cepat dan murah, bisa baca gambar",
     venice: "Serbabisa yang murah",
     minimaxFlash: "Termurah, tier terbuka",
-    kimi: "Tokoh kaya, filter ringan",
+    kimi: "Tokoh kaya, aturan longgar",
     sonnet: "Prosa terbaik, filter mainstream",
   },
   picks: {

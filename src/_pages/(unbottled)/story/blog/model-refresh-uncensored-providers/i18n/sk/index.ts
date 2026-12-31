@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   filter: {
     title: "Čo u nás znamená „bez cenzúry“",
     intro: "Na výber máš tri úrovne.",
-    p1: "Každý model má úroveň obsahu. Bežné modely si ponechávajú filtre poskytovateľov. Otvorené modely filtrujú menej. Modely bez cenzúry odpovedajú bez poučovania. Väčšinou ide o existujúce modely s odstránenými mechanizmami odmietania. Tréning aj svetonázor im ostali, otázkam sa však prestali vyhýbať. UncensoredLM sa trénoval na knihách a dokumentoch zakázaných na bežnom internete a má vlastný svetonázor.",
+    p1: "Každý model má úroveň obsahu. Bežné modely si ponechávajú filtre poskytovateľov. Otvorené modely sú voľnejšie. Modely bez cenzúry odpovedajú bez poučovania. Väčšinou ide o existujúce modely s odstránenými mechanizmami odmietania. Tréning aj svetonázor im ostali, otázkam sa však prestali vyhýbať. UncensoredLM sa trénoval na knihách a dokumentoch zakázaných na bežnom internete a má vlastný svetonázor.",
     p2: "Úroveň vyberáš ty. Na prácu zvoľ bežný model. Na otázku, ktorej sa ostatní vyhýbajú, vyskúšaj model bez cenzúry. Stačí ten istý účet aj čet.",
     mainstream: "Bežné",
     open: "Otvorené",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     grokNote: "Najnovší model od xAI sme zaradili medzi otvorené modely.",
     openModels: "Otvorené modely",
     openModelsNote:
-      "Kimi, DeepSeek, GLM a MiniMax. Výkonné modely s miernejšími filtrami.",
+      "Kimi, DeepSeek, GLM a MiniMax. Výkonné modely s voľnejšími pravidlami obsahu.",
   },
   uncensored: {
     title: "Rozšírili sme ponuku bez cenzúry",

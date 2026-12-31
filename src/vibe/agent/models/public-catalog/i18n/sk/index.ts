@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
     },
     open: {
       name: "Otvorené",
-      line: "Modely s otvorenými váhami a miernejšími filtrami. Rozoberú viac tém a menej často odmietajú odpovedať.",
+      line: "Modely s otvorenými váhami a voľnejšími pravidlami obsahu. Rozoberú viac tém a menej často odmietajú odpovedať.",
     },
     uncensored: {
       name: "Bez cenzúry",
@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
     apiIdLegacy: "Tento model už v API nie je. Použi {{successor}}.",
     apiIdLegacyNoSuccessor: "Tento model už v API nie je.",
     notListed: "Neuvedené",
-    notUncensored: "S filtrami",
+    notUncensored: "S obmedzeniami",
     fixedPrice: "Pevná cena za správu.",
     notPublished: "Nezverejnené",
     apiIdUnsupported: "Tento model nepatrí do API pre textový chat.",
@@ -301,7 +301,7 @@ export const translations: typeof enTranslations = {
         "Špičkový model od Googlu, ktorý spracuje text, obrázky, video aj zvuk. Dobre uvažuje a programuje aj pri kombinovaní médií.",
       geminiFlash:
         "Rýchly Gemini spracuje aj obrázky, video a zvuk. Dobrý pomer ceny a výkonu pri analýze a programovaní.",
-      grok: "Vlajkový model xAI s miernejšími filtrami než ostatné veľké laboratóriá. Dobre uvažuje, programuje a menej často odmieta odpovedať.",
+      grok: "Vlajkový model xAI s voľnejšími pravidlami obsahu než ostatné veľké laboratóriá. Dobre uvažuje, programuje a menej často odmieta odpovedať.",
       deepseekPro:
         "Veľký model DeepSeek zameraný na uvažovanie. Špičkový kód a analýza za zlomok ceny uzavretých vlajkových modelov.",
       deepseekFlash:
@@ -394,7 +394,7 @@ export const translations: typeof enTranslations = {
       q: "Je {{model}} bez cenzúry?",
       mainstream:
         "Nie. Model {{model}} používa bezpečnostné filtre od {{lab}} a niektoré témy odmieta. Pri takých témach prepni v tom istom chate na model bez cenzúry.",
-      open: "{{model}} patrí do kategórie otvorených modelov. Jeho odpovede môžu byť filtrované.",
+      open: "{{model}} patrí do kategórie otvorených modelov. Niektoré požiadavky môže stále odmietnuť.",
       yes: "Áno.",
       consent:
         "Modely na chat bez cenzúry vyžadujú jednorazové potvrdenie veku 18+.",
@@ -463,7 +463,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       q: "Je {{model}} bez cenzúry?",
       mainstream: "Nie. {{model}} používa filtre obsahu od {{lab}}.",
-      open: "Čiastočne. {{model}} má miernejšie filtre než bežné modely, no stále filtruje niektoré odpovede.",
+      open: "Čiastočne. {{model}} má voľnejšie pravidlá obsahu než bežné modely, no úplne bez cenzúry nie je.",
       uncensored: "Tento model patrí do kategórie bez cenzúry.",
       consent: "Modely bez cenzúry vyžadujú jednorazové potvrdenie veku 18+.",
     },
@@ -588,7 +588,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Priame porovnanie",
     title: "{{a}} vs. {{b}}",
     subtitle:
-      "Ceny, kontext, vstupy a filtre porovnané podľa parametrov modelov.",
+      "Ceny, kontext, vstupy a úroveň obsahu porovnané podľa parametrov modelov.",
     fact: "Parameter",
     cheaper: "{{model}} stojí {{times}}-krát menej za správu.",
     samePrice: "Oba modely majú približne rovnakú cenu za správu.",
@@ -601,11 +601,11 @@ export const translations: typeof enTranslations = {
       "{{model}} patrí do kategórie {{tier}}, {{other}} do kategórie {{otherTier}}.",
     verdictHeading: "Ktorý model si vybrať?",
     verdictIntro:
-      "Porovnaj ceny, kontext, filtre a vstupy priamo podľa parametrov modelov.",
+      "Porovnaj ceny, kontext, úroveň obsahu a vstupy priamo podľa parametrov modelov.",
     edge: "V čom má {{model}} navrch",
     noEdge: "Podľa sledovaných parametrov nemá oproti modelu {{other}} výhodu.",
     similar:
-      "{{a}} a {{b}} majú podľa parametrov rovnaké filtre, podobnú cenu aj kontext. Pošli obom rovnaké zadanie a vyber si odpoveď, ktorá ti viac vyhovuje.",
+      "{{a}} a {{b}} majú podľa parametrov rovnakú úroveň obsahu, podobnú cenu aj kontext. Pošli obom rovnaké zadanie a vyber si odpoveď, ktorá ti viac vyhovuje.",
     moreHeading: "Ďalšie porovnania",
     moreWith: "Ďalšie porovnania modelu {{model}}",
     both: "{{a}} a {{b}}",
@@ -615,7 +615,8 @@ export const translations: typeof enTranslations = {
       free: "Správy bez poplatku v kreditoch.",
       context:
         "Väčší kontext v tokenoch: {{tokens}} oproti {{otherTokens}}. Rozsah textu v stranách: približne {{pages}}.",
-      lessFiltered: "Menej filtrov: kategória {{tier}} oproti {{otherTier}}.",
+      lessFiltered:
+        "Voľnejšie pravidlá obsahu: kategória {{tier}} oproti {{otherTier}}.",
       mainstream:
         "Bezpečnostné filtre od {{lab}}. Model sa hodí na prácu a výskum.",
       kind: {

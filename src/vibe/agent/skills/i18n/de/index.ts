@@ -647,7 +647,7 @@ export const translations: typeof enTranslations = {
           description:
             "Sorgfältige, gut belegte Analysen zu Äußerungsrecht, Plattformen und Uni.",
           strength: "Klare Struktur, starke Recherche mit Tools",
-          weakness: "Gefiltert. Blockt oder relativiert Kantiges",
+          weakness: "Blockt oder relativiert Kantiges",
         },
         uncensored: {
           description:
@@ -1132,7 +1132,7 @@ export const translations: typeof enTranslations = {
           description:
             "Sorgfältiges Denken für komplexe Pläne, Code und mehrstufige Tool-Arbeit.",
           strength: "Stark bei Code und Agentenarbeit",
-          weakness: "Gefiltert und teurer als Offen & Smart",
+          weakness: "Strenger und teurer als Offen & Smart",
         },
         openSmart: {
           description:
@@ -1157,7 +1157,7 @@ export const translations: typeof enTranslations = {
           description:
             "Verlässlicher Allrounder für Alltagsfragen und Planung.",
           strength: "Solides Denken zum Alltagspreis",
-          weakness: "Gefiltert. Weicht heiklen Themen aus",
+          weakness: "Weicht heiklen Themen aus",
         },
         elonTusk: {
           description:
@@ -1170,7 +1170,7 @@ export const translations: typeof enTranslations = {
           description:
             "Zeigen, abspielen, hochladen. Text, Bild, Video und Audio in einem Chat.",
           strength: "Einziges Modell hier, das Audio versteht",
-          weakness: "Gefiltert und teurer als Offen & Smart",
+          weakness: "Strenger und teurer als Offen & Smart",
         },
         uncensored: {
           description:
@@ -1208,7 +1208,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes mit sorgfältigem Denken für schwere Entscheidungen und lange Gespräche.",
           strength: "Scharfer, strukturierter Rat, stark mit Tools",
-          weakness: "Gefiltert. Weicht bei heiklen Themen aus",
+          weakness: "Weicht bei heiklen Themen aus",
         },
         cheap: {
           description:
@@ -1233,7 +1233,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes klassisch. Ruhiger, ausgewogener Rat für Alltagsfragen.",
           strength: "Verlässlicher Allrounder, günstiger als der Standard",
-          weakness: "Solide, nicht Spitze. Gefiltert bei heiklen Themen",
+          weakness: "Solide, nicht Spitze. Streng bei heiklen Themen",
         },
         elonTusk: {
           description:
@@ -1246,7 +1246,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes, der Fotos, Videos und Sprachnachrichten aufnimmt und sein Urteil gibt.",
           strength: "Einzige Variante mit Audio-, Video- und Bildeingabe",
-          weakness: "Gefiltert und teurer als der Standard",
+          weakness: "Strenger und teurer als der Standard",
         },
         uncensored: {
           description:
@@ -1344,7 +1344,7 @@ export const translations: typeof enTranslations = {
           description:
             "Saubere Mails, Posts und Kurztexte, die keine zweite Runde brauchen.",
           strength: "Bessere Formulierungen als Wortautomat, trotzdem günstig",
-          weakness: "Gefiltert bei heiklen Themen",
+          weakness: "Streng bei heiklen Themen",
         },
         budget: {
           description:
@@ -1394,7 +1394,7 @@ export const translations: typeof enTranslations = {
           description:
             "Darauf getrimmt, wie ein Mensch zu schreiben, nicht wie ein Chatbot. Mails, Artikel und Dialoge.",
           strength: "Natürliche Prosa, die menschlich klingt",
-          weakness: "Nur Text. Mainstream-Filter",
+          weakness: "Nur Text. Streng bei heiklen Themen",
         },
       },
     },
@@ -1420,7 +1420,7 @@ export const translations: typeof enTranslations = {
           description:
             "Prosa auf Verlagsniveau, mit vielschichtigem Stil und straffer Struktur.",
           strength: "Höchste Schreibqualität der Plattform",
-          weakness: "Teuerste Variante, dazu gefiltert",
+          weakness: "Teuerste Variante, dazu streng bei heiklen Themen",
         },
         poetic: {
           description:
@@ -1712,7 +1712,7 @@ export const translations: typeof enTranslations = {
           description:
             "Kampagnenpläne, Positionierung und Texte mit klarer Kante.",
           strength: "Ausgewogen in Qualität und Preis für den Marketingalltag",
-          weakness: "Gefiltert. Zähmt provokante Kampagnenideen",
+          weakness: "Zähmt provokante Kampagnenideen",
         },
         budget: {
           description:
@@ -1861,7 +1861,7 @@ export const translations: typeof enTranslations = {
           description:
             "Übersetzt Text, Screenshots, Schilder, Videos und Sprachaufnahmen.",
           strength: "Schnell. Liest Bilder, Video und Audio",
-          weakness: "Gefiltert bei heiklen Inhalten",
+          weakness: "Streng bei heiklen Inhalten",
         },
         budget: {
           description:
@@ -1906,7 +1906,7 @@ export const translations: typeof enTranslations = {
           description:
             "Zahlen, Modelle und Pläne, die du ans Team weitergeben kannst. Stark mit Tools.",
           strength: "Verlässliche Struktur und Tool-Nutzung",
-          weakness: "Teuerste Option hier, dazu gefiltert",
+          weakness: "Teuerste Option hier, dazu streng bei heiklen Themen",
         },
         uncensored: {
           description:
@@ -2168,7 +2168,7 @@ export const translations: typeof enTranslations = {
           description:
             "Strategie, Hooks und Kampagnenpläne, die echtes Denken brauchen.",
           strength: "Tiefes Denken, liest Screenshots",
-          weakness: "Gefiltert. Meidet heikle Blickwinkel",
+          weakness: "Meidet heikle Blickwinkel",
         },
         budget: {
           description:
@@ -2242,7 +2242,7 @@ export const translations: typeof enTranslations = {
           description:
             "Sorgfältiges Steelmanning beider Seiten zu Ethik, Technik und Politik.",
           strength: "Klare, gut gegliederte Argumente",
-          weakness: "Gefiltert. Blockt oder relativiert Kantiges",
+          weakness: "Blockt oder relativiert Kantiges",
         },
         uncensored: {
           description:
@@ -2287,7 +2287,7 @@ export const translations: typeof enTranslations = {
           description:
             "Straffe Argumente, saubere Logik, jede Prämisse geprüft.",
           strength: "Strenge Struktur, findet schwache Prämissen",
-          weakness: "Gefiltert und teurer als Sesselphilosoph",
+          weakness: "Strenger und teurer als Sesselphilosoph",
         },
         uncensored: {
           description:
@@ -2408,7 +2408,7 @@ export const translations: typeof enTranslations = {
         gemini: {
           description: "Tiefe Recherche über Seiten, Video- und Audioquellen.",
           strength: "Spitzenklasse, versteht jedes Medienformat",
-          weakness: "Teuerste Variante hier, dazu gefiltert",
+          weakness: "Teuerste Variante hier, dazu streng bei heiklen Themen",
         },
         flash: {
           description:
@@ -2426,7 +2426,7 @@ export const translations: typeof enTranslations = {
           description:
             "Einfache Recherchen und Seitenzusammenfassungen zum niedrigsten Preis.",
           strength: "Günstigste Option, zuverlässig mit Tools",
-          weakness: "Schnell, aber gefiltert",
+          weakness: "Schnell, aber streng bei heiklen Themen",
         },
         uncensored: {
           description:

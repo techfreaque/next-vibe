@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} používa {{model}}, model veľkého vývojárskeho tímu s vlastnými bezpečnostnými filtrami. Citlivejšie zadania môže odmietnuť.",
-    open: "{{name}} používa {{model}}, model s otvorenými váhami a miernejšími filtrami. Dokáže sa rozprávať o viacerých témach a otázky odmieta menej často ako modely veľkých vývojárov.",
+    open: "{{name}} používa {{model}}, model s otvorenými váhami a voľnejšími pravidlami obsahu. Dokáže sa rozprávať o viacerých témach a otázky odmieta menej často ako modely veľkých vývojárov.",
     uncensored:
       "{{name}} používa {{model}}, model bez cenzúry a bez zakázaných tém. Pred prvou správou stačí raz potvrdiť vek aspoň 18 rokov.",
     ownWorldview:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "Predvolená verzia používa {{model}}, ktorý má vlastné filtre. Prepnite na {{variant}} a dostanete model bez cenzúry, ktorý nič neodmietne.",
     uncensoredOpen:
-      "Čiastočne. Predvolená verzia používa {{model}}, otvorený model s miernejšími filtrami ako modely veľkých vývojárov. Odmieta menej, no úplne bez cenzúry nie je.",
+      "Čiastočne. Predvolená verzia používa {{model}}, otvorený model s voľnejšími pravidlami obsahu ako modely veľkých vývojárov. Odmieta menej, no úplne bez cenzúry nie je.",
     uncensoredNo:
       "Nie. {{name}} používa modely s vlastnými bezpečnostnými filtrami, takže citlivejšie zadania môže odmietnuť. Ak nechcete žiadne odmietnutia, vyberte si zručnosť bez cenzúry.",
     costQ: "Koľko stojí {{name}}?",

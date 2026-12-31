@@ -59,7 +59,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     seedreamUncensoredGuide: {
       title: "Seedream tanpa sensor? Batas 4.5 dan 5.5, dan apa gantinya",
       excerpt:
-        "Seedream editor hebat dengan filter ringan, bukan model tanpa sensor. Tingkat dan harga live, plus model gambar yang menerima prompt eksplisit.",
+        "Seedream editor hebat dengan aturan longgar, tetapi bukan model tanpa sensor. Tingkat dan harga live, plus model gambar yang menerima prompt eksplisit.",
       readTime: "6 menit baca",
     },
     deepseekR1Guide: {

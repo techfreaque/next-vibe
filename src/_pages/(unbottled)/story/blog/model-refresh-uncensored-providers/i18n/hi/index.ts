@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     grok: "Grok",
     grokNote: "xAI का सबसे नया: ओपन रेटेड, मुख्यधारा नहीं।",
     openModels: "ओपन मॉडल",
-    openModelsNote: "Kimi, DeepSeek, GLM और MiniMax: दमदार और कम फ़िल्टर वाले।",
+    openModelsNote: "Kimi, DeepSeek, GLM और MiniMax: दमदार, और कंटेंट नियम ढीले।",
   },
   uncensored: {
     title: "अनसेंसर्ड को असली अपग्रेड मिला",

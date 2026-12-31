@@ -198,7 +198,8 @@ export const translations: typeof enTranslations = {
       openDesc: "Pembatasan lebih longgar",
       uncensoredDesc: "Tanpa pembatasan",
       mainstreamHelp: "Filter keamanan lab besar. Menolak topik sensitif.",
-      openHelp: "Filter ringan. Menangani sebagian besar topik sensitif.",
+      openHelp:
+        "Aturan konten longgar. Menangani sebagian besar topik sensitif.",
       uncensoredHelp:
         "Dua jenis. Tanpa penolakan: model utama yang berhenti mengelak, dengan sudut pandang yang sama. UncensoredLM: dilatih pada buku dan dokumen yang dilarang di internet arus utama, dengan pandangan politik di luar arus utama.",
     },

@@ -42,7 +42,7 @@ export const translations = {
     intro: "Every image model carries one of three levels.",
     mainstream:
       "Mainstream ({{mainstreamCount}} models): OpenAI and Recraft. Strict filters. Great at text and design, useless for anything a brand safety team would flag.",
-    open: "Open ({{openCount}} models): FLUX, Seedream, Qwen, Grok Imagine, Wan and more. Lighter filters, fine for dark art and mature themes, but not explicit.",
+    open: "Open ({{openCount}} models): FLUX, Seedream, Qwen, Grok Imagine, Wan and more. Looser content rules, fine for dark art and mature themes, but not explicit.",
     uncensored:
       "Uncensored ({{uncensoredCount}} models): no censorship layer from us. Dedicated uncensored image models listed on our live models page, built for explicit output when you choose this content level.",
     p1: "Pick the level per image, not per account. Need a clean product shot? Use an open model. Need the scene your story actually calls for? Use an uncensored one. Same balance, same chat.",

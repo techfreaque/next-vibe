@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} funciona con {{model}}, un modelo de los grandes laboratorios con sus propios filtros de seguridad. Puede rechazar peticiones delicadas.",
-    open: "{{name}} funciona con {{model}}, un modelo open-weight con filtros más ligeros. Trata más temas y se niega menos que los bots de los grandes laboratorios.",
+    open: "{{name}} funciona con {{model}}, un modelo open-weight con normas de contenido más laxas. Trata más temas y se niega menos que los bots de los grandes laboratorios.",
     uncensored:
       "{{name}} funciona con {{model}}, un modelo sin censura y sin temas prohibidos. Verificación 18+ una sola vez antes del primer mensaje.",
     ownWorldview:
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "La versión predeterminada funciona con {{model}}, que tiene sus propios filtros. Cambia a {{variant}} y tendrás un modelo sin censura que no se niega a nada.",
     uncensoredOpen:
-      "En parte. La versión predeterminada funciona con {{model}}, un modelo abierto con filtros más ligeros que los de los grandes laboratorios. Se niega menos, pero no es del todo sin censura.",
+      "En parte. La versión predeterminada funciona con {{model}}, un modelo abierto con normas de contenido más laxas que las de los grandes laboratorios. Se niega menos, pero no es del todo sin censura.",
     uncensoredNo:
       "No. {{name}} funciona con modelos que tienen sus propios filtros de seguridad, así que puede rechazar peticiones delicadas. Si no quieres negativas, elige una skill sin censura.",
     costQ: "¿Cuánto cuesta {{name}}?",

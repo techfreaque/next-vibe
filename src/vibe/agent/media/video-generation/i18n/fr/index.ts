@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
       providerPolicyRefusedTool:
         "Le fournisseur vidéo a refusé la demande en vertu de ses règles de contenu. Aucun crédit n’a été débité. Explique le refus à la personne. Attends qu’elle indique quoi changer avant de réessayer.",
       contentRejected:
-        "Le filtre de contenu du fournisseur vidéo a refusé ce prompt : {{error}}. Ce modèle refusera de nouveau le même prompt, ne le renvoyez donc pas tel quel. Modèles moins filtrés : {{models}}. Proposez-en un à l'utilisateur ou reformulez le prompt. Rien ne vous a été facturé.",
+        "Le filtre de contenu du fournisseur vidéo a refusé ce prompt : {{error}}. Ce modèle refusera de nouveau le même prompt, ne le renvoyez donc pas tel quel. Modèles aux règles de contenu plus souples : {{models}}. Proposez-en un à l'utilisateur ou reformulez le prompt. Rien ne vous a été facturé.",
       contentRejectedNoAlternative:
         "Le filtre de contenu du fournisseur vidéo a refusé ce prompt : {{error}}. Ce modèle refusera de nouveau le même prompt, ne le renvoyez donc pas tel quel. Reformulez le prompt. Rien ne vous a été facturé.",
       providerAccountUnavailable:

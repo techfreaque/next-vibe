@@ -648,7 +648,7 @@ export const translations: typeof enTranslations = {
             "Menyusun argumen cermat dengan rujukan tentang hukum kebebasan berpendapat, platform, dan kampus.",
           strength: "Argumen runtut, riset mendalam dengan bantuan alat",
           weakness:
-            "Memakai filter. Bisa menolak topik sensitif atau menanggapinya dengan jawaban samar.",
+            "Bisa menolak topik sensitif atau menanggapinya dengan jawaban samar.",
         },
         uncensored: {
           description:
@@ -1158,8 +1158,7 @@ export const translations: typeof enTranslations = {
           description:
             "Menalar dengan cermat untuk rencana rumit, kode, dan tugas bertahap yang perlu alat.",
           strength: "Andal menulis kode dan menjalankan tugas agen.",
-          weakness:
-            "Memakai filter dan lebih mahal daripada Terbuka dan cerdas.",
+          weakness: "Lebih ketat dan lebih mahal daripada Terbuka dan cerdas.",
         },
         openSmart: {
           description:
@@ -1189,8 +1188,7 @@ export const translations: typeof enTranslations = {
             "Pilihan serbaguna untuk pertanyaan dan rencana sehari-hari.",
           strength:
             "Penalaran seimbang dengan tarif yang cocok untuk pemakaian harian.",
-          weakness:
-            "Memakai filter dan berhati-hati saat membahas topik sensitif.",
+          weakness: "Berhati-hati saat membahas topik sensitif.",
         },
         elonTusk: {
           description:
@@ -1203,8 +1201,7 @@ export const translations: typeof enTranslations = {
           description:
             "Tampilkan, putar, atau unggah apa saja. Teks, gambar, video, dan audio dalam satu chat.",
           strength: "Satu-satunya pilihan di sini yang bisa memahami audio.",
-          weakness:
-            "Memakai filter dan lebih mahal daripada Terbuka dan cerdas.",
+          weakness: "Lebih ketat dan lebih mahal daripada Terbuka dan cerdas.",
         },
         uncensored: {
           description: "Mode teks untuk debat politik dan adu pendapat.",
@@ -1242,8 +1239,7 @@ export const translations: typeof enTranslations = {
             "Hermes yang menimbang keputusan sulit dan obrolan panjang dengan cermat.",
           strength:
             "Saran tajam dan terstruktur, serta mahir menggunakan alat.",
-          weakness:
-            "Memakai filter dan berhati-hati saat membahas topik sensitif.",
+          weakness: "Berhati-hati saat membahas topik sensitif.",
         },
         cheap: {
           description:
@@ -1274,7 +1270,7 @@ export const translations: typeof enTranslations = {
           strength:
             "Andal untuk beragam tugas, lebih hemat dari varian bawaan.",
           weakness:
-            "Penalarannya cukup baik dan memakai filter pada topik sensitif.",
+            "Penalarannya cukup baik, tetapi ketat pada topik sensitif.",
         },
         elonTusk: {
           description:
@@ -1287,7 +1283,7 @@ export const translations: typeof enTranslations = {
           description: "Hermes bisa menanggapi foto, video, dan pesan suara.",
           strength:
             "Satu-satunya varian yang menerima audio, video, dan gambar.",
-          weakness: "Memakai filter dan lebih mahal daripada varian bawaan.",
+          weakness: "Lebih ketat dan lebih mahal daripada varian bawaan.",
         },
         uncensored: {
           description: "Mode teks untuk debat politik dan adu pendapat.",
@@ -1385,7 +1381,7 @@ export const translations: typeof enTranslations = {
             "Email, postingan, dan naskah singkat yang langsung siap pakai.",
           strength:
             "Pilihan katanya lebih baik dari varian Mesin jual kata dan biayanya tetap rendah.",
-          weakness: "Memakai filter untuk topik sensitif.",
+          weakness: "Ketat pada topik sensitif.",
         },
         budget: {
           description:
@@ -1438,7 +1434,7 @@ export const translations: typeof enTranslations = {
           description:
             "Disetel untuk menulis seperti manusia, bukan chatbot. Email, artikel, dan dialog.",
           strength: "Tulisan alami yang terasa manusiawi",
-          weakness: "Hanya teks. Filter arus utama",
+          weakness: "Hanya teks. Ketat pada topik sensitif",
         },
       },
     },
@@ -1463,7 +1459,7 @@ export const translations: typeof enTranslations = {
           description:
             "Prosa siap terbit dengan gaya berlapis dan struktur yang rapi.",
           strength: "Kualitas tulisan terbaik di platform ini",
-          weakness: "Pilihan termahal di sini dan masih memakai filter.",
+          weakness: "Pilihan termahal di sini dan ketat pada topik sensitif.",
         },
         poetic: {
           description:
@@ -1765,8 +1761,7 @@ export const translations: typeof enTranslations = {
           description:
             "Merancang kampanye, posisi merek, dan pesan promosi dengan sudut pandang yang jelas.",
           strength: "Kualitas dan harga seimbang untuk pemasaran sehari-hari.",
-          weakness:
-            "Memakai filter dan cenderung memperhalus ide kampanye yang berani.",
+          weakness: "Cenderung memperhalus ide kampanye yang berani.",
         },
         budget: {
           description:
@@ -1920,7 +1915,7 @@ export const translations: typeof enTranslations = {
           description:
             "Menerjemahkan teks, tangkapan layar, papan petunjuk, video, dan rekaman suara.",
           strength: "Cepat dan bisa memahami gambar, video, serta audio.",
-          weakness: "Memakai filter untuk konten sensitif.",
+          weakness: "Ketat pada konten sensitif.",
         },
         budget: {
           description:
@@ -1967,7 +1962,7 @@ export const translations: typeof enTranslations = {
           description:
             "Menyiapkan angka, model, dan rencana yang siap dibagikan ke tim. Mahir menggunakan alat.",
           strength: "Andal menata informasi dan menggunakan alat.",
-          weakness: "Pilihan termahal di sini dan masih memakai filter.",
+          weakness: "Pilihan termahal di sini dan ketat pada topik sensitif.",
         },
         uncensored: {
           description:
@@ -2242,7 +2237,7 @@ export const translations: typeof enTranslations = {
           description:
             "Menyusun strategi, pembuka yang menarik, dan rencana kampanye yang perlu dipikirkan matang-matang.",
           strength: "Penalaran mendalam dan bisa membaca tangkapan layar.",
-          weakness: "Memakai filter dan menghindari sudut pandang yang berani.",
+          weakness: "Menghindari sudut pandang yang berani.",
         },
         budget: {
           description:
@@ -2321,7 +2316,7 @@ export const translations: typeof enTranslations = {
             "Merumuskan argumen terkuat dari kedua pihak saat membahas etika, teknologi, dan kebijakan.",
           strength: "Argumen jelas dan tersusun rapi.",
           weakness:
-            "Memakai filter. Bisa menolak topik sensitif atau menanggapinya dengan jawaban samar.",
+            "Bisa menolak topik sensitif atau menanggapinya dengan jawaban samar.",
         },
         uncensored: {
           description:
@@ -2370,7 +2365,7 @@ export const translations: typeof enTranslations = {
             "Menyusun argumen padat dengan logika yang jelas dan memeriksa tiap premis.",
           strength: "Strukturnya ketat dan bisa menemukan premis yang lemah.",
           weakness:
-            "Memakai filter dan lebih mahal dibanding varian Filsuf warung kopi.",
+            "Lebih ketat dan lebih mahal dibanding varian Filsuf warung kopi.",
         },
         uncensored: {
           description:
@@ -2493,7 +2488,7 @@ export const translations: typeof enTranslations = {
         gemini: {
           description: "Riset mendalam dari sumber web, video, dan audio.",
           strength: "Penalaran unggul dan bisa memahami semua jenis media.",
-          weakness: "Paling mahal di sini dan masih memakai filter.",
+          weakness: "Paling mahal di sini dan ketat pada topik sensitif.",
         },
         flash: {
           description:
@@ -2511,7 +2506,7 @@ export const translations: typeof enTranslations = {
           description:
             "Pencarian sederhana dan ringkasan halaman dengan tarif terendah.",
           strength: "Pilihan termurah dan andal menggunakan alat.",
-          weakness: "Cepat dan memakai filter.",
+          weakness: "Cepat, tetapi ketat pada topik sensitif.",
         },
         uncensored: {
           description:

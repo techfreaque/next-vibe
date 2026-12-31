@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
       mainstreamHelp:
         "Filtre veľkých vývojárov AI. Modely odmietajú citlivé témy.",
       openHelp:
-        "Mierne filtre. Modely odpovedajú aj na väčšinu kontroverzných otázok.",
+        "Voľnejšie pravidlá obsahu. Modely odpovedajú aj na väčšinu kontroverzných otázok.",
       uncensoredHelp:
         "Dva typy. Bežné modely bez odmietania odpovedajú otvorenejšie, no zachovávajú si pôvodný pohľad na svet. UncensoredLM sa učil z kníh a dokumentov zakázaných v hlavnom prúde internetu a ponúka politické názory mimo neho.",
     },

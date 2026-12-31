@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} tourne sur {{model}}, un modèle de grand labo avec ses propres filtres de sécurité. Les demandes sensibles peuvent être refusées.",
-    open: "{{name}} tourne sur {{model}}, un modèle open-weight aux filtres plus légers. Plus de sujets abordés, moins de refus que chez les grands labos.",
+    open: "{{name}} tourne sur {{model}}, un modèle open-weight aux règles de contenu plus souples. Plus de sujets abordés, moins de refus que chez les grands labos.",
     uncensored:
       "{{name}} tourne sur {{model}}, un modèle non censuré sans sujet tabou. Vérification 18+ unique avant le premier message.",
     ownWorldview:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "La version par défaut tourne sur {{model}}, qui a ses propres filtres. Passez à {{variant}} pour un modèle sans censure qui ne refuse rien.",
     uncensoredOpen:
-      "En partie. La version par défaut tourne sur {{model}}, un modèle ouvert aux filtres plus légers que ceux des grands labos. Il refuse moins, mais il n'est pas totalement sans censure.",
+      "En partie. La version par défaut tourne sur {{model}}, un modèle ouvert aux règles de contenu plus souples que celles des grands labos. Il refuse moins, mais il n'est pas totalement sans censure.",
     uncensoredNo:
       "Non. {{name}} tourne sur des modèles dotés de leurs propres filtres de sécurité et peut refuser les demandes sensibles. Pour zéro refus, choisissez un skill sans censure.",
     costQ: "Combien coûte {{name}} ?",

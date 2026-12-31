@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
       uncensoredDesc: "Brak ograniczeń",
       mainstreamHelp:
         "Filtry bezpieczeństwa dużych firm. Omija drażliwe tematy.",
-      openHelp: "Lekkie filtry. Podejmie większość drażliwych tematów.",
+      openHelp: "Luźne zasady treści. Podejmie większość drażliwych tematów.",
       uncensoredHelp:
         "Dwa rodzaje. Z usuniętymi odmowami: modele z głównego nurtu, które przestały się wykręcać, ten sam światopogląd. UncensoredLM: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, polityka pod prąd mainstreamu.",
     },

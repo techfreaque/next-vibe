@@ -652,8 +652,7 @@ export const translations: typeof enTranslations = {
             "Analisa com cuidado e boas fontes a legislação sobre expressão, as plataformas e o meio acadêmico.",
           strength:
             "Organiza bem os argumentos e usa ferramentas para pesquisar a fundo.",
-          weakness:
-            "Aplica filtros de conteúdo. Pode recusar ou amenizar opiniões polêmicas.",
+          weakness: "Pode recusar ou amenizar opiniões polêmicas.",
         },
         uncensored: {
           description:
@@ -1159,7 +1158,7 @@ export const translations: typeof enTranslations = {
             "Raciocínio cuidadoso para planos complexos, código e tarefas com ferramentas em várias etapas.",
           strength: "Bom desempenho em programação e tarefas de agente",
           weakness:
-            "Aplica filtros de conteúdo e custa mais que a variante Aberto e inteligente.",
+            "É mais rígida e custa mais que a variante Aberto e inteligente.",
         },
         openSmart: {
           description:
@@ -1186,8 +1185,7 @@ export const translations: typeof enTranslations = {
           description:
             "Uma opção confiável para perguntas e planos do dia a dia.",
           strength: "Raciocínio equilibrado a um preço que cabe no uso diário",
-          weakness:
-            "Aplica filtros de conteúdo e evita posições firmes em assuntos polêmicos.",
+          weakness: "Evita posições firmes em assuntos polêmicos.",
         },
         elonTusk: {
           description:
@@ -1201,7 +1199,7 @@ export const translations: typeof enTranslations = {
             "Mostre imagens, reproduza mídia ou envie arquivos. Texto, imagens, vídeo e áudio no mesmo chat.",
           strength: "Única variante da lista que entende áudio",
           weakness:
-            "Aplica filtros de conteúdo e custa mais que a variante Aberto e inteligente.",
+            "É mais rígida e custa mais que a variante Aberto e inteligente.",
         },
         uncensored: {
           description:
@@ -1240,8 +1238,7 @@ export const translations: typeof enTranslations = {
             "Hermes raciocina com cuidado em decisões difíceis e conversas longas.",
           strength:
             "Conselhos bem estruturados e certeiros. Trabalha bem com ferramentas.",
-          weakness:
-            "Aplica filtros de conteúdo e evita posições firmes em assuntos polêmicos.",
+          weakness: "Evita posições firmes em assuntos polêmicos.",
         },
         cheap: {
           description:
@@ -1269,7 +1266,7 @@ export const translations: typeof enTranslations = {
             "O Hermes clássico. Conselhos firmes e ponderados para questões do dia a dia.",
           strength:
             "Opção confiável para várias tarefas, mais barata que a padrão",
-          weakness: "Bom para o dia a dia, com filtros em assuntos polêmicos.",
+          weakness: "Bom para o dia a dia, mas rígido em assuntos polêmicos.",
         },
         elonTusk: {
           description:
@@ -1282,8 +1279,7 @@ export const translations: typeof enTranslations = {
           description:
             "Envie fotos, vídeos ou áudios para o Hermes dizer o que entendeu.",
           strength: "Única variante com entrada de áudio, vídeo e imagem",
-          weakness:
-            "Aplica filtros de conteúdo e custa mais que a variante padrão.",
+          weakness: "É mais rígida e custa mais que a variante padrão.",
         },
         uncensored: {
           description:
@@ -1382,7 +1378,7 @@ export const translations: typeof enTranslations = {
             "E-mails, posts e textos curtos prontos na primeira versão.",
           strength:
             "Texto mais bem acabado que o da Palavra a granel, ainda com preço baixo",
-          weakness: "Aplica filtros de conteúdo em temas polêmicos.",
+          weakness: "É rígida em temas polêmicos.",
         },
         budget: {
           description:
@@ -1433,7 +1429,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ajustado para escrever como uma pessoa, não como um chatbot. E-mails, artigos e diálogos.",
           strength: "Texto natural, com cara de gente",
-          weakness: "Só texto. Filtros convencionais",
+          weakness: "Só texto. Rígida em temas polêmicos",
         },
       },
     },
@@ -1460,7 +1456,7 @@ export const translations: typeof enTranslations = {
             "Prosa com qualidade de publicação, estilo cheio de camadas e estrutura bem amarrada.",
           strength: "A melhor qualidade de escrita da plataforma",
           weakness:
-            "A opção mais cara desta habilidade, com filtros de conteúdo",
+            "A opção mais cara desta habilidade, e rígida em temas polêmicos",
         },
         poetic: {
           description:
@@ -1762,8 +1758,7 @@ export const translations: typeof enTranslations = {
             "Planos de campanha, posicionamento e textos com uma proposta clara.",
           strength:
             "Equilibra qualidade e preço para o marketing do dia a dia.",
-          weakness:
-            "Aplica filtros de conteúdo. Ameniza as ideias mais ousadas de campanha.",
+          weakness: "Ameniza as ideias mais ousadas de campanha.",
         },
         budget: {
           description:
@@ -1917,7 +1912,7 @@ export const translations: typeof enTranslations = {
           description:
             "Traduza textos, capturas de tela, placas, vídeos e gravações de voz.",
           strength: "Responde rápido e analisa imagens, vídeo e áudio.",
-          weakness: "Aplica filtros de conteúdo em temas sensíveis.",
+          weakness: "É rígida em temas sensíveis.",
         },
         budget: {
           description:
@@ -1964,7 +1959,7 @@ export const translations: typeof enTranslations = {
           strength:
             "Organiza bem as informações e usa ferramentas com consistência.",
           weakness:
-            "A opção mais cara desta habilidade, com filtros de conteúdo",
+            "A opção mais cara desta habilidade, e rígida em temas polêmicos",
         },
         uncensored: {
           description:
@@ -2233,8 +2228,7 @@ export const translations: typeof enTranslations = {
           description:
             "Elabora estratégias, aberturas para posts e planos de campanha que exigem mais análise.",
           strength: "Raciocínio aprofundado e análise de capturas de tela",
-          weakness:
-            "Aplica filtros de conteúdo e deixa de fora as abordagens mais polêmicas.",
+          weakness: "Deixa de fora as abordagens mais polêmicas.",
         },
         budget: {
           description:
@@ -2312,8 +2306,7 @@ export const translations: typeof enTranslations = {
           description:
             "Apresenta a melhor versão dos argumentos de cada lado em debates sobre ética, tecnologia e políticas públicas.",
           strength: "Argumentos claros e bem organizados",
-          weakness:
-            "Aplica filtros de conteúdo. Pode recusar ou amenizar opiniões polêmicas.",
+          weakness: "Pode recusar ou amenizar opiniões polêmicas.",
         },
         uncensored: {
           description:
@@ -2361,8 +2354,7 @@ export const translations: typeof enTranslations = {
             "Argumentos bem amarrados, lógica clara e revisão de cada premissa.",
           strength:
             "Rigor ao estruturar os argumentos e identificar premissas fracas",
-          weakness:
-            "Aplica filtros de conteúdo e custa mais que o Filósofo de sofá.",
+          weakness: "É mais rígida e custa mais que o Filósofo de sofá.",
         },
         uncensored: {
           description:
@@ -2485,7 +2477,7 @@ export const translations: typeof enTranslations = {
         gemini: {
           description: "Pesquisa a fundo em páginas, vídeos e fontes de áudio.",
           strength: "Raciocínio de ponta. Analisa todos os tipos de mídia.",
-          weakness: "A opção mais cara da lista, com filtros de conteúdo",
+          weakness: "A opção mais cara da lista, e rígida em temas polêmicos",
         },
         flash: {
           description:
@@ -2503,7 +2495,7 @@ export const translations: typeof enTranslations = {
           description:
             "Consultas simples e resumos de páginas pelo menor preço.",
           strength: "A opção mais barata, com uso confiável de ferramentas",
-          weakness: "Responde rápido e aplica filtros de conteúdo.",
+          weakness: "Responde rápido, mas é rígida em temas polêmicos.",
         },
         uncensored: {
           description:

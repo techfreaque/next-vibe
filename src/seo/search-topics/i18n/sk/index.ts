@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "Seedream 4.5 od ByteDance generuje a upravuje obrázky z textu a referenčných fotiek. Pozrite si hranice NSFW, cenu za obrázok a možnosti bez cenzúry.",
       heading: "Vytvorí Seedream 4.5 obrázky NSFW?",
       answer:
-        "Nedá sa na to spoľahnúť. Seedream 4.5 patrí do našej úrovne Otvorené: mierne filtre, pričom ByteDance aj hostiteľ si držia vlastné pravidlá obsahu, takže explicitné zadania môžu zamietnuť ešte u seba. My navrch žiadnu cenzúru nepridávame. Na explicitné obrázky prepnite na Lustify v8 alebo Chroma z úrovne Bez cenzúry. Seedream 5.5 je novšia verzia tohto modelu.",
+        "Nedá sa na to spoľahnúť. Seedream 4.5 patrí do našej úrovne Otvorené: zvládne veľa odvážnych tém, no ByteDance aj hostiteľ si držia vlastné pravidlá obsahu, takže explicitné zadania môžu zamietnuť ešte u seba. My navrch žiadnu cenzúru nepridávame. Na explicitné obrázky prepnite na Lustify v8 alebo Chroma z úrovne Bez cenzúry. Seedream 5.5 je novšia verzia tohto modelu.",
       link: "Seedream 4.5: hranice NSFW a cena",
     },
     liberty: {

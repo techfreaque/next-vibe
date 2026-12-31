@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Seedream ist ein starker Bildeditor, kein unzensiertes Modell. Live-Stufen und Preise pro Bild, dazu die Modelle, die explizite Prompts annehmen.",
   },
   intro: {
-    lead: "Seedream ist nicht unzensiert. {{newName}} und {{oldName}} sind Bildmodelle von ByteDance mit leichten Filtern; für explizite Bilder hat {{appName}} unzensierte Bildmodelle in derselben App.",
+    lead: "Seedream ist nicht unzensiert. {{newName}} und {{oldName}} sind Bildmodelle von ByteDance mit lockeren Inhaltsregeln; für explizite Bilder hat {{appName}} unzensierte Bildmodelle in derselben App.",
     p2: "Für Creator von Inhalten für Erwachsene ist Seedream deshalb nicht nutzlos. Es ist sehr gut bei Bearbeitungen, Gesichtern und dem Kombinieren mehrerer Referenzbilder. Nutz es für seine Stärken und wechsle für den Rest das Modell.",
   },
   answer: {
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Jedes Modell in unserem Katalog trägt eine von drei Stufen. Seedream und die NSFW-Modelle stehen in verschiedenen.",
     openTitle: "Offen (Seedream)",
-    open: "Leichte Filter. Geht auf die meisten heiklen Themen ein, aber ByteDance und der Host, über den wir routen, behalten ihre eigenen Inhaltsregeln. Wir legen nichts obendrauf und können ihre Regeln nicht abschalten.",
+    open: "Lockere Inhaltsregeln. Geht auf die meisten heiklen Themen ein, aber ByteDance und der Host, über den wir routen, behalten ihre eigenen Inhaltsregeln. Wir legen nichts obendrauf und können ihre Regeln nicht abschalten.",
     uncensoredTitle:
       "Unzensiert ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     nsfw: {
       q: "Kann Seedream 4.5 NSFW-Bilder erzeugen?",
-      a: "Nicht zuverlässig. Wir führen {{oldName}} und {{newName}} in der Stufe Offen: leichte Filter, und Modell und Host behalten ihre eigenen Inhaltsregeln. Für explizite Bilder nimm {{lustifyName}} oder {{chromaName}}.",
+      a: "Nicht zuverlässig. Wir führen {{oldName}} und {{newName}} in der Stufe Offen: Wir legen keine Zensur obendrauf, aber Modell und Host behalten ihre eigenen Inhaltsregeln. Für explizite Bilder nimm {{lustifyName}} oder {{chromaName}}.",
     },
     filter: {
       q: "Zensiert {{appName}} Seedream?",

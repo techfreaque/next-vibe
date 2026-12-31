@@ -48,7 +48,8 @@ export const translations: typeof enTranslations = {
     grokNote:
       "Najnowszy model xAI: sklasyfikowany jako otwarty, nie mainstream.",
     openModels: "Modele otwarte",
-    openModelsNote: "Kimi, DeepSeek, GLM i MiniMax: mocne i mniej filtrowane.",
+    openModelsNote:
+      "Kimi, DeepSeek, GLM i MiniMax: mocne, z luźniejszymi zasadami treści.",
   },
   uncensored: {
     title: "Bez cenzury: porządny upgrade",

@@ -204,7 +204,8 @@ export const translations: typeof enTranslations = {
       uncensoredDesc: "Nessuna restrizione",
       mainstreamHelp:
         "I filtri dei grandi laboratori bloccano i temi delicati.",
-      openHelp: "Filtri leggeri. Affronta la maggior parte dei temi spinosi.",
+      openHelp:
+        "Regole sui contenuti permissive. Affronta la maggior parte dei temi spinosi.",
       uncensoredHelp:
         "Due tipi. I modelli convenzionali smettono di schivare le domande, ma mantengono la loro visione del mondo. UncensoredLM è stato addestrato su libri e documenti banditi dall’internet mainstream e assume posizioni politiche controcorrente.",
     },

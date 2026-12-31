@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Seedream es un gran editor, no un modelo sin censura. Niveles y precios por imagen en vivo, y los modelos que sí aceptan prompts explícitos.",
   },
   intro: {
-    lead: "Seedream no es un modelo sin censura. {{newName}} y {{oldName}} son modelos de imagen de ByteDance con filtros ligeros; para imágenes explícitas, {{appName}} tiene modelos de imagen sin censura en la misma app.",
+    lead: "Seedream no es un modelo sin censura. {{newName}} y {{oldName}} son modelos de imagen de ByteDance con normas de contenido permisivas; para imágenes explícitas, {{appName}} tiene modelos de imagen sin censura en la misma app.",
     p2: "Eso no lo hace inútil para creadores de contenido adulto. Es muy bueno editando, con las caras y combinando varias imágenes de referencia. Úsalo para lo que hace bien y cambia de modelo para lo demás.",
   },
   answer: {
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Cada modelo de nuestro catálogo tiene uno de tres niveles. Seedream y los modelos NSFW están en niveles distintos.",
     openTitle: "Abierto (Seedream)",
-    open: "Filtros ligeros. Acepta la mayoría de temas atrevidos, pero ByteDance y el proveedor por el que lo enrutamos mantienen sus propias normas de contenido. Nosotros no añadimos nada, y tampoco podemos desactivar las suyas.",
+    open: "Normas de contenido permisivas. Acepta la mayoría de temas atrevidos, pero ByteDance y el proveedor por el que lo enrutamos mantienen sus propias normas de contenido. Nosotros no añadimos nada, y tampoco podemos desactivar las suyas.",
     uncensoredTitle:
       "Sin censura ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     title: "Preguntas frecuentes",
     nsfw: {
       q: "¿Seedream 4.5 puede crear imágenes NSFW?",
-      a: "No de forma fiable. Clasificamos {{oldName}} y {{newName}} en el nivel Abierto: filtros ligeros, y el modelo y el proveedor de origen mantienen sus propias normas de contenido. Para imágenes explícitas usa {{lustifyName}} o {{chromaName}}.",
+      a: "No de forma fiable. Clasificamos {{oldName}} y {{newName}} en el nivel Abierto: no añadimos censura, pero el modelo y el proveedor de origen mantienen sus propias normas de contenido. Para imágenes explícitas usa {{lustifyName}} o {{chromaName}}.",
     },
     filter: {
       q: "¿{{appName}} censura Seedream?",

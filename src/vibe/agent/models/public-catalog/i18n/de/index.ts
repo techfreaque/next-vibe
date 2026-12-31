@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     open: {
       name: "Offen",
-      line: "Open-Weight-Modelle mit lockereren Filtern. Mehr Spielraum, weniger Verweigerung.",
+      line: "Open-Weight-Modelle mit lockereren Inhaltsregeln. Mehr Spielraum, weniger Verweigerung.",
     },
     uncensored: {
       name: "Unzensiert",
@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
     apiIdLegacy: "Nicht mehr in der API. Nimm {{successor}}.",
     apiIdLegacyNoSuccessor: "Nicht mehr in der API.",
     notListed: "Keine Angabe",
-    notUncensored: "Gefiltert",
+    notUncensored: "Nicht unzensiert",
     fixedPrice: "Festpreis pro Nachricht.",
     notPublished: "Nicht veröffentlicht",
     apiIdUnsupported:
@@ -302,7 +302,7 @@ export const translations: typeof enTranslations = {
         "Googles Spitzenklasse, die Text, Bilder, Video und Audio versteht. Stark bei Logik und Code über gemischte Medien.",
       geminiFlash:
         "Schnelles Gemini, das trotzdem Bilder, Video und Audio versteht. Viel Analyse und Code fürs Geld.",
-      grok: "xAIs Flaggschiff mit leichteren Filtern als die anderen großen Labs. Starke Logik und Code, weniger Verweigerungen.",
+      grok: "xAIs Flaggschiff mit lockereren Inhaltsregeln als die anderen großen Labs. Starke Logik und Code, weniger Verweigerungen.",
       deepseekPro:
         "DeepSeeks großes Reasoning-Modell. Code und Analyse auf Spitzenniveau zu einem Bruchteil dessen, was geschlossene Flaggschiffe kosten.",
       deepseekFlash:
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
       q: "Ist {{model}} unzensiert?",
       mainstream:
         "Nein. {{model}} behält die Sicherheitsfilter von {{lab}} und verweigert manche Themen. Dafür wechselst du im selben Chat auf ein unzensiertes Modell.",
-      open: "{{model}} gehört zur Stufe „Offen“. Antworten können weiterhin gefiltert werden.",
+      open: "{{model}} gehört zur Stufe „Offen“. Einzelne Anfragen kann es trotzdem ablehnen.",
       yes: "Ja.",
       consent:
         "Für unzensierte Chatmodelle musst du einmalig bestätigen, dass du mindestens 18 Jahre alt bist.",
@@ -464,7 +464,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       q: "Ist {{model}} unzensiert?",
       mainstream: "Nein. {{model}} läuft mit den Inhaltsfiltern von {{lab}}.",
-      open: "Teilweise. {{model}} hat leichtere Filter als Mainstream-Modelle, ist aber nicht komplett unzensiert.",
+      open: "Teilweise. {{model}} hat lockerere Inhaltsregeln als Mainstream-Modelle, ist aber nicht komplett unzensiert.",
       uncensored: "Dieses Modell gehört zur unzensierten Stufe.",
       consent: "Unzensierte Modelle brauchen eine einmalige 18+-Bestätigung.",
     },
@@ -586,7 +586,8 @@ export const translations: typeof enTranslations = {
     back: "Alle Modelle",
     eyebrow: "Direktvergleich",
     title: "{{a}} vs. {{b}}",
-    subtitle: "Preis, Kontext, Eingaben und Filter. Kein Benchmark-Theater.",
+    subtitle:
+      "Preis, Kontext, Eingaben und Inhaltsstufe. Kein Benchmark-Theater.",
     fact: "Merkmal",
     cheaper: "{{model}} kostet pro Nachricht {{times}}× weniger.",
     samePrice: "Beide kosten pro Nachricht etwa gleich viel.",
@@ -599,12 +600,12 @@ export const translations: typeof enTranslations = {
       "{{model}} gehört zur Stufe {{tier}}, {{other}} zur Stufe {{otherTier}}.",
     verdictHeading: "Welches Modell passt zu dir?",
     verdictIntro:
-      "Direkt aus den Daten: Preis, Kontext, Filter, Eingaben. Keine Benchmark-Versprechen.",
+      "Direkt aus den Daten: Preis, Kontext, Inhaltsstufe, Eingaben. Keine Benchmark-Versprechen.",
     edge: "Hier liegt {{model}} vorn",
     noEdge:
       "Bei den Daten, die wir erfassen, kein Vorsprung gegenüber {{other}}.",
     similar:
-      "Auf dem Papier liegen {{a}} und {{b}} gleichauf: gleiche Filter, ähnlicher Preis, ähnlicher Kontext. Schick beiden denselben Prompt und behalte das Modell, das dir besser gefällt.",
+      "Auf dem Papier liegen {{a}} und {{b}} gleichauf: gleiche Inhaltsstufe, ähnlicher Preis, ähnlicher Kontext. Schick beiden denselben Prompt und behalte das Modell, das dir besser gefällt.",
     moreHeading: "Weitere Vergleiche",
     moreWith: "Weitere Vergleiche mit {{model}}",
     both: "{{a}} und {{b}}",
@@ -614,7 +615,8 @@ export const translations: typeof enTranslations = {
       free: "Keine Credits pro Nachricht.",
       context:
         "Mehr Kontext: {{tokens}} Token (rund {{pages}} Seiten) statt {{otherTokens}}.",
-      lessFiltered: "Weniger Filter: Stufe {{tier}} statt {{otherTier}}.",
+      lessFiltered:
+        "Lockerere Inhaltsregeln: Stufe {{tier}} statt {{otherTier}}.",
       mainstream:
         "Sicherheitsfilter von {{lab}}, gebaut für Arbeit und Recherche.",
       kind: {

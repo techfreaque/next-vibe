@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     intro: "Každý model patrí do jednej z troch kategórií obsahu.",
     mainstream:
       "Bežné modely ako Claude, GPT a Gemini píšu dobre, ale majú prísne filtre. Násilie zmiernia, intímnu scénu preskočia a pri temných témach pridajú upozornenie.",
-    open: "Otvorené modely ako Kimi, MiniMax, DeepSeek a GLM majú miernejšie filtre. Väčšinu scén pre dospelých zvládnu a tie najtemnejšie zjemnia.",
+    open: "Otvorené modely ako Kimi, MiniMax, DeepSeek a GLM majú voľnejšie pravidlá obsahu. Väčšinu scén pre dospelých zvládnu a tie najtemnejšie zjemnia.",
     uncensored:
       "Necenzurované modely: žiadne odmietnutia. Explicitné, násilné aj tabuizované scény rozvíjajú presne podľa zadania.",
     twoKinds:
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     glmFlash: "Rýchly, lacný a rozumie obrázkom",
     venice: "Cenovo dostupný všestranný model",
     minimaxFlash: "Najnižšia cena, otvorená úroveň",
-    kimi: "Prepracované postavy a mierny filter",
+    kimi: "Prepracované postavy a voľnejšie pravidlá",
     sonnet: "Výborná próza a prísnejší filter",
   },
   picks: {

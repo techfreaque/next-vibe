@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Seedream editor yang hebat, bukan model tanpa sensor. Tingkat dan harga per gambar secara live, plus model yang menerima prompt eksplisit.",
   },
   intro: {
-    lead: "Seedream tidak tanpa sensor. {{newName}} dan {{oldName}} adalah model gambar ByteDance dengan filter ringan; untuk gambar eksplisit, {{appName}} punya model gambar tanpa sensor di aplikasi yang sama.",
+    lead: "Seedream tidak tanpa sensor. {{newName}} dan {{oldName}} adalah model gambar ByteDance dengan aturan konten longgar; untuk gambar eksplisit, {{appName}} punya model gambar tanpa sensor di aplikasi yang sama.",
     p2: "Bukan berarti Seedream tidak berguna bagi kreator konten dewasa. Ia sangat bagus untuk edit, wajah, dan menggabungkan beberapa gambar referensi. Pakai untuk yang ia kuasai, dan ganti model untuk sisanya.",
   },
   answer: {
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Setiap model di katalog kami punya salah satu dari tiga tingkat. Seedream dan model NSFW ada di tingkat yang berbeda.",
     openTitle: "Open (Seedream)",
-    open: "Filter ringan. Menerima sebagian besar topik yang berani, tetapi ByteDance dan host yang kami pakai tetap punya aturan konten sendiri. Kami tidak menambahkan apa pun, dan kami tidak bisa mematikan aturan mereka.",
+    open: "Aturan konten longgar. Menerima sebagian besar topik yang berani, tetapi ByteDance dan host yang kami pakai tetap punya aturan konten sendiri. Kami tidak menambahkan apa pun, dan kami tidak bisa mematikan aturan mereka.",
     uncensoredTitle:
       "Tanpa sensor ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     nsfw: {
       q: "Bisakah Seedream 4.5 membuat gambar NSFW?",
-      a: "Tidak bisa diandalkan. Kami mencantumkan {{oldName}} dan {{newName}} di tingkat Open: filter ringan, dan model serta host di hulu punya aturan konten sendiri. Untuk gambar eksplisit pakai {{lustifyName}} atau {{chromaName}}.",
+      a: "Tidak bisa diandalkan. Kami mencantumkan {{oldName}} dan {{newName}} di tingkat Open: kami tidak menambah sensor, tetapi model serta host di hulu punya aturan konten sendiri. Untuk gambar eksplisit pakai {{lustifyName}} atau {{chromaName}}.",
     },
     filter: {
       q: "Apakah {{appName}} menyensor Seedream?",

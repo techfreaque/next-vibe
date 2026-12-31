@@ -639,7 +639,7 @@ export const translations: typeof enTranslations = {
           description:
             "Staranne, dobrze udokumentowane analizy prawa, platform i uczelni.",
           strength: "Jasna struktura, mocny research z narzędziami",
-          weakness: "Z filtrem. Odmawia lub łagodzi ostre tezy",
+          weakness: "Odmawia lub łagodzi ostre tezy",
         },
         uncensored: {
           description:
@@ -1124,7 +1124,7 @@ export const translations: typeof enTranslations = {
           description:
             "Staranne rozumowanie do złożonych planów, kodu i pracy z narzędziami.",
           strength: "Mocny w kodzie i pracy agentowej",
-          weakness: "Z filtrem i droższy niż Otwarty i Sprytny",
+          weakness: "Bardziej zachowawczy i droższy niż Otwarty i Sprytny",
         },
         openSmart: {
           description:
@@ -1148,7 +1148,7 @@ export const translations: typeof enTranslations = {
           description:
             "Pewny wszechstronny pomocnik do codziennych pytań i planowania.",
           strength: "Solidne rozumowanie w codziennej cenie",
-          weakness: "Z filtrem. Łagodzi ostre tematy",
+          weakness: "Łagodzi ostre tematy",
         },
         elonTusk: {
           description: "Grok 4.7 rozmawia swobodniej niż Claude i ChatGPT.",
@@ -1160,7 +1160,7 @@ export const translations: typeof enTranslations = {
           description:
             "Pokaż, odtwórz, wgraj. Tekst, obraz, wideo i audio w jednym czacie.",
           strength: "Jedyny tutaj, który rozumie audio",
-          weakness: "Z filtrem i droższy niż Otwarty i Sprytny",
+          weakness: "Bardziej zachowawczy i droższy niż Otwarty i Sprytny",
         },
         uncensored: {
           description:
@@ -1198,7 +1198,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes z rozważnym myśleniem na trudne decyzje i długie rozmowy.",
           strength: "Trafne, uporządkowane rady, świetny z narzędziami",
-          weakness: "Z filtrem. Asekuruje się przy drażliwych tematach",
+          weakness: "Asekuruje się przy drażliwych tematach",
         },
         cheap: {
           description:
@@ -1222,7 +1222,8 @@ export const translations: typeof enTranslations = {
           description:
             "Klasyczny Hermes. Spokojna, wyważona rada na codzienne pytania.",
           strength: "Niezawodny wszechstronny, tańszy od domyślnego",
-          weakness: "Solidny, nie najlepszy. Filtruje drażliwe tematy",
+          weakness:
+            "Solidny, nie najlepszy. Zachowawczy przy drażliwych tematach",
         },
         elonTusk: {
           description: "Grok 4.7 rozmawia swobodniej niż Claude i ChatGPT.",
@@ -1234,7 +1235,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes, który ogląda zdjęcia, wideo i słucha nagrań, potem mówi wprost.",
           strength: "Jedyny wariant z wejściem audio, wideo i obrazu",
-          weakness: "Z filtrem i droższy od domyślnego",
+          weakness: "Bardziej zachowawczy i droższy od domyślnego",
         },
         uncensored: {
           description:
@@ -1331,7 +1332,7 @@ export const translations: typeof enTranslations = {
         snappy: {
           description: "Czyste maile, posty i krótkie teksty bez poprawek.",
           strength: "Lepsze sformułowania niż Automat do słów, wciąż tanio",
-          weakness: "Filtruje drażliwe tematy",
+          weakness: "Zachowawczy przy drażliwych tematach",
         },
         budget: {
           description: "Szybkie szkice prostych tekstów w najniższej cenie.",
@@ -1380,7 +1381,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dostrojony, by pisać jak człowiek, a nie jak chatbot. Maile, artykuły i dialogi.",
           strength: "Naturalna proza, która brzmi po ludzku",
-          weakness: "Tylko tekst. Filtry jak w mainstreamie",
+          weakness: "Tylko tekst. Zachowawczy przy drażliwych tematach",
         },
       },
     },
@@ -1406,7 +1407,7 @@ export const translations: typeof enTranslations = {
           description:
             "Proza na poziomie wydawniczym, z warstwowym stylem i zwartą strukturą.",
           strength: "Najwyższa jakość pisania na platformie",
-          weakness: "Najdroższy wariant, do tego z filtrem",
+          weakness: "Najdroższy wariant, do tego zachowawczy",
         },
         poetic: {
           description:
@@ -1697,7 +1698,7 @@ export const translations: typeof enTranslations = {
           description:
             "Plany kampanii, pozycjonowanie i teksty z wyraźnym kątem.",
           strength: "Dobry balans jakości i ceny w codziennym marketingu",
-          weakness: "Z filtrem. Łagodzi odważne pomysły",
+          weakness: "Łagodzi odważne pomysły",
         },
         budget: {
           description: "Szybkie nagłówki, szkice postów i pomysły za grosze.",
@@ -1841,7 +1842,7 @@ export const translations: typeof enTranslations = {
           description:
             "Tłumaczy tekst, zrzuty ekranu, szyldy, wideo i nagrania głosu.",
           strength: "Szybki. Czyta obrazy, wideo i audio",
-          weakness: "Filtruje drażliwe treści",
+          weakness: "Zachowawczy przy drażliwych treściach",
         },
         budget: {
           description:
@@ -1886,7 +1887,7 @@ export const translations: typeof enTranslations = {
           description:
             "Liczby, modele i plany gotowe dla zespołu. Mocny w pracy z narzędziami.",
           strength: "Solidna struktura i obsługa narzędzi",
-          weakness: "Najdroższy tutaj, do tego z filtrem",
+          weakness: "Najdroższy tutaj, do tego zachowawczy",
         },
         uncensored: {
           description:
@@ -2148,7 +2149,7 @@ export const translations: typeof enTranslations = {
           description:
             "Strategia, haczyki i plany kampanii, które wymagają myślenia.",
           strength: "Głębokie rozumowanie, czyta zrzuty ekranu",
-          weakness: "Z filtrem. Unika ostrych tematów",
+          weakness: "Unika ostrych tematów",
         },
         budget: {
           description:
@@ -2221,7 +2222,7 @@ export const translations: typeof enTranslations = {
           description:
             "Staranne steelmanowanie obu stron w etyce, technologii i polityce.",
           strength: "Jasne, dobrze ułożone argumenty",
-          weakness: "Z filtrem. Odmawia lub łagodzi ostre tezy",
+          weakness: "Odmawia lub łagodzi ostre tezy",
         },
         uncensored: {
           description:
@@ -2265,7 +2266,7 @@ export const translations: typeof enTranslations = {
           description:
             "Zwarte argumenty, czysta logika, każda przesłanka sprawdzona.",
           strength: "Rygorystyczna struktura, wyłapuje słabe przesłanki",
-          weakness: "Z filtrem i droższy niż Kanapowy mędrzec",
+          weakness: "Bardziej zachowawczy i droższy niż Kanapowy mędrzec",
         },
         uncensored: {
           description:
@@ -2382,7 +2383,7 @@ export const translations: typeof enTranslations = {
           description:
             "Głęboki research na stronach, wideo i nagraniach audio.",
           strength: "Najwyższa klasa, rozumie każdy typ mediów",
-          weakness: "Najdroższy wariant tutaj, do tego z filtrem",
+          weakness: "Najdroższy wariant tutaj, do tego zachowawczy",
         },
         flash: {
           description:
@@ -2400,7 +2401,7 @@ export const translations: typeof enTranslations = {
           description:
             "Proste wyszukiwanie i streszczenia stron w najniższej cenie.",
           strength: "Najtańsza opcja, niezawodny z narzędziami",
-          weakness: "Szybki, ale z filtrem",
+          weakness: "Szybki, ale zachowawczy",
         },
         uncensored: {
           description:

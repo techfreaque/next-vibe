@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} läuft auf {{model}}, einem Modell großer Anbieter mit eigenen Sicherheitsfiltern. Heikle Anfragen lehnt es mitunter ab.",
-    open: "{{name}} läuft auf {{model}}, einem Open-Weight-Modell mit leichteren Filtern. Es diskutiert mehr und verweigert seltener als die Bots der großen Anbieter.",
+    open: "{{name}} läuft auf {{model}}, einem Open-Weight-Modell mit lockereren Inhaltsregeln. Es diskutiert mehr und verweigert seltener als die Bots der großen Anbieter.",
     uncensored:
       "{{name}} läuft auf {{model}}, einem unzensierten Modell ohne Tabuthemen. Einmalige Altersbestätigung (18+) vor der ersten Nachricht.",
     ownWorldview:
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "Die Standardversion läuft auf {{model}}, das eigene Filter hat. Wechsle zu {{variant}}: ein unzensiertes Modell, das nichts ablehnt.",
     uncensoredOpen:
-      "Teilweise. Die Standardversion läuft auf {{model}}, einem offenen Modell mit leichteren Filtern als bei den großen Anbietern. Es verweigert seltener, ist aber nicht vollständig unzensiert.",
+      "Teilweise. Die Standardversion läuft auf {{model}}, einem offenen Modell mit lockereren Inhaltsregeln als bei den großen Anbietern. Es verweigert seltener, ist aber nicht vollständig unzensiert.",
     uncensoredNo:
       "Nein. {{name}} läuft auf Modellen mit eigenen Sicherheitsfiltern und lehnt heikle Anfragen mitunter ab. Wenn nichts abgelehnt werden soll, nimm einen unzensierten Skill.",
     costQ: "Was kostet {{name}}?",

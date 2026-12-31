@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       providerError:
         "Hudbu sa nepodarilo vytvoriť: {{error}}. Kredity sa ti neodpočítali.",
       contentRejected:
-        "Filter obsahu poskytovateľa hudby odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Modely s miernejším filtrovaním: {{models}}. Ponúkni jeden z nich alebo prompt preformuluj. Kredity sa ti neodpočítali.",
+        "Filter obsahu poskytovateľa hudby odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Modely s voľnejšími pravidlami obsahu: {{models}}. Ponúkni jeden z nich alebo prompt preformuluj. Kredity sa ti neodpočítali.",
       contentRejectedNoAlternative:
         "Filter obsahu poskytovateľa hudby odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Prompt preformuluj. Kredity sa ti neodpočítali.",
       providerAccountUnavailable:

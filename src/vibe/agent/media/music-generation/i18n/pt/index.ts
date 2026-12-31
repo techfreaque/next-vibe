@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
       providerError:
         "Não foi possível gerar a música ({{error}}). Nenhum crédito foi cobrado.",
       contentRejected:
-        "O filtro de conteúdo do provedor de música recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Modelos com menos filtros: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
+        "O filtro de conteúdo do provedor de música recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Modelos com regras de conteúdo mais flexíveis: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
       contentRejectedNoAlternative:
         "O filtro de conteúdo do provedor de música recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Reformule o prompt. Nenhum crédito foi cobrado.",
       providerAccountUnavailable:

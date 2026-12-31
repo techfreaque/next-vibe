@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro: "Každý obrazový model patrí do jednej z troch kategórií.",
     mainstream:
       "Bežné modely ({{mainstreamCount}}): OpenAI a Recraft. Majú prísne filtre. Výborne zvládajú text a dizajn, pri témach citlivých pre značky však často narazia na obmedzenia.",
-    open: "Otvorené modely ({{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan a ďalšie. S miernejšími filtrami zvládajú ponurú výtvarnú tvorbu a témy pre dospelých, explicitný obsah však nepovoľujú.",
+    open: "Otvorené modely ({{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan a ďalšie. S voľnejšími pravidlami zvládajú ponurú výtvarnú tvorbu a témy pre dospelých, explicitný obsah však nepovoľujú.",
     uncensored:
       "Necenzurované modely ({{uncensoredCount}}): bez cenzúrnej vrstvy z našej strany. Špecializované necenzurované obrazové modely z našej živej stránky modelov, určené na explicitný výstup, keď si vyberieš túto úroveň.",
     p1: "Úroveň si vyberáš pri každom obrázku. Na čistý produktový záber sa hodí otvorený model. Na scénu, ktorá si žiada podanie bez cenzúry, môžeš zvoliť necenzurovaný. V tom istom čete a za rovnaké kredity.",

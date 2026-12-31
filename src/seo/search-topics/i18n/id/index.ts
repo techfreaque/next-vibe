@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "Seedream 4.5 dari ByteDance membuat dan menyunting gambar dari teks dan foto referensi. Lihat batas NSFW-nya, harga per gambar, dan opsi tanpa sensor.",
       heading: "Bisakah Seedream 4.5 membuat gambar NSFW?",
       answer:
-        "Tidak bisa diandalkan. Seedream 4.5 ada di tier Open kami: filternya ringan, tetapi ByteDance dan host tetap punya aturan konten sendiri, jadi prompt eksplisit bisa ditolak di sisi penyedia. Kami tidak menambah sensor apa pun di atasnya. Untuk gambar eksplisit, beralih ke Lustify v8 atau Chroma di tier Tanpa sensor. Seedream 5.5 adalah versi lebih baru dari model ini.",
+        "Tidak bisa diandalkan. Seedream 4.5 ada di tier Open kami: banyak topik berani diterima, tetapi ByteDance dan host tetap punya aturan konten sendiri, jadi prompt eksplisit bisa ditolak di sisi penyedia. Kami tidak menambah sensor apa pun di atasnya. Untuk gambar eksplisit, beralih ke Lustify v8 atau Chroma di tier Tanpa sensor. Seedream 5.5 adalah versi lebih baru dari model ini.",
       link: "Seedream 4.5: batas NSFW dan harga",
     },
     liberty: {

@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     intro: "Setiap model gambar punya salah satu dari tiga tingkat.",
     mainstream:
       "Mainstream ({{mainstreamCount}} model): OpenAI dan Recraft. Filter ketat. Hebat untuk teks dan desain, tak berguna untuk apa pun yang akan ditandai tim brand safety.",
-    open: "Terbuka ({{openCount}} model): FLUX, Seedream, Qwen, Grok Imagine, Wan, dan lainnya. Filter lebih ringan, cocok untuk seni gelap dan tema dewasa, tetapi tidak eksplisit.",
+    open: "Terbuka ({{openCount}} model): FLUX, Seedream, Qwen, Grok Imagine, Wan, dan lainnya. Aturan konten lebih longgar, cocok untuk seni gelap dan tema dewasa, tetapi tidak eksplisit.",
     uncensored:
       "Tanpa sensor ({{uncensoredCount}} model): tanpa lapisan sensor dari kami. Model gambar khusus tanpa sensor yang tercantum di halaman model aktif kami, dibuat untuk output eksplisit saat Anda memilih tingkat konten ini.",
     p1: "Pilih tingkatnya per gambar, bukan per akun. Butuh foto produk yang bersih? Pakai model terbuka. Butuh adegan yang memang dituntut cerita Anda? Pakai model tanpa sensor. Saldo sama, chat sama.",

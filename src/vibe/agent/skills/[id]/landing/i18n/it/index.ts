@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} gira su {{model}}, un modello dei grandi laboratori con i propri filtri di sicurezza. Le richieste delicate possono essere rifiutate.",
-    open: "{{name}} gira su {{model}}, un modello open-weight con filtri più leggeri. Affronta più temi e rifiuta meno dei bot dei grandi laboratori.",
+    open: "{{name}} gira su {{model}}, un modello open-weight con regole sui contenuti più permissive. Affronta più temi e rifiuta meno dei bot dei grandi laboratori.",
     uncensored:
       "{{name}} gira su {{model}}, un modello senza censura e senza argomenti vietati. Verifica 18+ una sola volta prima del primo messaggio.",
     ownWorldview:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "La versione predefinita gira su {{model}}, che ha i propri filtri. Passa a {{variant}} per un modello senza censura e zero rifiuti.",
     uncensoredOpen:
-      "In parte. La versione predefinita gira su {{model}}, un modello aperto con filtri più leggeri di quelli dei grandi laboratori. Rifiuta meno, ma non è del tutto senza censura.",
+      "In parte. La versione predefinita gira su {{model}}, un modello aperto con regole sui contenuti più permissive di quelle dei grandi laboratori. Rifiuta meno, ma non è del tutto senza censura.",
     uncensoredNo:
       "No. {{name}} gira su modelli con i propri filtri di sicurezza, quindi può rifiutare le richieste delicate. Per zero rifiuti scegli una skill senza censura.",
     costQ: "Quanto costa {{name}}?",

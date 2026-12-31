@@ -97,7 +97,7 @@ export const translations = {
   tier: {
     mainstream:
       "{{name}} runs on {{model}}, a big-lab model with its own safety filters. It may decline edgy requests.",
-    open: "{{name}} runs on {{model}}, an open-weight model with lighter filters. It discusses more and refuses less than the big-lab bots.",
+    open: "{{name}} runs on {{model}}, an open-weight model with looser content rules. It discusses more and refuses less than the big-lab bots.",
     uncensored:
       "{{name}} runs on {{model}}, an uncensored model with no off-limits topics. One-time 18+ check before the first message.",
     ownWorldview:
@@ -128,7 +128,7 @@ export const translations = {
     uncensoredSwitch:
       "The default version runs on {{model}}, which has its own filters. Switch to {{variant}} for an uncensored model with zero refusals.",
     uncensoredOpen:
-      "Partly. The default version runs on {{model}}, an open model with lighter filters than the big labs. It refuses less, but it is not fully uncensored.",
+      "Partly. The default version runs on {{model}}, an open model with looser content rules than the big labs. It refuses less, but it is not fully uncensored.",
     uncensoredNo:
       "No. {{name}} runs on models with their own safety filters, so it may decline edgy requests. Pick an uncensored skill for zero refusals.",
     costQ: "How much does {{name}} cost?",

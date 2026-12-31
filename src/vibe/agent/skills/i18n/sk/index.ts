@@ -644,8 +644,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dôkladne rozoberá prípady slobody prejavu, pravidlá platforiem aj akademické prostredie. Opiera sa o zdroje.",
           strength: "Prehľadná štruktúra, dôkladný výskum s nástrojmi",
-          weakness:
-            "Filtruje obsah. Kontroverzné názory môže odmietnuť alebo zmierniť.",
+          weakness: "Kontroverzné názory môže odmietnuť alebo zmierniť.",
         },
         uncensored: {
           description:
@@ -1148,7 +1147,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dôkladné uvažovanie pri zložitých plánoch, kóde a práci s nástrojmi vo viacerých krokoch.",
           strength: "Dobre programuje a pracuje ako agent.",
-          weakness: "Filtruje obsah a stojí viac ako Otvorený a inteligentný.",
+          weakness: "Je prísnejší a stojí viac ako Otvorený a inteligentný.",
         },
         openSmart: {
           description:
@@ -1175,8 +1174,7 @@ export const translations: typeof enTranslations = {
           description:
             "Spoľahlivý univerzálny model na každodenné otázky a plánovanie.",
           strength: "Vyvážené uvažovanie za cenu vhodnú na každodenné použitie",
-          weakness:
-            "Filtruje obsah a pri kontroverzných témach sa vyjadruje opatrne.",
+          weakness: "Pri kontroverzných témach sa vyjadruje opatrne.",
         },
         elonTusk: {
           description: "Grok 4.7 má uvoľnenejší tón než Claude alebo ChatGPT.",
@@ -1188,7 +1186,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ukáž obrázok, prehraj zvuk alebo nahraj video. Všetko môžeš pridať k textu v jednom čete.",
           strength: "Jediný variant, ktorý spracúva zvuk",
-          weakness: "Filtruje obsah a stojí viac ako Otvorený a inteligentný.",
+          weakness: "Je prísnejší a stojí viac ako Otvorený a inteligentný.",
         },
         uncensored: {
           description: "Textový režim na debaty o politike a odvážne názory.",
@@ -1225,8 +1223,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes dôkladne zvažuje ťažké rozhodnutia a udrží kontext pri dlhých rozhovoroch.",
           strength: "Presné, prehľadné rady a spoľahlivá práca s nástrojmi",
-          weakness:
-            "Filtruje obsah a pri kontroverzných témach sa vyjadruje opatrne.",
+          weakness: "Pri kontroverzných témach sa vyjadruje opatrne.",
         },
         cheap: {
           description:
@@ -1254,7 +1251,8 @@ export const translations: typeof enTranslations = {
           description:
             "Klasický Hermes. Drží sa vyvážených, spoľahlivých rád pri každodenných otázkach.",
           strength: "Spoľahlivý univerzálny variant, lacnejší než predvolený",
-          weakness: "Spoľahlivý pri bežných úlohách. Citlivé témy filtruje.",
+          weakness:
+            "Spoľahlivý pri bežných úlohách. Pri citlivých témach je prísny.",
         },
         elonTusk: {
           description: "Grok 4.7 má uvoľnenejší tón než Claude alebo ChatGPT.",
@@ -1266,7 +1264,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes spracuje fotky, video aj hlasové správy a povie ti, čo v nich vidí alebo počuje.",
           strength: "Jediný variant, ktorý spracúva zvuk, video aj obrázky",
-          weakness: "Filtruje obsah a stojí viac ako predvolený variant.",
+          weakness: "Je prísnejší a stojí viac ako predvolený variant.",
         },
         uncensored: {
           description: "Textový režim na debaty o politike a odvážne názory.",
@@ -1363,7 +1361,7 @@ export const translations: typeof enTranslations = {
           description: "Hotové e-maily, príspevky a krátke texty na prvýkrát.",
           strength:
             "Lepšie formulácie než pri variante Automat na slová, stále za nízku cenu",
-          weakness: "Kontroverzné témy filtruje.",
+          weakness: "Pri kontroverzných témach je prísny.",
         },
         budget: {
           description: "Rýchle návrhy jednoduchých textov za najnižšiu cenu.",
@@ -1413,7 +1411,7 @@ export const translations: typeof enTranslations = {
           description:
             "Vyladený tak, aby písal ako človek, nie ako chatbot. E-maily, články a dialógy.",
           strength: "Prirodzený text, ktorý znie ľudsky",
-          weakness: "Len text. Bežné filtre",
+          weakness: "Len text. Pri citlivých témach je prísny",
         },
       },
     },
@@ -1438,7 +1436,7 @@ export const translations: typeof enTranslations = {
           description:
             "Próza pripravená na vydanie. Prepracovaný štýl a pevná štruktúra.",
           strength: "Najvyššia kvalita písania na platforme",
-          weakness: "Najdrahší variant, filtruje obsah",
+          weakness: "Najdrahší variant, prísny pri citlivých témach",
         },
         poetic: {
           description:
@@ -1740,7 +1738,7 @@ export const translations: typeof enTranslations = {
           description:
             "Plány kampaní, pozicionovanie značky aj texty s jasnou hlavnou myšlienkou.",
           strength: "Vyvážený pomer kvality a ceny na každodenný marketing",
-          weakness: "Filtruje obsah. Odvážne nápady na kampane zmierňuje.",
+          weakness: "Odvážne nápady na kampane zmierňuje.",
         },
         budget: {
           description: "Titulky, návrhy príspevkov a rýchle nápady za drobné.",
@@ -1888,7 +1886,7 @@ export const translations: typeof enTranslations = {
           description:
             "Prekladá text, snímky obrazovky, nápisy, video aj hlasové nahrávky.",
           strength: "Rýchly. Spracúva obrázky, video aj zvuk.",
-          weakness: "Citlivý obsah filtruje.",
+          weakness: "Pri citlivom obsahu je prísny.",
         },
         budget: {
           description:
@@ -1932,7 +1930,7 @@ export const translations: typeof enTranslations = {
           description:
             "Čísla, modely a plány pripravené pre tím. Spoľahlivo pracuje s nástrojmi.",
           strength: "Prehľadné výsledky a spoľahlivá práca s nástrojmi",
-          weakness: "Najdrahší variant, filtruje obsah",
+          weakness: "Najdrahší variant, prísny pri citlivých témach",
         },
         uncensored: {
           description:
@@ -2204,7 +2202,7 @@ export const translations: typeof enTranslations = {
           description:
             "Stratégia, pútavé úvody a plány kampaní, ktoré si vyžadujú premyslený prístup.",
           strength: "Dôkladné uvažovanie, spracúva snímky obrazovky",
-          weakness: "Filtruje obsah. Kontroverzné námety vynecháva.",
+          weakness: "Kontroverzné námety vynecháva.",
         },
         budget: {
           description:
@@ -2281,8 +2279,7 @@ export const translations: typeof enTranslations = {
           description:
             "Predkladá najsilnejšie argumenty oboch strán v etike, technológiách aj politike.",
           strength: "Jasné, dobre organizované argumenty",
-          weakness:
-            "Filtruje obsah. Kontroverzné názory môže odmietnuť alebo zmierniť.",
+          weakness: "Kontroverzné názory môže odmietnuť alebo zmierniť.",
         },
         uncensored: {
           description:
@@ -2330,7 +2327,7 @@ export const translations: typeof enTranslations = {
             "Presné argumenty, jasná logika a dôsledné overenie každého predpokladu.",
           strength:
             "Dôsledná štruktúra argumentácie, odhaľuje slabé predpoklady",
-          weakness: "Filtruje obsah a stojí viac než variant Gaučový mudrc.",
+          weakness: "Je prísnejší a stojí viac než variant Gaučový mudrc.",
         },
         uncensored: {
           description:
@@ -2453,7 +2450,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dôkladný výskum na stránkach aj vo videozáznamoch a zvukových materiáloch.",
           strength: "Špičkové schopnosti, spracuje všetky typy médií",
-          weakness: "Najdrahší variant, filtruje obsah",
+          weakness: "Najdrahší variant, prísny pri citlivých témach",
         },
         flash: {
           description:
@@ -2471,7 +2468,7 @@ export const translations: typeof enTranslations = {
           description:
             "Jednoduché vyhľadávanie a zhrnutie stránok za najnižšiu cenu.",
           strength: "Najlacnejší variant, spoľahlivo pracuje s nástrojmi",
-          weakness: "Rýchly, filtruje obsah",
+          weakness: "Rýchly, no pri citlivých témach prísny",
         },
         uncensored: {
           description:

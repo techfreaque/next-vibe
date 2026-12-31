@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   tier: {
     mainstream:
       "{{name}} berjalan di {{model}}, model dari lab besar dengan filter keamanannya sendiri. Permintaan yang berani bisa ditolak.",
-    open: "{{name}} berjalan di {{model}}, model open-weight dengan filter lebih ringan. Lebih banyak dibahas, lebih jarang menolak dibanding bot lab besar.",
+    open: "{{name}} berjalan di {{model}}, model open-weight dengan aturan konten lebih longgar. Lebih banyak dibahas, lebih jarang menolak dibanding bot lab besar.",
     uncensored:
       "{{name}} berjalan di {{model}}, model tanpa sensor tanpa topik terlarang. Cek usia 18+ sekali sebelum pesan pertama.",
     ownWorldview:
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     uncensoredSwitch:
       "Versi default berjalan di {{model}}, yang punya filter sendiri. Ganti ke {{variant}} untuk model tanpa sensor yang tidak pernah menolak.",
     uncensoredOpen:
-      "Sebagian. Versi default berjalan di {{model}}, model terbuka dengan filter lebih ringan dibanding lab besar. Lebih jarang menolak, tapi belum sepenuhnya tanpa sensor.",
+      "Sebagian. Versi default berjalan di {{model}}, model terbuka dengan aturan konten lebih longgar dibanding lab besar. Lebih jarang menolak, tapi belum sepenuhnya tanpa sensor.",
     uncensoredNo:
       "Tidak. {{name}} berjalan di model dengan filter keamanan sendiri, jadi permintaan yang berani bisa ditolak. Mau tanpa penolakan? Pilih skill tanpa sensor.",
     costQ: "Berapa biaya {{name}}?",

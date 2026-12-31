@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       generationFailed: "Não foi possível gerar a imagem",
       generationFailedWithReason: "Falha ao gerar a imagem: {{error}}",
       contentRejected:
-        "O filtro de conteúdo do provedor de imagens recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Modelos com menos filtros: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
+        "O filtro de conteúdo do provedor de imagens recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Modelos com regras de conteúdo mais flexíveis: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
       contentRejectedNoAlternative:
         "O filtro de conteúdo do provedor de imagens recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Reformule o prompt. Nenhum crédito foi cobrado.",
       providerPromptRejected:

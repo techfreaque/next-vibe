@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       providerError:
         "Generowanie muzyki nie powiodło się: {{error}}. Nie pobrano kredytów.",
       contentRejected:
-        "Filtr treści dostawcy muzyki odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Modele z łagodniejszym filtrem: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
+        "Filtr treści dostawcy muzyki odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Modele z luźniejszymi zasadami treści: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
       contentRejectedNoAlternative:
         "Filtr treści dostawcy muzyki odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Przeredaguj prompt. Nie pobrano kredytów.",
       providerAccountUnavailable:

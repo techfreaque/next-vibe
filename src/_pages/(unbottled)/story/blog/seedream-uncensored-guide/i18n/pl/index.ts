@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Seedream to świetny edytor, a nie model bez cenzury. Poziomy i ceny za obraz na żywo, plus modele, które przyjmują dosadne prompty.",
   },
   intro: {
-    lead: "Seedream nie jest bez cenzury. {{newName}} i {{oldName}} to modele obrazów od ByteDance z lekkimi filtrami; do dosadnych obrazów {{appName}} ma modele obrazów bez cenzury w tej samej aplikacji.",
+    lead: "Seedream nie jest bez cenzury. {{newName}} i {{oldName}} to modele obrazów od ByteDance z luźnymi zasadami treści; do dosadnych obrazów {{appName}} ma modele obrazów bez cenzury w tej samej aplikacji.",
     p2: "Nie znaczy to, że twórcy treści dla dorosłych nie mają z Seedream pożytku. Świetnie radzi sobie z edycją, twarzami i łączeniem kilku obrazów referencyjnych. Używaj go do tego, w czym jest dobry, a do reszty zmień model.",
   },
   answer: {
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Każdy model w naszym katalogu ma jeden z trzech poziomów. Seedream i modele NSFW są na różnych.",
     openTitle: "Otwarte (Seedream)",
-    open: "Lekkie filtry. Podejmuje większość drażliwych tematów, ale ByteDance i host, przez którego kierujemy ruch, mają własne zasady treści. My nic nie dokładamy i nie możemy ich zasad wyłączyć.",
+    open: "Luźne zasady treści. Podejmuje większość drażliwych tematów, ale ByteDance i host, przez którego kierujemy ruch, mają własne zasady treści. My nic nie dokładamy i nie możemy ich zasad wyłączyć.",
     uncensoredTitle:
       "Bez cenzury ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     nsfw: {
       q: "Czy Seedream 4.5 robi obrazy NSFW?",
-      a: "Nie w sposób niezawodny. {{oldName}} i {{newName}} mają u nas poziom Otwarte: lekkie filtry, a model i host trzymają się własnych zasad treści. Do dosadnych obrazów użyj {{lustifyName}} albo {{chromaName}}.",
+      a: "Nie w sposób niezawodny. {{oldName}} i {{newName}} mają u nas poziom Otwarte: nie dokładamy cenzury, ale model i host trzymają się własnych zasad treści. Do dosadnych obrazów użyj {{lustifyName}} albo {{chromaName}}.",
     },
     filter: {
       q: "Czy {{appName}} cenzuruje Seedream?",

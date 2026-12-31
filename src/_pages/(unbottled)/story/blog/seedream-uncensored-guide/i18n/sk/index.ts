@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Seedream je silný editor, nie model bez cenzúry. Živé úrovne a ceny za obrázok plus modely, ktoré explicitné prompty naozaj berú.",
   },
   intro: {
-    lead: "Seedream nie je bez cenzúry. {{newName}} a {{oldName}} sú obrazové modely od ByteDance s miernymi filtrami. Na explicitné obrázky má {{appName}} v tej istej appke obrazové modely bez cenzúry.",
+    lead: "Seedream nie je bez cenzúry. {{newName}} a {{oldName}} sú obrazové modely od ByteDance s voľnejšími pravidlami obsahu. Na explicitné obrázky má {{appName}} v tej istej appke obrazové modely bez cenzúry.",
     p2: "Pre tvorcov obsahu pre dospelých tým Seedream nekončí. Výborne zvláda úpravy, tváre a skladanie viacerých referenčných obrázkov do jedného. Používaj ho na to, v čom je dobrý, a na zvyšok prepni model.",
   },
   answer: {
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Každý model v našom katalógu má jednu z troch úrovní. Seedream a NSFW modely patria do rôznych.",
     openTitle: "Otvorené (Seedream)",
-    open: "Mierne filtre. Zvládne väčšinu odvážnych tém, no ByteDance aj hostiteľ, cez ktorého smerujeme, majú vlastné pravidlá obsahu. My nepridávame nič a ich pravidlá vypnúť nevieme.",
+    open: "Voľnejšie pravidlá obsahu. Zvládne väčšinu odvážnych tém, no ByteDance aj hostiteľ, cez ktorého smerujeme, majú vlastné pravidlá obsahu. My nepridávame nič a ich pravidlá vypnúť nevieme.",
     uncensoredTitle:
       "Bez cenzúry ({{lustifyName}}, {{chromaName}}, {{editName}})",
     uncensored:
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     title: "Časté otázky",
     nsfw: {
       q: "Vie Seedream 4.5 robiť NSFW obrázky?",
-      a: "Spoľahlivo nie. {{oldName}} a {{newName}} vedieme v úrovni Otvorené: mierne filtre a poskytovateľ modelu aj hostiteľ majú vlastné pravidlá obsahu. Na explicitné obrázky použi {{lustifyName}} alebo {{chromaName}}.",
+      a: "Spoľahlivo nie. {{oldName}} a {{newName}} vedieme v úrovni Otvorené: cenzúru nepridávame, no poskytovateľ modelu aj hostiteľ majú vlastné pravidlá obsahu. Na explicitné obrázky použi {{lustifyName}} alebo {{chromaName}}.",
     },
     filter: {
       q: "Cenzuruje {{appName}} Seedream?",

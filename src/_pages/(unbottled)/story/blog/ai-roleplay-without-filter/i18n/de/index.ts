@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     intro: "Jedes Modell hat eine von drei Inhaltsstufen.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Starke Erzähler, strenge Filter. Gewalt wird abgeschwächt, Intimität blendet aus, düstere Themen bekommen einen Warnhinweis.",
-    open: "Offen: Kimi, MiniMax, DeepSeek, GLM. Leichte Filter. Die meisten erwachsenen Szenen funktionieren, die düstersten werden entschärft.",
+    open: "Offen: Kimi, MiniMax, DeepSeek, GLM. Lockere Inhaltsregeln. Die meisten erwachsenen Szenen funktionieren, die düstersten werden entschärft.",
     uncensored:
       "Unzensiert: null Ablehnungen. Explizit, brutal, tabu: Die Szene läuft so, wie sie geschrieben ist.",
     twoKinds:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     glmFlash: "Schnell und günstig, liest Bilder",
     venice: "Günstiger Allrounder",
     minimaxFlash: "Am günstigsten, offene Stufe",
-    kimi: "Vielschichtige Figuren, leichter Filter",
+    kimi: "Vielschichtige Figuren, lockere Regeln",
     sonnet: "Beste Prosa, Mainstream-Filter",
   },
   picks: {

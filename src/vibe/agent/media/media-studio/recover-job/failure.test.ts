@@ -73,7 +73,7 @@ test("a refusal after the hand-over says so and asks for a change", async () => 
     "blocked by content moderation. This model will refuse the same prompt again",
   );
   // Nothing is less filtered than an uncensored model.
-  expect(failure.message).not.toContain("Less filtered models");
+  expect(failure.message).not.toContain("Models with looser content rules");
 });
 
 test("the refusal of a mainstream model names less filtered ones", async () => {
@@ -81,7 +81,7 @@ test("the refusal of a mainstream model names less filtered ones", async () => {
     VideoGenModelId.HAILUO_2_3_FAST_I2V,
     await veniceAnswer(refusal, 422),
   );
-  expect(failure.message).toMatch(/Less filtered models: \w/);
+  expect(failure.message).toMatch(/Models with looser content rules: \w/);
 });
 
 test("any other failure stays a provider failure", async () => {

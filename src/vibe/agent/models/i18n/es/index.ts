@@ -200,7 +200,8 @@ export const translations: typeof enTranslations = {
       uncensoredDesc: "Sin restricciones",
       mainstreamHelp:
         "Los filtros de los grandes laboratorios bloquean los temas sensibles.",
-      openHelp: "Filtros ligeros. Aborda la mayoría de los temas delicados.",
+      openHelp:
+        "Normas de contenido permisivas. Aborda la mayoría de los temas delicados.",
       uncensoredHelp:
         "Hay dos tipos. Los modelos convencionales dejan de esquivar preguntas, pero conservan su visión del mundo. UncensoredLM se entrenó con libros y documentos prohibidos en el internet convencional y adopta posturas políticas contrarias a la corriente dominante.",
     },

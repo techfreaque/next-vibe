@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     intro:
       "`GET /v1/models` वे मॉडल दिखाता है जिन्हें आपकी key अभी कॉल कर सकती है, साथ में context साइज़, टूल सपोर्ट और प्रति मिलियन टोकन क्रेडिट कीमत। रिक्वेस्ट में model फ़ील्ड के लिए id इस्तेमाल करें।",
     note: "लिस्ट आपके अकाउंट पर निर्भर है। अनजान या अनुपलब्ध ids पर 404 `model_not_found` मिलता है। एक ही मैपिंग है: `/v1/messages` पर, Claude Code जो Claude ids डिफ़ॉल्ट रूप से भेजता है, वे उसी फ़ैमिली के हमारे सबसे नए Claude पर जाती हैं।",
-    browse: "कीमत और फ़िल्टर के साथ हर मॉडल देखें",
+    browse: "कीमत और कंटेंट लेवल के साथ हर मॉडल देखें",
     rates: {
       tiers:
         "जब pricing.tiers मौजूद हो, तो मैच करने वाले tier में वही क्रेडिट फ़ील्ड इस्तेमाल करें। min_prompt_tokens में threshold शामिल है। utc_start और utc_end HHMM फ़ॉर्मेट में UTC समय हैं, start शामिल और end शामिल नहीं।",

@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     grokNote: "Das Neueste von xAI: eingestuft als offen, nicht Mainstream.",
     openModels: "Offene Modelle",
     openModelsNote:
-      "Kimi, DeepSeek, GLM und MiniMax: stark und weniger gefiltert.",
+      "Kimi, DeepSeek, GLM und MiniMax: stark und bei Inhalten lockerer.",
   },
   uncensored: {
     title: "Unzensiert hat richtig zugelegt",

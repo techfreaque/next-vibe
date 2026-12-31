@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     intro:
       "`GET /v1/models` menampilkan model yang bisa dipanggil key Anda saat ini, lengkap dengan ukuran konteks, dukungan tool, dan harga kredit per juta token. Pakai id-nya sebagai field model di request.",
     note: "Daftarnya tergantung akun Anda. Id yang tidak dikenal atau tidak tersedia menghasilkan 404 `model_not_found`. Satu-satunya pemetaan: di `/v1/messages`, id Claude yang dikirim Claude Code secara default diarahkan ke Claude terbaru kami dari keluarga yang sama.",
-    browse: "Jelajahi semua model dengan harga dan filter",
+    browse: "Jelajahi semua model dengan harga dan tingkat konten",
     rates: {
       tiers:
         "Jika pricing.tiers ada, pakai field kredit yang sama di tier yang cocok. min_prompt_tokens sudah termasuk ambang batasnya. utc_start dan utc_end adalah waktu UTC dalam format HHMM, awal termasuk dan akhir tidak termasuk.",
