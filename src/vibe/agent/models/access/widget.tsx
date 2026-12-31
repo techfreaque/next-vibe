@@ -361,7 +361,7 @@ function ModelList({
                   </Label>
                   {roles && (
                     <MultiSelect
-                      className="w-full @lg:w-64"
+                      className="w-full @lg:w-72"
                       aria-label={t("list.who", { model: row.name })}
                       options={AUDIENCE_ROLES.filter(
                         (role) =>

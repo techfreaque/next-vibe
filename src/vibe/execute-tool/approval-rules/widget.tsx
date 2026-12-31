@@ -120,7 +120,7 @@ function ToolLine({
       </Div>
       {roles && (
         <MultiSelect
-          className="order-last w-full @lg:order-none @lg:w-64"
+          className="order-last w-full @lg:order-none @lg:w-72"
           aria-label={t("list.who", { tool: name })}
           options={AUDIENCE_ROLES.filter(
             (role) => audiences.includes(role) || roles.includes(role),

@@ -13,7 +13,12 @@ import { Check } from "./icons/Check";
 import { ChevronDown } from "./icons/ChevronDown";
 import { MagnifyingGlassIcon } from "./icons/MagnifyingGlassIcon";
 import { X } from "./icons/X";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "./popover";
 
 export interface MultiSelectOption {
   value: string;
@@ -99,66 +104,68 @@ export function MultiSelect(props: MultiSelectProps): React.JSX.Element {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <div
-        className={cn(
-          "flex min-h-10 w-full min-w-0 flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 text-sm focus-within:ring-1 focus-within:ring-ring",
-          disabled && "opacity-50",
-          className,
-        )}
-      >
-        {selectedOptions.map((option) => (
-          <Badge
-            key={option.value}
-            variant="secondary"
-            className="max-w-full min-w-0 gap-1"
-          >
-            <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
-              {option.label}
-            </span>
-            <button
-              type="button"
-              disabled={disabled || option.disabled}
-              aria-label={t("ui.multiSelect.remove", { label: option.label })}
-              className="grid size-6 shrink-0 place-items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-              onClick={() => handleRemove(option.value)}
+      <PopoverAnchor asChild>
+        <div
+          className={cn(
+            "flex min-h-10 w-full min-w-0 flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-sm focus-within:ring-1 focus-within:ring-ring",
+            disabled && "opacity-50",
+            className,
+          )}
+        >
+          {selectedOptions.map((option) => (
+            <Badge
+              key={option.value}
+              variant="secondary"
+              className="max-w-full min-w-0 gap-1"
             >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          </Badge>
-        ))}
-        <PopoverTrigger asChild>
-          <button
-            ref={triggerRef}
-            id={props.id}
-            type="button"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={open ? popoverId : undefined}
-            aria-label={
-              props["aria-label"] ??
-              placeholder ??
-              t("ui.multiSelect.placeholder")
-            }
-            aria-invalid={props["aria-invalid"]}
-            aria-describedby={props["aria-describedby"]}
-            className="flex min-h-9 min-w-8 flex-1 items-center justify-between gap-2 rounded-sm px-1 text-start font-normal focus-visible:outline-2 focus-visible:outline-ring"
-            disabled={disabled}
-          >
-            {!selectedOptions.length && (
-              <span className="text-muted-foreground">
-                {placeholder ?? t("ui.multiSelect.placeholder")}
+              <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                {option.label}
               </span>
-            )}
-            <ChevronDown
-              className="ml-auto size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </button>
-        </PopoverTrigger>
-      </div>
+              <button
+                type="button"
+                disabled={disabled || option.disabled}
+                aria-label={t("ui.multiSelect.remove", { label: option.label })}
+                className="grid size-6 shrink-0 place-items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => handleRemove(option.value)}
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </Badge>
+          ))}
+          <PopoverTrigger asChild>
+            <button
+              ref={triggerRef}
+              id={props.id}
+              type="button"
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={open ? popoverId : undefined}
+              aria-label={
+                props["aria-label"] ??
+                placeholder ??
+                t("ui.multiSelect.placeholder")
+              }
+              aria-invalid={props["aria-invalid"]}
+              aria-describedby={props["aria-describedby"]}
+              className="flex min-h-7.5 min-w-8 flex-1 items-center justify-between gap-2 rounded-sm px-1 text-start font-normal focus-visible:outline-2 focus-visible:outline-ring"
+              disabled={disabled}
+            >
+              {!selectedOptions.length && (
+                <span className="text-muted-foreground">
+                  {placeholder ?? t("ui.multiSelect.placeholder")}
+                </span>
+              )}
+              <ChevronDown
+                className="ml-auto size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </button>
+          </PopoverTrigger>
+        </div>
+      </PopoverAnchor>
       <PopoverContent
         id={popoverId}
-        className="w-80 max-w-[calc(100vw-2rem)] p-0"
+        className="w-(--radix-popover-trigger-width) max-w-80 min-w-56 p-0"
         align="start"
         collisionPadding={16}
         onOpenAutoFocus={(event) => {
