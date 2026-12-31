@@ -46,21 +46,49 @@ export function htmlToMarkdown(html: string, sourceUrl: string): string {
   return stripInlineImageData(converter.turndown(html));
 }
 
+/** What a page shows around its text: each opening pattern with the end it runs to. */
+const PAGE_FURNITURE: readonly (readonly [open: RegExp, close: RegExp])[] = [
+  [/<!--/g, /-->/g],
+  [/<nav\b[^>]*>/gi, /<\/nav>/gi],
+  [/<footer\b[^>]*>/gi, /<\/footer>/gi],
+  [/<header\b[^>]*>/gi, /<\/header>/gi],
+  [
+    /<div\b[^>]*(?:class|id)=["'][^"']*(?:nav|menu|navigation|sidebar|header-menu|top-menu)[^"']*["'][^>]*>/gi,
+    /<\/div>/gi,
+  ],
+  [
+    /<div\b[^>]*(?:class|id)=["'][^"']*(?:footer|copyright|site-footer)[^"']*["'][^>]*>/gi,
+    /<\/div>/gi,
+  ],
+  [/<aside\b[^>]*>/gi, /<\/aside>/gi],
+];
+
+/**
+ * Removes every span from an opening match to the next end. Without an end no
+ * later opening has one either, so the scan stops there: one regex for the
+ * whole span read the rest of the page again for each unclosed element.
+ */
+function dropSpans(html: string, open: RegExp, close: RegExp): string {
+  let kept = "";
+  let position = 0;
+  open.lastIndex = 0;
+  for (let start = open.exec(html); start; start = open.exec(html)) {
+    close.lastIndex = open.lastIndex;
+    if (!close.test(html)) {
+      break;
+    }
+    kept += html.slice(position, start.index);
+    position = close.lastIndex;
+    open.lastIndex = position;
+  }
+  return kept + html.slice(position);
+}
+
 function cleanHtml(html: string): string {
   let cleaned = html;
-  cleaned = cleaned.replaceAll(/<!--[\s\S]*?-->/g, "");
-  cleaned = cleaned.replaceAll(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, "");
-  cleaned = cleaned.replaceAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, "");
-  cleaned = cleaned.replaceAll(/<header\b[^>]*>[\s\S]*?<\/header>/gi, "");
-  cleaned = cleaned.replaceAll(
-    /<div\b[^>]*(?:class|id)=["'][^"']*(?:nav|menu|navigation|sidebar|header-menu|top-menu)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
-    "",
-  );
-  cleaned = cleaned.replaceAll(
-    /<div\b[^>]*(?:class|id)=["'][^"']*(?:footer|copyright|site-footer)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
-    "",
-  );
-  cleaned = cleaned.replaceAll(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, "");
+  for (const [open, close] of PAGE_FURNITURE) {
+    cleaned = dropSpans(cleaned, open, close);
+  }
   return cleaned;
 }
 

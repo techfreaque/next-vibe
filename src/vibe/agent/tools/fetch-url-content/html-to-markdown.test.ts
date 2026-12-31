@@ -94,3 +94,17 @@ it("keeps the last reported conversion stage without treating progress as the re
     evidence: { outcome: "complete", conversionStage: "markdown-cleanup" },
   });
 });
+
+it("converts a large page whose menu blocks are never closed", async () => {
+  // Reading to the end of the page once per block took longer than the
+  // conversion budget and held the queue for every other page.
+  const item = '<li><div class="menu"><a href="/a">Entry</a></li>\n';
+  const result = await convertHtmlInWorker(
+    `<h1>Archive</h1><nav>Site menu</nav><ul>${item.repeat(20_000)}</ul>`,
+    "https://example.test/",
+  );
+  const markdown = result.ok ? result.data : result.conversionStatus;
+  expect(markdown.slice(0, 26)).toBe("# Archive\n\n-   [Entry](/a)");
+  expect(markdown.includes("Site menu")).toBe(false);
+  expect(markdown.split("[Entry](/a)")).toHaveLength(20_001);
+}, 20_000);
