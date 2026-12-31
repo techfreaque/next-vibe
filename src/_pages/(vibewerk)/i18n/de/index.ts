@@ -1,0 +1,288 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  meta: {
+    title: "{{name}}: Sie sagen, was Sie brauchen. Die KI baut das Werkzeug.",
+    description:
+      "KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Eigene Werkzeuge in eigenen Worten bauen, auf Ihrem Server oder auf unserem. Kein Preis pro Benutzer.",
+    category: "Software für Unternehmen und Behörden",
+  },
+  nav: {
+    label: "Hauptmenü",
+    places: "So funktioniert es",
+    control: "Für die IT",
+    prices: "Preise",
+    contact: "Anfragen",
+    home: "Zur Startseite",
+    toContent: "Zum Inhalt springen",
+    signIn: "Anmelden",
+  },
+  hero: {
+    title: "Sagen Sie, was Sie brauchen.\nDaraus wird ein Werkzeug.",
+    text: "{{name}} ist die KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Sie beschreiben einen Ablauf in eigenen Worten, die KI baut das Werkzeug dafür.",
+    cta: "Ihr erstes Werkzeug besprechen",
+    note: "Kein Preis pro Benutzer. Der Quellcode ist offen.",
+  },
+  ask: {
+    caption: "Die KI bereitet vor. Sie geben frei.",
+    sample: "Beispiel mit Musterdaten",
+    message:
+      "Die Heizung im Kindergarten läuft wieder. Setz den Auftrag auf erledigt.",
+    confirmed:
+      "Erledigt. Der Auftrag „Heizung im Kindergarten entlüften“ ist geschlossen.",
+    denied: "Gut, ich ändere nichts. Der Auftrag bleibt offen.",
+  },
+  places: {
+    title: "Einmal beschrieben, überall nutzbar",
+    text: "Im Browser haben Sie es oben gesehen. Dasselbe Werkzeug antwortet auch im Chat, arbeitet nach Zeitplan und liefert Daten an Ihre anderen Programme.",
+    tabs: {
+      chat: "Im Chat",
+      schedule: "Nach Zeitplan",
+      interface: "Für andere Programme",
+    },
+    notes: {
+      chat: "Sie fragen, die KI bedient das Werkzeug und zeigt das Ergebnis.",
+      schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
+      interface: "Ihre anderen Programme rufen das Werkzeug direkt auf, mit eigener Anmeldung.",
+    },
+  },
+  sample: {
+    question: "Welche Aufträge sind noch offen?",
+    answer: "Drei Aufträge sind offen. Am dringendsten ist die Heizung im Kindergarten: Petra Lang hat sie bis Mittwoch.",
+    scheduleQuestion: "Was läuft bei uns automatisch?",
+    scheduleAnswer:
+      "Ein Werkzeug: „Offene Aufträge am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
+    schedule: "Offene Aufträge am Morgen",
+  },
+  cases: {
+    pick: "Wählen Sie Ihren Bereich",
+    say: "Sie sagen:",
+    get: "Ihre Leute bekommen:",
+    included: "Beispiel mit Musterdaten. Das Modul {{module}} ist sofort dabei. Was Ihnen fehlt, beschreiben Sie, und die KI baut es.",
+    groups: {
+      office: {
+        name: "Rathaus",
+        hook: "Vom Protokoll zur Aufgabenliste",
+        module: "Projekte",
+        sentence: "„Zeig mir, welche Aufträge offen sind, wer sie hat und bis wann sie fertig sein müssen.“",
+        tasks: {
+          first: { title: "Heizung im Kindergarten entlüften", project: "Gebäude" },
+          second: { title: "Schlagloch in der Bahnhofstraße füllen", project: "Straßen" },
+          third: { title: "Lampe am Spielplatz tauschen", project: "Grünflächen" },
+        },
+        first: {
+          title: "Aus dem Protokoll wird eine Aufgabenliste.",
+          text: "Jeder Beschluss bekommt eine Frist und einen Namen. Vor der nächsten Sitzung sehen Sie, was noch offen ist.",
+        },
+        second: {
+          title: "Das Postfach vom Wochenende ist vorbereitet.",
+          text: "Dringendes steht oben, zu jeder Anfrage liegt ein Entwurf bereit. Abgeschickt wird er von Ihnen.",
+        },
+      },
+      trade: {
+        name: "Handwerk",
+        hook: "Angebote direkt von der Baustelle",
+        module: "Angebote",
+        sentence: "„Zeig mir alle Angebote: Wer hat zugesagt, und bis wann gelten die anderen?“",
+        first: {
+          title: "Das Angebot entsteht noch auf der Baustelle.",
+          text: "Foto und Sprachnachricht genügen für den Entwurf. Sie prüfen die Preise und schicken ihn ab.",
+        },
+        second: {
+          title: "Die Stunden stehen gleich beim Auftrag.",
+          text: "„Zwei Stunden Montage bei Familie Berger.“ Mehr müssen Ihre Leute nicht schreiben.",
+        },
+      },
+      firm: {
+        name: "Kanzlei",
+        hook: "Keine Kündigungsfrist verpassen",
+        module: "Verträge",
+        sentence: "„Welche unserer Verträge müssen wir bald kündigen, und bis wann genau?“",
+        contracts: {
+          first: "Kopierer, Miete und Wartung",
+          second: "Fachdatenbank Steuerrecht",
+          third: "Reinigung der Kanzleiräume",
+        },
+        first: {
+          title: "Keine Kündigungsfrist geht unter.",
+          text: "Ihre Verträge stehen mit Laufzeit und Frist in einer Liste. Was bald fällig ist, ist markiert.",
+        },
+        second: {
+          title: "Fragen an die eigenen Akten.",
+          text: "Die KI sucht in Ihren Dokumenten und nennt die Stelle, an der es steht.",
+        },
+      },
+      security: {
+        name: "Sicherheitsteam",
+        hook: "Jeder Fund mit Frist und Namen",
+        module: "Projekte",
+        sentence: "„Mach aus jedem Fund im Prüfbericht eine Aufgabe mit Frist und Namen.“",
+        tasks: {
+          first: { title: "Offenen Port am Mailserver schließen", project: "Prüfbericht Januar" },
+          second: { title: "Alte Administratorkonten sperren", project: "Prüfbericht Januar" },
+          third: { title: "Rücksicherung der Datenbank testen", project: "Notfallplan" },
+          fourth: { title: "Zertifikat am Webserver erneuern", project: "Prüfbericht Dezember" },
+        },
+        first: {
+          title: "Kein Fund bleibt liegen.",
+          text: "Sie sehen, was offen ist, wer daran arbeitet und was schon behoben wurde. Der Verlauf bleibt nachlesbar.",
+        },
+        second: {
+          title: "Antworten, wo andere Modelle absagen.",
+          text: "Für den Test Ihrer eigenen Systeme gibt es das Security Pack mit unzensierten Modellen.",
+        },
+      },
+    },
+  },
+  check: {
+    title: "Die KI baut.\nDie Regeln bleiben Ihre.",
+    text: "Wenn eine KI Software schreibt, entsteht schnell Wildwuchs, den später niemand warten kann. {{name}} verhindert das.",
+    steps: {
+      build: {
+        title: "Ein Aufbau für alle",
+        text: "Jedes Werkzeug ist gleich aufgebaut. Wer eines kennt, findet sich in jedem zurecht.",
+      },
+      test: {
+        title: "Automatisch geprüft",
+        text: "Hält sich die KI nicht an die Regeln, bekommt sie den Fehler zurück und bessert nach.",
+      },
+      run: {
+        title: "Erst dann in Betrieb",
+        text: "Was die Prüfung nicht besteht, geht nicht an Ihre Leute.",
+      },
+    },
+  },
+  control: {
+    title: "Die IT behält das letzte Wort",
+    items: {
+      rights: {
+        title: "Rechte",
+        text: "Für jedes Werkzeug ist festgelegt, wer es benutzen darf. Die KI hat nie mehr Rechte als der Mensch, für den sie arbeitet.",
+      },
+      budgets: {
+        title: "Budgets",
+        text: "Sie legen fest, wie viel pro Tag, Woche oder Monat verbraucht werden darf, für alle gemeinsam oder je Person.",
+      },
+      ask: {
+        title: "Freigaben",
+        text: "Sie legen fest, bei welchen Werkzeugen die KI vorher fragen muss, etwa bevor sie Daten ändert.",
+      },
+      models: {
+        title: "Modelle",
+        text: "Sie bestimmen, welche Modelle erlaubt sind, auf Wunsch nur solche mit Verarbeitung in der EU. Fragen an die KI gehen an den Anbieter des Modells.",
+      },
+      server: {
+        title: "Server und Daten",
+        text: "Unser Server steht in Deutschland. Oder Sie nehmen Ihren eigenen, mit Docker und PostgreSQL. Den Vertrag zur Auftragsverarbeitung erhalten Sie von uns.",
+      },
+      exit: {
+        title: "Ausstieg",
+        text: "Der Quellcode ist offen. Sie können alles auch ohne uns weiterbetreiben.",
+      },
+    },
+  },
+  security: {
+    title: "Security Pack: nur für Sicherheitsteams",
+    text: "Wer eigene Systeme prüft, braucht Antworten statt Absagen. Das Security Pack ergänzt unzensierte Modelle. Es ist ab Werk ausgeschaltet, und nur Ihre Administration kann es einschalten.",
+    cta: "Security Pack anfragen",
+  },
+  prices: {
+    title: "Was es kostet",
+    net: "Es kommt keine Umsatzsteuer dazu (§ 19 UStG).",
+    monthly: "{{price}} im Monat",
+    once: "einmalig {{price}}",
+    setup: "Einrichtung, inklusive {{hours}} Stunden für Ihre Anpassungen",
+    cloud: {
+      name: "{{name}} Cloud",
+      text: "Ihre eigene Installation auf unserem Server, unter ihrname.{{domain}}. Wir richten sie persönlich ein und melden uns, sobald sie bereit ist.",
+      monthly: "Betrieb und Wartung",
+      cta: "{{name}} Cloud bestellen",
+    },
+    server: {
+      name: "{{name}} auf Ihrem Server",
+      text: "Die Plattform und Ihre Daten liegen in Ihrem Haus. Wir richten ein und warten.",
+      monthly: "Wartung durch uns",
+      cta: "Angebot anfragen",
+    },
+    self: {
+      name: "Alles in Eigenregie",
+      text: "Mit next-vibe, dem offenen Kern von {{name}}.",
+      label: "Sie richten ein und betreiben alles selbst",
+      price: "kostenlos",
+      cta: "Quellcode ansehen",
+    },
+    usage:
+      "Die KI-Nutzung kommt dazu: nach Verbrauch, innerhalb Ihrer Budgets.",
+    pay: "Sie zahlen per Überweisung auf Rechnung, mit Karte oder in Kryptowährung.",
+    hour: "Ein einfaches Werkzeug ist oft in einer halben Stunde gebaut. Weitere Stunden kosten {{price}}, nur wenn Sie sie beauftragen.",
+  },
+  contact: {
+    title: "Welcher Ablauf kostet Ihre Leute am meisten Zeit?",
+    text: "Beschreiben Sie ihn in ein paar Sätzen. So geht es danach weiter:",
+    steps: {
+      first: "Wir lesen Ihre Beschreibung persönlich.",
+      second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
+      third: "Nach Ihrem Ja richten wir alles ein und bauen Ihr erstes Werkzeug.",
+    },
+    direct: "Lieber direkt per E-Mail:",
+    hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",
+    fields: {
+      message: "Was soll Ihren Leuten weniger Arbeit machen?",
+      name: "Ihr Name",
+      email: "Ihre E-Mail-Adresse",
+    },
+    problems: {
+      message: "Bitte beschreiben Sie den Ablauf in mindestens einem Satz.",
+      name: "Bitte geben Sie Ihren Namen an.",
+      email:
+        "Bitte geben Sie eine gültige E-Mail-Adresse an, damit wir antworten können.",
+    },
+    send: "Anfrage senden",
+    failed:
+      "Ihre Anfrage kam nicht an. Bitte versuchen Sie es noch einmal oder schreiben Sie an die Adresse im Impressum.",
+    sent: {
+      title: "Ihre Anfrage ist angekommen.",
+      text: "Wir lesen sie persönlich und antworten Ihnen per E-Mail.",
+    },
+  },
+  footer: {
+    imprint: "Impressum",
+    privacy: "Datenschutz",
+    source: "Quellcode",
+    language: "Sprache",
+  },
+  imprint: {
+    title: "Impressum",
+    description: "Anbieterkennzeichnung von {{name}}.",
+    provider: "Anbieter",
+    contact: "Kontakt",
+    responsible: "Verantwortlich für den Inhalt",
+    vat: "Umsatzsteuer",
+    vatText: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+    relation: "{{name}} und unbottled.ai haben denselben Betreiber.",
+  },
+  privacy: {
+    title: "Datenschutz",
+    description: "Welche Daten diese Website verarbeitet und warum.",
+    draft: "Entwurf. Dieser Text wird vor der Veröffentlichung geprüft.",
+    controller: {
+      title: "Verantwortlich",
+    },
+    visit: {
+      title: "Wenn Sie die Seite besuchen",
+      text: "Unser Server verarbeitet Ihre IP-Adresse, um Ihnen die Seite zu schicken und Angriffe abzuwehren. Er setzt ein Cookie mit einer zufälligen Browser-ID und merkt sich, über welche Seite Sie gekommen sind. Analysedienste Dritter setzen wir nicht ein. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren Website (Art. 6 Abs. 1 lit. f DSGVO).",
+    },
+    form: {
+      title: "Wenn Sie uns schreiben",
+      text: "Wir speichern Ihren Namen, Ihre E-Mail-Adresse und Ihre Nachricht, um Ihnen zu antworten und ein Angebot zu erstellen (Art. 6 Abs. 1 lit. b DSGVO).",
+    },
+    hosting: {
+      title: "Wo die Daten liegen",
+      text: "Unsere Server mieten wir bei Hostinger in Rechenzentren in Deutschland. Unser Mailserver steht in der Schweiz, für die ein Angemessenheitsbeschluss der EU gilt.",
+    },
+    rights: {
+      title: "Ihre Rechte",
+      text: "Sie können Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung Ihrer Daten verlangen und der Verarbeitung widersprechen. Beschweren können Sie sich beim Bayerischen Landesamt für Datenschutzaufsicht in Ansbach.",
+    },
+  },
+};

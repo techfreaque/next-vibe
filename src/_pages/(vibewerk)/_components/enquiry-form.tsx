@@ -1,0 +1,152 @@
+"use client";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { FormElement } from "next-vibe/ui/components/form-element";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
+import { Textarea } from "next-vibe/ui/components/textarea";
+import { P } from "next-vibe/ui/components/typography";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import type { JSX } from "react";
+import { useEffect, useState } from "react";
+
+import { STORY_DEMO_VISITOR } from "@/_pages/story/_components/demo-visitor";
+import contactDefinitions from "@/contact/definition";
+import { ContactSubject } from "@/contact/enum";
+
+import { scopedTranslation } from "../i18n";
+
+const contactSchema = contactDefinitions.POST.requestSchema;
+
+/**
+ * The contact endpoint with the three fields an enquiry needs. It becomes a
+ * normal support ticket about a sale.
+ */
+export function EnquiryForm({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = useLogger();
+  const { create } = useEndpoint(
+    contactDefinitions,
+    undefined,
+    logger,
+    STORY_DEMO_VISITOR,
+  );
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [checked, setChecked] = useState(false);
+  // Sent before the page is ready, the enquiry would leave this form.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  const request = contactSchema.safeParse({
+    name: name.trim(),
+    email: email.trim(),
+    message: message.trim(),
+    subject: ContactSubject.SALES_INQUIRY,
+  });
+  const invalid = new Set(
+    request.success ? [] : request.error.issues.map(({ path }) => path[0]),
+  );
+  // The endpoint allows both to be empty. An enquiry needs them.
+  if (email.trim() === "") {
+    invalid.add("email");
+  }
+  if (message.trim() === "") {
+    invalid.add("message");
+  }
+  const failed = create?.response?.success === false;
+
+  const send = async (): Promise<void> => {
+    setChecked(true);
+    if (!create || !request.success || invalid.size > 0) {
+      return;
+    }
+    create.form.reset(request.data);
+    await create.onSubmit();
+  };
+
+  if (create?.response?.success) {
+    return (
+      <Div role="status" className="border-t border-border py-6">
+        <P className="text-xl font-semibold tracking-tight">
+          {t("contact.sent.title")}
+        </P>
+        <P className="mt-2 text-base text-muted-foreground">
+          {t("contact.sent.text")}
+        </P>
+      </Div>
+    );
+  }
+
+  const problem = (field: "name" | "email" | "message"): JSX.Element | null =>
+    checked && invalid.has(field) ? (
+      <P role="alert" className="mt-1.5 text-sm text-destructive">
+        {t(`contact.problems.${field}`)}
+      </P>
+    ) : null;
+
+  return (
+    <FormElement onSubmit={send} className="flex flex-col gap-5">
+      <Div>
+        <Label htmlFor="enquiry-message">{t("contact.fields.message")}</Label>
+        <Textarea
+          id="enquiry-message"
+          value={message}
+          onChangeText={setMessage}
+          rows={5}
+          className="mt-1.5 text-base"
+        />
+        {problem("message")}
+        <P className="mt-1.5 text-sm text-muted-foreground">
+          {t("contact.hint")}
+        </P>
+      </Div>
+      <Div className="grid gap-5 sm:grid-cols-2">
+        <Div>
+          <Label htmlFor="enquiry-name">{t("contact.fields.name")}</Label>
+          <Input
+            id="enquiry-name"
+            value={name}
+            onChangeText={setName}
+            autoComplete="name"
+            className="mt-1.5 h-12 text-base"
+          />
+          {problem("name")}
+        </Div>
+        <Div>
+          <Label htmlFor="enquiry-email">{t("contact.fields.email")}</Label>
+          <Input
+            id="enquiry-email"
+            type="email"
+            value={email}
+            onChangeText={setEmail}
+            autoComplete="email"
+            className="mt-1.5 h-12 text-base"
+          />
+          {problem("email")}
+        </Div>
+      </Div>
+      {failed && (
+        <P role="alert" className="text-base text-destructive">
+          {t("contact.failed")}
+        </P>
+      )}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={!ready || create?.isSubmitting}
+        className="h-auto min-h-12 w-full px-6 text-base sm:w-auto sm:self-start"
+      >
+        {t("contact.send")}
+      </Button>
+    </FormElement>
+  );
+}

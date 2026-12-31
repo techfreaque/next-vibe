@@ -1,0 +1,159 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
+import { Main } from "next-vibe/ui/components/main";
+import { Nav } from "next-vibe/ui/components/nav";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
+import type { JSX, ReactNode } from "react";
+
+import { GITHUB_REPO_URL } from "@/env/constants";
+import { ThemeToggle } from "@/vibe/ui/theme-toggle";
+
+import { scopedTranslation } from "../i18n";
+import { SIGN_IN_PATH } from "../offer";
+import { LanguageLinks } from "./language-links";
+import { Wordmark } from "./mark";
+
+export const CONTAINER = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+
+/** Sections of the start page, in reading order. */
+export const SECTIONS = ["places", "control", "prices"] as const;
+export const CONTACT_ID = "contact";
+
+/**
+ * The look of this site: neutral greys and one petrol. The tokens are the ones
+ * of the shared components, so everything inside follows them.
+ */
+const THEME = cn(
+  "[--color-background:#fcfcfb] [--color-foreground:#191b1c] [--color-card:#ffffff] [--color-card-foreground:#191b1c]",
+  "[--color-muted:#f2f2f0] [--color-muted-foreground:#5b6062] [--color-border:#dcddda] [--color-input:#c9cbc7]",
+  "[--color-primary:#0b5563] [--background-color-primary:#0b5563] [--color-primary-foreground:#ffffff] [--color-ring:#0b5563]",
+  // Shared parts paint messages, running work and answers in Tailwind blue and slate.
+  "[--color-blue-50:#e4edee] [--color-blue-200:#e4edee] [--color-blue-800:#0b5563] dark:[--color-blue-400:#6fbccb] dark:[--color-blue-950:#24393e]",
+  "[--color-slate-700:#33383a] [--color-slate-900:#191b1c] dark:[--color-slate-300:#d6d9d9] dark:[--color-slate-50:#eeefee]",
+  "dark:[--color-background:#131415] dark:[--color-foreground:#eeefee] dark:[--color-card:#1a1c1d] dark:[--color-card-foreground:#eeefee]",
+  "dark:[--color-muted:#212425] dark:[--color-muted-foreground:#a3a8a9] dark:[--color-border:#303436] dark:[--color-input:#454a4c]",
+  "dark:[--color-primary:#6fbccb] dark:[--background-color-primary:#17697a] dark:[--color-ring:#6fbccb]",
+);
+
+export function SiteFrame({
+  locale,
+  home = false,
+  children,
+}: {
+  locale: CountryLanguage;
+  /** On the start page the menu jumps inside the page. */
+  home?: boolean;
+  children: ReactNode;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const start = home ? "" : `/${locale}`;
+  return (
+    <Div
+      className={cn(THEME, "min-h-screen bg-background text-foreground")}
+      data-testid="vibewerk-site"
+    >
+      <Link
+        href="#content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-card focus:px-4 focus:py-3"
+      >
+        {t("nav.toContent")}
+      </Link>
+      <Div className="sticky top-0 z-40 border-b border-border bg-background">
+        <Div
+          className={cn(
+            CONTAINER,
+            "flex h-16 items-center justify-between gap-4",
+          )}
+        >
+          <Link
+            href={`/${locale}`}
+            ariaLabel={t("nav.home")}
+            className="inline-flex min-h-11 items-center"
+          >
+            <Wordmark />
+          </Link>
+          {home && (
+            <Nav
+              aria-label={t("nav.label")}
+              className="hidden items-center gap-7 md:flex"
+            >
+              {SECTIONS.map((id) => (
+                <Link
+                  key={id}
+                  href={`#${id}`}
+                  className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+                >
+                  {t(`nav.${id}`)}
+                </Link>
+              ))}
+            </Nav>
+          )}
+          <Div className="flex items-center gap-2">
+            <Div className="hidden sm:block">
+              <ThemeToggle locale={locale} />
+            </Div>
+            <Link
+              href={`/${locale}/${SIGN_IN_PATH}`}
+              className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:text-foreground"
+            >
+              {t("nav.signIn")}
+            </Link>
+            <Button asChild className="h-11 px-5">
+              <Link href={`${start}#${CONTACT_ID}`}>{t("nav.contact")}</Link>
+            </Button>
+          </Div>
+        </Div>
+      </Div>
+      <Main id="content">{children}</Main>
+      <Div className="border-t border-border">
+        <Div
+          className={cn(
+            CONTAINER,
+            "flex flex-col gap-4 py-8 md:flex-row md:items-center md:justify-between",
+          )}
+        >
+          <Wordmark />
+          <Div className="flex flex-col gap-x-8 md:flex-row md:items-center">
+            <Div className="flex flex-wrap gap-x-5">
+              <FooterLink href={`${start}#prices`} label={t("nav.prices")} />
+              <FooterLink
+                href={`/${locale}/imprint`}
+                label={t("footer.imprint")}
+              />
+              <FooterLink
+                href={`/${locale}/privacy`}
+                label={t("footer.privacy")}
+              />
+              <ExternalLink
+                href={GITHUB_REPO_URL}
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+              >
+                {t("footer.source")}
+              </ExternalLink>
+            </Div>
+            <LanguageLinks locale={locale} label={t("footer.language")} />
+          </Div>
+        </Div>
+      </Div>
+    </Div>
+  );
+}
+
+function FooterLink({
+  href,
+  label,
+}: {
+  href: string;
+  label: string;
+}): JSX.Element {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+    >
+      {label}
+    </Link>
+  );
+}
