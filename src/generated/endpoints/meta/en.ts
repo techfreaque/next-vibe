@@ -58071,7 +58071,6 @@ const chunk5: EndpointMeta[] = [
           viewMode: "enums.viewMode.linear",
           detailsDisplay: "enums.detailsDisplay.compact",
           searchProvider: null,
-          codingAgent: null,
           turnStepLimit: 50,
           turnCreditLimit: 0,
           monthlyCreditLimit: 0,
@@ -64072,6 +64071,21 @@ const chunk6: EndpointMeta[] = [
               model: "Claude Sonnet 5.6",
               sandboxes: ["read-only", "workspace-write", "danger-full-access"],
               efforts: ["low", "medium", "high"],
+              models: [
+                {
+                  id: "native-claude-sonnet-56",
+                  quota: { weeklyLeftPercent: 62, exhaustedUntil: null },
+                },
+              ],
+              accounts: [
+                {
+                  id: "main",
+                  email: "me@example.com",
+                  signedIn: true,
+                  next: true,
+                  quota: { weeklyLeftPercent: 62, exhaustedUntil: null },
+                },
+              ],
               agent: {
                 id: "claude",
                 name: "Claude",
