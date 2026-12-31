@@ -69,6 +69,7 @@ export type SubCategoryKey =
   | "appMenuUsage"
   | "appMenuChats"
   | "appMenuMedia"
+  | "appMenuRules"
   | "appMenuSettings"
   | "Inference"
   | "Generation"
@@ -961,6 +962,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Pemakaian dan biaya",
             },
           },
+          "agent-source-usage",
           "credit-limits",
           "credit-limit-requests",
         ],
@@ -1062,6 +1064,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Favorit",
         },
       },
+      appMenuRules: {
+        icon: "shield",
+        order: 6,
+        label: "Rules",
+        labels: {
+          "en-US": "Rules",
+          "en-GLOBAL": "Rules",
+          "de-DE": "Regeln",
+          "pl-PL": "Zasady",
+          "fr-FR": "Règles",
+          "it-IT": "Regole",
+          "es-ES": "Reglas",
+          "sk-SK": "Pravidlá",
+          "hi-IN": "नियम",
+          "pt-BR": "Regras",
+          "id-ID": "Aturan",
+        },
+        items: ["always-ask-first", "usage-policy"],
+      },
       chatOrganization: {
         icon: "folder",
         order: 6,
@@ -1083,22 +1104,21 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       appMenuSettings: {
         icon: "settings",
         order: 7,
-        label: "Settings",
+        label: "My settings",
         labels: {
-          "en-US": "Settings",
-          "en-GLOBAL": "Settings",
-          "de-DE": "Einstellungen",
-          "pl-PL": "Ustawienia",
-          "fr-FR": "Paramètres",
-          "it-IT": "Impostazioni",
-          "es-ES": "Ajustes",
-          "sk-SK": "Nastavenia",
-          "hi-IN": "सेटिंग्स",
-          "pt-BR": "Configurações",
-          "id-ID": "Pengaturan",
+          "en-US": "My settings",
+          "en-GLOBAL": "My settings",
+          "de-DE": "Meine Einstellungen",
+          "pl-PL": "Moje ustawienia",
+          "fr-FR": "Mes réglages",
+          "it-IT": "Le mie impostazioni",
+          "es-ES": "Mis ajustes",
+          "sk-SK": "Moje nastavenia",
+          "hi-IN": "मेरी सेटिंग",
+          "pt-BR": "Minhas configurações",
+          "id-ID": "Pengaturan saya",
         },
         items: [
-          "always-ask-first",
           "chat-settings",
           {
             alias: "cortex-tree",
@@ -1116,24 +1136,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "File Cortex",
             },
           },
-          "usage-policy",
           "uncensored-consent",
-          {
-            alias: "tool-help",
-            labels: {
-              "en-US": "Tools",
-              "en-GLOBAL": "Tools",
-              "de-DE": "Werkzeuge",
-              "pl-PL": "Narzędzia",
-              "fr-FR": "Outils",
-              "it-IT": "Strumenti",
-              "es-ES": "Herramientas",
-              "sk-SK": "Nástroje",
-              "hi-IN": "टूल",
-              "pt-BR": "Ferramentas",
-              "id-ID": "Alat",
-            },
-          },
         ],
       },
       chatSettings: {

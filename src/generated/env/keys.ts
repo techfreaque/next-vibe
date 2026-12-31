@@ -2234,8 +2234,8 @@ export const ENV_KEYS = [
   {
     key: "CHROME_MCP_TIMEOUT",
     module: "browser",
-    comment: "Timeout in ms for Chrome MCP operations. Default: 120000.",
-    example: "120000",
+    comment: "Timeout in ms for Chrome MCP operations. Default: 75000.",
+    example: "75000",
     sensitive: false,
     fieldType: "text",
     onboardingRequired: false,
