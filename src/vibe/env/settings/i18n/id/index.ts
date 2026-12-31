@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
     restartRequired:
       "Pengaturan tersimpan. Mulai ulang diperlukan agar perubahan berlaku.",
     devRestartHint:
-      "Mulai ulang server dev (Ctrl+C lalu jalankan vibe dev) untuk menerapkan perubahan.",
+      "Server dimulai ulang dengan sendirinya. Muat ulang halaman ini beberapa detik lagi.",
     notSet: "belum diatur",
     configured: "Terpasang",
     partial: "Sebagian",

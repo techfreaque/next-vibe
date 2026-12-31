@@ -13,7 +13,7 @@ import { deleteCookie, setCookie } from "next-vibe/ui/lib/cookies";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { type JSX, useEffect, useState } from "react";
 
-import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 import { Logo } from "@/vibe/ui/branding/logo";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
@@ -106,7 +106,6 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
-  const { t: configT } = configScopedTranslation.scopedT(locale);
   const [current, setCurrent] = useState(value.step);
   const { read: modules } = useEndpoint(
     moduleRead,
@@ -151,7 +150,7 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
 
   return (
     <WidgetShell>
-      <WidgetHeader title={t("meta.title", { appName: configT("appName") })} />
+      <WidgetHeader title={t("meta.title", { appName: SITE.name })} />
       {step !== "welcome" && step !== "ownPassword" && (
         <P aria-live="polite">
           {t("stepOf", {

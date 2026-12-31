@@ -9,6 +9,7 @@ import { findProviderKey } from "next-vibe/env/providers/catalog";
 import { scopedTranslation as providerTranslation } from "next-vibe/env/providers/i18n";
 import { PROVIDER_GROUPS } from "next-vibe/env/providers/types";
 import { isUnlocksKey } from "next-vibe/env/providers/unlocks";
+import { SetupStepContext } from "next-vibe/env/settings/setup/step-context";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
@@ -37,7 +38,7 @@ import { PasswordFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/pa
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useContext, useState } from "react";
 
 import type { Subscription } from "../ai-stream/providers/native-agent/accounts/schema";
 import {
@@ -658,6 +659,7 @@ export function AiProviderKeyWidget({
   const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
   const isMcp = useIsMcp();
+  const inSetup = useContext(SetupStepContext) !== null;
   const key = findProviderKey(form.watch("envKey") ?? "");
 
   if (isMcp && value) {
@@ -690,7 +692,9 @@ export function AiProviderKeyWidget({
             })}
           </P>
         )}
-        <P className="text-sm text-muted-foreground">{t("key.restart")}</P>
+        <P className="text-sm text-muted-foreground">
+          {t(inSetup ? "key.restartInSetup" : "key.restart")}
+        </P>
       </WidgetShell>
     );
   }
@@ -724,7 +728,11 @@ export function AiProviderKeyWidget({
           />
           <Div className="flex">
             <SubmitButtonWidget<typeof definition.PATCH>
-              field={{ text: "key.submit", icon: "key" }}
+              field={{
+                text: "key.submit",
+                loadingText: "key.checking",
+                icon: "key",
+              }}
             />
           </Div>
         </Div>

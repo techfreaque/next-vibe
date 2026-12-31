@@ -8,6 +8,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { type JSX, useState } from "react";
 
+import type { CountryLanguage } from "../../../core/i18n/core/config";
 import {
   type InstallationModuleId,
   moduleRequirements,
@@ -38,21 +39,15 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const { t } = scopedTranslation.scopedT(locale);
   const { read } = useEndpoint(moduleRead, undefined, logger, user);
   const save = useApiMutation(moduleEndpoints.POST, logger, user);
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<readonly SetupTemplate["id"][]>([]);
   const [error, setError] = useState<string>();
 
   const settings = read.response?.success ? read.response.data : undefined;
   const readError =
     read.response?.success === false ? read.response.message : undefined;
-  const found = findTemplates(search, locale);
-  const chosen = setupTemplates.filter(({ id }) => picked.includes(id));
-  const modules = settings ? templateModules(chosen, settings.available) : [];
 
-  async function next(): Promise<void> {
+  async function next(modules: InstallationModuleId[]): Promise<void> {
     if (!settings) {
       return;
     }
@@ -78,6 +73,40 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
     return <LoadingBlock />;
   }
   return (
+    <TemplateStepView
+      locale={locale}
+      available={settings?.available}
+      error={error ?? readError}
+      saving={save.isPending}
+      onPick={(modules) => void next(modules)}
+      onSkip={onNext}
+    />
+  );
+}
+
+export function TemplateStepView({
+  locale,
+  available,
+  error,
+  saving,
+  onPick,
+  onSkip,
+}: {
+  locale: CountryLanguage;
+  /** Modules of this site. Undefined while they cannot be read. */
+  available: readonly InstallationModuleId[] | undefined;
+  error: string | undefined;
+  saving: boolean;
+  onPick: (modules: InstallationModuleId[]) => void;
+  onSkip: () => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const [search, setSearch] = useState("");
+  const [picked, setPicked] = useState<readonly SetupTemplate["id"][]>([]);
+  const found = findTemplates(search, locale);
+  const chosen = setupTemplates.filter(({ id }) => picked.includes(id));
+  const modules = available ? templateModules(chosen, available) : [];
+  return (
     <Div className="flex flex-col gap-5">
       <Div className="flex flex-col gap-1">
         <H2 className="border-0 p-0 text-xl font-semibold">
@@ -98,6 +127,7 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
         {found.templates.map((template) => (
           <TemplateCard
             key={template.id}
+            locale={locale}
             template={template}
             pressed={picked.includes(template.id)}
             onToggle={() =>
@@ -106,21 +136,23 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
           />
         ))}
       </Div>
-      {chosen.length > 0 && <PickedModules modules={modules} chosen={chosen} />}
-      {(error ?? readError) && (
+      {chosen.length > 0 && (
+        <PickedModules locale={locale} modules={modules} chosen={chosen} />
+      )}
+      {error && (
         <P role="alert" className="text-sm text-destructive">
-          {error ?? readError}
+          {error}
         </P>
       )}
       <Div className="flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:justify-between">
-        <Button type="button" variant="ghost" onClick={onNext}>
+        <Button type="button" variant="ghost" onClick={onSkip}>
           {t("step.self")}
         </Button>
         <Button
           type="button"
           size="lg"
-          disabled={chosen.length === 0 || !settings || save.isPending}
-          onClick={() => void next()}
+          disabled={chosen.length === 0 || !available || saving}
+          onClick={() => onPick(modules)}
         >
           {t("step.continueLabel")}
         </Button>
@@ -130,15 +162,17 @@ export function TemplateStep({ onNext }: { onNext: () => void }): JSX.Element {
 }
 
 function TemplateCard({
+  locale,
   template: { id },
   pressed,
   onToggle,
 }: {
+  locale: CountryLanguage;
   template: SetupTemplate;
   pressed: boolean;
   onToggle: () => void;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
+  const { t } = scopedTranslation.scopedT(locale);
   return (
     <Button
       type="button"
@@ -165,13 +199,14 @@ function TemplateCard({
 
 /** What the choice switches on, and what comes along with a reason. */
 function PickedModules({
+  locale,
   modules,
   chosen,
 }: {
+  locale: CountryLanguage;
   modules: readonly InstallationModuleId[];
   chosen: readonly SetupTemplate[];
 }): JSX.Element {
-  const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const { t: moduleT } = moduleTranslation.scopedT(locale);
   const name = (id: InstallationModuleId): string =>
@@ -182,7 +217,7 @@ function PickedModules({
     ),
   );
   return (
-    <Div className="flex flex-col gap-1 text-sm" aria-live="polite">
+    <Div className="flex max-w-2xl flex-col gap-1 text-sm" aria-live="polite">
       <P>
         {modules.length > 0
           ? t("step.picked", { names: modules.map(name).join(", ") })

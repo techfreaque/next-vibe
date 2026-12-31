@@ -65,11 +65,14 @@ export const translations: typeof enTranslations = {
     checked: "Diperiksa penyedia",
     balance: "Saldo",
     submit: "Periksa dan simpan",
+    checking: "Memeriksa kunci…",
     saved: "Kunci tersimpan.",
     savedWorks: "{{provider}} menerima kunci ini. Kunci sudah disimpan.",
     savedUnchecked:
       "Kunci {{provider}} sudah disimpan. Penyedia ini tidak punya pemeriksaan gratis, jadi permintaan pertama yang akan menunjukkan apakah kuncinya berfungsi.",
     restart: "Mulai ulang server untuk memakainya.",
+    restartInSetup:
+      "Di akhir penyiapan, server dimulai ulang lalu memakainya. Sekarang tidak ada lagi yang perlu Anda lakukan.",
     getKey: "Dapatkan kunci dari {{provider}}",
     errors: {
       unknownProvider: "Tidak ada penyedia dengan pengaturan ini.",

@@ -66,11 +66,14 @@ export const translations: typeof enTranslations = {
     checked: "Verificata dal provider",
     balance: "Saldo",
     submit: "Verifica e salva",
+    checking: "Verifica della chiave…",
     saved: "Chiave salvata.",
     savedWorks: "{{provider}} ha accettato la chiave. È salvata.",
     savedUnchecked:
       "La chiave di {{provider}} è salvata. Questo provider non offre una verifica gratuita: sarà la prima richiesta a dire se funziona.",
     restart: "Riavvia il server per usarla.",
+    restartInSetup:
+      "Alla fine della configurazione il server si riavvia e la usa. Per ora non devi fare altro.",
     getKey: "Ottieni una chiave da {{provider}}",
     errors: {
       unknownProvider: "Nessun provider usa questa impostazione.",

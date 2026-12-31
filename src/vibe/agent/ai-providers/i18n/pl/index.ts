@@ -66,11 +66,14 @@ export const translations: typeof enTranslations = {
     checked: "Sprawdzony u dostawcy",
     balance: "Saldo",
     submit: "Sprawdź i zapisz",
+    checking: "Sprawdzam klucz…",
     saved: "Klucz zapisany.",
     savedWorks: "{{provider}} przyjął klucz. Jest zapisany.",
     savedUnchecked:
       "Klucz {{provider}} jest zapisany. Tu nie ma darmowego testu, więc dopiero pierwsze zapytanie pokaże, czy działa.",
     restart: "Uruchom serwer ponownie, żeby go użyć.",
+    restartInSetup:
+      "Na końcu konfiguracji serwer uruchomi się ponownie i zacznie go używać. Teraz nie musisz nic więcej robić.",
     getKey: "Zdobądź klucz w {{provider}}",
     errors: {
       unknownProvider: "Żaden dostawca nie używa tego ustawienia.",

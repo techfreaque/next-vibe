@@ -13,7 +13,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -28,9 +28,8 @@ interface SetupPageData {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: configT } = configScopedTranslation.scopedT(locale);
   return {
-    title: t("meta.title", { appName: configT("appName") }),
+    title: t("meta.title", { appName: SITE.name }),
     description: t("meta.description"),
     alternates: { canonical: canonicalPageUrl(locale, "setup") },
     robots: { index: false, follow: false },

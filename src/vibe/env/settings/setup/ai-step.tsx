@@ -2,9 +2,9 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { H2, P } from "next-vibe/ui/components/typography";
-import { type JSX, useId, useMemo, useState } from "react";
+import { type JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import aiProvidersEndpoints from "../../../agent/ai-providers/definition";
 import ownServerEndpoints from "../../../agent/ai-providers/own-servers/definition";
@@ -21,6 +21,7 @@ import { PROVIDER_KEYS, type ProviderKey } from "../../providers/catalog";
 import { scopedTranslation as providerTranslation } from "../../providers/i18n";
 import { isUnlocksKey } from "../../providers/unlocks";
 import { scopedTranslation } from "./i18n";
+import { SetupStepContext } from "./step-context";
 
 const SOURCES = ["account", "key", "server", "all"] as const;
 type Source = (typeof SOURCES)[number];
@@ -70,16 +71,16 @@ export function AiStepView({
       <Div className="flex flex-col gap-1">
         <H2 className="border-0 p-0 text-xl font-semibold">{t("ai.title")}</H2>
         <P className="text-muted-foreground">{t("ai.body")}</P>
-      </Div>
-      <Div aria-live="polite" className="flex flex-col gap-1">
-        {connected.length > 0 && (
-          <P>{t("ai.connected", { names: connected.join(", ") })}</P>
-        )}
-        {problems.length > 0 && (
-          <P role="alert" className="text-destructive">
-            {t("ai.problem", { names: problems.join(", ") })}
-          </P>
-        )}
+        <Div aria-live="polite" className="flex flex-col gap-1">
+          {connected.length > 0 && (
+            <P>{t("ai.connected", { names: connected.join(", ") })}</P>
+          )}
+          {problems.length > 0 && (
+            <P role="alert" className="text-destructive">
+              {t("ai.problem", { names: problems.join(", ") })}
+            </P>
+          )}
+        </Div>
       </Div>
       <ChoiceCards
         id={`${id}-source`}
@@ -95,9 +96,16 @@ export function AiStepView({
       {source === "account" && (
         <EndpointsPage {...props} endpoint={remoteConnectEndpoints} />
       )}
-      {source === "key" && <KeyForm {...props} />}
+      {source === "key" && (
+        <SetupStepContext.Provider value={{ onBack, onNext }}>
+          <KeyForm {...props} />
+        </SetupStepContext.Provider>
+      )}
       {source === "server" && (
-        <EndpointsPage {...props} endpoint={ownServerEndpoints} />
+        <EndpointsPage
+          {...props}
+          endpoint={{ POST: ownServerEndpoints.POST }}
+        />
       )}
       {source === "all" && (
         <>
@@ -152,6 +160,13 @@ function KeyForm(props: PageProps): JSX.Element {
   const { t: providerT } = providerTranslation.scopedT(props.locale);
   const id = useId();
   const [envKey, setEnvKey] = useState<ProviderKey["envKey"]>();
+  const form = useRef<DivRefObject>(null);
+  // On a phone the form opens below the screen. Its height is reserved, because it loads later.
+  useEffect(() => {
+    if (envKey) {
+      form.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [envKey]);
   const endpointOptions = useMemo(
     () => ({ update: { autoPrefillData: { envKey } } }),
     [envKey],
@@ -161,6 +176,7 @@ function KeyForm(props: PageProps): JSX.Element {
       <ChoiceCards
         id={`${id}-provider`}
         label={t("ai.provider")}
+        columns
         value={envKey}
         options={CHAT_KEYS.map((key) => ({
           value: key.envKey,
@@ -171,14 +187,16 @@ function KeyForm(props: PageProps): JSX.Element {
         }))}
         onChange={setEnvKey}
       />
-      {envKey && (
-        <EndpointsPage
-          {...props}
-          key={envKey}
-          endpoint={{ PATCH: aiProvidersEndpoints.PATCH }}
-          endpointOptions={endpointOptions}
-        />
-      )}
+      <Div ref={form} className={envKey && "min-h-80"}>
+        {envKey && (
+          <EndpointsPage
+            {...props}
+            key={envKey}
+            endpoint={{ PATCH: aiProvidersEndpoints.PATCH }}
+            endpointOptions={endpointOptions}
+          />
+        )}
+      </Div>
     </>
   );
 }

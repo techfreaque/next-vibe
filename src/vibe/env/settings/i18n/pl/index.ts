@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     restartRequired:
       "Ustawienia zapisane. Wymagany restart, aby zastosować zmiany.",
     devRestartHint:
-      "Zrestartuj serwer deweloperski (Ctrl+C, następnie uruchom vibe dev), aby zastosować zmiany.",
+      "Serwer sam uruchamia się ponownie. Odśwież stronę za kilka sekund.",
     notSet: "nie ustawiono",
     configured: "Skonfigurowane",
     partial: "Częściowo",

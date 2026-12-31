@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     restartRequired:
       "Configurações salvas. É preciso reiniciar para aplicar as alterações.",
     devRestartHint:
-      "Reinicie o servidor dev (Ctrl+C e depois rode vibe dev) para aplicar as alterações.",
+      "O servidor reinicia sozinho. Recarregue a página em alguns segundos.",
     notSet: "não definido",
     configured: "Configurado",
     partial: "Parcial",

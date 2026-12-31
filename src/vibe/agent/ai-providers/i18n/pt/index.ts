@@ -66,11 +66,14 @@ export const translations: typeof enTranslations = {
     checked: "Testada pelo provedor",
     balance: "Saldo",
     submit: "Testar e salvar",
+    checking: "Testando a chave…",
     saved: "Chave salva.",
     savedWorks: "{{provider}} aceitou a chave. Ela está salva.",
     savedUnchecked:
       "A chave de {{provider}} está salva. Este provedor não tem teste gratuito: a primeira requisição vai mostrar se ela funciona.",
     restart: "Reinicie o servidor para usar a chave.",
+    restartInSetup:
+      "No fim da configuração, o servidor reinicia e passa a usá-la. Por enquanto, você não precisa fazer mais nada.",
     getKey: "Obter uma chave em {{provider}}",
     errors: {
       unknownProvider: "Nenhum provedor usa esta configuração.",

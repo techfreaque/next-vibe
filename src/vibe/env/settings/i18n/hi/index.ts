@@ -170,8 +170,7 @@ export const translations: typeof enTranslations = {
     applying: "लागू हो रहा है...",
     saved: "सेटिंग्स सफलतापूर्वक सेव हुईं",
     restartRequired: "सेटिंग सेव हो गईं। बदलाव लागू करने के लिए रीस्टार्ट ज़रूरी है।",
-    devRestartHint:
-      "बदलाव लागू करने के लिए dev सर्वर रीस्टार्ट करें (Ctrl+C, फिर vibe dev चलाएँ)।",
+    devRestartHint: "सर्वर अपने आप रीस्टार्ट हो रहा है। कुछ सेकंड बाद पेज रीलोड करें।",
     notSet: "सेट नहीं है",
     configured: "कॉन्फ़िगर है",
     partial: "आंशिक",

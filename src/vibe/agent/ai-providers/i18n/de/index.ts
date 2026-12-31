@@ -67,12 +67,15 @@ export const translations: typeof enTranslations = {
     checked: "Vom Anbieter geprüft",
     balance: "Guthaben",
     submit: "Prüfen und speichern",
+    checking: "Schlüssel wird geprüft…",
     saved: "Schlüssel gespeichert.",
     savedWorks:
       "{{provider}} hat den Schlüssel angenommen. Er ist gespeichert.",
     savedUnchecked:
       "Der Schlüssel für {{provider}} ist gespeichert. Eine kostenlose Prüfung gibt es hier nicht, erst die erste Anfrage zeigt, ob er funktioniert.",
     restart: "Starte den Server neu, um ihn zu nutzen.",
+    restartInSetup:
+      "Am Ende der Einrichtung startet der Server neu und nutzt ihn dann. Jetzt musst du nichts weiter tun.",
     getKey: "Schlüssel bei {{provider}} holen",
     errors: {
       unknownProvider: "Zu dieser Einstellung gibt es keinen Anbieter.",

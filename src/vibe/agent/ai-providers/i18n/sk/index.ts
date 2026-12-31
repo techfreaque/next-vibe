@@ -65,11 +65,14 @@ export const translations: typeof enTranslations = {
     checked: "Overené u poskytovateľa",
     balance: "Zostatok",
     submit: "Overiť a uložiť",
+    checking: "Kľúč sa overuje…",
     saved: "Kľúč je uložený.",
     savedWorks: "{{provider}} kľúč prijal. Je uložený.",
     savedUnchecked:
       "Kľúč pre {{provider}} je uložený. Bezplatná kontrola tu nie je, až prvá požiadavka ukáže, či funguje.",
     restart: "Reštartujte server, aby sa začal používať.",
+    restartInSetup:
+      "Na konci nastavenia sa server reštartuje a začne ho používať. Teraz už nemusíte robiť nič.",
     getKey: "Získať kľúč od {{provider}}",
     errors: {
       unknownProvider: "Toto nastavenie nepoužíva žiadny poskytovateľ.",

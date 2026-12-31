@@ -172,7 +172,7 @@ export const translations = {
     restartRequired:
       "Settings saved. A restart is required to apply the changes.",
     devRestartHint:
-      "Restart the dev server (Ctrl+C then run vibe dev) to apply changes.",
+      "The server restarts by itself. Reload the page in a few seconds.",
     notSet: "not set",
     configured: "Configured",
     partial: "Partial",

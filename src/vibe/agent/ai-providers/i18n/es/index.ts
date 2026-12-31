@@ -67,11 +67,14 @@ export const translations: typeof enTranslations = {
     checked: "Comprobada por el proveedor",
     balance: "Saldo",
     submit: "Comprobar y guardar",
+    checking: "Comprobando la clave…",
     saved: "Clave guardada.",
     savedWorks: "{{provider}} aceptó la clave. Ya está guardada.",
     savedUnchecked:
       "La clave de {{provider}} está guardada. Este proveedor no ofrece una prueba gratuita: la primera petición dirá si funciona.",
     restart: "Reinicia el servidor para usarla.",
+    restartInSetup:
+      "Al final de la configuración el servidor se reinicia y empieza a usarla. Ahora no tienes que hacer nada más.",
     getKey: "Conseguir una clave en {{provider}}",
     errors: {
       unknownProvider: "Ningún proveedor usa este ajuste.",

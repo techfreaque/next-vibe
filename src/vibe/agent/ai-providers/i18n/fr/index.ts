@@ -68,11 +68,14 @@ export const translations: typeof enTranslations = {
     checked: "Testée par le fournisseur",
     balance: "Solde",
     submit: "Tester et enregistrer",
+    checking: "Vérification de la clé…",
     saved: "Clé enregistrée.",
     savedWorks: "{{provider}} a accepté la clé. Elle est enregistrée.",
     savedUnchecked:
       "La clé {{provider}} est enregistrée. Ce fournisseur n’offre pas de test gratuit : la première requête dira si elle fonctionne.",
     restart: "Redémarrez le serveur pour l’utiliser.",
+    restartInSetup:
+      "À la fin de la configuration, le serveur redémarre et l’utilise. Vous n’avez rien d’autre à faire pour l’instant.",
     getKey: "Obtenir une clé chez {{provider}}",
     errors: {
       unknownProvider: "Aucun fournisseur ne correspond à ce réglage.",

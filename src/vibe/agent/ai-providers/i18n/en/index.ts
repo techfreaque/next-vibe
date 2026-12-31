@@ -64,11 +64,14 @@ export const translations = {
     checked: "Checked by the provider",
     balance: "Balance",
     submit: "Check and save",
+    checking: "Checking the key…",
     saved: "Key saved.",
     savedWorks: "{{provider}} accepted the key. It is saved.",
     savedUnchecked:
       "The {{provider}} key is saved. This provider has no free check, so the first request will show whether it works.",
     restart: "Restart the server to use it.",
+    restartInSetup:
+      "The server restarts at the end of the setup and then uses it. You do not have to do anything now.",
     getKey: "Get a key from {{provider}}",
     errors: {
       unknownProvider: "There is no provider with this setting.",

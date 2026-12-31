@@ -176,7 +176,7 @@ export const translations: typeof enTranslations = {
     restartRequired:
       "Paramètres enregistrés. Un redémarrage est nécessaire pour appliquer les modifications.",
     devRestartHint:
-      "Redémarrez le serveur de dev (Ctrl+C puis vibe dev) pour appliquer les modifications.",
+      "Le serveur redémarre tout seul. Rechargez la page dans quelques secondes.",
     notSet: "non défini",
     configured: "Configuré",
     partial: "Partiel",

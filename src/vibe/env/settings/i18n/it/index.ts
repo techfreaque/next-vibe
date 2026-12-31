@@ -176,7 +176,7 @@ export const translations: typeof enTranslations = {
     restartRequired:
       "Impostazioni salvate. È necessario un riavvio per applicare le modifiche.",
     devRestartHint:
-      "Riavviare il server dev (Ctrl+C quindi eseguire vibe dev) per applicare le modifiche.",
+      "Il server si riavvia da solo. Ricarichi la pagina tra qualche secondo.",
     notSet: "non impostato",
     configured: "Configurato",
     partial: "Parziale",

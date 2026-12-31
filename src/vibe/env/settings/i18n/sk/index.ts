@@ -172,8 +172,7 @@ export const translations: typeof enTranslations = {
     applying: "Používajú sa zmeny…",
     saved: "Nastavenia sa uložili",
     restartRequired: "Nastavenia sa uložili. Zmeny sa prejavia po reštarte.",
-    devRestartHint:
-      "Zmeny sa prejavia po reštarte vývojového servera. Stlačte Ctrl+C a potom spustite vibe dev.",
+    devRestartHint: "Server sa reštartuje sám. O pár sekúnd obnovte stránku.",
     notSet: "nenastavené",
     configured: "Nastavené",
     partial: "Čiastočne nastavené",
