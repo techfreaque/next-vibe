@@ -34,6 +34,12 @@ function readRules(root: string, file: string): string | null {
   return existsSync(path) ? readFileSync(path, "utf8").trim() || null : null;
 }
 
+/** The rules for everyone who works on the project, or null without any. */
+function sharedProjectRules(dir: string): string | null {
+  const rules = readRules(projectRoot(dir), SHARED_RULES_FILE);
+  return rules && `## Project rules (${SHARED_RULES_FILE})\n\n${rules}`;
+}
+
 /** This installation's own rules as a prompt section, or null without any. */
 export function localProjectRules(dir: string): string | null {
   const rules = readRules(projectRoot(dir), LOCAL_RULES_FILE);
@@ -41,6 +47,19 @@ export function localProjectRules(dir: string): string | null {
     rules &&
     `## Rules of this installation (${LOCAL_RULES_FILE})\n\nThey win over ${SHARED_RULES_FILE} and the general project rules. Use and quote them freely with the person you work for, but keep them out of commits, generated files and messages to third parties. A sub-agent you start may not have them: tell it to read ${SHARED_RULES_FILE} and ${LOCAL_RULES_FILE} first.\n\n${rules}`
   );
+}
+
+/**
+ * All rules of the project around `dir`. `known` is a project whose shared
+ * rules the prompt already carries.
+ */
+export function projectRules(dir: string, known: string | null): string[] {
+  return [
+    known !== null && projectRoot(known) === projectRoot(dir)
+      ? null
+      : sharedProjectRules(dir),
+    localProjectRules(dir),
+  ].filter((section) => section !== null);
 }
 
 /**
@@ -52,10 +71,8 @@ export function missingProjectRules(
   cli: "claude" | "codex" | "agy" | "open-code",
   dir: string,
 ): string[] {
-  const shared =
-    cli === "claude" ? readRules(projectRoot(dir), SHARED_RULES_FILE) : null;
   return [
-    shared && `## Project rules (${SHARED_RULES_FILE})\n\n${shared}`,
+    cli === "claude" ? sharedProjectRules(dir) : null,
     localProjectRules(dir),
   ].filter((section) => section !== null);
 }

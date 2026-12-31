@@ -16,10 +16,12 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { generator } from "../../../../skills/default-skills/vibe-coder/generator";
+import * as machines from "../../../../cortex/mounts/ssh";
 import { getBuiltInSkillPrompts } from "../../../../skills/prompts";
 import { skillFragment } from "../../../../skills/system-prompt";
 import type { SystemPromptServerParams } from "../../../system-prompt/types";
 import * as fixtureRun from "../../../testing/fixture-run";
+import type { NativeSandboxMode } from "../options/schema";
 import * as projectRules from "../project-rules";
 import { localProjectRulesFragment } from "../system-prompt";
 
@@ -160,6 +162,66 @@ describe("local rules in the vibe-coder chat", () => {
     const recording = spyOn(fixtureRun, "isFixtureRun").mockResolvedValue(true);
     restore.push(() => recording.mockRestore());
     expect(await localProjectRulesFragment.build(params())).toBeNull();
+  });
+});
+
+describe("a turn with a project folder", () => {
+  function inFolder(
+    path: string,
+    sandbox: NativeSandboxMode,
+    overrides: Partial<SystemPromptServerParams> = {},
+  ): Promise<string | null> {
+    const machine = spyOn(machines, "localMachinePath").mockResolvedValue(
+      "/ssh/my-computer",
+    );
+    restore.push(() => machine.mockRestore());
+    return Promise.resolve(
+      localProjectRulesFragment.build(
+        params({
+          skillId: "thea",
+          toolExecutionContext: {
+            ...rootlessToolExecutionContext(),
+            projectFolder: { path, sandbox },
+          },
+          ...overrides,
+        }),
+      ),
+    );
+  }
+
+  it("reads where it is, what it may do and the rules of that project", async () => {
+    const root = project({ "AGENTS.md": SHARED, "AGENTS.local.md": MARK });
+    const prompt = await inFolder(join(root, "src"), "workspace-write");
+    expect(prompt).toContain(`You work in \`${root}/src\``);
+    expect(prompt).toContain(`/ssh/my-computer${root}/src/`);
+    expect(prompt).toContain("have no network");
+    expect(prompt).toContain(SHARED);
+    expect(prompt?.trimEnd().endsWith(MARK)).toBe(true);
+    expect(await inFolder(root, "danger-full-access")).not.toContain(
+      "have no network",
+    );
+  });
+
+  it("gets the rules of that project, not of the installation", async () => {
+    const root = project({ "AGENTS.md": SHARED });
+    const prompt = await inFolder(root, "read-only", { skillId: "vibe-coder" });
+    expect(prompt).toContain(SHARED);
+    expect(prompt).not.toContain(projectRules.LOCAL_RULES_FILE);
+  });
+
+  it("does not read AGENTS.md twice in the project of its own skill", async () => {
+    const prompt = await inFolder(process.cwd(), "read-only", {
+      skillId: "vibe-coder",
+    });
+    expect(prompt).toContain("## Project folder");
+    expect(prompt).not.toContain("## Project rules");
+  });
+
+  it("keeps the rules to itself where others read along", async () => {
+    const root = project({ "AGENTS.md": SHARED, "AGENTS.local.md": MARK });
+    const prompt = await inFolder(root, "read-only", { isExposedFolder: true });
+    expect(prompt).toContain("## Project folder");
+    expect(prompt).not.toContain(MARK);
   });
 });
 
