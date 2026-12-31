@@ -10,6 +10,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
+import { loadMessageAttachments } from "../../../chat/threads/[threadId]/messages/hooks/load-message-attachments";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import type { ChatModelId } from "../../models";
 import type { StartStreamFn } from "./shared";
@@ -71,12 +72,16 @@ export async function retryMessage(
     return;
   }
 
+  // Only the retry editor passes files. The buttons on an error resend the turn
+  // as it was, so its own files go with it.
+  const files = attachments ?? (await loadMessageAttachments(message, logger));
+
   await createAndSendUserMessage(
     {
       content: message.content ?? "",
       parentMessageId: message.parentId,
       threadId: message.threadId,
-      attachments,
+      attachments: files,
       operation: "retry",
     },
     deps,
