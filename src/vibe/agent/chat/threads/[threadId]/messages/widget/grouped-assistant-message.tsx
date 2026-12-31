@@ -967,6 +967,7 @@ const MessagesList = memo(function MessagesList({
               <StepsGroup
                 segment={segment}
                 active={isLast && stepsRunning}
+                cutOff={segments[index + 1]?.kind === "error"}
                 streaming={isTurnStreaming}
                 locale={locale}
                 user={user}

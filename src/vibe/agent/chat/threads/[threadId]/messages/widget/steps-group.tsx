@@ -257,6 +257,7 @@ function TimelineItem({
 interface TimelineProps {
   steps: TurnStep<ChatMessage>[];
   active: boolean;
+  cutOff: boolean;
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
@@ -268,6 +269,7 @@ interface TimelineProps {
 function Timeline({
   steps,
   active,
+  cutOff,
   locale,
   user,
   logger,
@@ -328,7 +330,7 @@ function Timeline({
           </TimelineItem>
         );
       })}
-      {!active && (
+      {!active && !cutOff && (
         <TimelineItem icon={<Check className="h-3 w-3" />}>
           <Span className="text-sm leading-6 text-muted-foreground">
             {t("widget.steps.done")}
@@ -347,6 +349,8 @@ interface StepsGroupProps {
   segment: StepsSegment;
   /** This is the turn's newest run and a step in it is still working. */
   active: boolean;
+  /** An error follows these steps: they ended, but nothing is done. */
+  cutOff: boolean;
   /** The turn is streaming right now: the elapsed timer ticks. */
   streaming: boolean;
   locale: CountryLanguage;
@@ -360,6 +364,7 @@ interface StepsGroupProps {
 export const StepsGroup = memo(function StepsGroup({
   segment,
   active,
+  cutOff,
   streaming,
   locale,
   user,
@@ -553,6 +558,7 @@ export const StepsGroup = memo(function StepsGroup({
         <Timeline
           steps={segment.steps}
           active={active}
+          cutOff={cutOff}
           locale={locale}
           user={user}
           logger={logger}
