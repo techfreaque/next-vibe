@@ -1271,7 +1271,7 @@ export const imageGenModelDefinitions: Record<
   },
   [ImageGenModelId.QWEN_IMAGE_3_5]: {
     name: "Qwen Image 3.5",
-    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    commercialUse: commercialUse.unclear(CommercialUseReason.HOST_PERSONAL_USE),
     by: "alibaba",
     description: "chat.models.descriptions.qwenImage35",
     parameterCount: undefined,

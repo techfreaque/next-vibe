@@ -8,6 +8,7 @@ import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { REFERRAL_OVERVIEW_ALIAS } from "@/referral/admin/overview/constants";
+import { REFERRAL_EARNINGS_LIST_ALIAS } from "@/referral/earnings/list/constants";
 import { REFERRAL_STATS_ALIAS } from "@/referral/stats/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
@@ -286,7 +287,7 @@ export const category: CategoryDefinition = {
     },
     destinations: [
       "referral-overview",
-      "referral_earnings_list_GET",
+      REFERRAL_EARNINGS_LIST_ALIAS,
       "referral-code-report",
     ],
     destinationDescriptions: {
@@ -358,7 +359,7 @@ export const category: CategoryDefinition = {
       }),
       items: [
         {
-          alias: "referral_earnings_list_GET",
+          alias: REFERRAL_EARNINGS_LIST_ALIAS,
           label: menuLabel({
             en: "Earnings",
             de: "Provisionen",

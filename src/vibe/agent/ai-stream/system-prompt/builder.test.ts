@@ -396,7 +396,7 @@ describe("system prompt tool availability", () => {
     expect(uncensoredPrompt.systemPrompt).not.toContain(
       "discover more tools when a task needs something you do not have pinned",
     );
-    expect(uncensoredPrompt.systemPrompt).not.toContain("describe_image");
+    expect(uncensoredPrompt.systemPrompt).toContain("describe_image");
     expect(uncensoredPrompt.systemPrompt).not.toContain("concat_image");
     expect(uncensoredPrompt.systemPrompt).not.toContain(
       "When writing to Cortex",
@@ -574,9 +574,7 @@ describe("system prompt tool availability", () => {
       ?.split("# Formatting Instructions")[0];
     expect(media).toBeDefined();
     expect(media?.length).toBeLessThan(3_500);
-    expect(media).toContain(
-      'use a name from the list "Files in this chat"',
-    );
+    expect(media).toContain('use a name from the list "Files in this chat"');
     expect(media).toContain("Check supported `frameReferences` roles");
     for (const alias of [
       "describe_audio",
@@ -585,14 +583,14 @@ describe("system prompt tool availability", () => {
       "generate_video",
     ]) {
       expect(
-        media
-          ?.split("\n")
-          .filter((line) => line.startsWith("- `" + alias + "`")),
+        media?.split("\n").filter((line) => line.startsWith(`- \`${alias}\``)),
       ).toHaveLength(1);
     }
     expect(media).toContain("Share the tool's `markdownLink` verbatim");
     const output = systemPrompt.split("# Formatting Instructions")[1];
-    expect(output).toContain("Keep the original file ID, thread or storage namespace");
+    expect(output).toContain(
+      "Keep the original file ID, thread or storage namespace",
+    );
     expect(output).toContain("returned no file, say so and leave out the link");
   });
 

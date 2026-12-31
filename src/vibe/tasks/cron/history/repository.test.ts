@@ -46,6 +46,10 @@ beforeAll(async () => {
       completed_at timestamp, duration_ms integer, error jsonb, result jsonb,
       environment text, triggered_by text, config jsonb NOT NULL, created_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE TABLE installation_module_settings (
+      singleton boolean PRIMARY KEY DEFAULT true, disabled text[] NOT NULL,
+      revision uuid NOT NULL DEFAULT gen_random_uuid()
+    );
     CREATE TABLE sense_dashboards (
       dashboard text NOT NULL, company_id uuid, user_id uuid, blocks jsonb NOT NULL
     );

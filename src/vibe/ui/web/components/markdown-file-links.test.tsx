@@ -97,7 +97,7 @@ it("renders an assistant's named download from a bare WebP alias as a signed lin
     const file = await registry.made(path);
     expect(file).not.toBeNull();
     const html = await render(
-      registry.answerText(
+      await registry.answerText(
         `[Download](${file?.name}?download=01-descriptive-name)`,
       ),
     );

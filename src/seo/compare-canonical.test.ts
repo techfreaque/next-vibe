@@ -1,11 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import * as envAvailability from "next-vibe/agent/availability/env-availability";
-
-import {
-  buildSitemapXml,
-  comparePairSitemapLocales,
-} from "@/seo/sitemap/build-sitemap";
 import {
   canonicalComparisonPathForSlugs,
   FROZEN_COMPARISON_PAIRS,
@@ -15,9 +10,13 @@ import {
   PUBLIC_CHAT_MODEL_IDS,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { resolveComparePair } from "next-vibe/agent/models/public-catalog/model-page-loaders";
+
 import { generateMetadata } from "@/_pages/(unbottled)/models/compare/[a]/[b]/page";
 import { configScopedTranslation } from "@/env/i18n";
-
+import {
+  buildSitemapXml,
+  comparePairSitemapLocales,
+} from "@/seo/sitemap/build-sitemap";
 
 const ALL_AVAILABILITY: envAvailability.AgentEnvAvailability = {
   openRouter: true,
@@ -97,7 +96,7 @@ describe("stable canonical comparison ordering", () => {
     ).mockResolvedValue(ALL_AVAILABILITY);
     try {
       const a = "uncensored-lm-v1-2";
-      const b = "claude-sonnet-5-5";
+      const b = "gpt-6-2-sol";
       const { t } = configScopedTranslation.scopedT("en-GLOBAL");
       const base = t("websiteUrl").replace(/\/+$/, "");
       const path = `/models/compare/${a}/${b}`;
@@ -117,7 +116,9 @@ describe("stable canonical comparison ordering", () => {
       expect(listed).toContain("en-GLOBAL");
       for (const [language, url] of Object.entries(languages ?? {})) {
         if (typeof url !== "string") {
-          expect.unreachable(`Expected an absolute hreflang URL for ${language}`);
+          expect.unreachable(
+            `Expected an absolute hreflang URL for ${language}`,
+          );
         }
         expect(url).toEndWith(path);
         const inSitemap = listed.some(

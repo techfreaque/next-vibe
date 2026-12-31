@@ -17,6 +17,7 @@ import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import { queryPartnerBalances } from "../analytics/queries";
 import { REFERRAL_CONFIG } from "../config";
 import { REFERRAL_EARNING_CURRENCY, referralEarnings } from "../db";
+import { REFERRAL_EARNINGS_LIST_ALIAS } from "../earnings/list/constants";
 import { ReferralEarningStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import type {
@@ -127,7 +128,7 @@ export class ReferralFiguresRepository {
               better: "higher",
               note: t("stats.fields.totalEarnedDescription"),
               link: {
-                tool: "referral_earnings_list_GET",
+                tool: REFERRAL_EARNINGS_LIST_ALIAS,
                 label: t("stats.fields.totalEarned"),
               },
             })

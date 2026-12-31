@@ -18,16 +18,16 @@ import {
 } from "@/api-keys/unlock/enum";
 import { DisputeStatus, PaymentProvider, PaymentStatus } from "@/payment/enum";
 
-import { RefundAppealStatus } from "../appeal/enum";
 import { paymentRiskAppeals } from "../appeal/db";
+import { RefundAppealStatus } from "../appeal/enum";
 import {
   PaymentRiskAction,
   PaymentRiskLevel,
   PaymentRiskSignalCode,
 } from "../enum";
-import { describePaymentAttemptActivity, strongSignalCount } from "../signals";
 import { paymentHoldReviews } from "../hold-review/db";
 import { HoldDecision, HoldOutcome, HoldReason } from "../hold-review/enum";
+import { describePaymentAttemptActivity, strongSignalCount } from "../signals";
 import { OversightView } from "./enum";
 import { describeOversightSignal } from "./evidence";
 import { scopedTranslation } from "./i18n";
@@ -65,6 +65,10 @@ const attemptActivity = {
 
 beforeAll(async () => {
   await pg.exec(`
+    CREATE TABLE installation_module_settings (
+      singleton boolean PRIMARY KEY DEFAULT true, disabled text[] NOT NULL,
+      revision uuid NOT NULL DEFAULT gen_random_uuid()
+    );
     create table payment_transactions (
       id uuid primary key, provider text not null, provider_payment_intent_id text,
       currency text not null, status text not null, amount numeric not null
@@ -199,7 +203,12 @@ it("merges verified dispute sources, prefers a final decision, and refuses ambig
     data: {
       hasMore: false,
       disputes: [
-        { provider: whop, paymentTransactionId: null, customer: null, amount: 1 },
+        {
+          provider: whop,
+          paymentTransactionId: null,
+          customer: null,
+          amount: 1,
+        },
       ],
     },
   });
@@ -208,7 +217,11 @@ it("merges verified dispute sources, prefers a final decision, and refuses ambig
 
 it("filters disputes before paging by customer, reference and localized amount", async () => {
   const { PaymentRiskOversightRepository } = await import("./repository");
-  for (const search of ["Demo customer", "staff-demo@example.invalid", "12,34"]) {
+  for (const search of [
+    "Demo customer",
+    "staff-demo@example.invalid",
+    "12,34",
+  ]) {
     const result = await PaymentRiskOversightRepository.list(
       { view: OversightView.DISPUTES, page: 1, limit: 1, search },
       "de-DE",
@@ -224,7 +237,12 @@ it("filters disputes before paging by customer, reference and localized amount",
     });
   }
   const byReference = await PaymentRiskOversightRepository.list(
-    { view: OversightView.DISPUTES, page: 1, limit: 1, search: "ambiguous_dispute_synthetic" },
+    {
+      view: OversightView.DISPUTES,
+      page: 1,
+      limit: 1,
+      search: "ambiguous_dispute_synthetic",
+    },
     defaultLocale,
     logger,
     t,
@@ -461,8 +479,14 @@ it("denies the same oversight endpoint to a signed-in non-admin", async () => {
     data: {
       dashboardView: {
         blocks: [
-          { id: "medianHoldDuration", result: { current: { value: 2000, state: "ready" } } },
-          { id: "slowestHoldDuration", result: { current: { value: 2000, state: "ready" } } },
+          {
+            id: "medianHoldDuration",
+            result: { current: { value: 2000, state: "ready" } },
+          },
+          {
+            id: "slowestHoldDuration",
+            result: { current: { value: 2000, state: "ready" } },
+          },
         ],
       },
       payments: [

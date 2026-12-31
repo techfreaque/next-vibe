@@ -20,7 +20,10 @@ import * as creditHooksModule from "@/credits/hooks";
 import * as funnelHooksModule from "@/credits/public-cap/funnel/hooks";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
-import { ApiProvider, type ModelOptionCreditBased } from "../../../models/models";
+import {
+  ApiProvider,
+  type ModelOptionCreditBased,
+} from "../../../models/models";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
 
@@ -146,9 +149,24 @@ describe("OutOfCreditsCard per refusal reason", () => {
     new Date(Date.now() + minutes * 60_000 - 1000).toISOString();
 
   it.each([
-    ["five-minute release", { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) }, "Too much traffic right now", "in 4 minutes"],
-    ["hour or staggered reopening", { scope: "slot", remaining: 0, resetsAt: inMinutes(35) }, "Too much traffic right now", "in 35 minutes"],
-    ["daily pool", { scope: "pool", remaining: 0, poolExhausted: true, resetsAt }, "Too much traffic today", "at"],
+    [
+      "five-minute release",
+      { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) },
+      "Too much traffic right now",
+      "in 4 minutes",
+    ],
+    [
+      "hour or staggered reopening",
+      { scope: "slot", remaining: 0, resetsAt: inMinutes(35) },
+      "Too much traffic right now",
+      "in 35 minutes",
+    ],
+    [
+      "daily pool",
+      { scope: "pool", remaining: 0, poolExhausted: true, resetsAt },
+      "Too much traffic today",
+      "at",
+    ],
   ] as const)(
     "%s: traffic, everyone, the balance, then the time, and buying stays quiet",
     async (_name, allowance, title, time) => {
@@ -169,7 +187,10 @@ describe("OutOfCreditsCard per refusal reason", () => {
   );
 
   it("says the same to a guest without a sign-up that would not help", async () => {
-    const markup = await render({ scope: "slot", remaining: 0, resetsAt }, true);
+    const markup = await render(
+      { scope: "slot", remaining: 0, resetsAt },
+      true,
+    );
     expect(markup).toContain("paused for everyone");
     expect(markup).toContain("Skip the wait: Starter");
     expect(markup).not.toContain("/user/signup");
@@ -181,17 +202,29 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(
       await render({ ...short, resetsAt: inMinutes(4) }, false, null, hold),
     ).toContain("Send my message then");
-    expect(await render({ ...short, resetsAt }, false, null, hold)).not.toContain(
-      "Send my message then",
+    expect(
+      await render({ ...short, resetsAt }, false, null, hold),
+    ).not.toContain("Send my message then");
+    const open = await render(
+      { ...short, resetsAt: inMinutes(-1) },
+      false,
+      null,
+      hold,
     );
-    const open = await render({ ...short, resetsAt: inMinutes(-1) }, false, null, hold);
     expect(open).toContain("Free chat is open again");
     expect(open).toContain("Send my message");
     expect(open).not.toContain("/subscription/buy");
   });
 
   it("tells the person's own smaller share apart from the pause", async () => {
-    const markup = await render({ scope: "highDemand", freeTier: "account", dailyLimit: 20, nextDailyLimit: 40, remaining: 0, resetsAt });
+    const markup = await render({
+      scope: "highDemand",
+      freeTier: "account",
+      dailyLimit: 20,
+      nextDailyLimit: 40,
+      remaining: 0,
+      resetsAt,
+    });
     expect(markup).toContain("Your free share for today is used");
     expect(markup).toContain("everyone gets a smaller free share today");
     expect(markup).toContain("You keep your 37 free credits");
@@ -200,15 +233,32 @@ describe("OutOfCreditsCard per refusal reason", () => {
   });
 
   it("names the taper and the model that still answers", async () => {
-    const allowance: AllowanceRefusal = { scope: "pool", taper: true, remaining: 2, requestedCredits: 6.5, resetsAt };
-    const markup = await render(allowance, false, { name: "Chroma", onPick: (): void => undefined });
+    const allowance: AllowanceRefusal = {
+      scope: "pool",
+      taper: true,
+      remaining: 2,
+      requestedCredits: 6.5,
+      resetsAt,
+    };
+    const markup = await render(allowance, false, {
+      name: "Chroma",
+      onPick: (): void => undefined,
+    });
     expect(markup).toContain("bigger models is paused for everyone");
     expect(markup).toContain("Continue with Chroma");
   });
 
   it("offers an account where its larger share covers the message", async () => {
     const markup = await render(
-      { scope: "highDemand", freeTier: "guest", dailyLimit: 10, nextDailyLimit: 20, remaining: 1, requestedCredits: 6.5, resetsAt },
+      {
+        scope: "highDemand",
+        freeTier: "guest",
+        dailyLimit: 10,
+        nextDailyLimit: 20,
+        remaining: 1,
+        requestedCredits: 6.5,
+        resetsAt,
+      },
       true,
       null,
     );
@@ -216,10 +266,16 @@ describe("OutOfCreditsCard per refusal reason", () => {
   });
 
   it("offers the email for the hour, not for the five-minute release", async () => {
-    const allowance: AllowanceRefusal = { scope: "slot", remaining: 0, resetsAt };
+    const allowance: AllowanceRefusal = {
+      scope: "slot",
+      remaining: 0,
+      resetsAt,
+    };
     notifyAvailable = true;
     expect(await render(allowance)).toContain("Email me when");
-    expect(await render({ ...allowance, paced: true })).not.toContain("Email me when");
+    expect(await render({ ...allowance, paced: true })).not.toContain(
+      "Email me when",
+    );
     notifyAvailable = false;
     expect(await render(allowance)).not.toContain("Email me when");
   });
@@ -275,7 +331,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       1,
     );
-    const free = withFixedCreditCost(ChatModelId.QWEN4_DEALIGNAI, 0);
+    const free = withFixedCreditCost(ChatModelId.GLM_5_3_UNCENSORED, 0);
     const options = {
       currentModelId: ChatModelId.KIMI_K3,
       user: member,
