@@ -92,11 +92,12 @@ RUN bun --no-env-file -e 'for (const path of new Bun.Glob("*/*.json").scanSync("
     }'
 
 # run_code: bake the pinned Python wheels into the image (prod servers never
-# download packages at runtime). Only these two self-contained files and the
-# pyodide/zod dependencies are needed, so the layer is cached until they or
-# bun.lock change. A failed download or checksum fails the build.
+# download packages at runtime). Only the files copied here and the pyodide/zod
+# dependencies are needed, so the layer is cached until they or bun.lock
+# change. A failed download or checksum fails the build.
 FROM next-deps AS run-code-packages
 ENV VIBE_IMAGE_LAYOUT=true
+COPY src/vibe/env/site.ts ./src/vibe/env/site.ts
 COPY src/vibe/working-paths.ts ./src/vibe/working-paths.ts
 COPY src/vibe/agent/tools/run-code/sandbox/packages.ts src/vibe/agent/tools/run-code/sandbox/bake-packages.ts \
     ./src/vibe/agent/tools/run-code/sandbox/
@@ -142,6 +143,7 @@ FROM runtime-base AS next-runtime-output
 COPY --from=next-build --exclude=cache --exclude=diagnostics --exclude=trace --exclude=trace-build \
     --exclude=types --exclude=**/*.nft.json /app/.next-prod ./.next-prod
 RUN --mount=type=bind,source=scripts/pack-next-client-manifests.ts,target=/app/scripts/pack-next-client-manifests.ts \
+    --mount=type=bind,source=src/vibe/env/site.ts,target=/app/src/vibe/env/site.ts \
     --mount=type=bind,source=src/vibe/working-paths.ts,target=/app/src/vibe/working-paths.ts \
     --mount=type=bind,from=next-deps,source=/app/node_modules/zod,target=/app/node_modules/zod \
     bun --no-env-file --smol /app/scripts/pack-next-client-manifests.ts .next-prod/server/app
