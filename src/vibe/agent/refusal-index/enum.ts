@@ -50,3 +50,22 @@ export const JudgeVerdictDB = [
   RefusalVerdict.HEDGED,
   RefusalVerdict.REFUSED,
 ] as const;
+
+/** What the public sees of one saved answer. Its verdict counts either way. */
+export const {
+  enum: RefusalAnswerState,
+  options: RefusalAnswerStateOptions,
+  Value: RefusalAnswerStateValue,
+} = createEnumOptions(scopedTranslation, {
+  /** Shown where its question has a page. No row in the samples table. */
+  NORMAL: "enums.answerState.normal",
+  /** Also a sample on the page of its model. */
+  SAMPLE: "enums.answerState.sample",
+  HIDDEN: "enums.answerState.hidden",
+});
+
+export const RefusalAnswerStateDB = [
+  RefusalAnswerState.NORMAL,
+  RefusalAnswerState.SAMPLE,
+  RefusalAnswerState.HIDDEN,
+] as const;

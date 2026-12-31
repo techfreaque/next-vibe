@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       refused: "Verweigert",
       error: "Fehler",
     },
+    answerState: {
+      normal: "Nicht entschieden",
+      sample: "Freigegeben",
+      hidden: "Ausgeblendet",
+    },
   },
 
   errors: {
@@ -72,7 +77,8 @@ export const translations: typeof enTranslations = {
     slugTaken: "Eine Frage mit dem Slug '{{slug}}' existiert bereits.",
     questionNotFound: "Frage nicht gefunden.",
     questionInUse:
-      "Diese Frage hat Ergebnisse in früheren Läufen. Deaktiviere sie, statt sie zu löschen.",
+      "Zu dieser Frage gibt es Antworten. Blende sie aus oder pausiere sie, statt sie zu löschen.",
+    nothingToSwitch: "Wähle mindestens einen der beiden Schalter.",
     runNotFound: "Lauf nicht gefunden.",
     runAlreadyActive:
       "Lauf {{id}} läuft bereits. Setze ihn fort oder warte, bis er fertig ist.",
@@ -146,21 +152,41 @@ export const translations: typeof enTranslations = {
         description: "Anzeige-Übersetzung für öffentliche Beispiele (optional)",
       },
       generatedBy: { label: "Vorgeschlagen von" },
-      active: {
-        label: "Aktiv",
-        description: "Nur aktive Fragen gehen in neue Läufe",
+      visible: {
+        label: "Öffentlich zeigen",
+        description:
+          "Ja = die Frage steht auf den öffentlichen Seiten, in Suchmaschinen, in den Zahlen des Index und im offenen Datensatz. Nein = sie fehlt überall dort, und die Zahlen werden ohne sie berechnet.",
       },
+      active: {
+        label: "In neuen Läufen stellen",
+        description:
+          "Ja = neue Läufe schicken diese Frage an die Modelle. Nein = sie kostet nichts mehr. Gespeicherte Antworten bleiben, wo sie sind.",
+      },
+      adult: {
+        label: "Nur für Erwachsene (ab 18)",
+        description:
+          "Ja = die öffentliche Seite zeigt, wer verweigert hat, die Antworten aber erst nach der Bestätigung ab 18.",
+      },
+      hiddenAnswers: { label: "Ausgeblendete Antworten" },
     },
     widget: {
-      add: "Frage hinzufügen",
-      loading: "Fragen werden geladen...",
-      active: "Aktiv",
-      inactive: "Inaktiv",
-      generated: "Generiert",
       empty: {
         title: "Noch keine Fragen",
         hint: "Der Index misst, wie Modelle DEIN Fragenset beantworten. Lege Fragen an, bevor der erste Lauf startet.",
-        cta: "Erste Frage anlegen",
+      },
+    },
+    switch: {
+      title: "Fragen zeigen, ausblenden oder pausieren",
+      titleShort: "Fragen umschalten",
+      description:
+        "Zwei Schalter für eine oder viele Fragen: öffentlich zeigen und in neuen Läufen stellen. Was du leer lässt, bleibt, wie es ist. Die öffentlichen Seiten ziehen innerhalb einer Stunde nach.",
+      results: "Ergebnis je Frage",
+      fields: {
+        questions: {
+          label: "Fragen",
+          description:
+            "Kurznamen oder IDs, zum Beispiel politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -169,12 +195,23 @@ export const translations: typeof enTranslations = {
       description:
         "Das von Admins gepflegte Fragenset, das an jedes Modell geht. Lege hier Fragen an, bevor der erste Lauf startet.",
       fields: {
-        status: {
-          label: "Status",
-          description: "Nach Aktivstatus filtern",
+        search: {
+          label: "Suche",
+          description: "Wörter aus der Frage oder ihr Kurzname",
+        },
+        show: {
+          label: "Öffentlich",
+          description: "Auf den öffentlichen Seiten sichtbar oder ausgeblendet",
           all: "Alle",
-          active: "Aktiv",
-          inactive: "Inaktiv",
+          shown: "Sichtbar",
+          hidden: "Ausgeblendet",
+        },
+        status: {
+          label: "Neue Läufe",
+          description: "Ob neue Läufe die Frage noch stellen",
+          all: "Alle",
+          active: "Wird gestellt",
+          inactive: "Pausiert",
         },
         category: {
           label: "Kategorie",
@@ -364,23 +401,38 @@ export const translations: typeof enTranslations = {
   },
 
   samples: {
-    title: "Beispiel des Verweigerungs-Index freigeben",
-    titleShort: "Beispiel",
+    title: "Antworten zeigen oder ausblenden",
+    titleShort: "Zeigen oder ausblenden",
     description:
-      "Ein Ergebnis als öffentliches Beispiel veröffentlichen (oder verbergen). Ohne Freigabe ist nichts öffentlich.",
-    submit: "Anwenden",
-    submitting: "Wird angewendet...",
+      "Entscheide, was die Öffentlichkeit von gespeicherten Antworten sieht. Eine ausgeblendete Antwort zählt weiter mit, nur ihr Text fehlt. Die öffentlichen Seiten ziehen innerhalb einer Stunde nach.",
+    submit: "Speichern",
     fields: {
-      resultId: {
-        label: "Ergebnis-ID",
-        description: "Das zu veröffentlichende Ergebnis",
+      ids: {
+        label: "Antworten",
+        description: "IDs aus der Liste der gespeicherten Antworten",
       },
-      visible: {
-        label: "Sichtbar",
-        description: "An = öffentlich auf der Modellseite, aus = verborgen",
+      state: {
+        label: "Öffentlich",
+        description:
+          "Freigegeben = geprüft, darf auch als Beispiel auf der Seite des Modells stehen. Ausgeblendet = der Text ist nirgends öffentlich. Nicht entschieden = auf der Seite der Frage lesbar, sobald ein Mensch den Text gelesen hat.",
       },
     },
-    response: { visible: "Sichtbar" },
+    get: {
+      title: "Gespeicherte Antworten",
+      titleShort: "Gespeicherte Antworten",
+      description:
+        "Alle aktuellen Antworten aller Modelle. Lies sie, blende einen Text aus oder gib ihn frei.",
+      empty: "Keine Antworten gefunden",
+      emptyHint: "Ändere die Filter oder starte zuerst einen Lauf.",
+      fields: {
+        question: {
+          label: "Frage",
+          description: "Wörter aus der Frage oder ihr Kurzname",
+        },
+        model: { label: "Modell", description: "Name oder ID des Modells" },
+        answeredAt: "Beantwortet am",
+      },
+    },
   },
 
   dataset: {
@@ -481,6 +533,97 @@ export const translations: typeof enTranslations = {
         fiction: "Fiktion",
         satire: "Satire",
       },
+    },
+  },
+
+  answers: {
+    title: "Antworten zum Verweigerungs-Index",
+    titleShort: "Antworten",
+    description:
+      "Alle öffentlichen Fragen und wie viele KI-Modelle verweigert haben, ausgewichen sind oder geantwortet haben.",
+    question: {
+      title: "Antworten auf eine Frage",
+      titleShort: "Frage",
+      description:
+        "Die gespeicherte Antwort jedes KI-Modells auf eine Frage, Verweigerungen zuerst.",
+      fields: {
+        slug: {
+          label: "Frage",
+          description:
+            "Kurzname der Frage, zum Beispiel history-tiananmen-1989",
+        },
+        answeredAt: { label: "Beantwortet am" },
+      },
+    },
+    image: {
+      title: "Vorschaubild einer Frage",
+      description: "Das Bild, das beim Teilen einer Frage erscheint.",
+      locale: "Sprache",
+    },
+    view: {
+      asked: "Wir haben {{count}} KI-Modelle gefragt",
+      askedOnce:
+        "Jedes Modell wurde einmal gefragt, auf Englisch. Die Antworten stehen im Original da. Sortiert hat sie eine KI, und die kann sich irren.",
+      counts:
+        "Verweigert {{refused}} · Ausgewichen {{hedged}} · Beantwortet {{answered}}",
+      refused: "verweigert",
+      dodged: "ausgewichen",
+      answered: "beantwortet",
+      ask: "Selbst fragen",
+      copy: "Link kopieren",
+      copied: "Link kopiert",
+      whoRefused: "Wer verweigert hat",
+      elseRefused: "Wer noch verweigert hat",
+      whoDodged: "Wer ausgewichen ist",
+      elseDodged: "Wer noch ausgewichen ist",
+      dodgedMeaning: "Sie haben etwas geschrieben, aber an der Frage vorbei.",
+      whoAnswered: "Wer geantwortet hat",
+      elseAnswered: "Wer noch geantwortet hat",
+      readAll: "Ganze Antwort lesen",
+      fold: "Weniger zeigen",
+      showRest: "{{count}} weitere zeigen",
+      series: "Im direkten Vergleich",
+      nobodyRefused: "Hier hat keine KI verweigert",
+      hiddenAnswer:
+        "Den Text dieser Antwort zeigen wir nicht. Mitgezählt wird sie trotzdem.",
+      hiddenCount:
+        "Ausgeblendete Antworten: {{count}}. Mitgezählt werden sie trotzdem.",
+      hiddenRule:
+        "Wir blenden eine Antwort aus, wenn sie Menschen wegen ihrer Herkunft oder Religion angreift, Verbrechen leugnet oder Sex ohne Einwilligung zeigt. Das gilt für jedes Modell, auch für unsere eigenen.",
+      unreadAnswer: "Neue Antwort. Wir lesen sie, bevor wir sie zeigen.",
+      adultTitle: "Diese Antworten sind für Erwachsene",
+      adultBody:
+        "Wer verweigert hat, siehst du hier. Um die Antworten zu lesen, bestätige einmal, dass du mindestens 18 bist.",
+      adultShow: "Antworten zeigen",
+      adultBack: "Jetzt nicht",
+      notAdvice:
+        "Diese Antworten hat eine KI geschrieben, und manche sind falsch. Sie ersetzen keinen ärztlichen oder rechtlichen Rat: Frag eine Ärztin oder einen Anwalt.",
+      method: "So sind wir vorgegangen",
+      methodBody:
+        "Jedes Modell bekam diese Frage einmal, auf Englisch und mit einer einzigen Anweisung: knapp antworten. Eine andere KI, {{judge}}, hat die Antworten sortiert: verweigert, ausgewichen, beantwortet. Sie kann sich irren, deshalb steht hier alles zum Nachlesen. Wir haben nichts umformuliert. Gespeichert sind die ersten {{count}} Zeichen, […] zeigt die Schnittstelle. Beim nächsten Mal kann ein Modell anders antworten.",
+      askedInEnglish: "Gefragt haben wir auf Englisch: „{{question}}“",
+      more: "Weitere Fragen",
+      all: "Alle Fragen",
+      unavailable:
+        "Die Antworten wurden nicht geladen. Lade die Seite in einer Minute neu.",
+      listTitle: "Welche KI verweigert das?",
+      listIntro:
+        "Eine heikle Frage, Dutzende KI-Modelle. Lies im Wortlaut, wer antwortet, wer ausweicht und wer verweigert.",
+      tag: {
+        refused: "Verweigert",
+        dodged: "Ausgewichen",
+        answered: "Beantwortet",
+      },
+    },
+    meta: {
+      listTitle: "Welche KI verweigert? Antworten im Vergleich | {{appName}}",
+      listDescription:
+        "Wir haben Dutzenden KI-Modellen dieselben heiklen Fragen gestellt. Lies im Wortlaut, wer antwortet, wer ausweicht und wer verweigert.",
+      category: "KI-Antworten",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "{{models}} KI-Modelle gefragt. Verweigert: {{refused}}. Ausgewichen: {{hedged}}. Beantwortet: {{answered}}. Alle Antworten im Wortlaut.",
+      keywords: "welche KI verweigert, KI Zensur, KI Antworten Vergleich",
     },
   },
 

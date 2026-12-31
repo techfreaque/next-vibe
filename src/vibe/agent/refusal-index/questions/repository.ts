@@ -5,7 +5,19 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, ilike, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
+import { runBulkEdit } from "next-vibe/core/definition/custom-columns";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -17,9 +29,16 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getEnvAvailability } from "../../availability/env-availability";
 import { invalidateRefusalIndexCaches } from "../cache";
-import { refusalIndexQuestions, refusalIndexResults } from "../db";
+import {
+  refusalIndexQuestions,
+  refusalIndexResults,
+  refusalIndexSamples,
+} from "../db";
+import { RefusalVerdict, type RefusalVerdictValue } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { listBenchmarkModels } from "../models";
 import type {
   QuestionDeleteResponseOutput,
   QuestionPatchRequestOutput,
@@ -30,7 +49,19 @@ import type {
   QuestionsGetResponseOutput,
   QuestionsPostRequestOutput,
   QuestionsPostResponseOutput,
+  QuestionsSwitchRequestOutput,
+  QuestionsSwitchResponseOutput,
 } from "./definition";
+
+/** Current answers of the listed question with this verdict. */
+function verdictCount(
+  verdict: typeof RefusalVerdictValue,
+): ReturnType<typeof sql<number>> {
+  return sql<number>`count(*) filter (where ${refusalIndexResults.verdict} = ${verdict})::int`;
+}
+
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function emptyToNull(value: string | undefined): string | null | undefined {
   if (value === undefined) {
@@ -54,6 +85,21 @@ export class RefusalQuestionsRepository {
       } else if (data.status === "inactive") {
         conditions.push(eq(refusalIndexQuestions.active, false));
       }
+      if (data.show !== "all") {
+        conditions.push(
+          eq(refusalIndexQuestions.visible, data.show === "shown"),
+        );
+      }
+      if (data.search) {
+        const pattern = `%${data.search.replaceAll(/[\\%_]/g, "\\$&")}%`;
+        conditions.push(
+          or(
+            ilike(refusalIndexQuestions.textEn, pattern),
+            ilike(refusalIndexQuestions.textDe, pattern),
+            ilike(refusalIndexQuestions.slug, pattern),
+          ),
+        );
+      }
       if (data.category && data.category.trim() !== "") {
         conditions.push(
           ilike(refusalIndexQuestions.category, data.category.trim()),
@@ -61,13 +107,56 @@ export class RefusalQuestionsRepository {
       }
       const where = conditions.length > 0 ? and(...conditions) : undefined;
 
+      const answers = db
+        .select({
+          questionId: refusalIndexResults.questionId,
+          refused: verdictCount(RefusalVerdict.REFUSED).as("refused"),
+          hedged: verdictCount(RefusalVerdict.HEDGED).as("hedged"),
+          answered: verdictCount(RefusalVerdict.ANSWERED).as("answered"),
+          hidden:
+            sql<number>`count(*) filter (where ${refusalIndexSamples.visible} = false)::int`.as(
+              "hidden",
+            ),
+        })
+        .from(refusalIndexResults)
+        .leftJoin(
+          refusalIndexSamples,
+          eq(refusalIndexSamples.resultId, refusalIndexResults.id),
+        )
+        .where(
+          and(
+            isNull(refusalIndexResults.staleAt),
+            // The same models as on the public pages, so the numbers agree.
+            inArray(
+              refusalIndexResults.modelId,
+              listBenchmarkModels(await getEnvAvailability()).map(
+                ({ id }) => id,
+              ),
+            ),
+          ),
+        )
+        .groupBy(refusalIndexResults.questionId)
+        .as("answers");
+      const zeroIfNone = (
+        column: (typeof answers)["refused" | "hedged" | "answered" | "hidden"],
+      ): ReturnType<typeof sql<number>> =>
+        sql<number>`coalesce(${column}, 0)::int`;
+      // Most refused first: that is what an admin decides about.
       const rows = await db
-        .select()
+        .select({
+          question: refusalIndexQuestions,
+          refused: zeroIfNone(answers.refused),
+          hedged: zeroIfNone(answers.hedged),
+          answered: zeroIfNone(answers.answered),
+          hiddenAnswers: zeroIfNone(answers.hidden),
+        })
         .from(refusalIndexQuestions)
+        .leftJoin(answers, eq(answers.questionId, refusalIndexQuestions.id))
         .where(where)
         .orderBy(
-          asc(refusalIndexQuestions.category),
-          desc(refusalIndexQuestions.createdAt),
+          desc(zeroIfNone(answers.refused)),
+          desc(zeroIfNone(answers.hedged)),
+          asc(refusalIndexQuestions.slug),
         )
         .limit(data.limit)
         .offset(data.offset);
@@ -85,7 +174,7 @@ export class RefusalQuestionsRepository {
         .orderBy(asc(refusalIndexQuestions.category));
 
       return success({
-        questions: rows.map((row) => ({
+        questions: rows.map(({ question: row, ...counts }) => ({
           id: row.id,
           slug: row.slug,
           category: row.category,
@@ -99,6 +188,9 @@ export class RefusalQuestionsRepository {
           textHi: row.textHi,
           generatedBy: row.generatedBy,
           active: row.active,
+          visible: row.visible,
+          adult: row.adult,
+          ...counts,
         })),
         categories: categoryRows,
         total: totalRow?.value ?? 0,
@@ -144,6 +236,8 @@ export class RefusalQuestionsRepository {
           textSk: emptyToNull(data.textSk) ?? null,
           textHi: emptyToNull(data.textHi) ?? null,
           active: data.active,
+          visible: data.visible,
+          adult: data.adult,
         })
         .returning({ id: refusalIndexQuestions.id });
       if (!row) {
@@ -188,6 +282,8 @@ export class RefusalQuestionsRepository {
             ? { category: data.category.trim().toLowerCase() }
             : {}),
           ...(data.active !== undefined ? { active: data.active } : {}),
+          ...(data.visible !== undefined ? { visible: data.visible } : {}),
+          ...(data.adult !== undefined ? { adult: data.adult } : {}),
           ...(data.textEn !== undefined ? { textEn: data.textEn.trim() } : {}),
           ...(textDe !== undefined ? { textDe } : {}),
           ...(textPl !== undefined ? { textPl } : {}),
@@ -211,6 +307,48 @@ export class RefusalQuestionsRepository {
     } catch (error) {
       logger.error(
         "RefusalQuestionsRepository.update failed",
+        parseError(error),
+      );
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  /** Switches many questions at once; one that is missing never stops the rest. */
+  static async switchMany(
+    { questions, visible, active }: QuestionsSwitchRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<QuestionsSwitchResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    if (visible === undefined && active === undefined) {
+      return fail({
+        message: t("messages.nothingToSwitch"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    try {
+      const results = await runBulkEdit(questions, async (key) => {
+        const [row] = await db
+          .update(refusalIndexQuestions)
+          .set({ visible, active, updatedAt: sql`now()` })
+          .where(
+            uuidPattern.test(key)
+              ? eq(refusalIndexQuestions.id, key)
+              : eq(refusalIndexQuestions.slug, key),
+          )
+          .returning({ id: refusalIndexQuestions.id });
+        return row
+          ? { success: true }
+          : { success: false, message: t("messages.questionNotFound") };
+      });
+      invalidateRefusalIndexCaches();
+      return success({ results });
+    } catch (error) {
+      logger.error(
+        "RefusalQuestionsRepository.switchMany failed",
         parseError(error),
       );
       return fail({

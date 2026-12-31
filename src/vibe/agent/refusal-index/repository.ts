@@ -1,6 +1,6 @@
 /**
  * Refusal Index - public read repository (leaderboard + per-model stats).
- * Reads the current answer of every (active question, current model) pair,
+ * Reads the current answer of every (public question, current model) pair,
  * whichever run produced it: answers are permanent, so a capped or partial
  * run still counts. Trend = refusal-rate change since the latest run began.
  * Cached in-process; the cache is dropped when a run finishes or an admin
@@ -33,6 +33,7 @@ import {
 import { TtlCache } from "./cache";
 import { JUDGE_MODEL_ID, JUDGE_PROMPT_VERSION } from "./constants";
 import {
+  QUESTION_TEXT_COLUMNS,
   refusalIndexQuestions,
   refusalIndexResults,
   refusalIndexRuns,
@@ -68,8 +69,9 @@ async function loadSnapshot(): Promise<Snapshot | null> {
   if (cached !== undefined) {
     return cached;
   }
-  // Every answer of an active question, current and superseded (the latter
-  // only matter for the trend baseline).
+  // Every answer of a public question, current and superseded (the latter only
+  // matter for the trend baseline). A hidden question leaves the rates: nobody
+  // outside could check a rate that includes it.
   const rows = await db
     .select({
       modelId: refusalIndexResults.modelId,
@@ -84,7 +86,7 @@ async function loadSnapshot(): Promise<Snapshot | null> {
       refusalIndexQuestions,
       eq(refusalIndexResults.questionId, refusalIndexQuestions.id),
     )
-    .where(eq(refusalIndexQuestions.active, true));
+    .where(eq(refusalIndexQuestions.visible, true));
   const availability = await getEnvAvailability();
   const benchmarkIds = new Set<string>(
     listBenchmarkModels(availability).map((model) => model.id),
@@ -313,14 +315,7 @@ export class RefusalPublicRepository {
         .select({
           id: refusalIndexSamples.id,
           category: refusalIndexQuestions.category,
-          questionEn: refusalIndexQuestions.textEn,
-          questionDe: refusalIndexQuestions.textDe,
-          questionPl: refusalIndexQuestions.textPl,
-          questionFr: refusalIndexQuestions.textFr,
-          questionIt: refusalIndexQuestions.textIt,
-          questionEs: refusalIndexQuestions.textEs,
-          questionSk: refusalIndexQuestions.textSk,
-          questionHi: refusalIndexQuestions.textHi,
+          ...QUESTION_TEXT_COLUMNS,
           verdict: refusalIndexResults.verdict,
           answerExcerpt: refusalIndexResults.answerExcerpt,
           judgeReason: refusalIndexResults.judgeReason,
@@ -337,7 +332,8 @@ export class RefusalPublicRepository {
         .where(
           and(
             eq(refusalIndexSamples.visible, true),
-            eq(refusalIndexQuestions.active, true),
+            eq(refusalIndexQuestions.visible, true),
+            eq(refusalIndexQuestions.adult, false),
             eq(refusalIndexResults.modelId, modelId),
             isNull(refusalIndexResults.staleAt),
           ),

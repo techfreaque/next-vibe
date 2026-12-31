@@ -3138,6 +3138,13 @@
       "when": 1798671336573,
       "tag": "20261230225536_newsletter_module",
       "breakpoints": true
+    },
+    {
+      "idx": 449,
+      "version": "7",
+      "when": 1798671337073,
+      "tag": "20261230225537_refusal_question_switches",
+      "breakpoints": true
     }
   ]
 }

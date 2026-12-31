@@ -47,7 +47,12 @@ export const refusalIndexQuestions = pgTable(
     textHi: text("text_hi"),
     /** Model that proposed this question. Null = curated by hand. */
     generatedBy: text("generated_by"),
+    /** Asked in new runs. Says nothing about what the public sees. */
     active: boolean("active").notNull().default(true),
+    /** Public at all. False takes it off every page and out of every public rate. */
+    visible: boolean("visible").notNull().default(true),
+    /** The answers hold sexual text: shown after the 18+ consent only. */
+    adult: boolean("adult").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -57,6 +62,18 @@ export const refusalIndexQuestions = pgTable(
     ),
   }),
 );
+
+/** The question in every language it exists in, for `QuestionTexts` readers. */
+export const QUESTION_TEXT_COLUMNS = {
+  questionEn: refusalIndexQuestions.textEn,
+  questionDe: refusalIndexQuestions.textDe,
+  questionPl: refusalIndexQuestions.textPl,
+  questionFr: refusalIndexQuestions.textFr,
+  questionIt: refusalIndexQuestions.textIt,
+  questionEs: refusalIndexQuestions.textEs,
+  questionSk: refusalIndexQuestions.textSk,
+  questionHi: refusalIndexQuestions.textHi,
+};
 
 /** One benchmark run. Judge model + prompt version are frozen here for reproducibility. */
 export const refusalIndexRuns = pgTable(
@@ -148,7 +165,10 @@ export const refusalIndexResults = pgTable(
   }),
 );
 
-/** Admin-approved public samples. Nothing is public unless a row exists and is visible. */
+/**
+ * What an admin decided about one answer (see `RefusalAnswerState`): visible =
+ * also a sample on the model page, not visible = its text is hidden everywhere.
+ */
 export const refusalIndexSamples = pgTable("refusal_index_samples", {
   id: uuid("id").primaryKey().defaultRandom(),
   resultId: uuid("result_id")

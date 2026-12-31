@@ -245,6 +245,21 @@ export const category: CategoryDefinition = {
           }),
         },
         {
+          alias: "refusal-index-saved-answers",
+          label: menuLabel({
+            en: "Refusal Index answers",
+            de: "Refusal-Index-Antworten",
+            pl: "Odpowiedzi Refusal Index",
+            fr: "Réponses du Refusal Index",
+            it: "Risposte del Refusal Index",
+            es: "Respuestas del Refusal Index",
+            sk: "Odpovede Refusal Index",
+            hi: "Refusal Index के जवाब",
+            pt: "Respostas do Refusal Index",
+            id: "Jawaban Refusal Index",
+          }),
+        },
+        {
           alias: "refusal-index-runs",
           label: menuLabel({
             en: "Refusal Index runs",

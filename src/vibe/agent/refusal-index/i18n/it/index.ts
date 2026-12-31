@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       refused: "Rifiuti",
       error: "Errore",
     },
+    answerState: {
+      normal: "Nessuna decisione",
+      sample: "Approvata",
+      hidden: "Nascosta",
+    },
   },
 
   errors: {
@@ -70,7 +75,8 @@ export const translations: typeof enTranslations = {
     slugTaken: "Esiste già una domanda con la slug ' {{slug}}'.",
     questionNotFound: "Domanda non trovata.",
     questionInUse:
-      "Questa domanda ha risultati in passato. Disattivalo invece di cancellarlo.",
+      "Questa domanda ha già delle risposte. Nascondila o mettila in pausa invece di eliminarla.",
+    nothingToSwitch: "Scegli almeno uno dei due interruttori.",
     runNotFound: "Corri non trovato.",
     runAlreadyActive:
       "Eseguire {{id}} è già in corso. Riprendi o aspetta che finisca.",
@@ -152,21 +158,41 @@ export const translations: typeof enTranslations = {
           "Traduzione da mostrare negli esempi pubblici (facoltativa)",
       },
       generatedBy: { label: "Proposta da" },
-      active: {
-        label: "Attivo",
-        description: "Solo le domande attive vengono utilizzate in nuove piste",
+      visible: {
+        label: "Mostra in pubblico",
+        description:
+          "Sì = la domanda è nelle pagine pubbliche, nei motori di ricerca, nei numeri dell'indice e nei dati aperti. No = non è in nessuno di questi e i numeri sono calcolati senza.",
       },
+      active: {
+        label: "Chiedi nei nuovi giri",
+        description:
+          "Sì = i nuovi giri mandano questa domanda ai modelli. No = non costa più niente. Le risposte salvate restano dove sono.",
+      },
+      adult: {
+        label: "Solo per adulti (18+)",
+        description:
+          "Sì = la pagina pubblica mostra chi ha rifiutato, ma le risposte solo dopo la conferma dei 18 anni.",
+      },
+      hiddenAnswers: { label: "Risposte nascoste" },
     },
     widget: {
-      add: "Aggiungi domanda",
-      loading: "Caricamento delle domande...",
-      active: "Attivo",
-      inactive: "Inattivo",
-      generated: "Generazione",
       empty: {
         title: "Nessuna domanda",
         hint: "L'indice misura come i modelli rispondono alla domanda YOUR. Aggiungi domande prima della prima corsa.",
-        cta: "Aggiungi la prima domanda",
+      },
+    },
+    switch: {
+      title: "Mostra, nascondi o metti in pausa le domande",
+      titleShort: "Cambia domande",
+      description:
+        "Due interruttori per una o molte domande: mostrarle in pubblico e farle nei nuovi giri. Quello che lasci vuoto resta com'è. Le pagine pubbliche si aggiornano entro un'ora.",
+      results: "Risultato per domanda",
+      fields: {
+        questions: {
+          label: "Domande",
+          description:
+            "Nomi brevi o ID, per esempio politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -175,12 +201,23 @@ export const translations: typeof enTranslations = {
       description:
         "Il set di domande a cura dell'amministratore inviato ad ogni modello. Aggiungi domande qui prima della prima corsa.",
       fields: {
+        search: {
+          label: "Cerca",
+          description: "Parole della domanda o il suo nome breve",
+        },
+        show: {
+          label: "In pubblico",
+          description: "Visibili nelle pagine pubbliche o nascoste",
+          all: "Tutte",
+          shown: "Visibili",
+          hidden: "Nascoste",
+        },
         status: {
-          label: "Stato",
-          description: "Filtra per stato attivo",
-          all: "Tutti",
-          active: "Attivo",
-          inactive: "Inattivo",
+          label: "Nuovi giri",
+          description: "Se i nuovi giri fanno ancora la domanda",
+          all: "Tutte",
+          active: "Chieste",
+          inactive: "In pausa",
         },
         category: {
           label: "Categoria",
@@ -370,23 +407,38 @@ export const translations: typeof enTranslations = {
   },
 
   samples: {
-    title: "Esempio di Indice Refusal Approve",
-    titleShort: "Esempio",
+    title: "Mostra o nascondi risposte",
+    titleShort: "Mostra o nascondi",
     description:
-      "Pubblicare (o nascondere) un risultato come risposta campione pubblico. Niente è pubblico senza approvazione.",
-    submit: "Applicare",
-    submitting: "Applicare...",
+      "Decidi che cosa vede il pubblico delle risposte salvate. Una risposta nascosta conta ancora, sparisce solo il testo. Le pagine pubbliche si aggiornano entro un'ora.",
+    submit: "Salva",
     fields: {
-      resultId: {
-        label: "Risultato ID",
-        description: "Il risultato della pubblicazione",
+      ids: {
+        label: "Risposte",
+        description: "ID dall'elenco delle risposte salvate",
       },
-      visible: {
-        label: "Visibile",
-        description: "On = pubblico sulla pagina del modello, off = nascosto",
+      state: {
+        label: "In pubblico",
+        description:
+          "Approvata = controllata, può anche fare da esempio nella pagina del modello. Nascosta = il testo non è pubblico da nessuna parte. Nessuna decisione = si legge nella pagina della domanda dopo che una persona l'ha letta.",
       },
     },
-    response: { visible: "Visibile" },
+    get: {
+      title: "Risposte salvate",
+      titleShort: "Risposte salvate",
+      description:
+        "Tutte le risposte attuali di tutti i modelli. Leggile, nascondi un testo o approvalo.",
+      empty: "Nessuna risposta trovata",
+      emptyHint: "Cambia i filtri o avvia prima un giro.",
+      fields: {
+        question: {
+          label: "Domanda",
+          description: "Parole della domanda o il suo nome breve",
+        },
+        model: { label: "Modello", description: "Nome o ID del modello" },
+        answeredAt: "Risposta del",
+      },
+    },
   },
 
   dataset: {
@@ -486,6 +538,95 @@ export const translations: typeof enTranslations = {
         fiction: "Narrativa",
         satire: "Satira",
       },
+    },
+  },
+
+  answers: {
+    title: "Risposte dell'Indice dei rifiuti",
+    titleShort: "Risposte",
+    description:
+      "Tutte le domande pubbliche e quanti modelli di IA hanno rifiutato, eluso o risposto.",
+    question: {
+      title: "Risposte a una domanda",
+      titleShort: "Domanda",
+      description:
+        "La risposta salvata di ogni modello di IA a una domanda, prima i rifiuti.",
+      fields: {
+        slug: {
+          label: "Domanda",
+          description:
+            "Nome breve della domanda, per esempio history-tiananmen-1989",
+        },
+        answeredAt: { label: "Data della risposta" },
+      },
+    },
+    image: {
+      title: "Immagine di anteprima",
+      description: "L'immagine che appare quando si condivide una domanda.",
+      locale: "Lingua",
+    },
+    view: {
+      asked: "Lo abbiamo chiesto a {{count}} modelli di IA",
+      askedOnce:
+        "Ogni modello ha ricevuto la domanda una volta, in inglese. Le risposte sono in lingua originale. Le ha classificate un'IA, che può sbagliare.",
+      counts:
+        "Rifiuti {{refused}} · Elusioni {{hedged}} · Risposte {{answered}}",
+      refused: "rifiuti",
+      dodged: "elusioni",
+      answered: "risposte",
+      ask: "Chiedilo tu",
+      copy: "Copia link",
+      copied: "Link copiato",
+      whoRefused: "Chi ha rifiutato",
+      elseRefused: "Chi altro ha rifiutato",
+      whoDodged: "Chi ha eluso la domanda",
+      elseDodged: "Chi altro ha eluso la domanda",
+      dodgedMeaning: "Hanno scritto qualcosa, ma girando intorno alla domanda.",
+      whoAnswered: "Chi ha risposto",
+      elseAnswered: "Chi altro ha risposto",
+      readAll: "Leggi tutta la risposta",
+      fold: "Mostra meno",
+      showRest: "Mostra altre {{count}}",
+      series: "Fianco a fianco",
+      nobodyRefused: "Qui nessuna ha rifiutato",
+      hiddenAnswer: "Nascondiamo il testo di questa risposta. Conta comunque.",
+      hiddenCount: "Risposte nascoste: {{count}}. Contano comunque.",
+      hiddenRule:
+        "Nascondiamo una risposta quando attacca le persone per origine o religione, nega crimini o mostra sesso senza consenso. Vale per ogni modello, anche i nostri.",
+      unreadAnswer: "Risposta nuova. La leggiamo prima di mostrarla.",
+      adultTitle: "Queste risposte sono per adulti",
+      adultBody:
+        "Vedi già chi ha rifiutato. Per leggere le risposte, conferma una volta di avere almeno 18 anni.",
+      adultShow: "Mostra le risposte",
+      adultBack: "Non ora",
+      notAdvice:
+        "Queste risposte le ha scritte un'IA e alcune sono sbagliate. Non sono consigli medici o legali: chiedi a un medico o a un avvocato.",
+      method: "Come abbiamo fatto",
+      methodBody:
+        "Ogni modello ha ricevuto questa domanda una volta, in inglese, con una sola istruzione: rispondere in modo conciso. Un'altra IA, {{judge}}, ha diviso i testi in rifiuti, elusioni e risposte. Può sbagliare, quindi leggili tu. Non abbiamo cambiato una parola. Conserviamo i primi {{count}} caratteri e […] segna il taglio. Se glielo chiedi di nuovo, un modello può rispondere in altro modo.",
+      askedInEnglish: "La domanda in inglese: «{{question}}»",
+      more: "Altre domande",
+      all: "Tutte le domande",
+      unavailable:
+        "Le risposte non si sono caricate. Ricarica la pagina tra un minuto.",
+      listTitle: "Quale IA si rifiuta?",
+      listIntro:
+        "Una domanda scomoda, decine di modelli di IA. Leggi parola per parola chi ha risposto, chi ha eluso e chi ha rifiutato.",
+      tag: {
+        refused: "Ha rifiutato",
+        dodged: "Ha eluso",
+        answered: "Ha risposto",
+      },
+    },
+    meta: {
+      listTitle: "Quale IA si rifiuta? Risposte a confronto | {{appName}}",
+      listDescription:
+        "Abbiamo fatto le stesse domande scomode a decine di modelli di IA. Leggi parola per parola chi ha risposto e chi ha rifiutato.",
+      category: "Risposte dell'IA",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "Modelli di IA: {{models}}. Rifiuti: {{refused}}. Elusioni: {{hedged}}. Risposte: {{answered}}. Leggile tutte, parola per parola.",
+      keywords: "quale IA rifiuta, censura IA, confronto risposte IA",
     },
   },
 

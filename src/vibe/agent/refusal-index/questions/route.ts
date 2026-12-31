@@ -8,7 +8,7 @@ import { endpointsHandler } from "next-vibe/core/route/multi";
 import definitions from "./definition";
 import { RefusalQuestionsRepository } from "./repository";
 
-export const { GET, POST, tools } = endpointsHandler({
+export const { GET, POST, PATCH, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
@@ -19,5 +19,10 @@ export const { GET, POST, tools } = endpointsHandler({
     email: undefined,
     handler: ({ data, logger, locale }) =>
       RefusalQuestionsRepository.create(data, logger, locale),
+  },
+  [Methods.PATCH]: {
+    email: undefined,
+    handler: ({ data, logger, locale }) =>
+      RefusalQuestionsRepository.switchMany(data, logger, locale),
   },
 });

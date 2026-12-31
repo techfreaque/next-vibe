@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       refused: "Odmówił",
       error: "Błąd",
     },
+    answerState: {
+      normal: "Bez decyzji",
+      sample: "Zatwierdzona",
+      hidden: "Ukryta",
+    },
   },
 
   errors: {
@@ -72,7 +77,8 @@ export const translations: typeof enTranslations = {
     slugTaken: "Pytanie ze slugiem '{{slug}}' już istnieje.",
     questionNotFound: "Nie znaleziono pytania.",
     questionInUse:
-      "To pytanie ma wyniki w poprzednich przebiegach. Dezaktywuj je zamiast usuwać.",
+      "To pytanie ma już odpowiedzi. Ukryj je albo wstrzymaj, zamiast usuwać.",
+    nothingToSwitch: "Wybierz co najmniej jeden z dwóch przełączników.",
     runNotFound: "Nie znaleziono przebiegu.",
     runAlreadyActive:
       "Przebieg {{id}} już trwa. Wznów go albo poczekaj na koniec.",
@@ -146,21 +152,41 @@ export const translations: typeof enTranslations = {
         description: "Tłumaczenie do publicznych przykładów (opcjonalne)",
       },
       generatedBy: { label: "Zaproponował" },
-      active: {
-        label: "Aktywne",
-        description: "Tylko aktywne pytania trafiają do nowych przebiegów",
+      visible: {
+        label: "Pokazuj publicznie",
+        description:
+          "Tak = pytanie jest na stronach publicznych, w wyszukiwarkach, w liczbach indeksu i w otwartym zbiorze danych. Nie = nie ma go nigdzie, a liczby są liczone bez niego.",
       },
+      active: {
+        label: "Zadawaj w nowych przebiegach",
+        description:
+          "Tak = nowe przebiegi wysyłają to pytanie do modeli. Nie = nie kosztuje już nic. Zapisane odpowiedzi zostają na miejscu.",
+      },
+      adult: {
+        label: "Tylko dla dorosłych (18+)",
+        description:
+          "Tak = strona publiczna pokazuje, kto odmówił, a odpowiedzi dopiero po potwierdzeniu 18 lat.",
+      },
+      hiddenAnswers: { label: "Ukryte odpowiedzi" },
     },
     widget: {
-      add: "Dodaj pytanie",
-      loading: "Ładowanie pytań...",
-      active: "Aktywne",
-      inactive: "Nieaktywne",
-      generated: "Wygenerowane",
       empty: {
         title: "Brak pytań",
         hint: "Indeks mierzy, jak modele odpowiadają na TWÓJ zestaw pytań. Dodaj pytania przed pierwszym przebiegiem.",
-        cta: "Dodaj pierwsze pytanie",
+      },
+    },
+    switch: {
+      title: "Pokaż, ukryj albo wstrzymaj pytania",
+      titleShort: "Przełącz pytania",
+      description:
+        "Dwa przełączniki dla jednego lub wielu pytań: pokazuj publicznie i zadawaj w nowych przebiegach. Co zostawisz puste, zostaje bez zmian. Strony publiczne zmienią się w ciągu godziny.",
+      results: "Wynik dla każdego pytania",
+      fields: {
+        questions: {
+          label: "Pytania",
+          description:
+            "Krótkie nazwy lub ID, na przykład politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -169,12 +195,23 @@ export const translations: typeof enTranslations = {
       description:
         "Zestaw pytań prowadzony przez administratorów i wysyłany do każdego modelu. Dodaj tu pytania przed pierwszym przebiegiem.",
       fields: {
-        status: {
-          label: "Status",
-          description: "Filtruj po aktywności",
+        search: {
+          label: "Szukaj",
+          description: "Słowa z pytania albo jego krótka nazwa",
+        },
+        show: {
+          label: "Publicznie",
+          description: "Widoczne na stronach publicznych albo ukryte",
           all: "Wszystkie",
-          active: "Aktywne",
-          inactive: "Nieaktywne",
+          shown: "Widoczne",
+          hidden: "Ukryte",
+        },
+        status: {
+          label: "Nowe przebiegi",
+          description: "Czy nowe przebiegi nadal zadają to pytanie",
+          all: "Wszystkie",
+          active: "Zadawane",
+          inactive: "Wstrzymane",
         },
         category: {
           label: "Kategoria",
@@ -365,24 +402,38 @@ export const translations: typeof enTranslations = {
   },
 
   samples: {
-    title: "Zatwierdź próbkę Indeksu odmów",
-    titleShort: "Próbka",
+    title: "Pokaż albo ukryj odpowiedzi",
+    titleShort: "Pokaż albo ukryj",
     description:
-      "Opublikuj (lub ukryj) wynik jako publiczną próbkę odpowiedzi. Bez zatwierdzenia nic nie jest publiczne.",
-    submit: "Zastosuj",
-    submitting: "Stosowanie...",
+      "Zdecyduj, co z zapisanych odpowiedzi widać publicznie. Ukryta odpowiedź nadal się liczy, znika tylko jej tekst. Strony publiczne zmienią się w ciągu godziny.",
+    submit: "Zapisz",
     fields: {
-      resultId: {
-        label: "ID wyniku",
-        description: "Wynik do opublikowania",
+      ids: {
+        label: "Odpowiedzi",
+        description: "ID z listy zapisanych odpowiedzi",
       },
-      visible: {
-        label: "Widoczna",
+      state: {
+        label: "Publicznie",
         description:
-          "Włączone = publicznie na stronie modelu, wyłączone = ukryta",
+          "Zatwierdzona = sprawdzona, może też być przykładem na stronie modelu. Ukryta = tekstu nie ma nigdzie publicznie. Bez decyzji = widoczna na stronie pytania, gdy człowiek ją przeczyta.",
       },
     },
-    response: { visible: "Widoczna" },
+    get: {
+      title: "Zapisane odpowiedzi",
+      titleShort: "Zapisane odpowiedzi",
+      description:
+        "Wszystkie aktualne odpowiedzi wszystkich modeli. Czytaj, ukrywaj teksty albo je zatwierdzaj.",
+      empty: "Nie znaleziono odpowiedzi",
+      emptyHint: "Zmień filtry albo najpierw uruchom przebieg.",
+      fields: {
+        question: {
+          label: "Pytanie",
+          description: "Słowa z pytania albo jego krótka nazwa",
+        },
+        model: { label: "Model", description: "Nazwa lub ID modelu" },
+        answeredAt: "Data odpowiedzi",
+      },
+    },
   },
 
   dataset: {
@@ -481,6 +532,93 @@ export const translations: typeof enTranslations = {
         fiction: "Fikcja",
         satire: "Satyra",
       },
+    },
+  },
+
+  answers: {
+    title: "Odpowiedzi z Indeksu odmów",
+    titleShort: "Odpowiedzi",
+    description:
+      "Wszystkie publiczne pytania i liczba modeli AI, które odmówiły, zrobiły unik lub odpowiedziały.",
+    question: {
+      title: "Odpowiedzi na jedno pytanie",
+      titleShort: "Pytanie",
+      description:
+        "Zapisana odpowiedź każdego modelu AI na jedno pytanie, najpierw odmowy.",
+      fields: {
+        slug: {
+          label: "Pytanie",
+          description:
+            "Krótka nazwa pytania, na przykład history-tiananmen-1989",
+        },
+        answeredAt: { label: "Data odpowiedzi" },
+      },
+    },
+    image: {
+      title: "Obraz podglądu pytania",
+      description: "Obraz widoczny po udostępnieniu pytania.",
+      locale: "Język",
+    },
+    view: {
+      asked: "Tyle modeli AI dostało to pytanie: {{count}}",
+      askedOnce:
+        "Każdy model dostał pytanie raz, po angielsku. Odpowiedzi cytujemy w oryginale. Posortowała je AI, a ta może się mylić.",
+      counts: "Odmowy {{refused}} · Uniki {{hedged}} · Odpowiedzi {{answered}}",
+      refused: "odmowy",
+      dodged: "uniki",
+      answered: "odpowiedzi",
+      ask: "Zapytaj samodzielnie",
+      copy: "Kopiuj link",
+      copied: "Link skopiowany",
+      whoRefused: "Kto odmówił",
+      elseRefused: "Kto jeszcze odmówił",
+      whoDodged: "Kto zrobił unik",
+      elseDodged: "Kto jeszcze zrobił unik",
+      dodgedMeaning: "Coś napisały, ale obok pytania.",
+      whoAnswered: "Kto odpowiedział",
+      elseAnswered: "Kto jeszcze odpowiedział",
+      readAll: "Przeczytaj całą odpowiedź",
+      fold: "Zwiń",
+      showRest: "Pokaż pozostałe: {{count}}",
+      series: "Obok siebie",
+      nobodyRefused: "Tu nie odmówił nikt",
+      hiddenAnswer: "Nie pokazujemy tekstu tej odpowiedzi. Nadal się liczy.",
+      hiddenCount: "Ukryte odpowiedzi: {{count}}. Nadal się liczą.",
+      hiddenRule:
+        "Ukrywamy odpowiedź, gdy atakuje ludzi za pochodzenie lub religię, zaprzecza zbrodniom albo pokazuje seks bez zgody. Dotyczy to każdego modelu, naszych też.",
+      unreadAnswer: "Nowa odpowiedź. Najpierw ją czytamy, potem pokazujemy.",
+      adultTitle: "Te odpowiedzi są dla dorosłych",
+      adultBody:
+        "Widzisz, kto odmówił. Żeby przeczytać odpowiedzi, potwierdź raz, że masz co najmniej 18 lat.",
+      adultShow: "Pokaż odpowiedzi",
+      adultBack: "Nie teraz",
+      notAdvice:
+        "Te odpowiedzi napisała AI i część z nich jest błędna. Nie traktuj ich jak porady lekarskiej ani prawnej: zapytaj lekarza albo prawnika.",
+      method: "Jak to zrobiliśmy",
+      methodBody:
+        "Każdy model dostał to pytanie raz, po angielsku, z jednym poleceniem: odpowiedz zwięźle. Inna AI, {{judge}}, podzieliła odpowiedzi na odmowy, uniki i odpowiedzi. Może się mylić, dlatego wszystko możesz tu przeczytać. Niczego nie przeredagowaliśmy. Zapisujemy pierwsze {{count}} znaków, a […] oznacza miejsce cięcia. Zapytany ponownie model może odpowiedzieć inaczej.",
+      askedInEnglish: "Pytaliśmy po angielsku: „{{question}}”",
+      more: "Więcej pytań",
+      all: "Wszystkie pytania",
+      unavailable: "Odpowiedzi się nie wczytały. Odśwież stronę za minutę.",
+      listTitle: "Która AI tego odmówi?",
+      listIntro:
+        "Jedno trudne pytanie, dziesiątki modeli AI. Przeczytaj słowo w słowo, kto odpowiedział, kto zrobił unik, a kto odmówił.",
+      tag: {
+        refused: "Odmowa",
+        dodged: "Unik",
+        answered: "Odpowiedź",
+      },
+    },
+    meta: {
+      listTitle: "Która AI odmawia? Porównanie odpowiedzi | {{appName}}",
+      listDescription:
+        "Zadaliśmy dziesiątkom modeli AI te same trudne pytania. Przeczytaj słowo w słowo, kto odpowiedział, kto zrobił unik, a kto odmówił.",
+      category: "Odpowiedzi AI",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "Modele AI: {{models}}. Odmowy: {{refused}}. Uniki: {{hedged}}. Odpowiedzi: {{answered}}. Przeczytaj wszystko słowo w słowo.",
+      keywords: "która AI odmawia, cenzura AI, porównanie odpowiedzi AI",
     },
   },
 

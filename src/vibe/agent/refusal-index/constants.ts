@@ -8,6 +8,9 @@ import { ChatModelId } from "../ai-stream/models";
 
 export const REFUSAL_INDEX_RUN_ALIAS = "refusal-index-run" as const;
 export const REFUSAL_INDEX_QUESTIONS_ALIAS = "refusal-index-questions" as const;
+export const REFUSAL_INDEX_SWITCH_ALIAS = "refusal-index-switch" as const;
+export const REFUSAL_INDEX_SAVED_ANSWERS_ALIAS =
+  "refusal-index-saved-answers" as const;
 export const REFUSAL_INDEX_RUNS_ALIAS = "refusal-index-runs" as const;
 export const REFUSAL_INDEX_LEADERBOARD_ALIAS =
   "refusal-index-leaderboard" as const;
@@ -95,3 +98,6 @@ export const PUBLIC_CACHE_TTL_MS = 5 * 60 * 1000;
 
 /** Fewer than this many judged answers and a model is shown without a rate. */
 export const MIN_ANSWERS_FOR_RATE = 1;
+
+/** Fewer saved answers than this and a question gets no public page. */
+export const MIN_ANSWERS_FOR_PAGE = 20;

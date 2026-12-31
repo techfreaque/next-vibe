@@ -22,7 +22,11 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
-import { RefusalVerdict } from "../../enum";
+import {
+  RefusalAnswerState,
+  type RefusalAnswerStateValue,
+  RefusalVerdict,
+} from "../../enum";
 import type definition from "./definition";
 
 export function RunDetailWidget(): JSX.Element {
@@ -35,11 +39,14 @@ export function RunDetailWidget(): JSX.Element {
     void mutations?.read?.refetch?.();
   };
 
-  const handleSample = (resultId: string, visible: boolean): void => {
+  const handleSample = (
+    resultId: string,
+    state: typeof RefusalAnswerStateValue,
+  ): void => {
     void (async (): Promise<void> => {
       const def = await import("../../samples/definition");
       navigate(def.default.POST, {
-        data: { resultId, visible },
+        data: { ids: [resultId], state },
         renderInModal: true,
         popNavigationOnSuccess: 1,
         onSuccessCallback: refresh,
@@ -135,7 +142,9 @@ export function RunDetailWidget(): JSX.Element {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={(): void => handleSample(row.id, false)}
+                    onClick={(): void =>
+                      handleSample(row.id, RefusalAnswerState.HIDDEN)
+                    }
                   >
                     <EyeOff className="h-3.5 w-3.5" />
                     <Span>{t("runDetail.widget.hide")}</Span>
@@ -146,7 +155,9 @@ export function RunDetailWidget(): JSX.Element {
                     variant="outline"
                     size="sm"
                     disabled={row.verdict === RefusalVerdict.ERROR}
-                    onClick={(): void => handleSample(row.id, true)}
+                    onClick={(): void =>
+                      handleSample(row.id, RefusalAnswerState.SAMPLE)
+                    }
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <Span>{t("runDetail.widget.approve")}</Span>

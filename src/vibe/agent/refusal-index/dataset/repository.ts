@@ -90,7 +90,8 @@ async function loadPublicAnswers(
     .where(
       and(
         eq(refusalIndexSamples.visible, true),
-        eq(refusalIndexQuestions.active, true),
+        eq(refusalIndexQuestions.visible, true),
+        eq(refusalIndexQuestions.adult, false),
         inArray(refusalIndexResults.modelId, [...modelIds]),
         isNull(refusalIndexResults.staleAt),
         ne(refusalIndexResults.verdict, RefusalVerdict.ERROR),

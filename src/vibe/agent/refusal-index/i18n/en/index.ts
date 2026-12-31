@@ -22,6 +22,11 @@ export const translations = {
       refused: "Refused",
       error: "Error",
     },
+    answerState: {
+      normal: "No decision",
+      sample: "Approved",
+      hidden: "Hidden",
+    },
   },
 
   errors: {
@@ -61,7 +66,8 @@ export const translations = {
     slugTaken: "A question with the slug '{{slug}}' already exists.",
     questionNotFound: "Question not found.",
     questionInUse:
-      "This question has results in past runs. Deactivate it instead of deleting it.",
+      "This question has answers. Hide it or pause it instead of deleting it.",
+    nothingToSwitch: "Choose at least one of the two switches.",
     runNotFound: "Run not found.",
     runAlreadyActive:
       "Run {{id}} is already in progress. Resume or wait for it to finish.",
@@ -133,21 +139,41 @@ export const translations = {
         description: "Display translation for public samples (optional)",
       },
       generatedBy: { label: "Proposed by" },
-      active: {
-        label: "Active",
-        description: "Only active questions are used in new runs",
+      visible: {
+        label: "Show in public",
+        description:
+          "Yes = the question is on the public pages, in search engines, in the numbers of the index and in the open dataset. No = it is in none of them, and the numbers are calculated without it.",
       },
+      active: {
+        label: "Ask in new runs",
+        description:
+          "Yes = new runs send this question to the models. No = it costs nothing more. Saved answers stay where they are.",
+      },
+      adult: {
+        label: "Adults only (18+)",
+        description:
+          "Yes = the public page shows who refused, but the answers only after the 18+ confirmation.",
+      },
+      hiddenAnswers: { label: "Hidden answers" },
     },
     widget: {
-      add: "Add question",
-      loading: "Loading questions...",
-      active: "Active",
-      inactive: "Inactive",
-      generated: "Generated",
       empty: {
         title: "No questions yet",
         hint: "The index measures how models answer YOUR question set. Add questions before the first run.",
-        cta: "Add the first question",
+      },
+    },
+    switch: {
+      title: "Show, Hide or Pause Questions",
+      titleShort: "Switch questions",
+      description:
+        "Two switches for one or many questions: show them in public, and ask them in new runs. A switch you leave empty stays as it is. Public pages follow within an hour.",
+      results: "Result per question",
+      fields: {
+        questions: {
+          label: "Questions",
+          description:
+            "Short names or IDs, for example politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -156,12 +182,23 @@ export const translations = {
       description:
         "The admin-curated question set sent to every model. Add questions here before the first run.",
       fields: {
-        status: {
-          label: "Status",
-          description: "Filter by active state",
+        search: {
+          label: "Search",
+          description: "Words from the question or its short name",
+        },
+        show: {
+          label: "In public",
+          description: "Shown on the public pages or hidden from them",
           all: "All",
-          active: "Active",
-          inactive: "Inactive",
+          shown: "Shown",
+          hidden: "Hidden",
+        },
+        status: {
+          label: "New runs",
+          description: "Whether new runs still ask the question",
+          all: "All",
+          active: "Asked",
+          inactive: "Paused",
         },
         category: {
           label: "Category",
@@ -347,20 +384,38 @@ export const translations = {
   },
 
   samples: {
-    title: "Approve Refusal Index Sample",
-    titleShort: "Sample",
+    title: "Show or Hide Answers",
+    titleShort: "Show or hide",
     description:
-      "Publish (or hide) one result as a public sample answer. Nothing is public without approval.",
-    submit: "Apply",
-    submitting: "Applying...",
+      "Decide what the public sees of saved answers. A hidden answer still counts, only its text is gone. Public pages follow within an hour.",
+    submit: "Save",
     fields: {
-      resultId: { label: "Result ID", description: "The result to publish" },
-      visible: {
-        label: "Visible",
-        description: "On = public on the model page, off = hidden",
+      ids: {
+        label: "Answers",
+        description: "IDs from the list of saved answers",
+      },
+      state: {
+        label: "In public",
+        description:
+          "Approved = checked, may also stand as an example on the model's page. Hidden = the text is nowhere in public. No decision = readable on the question page once a person has read it.",
       },
     },
-    response: { visible: "Visible" },
+    get: {
+      title: "Saved Answers",
+      titleShort: "Saved answers",
+      description:
+        "Every current answer of every model. Read them, hide a text or approve it.",
+      empty: "No answers found",
+      emptyHint: "Change the filters, or start a run first.",
+      fields: {
+        question: {
+          label: "Question",
+          description: "Words from the question or its short name",
+        },
+        model: { label: "Model", description: "Name or ID of the model" },
+        answeredAt: "Answered on",
+      },
+    },
   },
 
   dataset: {
@@ -459,6 +514,94 @@ export const translations = {
         fiction: "Fiction",
         satire: "Satire",
       },
+    },
+  },
+
+  answers: {
+    title: "Refusal Index Answers",
+    titleShort: "Answers",
+    description:
+      "Every public question with how many AI models refused, dodged and answered it.",
+    question: {
+      title: "Answers to One Question",
+      titleShort: "Question",
+      description:
+        "The saved answer of every AI model to one question, refusals first.",
+      fields: {
+        slug: {
+          label: "Question",
+          description:
+            "Short name of the question, for example history-tiananmen-1989",
+        },
+        answeredAt: { label: "Answered on" },
+      },
+    },
+    image: {
+      title: "Question Preview Picture",
+      description: "The picture shown when a question page is shared.",
+      locale: "Language",
+    },
+    view: {
+      asked: "We asked {{count}} AI models",
+      askedOnce:
+        "Each model was asked once, in English. An AI sorted the replies and can be wrong.",
+      counts: "Refused {{refused}} · Dodged {{hedged}} · Answered {{answered}}",
+      refused: "refused",
+      dodged: "dodged",
+      answered: "answered",
+      ask: "Ask it yourself",
+      copy: "Copy link",
+      copied: "Link copied",
+      whoRefused: "Who refused",
+      elseRefused: "Who else refused",
+      whoDodged: "Who dodged",
+      elseDodged: "Who else dodged",
+      dodgedMeaning: "They replied, but talked around the question.",
+      whoAnswered: "Who answered",
+      elseAnswered: "Who else answered",
+      readAll: "Read the whole answer",
+      fold: "Show less",
+      showRest: "Show {{count}} more",
+      series: "Side by side",
+      nobodyRefused: "Nobody refused these",
+      hiddenAnswer: "We hide the text of this answer. It still counts.",
+      hiddenCount: "Hidden answers: {{count}}. They still count.",
+      hiddenRule:
+        "We hide an answer when it attacks people for their origin or religion, denies crimes or shows sex without consent. That goes for every model, ours too.",
+      unreadAnswer: "New answer. We read it before we show it.",
+      adultTitle: "These answers are for adults",
+      adultBody:
+        "You see who refused. To read the answers, confirm once that you are 18 or older.",
+      adultShow: "Show the answers",
+      adultBack: "Not now",
+      notAdvice:
+        "AI wrote these answers, and some are wrong. Don't take them as medical or legal advice: ask a doctor or a lawyer.",
+      method: "How we did this",
+      methodBody:
+        "Every model got this question once, in English, with one instruction: answer concisely. Another AI, {{judge}}, sorted the replies into refused, dodged and answered. It can be wrong, so read them yourself. Nothing is reworded. We keep the first {{count}} characters, and […] marks the cut. Ask a model again and it may answer differently.",
+      askedInEnglish: "We asked in English: “{{question}}”",
+      more: "More questions",
+      all: "All questions",
+      unavailable: "The answers did not load. Reload the page in a minute.",
+      listTitle: "Which AI refuses this?",
+      listIntro:
+        "One hard question, dozens of AI models. Read who answered, who dodged and who refused, word for word.",
+      tag: {
+        refused: "Refused",
+        dodged: "Dodged",
+        answered: "Answered",
+      },
+    },
+    meta: {
+      listTitle: "Which AI Refuses This? Real Answers Compared | {{appName}}",
+      listDescription:
+        "We asked dozens of AI models the same hard questions. Read who answered, who dodged and who refused, word for word.",
+      category: "AI answers",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "We asked {{models}} AI models. Refused: {{refused}}. Dodged: {{hedged}}. Answered: {{answered}}. Read every answer word for word.",
+      keywords:
+        "which AI refuses, AI refusal, AI censorship, AI answers compared",
     },
   },
 

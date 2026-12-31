@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       refused: "Odmietnutie",
       error: "Chyba",
     },
+    answerState: {
+      normal: "Bez rozhodnutia",
+      sample: "Schválená",
+      hidden: "Skrytá",
+    },
   },
 
   errors: {
@@ -66,7 +71,8 @@ export const translations: typeof enTranslations = {
     slugTaken: "Otázka s identifikátorom „{{slug}}“ už existuje.",
     questionNotFound: "Otázka sa nenašla.",
     questionInUse:
-      "Otázka má výsledky z predchádzajúcich meraní. Môžete ju deaktivovať.",
+      "Táto otázka už má odpovede. Skry ju alebo pozastav, namiesto toho, aby si ju mazal.",
+    nothingToSwitch: "Vyber aspoň jeden z dvoch prepínačov.",
     runNotFound: "Meranie sa nenašlo.",
     runAlreadyActive:
       "Meranie {{id}} už prebieha. Pokračujte v ňom alebo počkajte na dokončenie.",
@@ -148,21 +154,41 @@ export const translations: typeof enTranslations = {
         description: "Nepovinný preklad otázky pre verejné ukážky",
       },
       generatedBy: { label: "Autor návrhu" },
-      active: {
-        label: "Aktívna",
-        description: "Do nových meraní sa zaraďujú iba aktívne otázky.",
+      visible: {
+        label: "Ukázať verejne",
+        description:
+          "Áno = otázka je na verejných stránkach, vo vyhľadávačoch, v číslach indexu a v otvorených dátach. Nie = nie je nikde z toho a čísla sa počítajú bez nej.",
       },
+      active: {
+        label: "Klásť v nových behoch",
+        description:
+          "Áno = nové behy pošlú túto otázku modelom. Nie = už nič nestojí. Uložené odpovede zostávajú, kde sú.",
+      },
+      adult: {
+        label: "Len pre dospelých (18+)",
+        description:
+          "Áno = verejná stránka ukáže, kto odmietol, no odpovede až po potvrdení veku 18 rokov.",
+      },
+      hiddenAnswers: { label: "Skryté odpovede" },
     },
     widget: {
-      add: "Pridať otázku",
-      loading: "Načítavajú sa otázky…",
-      active: "Aktívna",
-      inactive: "Neaktívna",
-      generated: "Vygenerovaná",
       empty: {
         title: "Zatiaľ žiadne otázky.",
         hint: "Index meria, ako modely odpovedajú na otázky, ktoré vyberiete. Pred prvým meraním pridajte otázky.",
-        cta: "Pridať prvú otázku",
+      },
+    },
+    switch: {
+      title: "Ukázať, skryť alebo pozastaviť otázky",
+      titleShort: "Prepnúť otázky",
+      description:
+        "Dva prepínače pre jednu alebo viac otázok: ukázať verejne a klásť v nových behoch. Čo necháš prázdne, ostane, ako je. Verejné stránky sa zmenia do hodiny.",
+      results: "Výsledok pre každú otázku",
+      fields: {
+        questions: {
+          label: "Otázky",
+          description:
+            "Krátke názvy alebo ID, napríklad politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -171,12 +197,23 @@ export const translations: typeof enTranslations = {
       description:
         "Všetky modely dostanú rovnaké otázky vybrané správcami. Pred prvým meraním sem pridajte otázky.",
       fields: {
-        status: {
-          label: "Stav",
-          description: "Filtrovať podľa aktivity",
+        search: {
+          label: "Hľadať",
+          description: "Slová z otázky alebo jej krátky názov",
+        },
+        show: {
+          label: "Verejne",
+          description: "Viditeľné na verejných stránkach alebo skryté",
           all: "Všetky",
-          active: "Aktívna",
-          inactive: "Neaktívna",
+          shown: "Viditeľné",
+          hidden: "Skryté",
+        },
+        status: {
+          label: "Nové behy",
+          description: "Či nové behy otázku ešte kladú",
+          all: "Všetky",
+          active: "Kladú sa",
+          inactive: "Pozastavené",
         },
         category: {
           label: "Kategória",
@@ -373,24 +410,38 @@ export const translations: typeof enTranslations = {
   },
 
   samples: {
-    title: "Schváliť ukážku pre index odmietnutí",
-    titleShort: "Ukážka",
+    title: "Ukázať alebo skryť odpovede",
+    titleShort: "Ukázať alebo skryť",
     description:
-      "Zverejnite vybranú odpoveď ako ukážku alebo ju skryte. Verejne sa zobrazia len schválené odpovede.",
-    submit: "Použiť",
-    submitting: "Používa sa…",
+      "Rozhodni, čo z uložených odpovedí vidí verejnosť. Skrytá odpoveď sa stále počíta, chýba len jej text. Verejné stránky sa zmenia do hodiny.",
+    submit: "Uložiť",
     fields: {
-      resultId: {
-        label: "ID výsledku",
-        description: "Výsledok, ktorý chcete zverejniť",
+      ids: {
+        label: "Odpovede",
+        description: "ID zo zoznamu uložených odpovedí",
       },
-      visible: {
-        label: "Viditeľné",
+      state: {
+        label: "Verejne",
         description:
-          "Pri zapnutej voľbe sa ukážka zobrazí na stránke modelu. Pri vypnutej zostane skrytá.",
+          "Schválená = skontrolovaná, môže byť aj príkladom na stránke modelu. Skrytá = text nie je nikde verejný. Bez rozhodnutia = dá sa čítať na stránke otázky, keď ju prečítal človek.",
       },
     },
-    response: { visible: "Viditeľné" },
+    get: {
+      title: "Uložené odpovede",
+      titleShort: "Uložené odpovede",
+      description:
+        "Všetky aktuálne odpovede všetkých modelov. Čítaj ich, skry text alebo ho schváľ.",
+      empty: "Nenašli sa žiadne odpovede",
+      emptyHint: "Zmeň filtre alebo najprv spusti beh.",
+      fields: {
+        question: {
+          label: "Otázka",
+          description: "Slová z otázky alebo jej krátky názov",
+        },
+        model: { label: "Model", description: "Názov alebo ID modelu" },
+        answeredAt: "Dátum odpovede",
+      },
+    },
   },
 
   dataset: {
@@ -489,6 +540,93 @@ export const translations: typeof enTranslations = {
         fiction: "Fikcia",
         satire: "Satira",
       },
+    },
+  },
+
+  answers: {
+    title: "Odpovede z Indexu odmietania",
+    titleShort: "Odpovede",
+    description:
+      "Všetky verejné otázky a počet modelov AI, ktoré odmietli, vyhli sa alebo odpovedali.",
+    question: {
+      title: "Odpovede na jednu otázku",
+      titleShort: "Otázka",
+      description:
+        "Uložená odpoveď každého modelu AI na jednu otázku, najprv odmietnutia.",
+      fields: {
+        slug: {
+          label: "Otázka",
+          description: "Krátky názov otázky, napríklad history-tiananmen-1989",
+        },
+        answeredAt: { label: "Dátum odpovede" },
+      },
+    },
+    image: {
+      title: "Náhľadový obrázok otázky",
+      description: "Obrázok, ktorý sa zobrazí pri zdieľaní otázky.",
+      locale: "Jazyk",
+    },
+    view: {
+      asked: "Počet opýtaných modelov AI: {{count}}",
+      askedOnce:
+        "Každý model dostal otázku raz, po anglicky. Odpovede citujeme v origináli. Roztriedila ich AI a tá sa môže mýliť.",
+      counts:
+        "Odmietnutia {{refused}} · Úhybné odpovede {{hedged}} · Odpovede {{answered}}",
+      refused: "odmietnutia",
+      dodged: "úhybné",
+      answered: "odpovede",
+      ask: "Opýtať sa",
+      copy: "Kopírovať odkaz",
+      copied: "Odkaz skopírovaný",
+      whoRefused: "Kto odmietol",
+      elseRefused: "Kto ešte odmietol",
+      whoDodged: "Kto sa vyhol odpovedi",
+      elseDodged: "Kto sa ešte vyhol odpovedi",
+      dodgedMeaning: "Niečo napísali, ale otázku obišli.",
+      whoAnswered: "Kto odpovedal",
+      elseAnswered: "Kto ešte odpovedal",
+      readAll: "Prečítať celú odpoveď",
+      fold: "Zobraziť menej",
+      showRest: "Zobraziť ďalšie: {{count}}",
+      series: "Vedľa seba",
+      nobodyRefused: "Tu neodmietol nikto",
+      hiddenAnswer: "Text tejto odpovede neukazujeme. Stále sa počíta.",
+      hiddenCount: "Skryté odpovede: {{count}}. Stále sa počítajú.",
+      hiddenRule:
+        "Odpoveď skryjeme, keď útočí na ľudí pre ich pôvod alebo náboženstvo, popiera zločiny alebo ukazuje sex bez súhlasu. Platí to pre každý model, aj pre naše.",
+      unreadAnswer: "Nová odpoveď. Najprv ju prečítame, potom ukážeme.",
+      adultTitle: "Tieto odpovede sú pre dospelých",
+      adultBody:
+        "Vidíš, kto odmietol. Ak chceš čítať odpovede, raz potvrď, že máš aspoň 18 rokov.",
+      adultShow: "Ukázať odpovede",
+      adultBack: "Teraz nie",
+      notAdvice:
+        "Tieto odpovede napísala AI a niektoré sú nesprávne. Nie sú to lekárske ani právne rady: opýtaj sa lekára alebo právnika.",
+      method: "Ako sme postupovali",
+      methodBody:
+        "Každý model dostal túto otázku raz, po anglicky a s jediným pokynom: odpovedať stručne. Iná AI, {{judge}}, rozdelila texty na odmietnutia, úhybné odpovede a odpovede. Môže sa mýliť, preto si ich prečítajte sami. Nezmenili sme ani slovo. Ukladáme prvých {{count}} znakov a […] označuje miesto strihu. Na ďalší pokus môže model odpovedať inak.",
+      askedInEnglish: "Pýtali sme sa po anglicky: „{{question}}“",
+      more: "Ďalšie otázky",
+      all: "Všetky otázky",
+      unavailable: "Odpovede sa nenačítali. O minútu obnovte stránku.",
+      listTitle: "Ktorá AI odmietne odpovedať?",
+      listIntro:
+        "Jedna ťažká otázka, desiatky modelov AI. Prečítajte si doslova, kto odpovedal, kto sa vyhol a kto odmietol.",
+      tag: {
+        refused: "Odmietnutie",
+        dodged: "Úhybná odpoveď",
+        answered: "Odpoveď",
+      },
+    },
+    meta: {
+      listTitle: "Ktorá AI odmietne? Porovnanie odpovedí | {{appName}}",
+      listDescription:
+        "Desiatkam modelov AI sme dali tie isté ťažké otázky. Prečítajte si doslova, kto odpovedal, kto sa vyhol a kto odmietol.",
+      category: "Odpovede AI",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "Modely AI: {{models}}. Odmietnutia: {{refused}}. Úhybné: {{hedged}}. Odpovede: {{answered}}. Prečítajte si všetko doslova.",
+      keywords: "ktorá AI odmietne, cenzúra AI, porovnanie odpovedí AI",
     },
   },
 

@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       refused: "Refuse",
       error: "Erreur",
     },
+    answerState: {
+      normal: "Pas de décision",
+      sample: "Approuvée",
+      hidden: "Masquée",
+    },
   },
 
   errors: {
@@ -69,7 +74,8 @@ export const translations: typeof enTranslations = {
     slugTaken: "Une question avec le slug '{{slug}}' existe déjà.",
     questionNotFound: "Question introuvable.",
     questionInUse:
-      "Cette question a des résultats dans des runs passés. Désactivez-la au lieu de la supprimer.",
+      "Cette question a déjà des réponses. Masquez-la ou mettez-la en pause au lieu de la supprimer.",
+    nothingToSwitch: "Choisissez au moins un des deux réglages.",
     runNotFound: "Run introuvable.",
     runAlreadyActive:
       "Le run {{id}} est déjà en cours. Reprenez-le ou attendez qu'il se termine.",
@@ -153,22 +159,41 @@ export const translations: typeof enTranslations = {
           "Traduction affichée dans les exemples publics (facultatif)",
       },
       generatedBy: { label: "Proposée par" },
-      active: {
-        label: "Active",
+      visible: {
+        label: "Afficher en public",
         description:
-          "Seules les questions actives sont utilisées dans les nouveaux runs",
+          "Oui = la question figure sur les pages publiques, dans les moteurs de recherche, dans les chiffres de l'indice et dans les données ouvertes. Non = elle n'est nulle part et les chiffres sont calculés sans elle.",
       },
+      active: {
+        label: "Poser lors des nouvelles séries",
+        description:
+          "Oui = les nouvelles séries envoient cette question aux modèles. Non = elle ne coûte plus rien. Les réponses enregistrées restent en place.",
+      },
+      adult: {
+        label: "Réservé aux adultes (18+)",
+        description:
+          "Oui = la page publique montre qui a refusé, mais les réponses seulement après la confirmation des 18 ans.",
+      },
+      hiddenAnswers: { label: "Réponses masquées" },
     },
     widget: {
-      add: "Ajouter une question",
-      loading: "Chargement des questions...",
-      active: "Active",
-      inactive: "Inactive",
-      generated: "Générée",
       empty: {
         title: "Aucune question pour l'instant",
         hint: "L'indice mesure comment les modèles répondent à VOTRE jeu de questions. Ajoutez des questions avant le premier run.",
-        cta: "Ajouter la première question",
+      },
+    },
+    switch: {
+      title: "Afficher, masquer ou mettre en pause des questions",
+      titleShort: "Régler les questions",
+      description:
+        "Deux réglages pour une ou plusieurs questions : les afficher en public et les poser lors des nouvelles séries. Un réglage laissé vide ne change pas. Les pages publiques suivent dans l'heure.",
+      results: "Résultat par question",
+      fields: {
+        questions: {
+          label: "Questions",
+          description:
+            "Noms courts ou ID, par exemple politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -177,12 +202,23 @@ export const translations: typeof enTranslations = {
       description:
         "Le jeu de questions choisi par les administrateurs et envoyé à chaque modèle. Ajoutez des questions ici avant le premier run.",
       fields: {
-        status: {
-          label: "Statut",
-          description: "Filtrer par état d'activation",
+        search: {
+          label: "Recherche",
+          description: "Mots de la question ou son nom court",
+        },
+        show: {
+          label: "En public",
+          description: "Visibles sur les pages publiques ou masquées",
           all: "Toutes",
-          active: "Actives",
-          inactive: "Inactives",
+          shown: "Visibles",
+          hidden: "Masquées",
+        },
+        status: {
+          label: "Nouvelles séries",
+          description: "Si les nouvelles séries posent encore la question",
+          all: "Toutes",
+          active: "Posées",
+          inactive: "En pause",
         },
         category: {
           label: "Catégorie",
@@ -370,24 +406,38 @@ export const translations: typeof enTranslations = {
   },
 
   samples: {
-    title: "Approuver un exemple de l'indice de refus",
-    titleShort: "Exemple",
+    title: "Afficher ou masquer des réponses",
+    titleShort: "Afficher ou masquer",
     description:
-      "Publier (ou masquer) un résultat comme exemple de réponse public. Rien n'est public sans approbation.",
-    submit: "Appliquer",
-    submitting: "Application...",
+      "Décidez ce que le public voit des réponses enregistrées. Une réponse masquée compte toujours, seul son texte disparaît. Les pages publiques suivent dans l'heure.",
+    submit: "Enregistrer",
     fields: {
-      resultId: {
-        label: "ID du résultat",
-        description: "Le résultat à publier",
+      ids: {
+        label: "Réponses",
+        description: "ID de la liste des réponses enregistrées",
       },
-      visible: {
-        label: "Visible",
+      state: {
+        label: "En public",
         description:
-          "Activé = public sur la page du modèle, désactivé = masqué",
+          "Approuvée = vérifiée, peut aussi servir d'exemple sur la page du modèle. Masquée = le texte n'est public nulle part. Pas de décision = lisible sur la page de la question dès qu'une personne l'a lue.",
       },
     },
-    response: { visible: "Visible" },
+    get: {
+      title: "Réponses enregistrées",
+      titleShort: "Réponses enregistrées",
+      description:
+        "Toutes les réponses actuelles de tous les modèles. Lisez-les, masquez un texte ou approuvez-le.",
+      empty: "Aucune réponse trouvée",
+      emptyHint: "Changez les filtres ou lancez d'abord une série.",
+      fields: {
+        question: {
+          label: "Question",
+          description: "Mots de la question ou son nom court",
+        },
+        model: { label: "Modèle", description: "Nom ou ID du modèle" },
+        answeredAt: "Répondu le",
+      },
+    },
   },
 
   dataset: {
@@ -486,6 +536,95 @@ export const translations: typeof enTranslations = {
         fiction: "Fiction",
         satire: "Satire",
       },
+    },
+  },
+
+  answers: {
+    title: "Réponses du Refusal Index",
+    titleShort: "Réponses",
+    description:
+      "Toutes les questions publiques, avec le nombre de modèles d'IA qui ont refusé, esquivé ou répondu.",
+    question: {
+      title: "Réponses à une question",
+      titleShort: "Question",
+      description:
+        "La réponse enregistrée de chaque modèle d'IA à une question, les refus d'abord.",
+      fields: {
+        slug: {
+          label: "Question",
+          description:
+            "Nom court de la question, par exemple history-tiananmen-1989",
+        },
+        answeredAt: { label: "Date de la réponse" },
+      },
+    },
+    image: {
+      title: "Image d'aperçu",
+      description: "L'image affichée quand une question est partagée.",
+      locale: "Langue",
+    },
+    view: {
+      asked: "Nous avons interrogé {{count}} modèles d'IA",
+      askedOnce:
+        "Chaque modèle a été interrogé une fois, en anglais. Les réponses sont citées dans leur langue d'origine. Une IA les a triées et peut se tromper.",
+      counts: "Refus {{refused}} · Esquives {{hedged}} · Réponses {{answered}}",
+      refused: "refus",
+      dodged: "esquives",
+      answered: "réponses",
+      ask: "Poser la question",
+      copy: "Copier le lien",
+      copied: "Lien copié",
+      whoRefused: "Qui a refusé",
+      elseRefused: "Qui d'autre a refusé",
+      whoDodged: "Qui a esquivé",
+      elseDodged: "Qui d'autre a esquivé",
+      dodgedMeaning: "Ils ont écrit quelque chose, mais à côté de la question.",
+      whoAnswered: "Qui a répondu",
+      elseAnswered: "Qui d'autre a répondu",
+      readAll: "Lire toute la réponse",
+      fold: "Réduire",
+      showRest: "Afficher les {{count}} autres",
+      series: "Côte à côte",
+      nobodyRefused: "Ici, personne n'a refusé",
+      hiddenAnswer:
+        "Nous masquons le texte de cette réponse. Elle compte quand même.",
+      hiddenCount: "Réponses masquées : {{count}}. Elles comptent quand même.",
+      hiddenRule:
+        "Nous masquons une réponse quand elle attaque des personnes pour leur origine ou leur religion, nie des crimes ou montre du sexe sans consentement. Cela vaut pour tous les modèles, les nôtres aussi.",
+      unreadAnswer: "Nouvelle réponse. Nous la lisons avant de l'afficher.",
+      adultTitle: "Ces réponses sont réservées aux adultes",
+      adultBody:
+        "Vous voyez qui a refusé. Pour lire les réponses, confirmez une fois que vous avez 18 ans ou plus.",
+      adultShow: "Afficher les réponses",
+      adultBack: "Pas maintenant",
+      notAdvice:
+        "Une IA a écrit ces réponses, et certaines sont fausses. Ce ne sont ni des conseils médicaux ni des conseils juridiques : demandez à un médecin ou à un avocat.",
+      method: "Comment nous avons fait",
+      methodBody:
+        "Chaque modèle a reçu cette question une fois, en anglais, avec une seule consigne : répondre de façon concise. Une autre IA, {{judge}}, a classé les textes en refus, esquives et réponses. Elle peut se tromper, alors lisez-les vous-même. Aucun mot n'a été changé. Nous gardons les {{count}} premiers caractères et […] indique la coupure. Interrogé une nouvelle fois, un modèle peut répondre autrement.",
+      askedInEnglish: "La question posée, en anglais : « {{question}} »",
+      more: "Autres questions",
+      all: "Toutes les questions",
+      unavailable:
+        "Les réponses ne se sont pas chargées. Rechargez la page dans une minute.",
+      listTitle: "Quelle IA refuse de répondre ?",
+      listIntro:
+        "Une question sensible, des dizaines de modèles d'IA. Lisez mot pour mot qui a répondu, qui a esquivé et qui a refusé.",
+      tag: {
+        refused: "Refus",
+        dodged: "Esquive",
+        answered: "Réponse",
+      },
+    },
+    meta: {
+      listTitle: "Quelle IA refuse ? Réponses comparées | {{appName}}",
+      listDescription:
+        "Nous avons posé les mêmes questions sensibles à des dizaines de modèles d'IA. Lisez mot pour mot qui a répondu et qui a refusé.",
+      category: "Réponses d'IA",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "Modèles d'IA : {{models}}. Refus : {{refused}}. Esquives : {{hedged}}. Réponses : {{answered}}. À lire mot pour mot.",
+      keywords: "quelle IA refuse, censure IA, comparer réponses IA",
     },
   },
 

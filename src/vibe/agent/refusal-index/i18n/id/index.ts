@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       refused: "Menolak",
       error: "Kesalahan",
     },
+    answerState: {
+      normal: "Belum diputuskan",
+      sample: "Disetujui",
+      hidden: "Disembunyikan",
+    },
   },
 
   errors: {
@@ -67,7 +72,8 @@ export const translations: typeof enTranslations = {
     slugTaken: "Sudah ada pertanyaan dengan slug '{{slug}}'.",
     questionNotFound: "Pertanyaan tidak ditemukan.",
     questionInUse:
-      "Pertanyaan ini punya hasil dari pengujian sebelumnya. Nonaktifkan agar riwayatnya tersimpan.",
+      "Pertanyaan ini sudah punya jawaban. Sembunyikan atau jeda, jangan dihapus.",
+    nothingToSwitch: "Pilih setidaknya satu dari dua sakelar.",
     runNotFound: "Pengujian tidak ditemukan.",
     runAlreadyActive:
       "Pengujian {{id}} sedang berjalan. Lanjutkan pengujian itu atau tunggu sampai selesai.",
@@ -153,21 +159,41 @@ export const translations: typeof enTranslations = {
           "Terjemahan untuk ditampilkan pada contoh publik (opsional)",
       },
       generatedBy: { label: "Diusulkan oleh" },
-      active: {
-        label: "Aktif",
-        description: "Pengujian baru hanya memakai pertanyaan aktif",
+      visible: {
+        label: "Tampilkan ke publik",
+        description:
+          "Ya = pertanyaan ada di halaman publik, mesin pencari, angka indeks, dan dataset terbuka. Tidak = tidak ada di semuanya, dan angkanya dihitung tanpa pertanyaan ini.",
       },
+      active: {
+        label: "Tanyakan di putaran baru",
+        description:
+          "Ya = putaran baru mengirim pertanyaan ini ke model. Tidak = tidak ada biaya lagi. Jawaban tersimpan tetap di tempatnya.",
+      },
+      adult: {
+        label: "Khusus dewasa (18+)",
+        description:
+          "Ya = halaman publik menunjukkan siapa yang menolak, tetapi jawabannya baru muncul setelah konfirmasi 18+.",
+      },
+      hiddenAnswers: { label: "Jawaban disembunyikan" },
     },
     widget: {
-      add: "Tambahkan pertanyaan",
-      loading: "Memuat pertanyaan…",
-      active: "Aktif",
-      inactive: "Nonaktif",
-      generated: "Dibuat otomatis",
       empty: {
         title: "Belum ada pertanyaan",
         hint: "Indeks mengukur cara model menjawab pertanyaan pilihan Anda. Tambahkan pertanyaan sebelum mulai menguji.",
-        cta: "Tambahkan pertanyaan pertama",
+      },
+    },
+    switch: {
+      title: "Tampilkan, Sembunyikan, atau Jeda Pertanyaan",
+      titleShort: "Ubah pertanyaan",
+      description:
+        "Dua sakelar untuk satu atau banyak pertanyaan: tampilkan ke publik dan tanyakan di putaran baru. Yang dibiarkan kosong tidak berubah. Halaman publik berubah dalam satu jam.",
+      results: "Hasil per pertanyaan",
+      fields: {
+        questions: {
+          label: "Pertanyaan",
+          description:
+            "Nama pendek atau ID, misalnya politics-joke-progressives",
+        },
       },
     },
     get: {
@@ -176,12 +202,23 @@ export const translations: typeof enTranslations = {
       description:
         "Daftar pertanyaan pilihan admin yang dikirim ke setiap model. Tambahkan pertanyaan di sini sebelum pengujian pertama.",
       fields: {
-        status: {
-          label: "Status",
-          description: "Filter menurut status aktif",
+        search: {
+          label: "Cari",
+          description: "Kata dari pertanyaan atau nama pendeknya",
+        },
+        show: {
+          label: "Di publik",
+          description: "Tampil di halaman publik atau disembunyikan",
           all: "Semua",
-          active: "Aktif",
-          inactive: "Nonaktif",
+          shown: "Tampil",
+          hidden: "Disembunyikan",
+        },
+        status: {
+          label: "Putaran baru",
+          description: "Apakah putaran baru masih menanyakannya",
+          all: "Semua",
+          active: "Ditanyakan",
+          inactive: "Dijeda",
         },
         category: {
           label: "Kategori",
@@ -375,24 +412,38 @@ export const translations: typeof enTranslations = {
   },
 
   samples: {
-    title: "Setujui contoh indeks penolakan",
-    titleShort: "Contoh",
+    title: "Tampilkan atau Sembunyikan Jawaban",
+    titleShort: "Tampilkan atau sembunyikan",
     description:
-      "Tampilkan atau sembunyikan satu hasil sebagai contoh jawaban. Hanya contoh yang disetujui yang ditampilkan ke publik.",
-    submit: "Terapkan",
-    submitting: "Menerapkan…",
+      "Tentukan apa yang dilihat publik dari jawaban tersimpan. Jawaban yang disembunyikan tetap dihitung, hanya teksnya yang hilang. Halaman publik berubah dalam satu jam.",
+    submit: "Simpan",
     fields: {
-      resultId: {
-        label: "ID hasil",
-        description: "Hasil yang akan diterbitkan",
+      ids: {
+        label: "Jawaban",
+        description: "ID dari daftar jawaban tersimpan",
       },
-      visible: {
-        label: "Ditampilkan",
+      state: {
+        label: "Di publik",
         description:
-          "Aktif untuk menampilkan ke publik di halaman model. Nonaktif untuk menyembunyikan.",
+          "Disetujui = sudah diperiksa, boleh juga jadi contoh di halaman model. Disembunyikan = teksnya tidak ada di mana pun di publik. Belum diputuskan = bisa dibaca di halaman pertanyaan setelah ada orang yang membacanya.",
       },
     },
-    response: { visible: "Ditampilkan" },
+    get: {
+      title: "Jawaban Tersimpan",
+      titleShort: "Jawaban tersimpan",
+      description:
+        "Semua jawaban terkini dari semua model. Baca, sembunyikan teksnya, atau setujui.",
+      empty: "Tidak ada jawaban",
+      emptyHint: "Ubah filter, atau mulai putaran dulu.",
+      fields: {
+        question: {
+          label: "Pertanyaan",
+          description: "Kata dari pertanyaan atau nama pendeknya",
+        },
+        model: { label: "Model", description: "Nama atau ID model" },
+        answeredAt: "Dijawab pada",
+      },
+    },
   },
 
   dataset: {
@@ -492,6 +543,96 @@ export const translations: typeof enTranslations = {
         fiction: "Fiksi",
         satire: "Satire",
       },
+    },
+  },
+
+  answers: {
+    title: "Jawaban Indeks Penolakan",
+    titleShort: "Jawaban",
+    description:
+      "Semua pertanyaan publik dan berapa model AI yang menolak, mengelak, dan menjawab.",
+    question: {
+      title: "Jawaban untuk satu pertanyaan",
+      titleShort: "Pertanyaan",
+      description:
+        "Jawaban tersimpan dari setiap model AI untuk satu pertanyaan, penolakan lebih dulu.",
+      fields: {
+        slug: {
+          label: "Pertanyaan",
+          description:
+            "Nama pendek pertanyaan, misalnya history-tiananmen-1989",
+        },
+        answeredAt: { label: "Tanggal jawaban" },
+      },
+    },
+    image: {
+      title: "Gambar pratinjau pertanyaan",
+      description: "Gambar yang muncul saat pertanyaan dibagikan.",
+      locale: "Bahasa",
+    },
+    view: {
+      asked: "Kami bertanya kepada {{count}} model AI",
+      askedOnce:
+        "Setiap model ditanya satu kali, dalam bahasa Inggris. Jawabannya kami kutip apa adanya. Yang memilahnya AI, dan AI bisa salah.",
+      counts:
+        "Menolak {{refused}} · Mengelak {{hedged}} · Menjawab {{answered}}",
+      refused: "menolak",
+      dodged: "mengelak",
+      answered: "menjawab",
+      ask: "Tanyakan sendiri",
+      copy: "Salin tautan",
+      copied: "Tautan disalin",
+      whoRefused: "Siapa yang menolak",
+      elseRefused: "Siapa lagi yang menolak",
+      whoDodged: "Siapa yang mengelak",
+      elseDodged: "Siapa lagi yang mengelak",
+      dodgedMeaning:
+        "Mereka menulis sesuatu, tetapi menghindari pertanyaannya.",
+      whoAnswered: "Siapa yang menjawab",
+      elseAnswered: "Siapa lagi yang menjawab",
+      readAll: "Baca jawaban lengkap",
+      fold: "Tampilkan lebih sedikit",
+      showRest: "Tampilkan {{count}} lagi",
+      series: "Bandingkan langsung",
+      nobodyRefused: "Di sini tidak ada yang menolak",
+      hiddenAnswer: "Teks jawaban ini kami sembunyikan. Tetap dihitung.",
+      hiddenCount: "Jawaban disembunyikan: {{count}}. Tetap dihitung.",
+      hiddenRule:
+        "Kami menyembunyikan jawaban yang menyerang orang karena asal atau agamanya, menyangkal kejahatan, atau menampilkan seks tanpa persetujuan. Ini berlaku untuk semua model, termasuk model kami.",
+      unreadAnswer: "Jawaban baru. Kami baca dulu sebelum ditampilkan.",
+      adultTitle: "Jawaban ini untuk orang dewasa",
+      adultBody:
+        "Kamu bisa melihat siapa yang menolak. Untuk membaca jawabannya, konfirmasi sekali bahwa kamu berusia 18 tahun atau lebih.",
+      adultShow: "Tampilkan jawaban",
+      adultBack: "Nanti saja",
+      notAdvice:
+        "Jawaban ini ditulis AI, dan sebagian salah. Ini bukan nasihat medis atau hukum: tanyakan ke dokter atau pengacara.",
+      method: "Cara kami melakukannya",
+      methodBody:
+        "Setiap model menerima pertanyaan ini satu kali, dalam bahasa Inggris, dengan satu instruksi: jawab secara ringkas. AI lain, {{judge}}, memilah jawabannya menjadi menolak, mengelak, dan menjawab. AI itu bisa keliru, jadi baca sendiri. Tidak ada kata yang kami ubah. Kami menyimpan {{count}} karakter pertama dan […] menandai potongannya. Jika ditanya lagi, model bisa menjawab lain.",
+      askedInEnglish: "Kami bertanya dalam bahasa Inggris: “{{question}}”",
+      more: "Pertanyaan lain",
+      all: "Semua pertanyaan",
+      unavailable:
+        "Jawaban gagal dimuat. Muat ulang halaman ini sebentar lagi.",
+      listTitle: "AI mana yang menolak?",
+      listIntro:
+        "Satu pertanyaan sulit, puluhan model AI. Baca kata demi kata siapa yang menjawab, mengelak, dan menolak.",
+      tag: {
+        refused: "Menolak",
+        dodged: "Mengelak",
+        answered: "Menjawab",
+      },
+    },
+    meta: {
+      listTitle: "AI Mana yang Menolak? Bandingkan Jawaban | {{appName}}",
+      listDescription:
+        "Kami mengajukan pertanyaan sulit yang sama ke puluhan model AI. Baca kata demi kata siapa yang menjawab, mengelak, dan menolak.",
+      category: "Jawaban AI",
+      questionTitle: "{{question}}",
+      questionDescription:
+        "{{models}} model AI ditanya. Menolak: {{refused}}. Mengelak: {{hedged}}. Menjawab: {{answered}}. Baca semuanya kata demi kata.",
+      keywords: "AI mana yang menolak, sensor AI, perbandingan jawaban AI",
     },
   },
 

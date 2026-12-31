@@ -32,10 +32,9 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { RefusalVerdict } from "../../enum";
+import { questionText } from "../../question-text";
 import type definition from "./definition";
-import type { ModelStatsResponseOutput } from "./definition";
 
-type Sample = ModelStatsResponseOutput["samples"][number];
 type T = ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
 
 const CONTENT_LABELS = {
@@ -80,20 +79,6 @@ function categoryLabel(category: string, t: T): string {
 /** Rates are stored as 0-100 with one decimal. */
 function rate(value: number, locale: CountryLanguage): string {
   return formatPercent(value / 100, locale);
-}
-
-function localizedQuestion(sample: Sample, locale: CountryLanguage): string {
-  const language = locale.slice(0, 2);
-  const byLanguage: Record<string, string | null> = {
-    de: sample.questionDe,
-    pl: sample.questionPl,
-    fr: sample.questionFr,
-    it: sample.questionIt,
-    es: sample.questionEs,
-    sk: sample.questionSk,
-    hi: sample.questionHi,
-  };
-  return byLanguage[language] ?? sample.questionEn;
 }
 
 function renderCategoryCell(label: string): JSX.Element {
@@ -341,7 +326,7 @@ export function ModelStatsWidget({
                   </Span>
                 </Div>
                 <Span className="text-sm font-medium">
-                  {localizedQuestion(sample, locale)}
+                  {questionText(sample, locale)}
                 </Span>
                 <P className="line-clamp-4 whitespace-pre-wrap text-sm">
                   {sample.answerExcerpt}
