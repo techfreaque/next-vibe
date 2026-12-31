@@ -38,7 +38,40 @@ diff --git a/build/src/TextSnapshot.js b/build/src/TextSnapshot.js
 diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
 --- a/build/src/third_party/index.js
 +++ b/build/src/third_party/index.js
-@@ -57359,6 +57359,8 @@
+@@ -50583,12 +50583,19 @@
+                                 return;
+                             }
+                             if (element.isContentEditable) {
++                                // As a paste: rich text editors undo a change of the DOM.
++                                getSelection()?.selectAllChildren(element);
++                                if (document.execCommand('insertText', false, valString)) {
++                                    return;
++                                }
+                                 element.innerText = valString;
+                             }
+                             else {
+-                                element.value = valString;
++                                // React replaces the setter of the element and ignores what goes through it.
++                                Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value').set.call(element, valString);
+                             }
+-                            element.dispatchEvent(new Event('input', { bubbles: true }));
++                            // "composed" lets a listener outside of a shadow root hear it.
++                            element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+                             element.dispatchEvent(new Event('change', { bubbles: true }));
+                         }, value));
+                     }));
+@@ -50616,6 +50623,10 @@
+                     case 'contenteditable':
+                     case 'typeable-input':
+                         if (typeof value === 'string' &&
++                            // Typed, a line break is the Enter key and sends a chat message,
++                            // and an empty text is no key, so the page would not hear of it.
++                            value !== '' &&
++                            !value.includes('\n') &&
+                             value.length < typingThreshold) {
+                             return from(handle.evaluate((input, newValue) => {
+                                 const element = input;
+@@ -57359,6 +57370,8 @@
          _navigated(framePayload) {
              this._name = framePayload.name;
              this.#url = `${framePayload.url}${framePayload.urlFragment || ''}`;
@@ -47,7 +80,7 @@ diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
          }
          _navigatedWithinDocument(url) {
              this.#url = url;
-@@ -58380,6 +58382,8 @@
+@@ -58380,6 +58393,8 @@
                  downloadThroughput: this.#emulatedNetworkConditions.download,
              });
              await client.send('Network.emulateNetworkConditionsByRule', {
@@ -56,7 +89,7 @@ diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
                  matchedNetworkConditions: [
                      {
                          urlPattern: '',
-@@ -61382,10 +61386,10 @@
+@@ -61382,10 +61397,10 @@
      async emulateVisionDeficiency(type) {
          return await this.#emulationManager.emulateVisionDeficiency(type);
      }
