@@ -68,6 +68,7 @@ import {
   reportBlockedPageRequest,
 } from "../../../core/route/refusal-guard";
 import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
+import { hasPage } from "../../../core/site/has-page";
 import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
@@ -165,6 +166,7 @@ import {
   extractLocaleFromPath,
   isPublicRootDocumentPath,
   isPublicStatusApiRead,
+  publicOriginOf,
   shouldSkipPath,
   V1_API_PATH_REGEX,
 } from "./utils";
@@ -324,13 +326,7 @@ export async function middleware(
     return NextResponseClass.next();
   }
 
-  // Reconstruct the public origin from proxy headers so redirects in TanStack
-  // dev mode point to port 3000 (proxy) rather than port 3100 (internal Vite).
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "http";
-  const publicOrigin = forwardedHost
-    ? `${forwardedProto}://${forwardedHost}`
-    : new URL(request.url).origin;
+  const publicOrigin = publicOriginOf(request);
 
   // Models mangle chat-file links by dropping the /files segment
   // (/threads/{threadId}/{fileId}.mp3). Send those to the real file route,
@@ -393,8 +389,9 @@ export async function middleware(
     });
   }
 
-  // Guests on the web build land on the story page, never on a bare locale.
+  // Guests on the web build land on the story page, if the site has one.
   const storyHome =
+    hasPage("story") &&
     coreEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.AGENT &&
     !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
     !SetupStatusRepository.isPending();

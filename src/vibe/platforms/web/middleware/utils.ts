@@ -52,6 +52,18 @@ export function applyResponseIdentityCookies(
   );
 }
 
+/**
+ * The origin the browser used, from the proxy headers: in TanStack dev mode a
+ * redirect has to point to the proxy, not to the internal Vite port.
+ */
+export function publicOriginOf(request: Request): string {
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "http";
+  return forwardedHost
+    ? `${forwardedProto}://${forwardedHost}`
+    : new URL(request.url).origin;
+}
+
 export function isRootEndpointPath(path: string): boolean {
   return (apiRouteIndex.ROOT_ENDPOINT_PATHS ?? []).includes(path);
 }
