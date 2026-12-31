@@ -91,6 +91,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "कमांड टाइमआउट हो गई",
     invalidPath: "पाथ /ssh/ से शुरू होना चाहिए",
     noConnection: "इस पाथ पर कोई कनेक्शन नहीं मिला",
+    noConnectionHosted:
+      "इस पाथ पर कोई कनेक्शन नहीं है। जिस कंप्यूटर पर यह सर्वर चलता है, वह यहाँ बंद है: सिर्फ़ सेव किए गए SSH कनेक्शन इस्तेमाल हो सकते हैं।",
+    localMachineClosed:
+      "यह इंस्टॉलेशन अपने कंप्यूटर तक पहुँच नहीं देता, इसलिए वहाँ कोई रन प्रोजेक्ट फ़ोल्डर में काम नहीं करता। ऑपरेटर SSH_LOCAL_MACHINE=true से इसकी अनुमति दे सकता है।",
     connectionNotFound: "कनेक्शन नहीं मिला",
     encryptionFailed: "एन्क्रिप्शन फ़ेल हुआ। JWT_SECRET_KEY गलत हो सकती है",
     connectTimeout: "कनेक्शन टाइमआउट हो गया",

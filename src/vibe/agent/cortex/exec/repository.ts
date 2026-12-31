@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { accessSync, constants as fsConstants } from "node:fs";
 import { delimiter, join } from "node:path";
 
-import { and, eq, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type {
   ErrorResponseType,
@@ -36,7 +36,7 @@ import {
   openSshPty,
   saveFingerprint,
 } from "@/ssh/client";
-import { sshConnectionMounts, sshConnections } from "@/ssh/db";
+import { sshConnectionMounts } from "@/ssh/db";
 import { ExecBackend, SshAuthType, SshSessionStatus } from "@/ssh/enum";
 import { sshEnv } from "@/ssh/env";
 
@@ -45,6 +45,7 @@ import {
   type ProjectFolder,
 } from "../../ai-stream/providers/native-agent/options/schema";
 import { cortexEnv } from "../env";
+import { findMachine, isLocalMachineOffered } from "../mounts/machines";
 import type {
   CortexExecRequestOutput,
   CortexExecResponseOutput,
@@ -91,9 +92,6 @@ export class CortexExecRepository {
 
   /** A shell that takes longer to start is used as it is. */
   private static readonly SHELL_START_MS = 5000;
-
-  private static readonly UUID_RE =
-    /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
   // Matches ANSI escape sequences (colors, cursor movement, etc.)
   // Built with RegExp constructor to avoid no-control-regex lint rule
@@ -245,10 +243,6 @@ export class CortexExecRepository {
     return dir.startsWith("/") && !dir.includes("..");
   }
 
-  private static labelToSlug(label: string): string {
-    return label.toLowerCase().replaceAll(/\s+/g, "-");
-  }
-
   // ─── Connection Resolution ─────────────────────────────────────────────────
 
   private static async resolveConnection(
@@ -262,81 +256,23 @@ export class CortexExecRepository {
       slug: string;
     }>
   > {
-    const isUuid = this.UUID_RE.test(slug);
-    const slugFilter = isUuid
-      ? or(eq(sshConnections.id, slug), eq(sshConnections.label, slug))
-      : eq(sshConnections.label, slug);
-
-    const rows = await db
-      .select({
-        id: sshConnections.id,
-        label: sshConnections.label,
-        authType: sshConnections.authType,
-      })
-      .from(sshConnections)
-      .where(and(eq(sshConnections.userId, userId), slugFilter))
-      .limit(2);
-
-    const match =
-      (isUuid ? rows.find((r) => r.id === slug) : undefined) ??
-      rows.find((r) => r.label === slug) ??
-      rows.find((r) => this.labelToSlug(r.label) === slug);
-
-    if (!match) {
-      const allConns = await db
-        .select({
-          id: sshConnections.id,
-          label: sshConnections.label,
-          authType: sshConnections.authType,
-        })
-        .from(sshConnections)
-        .where(eq(sshConnections.userId, userId));
-
-      const slugMatch = allConns.find(
-        (r) => this.labelToSlug(r.label) === slug,
-      );
-      if (slugMatch) {
-        return success({
-          kind: slugMatch.authType === SshAuthType.LOCAL ? "local" : "ssh",
-          connectionId: slugMatch.id,
-          slug,
-        });
-      }
-
-      const { remoteConnections } =
-        await import("next-vibe/remote-connection/db");
-      const remoteRows = await db
-        .select({
-          id: remoteConnections.id,
-          instanceId: remoteConnections.instanceId,
-        })
-        .from(remoteConnections)
-        .where(
-          and(
-            eq(remoteConnections.userId, userId),
-            eq(remoteConnections.isActive, true),
-          ),
-        );
-      const remoteMatch = remoteRows.find(
-        (r) => r.instanceId === slug || r.instanceId.toLowerCase() === slug,
-      );
-      if (remoteMatch) {
-        return success({
-          kind: "remote",
-          connectionId: remoteMatch.id,
-          slug,
-        });
-      }
-
+    const machine = await findMachine(userId, slug);
+    if (!machine) {
       return fail({
-        message: t("errors.noConnection"),
+        message: isLocalMachineOffered()
+          ? t("errors.noConnection")
+          : t("errors.noConnectionHosted"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
-
     return success({
-      kind: match.authType === SshAuthType.LOCAL ? "local" : "ssh",
-      connectionId: match.id,
+      kind:
+        machine.kind === "remote"
+          ? "remote"
+          : machine.row.authType === SshAuthType.LOCAL
+            ? "local"
+            : "ssh",
+      connectionId: machine.row.id,
       slug,
     });
   }

@@ -32,6 +32,7 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import ssh2 from "ssh2";
 
+import { ensureLocalMachine } from "@/ssh/connections/local-machine";
 import { ConnectionCreateRepository } from "@/ssh/connections/create/repository";
 import { sshConnections } from "@/ssh/db";
 import { SshAuthType } from "@/ssh/enum";
@@ -41,7 +42,7 @@ import editEndpoint, {
 } from "../edit/definition";
 import readEndpoint from "../read/definition";
 import { cortexNodeRevisions } from "../db";
-import { ensureLocalConnection, listSshPath, MACHINE_TEXT_MAX_BYTES } from "./ssh";
+import { listSshPath, MACHINE_TEXT_MAX_BYTES } from "./ssh";
 
 const label = `files-test-${randomUUID().slice(0, 8)}`;
 const folder = mkdtempSync(join(tmpdir(), "machine-files-"));
@@ -147,10 +148,7 @@ function edit(
 
 beforeAll(async () => {
   admin = await resolveTestAdminUser();
-  await ensureLocalConnection(
-    admin.id,
-    admin.roles.includes(UserPermissionRole.ADMIN),
-  );
+  await ensureLocalMachine(admin.id);
   const port = await startServer();
   await db.insert(sshConnections).values({
     userId: admin.id,

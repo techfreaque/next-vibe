@@ -89,6 +89,10 @@ export const translations = {
     commandTimedOut: "Command timed out",
     invalidPath: "Path must start with /ssh/",
     noConnection: "No connection found at this path",
+    noConnectionHosted:
+      "No connection found at this path. The computer this server runs on is closed here: only saved SSH connections can be used.",
+    localMachineClosed:
+      "This installation gives no access to the computer it runs on, so no run works in a project folder there. The operator can allow it with SSH_LOCAL_MACHINE=true.",
     connectionNotFound: "Connection not found",
     encryptionFailed: "Encryption failed - JWT_SECRET_KEY may be invalid",
     connectTimeout: "Connection timed out",

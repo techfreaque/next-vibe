@@ -30,6 +30,8 @@ import { scopedTranslation as aiTranslation } from "next-vibe/platforms/ai/i18n"
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
+import { ensureLocalMachine } from "@/ssh/connections/local-machine";
+
 import type { NativeSandboxMode } from "../../ai-stream/providers/native-agent/options/schema";
 import deleteEndpoint from "../delete/definition";
 import editEndpoint from "../edit/definition";
@@ -38,7 +40,6 @@ import moveEndpoint from "../move/definition";
 import readEndpoint from "../read/definition";
 import treeEndpoint from "../tree/definition";
 import writeEndpoint from "../write/definition";
-import { ensureLocalConnection } from "./ssh";
 
 const root = join(process.cwd(), ".tmp", "project-files");
 mkdirSync(join(root, "project", ".git"), { recursive: true });
@@ -116,7 +117,7 @@ const refused = {
 describe("file tools in a project folder", () => {
   beforeAll(async () => {
     admin = await resolveTestAdminUser();
-    await ensureLocalConnection(admin.id, true);
+    await ensureLocalMachine(admin.id);
   });
   beforeEach(() => {
     writeFileSync(outside, "text outside");

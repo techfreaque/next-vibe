@@ -35,11 +35,11 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import ssh2 from "ssh2";
 
+import { ensureLocalMachine } from "@/ssh/connections/local-machine";
 import { ConnectionCreateRepository } from "@/ssh/connections/create/repository";
 import { sshConnections } from "@/ssh/db";
 import { ExecBackend, SshAuthType } from "@/ssh/enum";
 
-import { ensureLocalConnection } from "../mounts/ssh";
 import execEndpoint, { type CortexExecResponseOutput } from "./definition";
 import { drainSessionPool, sessionPool } from "./pool";
 
@@ -142,10 +142,7 @@ async function until(isTrue: () => boolean): Promise<void> {
 
 beforeAll(async () => {
   admin = await resolveTestAdminUser();
-  await ensureLocalConnection(
-    admin.id,
-    admin.roles.includes(UserPermissionRole.ADMIN),
-  );
+  await ensureLocalMachine(admin.id);
   const port = await startSshServer();
   const encryptedSecret = ConnectionCreateRepository.encryptSecret(label);
   expect(encryptedSecret).toBeString();

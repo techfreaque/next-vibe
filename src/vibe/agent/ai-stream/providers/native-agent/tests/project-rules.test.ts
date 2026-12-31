@@ -16,7 +16,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { generator } from "../../../../skills/default-skills/vibe-coder/generator";
-import * as machines from "../../../../cortex/mounts/ssh";
+import * as machines from "../../../../cortex/mounts/machines";
 import { getBuiltInSkillPrompts } from "../../../../skills/prompts";
 import { skillFragment } from "../../../../skills/system-prompt";
 import type { SystemPromptServerParams } from "../../../system-prompt/types";

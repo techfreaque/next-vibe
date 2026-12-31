@@ -96,6 +96,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "Polecenie przekroczyło limit czasu",
     invalidPath: "Ścieżka musi zaczynać się od /ssh/",
     noConnection: "Nie znaleziono połączenia pod tą ścieżką",
+    noConnectionHosted:
+      "Pod tą ścieżką nie ma połączenia. Komputer, na którym działa ten serwer, jest tu zamknięty: użyjesz tylko zapisanych połączeń SSH.",
+    localMachineClosed:
+      "Ta instalacja nie udostępnia komputera, na którym działa, więc żaden przebieg nie pracuje tam w folderze projektu. Operator może na to pozwolić przez SSH_LOCAL_MACHINE=true.",
     connectionNotFound: "Połączenie nie znalezione",
     encryptionFailed:
       "Szyfrowanie nie powiodło się - JWT_SECRET_KEY może być nieprawidłowy",

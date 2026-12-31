@@ -14,6 +14,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { chatThreads } from "../../../../chat/db";
 import { isUuid } from "../../../../chat/slugify";
+import { scopedTranslation as execTranslation } from "../../../../cortex/exec/i18n";
+import { isLocalMachineOffered } from "../../../../cortex/mounts/machines";
 import { agentEnv } from "../../../../env";
 import { ApiProvider } from "../../../../models/models";
 import { chatFavorites } from "../../../../skills/favorites/db";
@@ -206,6 +208,13 @@ async function resolveCreditRun(
       return resolved;
     }
     folder = resolved.data;
+    // Its commands and file tools reach the folder as a machine.
+    if (folder && !isLocalMachineOffered()) {
+      return fail({
+        message: execTranslation.scopedT(locale).t("errors.localMachineClosed"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     if (!folder && runOptions?.sandbox) {
       return refuse(t("headless.errors.accessNeedsFolder"));
     }

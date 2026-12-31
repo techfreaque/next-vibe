@@ -23,6 +23,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { sshConnections } from "../../db";
 import { SshAuthType } from "../../enum";
+import { isLocalMachineOffered } from "../local-machine";
 import type {
   ConnectionCreateRequestOutput,
   ConnectionCreateResponseOutput,
@@ -84,7 +85,9 @@ export class ConnectionCreateRepository {
 
     if (
       isLocal &&
-      (user.isPublic || !user.roles.includes(UserPermissionRole.ADMIN))
+      (user.isPublic ||
+        !user.roles.includes(UserPermissionRole.ADMIN) ||
+        !isLocalMachineOffered())
     ) {
       return fail({
         message: t("post.errors.forbidden.title"),

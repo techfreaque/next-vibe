@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "Délai de la commande dépassé",
     invalidPath: "Le chemin doit commencer par /ssh/",
     noConnection: "Aucune connexion trouvée à ce chemin",
+    noConnectionHosted:
+      "Aucune connexion à ce chemin. L'ordinateur qui héberge ce serveur est fermé ici : seules les connexions SSH enregistrées sont utilisables.",
+    localMachineClosed:
+      "Cette installation ne donne pas accès à l'ordinateur qui l'héberge, donc aucune exécution n'y travaille dans un dossier de projet. L'exploitant peut l'autoriser avec SSH_LOCAL_MACHINE=true.",
     connectionNotFound: "Connexion introuvable",
     encryptionFailed:
       "Échec du chiffrement : JWT_SECRET_KEY est peut-être invalide",

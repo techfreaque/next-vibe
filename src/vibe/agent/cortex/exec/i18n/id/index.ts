@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "Perintah melebihi batas waktu",
     invalidPath: "Jalur harus dimulai dengan /ssh/",
     noConnection: "Tidak ada koneksi pada jalur ini",
+    noConnectionHosted:
+      "Tidak ada koneksi di jalur ini. Komputer tempat server ini berjalan ditutup di sini: hanya koneksi SSH tersimpan yang bisa dipakai.",
+    localMachineClosed:
+      "Instalasi ini tidak membuka komputer tempatnya berjalan, jadi tidak ada proses yang bekerja di folder proyek di sana. Operator bisa mengizinkannya dengan SSH_LOCAL_MACHINE=true.",
     connectionNotFound: "Koneksi tidak ditemukan",
     encryptionFailed: "Enkripsi gagal. JWT_SECRET_KEY mungkin tidak valid",
     connectTimeout: "Koneksi melebihi batas waktu",

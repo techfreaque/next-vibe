@@ -33,7 +33,7 @@ async function describeFolder(
   { path, sandbox }: ProjectFolder,
   userId: string,
 ): Promise<string> {
-  const { localMachinePath } = await import("../../../cortex/mounts/ssh");
+  const { localMachinePath } = await import("../../../cortex/mounts/machines");
   const machine = await localMachinePath(userId);
   return `## Project folder
 

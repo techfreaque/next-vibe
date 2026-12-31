@@ -30,9 +30,10 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
+import { ensureLocalMachine } from "@/ssh/connections/local-machine";
+
 import { hasBubblewrap } from "../../ai-stream/providers/native-agent/bubblewrap";
 import type { NativeSandboxMode } from "../../ai-stream/providers/native-agent/options/schema";
-import { ensureLocalConnection } from "../mounts/ssh";
 import execEndpoint, { type CortexExecResponseOutput } from "./definition";
 import { drainSessionPool } from "./pool";
 
@@ -85,7 +86,7 @@ async function output(
 describe.skipIf(!hasBubblewrap())("a command in a project folder", () => {
   beforeAll(async () => {
     admin = await resolveTestAdminUser();
-    await ensureLocalConnection(admin.id, true);
+    await ensureLocalMachine(admin.id);
   });
   afterAll(drainSessionPool);
 

@@ -27,12 +27,12 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { ensureLocalMachine } from "@/ssh/connections/local-machine";
 import sshCreateEndpoint from "@/ssh/connections/create/definition";
 import sshListEndpoint from "@/ssh/connections/list/definition";
 import { SshAuthType } from "@/ssh/enum";
 
 import listEndpoint from "../list/definition";
-import { ensureLocalConnection } from "../mounts/ssh";
 import terminalsEndpoint from "../terminals/definition";
 import execEndpoint, { type CortexExecResponseOutput } from "./definition";
 import {
@@ -48,10 +48,7 @@ let customer: TestUser;
 describe("Machine access (cortex exec / terminals / ssh)", () => {
   beforeAll(async () => {
     admin = await resolveTestAdminUser();
-    await ensureLocalConnection(
-      admin.id,
-      admin.roles.includes(UserPermissionRole.ADMIN),
-    );
+    await ensureLocalMachine(admin.id);
     const created = await createTestUser(
       `machine-access-${Date.now()}@example.com`,
     );
@@ -94,7 +91,7 @@ describe("Machine access (cortex exec / terminals / ssh)", () => {
     const list = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: sshListEndpoint.GET,
-      data: {},
+      data: undefined,
       user: customer.user,
     });
     expect(list.success).toBe(false);
@@ -173,7 +170,7 @@ describe("Machine access (cortex exec / terminals / ssh)", () => {
       user: admin,
     });
     expect(run.success, run.success ? "" : run.message).toBe(true);
-    if (!run.success) {
+    if (!run.success || !run.data.terminalId) {
       return;
     }
     const session = sessionPool.get(run.data.terminalId);

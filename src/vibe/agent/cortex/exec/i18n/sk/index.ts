@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "Vypršal časový limit príkazu",
     invalidPath: "Cesta musí začínať na /ssh/.",
     noConnection: "Na tejto ceste sa nenašlo žiadne pripojenie",
+    noConnectionHosted:
+      "Na tejto ceste nie je žiadne pripojenie. Počítač, na ktorom beží tento server, je tu zatvorený: použiť sa dajú len uložené pripojenia SSH.",
+    localMachineClosed:
+      "Táto inštalácia nesprístupňuje počítač, na ktorom beží, preto tam žiadny beh nepracuje v priečinku projektu. Prevádzkovateľ to môže povoliť cez SSH_LOCAL_MACHINE=true.",
     connectionNotFound: "Pripojenie sa nenašlo",
     encryptionFailed:
       "Šifrovanie zlyhalo. Hodnota JWT_SECRET_KEY môže byť neplatná.",

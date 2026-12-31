@@ -17,6 +17,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 
+import { sshEnv } from "@/ssh/env";
+
 import { chatThreads } from "../../../../chat/db";
 import { ModelSelectionType } from "../../../../skills/enum";
 import { chatFavorites } from "../../../../skills/favorites/db";
@@ -167,6 +169,21 @@ describe("the folder of a turn on a credit model", () => {
     expect(
       await resolve({ runOptions: { cwd: join(homedir(), ".ssh") } }),
     ).toMatchObject({ success: false });
+  });
+
+  it("is refused where the installation keeps its own computer closed", async () => {
+    sshEnv.SSH_LOCAL_MACHINE = false;
+    try {
+      expect(
+        await resolve({ runOptions: { cwd: join(base, "run") } }),
+      ).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+        message: expect.stringContaining("SSH_LOCAL_MACHINE"),
+      });
+    } finally {
+      sshEnv.SSH_LOCAL_MACHINE = undefined;
+    }
   });
 
   it("is refused where others are, also when the chat remembers it", async () => {

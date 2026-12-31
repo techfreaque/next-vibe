@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "O comando excedeu o tempo limite",
     invalidPath: "O caminho deve começar com /ssh/",
     noConnection: "Nenhuma conexão encontrada neste caminho",
+    noConnectionHosted:
+      "Não há nenhuma conexão neste caminho. O computador onde este servidor funciona está fechado aqui: só dá para usar conexões SSH salvas.",
+    localMachineClosed:
+      "Esta instalação não dá acesso ao computador onde funciona, por isso nenhuma execução trabalha lá numa pasta de projeto. O operador pode permitir com SSH_LOCAL_MACHINE=true.",
     connectionNotFound: "Conexão não encontrada",
     encryptionFailed:
       "A criptografia falhou. A chave JWT_SECRET_KEY pode ser inválida",

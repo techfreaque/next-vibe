@@ -24,6 +24,7 @@ import { RemoteConnectionRepository } from "next-vibe/remote-connection/reposito
 
 import { sshConnections } from "../../db";
 import { SshAuthType } from "../../enum";
+import { ensureLocalMachine } from "../local-machine";
 import type { ConnectionsListResponseOutput } from "./definition";
 import type { ConnectionsListT } from "./i18n";
 
@@ -36,7 +37,11 @@ export class ConnectionsListRepository {
     t: ConnectionsListT,
   ): Promise<ResponseType<ConnectionsListResponseOutput>> {
     try {
-      const [sshRows, remoteRows] = await Promise.all([
+      const isAdmin =
+        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+      // The list opens each entry by its id, so this computer needs a saved one.
+      const local = isAdmin ? await ensureLocalMachine(user.id) : null;
+      const [savedRows, remoteRows] = await Promise.all([
         db
           .select({
             id: sshConnections.id,
@@ -71,45 +76,10 @@ export class ConnectionsListRepository {
           ),
       ]);
 
+      const sshRows = savedRows.filter(
+        (row) => local || row.authType !== SshAuthType.LOCAL,
+      );
       const connections: Connection[] = [];
-
-      // Always ensure a LOCAL entry exists — admin only
-      const isAdmin =
-        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-      if (isAdmin) {
-        const hasLocal = sshRows.some((c) => c.authType === SshAuthType.LOCAL);
-        if (!hasLocal) {
-          const hasDefault = sshRows.some((c) => c.isDefault);
-          const [inserted] = await db
-            .insert(sshConnections)
-            .values({
-              userId: user.id,
-              label: "Local Machine",
-              host: "localhost",
-              port: 0,
-              username: process.env["USER"] ?? "local",
-              authType: SshAuthType.LOCAL,
-              encryptedSecret: "",
-              isDefault: !hasDefault,
-              notes: "Built-in local shell - no SSH credentials needed",
-            })
-            .returning({
-              id: sshConnections.id,
-              label: sshConnections.label,
-              host: sshConnections.host,
-              port: sshConnections.port,
-              username: sshConnections.username,
-              authType: sshConnections.authType,
-              isDefault: sshConnections.isDefault,
-              fingerprint: sshConnections.fingerprint,
-              notes: sshConnections.notes,
-              createdAt: sshConnections.createdAt,
-            });
-          if (inserted) {
-            sshRows.unshift(inserted);
-          }
-        }
-      }
 
       // Map SSH connections
       for (const r of sshRows) {

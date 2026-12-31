@@ -12,6 +12,17 @@ export const {
   schema: sshEnvSchema,
   examples: sshEnvExamples,
 } = defineEnv({
+  SSH_LOCAL_MACHINE: {
+    schema: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((value) => (value ? value === "true" : undefined)),
+    example: "true",
+    comment:
+      "Whether admins and their agents get a terminal and the files of the computer this server runs on. Unset: yes, except with NEXT_PUBLIC_VIBE_MODE=cloud. SSH connections are not affected.",
+    commented: true,
+    fieldType: "boolean",
+  },
   SSH_CONNECT_TIMEOUT_MS: {
     schema: z.coerce.number().int().positive().optional().default(10000),
     example: "10000",

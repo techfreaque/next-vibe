@@ -6,11 +6,11 @@
  * (path = "/ssh/<connection-slug>").
  *
  * The built-in "Local Machine" LOCAL connection is auto-created for admins on
- * first virtual-mount access (ensureLocalConnection). We discover its real slug
+ * first virtual-mount access (ensureLocalMachine). We discover its real slug
  * through the real LIST endpoint on "/ssh" rather than hardcoding it.
  *
  * The built-in "Local Machine" LOCAL connection is guaranteed by the beforeAll
- * (ensureLocalConnection). What commands give back: terminal.test.ts.
+ * (ensureLocalMachine). What commands give back: terminal.test.ts.
  */
 
 import "server-only";
@@ -22,8 +22,9 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { ensureLocalMachine } from "@/ssh/connections/local-machine";
+
 import listEndpoint from "../list/definition";
-import { ensureLocalConnection } from "../mounts/ssh";
 import execEndpoint from "./definition";
 import { drainSessionPool } from "./pool";
 
@@ -59,7 +60,7 @@ async function resolveLocalPath(): Promise<string> {
     );
   expect(
     firstConn,
-    "no /ssh connection found — ensureLocalConnection should have created the local machine",
+    "no /ssh connection found — ensureLocalMachine should have created the local machine",
   ).toBeTruthy();
   return firstConn?.entryPath ?? "/ssh/local-machine";
 }
@@ -71,7 +72,7 @@ describe("Cortex Exec E2E", () => {
     // always has a real shell to run against (no skipping).
     const isAdmin = user.roles.includes(UserPermissionRole.ADMIN);
     expect(isAdmin, "exec tests require the admin user").toBe(true);
-    await ensureLocalConnection(user.id, isAdmin);
+    await ensureLocalMachine(user.id);
   });
 
   afterAll(() => {

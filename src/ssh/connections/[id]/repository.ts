@@ -17,6 +17,7 @@ import type { NewSshConnection } from "../../db";
 import { sshConnections } from "../../db";
 import { SshAuthType } from "../../enum";
 import { ConnectionCreateRepository } from "../create/repository";
+import { isLocalMachineOffered } from "../local-machine";
 import type {
   ConnectionDeleteResponseOutput,
   ConnectionDetailResponseOutput,
@@ -124,7 +125,9 @@ export class ConnectionDetailRepository {
       if (data.authType !== undefined) {
         if (
           data.authType === SshAuthType.LOCAL &&
-          (user.isPublic || !user.roles.includes(UserPermissionRole.ADMIN))
+          (user.isPublic ||
+            !user.roles.includes(UserPermissionRole.ADMIN) ||
+            !isLocalMachineOffered())
         ) {
           return fail({
             message: t("patch.errors.forbidden.title"),

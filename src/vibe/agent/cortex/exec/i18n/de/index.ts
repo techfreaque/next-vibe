@@ -95,6 +95,10 @@ export const translations: typeof enTranslations = {
     commandTimedOut: "Befehl hat das Zeitlimit überschritten",
     invalidPath: "Pfad muss mit /ssh/ beginnen",
     noConnection: "Keine Verbindung unter diesem Pfad gefunden",
+    noConnectionHosted:
+      "Unter diesem Pfad gibt es keine Verbindung. Der Computer, auf dem dieser Server läuft, ist hier gesperrt: Nur gespeicherte SSH-Verbindungen sind nutzbar.",
+    localMachineClosed:
+      "Diese Installation gibt den Computer, auf dem sie läuft, nicht frei. Deshalb arbeitet dort kein Lauf in einem Projektordner. Der Betreiber kann es mit SSH_LOCAL_MACHINE=true erlauben.",
     connectionNotFound: "Verbindung nicht gefunden",
     encryptionFailed:
       "Verschlüsselung fehlgeschlagen - JWT_SECRET_KEY möglicherweise ungültig",

@@ -3949,9 +3949,10 @@ describe("Mount hierarchy: /ssh", () => {
       return;
     }
     // Guarantee the built-in "Local Machine" connection exists so SSH2 always
-    // has a connection to read. ensureLocalConnection is idempotent.
-    const { ensureLocalConnection } = await import("../mounts/ssh");
-    await ensureLocalConnection(adminUser.id, true);
+    // has a connection to read. ensureLocalMachine is idempotent.
+    const { ensureLocalMachine } =
+      await import("@/ssh/connections/local-machine");
+    await ensureLocalMachine(adminUser.id);
   }, MOUNT_TIMEOUT);
 
   it(
