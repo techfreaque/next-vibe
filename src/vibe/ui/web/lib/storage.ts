@@ -862,10 +862,21 @@ function waitForPageVisibleOrUnload(): Promise<boolean> {
   });
 }
 
+/**
+ * iOS suspends a hidden page together with its transaction. The page may be
+ * visible again when it learns of the end (prod zQ4g6C_WSbDu5V5A).
+ */
+function ranWhileHidden(failure: LargeStoreFailure): boolean {
+  return (
+    failure.transaction?.pageVisibility === "hidden" ||
+    failure.transaction?.startVisibility === "hidden"
+  );
+}
+
 function isHiddenTabTransactionAbort(failure: LargeStoreFailure): boolean {
   if (
     failure.stage !== "transaction-abort" ||
-    failure.transaction?.pageVisibility !== "hidden" ||
+    !ranWhileHidden(failure) ||
     isQuotaError(failure.error)
   ) {
     return false;
@@ -892,9 +903,8 @@ function isHiddenTabWriteRequestWithoutTransaction(
 ): boolean {
   return (
     failure.stage === "write-request" &&
-    (failure.transaction?.pageVisibility === "hidden" ||
-      failure.transaction?.startVisibility === "hidden") &&
-    !failure.transaction.requestSucceeded &&
+    ranWhileHidden(failure) &&
+    failure.transaction?.requestSucceeded === false &&
     isInactiveIndexedDbTransaction(failure.error)
   );
 }
@@ -1234,6 +1244,34 @@ export function createIndexedDbBackend(options?: {
           databaseVersion: database.version,
           pageVisibility: page?.visibilityState ?? null,
         });
+        /** A removal the hidden page lost can be finished in the foreground. */
+        const withRemovalRetry = (
+          failure: LargeStoreFailure,
+        ): LargeStoreFailure => {
+          if (
+            mode !== "delete" ||
+            retry ||
+            !(
+              isHiddenTabTransactionAbort(failure) ||
+              isHiddenTabWriteRequestWithoutTransaction(failure)
+            )
+          ) {
+            return failure;
+          }
+          const target = removalTarget ?? null;
+          return {
+            ...failure,
+            retryRemoval: async (isCurrent): Promise<IndexedDbWriteResult> => {
+              const outcome = await write("delete", key, "", {
+                target,
+                isCurrent,
+              });
+              return outcome.ok && outcome.removalUndecided
+                ? { ...failure, removeVerification: "present" }
+                : outcome;
+            },
+          };
+        };
         const watch = <T>(
           request: IDBRequest<T>,
           success?: () => void,
@@ -1256,7 +1294,7 @@ export function createIndexedDbBackend(options?: {
             if (isInactiveIndexedDbTransaction(error) || isCutOff(failure)) {
               discardConnection(db.value);
             }
-            resolve(failure);
+            resolve(withRemovalRetry(failure));
           });
         };
         const markRequestSucceeded = (): void => {
@@ -1295,31 +1333,14 @@ export function createIndexedDbBackend(options?: {
               // Already closing: the reference is dropped either way.
             }
           }
-          const target = removalTarget ?? null;
-          const failure: LargeStoreFailure = {
-            ok: false,
-            error,
-            stage: "transaction-abort",
-            transaction: transactionEvidence(),
-          };
-          if (
-            mode === "delete" &&
-            !retry &&
-            isHiddenTabTransactionAbort(failure)
-          ) {
-            failure.retryRemoval = async (
-              isCurrent,
-            ): Promise<IndexedDbWriteResult> => {
-              const outcome = await write("delete", key, "", {
-                target,
-                isCurrent,
-              });
-              return outcome.ok && outcome.removalUndecided
-                ? { ...failure, removeVerification: "present" }
-                : outcome;
-            };
-          }
-          resolve(failure);
+          resolve(
+            withRemovalRetry({
+              ok: false,
+              error,
+              stage: "transaction-abort",
+              transaction: transactionEvidence(),
+            }),
+          );
         });
         tx.addEventListener("error", () =>
           resolve({
@@ -2297,8 +2318,7 @@ export function createLargeStorage(
           typeof removed.error !== "string" &&
           removed.error.name === "UnknownError" &&
           /transaction aborted/i.test(removed.error.message) &&
-          (removed.transaction?.pageVisibility === "hidden" ||
-            removed.transaction?.startVisibility === "hidden")
+          ranWhileHidden(removed)
         ) {
           // A newer setItem/removeItem already superseded this hidden-tab
           // delete before WebKit aborted its transaction (prod zQ4g6C_WSbDu5V5A).

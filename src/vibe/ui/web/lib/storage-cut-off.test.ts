@@ -10,7 +10,13 @@ import {
   type Storage,
 } from "./storage";
 
-type Ending = "commit" | "cut-off" | "blob-failure" | "abort-before-read";
+type Ending =
+  | "commit"
+  | "cut-off"
+  | "blob-failure"
+  | "abort-before-read"
+  | "abort-after-return"
+  | "read-without-transaction";
 
 type StoreKey = string | string[];
 
@@ -55,6 +61,23 @@ class FakeIndexedDb {
         }
         if (ending === "abort-before-read") {
           abort("transaction aborted", "UnknownError");
+          return;
+        }
+        if (ending === "abort-after-return") {
+          Object.assign(document, { visibilityState: "visible" });
+          document.dispatchEvent(new Event("visibilitychange"));
+          isOver = true;
+          // iOS gives no error object here.
+          tx.dispatchEvent(new Event("abort"));
+          return;
+        }
+        if (ending === "read-without-transaction") {
+          isOver = true;
+          request.error = new DOMException(
+            "Attempt to get a record from database without an in-progress transaction",
+            "UnknownError",
+          );
+          request.dispatchEvent(new Event("error"));
           return;
         }
         if (ending === "cut-off") {
@@ -250,6 +273,40 @@ describe("a value the browser's database does not take", () => {
       show("visible");
       await removed;
       expect(database.stored.has(DRAFT)).toBe(false);
+      expect(reports).toEqual([]);
+    });
+
+    it("is finished when a read lost its transaction (prod LyNJOjT9f0nSFh9q)", async () => {
+      const storage = newPage();
+      await storage.setItem(DRAFT, "[photo]", logger);
+      show("hidden");
+      database.endings.push("read-without-transaction");
+      const removed = storage.removeItem(DRAFT, logger);
+      await Bun.sleep(3);
+      expect(await storage.getItem(DRAFT, logger)).toBeNull();
+      show("visible");
+      await removed;
+      expect(database.stored.has(DRAFT)).toBe(false);
+      expect(reports).toEqual([]);
+    });
+
+    it("is finished when the page learns of it only after its return", async () => {
+      const storage = newPage();
+      await storage.setItem(DRAFT, "[photo]", logger);
+      show("hidden");
+      database.endings.push("abort-after-return");
+      await storage.removeItem(DRAFT, logger);
+      expect(database.stored.has(DRAFT)).toBe(false);
+      expect(reports).toEqual([]);
+    });
+
+    it("is a save that goes out again after the return", async () => {
+      const storage = newPage();
+      show("hidden");
+      database.endings.push("abort-after-return");
+      await storage.setItem(DRAFT, "[photo]", logger);
+      await Bun.sleep(3);
+      expect(database.stored.get(DRAFT)).toBe("[photo]");
       expect(reports).toEqual([]);
     });
 
