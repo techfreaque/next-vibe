@@ -136,7 +136,7 @@ function servingHostPrices(
         host.status === "online" &&
         host.supports_tools !== false &&
         host.supports_streaming !== false &&
-          (!needsVision || host.supports_vision === true),
+        (!needsVision || host.supports_vision === true),
     )
     .map(readHostPrice)
     .filter((host) => host !== undefined);
