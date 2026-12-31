@@ -168,24 +168,17 @@ describe("signup newsletter opt-in", () => {
     expect(await getOffer(user)).toBe(NewsletterCreditOffer.AVAILABLE);
   }, 60_000);
 
-  it("ticked: subscribed at signup, the bonus waits for the welcome email click", async () => {
+  it("ticked: the signup code confirms the newsletter too and the bonus is there once", async () => {
     const { user, email } = await signup("on", true);
     const [sub] = await subscriptionsFor(email);
     expect(sub?.userId).toBe(user.id);
     expect(sub?.status).toBe(NewsletterSubscriptionStatus.SUBSCRIBED);
-    // Signup no longer auto-confirms: the welcome email carries the link
-    expect(sub?.confirmedAt).toBeNull();
-    expect(sub?.confirmationToken).toBeTruthy();
-    expect(await getOffer(user)).toBe(NewsletterCreditOffer.PENDING_CONFIRMATION);
-    expect(await freeBalance(user)).toBe(userBase);
-
-    await confirmNewsletter(sub?.confirmationToken ?? "");
-    const [confirmed] = await subscriptionsFor(email);
-    expect(confirmed?.confirmedAt).toBeInstanceOf(Date);
+    expect(sub?.marketingConsent).toBe(true);
+    expect(sub?.confirmedAt).toBeInstanceOf(Date);
     expect(await getOffer(user)).toBe(NewsletterCreditOffer.ACTIVE);
     expect(await freeBalance(user)).toBe(userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus);
 
-    // Second click changes nothing; the bonus is not stacked
+    // A click on the subscription's own link changes nothing; the bonus is not stacked
     await confirmNewsletter(sub?.confirmationToken ?? "");
     expect(await freeBalance(user)).toBe(userBase + FREE_CREDIT_ALLOWANCE.newsletterBonus);
 

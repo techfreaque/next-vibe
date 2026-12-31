@@ -1440,10 +1440,11 @@ export class SignupRepository {
   }
 
   /**
-   * Apply the saved newsletter opt-in to the address just confirmed and mail
-   * the welcome email: its confirmation link unlocks the bonus credits.
-   * When signup email delivery is deferred for the domain (e.g. active SMTP
-   * block), keep the unconfirmed subscription without sending the welcome mail.
+   * Apply the saved newsletter opt-in to the address just confirmed. The mail
+   * with the code said that it confirms the newsletter too, so nobody has to
+   * click a second one. An account in a shared free pool still has to, and one
+   * of a signup wave gets neither the bonus nor a mail. An address that was
+   * not confirmed (deferred delivery) keeps an unconfirmed subscription.
    */
   static async subscribeToNewsletterAtSignup(
     email: string,
@@ -1477,6 +1478,16 @@ export class SignupRepository {
         });
         return;
       }
+      if (
+        !deferVerification &&
+        (await SignupRepository.confirmNewsletterWithSignup(
+          email,
+          account.id,
+          logger,
+        ))
+      ) {
+        return;
+      }
       if (deferVerification || isSignupVerificationDeferred(email)) {
         logger.info("Signup: newsletter welcome email deferred for domain", {
           userId: account.id,
@@ -1484,9 +1495,6 @@ export class SignupRepository {
         });
         return;
       }
-      // The subscription is live now, but its bonus credits wait for the
-      // confirmation click in the welcome email: auto-confirming it here
-      // handed every farmed account the newsletter tier (2026-11-27).
       const { sendNewsletterWelcomeMail } =
         await import("@/newsletter/subscribe/welcome-mail");
       await sendNewsletterWelcomeMail(
@@ -1510,6 +1518,33 @@ export class SignupRepository {
         error: parseError(error).message,
       });
     }
+  }
+
+  /** False leaves the subscription waiting for the click in its own mail. */
+  private static async confirmNewsletterWithSignup(
+    email: string,
+    userId: string,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    const { signedUpInWave } =
+      await import("@/credits/anti-farming/signup-waves/members");
+    const { resolveRelatedFreePool } =
+      await import("@/credits/anti-farming/related-pool");
+    const member = `user:${userId}`;
+    const pool = await resolveRelatedFreePool(member, logger);
+    // An account that shares with nobody is its own pool.
+    if (
+      (pool && pool.anchor !== member) ||
+      (await signedUpInWave(userId, logger))
+    ) {
+      return false;
+    }
+    const { NewsletterConfirmRepository } =
+      await import("@/newsletter/confirm/repository");
+    return await NewsletterConfirmRepository.confirmForVerifiedAccount(
+      { userId, email },
+      logger,
+    );
   }
 
   /** Client subnet key (IPv4 /24, IPv6 /64) from proxy headers, or null */

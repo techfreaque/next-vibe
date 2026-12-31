@@ -1,7 +1,7 @@
 /**
  * Send the newsletter welcome email (with its double opt-in link) outside the
- * subscribe route, e.g. for an opt-in ticked at signup. The bonus credits
- * unlock only when that link is clicked (anti-farming, 2026-11-27).
+ * subscribe route: for an opt-in ticked at signup that the signup code did not
+ * confirm. Its bonus credits unlock only when that link is clicked.
  */
 
 import "server-only";

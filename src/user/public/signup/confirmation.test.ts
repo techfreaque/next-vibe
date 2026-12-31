@@ -39,8 +39,6 @@ import {
 import { scopedTranslation as conversionTranslation } from "@/leads/growth/conversion-mail/i18n";
 import { growthJourneys, growthVisits } from "@/leads/growth/db";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
-import { scopedTranslation as newsletterConfirmTranslation } from "@/newsletter/confirm/i18n";
-import { NewsletterConfirmRepository } from "@/newsletter/confirm/repository";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { referralCodes, userReferrals } from "@/referral/db";
 
@@ -363,22 +361,14 @@ describe("pending signup", () => {
       leadId: user.leadId,
       roles: [UserPermissionRole.CUSTOMER],
     };
-    // Subscribed at signup; the bonus waits for the welcome email's link
+    // The signup code confirmed the ticked newsletter too
     const after = await CreditRepository.getBalance(accountUser, logger, creditsT, defaultLocale);
-    expect(after.success && after.data.free).toBeCloseTo(40 - guestSpend, 5);
+    expect(after.success && after.data.free).toBeCloseTo(90 - guestSpend, 5);
     const [subscription] = await db
       .select()
       .from(newsletterSubscriptions)
       .where(eq(newsletterSubscriptions.email, account.email));
-    expect(subscription?.confirmedAt).toBeNull();
-    await NewsletterConfirmRepository.confirm(
-      { token: subscription?.confirmationToken ?? "" },
-      accountUser,
-      logger,
-      newsletterConfirmTranslation.scopedT(defaultLocale).t,
-    );
-    const confirmedBalance = await CreditRepository.getBalance(accountUser, logger, creditsT, defaultLocale);
-    expect(confirmedBalance.success && confirmedBalance.data.free).toBeCloseTo(90 - guestSpend, 5);
+    expect(subscription?.confirmedAt).toBeInstanceOf(Date);
     expect((await act({ token: inbox[1].token })).success).toBe(false);
   }, 60000);
 

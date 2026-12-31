@@ -140,19 +140,19 @@ export class NewsletterConfirmRepository {
     }
   }
   /**
-   * Signup opt-in: the account verification link doubles as the newsletter
-   * confirm link (one email, not two). Confirms the account's own pending
-   * subscription for its current email, but only one that already existed
-   * when the verification email was issued, so the email that carried the
-   * link also told the user it confirms the newsletter.
-   * Returns whether the link confirmed a subscription, including on repeat visits.
+   * Signup opt-in: confirming the account address confirms the newsletter too
+   * (one email, not two). Touches only the account's own subscription for its
+   * current email. A verification link passes the time it was issued: only a
+   * subscription that existed by then was named in that email. The signup code
+   * passes none, its opt-in was saved before the code went out.
+   * Returns whether the subscription is confirmed, including on repeat visits.
    */
   static async confirmForVerifiedAccount(
     {
       userId,
       email,
       linkIssuedAt,
-    }: { userId: string; email: string; linkIssuedAt: Date },
+    }: { userId: string; email: string; linkIssuedAt?: Date },
     logger: EndpointLogger,
   ): Promise<boolean> {
     const linkedSubscription = and(
@@ -162,7 +162,9 @@ export class NewsletterConfirmRepository {
         newsletterSubscriptions.status,
         NewsletterSubscriptionStatus.SUBSCRIBED,
       ),
-      lte(newsletterSubscriptions.subscriptionDate, linkIssuedAt),
+      linkIssuedAt
+        ? lte(newsletterSubscriptions.subscriptionDate, linkIssuedAt)
+        : undefined,
     );
     const now = new Date();
     const confirmed = await db
