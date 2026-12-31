@@ -1,0 +1,16 @@
+# ===================== @@HA_REDIRECT_DOMAIN@@ (S1) =====================
+# Section of Server 1's Caddyfile for a domain that forwards. Server 2 carries
+# the same site as labels (docker-compose.s2-redirect.yml). It needs no app, so
+# it answers while an app is down or replaced.
+http://@@HA_REDIRECT_DOMAIN@@, http://www.@@HA_REDIRECT_DOMAIN@@ {
+	import /data/ha-routing/http-edge.caddy @@HA_S2_WG@@:80
+}
+
+@@HA_REDIRECT_DOMAIN@@, www.@@HA_REDIRECT_DOMAIN@@ {
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	import /data/ha-routing/redirect-site.caddy @@HA_REDIRECT_TARGET@@
+}

@@ -1,5 +1,6 @@
 """Build S2's Caddy config from its labels with the real label proxy and check
-that a certificate token of the peer is relayed, not answered with 404.
+that a certificate token of the peer is relayed, not answered with 404, and
+that the forwarding domain redirects.
 
 The label proxy writes sibling blocks sorted by their text. The number in
 `handle_0` only makes the label unique; it is no order.
@@ -23,7 +24,8 @@ PREFIX = f"s2labels{os.getpid()}"
 CHALLENGE = "/.well-known/acme-challenge/"
 FIXTURE = {
     "HA_DOMAIN": "example.test", "HA_S1_PUBLIC": "192.0.2.1", "HA_S1_WG": f"{NAME}-peer",
-    "HA_S2_EDGE": f"{NAME}-edge",
+    "HA_S2_EDGE": f"{NAME}-edge", "HA_REDIRECT_DOMAIN": "forward.test",
+    "HA_REDIRECT_TARGET": "https://target.test/repo",
 }
 
 
@@ -48,12 +50,17 @@ def fetch(address, path, host, headers=None):
         return error.code, error.read().decode(), error.headers.get("Location")
 
 
-def run(image, compose, work):
-    docker("network", "create", NAME)
-    labels = json.loads(subprocess.run(
+def carrier_labels(compose):
+    services = json.loads(subprocess.run(
         ["docker", "compose", "-f", str(compose), "config", "--format", "json"],
         env={**os.environ, **FIXTURE}, capture_output=True, text=True, check=True,
-    ).stdout)["services"]["unbottled-edge"]["labels"]
+    ).stdout)["services"]
+    return next(iter(services.values()))["labels"]
+
+
+def run(image, compose, work):
+    docker("network", "create", NAME)
+    labels = {**carrier_labels(compose), **carrier_labels(HERE / "docker-compose.s2-redirect.yml")}
     # Compose prints a literal dollar sign as "$$".
     lines = [
         f"{key.replace('caddy_internal', PREFIX, 1)}={value.replace('$$', '$')}"
@@ -69,6 +76,7 @@ def run(image, compose, work):
     docker("run", "-d", "--name", f"{NAME}-edge", "--network", NAME,
            "--label-file", str(work / "labels"), "alpine:3.20", "sleep", "600")
     docker("run", "-d", "--name", f"{NAME}-caddy", "--network", NAME,
+           "--add-host", "forward.test:127.0.0.1", "--add-host", "www.forward.test:127.0.0.1",
            "-e", f"CADDY_DOCKER_LABEL_PREFIX={PREFIX}", "-e", f"CADDY_INGRESS_NETWORKS={NAME}",
            "-e", "XDG_CONFIG_HOME=/config", "-e", "XDG_DATA_HOME=/data",
            "-v", "/var/run/docker.sock:/var/run/docker.sock:ro",
@@ -76,7 +84,7 @@ def run(image, compose, work):
     config = ""
     for _ in range(40):
         config = docker("exec", f"{NAME}-caddy", "cat", "/config/caddy/autosave.json", check=False)
-        if FIXTURE["HA_DOMAIN"] in config:
+        if FIXTURE["HA_DOMAIN"] in config and FIXTURE["HA_REDIRECT_DOMAIN"] in config:
             break
         time.sleep(0.5)
     else:
@@ -87,7 +95,7 @@ def run(image, compose, work):
             json.dumps(json.loads(config), indent=1, sort_keys=True))
     address = json.loads(docker("inspect", f"{NAME}-caddy"))[0]["NetworkSettings"]["Networks"][NAME]["IPAddress"]
     time.sleep(1)
-    for host in ("example.test", "www.example.test"):
+    for host in ("example.test", "www.example.test", "forward.test", "www.forward.test"):
         found = fetch(address, CHALLENGE + "peer-token", host)
         assert found[:2] == (200, f"peer fwd=1 host={host}"), f"{host}: peer token not relayed: {found}"
         # The peer asked us: we do not know it either, and it must not go back.
@@ -95,6 +103,11 @@ def run(image, compose, work):
         assert found[0] == 404, f"{host}: relayed token looped: {found}"
         found = fetch(address, "/page?a=1", host)
         assert (found[0], found[2]) == (308, f"https://{host}/page?a=1"), f"{host}: redirect: {found}"
+    for host in ("forward.test", "www.forward.test"):
+        answer = docker("exec", f"{NAME}-caddy", "sh", "-c",
+                        f"wget --no-check-certificate -S -O /dev/null --header 'Host: {host}' "
+                        f"https://{host}/some/page 2>&1 | head -20", check=False)
+        assert "302" in answer and FIXTURE["HA_REDIRECT_TARGET"] in answer, f"{host}: {answer}"
 
 
 if __name__ == "__main__":

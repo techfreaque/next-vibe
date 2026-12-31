@@ -164,7 +164,7 @@ def load_env() -> dict[str, str]:
     return env
 
 
-def settings(env: dict[str, str]) -> dict[str, str]:
+def settings(env: dict[str, str]) -> dict[str, str | list[str]]:
     node = env.get("HA_NODE", "")
     if node not in ("s1", "s2"):
         sys.exit("HA_NODE must be s1 or s2")
@@ -172,6 +172,10 @@ def settings(env: dict[str, str]) -> dict[str, str]:
     return {
         "node": node,
         "domain": env.get("HA_DOMAIN", ""),
+        # More domains both edges serve, "<domain>=<hosttech zone id> ...".
+        "followed_domains": [
+            entry.split("=", 1)[0] for entry in env.get("HA_HOSTTECH_ZONES", "").split()
+        ],
         "peer": env.get("HA_PEER_PUBLIC", ""),
         "mailer": env.get("HA_MAIL_BIN", "/usr/local/sbin/ha-mail"),
         "caddy": env.get("HA_CADDY_CONTAINER") or ("caddy-caddy-1" if s1 else "caddy"),

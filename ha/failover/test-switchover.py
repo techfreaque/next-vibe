@@ -335,6 +335,42 @@ wg_path_check
         self.assertIn("wg-ok\npeerEndpoint=[2001:db8::1]:51820 handshakeAgeSeconds=9 fullMtuProbe=passed", result.stdout)
         self.assertEqual(result.stdout.count("wg-ok\n"), 1)
 
+    def test_a_domain_at_hosttech_leaves_a_dead_node(self):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        script += r'''
+internet_ok() { [ -z "${offline:-}" ]; }
+edge_serves() { [[ " $serving " == *" $2 "* ]]; }
+hosttech_point() { [ -z "${broken:-}" ] || { echo "HTTP Error 401"; return 1; }; echo "SET $1 $2" >&3; echo done; }
+alert() { echo "MAIL $1" >&3; }
+exec 3>&1 >/dev/null
+rounds() { local i; for i in $(seq 1 "$1"); do follow_hosttech_zones; done; }
+S1=192.0.2.1 S2=192.0.2.2
+HA_HOSTTECH_ZONES="a.example=7 b.example=8"
+serving="$S1 $S2"; rounds 6; echo "-- both up" >&3
+serving="$S1"; rounds 9; echo "-- s2 dead" >&3
+serving="$S2"; rounds 3; serving="$S1 $S2"; rounds 1; serving="$S2"; rounds 3; echo "-- s1 blinks" >&3
+rounds 5; echo "-- s1 dead" >&3
+offline=1; serving="$S1"; rounds 9; offline=""; serving=""; rounds 9; echo "-- nothing known" >&3
+broken=1; serving="$S1"; rounds 6; echo "-- key refused" >&3
+broken=""; rounds 1; echo "-- s1 back" >&3
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HA_NODE": "s2", "HA_PEER_WG": "192.0.2.5",
+                   "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                   "HA_STATE_DIR": tmp, "HA_NODE_ENV": "/dev/null"}
+            result = subprocess.run(
+                ["bash", "-c", script], capture_output=True, text=True, env=env, timeout=20
+            )
+        self.assertEqual(result.stdout.splitlines(), [
+            "SET 7 192.0.2.1", "SET 8 192.0.2.1", "-- both up",
+            "-- s2 dead",
+            "-- s1 blinks",
+            "SET 7 192.0.2.2", "SET 8 192.0.2.2", "-- s1 dead",
+            "-- nothing known",
+            "MAIL zone", "MAIL zone", "-- key refused",
+            "SET 7 192.0.2.1", "SET 8 192.0.2.1", "-- s1 back",
+        ], result.stderr)
+
 
 class CutTests(unittest.TestCase):
     def setUp(self):

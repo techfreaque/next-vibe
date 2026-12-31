@@ -1,0 +1,19 @@
+# Port 80 of a domain both nodes serve. Args: {args[0]} = peer address:80.
+# The issuer may ask either node for a certificate token. Caddy answers its
+# own before any route runs; an unknown one goes to the peer once.
+@acme_to_peer {
+	path /.well-known/acme-challenge/*
+	not header X-HA-Acme-Fwd *
+}
+handle @acme_to_peer {
+	reverse_proxy {args[0]} {
+		header_up Host {host}
+		header_up X-HA-Acme-Fwd 1
+	}
+}
+handle /.well-known/acme-challenge/* {
+	respond 404
+}
+handle {
+	redir https://{host}{uri} 308
+}

@@ -2979,6 +2979,12 @@ class Evidence(unittest.TestCase):
             ["example.com", "other-app.test", "www.example.com"],
         )
         self.assertEqual(host.edge_certificate_names(live, s2), ["example.com", "www.example.com"])
+        # A followed domain is looked up on both nodes, also when its site is gone.
+        followed = edge.settings({"HA_NODE": "s2", "HA_DOMAIN": "example.com", "HA_HOSTTECH_ZONES": "other.test=7"})
+        self.assertEqual(
+            host.edge_certificate_names(live, followed),
+            ["example.com", "other.test", "www.example.com", "www.other.test"],
+        )
         with self.assertRaises(ValueError):
             host.certificate_states({"apps": {"http": {"servers": {}}}}, s2)
         for validity, expected in (

@@ -251,6 +251,66 @@ use_ready_warm_app() {
   touch "$dir/use-warm"
 }
 
+# Point the apex and www A records of a hosttech zone at one address. Every
+# other record, and a www that is a CNAME, stays as it is.
+hosttech_point() ( # hosttech_point <zone id> <address>
+  [ -f "$SECRETS" ] && { set -a; . "$SECRETS"; set +a; }
+  [ -n "${HOSTTECH_DNS_KEY:-}" ] || { echo "hosttech NS but no HOSTTECH_DNS_KEY: change A records by hand"; return 1; }
+  python3 - "$2" "$1" <<'PY'
+import json,os,sys,urllib.request
+ip,zone=sys.argv[1],sys.argv[2]; key=os.environ["HOSTTECH_DNS_KEY"]
+base=f"https://api.ns1.hosttech.eu/api/user/v1/zones/{zone}/records"
+def req(method,url,body=None):
+    r=urllib.request.Request(url,method=method,data=json.dumps(body).encode() if body else None,
+      headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","Accept":"application/json"})
+    return json.load(urllib.request.urlopen(r,timeout=20))
+done=[]
+for rec in req("GET",base)["data"]:
+    if rec["type"]=="A" and rec.get("name","") in ("","www") and rec["ipv4"]!=ip:
+        req("PUT",f"{base}/{rec['id']}",{"type":"A","name":rec.get("name",""),"ipv4":ip,"ttl":rec["ttl"],"comment":"ha-failover"})
+        done.append((rec.get("name") or "@")+" "+rec["ipv4"]+"->"+ip)
+print("hosttech: "+(", ".join(done) or "already pointing here"))
+PY
+)
+
+# Domains whose DNS stays at hosttech: HA_HOSTTECH_ZONES="<domain>=<zone id> ...".
+# Their apex names one node, S1 while its edge serves the domain and S2
+# otherwise. So a dead S2 is never in the answer and only S2, which survives a
+# dead S1, needs the DNS key. A wrong guess is harmless: both edges serve the
+# domain. Four rounds in a row decide, because hosttech publishes in minutes.
+edge_serves() { # edge_serves <domain> <address>
+  local code
+  code="$(curl -s --noproxy '*' --max-time 5 --resolve "$1:443:$2" -o /dev/null -w '%{http_code}' "https://$1/" 2>/dev/null)" || return 1
+  [[ "$code" == [23]* ]]
+}
+follow_hosttech_zones() {
+  local entry domain zone want seen rounds out
+  internet_ok || return 0
+  for entry in $HA_HOSTTECH_ZONES; do
+    domain="${entry%%=*}"; zone="${entry#*=}"
+    if edge_serves "$domain" "$PEER_PUBLIC"; then want="$PEER_PUBLIC"
+    elif edge_serves "$domain" "$SELF_PUBLIC"; then want="$SELF_PUBLIC"
+    else continue; fi
+    if [ "$(cat "$STATE_DIR/zone.$domain" 2>/dev/null)" = "$want" ]; then
+      rm -f "$STATE_DIR/zone.$domain.next"; continue
+    fi
+    seen=""; rounds=0
+    [ ! -f "$STATE_DIR/zone.$domain.next" ] || read -r seen rounds < "$STATE_DIR/zone.$domain.next"
+    [ "$seen" = "$want" ] || rounds=0
+    rounds=$((rounds + 1))
+    echo "$want $rounds" > "$STATE_DIR/zone.$domain.next"
+    [ "$rounds" -ge 4 ] || continue
+    if out="$(hosttech_point "$zone" "$want" 2>&1)"; then
+      echo "$want" > "$STATE_DIR/zone.$domain"; rm -f "$STATE_DIR/zone.$domain.next"
+      log "DNS of $domain: $out"; clear_once "zone.$domain"
+    else
+      log "DNS of $domain could not be pointed at $want: ${out##*$'\n'}"
+      alert_once "zone.$domain" zone "$domain → $want
+${out##*$'\n'}"
+    fi
+  done
+}
+
 # Interim DNS failover while example.com is still delegated to hosttech
 # (before the registrar points at ns1/ns2.example.com): repoint the apex and
 # www A records at this box via the hosttech API. With the self-hosted NS the
@@ -274,23 +334,7 @@ dns_failover() {
   *".hosttech.eu. "*|*".hosttech.ch. "*) ;;
   *) echo "DNS delegation unknown; verify authority before changing records"; return 1 ;;
   esac
-  [ -f "$SECRETS" ] && { set -a; . "$SECRETS"; set +a; }
-  [ -n "${HOSTTECH_DNS_KEY:-}" ] || { echo "hosttech NS but no HOSTTECH_DNS_KEY: change A records by hand"; return 1; }
-  python3 - "$SELF_PUBLIC" "${HA_HOSTTECH_ZONE_ID:?set HA_HOSTTECH_ZONE_ID for legacy DNS}" <<'PY'
-import json,os,sys,urllib.request
-ip,zone=sys.argv[1],sys.argv[2]; key=os.environ["HOSTTECH_DNS_KEY"]
-base=f"https://api.ns1.hosttech.eu/api/user/v1/zones/{zone}/records"
-def req(method,url,body=None):
-    r=urllib.request.Request(url,method=method,data=json.dumps(body).encode() if body else None,
-      headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","Accept":"application/json"})
-    return json.load(urllib.request.urlopen(r,timeout=20))
-done=[]
-for rec in req("GET",base)["data"]:
-    if rec["type"]=="A" and rec.get("name","") in ("","www") and rec["ipv4"]!=ip:
-        req("PUT",f"{base}/{rec['id']}",{"type":"A","name":rec.get("name",""),"ipv4":ip,"ttl":rec["ttl"],"comment":"ha-failover"})
-        done.append((rec.get("name") or "@")+" "+rec["ipv4"]+"->"+ip)
-print("hosttech: "+(", ".join(done) or "already pointing here"))
-PY
+  hosttech_point "${HA_HOSTTECH_ZONE_ID:?set HA_HOSTTECH_ZONE_ID for legacy DNS}" "$SELF_PUBLIC"
 }
 
 cmd_status() {
@@ -945,7 +989,7 @@ $(printf '%s\n' "$rows" | sed 's/^/  /')"
 # unit signals only this shell (KillMode=mixed), so a round that is asking or
 # promoting a database always gets to read the answer of its `docker exec`.
 cmd_watch() {
-  local sample_after=0 sample_pid="" stopping=0 pause=""
+  local sample_after=0 sample_pid="" zones_pid="" stopping=0 pause=""
   trap 'stopping=1' TERM
   log "watchdog start: role=$(role) auto=$AUTO interval=${INTERVAL}s failover_after=${FAILOVER_AFTER}s app_heal=$APP_HEAL"
   while [ "$stopping" = 0 ]; do
@@ -957,6 +1001,11 @@ cmd_watch() {
         sample_app_db_path &
         sample_pid=$!
       fi
+    fi
+    if [ "$NODE" = s2 ] && [ -n "${HA_HOSTTECH_ZONES:-}" ] &&
+      { [ -z "$zones_pid" ] || ! kill -0 "$zones_pid" 2>/dev/null; }; then
+      follow_hosttech_zones &
+      zones_pid=$!
     fi
     wg_path_check
     if [ "$NODE" = "s2" ]; then watch_s2; else watch_s1; fi

@@ -528,12 +528,16 @@ def edge_certificate_names(live, cfg):
             for match in route.get("match", []):
                 names.update(match.get("host", []))
     domain = cfg["domain"]
-    return sorted(
+    ours = {
         name
         for name in names
         if "*" not in name
         and (cfg["node"] == "s1" or name == domain or name.endswith("." + domain))
-    )
+    }
+    # Looked up even when the edge lost them: a missing site is a failure too.
+    for followed in cfg.get("followed_domains", []):
+        ours.update((followed, "www." + followed))
+    return sorted(ours)
 
 
 def certificate_states(live, cfg):
