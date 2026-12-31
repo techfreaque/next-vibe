@@ -11,9 +11,16 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import * as dispatch from "next-vibe/execute-tool/repository/run-endpoint-by-name";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import {
+  UserPermissionRole,
+  type UserPermissionRoleValue,
+} from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { generateInputSchema } from "next-vibe/platforms/ai/tool-input-schema";
+import { toolInputToJsonSchema } from "next-vibe/platforms/ai/tool-json-schema";
 import { Platform } from "next-vibe/platforms/platforms";
+import { generateRoleFilteredRequestSchema } from "next-vibe/unified-ui/_shared/utils";
+import { z } from "zod";
 
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { ChatModelId } from "../models";
@@ -21,6 +28,7 @@ import { AbortReason, StreamAbortError } from "../repository/run-state/constants
 import { scopedTranslation } from "../stream/i18n";
 import { hasAiRunModelSource } from "./constants";
 import endpoints from "./definition";
+import { subscriptionModels } from "./subscription";
 
 describe("ai-run model source", () => {
   const { POST } = endpoints;
@@ -191,6 +199,89 @@ describe("ai-run model source", () => {
         { ...POST.examples.requests.withFavorite, skill: "thea-dreamer" },
       ]) {
         expect(schema.safeParse(input).success).toBe(true);
+      }
+    }
+  });
+});
+
+describe("ai-run model named by an agent", () => {
+  const { POST } = endpoints;
+  const requestSchema = (
+    role: typeof UserPermissionRoleValue,
+    platform: Platform,
+  ) =>
+    generateRoleFilteredRequestSchema(
+      POST.fields,
+      [role],
+      platform,
+      POST.requestSchema,
+    );
+  const modelOf = (
+    role: typeof UserPermissionRoleValue,
+    platform: Platform,
+    model: string,
+  ) =>
+    z
+      .object({ model: z.string().optional() })
+      .safeParse(
+        requestSchema(role, platform).safeParse({
+          model,
+          skill: "thea",
+          prompt: "fixture",
+        }).data,
+      ).data?.model;
+  const { ADMIN, CUSTOMER, PUBLIC } = UserPermissionRole;
+
+  it("offers admins every subscription model and no other", () => {
+    const offered = toolInputToJsonSchema(generateInputSchema(POST, [ADMIN]))
+      .properties?.["model"];
+    expect(offered).toMatchObject({
+      enum: subscriptionModels().map(({ id }) => id),
+    });
+    for (const platform of [Platform.AI, Platform.MCP]) {
+      expect(modelOf(ADMIN, platform, ChatModelId.NATIVE_CODEX_SOL)).toBe(
+        ChatModelId.NATIVE_CODEX_SOL,
+      );
+      for (const paid of [ChatModelId.CLAUDE_HAIKU_4_5, "gpt-6.2-sol", "auto"]) {
+        expect(
+          requestSchema(ADMIN, platform).safeParse({
+            model: paid,
+            skill: "thea",
+            prompt: "fixture",
+          }).error?.issues,
+        ).toEqual([expect.objectContaining({ path: ["model"] })]);
+      }
+    }
+  });
+
+  it("shows nobody else the field, nor a task or another instance", () => {
+    for (const [role, platform] of [
+      [CUSTOMER, Platform.AI],
+      [CUSTOMER, Platform.MCP],
+      [PUBLIC, Platform.AI],
+      [PUBLIC, Platform.MCP],
+      [ADMIN, Platform.CRON],
+      [ADMIN, Platform.REMOTE_SKILL],
+    ] as const) {
+      expect(
+        modelOf(role, platform, ChatModelId.NATIVE_CODEX_SOL),
+      ).toBeUndefined();
+    }
+    for (const role of [CUSTOMER, PUBLIC]) {
+      expect(generateInputSchema(POST, [role]).shape).not.toHaveProperty(
+        "model",
+      );
+    }
+  });
+
+  it("lets the composer and the terminal send every model", () => {
+    for (const platform of [
+      Platform.NEXT_PAGE,
+      Platform.NEXT_API,
+      Platform.CLI,
+    ]) {
+      for (const model of [...Object.values(ChatModelId), "auto"]) {
+        expect(modelOf(CUSTOMER, platform, model)).toBe(model);
       }
     }
   });

@@ -60,6 +60,7 @@ import {
 } from "./constants";
 import {
   modelIdForName,
+  subscriptionModels,
   subscriptionOptions,
   subscriptionSchema,
 } from "./subscription";
@@ -161,15 +162,25 @@ const { POST: runPost } = createEndpoint({
           ...ChatModelIdOptions,
         ],
         columns: 6,
-        // Agent callers resolve the model from skill/favorite. Human surfaces
-        // (web composer, desktop, CLI) keep it: the composer's model picker
-        // writes this field, and stripping it silently dropped the pick.
+        // A model never picks what a person pays for: skill and favorite do.
+        // Human surfaces (web composer, desktop, CLI) keep the field.
         hiddenForPlatforms: [
           Platform.AI,
           Platform.MCP,
           Platform.REMOTE_SKILL,
           Platform.CRON,
         ],
+        // The owner's own subscriptions cost no credits.
+        platformException: {
+          platforms: [Platform.AI, Platform.MCP],
+          visibleFor: [UserPermissionRole.ADMIN],
+          schema: z
+            .enum(subscriptionModels().map(({ id }) => id))
+            .optional()
+            .describe(
+              "A model of the owner's own subscriptions, instead of credits. Leave it out to use the model of the skill, favorite or provider.",
+            ),
+        },
         schema: z
           .string()
           .transform(modelIdForName)
@@ -677,8 +688,8 @@ const { POST: runPost } = createEndpoint({
         prompt:
           "Create a Python code reviewer skill. Personality: direct, zero-fluff. Focuses on correctness and idiomatic Python. Target: professional developers. Model: BRILLIANT.",
       },
-      // Simple: a skill picks the model (AI callers cannot pass model; an
-      // example without skill/favoriteId taught them prompt-only calls,
+      // Simple: a skill picks the model (AI callers cannot name one that costs
+      // credits; an example without skill/favoriteId taught them prompt-only calls,
       // prod 12-19 8RB0OdA0). Human surfaces may add model.
       simple: {
         skill: "thea",

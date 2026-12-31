@@ -42,6 +42,7 @@ import type {
   ConstrainedChildUsage,
   FieldUsageConfig,
   ObjectChildrenConstraint,
+  PlatformException,
   SchemaTypes,
   UnionObjectWidgetConfigConstrain,
 } from "./types";
@@ -62,6 +63,7 @@ interface SchemaGeneratableField {
   optional?: boolean;
   visibleFor?: readonly (typeof UserPermissionRoleValue)[];
   hiddenForPlatforms?: readonly Platform[];
+  platformException?: PlatformException;
   serverDefault?: (
     ctx: ServerDefaultContext,
   ) => WidgetData | undefined | Promise<WidgetData | undefined>;
@@ -618,7 +620,8 @@ export type InferObjectType<C, Usage extends FieldUsage> =
  *   guarantee - excluded fields are stripped by Zod's default `.strip()` behaviour
  *   and never reach the handler, regardless of what the client sends.
  * @param platform - Optional calling platform. When provided, fields with
- *   `hiddenForPlatforms` set are excluded from the schema for matching platforms.
+ *   `hiddenForPlatforms` set are excluded from the schema for matching platforms,
+ *   or replaced by their `platformException`.
  */
 export function generateSchemaForUsage<F, Usage extends FieldUsage>(
   field: F,
@@ -663,34 +666,6 @@ export function generateSchemaForUsage<F>(
     }
   };
 
-  /**
-   * Check if a field is visible for the current caller's roles.
-   * If `visibleFor` is absent the field is visible to all.
-   * If `visibleFor` is present and `userRoles` is provided, the caller must
-   * have at least one matching role - otherwise the field is excluded.
-   * When `userRoles` is undefined (static schema build at startup) the
-   * visibility constraint is ignored so the static schema stays permissive.
-   */
-  const isVisibleForRoles = (childField: SchemaGeneratableField): boolean => {
-    if (childField.visibleFor === undefined) {
-      return true; // no constraint - always visible
-    }
-    if (!userRoles) {
-      return true; // no caller context - static build, skip enforcement
-    }
-    if (childField.visibleFor.length === 0 || !Array.isArray(userRoles)) {
-      return false; // explicitly empty (or malformed roles) → no one sees it
-    }
-    return childField.visibleFor.some((role) => userRoles.includes(role));
-  };
-
-  const isHiddenForPlatform = (childField: SchemaGeneratableField): boolean => {
-    if (!platform || !childField.hiddenForPlatforms) {
-      return false; // no platform context or no constraint - always visible
-    }
-    return childField.hiddenForPlatforms.includes(platform);
-  };
-
   // Widget-only fields have no schema and are skipped during schema generation
   if (field.schemaType === "widget") {
     return z.never();
@@ -729,13 +704,7 @@ export function generateSchemaForUsage<F>(
           continue;
         }
 
-        // Skip fields that are not visible for the current caller's roles
-        if (!isVisibleForRoles(childField)) {
-          continue;
-        }
-
-        // Skip fields hidden for the current platform
-        if (isHiddenForPlatform(childField)) {
+        if (isFieldHidden(childField, userRoles, platform)) {
           continue;
         }
 
@@ -779,7 +748,7 @@ export function generateSchemaForUsage<F>(
         }
 
         const childSchema: z.ZodTypeAny = generateSchemaForUsage(
-          childField,
+          platformForm(childField, userRoles, platform),
           targetUsage,
           userRoles,
           platform,
@@ -844,18 +813,12 @@ export function generateSchemaForUsage<F>(
           continue;
         }
 
-        // Skip fields that are not visible for the current caller's roles
-        if (!isVisibleForRoles(childField)) {
-          continue;
-        }
-
-        // Skip fields hidden for the current platform
-        if (isHiddenForPlatform(childField)) {
+        if (isFieldHidden(childField, userRoles, platform)) {
           continue;
         }
 
         const childSchema: z.ZodTypeAny = generateSchemaForUsage(
-          childField,
+          platformForm(childField, userRoles, platform),
           targetUsage,
           userRoles,
           platform,
@@ -1091,38 +1054,54 @@ export function collectServerDefaults(
   return result;
 }
 
-/**
- * Check whether a field is hidden for the given roles/platform combination.
- * Reuses the same logic as `generateSchemaForUsage` visibility checks.
- */
+/** Without roles (the static schema at startup) role limits do not apply. */
+function hasOneOfRoles(
+  allowed: readonly (typeof UserPermissionRoleValue)[] | undefined,
+  userRoles: readonly (typeof UserPermissionRoleValue)[] | undefined,
+): boolean {
+  if (allowed === undefined || !userRoles) {
+    return true;
+  }
+  return (
+    Array.isArray(userRoles) && allowed.some((role) => userRoles.includes(role))
+  );
+}
+
+function hasPlatformException(
+  field: SchemaGeneratableField,
+  userRoles: readonly (typeof UserPermissionRoleValue)[] | undefined,
+  platform: Platform,
+): boolean {
+  const exception = field.platformException;
+  return Boolean(
+    userRoles &&
+    exception?.platforms.includes(platform) &&
+    hasOneOfRoles(exception.visibleFor, userRoles),
+  );
+}
+
+/** The field as these roles get it on this platform. */
+function platformForm(
+  field: SchemaGeneratableField,
+  userRoles: readonly (typeof UserPermissionRoleValue)[],
+  platform: Platform,
+): SchemaGeneratableField {
+  return hasPlatformException(field, userRoles, platform)
+    ? { ...field, schema: field.platformException?.schema }
+    : field;
+}
+
+/** Whether these roles do not get the field on this platform. */
 function isFieldHidden(
-  field: {
-    visibleFor?: readonly (typeof UserPermissionRoleValue)[];
-    hiddenForPlatforms?: readonly Platform[];
-  },
+  field: SchemaGeneratableField,
   userRoles: readonly (typeof UserPermissionRoleValue)[],
   platform: Platform,
 ): boolean {
-  // visibleFor check
-  if (field.visibleFor !== undefined) {
-    if (userRoles) {
-      if (field.visibleFor.length === 0 || !Array.isArray(userRoles)) {
-        return true;
-      }
-      if (!field.visibleFor.some((role) => userRoles.includes(role))) {
-        return true;
-      }
-    }
-  }
-
-  // hiddenForPlatforms check
-  if (platform && field.hiddenForPlatforms) {
-    if (field.hiddenForPlatforms.includes(platform)) {
-      return true;
-    }
-  }
-
-  return false;
+  return (
+    !hasOneOfRoles(field.visibleFor, userRoles) ||
+    (Boolean(field.hiddenForPlatforms?.includes(platform)) &&
+      !hasPlatformException(field, userRoles, platform))
+  );
 }
 
 /**

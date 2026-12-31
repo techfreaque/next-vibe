@@ -172,6 +172,21 @@ it("runs a subscription's own model in the folder of the command", async () => {
   expect(runAndWait.mock.calls[1]?.[0].nativeOptions).toBeUndefined();
 });
 
+it("runs the subscription model an agent of the owner names", async () => {
+  expect(
+    await start(
+      { model: ChatModelId.NATIVE_CODEX_ASTRA, prompt: "Work" },
+      { platform: Platform.AI },
+    ),
+  ).toMatchObject({ success: true });
+  const [[call]] = runAndWait.mock.calls;
+  expect(call).toMatchObject({
+    data: { model: ChatModelId.NATIVE_CODEX_ASTRA, excludeMemories: true },
+  });
+  // Only a command means the folder it was typed in.
+  expect(call.nativeOptions).toBeUndefined();
+});
+
 it("uses the saved coding agent only for new Vibe Coder runs without explicit choices", async () => {
   await db.insert(chatSettings).values({
     userId: admin.id,

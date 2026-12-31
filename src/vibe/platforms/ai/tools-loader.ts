@@ -911,7 +911,11 @@ export function createToolFromEndpoint(
       }
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
         const args = normalizeArgs(raw);
-        for (const message of aiRunModelSourceIssues(args)) {
+        for (const message of aiRunModelSourceIssues(
+          args,
+          endpoint,
+          context.user,
+        )) {
           ctx.addIssue({ code: "custom", path: ["skill"], message });
         }
         const sessionIssue = aiRunSessionIssue(
@@ -1530,6 +1534,7 @@ const aiRunModelSourceSchema = z
     skill: z.string().optional(),
     favoriteId: z.string().optional(),
     provider: z.string().optional(),
+    model: z.string().optional(),
   })
   .refine(hasAiRunModelSource);
 const aiRunSessionFields = z.object({
@@ -1563,8 +1568,23 @@ function aiRunSessionIssue(
   return undefined;
 }
 
-function aiRunModelSourceIssues(input: WidgetData): string[] {
-  const result = aiRunModelSourceSchema.safeParse(input);
+function aiRunModelSourceIssues(
+  input: WidgetData,
+  endpoint: CreateApiEndpointAny,
+  user: JwtPayloadType,
+): string[] {
+  const { shape } = generateInputSchema(
+    endpoint,
+    filterUserPermissionRoles(user.roles),
+  );
+  // A model counts only for a caller who is offered the field.
+  const result = (
+    "model" in shape
+      ? aiRunModelSourceSchema
+      : aiRunModelSourceSchema.safeExtend({
+          model: z.undefined().catch(undefined),
+        })
+  ).safeParse(input);
   if (!result.success) {
     return [AI_RUN_MODEL_SOURCE_HINT];
   }
@@ -2283,9 +2303,9 @@ export async function modelTargetIssues(
     }
   }
   if (source === "model" && endpoint.aliases?.includes(AI_RUN_ALIAS)) {
-    // The AI field schema omits model and is rebuilt from individual fields.
+    // The AI field schema is rebuilt from individual fields.
     // Restore this endpoint's cross-field requirement for model arguments.
-    issues.push(...aiRunModelSourceIssues(modelInput));
+    issues.push(...aiRunModelSourceIssues(modelInput, endpoint, user));
     const sessionIssue = aiRunSessionIssue(
       modelInput,
       user,

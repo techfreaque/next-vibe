@@ -183,11 +183,17 @@ export type FieldUsageConfig =
   | { request: "urlPathParams"; response: true }
   | { request: "data&urlPathParams"; response: true };
 
+/** On `platforms` these roles get the field, but only with this schema. */
+export interface PlatformException {
+  platforms: readonly Platform[];
+  visibleFor: readonly (typeof UserPermissionRoleValue)[];
+  schema: z.ZodTypeAny;
+}
+
 /**
  * Common widget properties
  * TKey allows scoped translation keys
  */
-
 export interface BaseWidgetConfig<
   TUsage extends FieldUsageConfig,
   TSchemaType extends SchemaTypes,
@@ -216,6 +222,8 @@ export interface BaseWidgetConfig<
    * Use this to hide admin/web-only fields from AI, MCP, or CLI consumers.
    */
   hiddenForPlatforms?: readonly Platform[];
+  /** Who gets a field that `hiddenForPlatforms` hides after all. */
+  platformException?: PlatformException;
   /**
    * Server-side default value resolver for hidden fields.
    * Called after validation when the field is stripped by `hiddenForPlatforms`

@@ -39,6 +39,8 @@ The four controls accept a name or chat ID. If both match, the chat ID takes pre
 
 `provider` (`claude-code`, `codex`, `antigravity`, `open-code`) runs on a subscription this computer is signed in to instead of credits. Only admins can use it, and never from a public or incognito chat. It stays an explicit field because some model names exist twice: `gpt-6.2-sol` alone is the paid model.
 
+An agent of an admin may also name a subscription model in `model`, by its catalog id (`native-codex-sol`). It never sees or gets a model that costs credits: skill and favorite decide what a person pays for. Customers' agents do not have the field.
+
 - `cwd` is the project folder. The terminal and MCP use the folder of the command. Credential and system folders are refused.
 - `sandbox` is `read-only`, `workspace-write` or `danger-full-access`. `effort` is checked against the model.
 - A run follows the `AGENTS.md` and `AGENTS.local.md` of its folder. `project-rules.ts` in `native-agent` adds what a CLI does not read itself.
