@@ -12,6 +12,8 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -32,6 +34,10 @@ import { TaxReportDirection, TaxReportDirectionDB } from "./enum";
 const TaxReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaxReportWidget })),
 );
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "report.widget.period.label",
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -55,7 +61,8 @@ const { GET } = createEndpoint({
     render: TaxReportWidgetLazy,
     usage: { request: "data", response: true },
     children: {
-      // === REQUEST FIELDS ===
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

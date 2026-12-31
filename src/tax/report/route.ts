@@ -15,6 +15,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     dbPool: "long-running",
     handler: ({ data, user, logger, locale }) =>
-      TaxReportRepository.getReport(data, user.id, logger, locale),
+      TaxReportRepository.open(data, user, logger, locale),
   },
 });

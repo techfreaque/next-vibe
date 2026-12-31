@@ -27,6 +27,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
@@ -43,6 +45,7 @@ import {
   companies,
   companyMembers,
 } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { expenseLines, expenseReports } from "@/expenses/db";
 import {
@@ -76,6 +79,7 @@ import type {
   TaxReportResponseOutput,
 } from "./definition";
 import { TaxReportDirection, type TaxReportDirectionValue } from "./enum";
+import { taxReportDashboard } from "./layout";
 import {
   expenseInputVatDeducted,
   expensePostingJoin,
@@ -93,6 +97,45 @@ import {
 } from "./settlement-vat";
 
 export class TaxReportRepository {
+  /** The report under the numbers people can arrange. */
+  static async open(
+    data: TaxReportRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<TaxReportResponseOutput>> {
+    const report = await this.getReport(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const companyId = report.data.reportCompanyId;
+    const manager = await CompanyAuthRepository.requireMember(
+      user.id,
+      companyId,
+      CompanyMemberRole.ADMIN,
+      logger,
+      locale,
+    );
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: taxReportDashboard,
+      title: scopedTranslation.scopedT(locale).t("report.title"),
+      actor: { user, locale },
+      companyId,
+      canShare: manager.success,
+      defaultRange: {
+        from: new Date(report.data.reportDateFrom),
+        to: nextAccountingDay(new Date(report.data.reportDateTo)),
+      },
+      period: data.period,
+      editing: data.editing,
+      sourceParams: { currency: report.data.reportCurrency },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: TaxReportRequestOutput,
     userId: string,

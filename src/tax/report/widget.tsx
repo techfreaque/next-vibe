@@ -2,11 +2,8 @@
 
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import {
-  AnalyticsSegmented,
-  KpiGrid,
-  KpiTile,
-} from "next-vibe/ui/components/analytics";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import { AnalyticsSegmented } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -54,29 +51,7 @@ import { ReportRangeControl } from "@/finance/report-period-control";
 
 import { exactVatPeriod } from "../vat-return/period";
 import type definition from "./definition";
-import type { TaxReportResponseOutput } from "./definition";
-import { TaxReportDirection, TaxReportDirectionDB } from "./enum";
-
-const SALES_SIDE: readonly string[] = [
-  TaxReportDirection.SALES,
-  TaxReportDirection.POS_SALES,
-  TaxReportDirection.CREDIT_NOTES,
-];
-
-function sumWhere(
-  totals: TaxReportResponseOutput["totals"] | undefined,
-  matches: (direction: string) => boolean,
-): { base: number; tax: number } {
-  return (totals ?? [])
-    .filter((row) => matches(row.direction))
-    .reduce(
-      (sum, row) => ({
-        base: sum.base + row.taxableAmount,
-        tax: sum.tax + row.taxAmount,
-      }),
-      { base: 0, tax: 0 },
-    );
-}
+import { TaxReportDirectionDB } from "./enum";
 
 export function TaxReportWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -149,11 +124,6 @@ export function TaxReportWidget(): JSX.Element {
         })
       : t("report.description");
 
-  const sales = sumWhere(data?.totals, (d) => SALES_SIDE.includes(d));
-  const purchases = sumWhere(
-    data?.totals,
-    (d) => d === TaxReportDirection.PURCHASES,
-  );
   const hasRows = !!data?.rows?.length;
 
   const groups = TaxReportDirectionDB.flatMap((direction) => {
@@ -169,43 +139,9 @@ export function TaxReportWidget(): JSX.Element {
       }
       aria-busy={!matches}
     >
+      {data.view && <SenseDashboardWidget inline filters={<></>} />}
       {hasRows ? (
-        <>
-          <KpiGrid columns={4}>
-            <KpiTile
-              locale={locale}
-              format="currency"
-              currency={data.reportCurrency}
-              label={t("report.widget.kpi.salesTax")}
-              value={sales.tax}
-              tone={sales.tax === 0 ? "muted" : "default"}
-            />
-            <KpiTile
-              locale={locale}
-              format="currency"
-              currency={data.reportCurrency}
-              label={t("report.widget.kpi.salesBase")}
-              value={sales.base}
-              tone={sales.base === 0 ? "muted" : "default"}
-            />
-            <KpiTile
-              locale={locale}
-              format="currency"
-              currency={data.reportCurrency}
-              label={t("report.widget.kpi.purchaseTax")}
-              value={purchases.tax}
-              tone={purchases.tax === 0 ? "muted" : "default"}
-            />
-            <KpiTile
-              locale={locale}
-              format="currency"
-              currency={data.reportCurrency}
-              label={t("report.widget.kpi.purchaseBase")}
-              value={purchases.base}
-              tone={purchases.base === 0 ? "muted" : "default"}
-            />
-          </KpiGrid>
-          <Div className="overflow-x-auto rounded-lg border bg-card">
+        <Div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -265,8 +201,7 @@ export function TaxReportWidget(): JSX.Element {
                 ])}
               </TableBody>
             </Table>
-          </Div>
-        </>
+        </Div>
       ) : (
         <Div className="rounded-lg border bg-card">
           <EmptyBlock

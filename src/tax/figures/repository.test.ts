@@ -77,6 +77,7 @@ beforeEach(() => {
 async function read(
   figures?: TaxFiguresRequestOutput["figures"],
   range = { from: new Date("2026-10-01"), to: new Date("2027-01-01") },
+  currency?: TaxFiguresRequestOutput["currency"],
 ) {
   const { TaxFiguresRepository } = await import("./repository");
   const answer = await TaxFiguresRepository.read(
@@ -85,6 +86,7 @@ async function read(
       companyId: COMPANY,
       figures,
       range,
+      currency,
     },
     createEndpointLogger(false, "en-US"),
     "en-US",
@@ -132,4 +134,10 @@ it("shows the last month when a company cannot file the whole year", async () =>
   expect(asked.period).toMatch(/^\d{4}-\d{2}$/);
   expect(data.vatDue?.current.value).toBe(150);
   expect(data.salesTax?.current.value).toBe(210);
+});
+
+it("reads the currency the report shows and keeps it in the link", async () => {
+  const data = await read(["salesTax"], undefined, "USD");
+  expect(asked.report?.currency).toBe("USD");
+  expect(data.salesTax?.link?.data).toMatchObject({ currency: "USD" });
 });

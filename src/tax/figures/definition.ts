@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import {
   senseFigureField,
   senseSourceRequestFields,
@@ -57,6 +58,12 @@ const { GET } = createEndpoint({
       ...senseSourceRequestFields(scopedTranslation, {
         range: "report.widget.period.label",
         figures: "figures.only",
+      }),
+      currency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "report.currency.label",
+        schema: z.enum(CurrenciesArr).optional(),
       }),
       vatDue: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.vatDue.label",

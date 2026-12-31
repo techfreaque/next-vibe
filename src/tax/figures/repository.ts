@@ -34,6 +34,7 @@ import {
   parseVatPeriod,
 } from "../vat-return/period";
 import { VatReturnRepository } from "../vat-return/repository";
+import { TAX_REPORT_TOOL } from "./constants";
 import type {
   TaxFiguresRequestOutput,
   TaxFiguresResponseOutput,
@@ -60,6 +61,8 @@ interface Scope {
   companyId: string;
   userId: string;
   range: { from: Date; to: Date } | undefined;
+  /** Currency of the report. The return is always in that of the company. */
+  reportCurrency: TaxFiguresRequestOutput["currency"];
   logger: EndpointLogger;
   locale: CountryLanguage;
 }
@@ -92,6 +95,7 @@ export class TaxFiguresRepository {
       companyId: access.data.companyId,
       userId,
       range: data.range,
+      reportCurrency: data.currency,
       logger,
       locale,
     };
@@ -156,7 +160,7 @@ async function readVatDue({
 }
 
 async function readReport(
-  { companyId, userId, range: asked, logger, locale }: Scope,
+  { companyId, userId, range: asked, reportCurrency, logger, locale }: Scope,
   figures: TaxFiguresRequestOutput["figures"],
 ): Promise<ResponseType<Pick<Figures, (typeof REPORT_FIGURES)[number]>>> {
   const range = asked ?? sensePeriodRange("this-month");
@@ -165,6 +169,7 @@ async function readReport(
       companyId,
       dateFrom: range.from,
       dateTo: new Date(range.to.getTime() - 1),
+      currency: reportCurrency,
     },
     userId,
     logger,
@@ -176,12 +181,13 @@ async function readReport(
   const { t } = scopedTranslation.scopedT(locale);
   const { totals, rows, reportCurrency: currency } = report.data;
   const link = {
-    tool: "tax_report_GET",
+    tool: TAX_REPORT_TOOL,
     label: t("report.title"),
     data: {
       companyId,
       dateFrom: isoDay(range.from),
       dateTo: lastDay(range),
+      ...(reportCurrency ? { currency: reportCurrency } : {}),
     },
   };
   const total = (
