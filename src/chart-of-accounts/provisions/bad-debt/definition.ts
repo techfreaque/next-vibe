@@ -50,7 +50,7 @@ const fields = customWidgetObject({
   render: BadDebtWidgetLazy,
   usage: { request: "data", response: true },
   children: {
-    ...collectionSummaryFields(scopedTranslation, "fields.agingTier"),
+    ...collectionSummaryFields(scopedTranslation, "badDebt.title"),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
