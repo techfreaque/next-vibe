@@ -30,7 +30,20 @@ describe("parseSignupFormRequest", () => {
     ).toBe(true);
   });
 
-  it("keeps origin-only callers without our page build header outside the form", () => {
+  it("recognizes the form a skill page opens over itself", () => {
+    expect(
+      SignupRepository.parseSignupFormRequest(
+        Platform.NEXT_API,
+        patch(
+          `${appOrigin}/de-DE/skill/thea`,
+          "a8c8930ecd391bf29f801e21c77f8b8aab2da63c",
+        ),
+        "PATCH",
+      ).signupForm,
+    ).toBe(true);
+  });
+
+  it("keeps callers without our page build header outside the form", () => {
     expect(
       SignupRepository.parseSignupFormRequest(
         Platform.NEXT_API,
@@ -41,7 +54,7 @@ describe("parseSignupFormRequest", () => {
     expect(
       SignupRepository.parseSignupFormRequest(
         Platform.NEXT_API,
-        patch(`${appOrigin}/de-DE/chat`, "a8c8930ecd"),
+        patch(`${appOrigin}/de-DE/chat`, null),
         "PATCH",
       ).signupForm,
     ).toBe(false);

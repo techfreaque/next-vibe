@@ -121,16 +121,13 @@ export class SignupRepository {
     const signupPage =
       sameOrigin &&
       /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
-    // Safari's tracking protection trims even a same-origin Referer to the
-    // origin (prod gpHKGrjL + tLQ-szkw 2026-12-11 08:44: a mistyped code from
-    // the signup form arrived with referer "/" and was logged twice as an
-    // unhandled refusal). Only our pages send the build header, and the signup
-    // page holds the only form that posts this endpoint.
+    // Skill and favorite pages open the signup form over themselves, and Safari
+    // trims the Referer to the origin. Only our client sends the build header,
+    // so with it every page of ours holds the form.
     const hasPageBuild =
       readPageBuildId(request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null) !==
       null;
-    const originOnlyOwnPage =
-      sameOrigin && referrer.pathname === "/" && hasPageBuild;
+    const ownPage = sameOrigin && hasPageBuild;
     const methodMatches = request?.method === method;
     const sameOriginFetch =
       request?.headers.get("sec-fetch-site") === "same-origin";
@@ -138,7 +135,7 @@ export class SignupRepository {
       request?.headers.get("accept")?.includes("application/json") === true;
     const signupForm =
       platform === Platform.NEXT_API &&
-      (signupPage || originOnlyOwnPage) &&
+      (signupPage || ownPage) &&
       methodMatches &&
       sameOriginFetch &&
       acceptsJson;
@@ -319,7 +316,7 @@ export class SignupRepository {
           );
           // A person who entered a code can correct the optional field and
           // resubmit. An invalid prefilled code may point to a broken link.
-          if (signupForm && !(signupPage && urlCode)) {
+          if (signupForm && !urlCode) {
             logger.info(OperationalOutcome.SIGNUP_REFERRAL_REFUSED, {
               signupReferralContext,
             });
