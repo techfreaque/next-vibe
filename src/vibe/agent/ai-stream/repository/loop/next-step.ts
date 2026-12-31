@@ -97,7 +97,7 @@ export class NextStep {
       // Charge for the current authorized fragment at final admission below.
       project?.withoutProject ?? this.sent.system,
       priorPromptEstimate,
-      stepNumber,
+      steps,
       budgetModel,
     );
     if (beforePrep.cap.kind === "unaffordable") {
@@ -140,11 +140,11 @@ export class NextStep {
         )
       : this.sent.system;
     let effectiveBudgetModel = budgetModel;
-    let { cap, inputTokens } = await this.budget.checkNextStep(
+    let { cap, inputTokens, expectedCredits } = await this.budget.checkNextStep(
       messages,
       systemPrompt,
       priorPromptEstimate,
-      stepNumber,
+      steps,
       effectiveBudgetModel,
     );
     const switchedModel = await this.route.widen(inputTokens, messages, true);
@@ -154,11 +154,11 @@ export class NextStep {
         this.p.modelConfig,
         this.p.streamAbortController.signal,
       );
-      ({ cap, inputTokens } = await this.budget.checkNextStep(
+      ({ cap, inputTokens, expectedCredits } = await this.budget.checkNextStep(
         messages,
         systemPrompt,
         priorPromptEstimate,
-        stepNumber,
+        steps,
         effectiveBudgetModel,
       ));
     }
@@ -174,7 +174,12 @@ export class NextStep {
     // pool (parallel turns, sub-agents) must not be able to spend its credits.
     const endHold = this.p.timing?.stepPreparation(stepNumber, "creditHoldMs");
     const held = await this.meter.holds
-      .reserve({ inputTokens, cap, budgetModel: effectiveBudgetModel })
+      .reserve({
+        inputTokens,
+        cap,
+        budgetModel: effectiveBudgetModel,
+        expectedCredits,
+      })
       .finally(() => endHold?.());
     if (held.kind !== "granted") {
       this.refusal = await this.budget.holdRefused(

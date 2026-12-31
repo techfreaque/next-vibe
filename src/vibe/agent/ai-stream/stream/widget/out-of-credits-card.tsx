@@ -42,6 +42,7 @@ import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-pro
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatReturnPath } from "../../../chat/hooks/use-chat-navigation-store";
+import type { BudgetCut } from "../../../chat/threads/[threadId]/messages/widget/balance-cut";
 import { scopedTranslation as freeUseMessages } from "../../free-use-notice/i18n";
 import { useFreeUseNotice } from "../../free-use-notice/use-notice";
 import type { ChatModelId } from "../../models-definitions";
@@ -59,6 +60,8 @@ interface OutOfCreditsCardProps {
   onPickModel?: (model: ChatModelId) => void;
   variant?: "composer" | "card";
   allowance?: AllowanceRefusal;
+  /** The balance cut a reply that had started: what happened, in the server's words. */
+  cut?: { kind: BudgetCut; detail: string };
   balance?: number;
   currentModelId?: string;
   /** A non-chat surface can supply its own offer, or null to disable it. */
@@ -468,10 +471,17 @@ function FreeUsePauseCard({
   );
 }
 
+const cutTitle = {
+  "errors.balanceStoppedBeforeAnswer": "outOfCredits.cut.stopped",
+  "errors.balanceAnsweredEarly": "outOfCredits.cut.early",
+  "errors.balanceAnsweredWithoutTools": "outOfCredits.cut.withoutTools",
+} as const satisfies Record<BudgetCut, string>;
+
 function WalletCard({
   locale,
   isGuest,
   reason,
+  cut,
   onDismiss,
   onPickModel,
   variant,
@@ -516,6 +526,9 @@ function WalletCard({
     );
   }
 
+  // A reply that answered needs credits to go on, not another model.
+  const answered =
+    cut !== undefined && cut.kind !== "errors.balanceStoppedBeforeAnswer";
   const chatLighter =
     !reason && lighterModel === undefined && left > 0
       ? findLighterModel({
@@ -525,18 +538,19 @@ function WalletCard({
           availability,
         })
       : null;
-  const alternative =
-    lighterModel ??
-    (chatLighter && {
-      name: chatLighter.model.name,
-      onPick: (): void => {
-        if (onPickModel) {
-          onPickModel(chatLighter.model.id);
-        } else {
-          useModelSelectorState.getState().setModelSelectorOpen(true);
-        }
-      },
-    });
+  const alternative = answered
+    ? null
+    : (lighterModel ??
+      (chatLighter && {
+        name: chatLighter.model.name,
+        onPick: (): void => {
+          if (onPickModel) {
+            onPickModel(chatLighter.model.id);
+          } else {
+            useModelSelectorState.getState().setModelSelectorOpen(true);
+          }
+        },
+      }));
 
   const head = ((): { title: string; detail: string | null } => {
     if (reason) {
@@ -550,6 +564,9 @@ function WalletCard({
         title: t("outOfCredits.compact.pastDue"),
         detail: t("outOfCredits.compact.pastDueDetail"),
       };
+    }
+    if (cut) {
+      return { title: t(cutTitle[cut.kind]), detail: cut.detail };
     }
     if (freeStatus === FreeCreditsStatus.SUBNET_LIMIT) {
       return {

@@ -655,9 +655,11 @@ export const translations: typeof enTranslations = {
     insufficientCredits:
       "Non bastano i crediti per completare questa richiesta.",
     balanceStoppedBeforeAnswer:
-      "I crediti sono finiti prima della risposta. Per scriverla servono {{cost}} crediti, te ne restano {{balance}}. Ricarica o scegli un modello più economico, poi invia di nuovo.",
+      "La risposta costa ancora {{cost}} crediti e te ne restano {{balance}}. Procurati altri crediti o scegli un modello più economico, poi invia di nuovo.",
     balanceAnsweredEarly:
-      "Il tuo saldo è quasi esaurito, quindi l'IA ha smesso di usare gli strumenti e ha risposto con quello che aveva già trovato. Ricarica, poi scrivi «Continua» per farla ripartire da lì.",
+      "I tuoi crediti sono quasi finiti, quindi l'IA ha smesso di usare gli strumenti e ha risposto con quello che aveva già trovato. Procurati altri crediti, poi scrivi «Continua» per farla ripartire da lì.",
+    balanceAnsweredWithoutTools:
+      "I tuoi crediti bastano solo per un altro passo, quindi l'IA ha risposto senza ricerche, immagini o altri strumenti. Con più crediti potrà usarli di nuovo.",
     connectionFailed:
       "Non è riuscito a connettersi al servizio AI. Si prega di controllare la connessione e riprovare.",
     upstreamConnectionClosed:
@@ -830,6 +832,11 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Si è fermata prima della risposta",
+      early: "Risposta con gli ultimi crediti",
+      withoutTools: "Risposta senza strumenti",
+    },
     compact: {
       pastDue: "Il pagamento del piano è scaduto",
       pastDueDetail: "Controlla il pagamento per rinnovare il piano.",

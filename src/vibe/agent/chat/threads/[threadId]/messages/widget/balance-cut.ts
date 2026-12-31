@@ -23,3 +23,20 @@ export function isBalanceCutStreamError(
     message.errorCode === String(ErrorResponseTypes.PAYMENT_REQUIRED.errorCode)
   );
 }
+
+/** What the person's own balance did to a reply; the credit card says it. */
+export const BUDGET_CUTS = [
+  "errors.balanceStoppedBeforeAnswer",
+  "errors.balanceAnsweredEarly",
+  "errors.balanceAnsweredWithoutTools",
+] as const;
+
+export type BudgetCut = (typeof BUDGET_CUTS)[number];
+
+/** Undefined for a refusal before the first step and for messages stored before the cause was. */
+export function budgetCutOf(
+  message: Pick<ChatMessage, "metadata">,
+): BudgetCut | undefined {
+  const cause = message.metadata?.streamError?.cause;
+  return BUDGET_CUTS.find((cut) => cut === cause);
+}

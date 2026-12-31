@@ -25,7 +25,7 @@ import { type ChatModelOption } from "../../models";
 import { getOpenUncensoredBudgetModel } from "../../providers/openuncensored/openuncensored";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
 import { minimumInputCredits } from "../billing/input-cost-gate";
-import { computeOutputCap, type OutputCap } from "../billing/output-cost-cap";
+import type { OutputCap } from "../billing/output-cost-cap";
 import {
   estimatedContextOutputRoom,
   stepOutputTokenLimit,
@@ -41,11 +41,12 @@ import {
 import { StreamAbortError, StreamErrorType } from "../run-state/constants";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import {
-  estimatedStepCredits,
+  ANSWER_ADVANCE_CREDITS,
   expectedStepOutputTokens,
-  measuredInputShare,
+  expectedToolStepOutputTokens,
+  type MeteredStep,
   type NextStepBudgetFacts,
-  stepCredits,
+  nextStepCredits,
 } from "./turn-end";
 import type { TurnRoute } from "./turn-route";
 
@@ -186,132 +187,146 @@ export class StepBudget {
     return stepOutputTokenLimit(route, inputTokens);
   }
 
-  /** Price a follow-up using the last reported prompt size to correct underestimates. */
+  /**
+   * May the balance pay the next step: priced from what the last one was
+   * charged (turn-end.ts), with the last reported prompt size correcting an
+   * underestimate.
+   */
   async checkNextStep(
     messages: ModelMessage[],
     systemPrompt: string,
     priorPromptEstimate: number,
-    stepNumber: number,
+    steps: readonly StepResult<ToolSet>[],
     budgetModel: ChatModelOption,
-  ): Promise<{ cap: OutputCap; inputTokens: number }> {
+  ): Promise<{ cap: OutputCap; inputTokens: number; expectedCredits: number }> {
     const { modelConfig, modelCost, ctx, logger } = this.p;
     const inputTokens =
       (await this.estimateInput(messages, systemPrompt)) +
       Math.max(0, ctx.lastStepInputTokens - priorPromptEstimate);
-    const remainingCredits = this.remainingCredits();
-    const cap = computeOutputCap({
-      model: budgetModel,
-      modelCost,
-      remainingCredits,
-      inputTokens,
-    });
-    if (cap.kind === "unaffordable") {
-      ctx.creditBudgetStopped = true;
-      ctx.creditBudgetNextStep = {
-        inputTokens,
-        requiredCredits: cap.requiredCredits,
-        remainingCredits,
-      };
-      logger.info("[AI Stream] Balance cannot pay another step - ending loop", {
-        model: modelConfig.id,
-        threadId: this.p.threadId,
-        steps: stepNumber,
-        remainingCredits,
-        nextInputTokens: inputTokens,
-        requiredCredits: cap.requiredCredits,
-      });
+    if (modelCost === 0) {
+      return { cap: { kind: "uncapped" }, inputTokens, expectedCredits: 0 };
     }
-    return { cap, inputTokens };
+    const remainingCredits = this.remainingCredits();
+    const requiredCredits = nextStepCredits(
+      budgetModel,
+      this.lastStep(steps),
+      inputTokens,
+      expectedStepOutputTokens(budgetModel, this.writtenTokens(steps)),
+    );
+    const expectedCredits = Math.max(
+      0,
+      requiredCredits - ANSWER_ADVANCE_CREDITS,
+    );
+    if (remainingCredits + 1e-9 >= expectedCredits) {
+      return { cap: { kind: "uncapped" }, inputTokens, expectedCredits };
+    }
+    ctx.creditBudgetStopped = true;
+    ctx.creditBudgetNextStep = {
+      inputTokens,
+      requiredCredits,
+      remainingCredits,
+    };
+    logger.info("[AI Stream] Balance cannot pay another step - ending loop", {
+      model: modelConfig.id,
+      threadId: this.p.threadId,
+      steps: steps.length,
+      remainingCredits,
+      nextInputTokens: inputTokens,
+      requiredCredits,
+    });
+    return {
+      cap: { kind: "unaffordable", requiredCredits },
+      inputTokens,
+      expectedCredits,
+    };
   }
 
-  /** The model meter at the last budget decision (nextStepFacts). */
-  private lastBudgetReading: { steps: number; modelCredits: number } | null =
-    null;
+  /** The model meter when a finished step was first priced (lastStep). */
+  private lastReading: {
+    steps: number;
+    modelCredits: number;
+    route: string;
+    /** The meter's growth over that step; null when not read before it. */
+    credits: number | null;
+  } | null = null;
 
   /**
-   * Model credits the last finished step was charged: the meter's growth
-   * since the decision before it. null when that decision did not read it
-   * (or the turn's tokens were billed already).
+   * The last finished step and what it was charged. Unmeasured when the
+   * decision before it did not read the meter, when the turn's tokens were
+   * billed already, or when another route serves the next step.
    */
-  private lastStepModelCredits(stepCount: number): number | null {
-    if (this.p.ctx.tokensBilled) {
+  private lastStep(steps: readonly StepResult<ToolSet>[]): MeteredStep | null {
+    if (steps.length === 0) {
       return null;
     }
-    const modelCredits = accruedModelCreditsForTask(this.loop);
-    const previous = this.lastBudgetReading;
-    this.lastBudgetReading = { steps: stepCount, modelCredits };
-    if (stepCount === 1) {
-      return modelCredits;
+    const { modelConfig, ctx } = this.p;
+    const usage = steps.at(-1)?.usage;
+    const route = `${modelConfig.apiProvider}:${modelConfig.providerModel}`;
+    if (this.lastReading?.steps !== steps.length && !ctx.tokensBilled) {
+      const modelCredits = accruedModelCreditsForTask(this.loop);
+      const before =
+        steps.length === 1
+          ? 0
+          : this.lastReading?.steps === steps.length - 1
+            ? this.lastReading.modelCredits
+            : null;
+      this.lastReading = {
+        steps: steps.length,
+        modelCredits,
+        route,
+        credits: before === null ? null : modelCredits - before,
+      };
     }
-    return previous?.steps === stepCount - 1
-      ? modelCredits - previous.modelCredits
-      : null;
+    const reading = this.lastReading;
+    return {
+      credits:
+        reading?.steps === steps.length &&
+        reading.route === route &&
+        usage?.inputTokens
+          ? reading.credits
+          : null,
+      inputTokens: usage?.inputTokens ?? 0,
+      outputTokens: usage?.outputTokens ?? 0,
+    };
+  }
+
+  /** Output tokens of every step of this turn so far. */
+  private writtenTokens(steps: readonly StepResult<ToolSet>[]): number[] {
+    return steps
+      .slice(this.p.ctx.turnStepOffset)
+      .map((step) => step.usage.outputTokens ?? 0);
   }
 
   /** What the next request and an answer after it would cost (turn-end.ts). */
   nextStepFacts(
-    steps: Array<StepResult<ToolSet>>,
+    steps: readonly StepResult<ToolSet>[],
     inputTokens: number,
     previousInputTokens: number,
     budgetModel: ChatModelOption,
   ): NextStepBudgetFacts {
     const { ctx, modelCost } = this.p;
-    const outputTokens = expectedStepOutputTokens(
-      budgetModel,
-      steps
-        .slice(ctx.turnStepOffset)
-        .map((step) => step.usage.outputTokens ?? 0),
-    );
+    const written = this.writtenTokens(steps);
+    const answerTokens = expectedStepOutputTokens(budgetModel, written);
+    const last = this.lastStep(steps);
     // The answer after the next step also reads that step's results: assume
     // they grow the prompt as much as the last step's did.
     const growth = Math.max(0, inputTokens - previousInputTokens);
-    const answerInputTokens = inputTokens + growth;
-    const measured = this.lastStepModelCredits(steps.length);
+    const price = (input: number, output: number): number =>
+      nextStepCredits(budgetModel, last, input, output);
+    const cost = {
+      answerNow: price(inputTokens, answerTokens),
+      toolStep: price(inputTokens, expectedToolStepOutputTokens(written)),
+      answerAfter: price(inputTokens + growth, answerTokens),
+    };
     const creditLimit = this.p.turnCreditLimit;
-    const lastUsage = steps.at(-1)?.usage;
-    const readTokens = lastUsage?.inputTokens ?? 0;
-    // The credit limit counts what steps are charged: the prompt the last
-    // step read costs what it cost, only the new tokens the worst case.
-    const share = measuredInputShare(budgetModel, {
-      credits: measured,
-      inputTokens: readTokens,
-      outputTokens: lastUsage?.outputTokens ?? 0,
-    });
     return {
       creditLimit:
         creditLimit !== undefined && creditLimit > 0
-          ? {
-              room: creditLimit - this.creditsUsed(),
-              nextStep: estimatedStepCredits(
-                budgetModel,
-                share,
-                readTokens,
-                inputTokens,
-                outputTokens,
-              ),
-              answerAfter: estimatedStepCredits(
-                budgetModel,
-                share,
-                readTokens,
-                answerInputTokens,
-                outputTokens,
-              ),
-            }
+          ? { room: creditLimit - this.creditsUsed(), ...cost }
           : null,
       // modelCost 0: no wallet pays this turn (the wallet gate is open too).
-      // The wallet gate admits at the worst case, so the balance does too.
       balance:
-        modelCost === 0
-          ? null
-          : {
-              room: this.remainingCredits(),
-              nextStep: stepCredits(budgetModel, inputTokens, outputTokens),
-              answerAfter: stepCredits(
-                budgetModel,
-                answerInputTokens,
-                outputTokens,
-              ),
-            },
+        modelCost === 0 ? null : { room: this.remainingCredits(), ...cost },
       answering: ctx.forceAnswerNextStep,
     };
   }
@@ -585,7 +600,7 @@ export class StepBudget {
 
   async prepareAnswerStep(
     recoveryMessages: ModelMessage[],
-    stepNumber: number,
+    steps: readonly StepResult<ToolSet>[],
     nextRoute: ChatModelOption | undefined,
     lastPrompt: { messages: readonly ModelMessage[]; system: string },
   ): Promise<{
@@ -608,11 +623,11 @@ export class StepBudget {
             this.p.streamAbortController.signal,
           )
         : route;
-    const { cap, inputTokens } = await this.checkNextStep(
+    const { cap, inputTokens, expectedCredits } = await this.checkNextStep(
       recoveryMessages,
       lastPrompt.system,
       priorPromptEstimate,
-      stepNumber,
+      steps,
       budgetModel,
     );
     if (cap.kind === "unaffordable") {
@@ -625,6 +640,7 @@ export class StepBudget {
       inputTokens,
       cap,
       budgetModel,
+      expectedCredits,
     });
     if (held.kind !== "granted") {
       return null;

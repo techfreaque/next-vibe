@@ -8,8 +8,10 @@
  * route may charge.
  */
 import type { ChatModelOption } from "../../ai-stream/models";
-import { worstCaseInputCredits } from "../../ai-stream/repository/billing/input-cost-gate";
-import { worstCaseOutputCredits } from "../../ai-stream/repository/billing/output-cost-cap";
+import {
+  worstCaseInputCredits,
+  worstCaseOutputCredits,
+} from "../../ai-stream/repository/billing/step-price";
 
 export interface PieceBudget {
   model: ChatModelOption;

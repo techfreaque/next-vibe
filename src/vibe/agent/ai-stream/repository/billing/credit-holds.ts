@@ -30,19 +30,22 @@ import {
   CreditRepository,
 } from "@/credits/repository";
 
+import { upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import type { StreamLoopState } from "../loop/state";
-import { worstCaseInputCredits } from "./input-cost-gate";
 import {
   computeOutputCap,
   initialChatAdmissionCeiling,
-  minAffordableOutputTokens,
   type OutputCap,
-  worstCaseOutputCredits,
-  worstCaseOutputTokenCost,
 } from "./output-cost-cap";
 import { stepOutputTokenLimit } from "./output-token-limit";
 import { accruedModelCreditsForTask } from "./route-charges";
+import {
+  minAffordableOutputTokens,
+  worstCaseInputCredits,
+  worstCaseOutputCredits,
+  worstCaseOutputTokenCost,
+} from "./step-price";
 
 /** An output cap the request can run with. */
 export type AffordableCap = Exclude<OutputCap, { kind: "unaffordable" }>;
@@ -188,16 +191,20 @@ export class TurnCreditHolds {
     cap: AffordableCap;
     budgetModel: ChatModelOption;
     initialChatRequest?: boolean;
+    /** What a later step is expected to cost; it decides instead of the worst case. */
+    expectedCredits?: number;
   }): Promise<RequestHoldOutcome> {
     const { ctx, modelConfig, modelCost, model, user, locale, logger } =
       this.state.p;
     const { budgetModel, inputTokens } = params;
-    const { desired, minimum: fullMinimum } = requestHoldCredits({
+    const worstCase = requestHoldCredits({
       model: budgetModel,
       modelCost,
       inputTokens,
       cap: params.cap,
     });
+    const { desired } = worstCase;
+    const fullMinimum = params.expectedCredits ?? worstCase.minimum;
     if (desired <= 0) {
       return { kind: "granted", cap: params.cap };
     }
@@ -265,7 +272,7 @@ export class TurnCreditHolds {
       streamedChars: 0,
       shrunk: false,
     };
-    if (granted + 1e-9 >= desired) {
+    if (granted + 1e-9 >= desired || params.expectedCredits !== undefined) {
       return { kind: "granted", cap: params.cap };
     }
     // This request's own grant decides whether it can start at all.
@@ -324,14 +331,17 @@ export class TurnCreditHolds {
   /**
    * Free unused output capacity before handing control to tools. A nested
    * model call can need the same pool while this turn is waiting for it.
-   * Keep the original minimum and price the completed output conservatively
-   * when the provider did not report usage. The next request settles the
-   * hold to the real cost.
+   * The provider's own cost decides, else reported usage at the route's dearest
+   * price: that one kept 13.8 of 14 credits for a request of 1.9 and refused a
+   * web search of 0.9. Without usage, keep the original minimum and price the
+   * output conservatively. The next request settles the hold to the real cost.
    */
   toolPhaseStarted(usage?: {
     inputTokens?: number;
     outputTokens?: number;
     outputChars: number;
+    /** What the provider says the request cost. */
+    costUsd: number | null;
   }): Promise<void> | undefined {
     const current = this.current;
     if (!current || current.shrunk) {
@@ -346,26 +356,28 @@ export class TurnCreditHolds {
       inputTokens: current.inputTokens,
       cap: { kind: "uncapped" },
     });
-    if (minimum + 1e-9 >= current.granted) {
-      return undefined;
-    }
     const inputTokens = Math.max(current.inputTokens, usage?.inputTokens ?? 0);
     const outputChars = Math.max(
       current.streamedChars,
       usage?.outputChars ?? 0,
     );
+    const reported = usage?.outputTokens ? usage.outputTokens : null;
     const outputTokens =
-      usage?.outputTokens && usage.outputTokens > 0
-        ? usage.outputTokens
-        : Math.ceil(outputChars / CONSERVATIVE_CHARS_PER_TOKEN) +
-          minAffordableOutputTokens(budgetModel);
-    const estimate = Math.max(
-      minimum,
-      ceilLedgerCredits(
-        worstCaseInputCredits(budgetModel, inputTokens) +
-          worstCaseOutputCredits(budgetModel, outputTokens, inputTokens),
-      ),
-    );
+      reported ??
+      Math.ceil(outputChars / CONSERVATIVE_CHARS_PER_TOKEN) +
+        minAffordableOutputTokens(budgetModel);
+    const perToken = typeof budgetModel.creditCost !== "number";
+    const costUsd = usage?.costUsd ?? null;
+    const estimate =
+      perToken && reported !== null && costUsd !== null
+        ? ceilLedgerCredits(upstreamCostToCredits(costUsd, budgetModel))
+        : Math.max(
+            perToken && reported !== null ? 0 : minimum,
+            ceilLedgerCredits(
+              worstCaseInputCredits(budgetModel, inputTokens) +
+                worstCaseOutputCredits(budgetModel, outputTokens, inputTokens),
+            ),
+          );
     if (estimate + 1e-9 >= current.granted) {
       return undefined;
     }

@@ -651,9 +651,11 @@ export const translations = {
     rateLimitExceeded: "Too many requests. Please wait a moment and try again.",
     insufficientCredits: "Not enough credits to complete this request.",
     balanceStoppedBeforeAnswer:
-      "Credits ran out before the answer. Writing it needs {{cost}} credits, you have {{balance}}. Top up or pick a cheaper model, then send again.",
+      "The answer still costs {{cost}} credits and {{balance}} are left. Get more credits or pick a cheaper model, then send again.",
     balanceAnsweredEarly:
-      "Your balance is nearly used up, so the AI stopped running tools and answered from what it had found. Top up, then type “continue” to let it go on from there.",
+      "Your credits are nearly used up, so the AI stopped running tools and answered from what it had found. Get more credits, then type “continue” to let it go on from there.",
+    balanceAnsweredWithoutTools:
+      "Your credits cover one more step, so the AI answered without search, pictures or other tools. Get more credits and it can use them again.",
     connectionFailed:
       "Failed to connect to the AI service. Please check your connection and try again.",
     upstreamConnectionClosed:
@@ -812,6 +814,11 @@ export const translations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Stopped before the answer",
+      early: "Answered with your last credits",
+      withoutTools: "Answered without tools",
+    },
     compact: {
       pastDue: "Your plan payment is overdue",
       pastDueDetail: "Review your payment to renew your plan.",

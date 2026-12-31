@@ -98,8 +98,8 @@ import {
   type ImageVisionModelId,
   type VideoVisionModelId,
 } from "../../vision-models";
-import { minAffordableOutputTokens } from "../billing/output-cost-cap";
 import { stepOutputTokenLimit } from "../billing/output-token-limit";
+import { minAffordableOutputTokens } from "../billing/step-price";
 import { readCacheUsage, TokenAccumulator } from "../billing/token-accumulator";
 import { tokenCalibrationForCreator } from "../billing/token-calibration";
 import { estimateModelMessageTokens } from "../billing/token-estimator";

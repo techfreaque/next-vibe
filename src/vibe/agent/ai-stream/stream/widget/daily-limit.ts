@@ -10,15 +10,30 @@ import {
   calculateCreditCost,
   isModelProviderAvailable,
 } from "../../../models/models";
+import { ContentLevelDB } from "../../../skills/enum";
 import {
   type ChatModelOption,
   chatModelOptionsPool,
   isLegacyChatModel,
 } from "../../models";
+import {
+  minAffordableOutputTokens,
+  stepCredits,
+} from "../../repository/billing/step-price";
+
+function estimatedCost(model: ChatModelOption): number {
+  return calculateCreditCost(
+    model,
+    DEFAULT_INPUT_TOKENS,
+    DEFAULT_OUTPUT_TOKENS,
+  );
+}
 
 /**
- * The strongest chat model this caller can run whose turn cost (same
- * estimate the server gates on) fits `remaining`. Null when none fits.
+ * The strongest chat model this caller can go on with after the current one
+ * became too expensive: cheaper than it, startable by the server's own price
+ * check on `remaining`, and of its content level, else of a freer one (that one
+ * may ask for the 18+ consent). Null when none is.
  */
 export function findLighterModel({
   remaining,
@@ -35,6 +50,9 @@ export function findLighterModel({
 }): { model: ChatModelOption; cost: number } | null {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const current = models.find(({ id }) => id === currentModelId);
+  const currentCost = current ? estimatedCost(current) : Infinity;
+  const freedom = current ? ContentLevelDB.indexOf(current.content) : 0;
   let best: { model: ChatModelOption; cost: number } | null = null;
   for (const model of models) {
     if (
@@ -42,19 +60,26 @@ export function findLighterModel({
       (model.adminOnly === true && !isAdmin) ||
       !model.outputs.includes("text") ||
       isLegacyChatModel(model.id) ||
+      ContentLevelDB.indexOf(model.content) < freedom ||
       !isModelProviderAvailable(model, availability, user)
     ) {
       continue;
     }
-    const cost = calculateCreditCost(
-      model,
-      DEFAULT_INPUT_TOKENS,
-      DEFAULT_OUTPUT_TOKENS,
-    );
-    if (cost > remaining) {
+    const cost = estimatedCost(model);
+    const toStart =
+      cost === 0
+        ? 0
+        : stepCredits(
+            model,
+            DEFAULT_INPUT_TOKENS,
+            minAffordableOutputTokens(model),
+          );
+    if (cost >= currentCost || Math.max(cost, toStart) > remaining) {
       continue;
     }
-    if (!best || cost > best.cost) {
+    const sameLevel = model.content === current?.content;
+    const bestSameLevel = best?.model.content === current?.content;
+    if (!best || (sameLevel === bestSameLevel ? cost > best.cost : sameLevel)) {
       best = { model, cost };
     }
   }

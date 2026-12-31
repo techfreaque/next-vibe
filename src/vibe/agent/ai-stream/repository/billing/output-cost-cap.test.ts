@@ -4,6 +4,7 @@
  * ~120k reasoning tokens (prod 2026-11-16/17: 251 credits on a 20 balance).
  */
 
+import { MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS, MIN_AFFORDABLE_OUTPUT_TOKENS, MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS, minAffordableOutputTokens, worstCaseInputCredits, worstCaseOutputCredits, worstCaseOutputTokenCost } from "./step-price";
 import { describe, expect, it } from "bun:test";
 
 import { ceilLedgerCredits, CREDIT_SCALE } from "@/credits/precision";
@@ -24,18 +25,7 @@ import {
   REQUEST_HOLD_OUTPUT_TOKENS,
   requestHoldCredits,
 } from "./credit-holds";
-import { worstCaseInputCredits } from "./input-cost-gate";
-import {
-  affordableOutputTokens,
-  canFundCompaction,
-  computeOutputCap,
-  MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS,
-  MIN_AFFORDABLE_OUTPUT_TOKENS,
-  MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS,
-  minAffordableOutputTokens,
-  worstCaseOutputCredits,
-  worstCaseOutputTokenCost,
-} from "./output-cost-cap";
+import { affordableOutputTokens, canFundCompaction, computeOutputCap } from "./output-cost-cap";
 
 const kimi = getChatModelById(ChatModelId.KIMI_K3);
 const flat = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);

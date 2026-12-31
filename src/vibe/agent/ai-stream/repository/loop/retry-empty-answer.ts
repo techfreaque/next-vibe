@@ -101,7 +101,7 @@ export async function retryEmptyAnswer({
   });
   const recoveryBudget = await budget.prepareAnswerStep(
     recoveryMessages,
-    recoveryStepOffset,
+    await primaryRun.result.steps,
     recoveryRoute,
     { messages: sent.messages, system: sent.system },
   );

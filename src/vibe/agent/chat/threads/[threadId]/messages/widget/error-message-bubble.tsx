@@ -27,7 +27,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import type contactDefinitions from "@/contact/definition";
@@ -37,6 +37,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { useUser } from "@/user/private/me/hooks";
 
 import { getChatModelForUser } from "../../../../../ai-stream/models";
+import type { ChatModelId } from "../../../../../ai-stream/models-definitions";
 import {
   CUT_OFF_TURNS,
   StreamErrorType,
@@ -61,6 +62,7 @@ import { useChatSettings } from "../../../../settings/hooks";
 import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
 import { getCachedMessages, removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
+import { budgetCutOf } from "./balance-cut";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import {
@@ -229,6 +231,9 @@ function VisibleErrorMessageBubble({
   const [contactPrefill, setContactPrefill] =
     useState<Partial<ContactRequest> | null>(null);
   const retryMessage = useErrorRetry();
+  const { settings, updateSettings } = useChatSettings(user, logger);
+  // Set by "Continue with <model>": the turn goes out once that model is chosen.
+  const continueWith = useRef<ChatModelId | null>(null);
   const savedRetryInFlight = useRef(false);
   const continueAfterError = useErrorContinue();
   const setModelSelectorOpen = useModelSelectorState(
@@ -249,6 +254,23 @@ function VisibleErrorMessageBubble({
     readThread,
   );
   const canRetry = retryMessage !== null && failedUserMessageId !== null;
+  const selectedModel = settings?.selectedModel;
+  const continueWithPicked = useEffectEvent(
+    (chosen?: ChatModelId | null): void => {
+      if (
+        continueWith.current !== null &&
+        continueWith.current === chosen &&
+        retryMessage &&
+        failedUserMessageId
+      ) {
+        continueWith.current = null;
+        void retryMessage(failedUserMessageId, undefined);
+      }
+    },
+  );
+  useEffect(() => {
+    continueWithPicked(selectedModel);
+  }, [selectedModel]);
   const canContinue = canContinueFromError({
     hasContinuation: continueAfterError !== null,
     followsPartialAnswer: followsPartial,
@@ -624,10 +646,15 @@ function VisibleErrorMessageBubble({
     if (pausedBy && composerPaused) {
       return null;
     }
+    const cut = budgetCutOf(message);
+    const failedTurn = [...(messages ?? []), ...readThread()].find(
+      ({ id }) => id === failedUserMessageId,
+    );
     return (
       <Div className={cn("flex items-start gap-3", group)}>
         <OutOfCreditsCard
           locale={locale}
+          cut={cut && { kind: cut, detail: message.content ?? "" }}
           isGuest={user.isPublic}
           reason={creditPolicyReason(
             errorData?.errorType?.errorKey ??
@@ -636,6 +663,20 @@ function VisibleErrorMessageBubble({
           allowance={pausedBy}
           currentModelId={message.model ?? undefined}
           onRetry={canRetry ? handleRetry : undefined}
+          lighterModel={
+            failedTurn?.metadata?.attachments?.length ? null : undefined
+          }
+          onPickModel={(model): void => {
+            if (model === selectedModel) {
+              handleRetry();
+              return;
+            }
+            continueWith.current = model;
+            void updateSettings({
+              activeFavoriteId: null,
+              selectedModel: model,
+            });
+          }}
         />
       </Div>
     );

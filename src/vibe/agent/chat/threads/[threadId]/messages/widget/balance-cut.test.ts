@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
-import { isBalanceCutStreamError } from "./balance-cut";
+import { budgetCutOf, isBalanceCutStreamError } from "./balance-cut";
 
 describe("isBalanceCutStreamError", () => {
   it("recognizes the budget-cut row finalize writes (plain text, 402 in streamError)", () => {
@@ -43,4 +43,12 @@ describe("isBalanceCutStreamError", () => {
       true,
     );
   });
+});
+
+it("reads what the balance did to the reply, nothing from an older or other error", () => {
+  const cut = (cause?: string): ReturnType<typeof budgetCutOf> =>
+    budgetCutOf({ metadata: { streamError: { key: "errorTypes.payment_required", status: 402, cause } } });
+  expect(cut("errors.balanceAnsweredWithoutTools")).toBe("errors.balanceAnsweredWithoutTools");
+  expect(cut("errors.noResponse")).toBeUndefined();
+  expect(cut()).toBeUndefined();
 });

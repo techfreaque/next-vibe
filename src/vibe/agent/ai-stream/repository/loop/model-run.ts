@@ -23,6 +23,7 @@ import { type ChatModelOption } from "../../models";
 import { ATTEMPT_REPLACE_HEADER } from "../../providers/openrouter/replacement-attempts";
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
 import type { RunMeter } from "../billing/run-meter";
+import { readStepUpstreamCost } from "../billing/token-accumulator";
 import { liveToolOutputForModel } from "../context/live-tool-output";
 import { continuesBrokenAnswers } from "../model-choice/route-refusal-failover";
 import {
@@ -317,6 +318,10 @@ export class ModelRuns {
           inputTokens: usage.inputTokens,
           outputTokens: usage.outputTokens,
           outputChars,
+          costUsd: readStepUpstreamCost(
+            providerMetadata,
+            this.p.modelConfig.apiProvider,
+          ).costUsd,
         });
       },
       onStepEnd: async (stepResult): Promise<void> => {

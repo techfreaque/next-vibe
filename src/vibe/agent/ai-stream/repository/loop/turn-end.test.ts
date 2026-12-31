@@ -1,22 +1,9 @@
+import { minAffordableOutputTokens, settlementMultiplier, stepCredits } from "../billing/step-price";
+import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { expect, it } from "bun:test";
 
-import { ChatModelId, getChatModelById } from "../../models";
-import { worstCaseInputCredits } from "../billing/input-cost-gate";
-import {
-  minAffordableOutputTokens,
-  worstCaseOutputCredits,
-} from "../billing/output-cost-cap";
-import {
-  afterToolStep,
-  beforeNextStep,
-  estimatedStepCredits,
-  expectedStepOutputTokens,
-  type FinishedStepFacts,
-  measuredInputShare,
-  type NextStepBudgetFacts,
-  type StepBudget,
-  stepCredits,
-} from "./turn-end";
+import { ChatModelId, type ChatModelOption, getChatModelById } from "../../models";
+import { afterToolStep, beforeNextStep, expectedStepOutputTokens, expectedToolStepOutputTokens, type FinishedStepFacts, type NextStepBudgetFacts, nextStepCredits, type StepBudget } from "./turn-end";
 
 const going: FinishedStepFacts = {
   aborted: false,
@@ -127,7 +114,8 @@ it("repairs a rejected rename once, then answers or stops", () => {
 
 const budget = (room: number): StepBudget => ({
   room,
-  nextStep: 2,
+  answerNow: 2,
+  toolStep: 2,
   answerAfter: 2.5,
 });
 
@@ -171,44 +159,89 @@ it("never lets a granted answer step pass the credit limit", () => {
   ).toEqual({ kind: "stop", reason: "turn-credit-limit" });
 });
 
-it("prices the prompt a cached turn already read at what it was charged", () => {
-  // At the uncached worst case a cached turn pauses far below its limit.
+it("lets a Kimi K3 reply go on after a cheap step (Atlas 2026-12-31: stopped at 16.8 credits before a step of 2)", () => {
   const model = getChatModelById(ChatModelId.KIMI_K3);
-  const output = 400;
-  const worstStep = stepCredits(model, 20_000, output);
-  // The last step read 20k tokens and was charged a fifth of the worst case
-  // for them (cache reads), plus its output.
-  const charged =
-    worstCaseInputCredits(model, 20_000) / 5 +
-    worstCaseOutputCredits(model, output, 20_000);
-  const share = measuredInputShare(model, {
-    credits: charged,
-    inputTokens: 20_000,
-    outputTokens: output,
-  });
-  expect(share).toBeCloseTo(0.2, 6);
-  // The same prompt again costs what it cost; the 5k new tokens of tool
-  // results are priced at the worst case.
-  const next = estimatedStepCredits(model, share, 20_000, 25_000, output);
-  expect(next).toBeCloseTo(
-    charged +
-      worstCaseInputCredits(model, 25_000) -
-      worstCaseInputCredits(model, 20_000) +
-      worstCaseOutputCredits(model, output, 25_000) -
-      worstCaseOutputCredits(model, output, 20_000),
-    6,
-  );
-  expect(next).toBeLessThan(stepCredits(model, 25_000, output));
-  // Unmeasured: the worst case.
-  const unmeasured = measuredInputShare(model, {
-    credits: null,
-    inputTokens: 20_000,
-    outputTokens: output,
-  });
-  expect(unmeasured).toBe(1);
+  const answer = expectedStepOutputTokens(model, [310]);
+  const last = { credits: 1.94, inputTokens: 9_300, outputTokens: 310 };
+  const price = (output: number): number =>
+    nextStepCredits(model, last, 9_922, output);
+  const toolStep = price(expectedToolStepOutputTokens([310]));
+  // The dearest of its 27 hosts asked for more than a whole free balance.
+  expect(stepCredits(model, 9_922, answer)).toBeGreaterThan(16.8);
+  expect(toolStep).toBeGreaterThan(last.credits);
   expect(
-    estimatedStepCredits(model, unmeasured, 20_000, 20_000, output),
-  ).toBeCloseTo(worstStep, 6);
+    beforeNextStep({
+      creditLimit: null,
+      balance: {
+        room: 16.8,
+        answerNow: price(answer),
+        toolStep,
+        answerAfter: price(answer),
+      },
+      answering: false,
+    }),
+  ).toBeNull();
+});
+
+it("follows what the last step cost: a dearer host raises the estimate, nothing passes the worst case", () => {
+  const model = getChatModelById(ChatModelId.KIMI_K3);
+  const step = (credits: number | null): number =>
+    nextStepCredits(
+      model,
+      { credits, inputTokens: 10_000, outputTokens: 500 },
+      11_000,
+      2_048,
+    );
+  const worst = stepCredits(model, 11_000, 2_048);
+  expect(step(6)).toBeGreaterThan(step(3));
+  expect(step(1_000)).toBe(worst);
+  // Not measured: nothing to go by but the worst case.
+  expect(step(null)).toBe(worst);
+  // Before the first step the listed prices count.
+  expect(nextStepCredits(model, null, 11_000, 2_048)).toBeLessThan(worst);
+});
+
+it("keeps the cache price of a prompt only where one host has the cache", () => {
+  const cachedStep = (model: ChatModelOption): number => {
+    const full = nextStepCredits(model, null, 20_000, 0);
+    return (
+      nextStepCredits(
+        model,
+        { credits: full / 5, inputTokens: 20_000, outputTokens: 0 },
+        20_000,
+        0,
+      ) / full
+    );
+  };
+  const kimi = getChatModelById(ChatModelId.KIMI_K3);
+  const oneHost: ChatModelOption = { ...kimi, apiProvider: ApiProvider.NANO_GPT };
+  expect(settlementMultiplier(kimi)).toBeGreaterThan(1);
+  expect(cachedStep(kimi)).toBeCloseTo(1, 6);
+  expect(cachedStep(oneHost)).toBeCloseTo(0.2, 6);
+});
+
+it("asks a flat-priced model for its fee, whatever the last step cost", () => {
+  const model: ChatModelOption = {
+    ...getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
+    apiProvider: ApiProvider.GAB_AI,
+    creditCost: 9,
+    inputTokenCost: undefined,
+    maxInputTokenCost: undefined,
+    outputTokenCost: undefined,
+  };
+  // With our markup: at the bare provider price a second step seemed payable
+  // that was not, and the reply stopped after its tool.
+  const fee = calculateCreditCost(model, 90_000, 4_000);
+  expect(fee).toBeGreaterThan(9);
+  expect(nextStepCredits(model, null, 90_000, 4_000)).toBe(fee);
+  expect(
+    nextStepCredits(
+      model,
+      { credits: 0, inputTokens: 1, outputTokens: 1 },
+      90_000,
+      4_000,
+    ),
+  ).toBe(fee);
 });
 
 it("prices a step from the turn's own largest output", () => {

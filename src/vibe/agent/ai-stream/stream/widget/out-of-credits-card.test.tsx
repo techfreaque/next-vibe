@@ -9,7 +9,8 @@ import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-avai
 import * as availabilityStoreModule from "next-vibe/agent/availability/env-availability-store";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { JwtPayloadType, JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as navigationModule from "next-vibe/ui/hooks/use-navigation";
 import * as widgetContextModule from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -21,12 +22,19 @@ import * as funnelHooksModule from "@/credits/public-cap/funnel/hooks";
 import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
+import type { BudgetCut } from "../../../chat/threads/[threadId]/messages/widget/balance-cut";
+import {
+  DEFAULT_INPUT_TOKENS,
+  DEFAULT_OUTPUT_TOKENS,
+} from "../../../models/constants";
 import {
   ApiProvider,
+  calculateCreditCost,
   type ModelOptionCreditBased,
 } from "../../../models/models";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
+import { minAffordableOutputTokens, stepCredits } from "../../repository/billing/step-price";
 
 const ALL: AgentEnvAvailability = {
   openRouter: true,
@@ -63,6 +71,12 @@ const member: JwtPrivatePayloadType = {
   leadId: "fixture-lead",
   roles: [],
   isPublic: false,
+};
+
+const guest: JwtPayloadType = {
+  leadId: "fixture-lead",
+  roles: [UserPermissionRole.PUBLIC],
+  isPublic: true,
 };
 
 const widgetContext = { ...widgetContextModule };
@@ -132,6 +146,7 @@ async function render(
   isGuest = false,
   lighterModel?: { name: string; onPick: () => void } | null,
   onRetry?: () => void,
+  cut?: { kind: BudgetCut; detail: string },
 ): Promise<string> {
   const { OutOfCreditsCard } = await import("./out-of-credits-card");
   return renderToStaticMarkup(
@@ -140,6 +155,7 @@ async function render(
       isGuest={isGuest}
       variant="composer"
       allowance={allowance}
+      cut={cut}
       balance={37.02}
       currentModelId="kimi-k3"
       lighterModel={lighterModel}
@@ -307,6 +323,42 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain("Not enough credits for this message");
     expect(markup).toContain("37.02 credits left");
     expect(markup).not.toMatch(/everyone|traffic/);
+  });
+
+  it("says what a cut reply came to, and offers a cheaper model only when it has no answer", async () => {
+    const card = (kind: BudgetCut): Promise<string> =>
+      render(undefined, false, { name: "Light Model", onPick: (): void => undefined }, undefined, {
+        kind,
+        detail: "What the server said.",
+      });
+    const stopped = await card("errors.balanceStoppedBeforeAnswer");
+    expect(stopped).toContain("Stopped before the answer");
+    expect(stopped).toContain("What the server said.");
+    expect(stopped).toContain("Light Model");
+    expect(stopped).not.toContain("Not enough credits for this message");
+    const withoutTools = await card("errors.balanceAnsweredWithoutTools");
+    expect(withoutTools).toContain("Answered without tools");
+    expect(withoutTools).not.toContain("Light Model");
+  });
+
+  it("never sends a person to a dearer, stricter or unstartable model (Atlas 2026-12-31: Opus 5.6 for Kimi K3)", async () => {
+    const { findLighterModel } = await import("./daily-limit");
+    const pick = findLighterModel({
+      remaining: 15.56,
+      currentModelId: ChatModelId.KIMI_K3,
+      user: guest,
+      availability: { ...ALL, claudeCode: false },
+    });
+    expect(pick).not.toBeNull();
+    if (!pick) {
+      return;
+    }
+    const kimi = getChatModelById(ChatModelId.KIMI_K3);
+    expect(pick.cost).toBeLessThan(calculateCreditCost(kimi, DEFAULT_INPUT_TOKENS, DEFAULT_OUTPUT_TOKENS));
+    expect(pick.model.content).toBe(kimi.content);
+    expect(
+      stepCredits(pick.model, DEFAULT_INPUT_TOKENS, minAffordableOutputTokens(pick.model)),
+    ).toBeLessThanOrEqual(15.56);
   });
 
   it("suggests the strongest model that fits, none when nothing does", async () => {

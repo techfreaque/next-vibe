@@ -1,3 +1,4 @@
+import { worstCaseInputCredits, worstCaseOutputCredits } from "../billing/step-price";
 import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
@@ -30,8 +31,6 @@ import {
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/wire/streaming-tool-call-processor";
 import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { ProviderFactory } from "../model-choice/infra";
-import { worstCaseInputCredits } from "../billing/input-cost-gate";
-import { worstCaseOutputCredits } from "../billing/output-cost-cap";
 import { estimateRequestMessageTokens } from "../context/request-input";
 import * as routeFailover from "../model-choice/route-refusal-failover";
 import { ToolExecutionContextImpl } from "../run-state/stream";

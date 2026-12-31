@@ -643,9 +643,11 @@ export const translations: typeof enTranslations = {
     rateLimitExceeded: "Príliš veľa požiadaviek. Chvíľu počkaj a skús znova.",
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
     balanceStoppedBeforeAnswer:
-      "Kredity sa minuli skôr, než prišla odpoveď. Potrebuje {{cost}} kreditov a ty máš {{balance}}. Dobi si kredity alebo vyber lacnejší model a pošli správu znova.",
+      "Odpoveď stojí ešte {{cost}} kreditov a zostáva ti {{balance}}. Získaj viac kreditov alebo vyber lacnejší model a pošli správu znova.",
     balanceAnsweredEarly:
-      "Kredit sa ti takmer minul, preto AI prestala spúšťať nástroje a odpovedala z toho, čo už našla. Dobi si kredity a potom napíš „pokračuj“, aby pokračovala odtiaľ.",
+      "Kredity sa ti takmer minuli, preto AI prestala spúšťať nástroje a odpovedala z toho, čo už našla. Získaj viac kreditov a potom napíš „pokračuj“, aby pokračovala odtiaľ.",
+    balanceAnsweredWithoutTools:
+      "Kredity ti stačia už len na jeden krok, preto AI odpovedala bez vyhľadávania, obrázkov a ďalších nástrojov. S viac kreditmi ich znova použije.",
     connectionFailed:
       "Nepodarilo sa pripojiť k službe AI. Skontroluj pripojenie a skús znova.",
     upstreamConnectionClosed:
@@ -817,6 +819,11 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Zastavené pred odpoveďou",
+      early: "Odpoveď za posledné kredity",
+      withoutTools: "Odpoveď bez nástrojov",
+    },
     compact: {
       pastDue: "Platba za predplatné je po splatnosti",
       pastDueDetail: "Skontrolujte platbu a obnovte si predplatné.",

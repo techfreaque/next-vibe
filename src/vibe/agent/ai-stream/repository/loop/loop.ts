@@ -360,7 +360,13 @@ export class StreamLoop implements StreamLoopState {
       ctx.abortHandled = true;
       return;
     }
-    const admitted = await admitTurn(this, this.route, this.meter, this.budget);
+    const admitted = await admitTurn(
+      this,
+      this.route,
+      this.meter,
+      this.budget,
+      this.turnStop,
+    );
     if (!admitted.success) {
       return admitted;
     }
@@ -416,7 +422,14 @@ export class StreamLoop implements StreamLoopState {
 
     this.sent.messages = messages;
     this.sent.system = systemPrompt;
-    let nextStep: PreparedStep | null = null;
+    // Granted at admission: the first step is the turn's answer.
+    let nextStep: PreparedStep | null = ctx.forceAnswerNextStep
+      ? { toolChoice: "none" }
+      : null;
+    if (nextStep) {
+      ctx.forceAnswerNextStep = false;
+      ctx.forcedAnswerStepUsed = true;
+    }
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
     if (nativeSession && nativeTools) {

@@ -15,16 +15,15 @@
 import type { ModelMessage } from "ai";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
-import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
+import { upstreamCostToCredits } from "../../../models/models";
 import { activeTokenRates } from "../../../models/pricing/token-tariffs";
 import type { ChatModelOption } from "../../models";
-import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored/openuncensored-pricing";
 import {
   estimateRequestInputTokens,
   estimateRequestMessageTokens,
   type RequestInputRoute,
 } from "../context/request-input";
+import { worstCaseInputCredits } from "./step-price";
 
 /**
  * Project input at setup, before compacting can replace older history.
@@ -56,50 +55,6 @@ export async function estimatePreflightInputTokens(params: {
   );
   const sentHistory = Math.min(historyTokens, compactTrigger + protectedTokens);
   return overhead + sentHistory;
-}
-
-/**
- * USD per 1M input tokens reserved for the call: the largest applicable
- * tariff, including OpenRouter's observed maximum and fallback buffer.
- * null for flat-priced models (no token pricing: the flat check covers them).
- */
-export function worstCaseInputTokenCost(
-  model: ChatModelOption,
-  inputTokens = 0,
-): number | null {
-  if (typeof model.inputTokenCost !== "number") {
-    return null;
-  }
-  const rates = activeTokenRates(model, inputTokens);
-  const input = rates.inputTokenCost ?? model.inputTokenCost;
-  const multiplier =
-    model.apiProvider === ApiProvider.OPENROUTER
-      ? OPENROUTER_TOKEN_FALLBACK_MULTIPLIER
-      : model.apiProvider === ApiProvider.OPENUNCENSORED
-        ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER
-        : 1;
-  return Math.max(
-    model.maxInputTokenCost ?? 0,
-    multiplier *
-      Math.max(
-        input,
-        rates.cacheReadTokenCost ?? 0,
-        rates.cacheWriteTokenCost ?? 0,
-        rates.cacheWrite1hTokenCost ?? 0,
-      ),
-  );
-}
-
-/** Credits (with platform markup) for `inputTokens` at the worst-case price */
-export function worstCaseInputCredits(
-  model: ChatModelOption,
-  inputTokens: number,
-): number {
-  const perMillion = worstCaseInputTokenCost(model, inputTokens);
-  if (perMillion === null || inputTokens <= 0) {
-    return 0;
-  }
-  return upstreamCostToCredits((perMillion / 1_000_000) * inputTokens, model);
 }
 
 /**

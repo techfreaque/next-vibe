@@ -1,3 +1,4 @@
+import { minAffordableOutputTokens, worstCaseOutputCredits } from "../billing/step-price";
 import { createHash } from "node:crypto";
 
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
@@ -101,10 +102,6 @@ import {
   StreamErrorType,
 } from "../run-state/constants";
 import { buildSseMessageRow } from "../messages/db-writer/sse-row";
-import {
-  minAffordableOutputTokens,
-  worstCaseOutputCredits,
-} from "../billing/output-cost-cap";
 import * as stream from "../run-state/stream";
 import { StreamingTTSHandler } from "../speech/streaming-tts";
 import { estimateInputTokens } from "../billing/token-estimator";
@@ -4123,10 +4120,51 @@ const grokFixtureCharge = upstreamCostToCredits(
   grok,
 );
 
-it.each([
-  [ChatModelId.GROK_4_7, grokFixtureCharge + 0.1, 1],
-  [ChatModelId.UNCENSORED_LM_V1_2, 10, 6.5],
-] as const)(
+const flatModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
+const flatFee = calculateCreditCost(flatModel, 0, 0);
+
+it("answers without tools, and says why, when the balance covers one step", async () => {
+  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: flatFee * 1.9,
+    model: flatModel.id,
+    modelCost: flatFee,
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(execute).not.toHaveBeenCalled();
+  expect(requestBodies[0]).toContain('"tool_choice":"none"');
+  expect(requestBodies[0]).toContain("this is your only step");
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      content: t("errors.balanceAnsweredWithoutTools"),
+      causeKey: "errors.balanceAnsweredWithoutTools",
+    }),
+  );
+});
+
+it("runs a tool and answers when the balance covers two steps", async () => {
+  const { loop, replay, execute, requestBodies } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: flatFee * 2,
+    model: flatModel.id,
+    modelCost: flatFee,
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect(requestBodies[1]).toContain('"tool_choice":"none"');
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(loop.p.ctx.creditBudgetStopped).toBe(false);
+});
+
+it.each([[ChatModelId.GROK_4_7, grokFixtureCharge + 0.1, 1]] as const)(
   "settles completed usage before an unaffordable round on %s",
   async (model, creditBalance, modelCost) => {
     const { loop, replay, execute, notice, deduction, settled } = makeToolLoop({
@@ -4195,9 +4233,9 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
   const timing = new TurnTiming(performance.now());
   const { loop, replay, reserve, notice } = makeToolLoop({
     turnStepLimit: 5,
-    creditBalance: 7,
+    creditBalance: flatFee * 2,
     model: ChatModelId.UNCENSORED_LM_V1_2,
-    modelCost: 6.5,
+    modelCost: flatFee,
     timing,
     recording: [
       {
@@ -4215,8 +4253,8 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
         holdId: null,
         granted: 0,
         available: 0.5,
-        spendable: 7,
-        reserved: 6.5,
+        spendable: flatFee * 2,
+        reserved: flatFee * 2 - 0.5,
       }),
     );
     return fail({

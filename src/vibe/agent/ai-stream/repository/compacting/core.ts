@@ -63,13 +63,13 @@ import {
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/wire/streaming-tool-call-processor";
 import { readNanoGptStreamReceiptId } from "../../providers/wire/upstream-cost";
-import { worstCaseInputCredits } from "../billing/input-cost-gate";
-import {
-  affordableOutputTokens,
-  minAffordableOutputTokens,
-  worstCaseOutputCredits,
-} from "../billing/output-cost-cap";
+import { affordableOutputTokens } from "../billing/output-cost-cap";
 import { estimatedContextOutputRoom } from "../billing/output-token-limit";
+import {
+  minAffordableOutputTokens,
+  worstCaseInputCredits,
+  worstCaseOutputCredits,
+} from "../billing/step-price";
 import { readCacheUsage, TokenAccumulator } from "../billing/token-accumulator";
 import {
   type InlineThinkEvent,

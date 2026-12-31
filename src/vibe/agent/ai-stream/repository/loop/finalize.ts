@@ -13,6 +13,7 @@ import type { ChargeWaiver } from "@/credits/charge-waiver";
 import { toLedgerCredits } from "@/credits/precision";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import type { BudgetCut } from "../../../chat/threads/[threadId]/messages/widget/balance-cut";
 import { mergeProviderJobIds } from "../../../media/shared/provider-job-id";
 import { ApiProvider } from "../../../models/models";
 import { publicFailureReason } from "../../providers/wire/provider-failure-detail";
@@ -349,25 +350,30 @@ export async function complete(
   // (turn-end.ts): the answer is there, the tool work stopped early.
   const balanceAnswer =
     ctx.limitAnswer === "balance" && !ctx.creditBudgetStopped;
-  const budgetMessage =
-    state.p.dailyLimit?.message ??
-    (balanceAnswer
-      ? t("errors.balanceAnsweredEarly")
+  // Credits held by another reply and a shared limit are no cut by the balance.
+  const budgetCut: BudgetCut | undefined = state.p.dailyLimit
+    ? undefined
+    : balanceAnswer
+      ? ctx.tokenStepCount > 1
+        ? "errors.balanceAnsweredEarly"
+        : "errors.balanceAnsweredWithoutTools"
       : ctx.creditBudgetStopped &&
           stoppedStep !== null &&
           stoppedStep.poolRefusal === undefined &&
           ctx.tokenStepCount > 0
-        ? t("errors.balanceStoppedBeforeAnswer", {
-            cost: formatCreditAmount(
-              stoppedStep.requiredCredits,
-              state.p.locale,
-            ),
-            balance: formatCreditAmount(
-              Math.max(0, stoppedStep.remainingCredits),
-              state.p.locale,
-            ),
-          })
-        : t(budgetMessageKey));
+        ? "errors.balanceStoppedBeforeAnswer"
+        : undefined;
+  const budgetMessage =
+    state.p.dailyLimit?.message ??
+    (budgetCut === "errors.balanceStoppedBeforeAnswer" && stoppedStep
+      ? t(budgetCut, {
+          cost: formatCreditAmount(stoppedStep.requiredCredits, state.p.locale),
+          balance: formatCreditAmount(
+            Math.max(0, stoppedStep.remainingCredits),
+            state.p.locale,
+          ),
+        })
+      : t(budgetCut ?? budgetMessageKey));
   const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
   // Finalize current ASSISTANT message if exists.
   // Emits CONTENT_DONE and does the final DB flush.
@@ -518,6 +524,7 @@ export async function complete(
     checkpointedToolStep,
     budgetMessage,
     budgetAllowance: state.p.dailyLimit?.allowance,
+    budgetCut,
     budgetMessageKey,
     balanceAnswer,
     emptyAnswerKey,

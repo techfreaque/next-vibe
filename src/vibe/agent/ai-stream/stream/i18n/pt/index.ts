@@ -662,9 +662,11 @@ export const translations: typeof enTranslations = {
       "Solicitações demais. Aguarde um momento e tente novamente.",
     insufficientCredits: "Faltam créditos para concluir esta solicitação.",
     balanceStoppedBeforeAnswer:
-      "Seus créditos acabaram antes da resposta. Escrevê-la custa {{cost}} créditos e você tem {{balance}}. Adicione créditos ou escolha um modelo mais barato e envie de novo.",
+      "A resposta ainda custa {{cost}} créditos e você tem {{balance}}. Consiga mais créditos ou escolha um modelo mais barato e envie de novo.",
     balanceAnsweredEarly:
-      "Seu saldo está quase no fim, então a IA parou de usar ferramentas e respondeu com o que já tinha encontrado. Adicione créditos e depois escreva “continue” para ela seguir dali.",
+      "Seus créditos estão quase no fim, então a IA parou de usar ferramentas e respondeu com o que já tinha encontrado. Consiga mais créditos e depois escreva “continue” para ela seguir dali.",
+    balanceAnsweredWithoutTools:
+      "Seus créditos só cobrem mais um passo, então a IA respondeu sem busca, imagens ou outras ferramentas. Com mais créditos, ela volta a usá-las.",
     connectionFailed:
       "Não foi possível conectar ao serviço de IA. Confira sua conexão e tente de novo.",
     upstreamConnectionClosed:
@@ -824,6 +826,11 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Parou antes da resposta",
+      early: "Respondeu com seus últimos créditos",
+      withoutTools: "Respondeu sem ferramentas",
+    },
     compact: {
       pastDue: "O pagamento do seu plano está em atraso",
       pastDueDetail: "Verifique o pagamento para renovar o plano.",

@@ -649,9 +649,11 @@ export const translations: typeof enTranslations = {
     rateLimitExceeded: "Trop de requêtes. Patientez un instant puis réessayez.",
     insufficientCredits: "Pas assez de crédits pour cette requête.",
     balanceStoppedBeforeAnswer:
-      "Plus assez de crédits pour écrire la réponse : il en faut {{cost}}, il vous en reste {{balance}}. Rechargez ou choisissez un modèle moins cher, puis renvoyez votre message.",
+      "La réponse coûte encore {{cost}} crédits, il vous en reste {{balance}}. Obtenez des crédits ou choisissez un modèle moins cher, puis renvoyez votre message.",
     balanceAnsweredEarly:
-      "Votre solde est presque épuisé : l'IA a donc arrêté d'utiliser des outils et a répondu avec ce qu'elle avait déjà trouvé. Rechargez, puis écrivez « Continue » pour qu'elle reprenne à partir de là.",
+      "Vos crédits sont presque épuisés : l'IA a donc arrêté d'utiliser des outils et a répondu avec ce qu'elle avait déjà trouvé. Obtenez des crédits, puis écrivez « Continue » pour qu'elle reprenne à partir de là.",
+    balanceAnsweredWithoutTools:
+      "Vos crédits ne couvrent plus qu'une étape : l'IA a donc répondu sans recherche, sans images et sans autres outils. Avec plus de crédits, elle pourra les utiliser à nouveau.",
     connectionFailed:
       "Connexion au service IA impossible. Vérifiez votre connexion et réessayez.",
     upstreamConnectionClosed:
@@ -821,6 +823,11 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Arrêt avant la réponse",
+      early: "Réponse avec vos derniers crédits",
+      withoutTools: "Réponse sans outils",
+    },
     compact: {
       pastDue: "Le paiement de votre abonnement est en retard",
       pastDueDetail:

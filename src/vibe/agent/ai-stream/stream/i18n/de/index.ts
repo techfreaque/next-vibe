@@ -614,9 +614,11 @@ export const translations: typeof enTranslations = {
       "Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",
     balanceStoppedBeforeAnswer:
-      "Für die Antwort reicht das Guthaben nicht mehr: Sie braucht {{cost}} Credits, übrig sind {{balance}}. Laden Sie auf oder wählen Sie ein günstigeres Modell und senden Sie erneut.",
+      "Die Antwort kostet noch {{cost}} Credits, übrig sind {{balance}}. Mit mehr Credits oder einem günstigeren Modell klappt es beim nächsten Senden.",
     balanceAnsweredEarly:
-      "Ihr Guthaben ist fast aufgebraucht. Deshalb hat die KI keine weiteren Tools gestartet und mit dem geantwortet, was sie bis dahin gefunden hatte. Laden Sie auf und schreiben Sie dann „Mach weiter“, damit sie dort weitermacht.",
+      "Die Credits sind fast aufgebraucht. Deshalb hat die KI keine weiteren Tools gestartet und mit dem geantwortet, was sie schon gefunden hatte. Mit neuen Credits und der Nachricht „Mach weiter“ arbeitet sie dort weiter.",
+    balanceAnsweredWithoutTools:
+      "Die Credits reichen nur noch für einen Schritt. Deshalb hat die KI ohne Suche, Bilder und andere Tools geantwortet. Mit mehr Credits kann sie sie wieder nutzen.",
     connectionFailed:
       "Verbindung zum KI-Dienst fehlgeschlagen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     upstreamConnectionClosed:
@@ -816,6 +818,11 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Vor der Antwort gestoppt",
+      early: "Mit den letzten Credits beantwortet",
+      withoutTools: "Ohne Tools beantwortet",
+    },
     compact: {
       pastDue: "Deine Abo-Zahlung ist überfällig",
       pastDueDetail: "Prüfe deine Zahlung, um dein Abo zu verlängern.",

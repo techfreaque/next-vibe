@@ -7,11 +7,11 @@ import { ceilLedgerCredits } from "@/credits/precision";
 
 import type { ChatModelOption } from "../../../models";
 import type { RequestHoldOutcome } from "../../../repository/billing/credit-holds";
-import { worstCaseInputCredits } from "../../../repository/billing/input-cost-gate";
 import {
   minAffordableOutputTokens,
+  worstCaseInputCredits,
   worstCaseOutputCredits,
-} from "../../../repository/billing/output-cost-cap";
+} from "../../../repository/billing/step-price";
 import { NATIVE_OVERHEAD_INPUT_TOKENS } from "./native-run-meter";
 
 /**

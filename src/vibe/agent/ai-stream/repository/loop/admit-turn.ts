@@ -16,13 +16,19 @@ import { getOpenUncensoredBudgetModel } from "../../providers/openuncensored/ope
 import type { RequestHoldOutcome } from "../billing/credit-holds";
 import { computeOutputCap } from "../billing/output-cost-cap";
 import type { RunMeter } from "../billing/run-meter";
+import { stepCredits } from "../billing/step-price";
 import { abortInterruptionMessage } from "../errors/abort-message";
 import { StreamErrorType } from "../run-state/constants";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import type { StepBudget } from "./step-budget";
 import { sanitizeStepMessages } from "./step-message-normalization";
-import { expectedStepOutputTokens, stepCredits } from "./turn-end";
+import {
+  beforeNextStep,
+  expectedStepOutputTokens,
+  limitAnswerInstructions,
+} from "./turn-end";
 import type { TurnRoute } from "./turn-route";
+import type { TurnStop } from "./turn-stop";
 import { answerUnansweredToolCalls } from "./unanswered-tool-calls";
 
 export async function admitTurn(
@@ -30,6 +36,7 @@ export async function admitTurn(
   route: TurnRoute,
   meter: RunMeter,
   budget: StepBudget,
+  turnStop: TurnStop,
 ): Promise<
   ResponseType<{
     languageModel: ReturnType<StreamLoopParams["provider"]["chat"]>;
@@ -171,5 +178,27 @@ export async function admitTurn(
     });
     return error;
   }
-  return success({ languageModel, messages, inputTokens });
+  // Whoever can pay only one step gets that step as the answer. A native run
+  // meters itself.
+  const decision =
+    p.tools && Object.keys(p.tools).length > 0 && !meter.measured()
+      ? beforeNextStep(
+          budget.nextStepFacts([], inputTokens, inputTokens, budgetModel),
+        )
+      : null;
+  if (decision?.kind !== "answer" || decision.limit === null) {
+    return success({ languageModel, messages, inputTokens });
+  }
+  turnStop.grantAnswerStep(decision.limit, 0);
+  return success({
+    languageModel,
+    messages: [
+      ...messages,
+      {
+        role: "system" as const,
+        content: limitAnswerInstructions(decision.limit, true),
+      },
+    ],
+    inputTokens,
+  });
 }

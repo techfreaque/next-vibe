@@ -15,91 +15,15 @@
 
 import { ceilLedgerCredits } from "@/credits/precision";
 
-import { ModelUtility } from "../../../models/enum";
 import { ApiProvider, providerUsdToCredits } from "../../../models/models";
-import { activeTokenRates } from "../../../models/pricing/token-tariffs";
 import { ChatModelId, type ChatModelOption } from "../../models";
-import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored/openuncensored-pricing";
-import { worstCaseInputCredits } from "./input-cost-gate";
 import { stepOutputTokenLimit } from "./output-token-limit";
-
-/**
- * Smallest output a step is allowed to start with. Below this the turn is
- * refused (402) up-front, or the tool loop stops before the next step.
- */
-export const MIN_AFFORDABLE_OUTPUT_TOKENS = 256;
-
-/**
- * Reasoning models spend the first hundreds of output tokens thinking: a
- * 256-400 token cap bought only reasoning and no answer, billed anyway
- * (prod 2026-11-17: deepseek-v4-pro guests, "Turn ended without answer
- * text" / empty streams). They need room for a short thought plus a reply.
- */
-export const MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS = 2048;
-
-/**
- * Image-output chat models write the picture as output tokens: a 1K/2K
- * Gemini image is 1120 tokens at the image rate, plus a short caption. A
- * smaller cap bought only the model's thinking, no image, billed anyway (prod
- * 2026-11-26: gemini-3-pro-image-preview with 14.7 credits, capped at ~900
- * tokens, finish "length", empty answer, charged 0.54).
- */
-export const MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS = 1536;
-
-/** Smallest output worth starting a step with on this model. */
-export function minAffordableOutputTokens(
-  model: Pick<ChatModelOption, "utilities" | "outputs">,
-): number {
-  const base = model.utilities.includes(ModelUtility.REASONING)
-    ? MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS
-    : MIN_AFFORDABLE_OUTPUT_TOKENS;
-  return model.outputs.includes("image")
-    ? Math.max(base, MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS)
-    : base;
-}
-
-/**
- * USD per 1M output tokens the step may be billed at. Image-output models
- * bill image tokens at their (higher) image rate. null = not token-priced.
- */
-export function worstCaseOutputTokenCost(
-  model: ChatModelOption,
-  promptTokens?: number,
-): number | null {
-  if (typeof model.outputTokenCost !== "number") {
-    return null;
-  }
-  const imageRate =
-    model.outputs.includes("image") && "imageOutputTokenCost" in model
-      ? (model.imageOutputTokenCost ?? 0)
-      : 0;
-  const listed = Math.max(
-    activeTokenRates(model, promptTokens).outputTokenCost ??
-      model.outputTokenCost,
-    imageRate,
-  );
-  const multiplier =
-    model.apiProvider === ApiProvider.OPENROUTER
-      ? OPENROUTER_TOKEN_FALLBACK_MULTIPLIER
-      : model.apiProvider === ApiProvider.OPENUNCENSORED
-        ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER
-        : 1;
-  return listed * multiplier;
-}
-
-/** Credits (with platform markup) that `outputTokens` cost at worst case */
-export function worstCaseOutputCredits(
-  model: ChatModelOption,
-  outputTokens: number,
-  promptTokens?: number,
-): number {
-  const perMillion = worstCaseOutputTokenCost(model, promptTokens);
-  if (perMillion === null || perMillion <= 0 || outputTokens <= 0) {
-    return 0;
-  }
-  return providerUsdToCredits((perMillion / 1_000_000) * outputTokens, model);
-}
+import {
+  minAffordableOutputTokens,
+  worstCaseInputCredits,
+  worstCaseOutputCredits,
+  worstCaseOutputTokenCost,
+} from "./step-price";
 
 /** Whole output tokens `credits` can pay for. Infinity when output is free. */
 export function affordableOutputTokens(

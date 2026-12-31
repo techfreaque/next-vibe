@@ -10,9 +10,9 @@
  * - credits and balance: a step starts only when the room left covers it, and
  *   a tool step only when the room covers it AND the answer after it. Output
  *   is priced at the worst case for the largest output a step of this turn
- *   wrote. The prompt is priced at the worst case for the balance (what the
- *   wallet gate admits at); for the credit limit the part already read costs
- *   what the last step was charged for it, so a cached turn is not cut early.
+ *   wrote. Both budgets price the next step from what the last one was charged
+ *   (nextStepCredits). The rule holds for the first step too: whoever can pay
+ *   only one step gets that step as the answer.
  *   Output is never capped, so an answer longer than any step before it, or a
  *   lost prompt cache, can pass the limit by that excess.
  * The pause and its Continue follow the answer; the history keeps every tool
@@ -21,12 +21,17 @@
 
 import "server-only";
 
-import type { ChatModelOption } from "../../models";
-import { worstCaseInputCredits } from "../billing/input-cost-gate";
 import {
+  calculateTokenCostUsd,
+  upstreamCostToCredits,
+} from "../../../models/models";
+import type { ChatModelOption } from "../../models";
+import {
+  MIN_AFFORDABLE_OUTPUT_TOKENS,
   minAffordableOutputTokens,
-  worstCaseOutputCredits,
-} from "../billing/output-cost-cap";
+  settlementMultiplier,
+  stepCredits,
+} from "../billing/step-price";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
 import type { EndLoopVerdict } from "./end-loop";
 
@@ -157,25 +162,14 @@ export function afterToolStep(facts: FinishedStepFacts): TurnEndDecision {
   return { kind: "continue" };
 }
 
-/**
- * Credits one model step costs with this prompt and output, at the route's
- * worst-case prices (no cache reads): what the wallet gate admits at.
- */
-export function stepCredits(
-  model: ChatModelOption,
-  inputTokens: number,
-  outputTokens: number,
+/** Output a tool step is expected to write: the most any step of this turn wrote. */
+export function expectedToolStepOutputTokens(
+  stepOutputTokens: readonly number[],
 ): number {
-  if (typeof model.creditCost === "number") {
-    return model.creditCost;
-  }
-  return (
-    worstCaseInputCredits(model, inputTokens) +
-    worstCaseOutputCredits(model, outputTokens, inputTokens)
-  );
+  return Math.max(MIN_AFFORDABLE_OUTPUT_TOKENS, ...stepOutputTokens);
 }
 
-/** Output a step of this turn is expected to write: the most any step wrote. */
+/** Output an answer is expected to need: at least the smallest one worth starting. */
 export function expectedStepOutputTokens(
   model: ChatModelOption,
   stepOutputTokens: readonly number[],
@@ -183,65 +177,74 @@ export function expectedStepOutputTokens(
   return Math.max(minAffordableOutputTokens(model), ...stepOutputTokens);
 }
 
-/**
- * The input price the last step was charged, as a share of its worst-case
- * input price: below 1 when cache reads or a cheaper route served it. 1 when
- * the step was not measured (null) or has no per-token input price.
- */
-export function measuredInputShare(
-  model: ChatModelOption,
-  lastStep: {
-    /** Model credits the step was charged; null when not measured. */
-    credits: number | null;
-    inputTokens: number;
-    outputTokens: number;
-  },
-): number {
-  if (lastStep.credits === null || typeof model.creditCost === "number") {
-    return 1;
-  }
-  const worstInput = worstCaseInputCredits(model, lastStep.inputTokens);
-  if (worstInput <= 0) {
-    return 1;
-  }
-  const output = worstCaseOutputCredits(
-    model,
-    lastStep.outputTokens,
-    lastStep.inputTokens,
-  );
-  return Math.max(0, lastStep.credits - output) / worstInput;
+/** The last finished step as the provider metered and billed it. */
+export interface MeteredStep {
+  /** Model credits the step was charged; null when not measured. */
+  credits: number | null;
+  inputTokens: number;
+  outputTokens: number;
 }
 
 /**
- * Credits a step costs whose prompt starts with `readTokens` the turn already
- * read (priced at `inputShare` of the worst case) and adds new tokens up to
- * `inputTokens` (priced at the worst case), writing `outputTokens`.
+ * Credits the next step of a running turn costs, from what its last step was
+ * charged; before the first step (null), from the listed prices. The worst case
+ * (stepCredits) is the dearest of every host a route may pick: it stopped Kimi
+ * K3 replies with 15 credits left before a step of 2.
+ * - A dearer host than the listed price raises the whole estimate.
+ * - The prompt already read keeps its cache price only on a route with one
+ *   host: another host has no cache of it.
+ * - New input is priced as a cache write.
  */
-export function estimatedStepCredits(
+export function nextStepCredits(
   model: ChatModelOption,
-  inputShare: number,
-  readTokens: number,
+  last: MeteredStep | null,
   inputTokens: number,
   outputTokens: number,
 ): number {
+  const worstCase = stepCredits(model, inputTokens, outputTokens);
   if (typeof model.creditCost === "number") {
-    return model.creditCost;
+    return worstCase;
   }
-  const read = Math.min(readTokens, inputTokens);
-  const worstRead = worstCaseInputCredits(model, read);
-  return (
-    inputShare * worstRead +
-    (worstCaseInputCredits(model, inputTokens) - worstRead) +
-    worstCaseOutputCredits(model, outputTokens, inputTokens)
-  );
+  const { credits, ...used } = last ?? {
+    credits: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  };
+  if (credits === null) {
+    return worstCase;
+  }
+  const listed = (input: number, output: number, written = 0): number =>
+    upstreamCostToCredits(
+      calculateTokenCostUsd(model, input, output, 0, written),
+      model,
+    );
+  const listedLast = listed(used.inputTokens, used.outputTokens);
+  const read = Math.min(used.inputTokens, inputTokens);
+  const cacheDiscount =
+    settlementMultiplier(model) > 1
+      ? 0
+      : Math.min(listed(read, 0), Math.max(0, listedLast - credits));
+  const dearerHost = listedLast > 0 ? Math.max(1, credits / listedLast) : 1;
+  const estimate =
+    dearerHost *
+    (listed(inputTokens, outputTokens, inputTokens - read) - cacheDiscount);
+  return Math.min(worstCase, estimate);
 }
+
+/**
+ * Credits we add when the balance cannot quite pay the answer after tool work.
+ * 0: the answer has to fit the balance.
+ */
+export const ANSWER_ADVANCE_CREDITS = 0;
 
 /** One budget's room and what the next step and an answer after it cost. */
 export interface StepBudget {
   /** What is left of this budget. */
   room: number;
-  /** Credits of the next step, then of an answer step right after it. */
-  nextStep: number;
+  /** Credits of an answer in the next step. */
+  answerNow: number;
+  /** Credits of a tool step instead, then of the answer after it. */
+  toolStep: number;
   answerAfter: number;
 }
 
@@ -256,9 +259,9 @@ export interface NextStepBudgetFacts {
   answering: boolean;
 }
 
-/** After the next step this budget would have no room for an answer. */
+/** After a tool step this budget would have no room for an answer. */
 function leavesNoAnswer(budget: StepBudget): boolean {
-  return budget.room < budget.nextStep + budget.answerAfter;
+  return budget.room < budget.toolStep + budget.answerAfter;
 }
 
 /**
@@ -270,7 +273,7 @@ export function beforeNextStep(
   facts: NextStepBudgetFacts,
 ): TurnEndDecision | null {
   const { creditLimit, balance } = facts;
-  if (creditLimit !== null && creditLimit.room < creditLimit.nextStep) {
+  if (creditLimit !== null && creditLimit.room < creditLimit.answerNow) {
     return { kind: "stop", reason: "turn-credit-limit" };
   }
   if (facts.answering) {
@@ -289,7 +292,22 @@ export function beforeNextStep(
  * Sent with the answer step a limit grants (paired with toolChoice "none").
  * ai-run's maxTurns keeps its own wording (helpers.ts FINAL_STEP_INSTRUCTIONS).
  */
-export function limitAnswerInstructions(limit: TurnLimit): string {
+export function limitAnswerInstructions(
+  limit: TurnLimit,
+  /** The turn has no step before this one. */
+  firstStep = false,
+): string {
+  if (firstStep) {
+    return (
+      `The user's ${limit === "credits" ? "credit limit for this turn" : "credit balance"} ` +
+      "covers one step: this is your only step of this turn and tools are " +
+      "disabled. Answer the user's last message now in plain text from what " +
+      "you know and what is in this chat. If the request needs a tool (a " +
+      "search, a picture, a file), say plainly that you could not do that " +
+      "part. Never say or imply that you searched, looked something up or " +
+      "made something."
+    );
+  }
   const reason =
     limit === "steps"
       ? "This turn has reached its step limit"

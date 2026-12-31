@@ -9,6 +9,7 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 
+import type { BudgetCut } from "../../../chat/threads/[threadId]/messages/widget/balance-cut";
 import { publicFailureReason } from "../../providers/wire/provider-failure-detail";
 import { isProviderRequestFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/wire/streaming-tool-call-processor";
@@ -26,6 +27,8 @@ export interface AnswerNotice {
   budgetMessage: TranslatedKeyType;
   /** Set when a shared or daily limit, not the wallet, ended the turn. */
   budgetAllowance: AllowanceRefusal | undefined;
+  /** Set when the person's own balance cut the reply; the card names it. */
+  budgetCut: BudgetCut | undefined;
   budgetMessageKey: "errors.creditBudgetReached" | "errors.insufficientCredits";
   /** The last affordable step went to the answer. */
   balanceAnswer: boolean;
@@ -72,9 +75,11 @@ export async function showMissingAnswer(
   // pay. Say so instead of leaving a cut-off (or blank) reply unexplained.
   // Output itself is never capped by the balance (see
   // StreamLoop.stepOutputBudget).
-  const budgetCut =
-    !providerFailed && !refused && (ctx.creditBudgetStopped || balanceAnswer);
-  if (budgetCut) {
+  if (
+    !providerFailed &&
+    !refused &&
+    (ctx.creditBudgetStopped || balanceAnswer)
+  ) {
     logger.info("[AI Stream] Turn cut short by the remaining balance", {
       // Class: where the budget cut and whether an answer survived. The
       // thread, model, step count and token caps are per occurrence and
@@ -121,6 +126,7 @@ export async function showMissingAnswer(
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,
+      causeKey: notice.budgetCut,
     });
   } else if (
     pausedAt === null &&
@@ -414,7 +420,10 @@ export async function showEmptyStream(
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,
-      causeKey: emptyKey,
+      causeKey:
+        emptyKey === budgetMessageKey
+          ? (notice.budgetCut ?? emptyKey)
+          : emptyKey,
       refusal: providerFailed
         ? publicFailureReason(state.p.timing?.latestProviderFailure())
         : undefined,

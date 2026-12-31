@@ -660,9 +660,11 @@ export const translations: typeof enTranslations = {
     insufficientCredits:
       "Kredit tidak cukup untuk menyelesaikan permintaan ini.",
     balanceStoppedBeforeAnswer:
-      "Kredit habis sebelum jawaban ditulis. Jawabannya butuh {{cost}} kredit, sisa kreditmu {{balance}}. Isi ulang atau pilih model yang lebih murah, lalu kirim lagi.",
+      "Jawabannya masih butuh {{cost}} kredit, sisanya {{balance}}. Tambah kredit atau pilih model yang lebih murah, lalu kirim lagi.",
     balanceAnsweredEarly:
-      "Saldomu hampir habis, jadi AI berhenti menjalankan alat dan menjawab dari apa yang sudah ditemukannya. Isi ulang, lalu ketik “lanjutkan” supaya AI meneruskan dari situ.",
+      "Kredit hampir habis, jadi AI berhenti menjalankan alat dan menjawab dari apa yang sudah ditemukannya. Tambah kredit, lalu ketik “lanjutkan” supaya AI meneruskan dari situ.",
+    balanceAnsweredWithoutTools:
+      "Kredit hanya cukup untuk satu langkah lagi, jadi AI menjawab tanpa pencarian, gambar, atau alat lain. Dengan kredit tambahan, AI bisa memakainya lagi.",
     connectionFailed:
       "Gagal terhubung ke layanan AI. Periksa koneksi Anda dan coba lagi.",
     upstreamConnectionClosed:
@@ -820,6 +822,11 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    cut: {
+      stopped: "Berhenti sebelum menjawab",
+      early: "Dijawab dengan kredit terakhir",
+      withoutTools: "Dijawab tanpa alat",
+    },
     compact: {
       pastDue: "Pembayaran paket Anda sudah jatuh tempo",
       pastDueDetail: "Periksa pembayaran untuk memperpanjang paket.",

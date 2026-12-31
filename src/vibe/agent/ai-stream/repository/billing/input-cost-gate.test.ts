@@ -3,6 +3,7 @@
  * cover at the most expensive likely endpoint price is refused (402).
  */
 
+import { worstCaseInputCredits, worstCaseInputTokenCost } from "./step-price";
 import type { ModelMessage } from "ai";
 import { describe, expect, it } from "vitest";
 
@@ -15,13 +16,7 @@ import {
   getProviderMarkupFactor,
 } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
-import {
-  checkInputCost,
-  estimatePreflightInputTokens,
-  minimumInputCredits,
-  worstCaseInputCredits,
-  worstCaseInputTokenCost,
-} from "./input-cost-gate";
+import { checkInputCost, estimatePreflightInputTokens, minimumInputCredits } from "./input-cost-gate";
 
 const kimi = getChatModelById(ChatModelId.KIMI_K3);
 const NO_COMPACT = Number.MAX_SAFE_INTEGER;
