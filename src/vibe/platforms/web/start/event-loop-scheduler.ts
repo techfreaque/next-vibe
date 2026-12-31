@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 
 import { z } from "zod";
 
@@ -338,6 +338,74 @@ interface ThreadSchedulerSample {
   runQueueNs: number;
   /** Times the thread gave up the CPU to wait (syscall, futex, sleep). */
   voluntarySwitches?: number;
+  /** CPU time of the garbage collector's own threads, by thread id. */
+  gcCpuNs?: ReadonlyMap<string, number>;
+}
+
+/**
+ * JavaScriptCore collects on its own threads while the main thread sleeps, so a
+ * full collection looks like an unexplained wait: 120 ms with 6 ms of main
+ * thread CPU and no profiler sample. The kernel keeps 15 characters of a name,
+ * "JSC Heap Collector Thread" loses its start.
+ */
+const GC_THREAD_NAMES = new Set(["HeapHelper", "ollector Thread"]);
+
+/** Thread id to "is a garbage collector thread". Ids live as long as the thread. */
+const gcThreadById = new Map<string, boolean>();
+
+async function readGcThreadCpu(): Promise<
+  ReadonlyMap<string, number> | undefined
+> {
+  try {
+    const ids = await readdir("/proc/self/task");
+    const live = new Set(ids);
+    for (const id of gcThreadById.keys()) {
+      if (!live.has(id)) {
+        gcThreadById.delete(id);
+      }
+    }
+    const cpu = new Map<string, number>();
+    await Promise.all(
+      ids.map(async (id) => {
+        const task = `/proc/self/task/${id}`;
+        try {
+          let isGc = gcThreadById.get(id);
+          if (isGc === undefined) {
+            const name = await readFile(`${task}/comm`, "utf8");
+            isGc = GC_THREAD_NAMES.has(name.trim());
+            gcThreadById.set(id, isGc);
+          }
+          const sample = isGc
+            ? parseThreadSchedstat(await readFile(`${task}/schedstat`, "utf8"))
+            : undefined;
+          if (sample) {
+            cpu.set(id, sample.cpuNs);
+          }
+        } catch {
+          // The thread ended between the listing and the read.
+        }
+      }),
+    );
+    return cpu;
+  } catch {
+    // Some hosts hide procfs.
+    return undefined;
+  }
+}
+
+/** CPU time the collector's threads used between two samples, over all cores. */
+function gcThreadCpuMs(
+  before: ThreadSchedulerSample,
+  after: ThreadSchedulerSample,
+): number | undefined {
+  if (!before.gcCpuNs || !after.gcCpuNs) {
+    return undefined;
+  }
+  let usedNs = 0;
+  for (const [id, cpuNs] of after.gcCpuNs) {
+    usedNs += Math.max(0, cpuNs - (before.gcCpuNs.get(id) ?? 0));
+  }
+  return Math.round(usedNs / 1e6);
 }
 
 /** voluntary_ctxt_switches from /proc/<pid>/task/<tid>/status. */
@@ -378,13 +446,18 @@ export async function readThreadSchedulerSample(): Promise<
     // Prod lag rows with the thread neither on CPU nor runnable for most of
     // the stall (Vf_xfDoo, lCRQ0fCh: 65-136 ms) could not tell a blocking
     // wait from anything else; the voluntary switch count can.
-    const [stat, status] = await Promise.all([
+    const [stat, status, gcCpuNs] = await Promise.all([
       readFile(`/proc/self/task/${process.pid}/schedstat`, "utf8"),
       readFile(`/proc/self/task/${process.pid}/status`, "utf8").catch(() => ""),
+      readGcThreadCpu(),
     ]);
     const sample = parseThreadSchedstat(stat);
     return (
-      sample && { ...sample, voluntarySwitches: parseVoluntarySwitches(status) }
+      sample && {
+        ...sample,
+        voluntarySwitches: parseVoluntarySwitches(status),
+        gcCpuNs,
+      }
     );
   } catch {
     // Some hosts hide procfs. The regular lag diagnostics still apply.
@@ -400,6 +473,7 @@ export function threadSchedulerDelta(
       stallThreadCpuMs: number;
       stallRunQueueMs?: number;
       stallVoluntarySwitches?: number;
+      stallGcThreadCpuMs?: number;
     }
   | undefined {
   if (!before || !after || after.cpuNs < before.cpuNs) {
@@ -411,6 +485,7 @@ export function threadSchedulerDelta(
     after.voluntarySwitches >= before.voluntarySwitches
       ? after.voluntarySwitches - before.voluntarySwitches
       : undefined;
+  const gcMs = gcThreadCpuMs(before, after);
   return {
     stallThreadCpuMs: Math.round((after.cpuNs - before.cpuNs) / 1e6),
     // A zero counter can mean scheduler delay accounting is disabled.
@@ -419,6 +494,7 @@ export function threadSchedulerDelta(
         ? Math.round((after.runQueueNs - before.runQueueNs) / 1e6)
         : undefined,
     ...(voluntary === undefined ? {} : { stallVoluntarySwitches: voluntary }),
+    ...(gcMs === undefined ? {} : { stallGcThreadCpuMs: gcMs }),
   };
 }
 
@@ -558,7 +634,11 @@ export function describeSchedulerEvidence(
     scheduler.stallRunQueueMs !== undefined &&
     stallMs - cpuMs - waitMs - 1 > stallMs / 2
   ) {
-    return "outside-cpu-and-runnable-wait";
+    // The collector works on several cores, so its CPU time reaches the length
+    // of a stall it caused. Time around the stall is taken off first.
+    return (scheduler.stallGcThreadCpuMs ?? 0) - outsideStallMs >= stallMs / 2
+      ? "garbage-collection"
+      : "outside-cpu-and-runnable-wait";
   }
   const bounds = schedulerStallBounds(scheduler, stallMs, outsideStallMs);
   if (

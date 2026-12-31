@@ -301,6 +301,25 @@ describe("describeSchedulerEvidence", () => {
     ).toBe("outside-cpu-and-runnable-wait");
   });
 
+  it("names a garbage collection only when the collector's threads explain the wait", () => {
+    // Prod lCRQ0fCh2ymRkTSm: 207 ms stall, 4 ms thread CPU, 11 ms run queue.
+    const waiting = { stallThreadCpuMs: 4, stallRunQueueMs: 11 };
+    expect(
+      describeSchedulerEvidence(
+        { ...waiting, stallGcThreadCpuMs: 380 },
+        207,
+        56,
+      ),
+    ).toBe("garbage-collection");
+    expect(
+      describeSchedulerEvidence(
+        { ...waiting, stallGcThreadCpuMs: 30 },
+        207,
+        56,
+      ),
+    ).toBe("outside-cpu-and-runnable-wait");
+  });
+
   it("bounds runnable wait without assigning the whole sampled interval to the stall", () => {
     // 94 ms of timer delay, 144 ms between read starts and 22 ms for the trailing read.
     const counters = { stallThreadCpuMs: 18, stallRunQueueMs: 90 };
@@ -507,6 +526,24 @@ describe("threadSchedulerDelta", () => {
         await readThreadSchedulerSample(),
       );
       expect(delta?.stallThreadCpuMs).toBeGreaterThan(0);
+    }
+  });
+
+  it("sees a full collection that the main thread only waits for", async () => {
+    const kept: { index: number; text: string; list: number[] }[] = [];
+    for (let index = 0; index < 400_000; index++) {
+      kept.push({ index, text: String(index), list: [index] });
+    }
+    await Bun.sleep(100);
+    const before = await readThreadSchedulerSample();
+    Bun.gc(true);
+    const delta = threadSchedulerDelta(
+      before,
+      await readThreadSchedulerSample(),
+    );
+    expect(kept).toHaveLength(400_000);
+    if (delta) {
+      expect(delta.stallGcThreadCpuMs).toBeGreaterThan(delta.stallThreadCpuMs);
     }
   });
 });
