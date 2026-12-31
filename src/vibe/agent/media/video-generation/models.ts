@@ -86,6 +86,9 @@ export enum VideoGenModelId {
   RUNWAY_GEN_4_5 = "runway-gen-4-5",
   // Venice video 2026-11-17
   SEEDANCE_2_5_FLASH = "seedance-2-5-flash",
+  SEEDANCE_2_6 = "seedance-2-6",
+  SEEDANCE_2_6_FLASH = "seedance-2-6-flash",
+  MUSE_VIDEO_2 = "muse-video-2",
   // AI/ML API uncensored video 2026-12-06
   SEEDANCE_2_5_UNCENSORED = "seedance-2-5-uncensored",
   SEEDANCE_2_5_FLASH_UNCENSORED = "seedance-2-5-flash-uncensored",
@@ -3233,6 +3236,226 @@ export const videoGenModelDefinitions: Record<
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, streaming: false },
+  },
+  [VideoGenModelId.SEEDANCE_2_6]: {
+    name: "Seedance 2.6",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "byteDanceSeed",
+    description: "chat.models.descriptions.seedance26",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text", "image"], // updated: 2026-12-31 from openrouter.ai
+    outputs: ["video"], // updated: 2026-12-31 from openrouter.ai
+    providers: [
+      {
+        id: VideoGenModelId.SEEDANCE_2_6,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "bytedance/seedance-2.6",
+        creditCostPerSecond: 25.272, // updated: 2026-12-31 from openrouter.ai
+        pricingByResolution: { "720p": 25.272, "1080p": 62.208, "4K": 101.088 }, // updated: 2026-12-31 from openrouter.ai
+        allowedPassthroughParameters: ["watermark", "output_format"], // updated: 2026-12-31 from openrouter.ai
+        generateAudio: true, // updated: 2026-12-31 from openrouter.ai
+        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-12-31 from openrouter.ai
+        supportedResolutions: ["720p", "1080p", "4K"], // updated: 2026-12-31 from openrouter.ai
+        supportedSizes: [
+          "1280x720",
+          "1112x834",
+          "960x960",
+          "834x1112",
+          "720x1280",
+          "1470x630",
+          "1920x1080",
+          "1440x1080",
+          "1080x1080",
+          "1080x1440",
+          "1080x1920",
+          "2520x1080",
+          "3840x2160",
+          "2880x2160",
+          "2160x2160",
+          "2160x2880",
+          "2160x3840",
+          "5040x2160",
+        ], // updated: 2026-12-31 from openrouter.ai
+        supportedAspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"], // updated: 2026-12-31 from openrouter.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4, // updated: 2026-12-31 from openrouter.ai
+        maxDurationSeconds: 30, // updated: 2026-12-31 from openrouter.ai
+        supportedDurations: [
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+        ], // updated: 2026-12-31 from openrouter.ai
+      },
+    ],
+    utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, streaming: false },
+  },
+  [VideoGenModelId.SEEDANCE_2_6_FLASH]: {
+    name: "Seedance 2.6 Flash",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "byteDanceSeed",
+    description: "chat.models.descriptions.seedance26Flash",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text", "image"], // updated: 2026-12-31 from openrouter.ai
+    outputs: ["video"], // updated: 2026-12-31 from openrouter.ai
+    providers: [
+      {
+        id: VideoGenModelId.SEEDANCE_2_6_FLASH,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "bytedance/seedance-2.6-flash",
+        creditCostPerSecond: 10.152, // updated: 2026-12-31 from openrouter.ai
+        pricingByResolution: { "720p": 10.152, "1080p": 20.412 }, // updated: 2026-12-31 from openrouter.ai
+        allowedPassthroughParameters: ["watermark", "output_format"], // updated: 2026-12-31 from openrouter.ai
+        generateAudio: true, // updated: 2026-12-31 from openrouter.ai
+        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-12-31 from openrouter.ai
+        supportedResolutions: ["720p", "1080p"], // updated: 2026-12-31 from openrouter.ai
+        supportedSizes: [
+          "1280x720",
+          "1112x834",
+          "960x960",
+          "834x1112",
+          "720x1280",
+          "1470x630",
+          "1920x1080",
+          "1440x1080",
+          "1080x1080",
+          "1080x1440",
+          "1080x1920",
+          "2520x1080",
+        ], // updated: 2026-12-31 from openrouter.ai
+        supportedAspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"], // updated: 2026-12-31 from openrouter.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4, // updated: 2026-12-31 from openrouter.ai
+        maxDurationSeconds: 30, // updated: 2026-12-31 from openrouter.ai
+        supportedDurations: [
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+        ], // updated: 2026-12-31 from openrouter.ai
+      },
+    ],
+    utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE, ModelUtility.FAST],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, streaming: false },
+  },
+  [VideoGenModelId.MUSE_VIDEO_2]: {
+    name: "Muse Video 2",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "meta",
+    description: "chat.models.descriptions.museVideo2",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "si-meta",
+    // The route takes no start or end frame, only loose references.
+    inputs: ["text"], // updated: 2026-12-31 from openrouter.ai
+    outputs: ["video"], // updated: 2026-12-31 from openrouter.ai
+    providers: [
+      {
+        id: VideoGenModelId.MUSE_VIDEO_2,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "meta/muse-video-2",
+        creditCostPerSecond: 8, // updated: 2026-12-31 from openrouter.ai
+        pricingByResolution: { "720p": 8 }, // updated: 2026-12-31 from openrouter.ai
+        generateAudio: true, // updated: 2026-12-31 from openrouter.ai
+        referenceImages: false,
+        supportedResolutions: ["720p"], // updated: 2026-12-31 from openrouter.ai
+        supportedAspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"], // updated: 2026-12-31 from openrouter.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4, // updated: 2026-12-31 from openrouter.ai
+        maxDurationSeconds: 30, // updated: 2026-12-31 from openrouter.ai
+        supportedDurations: [
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+        ], // updated: 2026-12-31 from openrouter.ai
+      },
+    ],
+    utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
     features: { ...defaultFeatures, streaming: false },
   },
 

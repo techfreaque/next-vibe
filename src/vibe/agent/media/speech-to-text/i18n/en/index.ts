@@ -290,6 +290,8 @@ export const translations = {
       voxtralSmall: "Transcribe recorded speech with Mistral’s Voxtral Small.",
       voxtralMini:
         "Voxtral Mini Transcribe - Mistral transcription with diarization and segment timestamps, up to 10 minutes.",
+      voxtralMini31:
+        "Mistral’s Voxtral Mini 3.1 turns recordings into text. The first choice for speech that is not English.",
       nemotronAsr:
         "Nemotron ASR - NVIDIA open multilingual speech recognition, 40 locales, low latency.",
       gpt4oMiniTranscribe:

@@ -52,6 +52,10 @@ export const VIDEO_PROMPT_LIMITS: Readonly<
   [VideoGenModelId.SEEDANCE_2_MINI]: { maxChars: 10000 },
   [VideoGenModelId.SEEDANCE_2_5]: SEEDANCE_2_5,
   [VideoGenModelId.SEEDANCE_2_5_FLASH]: SEEDANCE_2_5,
+  [VideoGenModelId.SEEDANCE_2_6]: SEEDANCE_2_5,
+  [VideoGenModelId.SEEDANCE_2_6_FLASH]: SEEDANCE_2_5,
+  // No published limit.
+  [VideoGenModelId.MUSE_VIDEO_2]: DEFAULT,
   [VideoGenModelId.SEEDANCE_2_5_UNCENSORED]: SEEDANCE_2_5,
   [VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED]: SEEDANCE_2_5,
   [VideoGenModelId.OMNIHUMAN_1_5]: DEFAULT,

@@ -143,6 +143,8 @@ describe("media prompt limit tables", () => {
       [ImageGenModelId.Z_IMAGE_TURBO, false, 7500],
       [ImageGenModelId.GROK_IMAGINE_IMAGE_2, false, 7500],
       [ImageGenModelId.QWEN_IMAGE_3, false, 10000],
+      [ImageGenModelId.QWEN_IMAGE_3_5, false, 1500],
+      [ImageGenModelId.QWEN_IMAGE_3_5, true, 10000],
       [ImageGenModelId.RECRAFT_V4_1, false, 10000],
       [ImageGenModelId.GPT_IMAGE_2_6_FLARE, false, 10000],
       [ImageGenModelId.WAN_2_7_T2I, false, 3000],

@@ -609,6 +609,8 @@ export const translations: typeof enTranslations = {
           "Varian Recraft yang mengutamakan kecepatan. Sekitar 1.5 detik per gambar dengan biaya seperlima V4.1 dan masukan prompt teks saja. Cocok untuk papan inspirasi, gambar mini, dan menguji banyak ide. Detailnya di bawah Recraft V4.1. Penyaringan konten arus utama berlaku.",
         qwenImage3:
           "Varian cepat Qwen Image 3 dari Alibaba. Membuat gambar dari teks dan menyunting dari gambar referensi dengan harga rendah. Cocok untuk edit cepat, grafis dengan banyak teks, dan mencoba variasi. Qwen Image 3 Pro menambah detail dengan biaya sedikit lebih tinggi. Untuk penyuntingan tanpa sensor, gunakan Qwen Edit Uncensored.",
+        qwenImage35:
+          "Qwen Image 3.5 dari Alibaba membuat dan menyunting gambar dengan satu model. Andal untuk teks yang terbaca jelas dalam banyak bahasa, poster, dan perubahan teliti pada foto.",
         qwenImage3Pro:
           "Varian Qwen Image 3 dari Alibaba dengan kualitas lebih tinggi. Menerima teks atau gambar referensi dan menghasilkan gambar dengan detail lebih halus dari Qwen Image 3 dasar, dengan sedikit tambahan biaya. Andal untuk edit dan teks di dalam gambar. Konten eksplisit tetap dibatasi. Untuk itu, pilih Qwen Edit Uncensored.",
         hailuo3:
@@ -645,6 +647,12 @@ export const translations: typeof enTranslations = {
           "Wan 3.0 dari Alibaba membuat klip 2 sampai 30 detik dengan audio bawaan, resolusi 480p hingga 1080p, dan kontrol bingkai awal serta akhir. Menggantikan Wan 2.7. Pada 480p, biayanya separuh dari 720p. Cocok untuk klip panjang berbiaya hemat. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance2Mini:
           "Seedance 2.0 versi hemat. Membuat video dari teks atau gambar, dengan durasi 4 sampai 15 detik pada 480p atau 720p. Mendukung audio bawaan dan kontrol bingkai awal serta akhir. Per detiknya lebih murah dari Seedance 2.0 Fast. Cocok untuk draf dan klip media sosial. Pilih Seedance 2.0 jika perlu 4K. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+        seedance26:
+          "Seedance 2.6 dari ByteDance membuat klip 4 sampai 30 detik lengkap dengan suara, dari teks atau dari bingkai pertama dan terakhir. Gambarnya hingga 4K, untuk adegan yang harus tampil matang.",
+        seedance26Flash:
+          "Versi cepat Seedance 2.6: 4 sampai 30 detik lengkap dengan suara, dari teks atau dari bingkai pertama dan terakhir, dalam 720p atau 1080p. Untuk draf dan rangkaian klip.",
+        museVideo2:
+          "Muse Video 2 dari Meta mengubah teks menjadi klip 720p berdurasi 4 sampai 30 detik dengan suara yang sesuai. Untuk iklan, storyboard, dan media sosial.",
         seedance25Flash:
           "Seedance 2.5 Flash adalah varian cepat Seedance 2.5 dari ByteDance. Membuat video dari teks atau gambar, dengan durasi 4 sampai 30 detik pada 480p atau 720p dan audio bawaan. Harganya sedikit lebih murah dari Seedance 2.5 versi penuh pada kedua resolusi. Cocok untuk klip panjang berbiaya hemat. Berjalan secara anonim lewat Venice.ai. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance25Uncensored:

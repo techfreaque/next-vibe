@@ -77,6 +77,7 @@ export enum ImageGenModelId {
   GROK_IMAGINE_IMAGE_2 = "grok-imagine-image-2",
   QWEN_IMAGE_3 = "qwen-image-3",
   QWEN_IMAGE_3_PRO = "qwen-image-3-pro",
+  QWEN_IMAGE_3_5 = "qwen-image-3.5",
   // Media refresh 2026-11-13
   SEEDREAM_5_5 = "seedream-5.5",
   FLUX_3_IMAGE = "flux-3-image",
@@ -1259,9 +1260,44 @@ export const imageGenModelDefinitions: Record<
         supportedQualities: [],
       },
     ],
-    utilities: [ModelUtility.IMAGE_GEN, ModelUtility.FAST],
+    utilities: [ModelUtility.LEGACY, ModelUtility.IMAGE_GEN, ModelUtility.FAST],
     supportsTools: false,
     intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+    },
+  },
+  [ImageGenModelId.QWEN_IMAGE_3_5]: {
+    name: "Qwen Image 3.5",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "alibaba",
+    description: "chat.models.descriptions.qwenImage35",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "si-qwen",
+    inputs: ["text", "image"], // updated: 2026-12-31 from venice-api
+    outputs: ["image"],
+    providers: [
+      {
+        id: ImageGenModelId.QWEN_IMAGE_3_5,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "qwen-image-3-5",
+        editProviderModel: "qwen-image-3-5-edit",
+        creditCostPerImage: 2, // updated: 2026-12-31 from venice-api (1K)
+        creditCostPerReferenceImage: 1, // updated: 2026-12-31 from venice-api
+        supportedSizes: [],
+        supportedQualities: [],
+      },
+    ],
+    utilities: [
+      ModelUtility.IMAGE_GEN,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
     features: {
       ...defaultFeatures,
@@ -1969,6 +2005,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.MUSE_IMAGE_2,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "muse-image-2",
+        editProviderModel: "muse-image-2-edit",
         creditCostPerImage: 2, // updated: 2026-12-21 from venice-api ($0.02/image 1K/2K)
         supportedSizes: [],
         supportedQualities: [],
@@ -2226,6 +2263,7 @@ function buildImageGenOption(
       ...base,
       creditCostPerImage: p.creditCostPerImage,
       creditCostPerReferenceImage: p.creditCostPerReferenceImage,
+      editProviderModel: p.editProviderModel,
       supportedSizes: p.supportedSizes,
       supportedQualities: p.supportedQualities,
       pricingBySize: p.pricingBySize,
@@ -2400,7 +2438,8 @@ export const imageGenModelSuccessors: Partial<
   [ImageGenModelId.IMAGEN_4]: ImageGenModelId.GEMINI_NANO_BANANA_2_1,
   [ImageGenModelId.IMAGEN_4_FAST]: ImageGenModelId.GEMINI_NANO_BANANA_2_1,
   [ImageGenModelId.GROK_T2I]: ImageGenModelId.GROK_IMAGINE_IMAGE_2,
-  [ImageGenModelId.QWEN_T2I]: ImageGenModelId.QWEN_IMAGE_3,
+  [ImageGenModelId.QWEN_T2I]: ImageGenModelId.QWEN_IMAGE_3_5,
+  [ImageGenModelId.QWEN_IMAGE_3]: ImageGenModelId.QWEN_IMAGE_3_5,
   [ImageGenModelId.REALTIME_T2I]: ImageGenModelId.Z_IMAGE_TURBO,
   [ImageGenModelId.GEN4_T2I_TURBO]: ImageGenModelId.GEN4_IMAGE,
   // 2026-12-15: OpenRouter (their only route) refuses OpenAI models for this

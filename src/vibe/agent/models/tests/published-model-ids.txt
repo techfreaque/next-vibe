@@ -101,7 +101,7 @@ flux-3-klein flux-3.1-image flux-pro flux-pro-1.1-ultra gemini-3-pro-image-previ
 gemini-3.1-flash-image-preview gemini-nano-banana-2.1 gen4-image gen4-t2i-turbo gpt-5-image
 gpt-5-image-mini gpt-5.4-image-2 gpt-image-2.6-flare gpt-image-2.6-sunburst grok-imagine-image-2
 grok-t2i imagen-4 imagen-4-fast imagen-4-ultra lustify-v8 mai-image-2.7 mai-image-2.7-flash
-muse-image-2 nano-banana-3 qwen-edit qwen-image-3 qwen-image-3-pro qwen-t2i realtime-t2i
+muse-image-2 nano-banana-3 qwen-edit qwen-image-3 qwen-image-3.5 qwen-image-3-pro qwen-t2i realtime-t2i
 recraft-v4.1 recraft-v4.1-flash recraft-v4.1-pro riverflow-v2-fast riverflow-v2-fast-preview
 riverflow-v2-max-preview riverflow-v2-pro riverflow-v2-standard-preview seedream-4.5 seedream-5.5
 seedream-5.5-uncensored wan-2.7-t2i z-image-base z-image-turbo
@@ -112,6 +112,7 @@ grok-imagine-video-1.5 grok-imagine-video-1.5-lite grok-t2v hailuo-2-3-fast-i2v 
 hailuo-2-3-t2v hailuo-3 hailuo-3-max happyhorse-1-0 happyhorse-1-1 happywan happywan-prime
 kling-3-0-t2v kling-v2-1-master-i2v kling-v2-1-master-t2v kling-v2-5-turbo-i2v kling-v2-5-turbo-t2v
 kling-v3-std-t2v kling-video-o1 lipsync-2 ltx-2-3-pro-i2v ltx-2-pro-t2v omnihuman-1-5 runway-gen-4-5
+muse-video-2 seedance-2-6 seedance-2-6-flash
 seedance-1-5-pro seedance-2 seedance-2-5 seedance-2-5-flash seedance-2-5-flash-uncensored
 seedance-2-5-uncensored seedance-2-fast seedance-2-mini sora-2 sora-2-pro veo-3-1 veo-3-1-fast
 veo-3-1-lite wan-2-2-enhanced-uncensored wan-2-6-i2v wan-2-6-i2v-flash wan-2-7-t2v wan-3-0
@@ -125,6 +126,7 @@ musicgen-stereo sonauto-song
 cohere-transcribe-2 cohere-transcribe-2-nano deepgram-nova-2 deepgram-nova-3 gemini-transcribe-1
 gpt4o-mini-transcribe nemotron-3.5-transcribe nemotron-asr openai-whisper parakeet-tdt-v3
 qwen3-asr-0.6b voxtral-mini-transcribe voxtral-small-transcribe whisper-large-v3
+voxtral-mini-transcribe-3.1 voxtral-small-transcribe-3.1
 
 [Tts]
 voices.FEMALE voices.MALE

@@ -1032,7 +1032,9 @@ export class ImageGenerationRepository {
 
           case ApiProvider.VENICE_AI:
             return await generateWithVenice({
-              providerModel: target.providerModel,
+              providerModel:
+                (inputMediaUrl ? target.editProviderModel : undefined) ??
+                target.providerModel,
               prompt: data.prompt,
               size,
               aspectRatio: targetAspectRatio,

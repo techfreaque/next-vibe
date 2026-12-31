@@ -199,7 +199,7 @@ const PICKS: readonly {
     models: [
       ImageGenModelId.SEEDREAM_5_5,
       ImageGenModelId.FLUX_2_PRO,
-      ImageGenModelId.QWEN_IMAGE_3,
+      ImageGenModelId.QWEN_IMAGE_3_5,
       ImageGenModelId.GROK_IMAGINE_IMAGE_2,
     ],
     keep: (row) => row.edits,

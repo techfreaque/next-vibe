@@ -608,6 +608,8 @@ export const translations: typeof enTranslations = {
           "Rýchly variant Recraft tvorí jeden obrázok približne 1,5 sekundy za pätinu ceny V4.1. Pracuje len s textovým zadaním. Hodí sa na koláže, náhľady a hromadné skúšanie nápadov. Vykresľuje menej detailov ako Recraft V4.1. Platia bežné filtre.",
         qwenImage3:
           "Rýchly variant Qwen Image 3 od Alibaby lacno tvorí obrázky z textu a upravuje ich podľa referenčného obrázka. Hodí sa na rýchle úpravy, grafiku s množstvom textu a skúšanie variantov. Qwen Image 3 Pro pridáva detaily za o niečo vyššiu cenu. Na úpravy bez cenzúry použite Qwen Edit Uncensored.",
+        qwenImage35:
+          "Qwen Image 3.5 od Alibaby vytvára aj upravuje obrázky jedným modelom. Vyniká čitateľným textom v mnohých jazykoch, plagátmi a presnými úpravami fotiek.",
         qwenImage3Pro:
           "Kvalitnejší Qwen Image 3 od Alibaby prijíma text alebo referenčný obrázok. Za mierny príplatok ponúka viac detailov a lepšie spracovanie ako základný model. Vyniká pri úpravách a práci s textom v obrázkoch. Patrí do otvorenej kategórie. Explicitný obsah podporuje Qwen Edit Uncensored.",
         hailuo3:
@@ -644,6 +646,12 @@ export const translations: typeof enTranslations = {
           "Wan 3.0 od Alibaby vytvára klipy od 2 do 30 sekúnd so zvukom v rozlíšení od 480p do 1080p. Umožňuje určiť prvý a posledný záber. Nahrádza Wan 2.7. V 480p stojí sekunda polovicu ceny 720p. Hodí sa na lacné dlhé zábery. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance2Mini:
           "Úsporný Seedance 2.0 tvorí z textu alebo obrázka klipy od 4 do 15 sekúnd so zvukom v 480p alebo 720p. Umožňuje určiť prvý aj posledný záber. Sekunda stojí menej než pri Seedance 2.0 Fast. Hodí sa na návrhy a klipy na sociálne siete. Pre 4K použite Seedance 2.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+        seedance26:
+          "Seedance 2.6 od ByteDance vytvára klipy od 4 do 30 sekúnd so zvukom, z textu alebo z prvej a poslednej snímky. Obraz siaha až po 4K, pre zábery, ktoré majú pôsobiť hotovo.",
+        seedance26Flash:
+          "Rýchla verzia Seedance 2.6: od 4 do 30 sekúnd so zvukom, z textu alebo z prvej a poslednej snímky, v 720p alebo 1080p. Na návrhy a celé série klipov.",
+        museVideo2:
+          "Muse Video 2 od Mety premení text na klip v 720p dlhý 4 až 30 sekúnd s vhodným zvukom. Na reklamy, storyboardy a sociálne siete.",
         seedance25Flash:
           "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. V oboch rozlíšeniach stojí o niečo menej ako plný Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance25Uncensored:

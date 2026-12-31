@@ -284,6 +284,8 @@ export const translations: typeof enTranslations = {
       voxtralSmall: "Mistral के Voxtral Small से रिकॉर्ड की गई स्पीच ट्रांसक्राइब करें।",
       voxtralMini:
         "Voxtral Mini Transcribe: Mistral का ट्रांसक्रिप्शन, स्पीकर पहचान और सेगमेंट टाइमस्टैम्प के साथ, 10 मिनट तक।",
+      voxtralMini31:
+        "Mistral का Voxtral Mini 3.1 रिकॉर्डिंग को टेक्स्ट में बदलता है। अंग्रेज़ी के अलावा दूसरी भाषाओं के लिए पहली पसंद।",
       nemotronAsr:
         "Nemotron ASR: NVIDIA का ओपन मल्टीलिंगुअल स्पीच रिकग्निशन, 40 लोकेल, कम लेटेंसी।",
       gpt4oMiniTranscribe:

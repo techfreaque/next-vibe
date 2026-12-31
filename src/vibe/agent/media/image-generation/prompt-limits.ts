@@ -87,6 +87,11 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   // Venice catalog: qwen-image-3 / qwen-image-3-pro.
   [ImageGenModelId.QWEN_IMAGE_3]: { maxChars: 10000 },
   [ImageGenModelId.QWEN_IMAGE_3_PRO]: { maxChars: 10000 },
+  // Venice: the create endpoint caps at 1,500; qwen-image-3-5-edit takes 10,000.
+  [ImageGenModelId.QWEN_IMAGE_3_5]: {
+    maxChars: VENICE_GENERATION_PROMPT_LIMIT,
+    maxEditChars: 10000,
+  },
   [ImageGenModelId.FLUX_3_IMAGE]: FLUX_3,
   [ImageGenModelId.FLUX_3_1_IMAGE]: FLUX_3,
   // Not in Venice's catalog: kept below its 32,000-character siblings.

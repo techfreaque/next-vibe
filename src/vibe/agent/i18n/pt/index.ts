@@ -609,6 +609,8 @@ export const translations: typeof enTranslations = {
           "Versão rápida da Recraft. Leva cerca de 1,5 segundo por imagem, custa um quinto do V4.1 e só aceita prompts de texto. Serve para painéis de referência, miniaturas e testes em volume. Entrega menos detalhes que o Recraft V4.1 e usa filtros convencionais.",
         qwenImage3:
           "Versão rápida do Qwen Image 3 da Alibaba. Gera imagens a partir de texto e edita imagens de referência por um preço baixo. Serve para edições rápidas, peças com bastante texto e testes. O Qwen Image 3 Pro traz mais detalhes por um pouco mais. Para editar sem censura, use o Qwen Edit Uncensored.",
+        qwenImage35:
+          "O Qwen Image 3.5 da Alibaba cria e edita imagens com um só modelo. Vai bem com texto legível em muitos idiomas, cartazes e mudanças precisas em fotos.",
         qwenImage3Pro:
           "Versão de maior qualidade do Qwen Image 3 da Alibaba. Recebe texto ou imagem de referência e entrega mais detalhe e acabamento que o Qwen Image 3 por um pouco mais. Bom para edições e imagens com texto. Está na categoria aberta. Para conteúdo explícito, use o Qwen Edit Uncensored.",
         hailuo3:
@@ -645,6 +647,12 @@ export const translations: typeof enTranslations = {
           "Wan 3.0 da Alibaba. Gera clipes de 2 a 30 segundos com áudio nativo, de 480p a 1080p, e permite definir os quadros inicial e final. Substitui o Wan 2.7. A opção em 480p custa metade do preço em 720p. Serve para tomadas longas de baixo custo. Está na categoria aberta e restringe conteúdo explícito.",
         seedance2Mini:
           "Seedance 2.0 econômico. Gera clipes de 4 a 15 segundos a partir de texto ou imagem, com áudio nativo e controle dos quadros inicial e final, em 480p ou 720p. Cada segundo custa menos que no Seedance 2.0 Fast. Serve para rascunhos e clipes para redes sociais. O Seedance 2.0 chega a 4K. Está na categoria aberta e restringe conteúdo explícito.",
+        seedance26:
+          "O Seedance 2.6 da ByteDance cria clipes de 4 a 30 segundos com som, a partir de um texto ou do primeiro e do último quadro. A imagem chega a 4K, para as cenas que precisam sair prontas.",
+        seedance26Flash:
+          "A versão rápida do Seedance 2.6: de 4 a 30 segundos com som, a partir de um texto ou do primeiro e do último quadro, em 720p ou 1080p. Para rascunhos e séries de clipes.",
+        museVideo2:
+          "O Muse Video 2 da Meta transforma um texto em um clipe 720p de 4 a 30 segundos, com som que combina. Para anúncios, storyboards e redes sociais.",
         seedance25Flash:
           "Seedance 2.5 Flash da ByteDance, a versão rápida do Seedance 2.5. Gera clipes de 4 a 30 segundos a partir de texto ou imagem, com áudio nativo, em 480p ou 720p. Custa um pouco menos que o Seedance 2.5 completo nas duas resoluções. Serve para tomadas longas por menos. Roda de forma anonimizada na Venice.ai. Está na categoria aberta e restringe conteúdo explícito.",
         seedance25Uncensored:
