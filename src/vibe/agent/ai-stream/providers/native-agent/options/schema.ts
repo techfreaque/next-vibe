@@ -120,6 +120,13 @@ export interface ProjectFolder {
   readonly sandbox: NativeSandboxMode;
 }
 
+/** Commands and file changes keep to the folder. Without one nothing changes. */
+export function isConfined(
+  folder: ProjectFolder | undefined,
+): folder is ProjectFolder {
+  return folder !== undefined && folder.sandbox !== "danger-full-access";
+}
+
 /**
  * Merge thread-level native defaults with per-run overrides.
  * Explicit run values win; switching `workspace` back to `"scratch"` without an

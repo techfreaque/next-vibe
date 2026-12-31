@@ -3,7 +3,6 @@ import {
   closeSync,
   constants,
   fstatSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -15,6 +14,7 @@ import { isAbsolute, join } from "node:path";
 
 import { z } from "zod";
 
+import { BUBBLEWRAP, BUBBLEWRAP_ISOLATION, hasBubblewrap } from "../bubblewrap";
 import type { VerifiedOpenCodeModel } from "./catalog";
 
 export const OPENCODE_SANDBOX_CWD = "/workspace";
@@ -58,12 +58,8 @@ export function openCodeSandboxArgs(params: {
   command: readonly string[];
 }): string[] {
   return [
-    "--unshare-all",
+    ...BUBBLEWRAP_ISOLATION,
     ...(params.network === "subscription" ? ["--share-net"] : []),
-    "--new-session",
-    "--die-with-parent",
-    "--cap-drop",
-    "ALL",
     "--ro-bind",
     "/usr/lib",
     "/usr/lib",
@@ -178,7 +174,7 @@ export function launchOpenCodeSandbox(params: {
   runDir: string;
   system: string;
 }): ChildProcessWithoutNullStreams | null {
-  if (process.platform !== "linux") {
+  if (!hasBubblewrap()) {
     return null;
   }
   const auth = readSubscriptionAuth();
@@ -187,10 +183,6 @@ export function launchOpenCodeSandbox(params: {
   }
   try {
     const binary = "/usr/bin/opencode";
-    const sandbox = "/usr/bin/bwrap";
-    if (!lstatSync(sandbox, { throwIfNoEntry: false })?.isFile()) {
-      return null;
-    }
     const root = mkdtempSync(join(params.runDir, "opencode-"));
     const config = join(root, "config/opencode");
     mkdirSync(config, { recursive: true, mode: 0o700 });
@@ -204,7 +196,7 @@ export function launchOpenCodeSandbox(params: {
     writeFileSync(join(config, "package.json"), "{}", { mode: 0o600 });
     writeFileSync(join(config, ".gitignore"), "*\n", { mode: 0o600 });
     return spawn(
-      sandbox,
+      BUBBLEWRAP,
       openCodeSandboxArgs({
         binary,
         profileDir: root,

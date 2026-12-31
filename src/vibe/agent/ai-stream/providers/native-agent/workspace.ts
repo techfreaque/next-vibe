@@ -139,6 +139,11 @@ export function isPathWithinRoot(candidate: string, root: string): boolean {
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
+/** The folders and files of this person that hold keys and logins. */
+export function sensitiveHomePaths(): string[] {
+  return SENSITIVE_HOME_ENTRIES.map((entry) => join(homedir(), entry));
+}
+
 /** Reject filesystem root, user home root, system paths and host credential directories. */
 export function isSensitiveHostPath(canonicalPath: string): boolean {
   if (parse(canonicalPath).root === canonicalPath) {

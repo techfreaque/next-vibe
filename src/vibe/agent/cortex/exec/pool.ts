@@ -8,6 +8,8 @@ import type { ChildProcess } from "node:child_process";
 import type { ClientChannel, Ssh2Client } from "@/ssh/client";
 import type { SshSessionStatus } from "@/ssh/enum";
 
+import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
+
 // ─── Shared Fields ───────────────────────────────────────────────────────────
 
 interface SessionMeta {
@@ -27,6 +29,8 @@ interface SessionMeta {
   ownerUserId: string;
   /** Chat it was opened for: two agents never share a folder or wait in line. */
   threadId: string | undefined;
+  /** The project it was opened in, with the access its commands have. */
+  folder: ProjectFolder | undefined;
   /** Optional user-provided label for this terminal */
   name: string;
   /** Timestamp of last command execution */
@@ -121,6 +125,17 @@ export function getSessionsForConnection(
   return result;
 }
 
+/** Whether a command with this folder and access may type into the session. */
+export function hasSameAccess(
+  session: SessionEntry,
+  folder: ProjectFolder | undefined,
+): boolean {
+  return (
+    session.folder?.path === folder?.path &&
+    session.folder?.sandbox === folder?.sandbox
+  );
+}
+
 /**
  * The session a command without a terminal id runs in: the one of its chat, and
  * outside of a chat (CLI, terminal view) the one that belongs to none.
@@ -129,12 +144,14 @@ export function getDefaultSession(
   connectionId: string,
   ownerUserId: string,
   threadId: string | undefined,
+  folder: ProjectFolder | undefined,
 ): SessionEntry | undefined {
   for (const session of sessionPool.values()) {
     if (
       session.connectionId === connectionId &&
       session.ownerUserId === ownerUserId &&
-      session.threadId === threadId
+      session.threadId === threadId &&
+      hasSameAccess(session, folder)
     ) {
       return session;
     }

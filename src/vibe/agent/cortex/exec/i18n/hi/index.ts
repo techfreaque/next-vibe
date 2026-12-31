@@ -100,6 +100,10 @@ export const translations: typeof enTranslations = {
       "होस्ट का फ़िंगरप्रिंट बदल गया है। सुरक्षा का जोखिम हो सकता है। कनेक्शन हटाकर दोबारा जोड़ें।",
     terminalNotFound:
       "इस terminalId वाला कोई टर्मिनल खुला नहीं है। डिफ़ॉल्ट टर्मिनल के लिए terminalId हटा दें, या cortex-terminals से खुले टर्मिनल देखें।",
+    projectOnly:
+      "यह रन इस कंप्यूटर पर {{folder}} में काम करता है और वहीं रहता है। दूसरी मशीनें और ज़्यादा अधिकार वाले टर्मिनल इसके लिए बंद हैं।",
+    sandboxUnavailable:
+      "इस कंप्यूटर पर कोई चालू सैंडबॉक्स नहीं है (Linux पर bubblewrap), इसलिए प्रोजेक्ट फ़ोल्डर में कोई कमांड नहीं चलती। bubblewrap इंस्टॉल करें या रन को पूरी पहुँच दें।",
     remoteNotSupported:
       'cortex-exec यहाँ से जुड़े इंस्टेंस "{{instanceId}}" पर शेल नहीं खोलता। कमांड उसी इंस्टेंस पर चलाएँ: execute-tool में instanceId "{{instanceId}}", toolName "cortex-exec" और वह पाथ दें जो cortex-list वहाँ /ssh में दिखाता है।',
   },

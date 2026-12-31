@@ -109,6 +109,10 @@ export const translations: typeof enTranslations = {
       "La huella dactilar cambia - posible riesgo de seguridad. Eliminar y re-add la conexión.",
     terminalNotFound:
       "No hay ninguna terminal abierta con este terminalId. Omite terminalId para usar la terminal predeterminada o consulta las abiertas con cortex-terminals.",
+    projectOnly:
+      "Esta ejecución trabaja en {{folder}} en este ordenador y no sale de ahí. No puede usar otras máquinas ni terminales con más permisos.",
+    sandboxUnavailable:
+      "Este ordenador no tiene un sandbox que funcione (bubblewrap en Linux), así que ningún comando se ejecuta en la carpeta del proyecto. Instala bubblewrap o da acceso completo a la ejecución.",
     remoteNotSupported:
       'Desde aquí, cortex-exec no abre una shell en la instancia conectada "{{instanceId}}". Ejecuta el comando en esa instancia: execute-tool con instanceId "{{instanceId}}", toolName "cortex-exec" y una ruta que cortex-list muestre allí en /ssh.',
   },

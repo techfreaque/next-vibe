@@ -108,6 +108,10 @@ export const translations: typeof enTranslations = {
       "Odtlačok hostiteľa sa zmenil. Môže ísť o bezpečnostné riziko. Odstráň pripojenie a pridaj ho znova.",
     terminalNotFound:
       "S týmto terminalId nie je otvorený žiadny terminál. Vynechaj terminalId a použije sa predvolený terminál, alebo si otvorené zobraz cez cortex-terminals.",
+    projectOnly:
+      "Toto spustenie pracuje v {{folder}} na tomto počítači a zostáva tam. Iné stroje a terminály s väčšími právami sú preň zatvorené.",
+    sandboxUnavailable:
+      "Na tomto počítači nefunguje sandbox (bubblewrap v Linuxe), preto sa v priečinku projektu nespustí žiadny príkaz. Nainštaluj bubblewrap alebo daj spusteniu plný prístup.",
     remoteNotSupported:
       'cortex-exec odtiaľto neotvorí shell na pripojenej inštancii "{{instanceId}}". Spusti príkaz na tej inštancii: execute-tool s instanceId "{{instanceId}}", toolName "cortex-exec" a cestou, ktorú tam cortex-list ukáže v /ssh.',
   },

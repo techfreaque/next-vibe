@@ -111,6 +111,10 @@ export const translations: typeof enTranslations = {
       "Cambiata l'impronta dell'host - possibile rischio di sicurezza. Eliminare e ri-add la connessione.",
     terminalNotFound:
       "Nessun terminale aperto con questo terminalId. Ometti terminalId per usare il terminale predefinito, oppure elenca quelli aperti con cortex-terminals.",
+    projectOnly:
+      "Questa esecuzione lavora in {{folder}} su questo computer e resta lì. Le altre macchine e i terminali con più permessi le sono chiusi.",
+    sandboxUnavailable:
+      "Questo computer non ha una sandbox funzionante (bubblewrap su Linux), quindi nessun comando parte nella cartella del progetto. Installa bubblewrap o dai accesso completo all'esecuzione.",
     remoteNotSupported:
       'Da qui cortex-exec non apre una shell sull\'istanza collegata "{{instanceId}}". Esegui il comando su quell\'istanza: execute-tool con instanceId "{{instanceId}}", toolName "cortex-exec" e un percorso che cortex-list mostra lì sotto /ssh.',
   },

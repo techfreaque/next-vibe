@@ -106,6 +106,10 @@ export const translations: typeof enTranslations = {
       "Sidik jari host berubah. Ini bisa menandakan risiko keamanan. Hapus koneksi lalu tambahkan lagi.",
     terminalNotFound:
       "Tidak ada terminal terbuka dengan terminalId ini. Kosongkan terminalId untuk memakai terminal default, atau lihat yang terbuka dengan cortex-terminals.",
+    projectOnly:
+      "Proses ini bekerja di {{folder}} di komputer ini dan tetap di sana. Mesin lain dan terminal dengan hak lebih besar tertutup baginya.",
+    sandboxUnavailable:
+      "Komputer ini tidak punya sandbox yang berfungsi (bubblewrap di Linux), jadi tidak ada perintah yang berjalan di folder proyek. Pasang bubblewrap, atau beri proses ini akses penuh.",
     remoteNotSupported:
       'cortex-exec tidak membuka shell di instance terhubung "{{instanceId}}" dari sini. Jalankan perintahnya di instance itu: execute-tool dengan instanceId "{{instanceId}}", toolName "cortex-exec", dan path yang ditampilkan cortex-list di sana di bawah /ssh.',
   },

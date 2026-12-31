@@ -182,10 +182,10 @@ describe("Machine access (cortex exec / terminals / ssh)", () => {
       return;
     }
 
-    expect(getDefaultSession(session.connectionId, customer.user.id, undefined)).toBe(
+    expect(getDefaultSession(session.connectionId, customer.user.id, undefined, undefined)).toBe(
       undefined,
     );
-    expect(getDefaultSession(session.connectionId, admin.id, undefined)?.sessionId).toBe(
+    expect(getDefaultSession(session.connectionId, admin.id, undefined, undefined)?.sessionId).toBe(
       session.sessionId,
     );
     expect(

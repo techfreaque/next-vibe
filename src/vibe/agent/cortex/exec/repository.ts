@@ -13,7 +13,10 @@ import { delimiter, join } from "node:path";
 
 import { and, eq, or } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -37,6 +40,10 @@ import { sshConnectionMounts, sshConnections } from "@/ssh/db";
 import { ExecBackend, SshAuthType, SshSessionStatus } from "@/ssh/enum";
 import { sshEnv } from "@/ssh/env";
 
+import {
+  isConfined,
+  type ProjectFolder,
+} from "../../ai-stream/providers/native-agent/options/schema";
 import { cortexEnv } from "../env";
 import type {
   CortexExecRequestOutput,
@@ -46,11 +53,13 @@ import type { CortexExecT } from "./i18n";
 import {
   getDefaultSession,
   getOwnedSession,
+  hasSameAccess,
   type SessionEntry,
   sessionPool,
   updateSessionCwd,
 } from "./pool";
 import { killProcesses, processClock, processesSince } from "./processes";
+import { sandboxedShell } from "./sandbox";
 import { shellEnv } from "./shell-env";
 import {
   commandInput,
@@ -142,6 +151,14 @@ export class CortexExecRepository {
       });
     }
 
+    const folder = toolExecutionContext.projectFolder;
+    if (isConfined(folder) && conn.kind !== "local") {
+      return fail({
+        message: t("errors.projectOnly", { folder: folder.path }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
     if (
       timeoutMs > this.ESCALATE_THRESHOLD_MS &&
       toolExecutionContext.escalateToTask
@@ -167,7 +184,7 @@ export class CortexExecRepository {
       conn,
       data.terminalId,
       user,
-      toolExecutionContext.threadId,
+      toolExecutionContext,
       logger,
       t,
     );
@@ -334,7 +351,10 @@ export class CortexExecRepository {
     },
     terminalId: string | undefined,
     user: JwtPayloadType,
-    threadId: string | undefined,
+    {
+      threadId,
+      projectFolder: folder,
+    }: Pick<ToolExecutionContext, "threadId" | "projectFolder">,
     logger: EndpointLogger,
     t: CortexExecT,
   ): Promise<ResponseType<{ sessionId: string }>> {
@@ -355,6 +375,12 @@ export class CortexExecRepository {
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
+      if (isConfined(folder) && !hasSameAccess(existing, folder)) {
+        return fail({
+          message: t("errors.projectOnly", { folder: folder.path }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
       clearTimeout(existing.idleTimer);
       existing.idleTimer = setTimeout(() => {
         this.cleanupSession(terminalId);
@@ -362,7 +388,12 @@ export class CortexExecRepository {
       return success({ sessionId: terminalId });
     }
 
-    const existing = getDefaultSession(conn.connectionId, user.id!, threadId);
+    const existing = getDefaultSession(
+      conn.connectionId,
+      user.id!,
+      threadId,
+      folder,
+    );
     if (existing) {
       clearTimeout(existing.idleTimer);
       existing.idleTimer = setTimeout(() => {
@@ -372,7 +403,14 @@ export class CortexExecRepository {
     }
 
     if (conn.kind === "local") {
-      return this.createLocalSession(conn, user.id!, threadId, logger, t);
+      return this.createLocalSession(
+        conn,
+        user.id!,
+        threadId,
+        folder,
+        logger,
+        t,
+      );
     }
     if (conn.kind === "ssh") {
       return this.createSshSession(conn, user, threadId, logger, t);
@@ -381,6 +419,14 @@ export class CortexExecRepository {
     return fail({
       message: t("errors.remoteNotSupported", { instanceId: conn.slug }),
       errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
+
+  /** A command that may not leave its folder never runs without a sandbox. */
+  private static sandboxUnavailable(t: CortexExecT): ErrorResponseType {
+    return fail({
+      message: t("errors.sandboxUnavailable"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
     });
   }
 
@@ -417,15 +463,19 @@ export class CortexExecRepository {
     conn: { connectionId: string; slug: string },
     userId: string,
     threadId: string | undefined,
+    folder: ProjectFolder | undefined,
     logger: EndpointLogger,
     t: CortexExecT,
   ): Promise<ResponseType<{ sessionId: string }>> {
     try {
       const sessionId = randomUUID();
-      const shell =
-        [process.env["SHELL"], "/bin/bash", "/bin/sh"].find(
-          (path) => path && isExecutable(path),
-        ) ?? "/bin/sh";
+      const confined = isConfined(folder);
+      // The person's own start files belong to the person's own shell.
+      const shell = confined
+        ? "/bin/bash --noprofile --norc"
+        : ([process.env["SHELL"], "/bin/bash", "/bin/sh"].find(
+            (path) => path && isExecutable(path),
+          ) ?? "/bin/sh");
       const homeDir = process.env["HOME"] ?? "/";
 
       // Use default mount path as initial cwd if configured
@@ -440,7 +490,7 @@ export class CortexExecRepository {
           ),
         )
         .limit(1);
-      const startCwd = defaultMount[0]?.path ?? homeDir;
+      const startCwd = folder?.path ?? defaultMount[0]?.path ?? homeDir;
 
       // `script` (util-linux) gives the shell a pseudo terminal. Slim images
       // ship without it, and spawning a missing binary emits an "error" event
@@ -448,15 +498,19 @@ export class CortexExecRepository {
       // 2026-12-18 17:21, 'Executable not found in $PATH: "script"'). Without
       // it the shell reads commands from the stdin pipe, which is all the
       // marker protocol below needs.
-      const [command, args] = findOnPath("script")
+      const program = findOnPath("script")
         ? // `script` itself always ends with 0, so the shell's code is printed.
-          [
-            "script",
-            ["-q", "-c", `${shell}; ${endLine(SHELL_ID)}`, "/dev/null"],
-          ]
-        : [shell, []];
+          ["script", "-q", "-c", `${shell}; ${endLine(SHELL_ID)}`, "/dev/null"]
+        : shell.split(" ");
+      const start = confined
+        ? sandboxedShell(folder, program)
+        : { command: program[0], args: program.slice(1), env: shellEnv() };
+      if (!start?.command) {
+        return this.sandboxUnavailable(t);
+      }
+      const { command, args, env } = start;
       const proc = spawn(command, args, {
-        env: shellEnv(),
+        env,
         stdio: ["pipe", "pipe", "pipe"],
         // Its own session: what it starts is told from this server's processes.
         detached: true,
@@ -511,6 +565,7 @@ export class CortexExecRepository {
         connectionId: conn.connectionId,
         ownerUserId: userId,
         threadId,
+        folder,
         name: "",
         lastCommandAt: now,
         ended: null,
@@ -635,6 +690,7 @@ export class CortexExecRepository {
       connectionId: conn.connectionId,
       ownerUserId: user.id!,
       threadId,
+      folder: undefined,
       name: "",
       lastCommandAt: now,
       ended: null,
@@ -686,6 +742,10 @@ export class CortexExecRepository {
         // The shell itself must be older than the first command: a Stop ends
         // everything that is younger.
         await this.runCommand(session, ":", undefined, this.SHELL_START_MS);
+        // It answers nothing when the computer does not let it start.
+        if (session.ended && isConfined(session.folder)) {
+          return this.sandboxUnavailable(t);
+        }
         session.isReady = true;
       }
       // The command before this one can have closed the terminal.

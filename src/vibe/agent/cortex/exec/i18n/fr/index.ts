@@ -108,6 +108,10 @@ export const translations: typeof enTranslations = {
       "L'empreinte de l'hôte a changé : risque de sécurité possible. Supprimez puis rajoutez la connexion.",
     terminalNotFound:
       "Aucun terminal ouvert ne correspond à ce terminalId. Omettez terminalId pour utiliser le terminal par défaut, ou affichez les terminaux ouverts avec cortex-terminals.",
+    projectOnly:
+      "Cette exécution travaille dans {{folder}} sur cet ordinateur et y reste. Les autres machines et les terminaux qui ont plus de droits lui sont fermés.",
+    sandboxUnavailable:
+      "Cet ordinateur n'a pas de sandbox en état de marche (bubblewrap sous Linux), donc aucune commande ne tourne dans le dossier du projet. Installez bubblewrap ou donnez un accès complet à l'exécution.",
     remoteNotSupported:
       'cortex-exec n\'ouvre pas de shell d\'ici sur l\'instance connectée "{{instanceId}}". Exécutez la commande sur cette instance : execute-tool avec instanceId "{{instanceId}}", toolName "cortex-exec" et un chemin que cortex-list y affiche sous /ssh.',
   },
