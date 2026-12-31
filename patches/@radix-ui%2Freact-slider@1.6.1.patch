@@ -1,0 +1,24 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -641,7 +641,7 @@
+       }
+       const inputProto = window.HTMLInputElement.prototype;
+       const descriptor = Object.getOwnPropertyDescriptor(inputProto, "value");
+-      const setValue = descriptor.set;
++      const setValue = descriptor?.set;
+       const prevValue = prevValueRef.current;
+       const valueChanged = prevValue !== value;
+       prevValueRef.current = value;
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -593,7 +593,7 @@
+       }
+       const inputProto = window.HTMLInputElement.prototype;
+       const descriptor = Object.getOwnPropertyDescriptor(inputProto, "value");
+-      const setValue = descriptor.set;
++      const setValue = descriptor?.set;
+       const prevValue = prevValueRef.current;
+       const valueChanged = prevValue !== value;
+       prevValueRef.current = value;

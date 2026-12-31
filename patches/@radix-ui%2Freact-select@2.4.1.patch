@@ -1,0 +1,24 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1217,7 +1217,7 @@
+         selectProto,
+         "value"
+       );
+-      const setValue = descriptor.set;
++      const setValue = descriptor?.set;
+       const isNewUserSelection = userSelection !== null && userSelection !== handledUserSelectionRef.current;
+       handledUserSelectionRef.current = userSelection;
+       const valueChanged = prevValueRef.current !== selectValue;
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1147,7 +1147,7 @@
+         selectProto,
+         "value"
+       );
+-      const setValue = descriptor.set;
++      const setValue = descriptor?.set;
+       const isNewUserSelection = userSelection !== null && userSelection !== handledUserSelectionRef.current;
+       handledUserSelectionRef.current = userSelection;
+       const valueChanged = prevValueRef.current !== selectValue;

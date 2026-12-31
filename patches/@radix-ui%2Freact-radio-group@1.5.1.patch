@@ -1,0 +1,24 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -198,7 +198,7 @@
+         inputProto,
+         "checked"
+       );
+-      const setChecked = descriptor.set;
++      const setChecked = descriptor?.set;
+       if (!setChecked) return;
+       const checkedChanged = prevCheckedRef.current !== checked;
+       prevCheckedRef.current = checked;
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -152,7 +152,7 @@
+         inputProto,
+         "checked"
+       );
+-      const setChecked = descriptor.set;
++      const setChecked = descriptor?.set;
+       if (!setChecked) return;
+       const checkedChanged = prevCheckedRef.current !== checked;
+       prevCheckedRef.current = checked;
