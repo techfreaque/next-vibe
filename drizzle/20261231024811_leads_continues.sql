@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY "idx_leads_continues" ON "leads" USING btree ("continues_lead_id") WHERE "leads"."continues_lead_id" IS NOT NULL;

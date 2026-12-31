@@ -184,6 +184,19 @@ export const leads = pgTable(
     index("idx_leads_active_guest_created_at")
       .on(table.createdAt)
       .where(sql`${table.isBot} = false AND ${table.convertedUserId} IS NULL`),
+    // The visitor facts refresh walks all leads by age, in blocks: without this
+    // index each block reads the whole table (720 MB).
+    index("idx_leads_created_at").on(table.createdAt),
+    // About one lead in 8,000 continues another one.
+    index("idx_leads_continues")
+      .on(table.continuesLeadId)
+      .where(sql`${table.continuesLeadId} IS NOT NULL`),
+    // The hourly country lookup. Empty as long as every address has a country.
+    index("idx_leads_geo_missing")
+      .on(table.createdAt)
+      .where(
+        sql`${table.geoCountry} IS NULL AND NULLIF(COALESCE(${table.ipAddress}, ${table.metadata}->>'ipAddress'), '') IS NOT NULL`,
+      ),
     // Campaign scheduler and lifecycle suppression filter leads by
     // lower(btrim(email)); only ~6% of leads have an email, so a partial
     // functional index avoids full-table parallel seq scans of the entire leads table.

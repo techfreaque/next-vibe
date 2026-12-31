@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY "idx_leads_created_at" ON "leads" USING btree ("created_at");

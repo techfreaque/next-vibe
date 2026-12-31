@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY "idx_leads_geo_missing" ON "leads" USING btree ("created_at") WHERE "leads"."geo_country" IS NULL AND NULLIF(COALESCE("leads"."ip_address", "leads"."metadata"->>'ipAddress'), '') IS NOT NULL;

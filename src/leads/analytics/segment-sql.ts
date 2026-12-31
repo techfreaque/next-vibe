@@ -415,7 +415,8 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
   return sql`
     ${agentCtes}
     SELECT l.id, l.created_at, ident.ua, ${family} AS bot_family,
-      chatted_leads.first_at AS first_lead_thread_at
+      chatted_leads.first_at AS first_lead_thread_at,
+      coalesce(j.user_id, l.converted_user_id) AS account_id
     FROM lead_agents ident JOIN leads l ON l.id = ident.id
     LEFT JOIN agent_families ON agent_families.ua = ident.ua
     LEFT JOIN chatted_leads ON chatted_leads.lead_id = l.id
@@ -441,10 +442,7 @@ export function leadFactsSql(
   return sql`
     WITH traffic AS MATERIALIZED (${leadTrafficSql(leadCondition)}),
     cohort_accounts AS MATERIALIZED (
-      SELECT DISTINCT coalesce(j.user_id, l.converted_user_id) AS user_id
-      FROM traffic JOIN leads l ON l.id = traffic.id
-      LEFT JOIN growth_journeys j ON j.lead_id = l.id
-      WHERE coalesce(j.user_id, l.converted_user_id) IS NOT NULL
+      SELECT DISTINCT account_id AS user_id FROM traffic WHERE account_id IS NOT NULL
     )
     SELECT l.id, l.created_at, l.geo_country AS country,
       l.country AS locale_country, l.accept_language AS browser_language,

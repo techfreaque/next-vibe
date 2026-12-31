@@ -262,8 +262,8 @@ export async function backfillLeadCountries(
     );
     return { backfilled: 0, unresolved: rows[0]?.n ?? 0 };
   }
-  // One read of the leads for both the batch and the number still open: the
-  // table has no index for this, and each read costs the database 0.7 s.
+  // One read for both the batch and the number still open. The condition has to
+  // stay the one of idx_leads_geo_missing, or it reads the whole table.
   // PostgreSQL can recheck the email index even on a country-only update.
   // Leave existing duplicate emails for repair without blocking other leads.
   const { rows: found } = await db.execute<
