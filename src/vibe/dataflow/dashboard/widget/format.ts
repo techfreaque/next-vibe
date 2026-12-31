@@ -137,7 +137,12 @@ export function formatCell(
     return "–";
   }
   if (column.type === "timestamp" && typeof value === "string") {
-    return formatDocDate(value, locale);
+    return column.showTime
+      ? new Intl.DateTimeFormat(toIntlLocale(locale), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(new Date(value))
+      : formatDocDate(value, locale);
   }
   // A number column can say in words why a row has no number.
   return (isNumeric(column) || (column.type === "status" && column.unit)) &&

@@ -164,6 +164,8 @@ async function applySteps(
       alert = passesLimit(result, step) || alert;
     } else if (step.kind === "top") {
       result = keepTop(result, step.count);
+    } else if (step.kind === "columns") {
+      result = keepColumns(result, step.ids);
     } else if (result.kind === "series") {
       result = await applyIndicator(`${block.id}#${index}`, step, result, ctx);
     }
@@ -198,6 +200,15 @@ function passesLimit(
 function keepTop(result: SenseResult, count: number): SenseResult {
   return result.kind === "groups" || result.kind === "records"
     ? { ...result, rows: result.rows.slice(0, count) }
+    : result;
+}
+
+function keepColumns(result: SenseResult, ids: readonly string[]): SenseResult {
+  return result.kind === "groups" || result.kind === "records"
+    ? {
+        ...result,
+        columns: result.columns.filter(({ id }) => ids.includes(id)),
+      }
     : result;
 }
 

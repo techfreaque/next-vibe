@@ -145,6 +145,11 @@ export const senseStepSchema = z.discriminatedUnion("kind", [
     kind: z.literal("top"),
     count: z.number().int().min(1).max(100),
   }),
+  /** Show only these columns of a breakdown or a table. */
+  z.object({
+    kind: z.literal("columns"),
+    ids: z.array(z.string().min(1).max(80)).min(1).max(50),
+  }),
   /** Evaluator: warn when the newest value passes a limit. */
   z.object({
     kind: z.literal("limit"),
@@ -170,6 +175,10 @@ export const senseBlockSchema = z.object({
   /** Used while the dashboard has no period of its own selected. */
   period: sensePeriodSchema.optional(),
   steps: z.array(senseStepSchema).max(4).optional(),
+  /** Rows of a table before "Show all". Such a table can be sorted. */
+  preview: z.number().int().min(1).max(100).optional(),
+  /** Stands behind "Show more" until somebody asks for it. */
+  more: z.boolean().optional(),
 });
 export type SenseBlock = z.infer<typeof senseBlockSchema>;
 

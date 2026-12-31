@@ -33,6 +33,8 @@ import {
 } from "../schema";
 
 const NONE = "none";
+/** Place of a block behind "Show more". */
+const MORE = "more";
 const ROW_COUNTS = [3, 5, 10, 20] as const;
 
 /** Frame around a block while the dashboard is being changed. */
@@ -187,6 +189,17 @@ function BlockSettings({
             onChange({ width });
           }
         }}
+      />
+      <Choice
+        label={t("edit.place")}
+        value={block.more ? MORE : NONE}
+        options={[
+          { value: NONE, label: t("edit.placeFirst") },
+          { value: MORE, label: t("edit.placeMore") },
+        ]}
+        onSelect={(place) =>
+          onChange({ more: place === MORE ? true : undefined })
+        }
       />
       {shape && (
         <Choice

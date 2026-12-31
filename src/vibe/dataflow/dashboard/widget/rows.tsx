@@ -45,6 +45,8 @@ const ACTIONS_COLUMN = "$actions";
 interface RowsProps extends Omit<DisplayProps<"records">, "result"> {
   result: RowsResult;
   display: SenseDisplay;
+  /** Rows shown before "Show all". Such a table can be sorted. */
+  preview?: number;
 }
 
 export function Ranking({
@@ -167,16 +169,48 @@ function tableCell(
   );
 }
 
+interface Order {
+  column: string;
+  descending: boolean;
+}
+
+/** Rows without a value stay at the end in both directions. */
+export function sortRows(rows: readonly Row[], order: Order): Row[] {
+  const sign = order.descending ? -1 : 1;
+  return rows.toSorted((left, right) => {
+    const a = left.cells[order.column] ?? null;
+    const b = right.cells[order.column] ?? null;
+    if (a === null || b === null) {
+      return a === b ? 0 : a === null ? 1 : -1;
+    }
+    return typeof a === "number" && typeof b === "number"
+      ? sign * (a - b)
+      : sign * String(a).localeCompare(String(b), undefined, { numeric: true });
+  });
+}
+
 export function Rows({
   result,
   display,
+  preview,
   heading,
   locale,
   onOpen,
 }: RowsProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [expanded, setExpanded] = useState<string>();
+  const [allRows, setAllRows] = useState(false);
+  const [order, setOrder] = useState<Order>();
   const columns = shownColumns(result.columns);
+  const sorted = order ? sortRows(result.rows, order) : result.rows;
+  const shown = allRows ? sorted : sorted.slice(0, preview);
+  const sortBy = (column: SenseColumn): void =>
+    setOrder({
+      column: column.id,
+      // Numbers start with the largest, names with A.
+      descending:
+        order?.column === column.id ? !order.descending : isNumeric(column),
+    });
   // A list leads with who or what it is about, a date follows below.
   const name = columns.find(({ type }) => type !== "timestamp") ?? columns[0];
   const rest = columns.filter((column) => column !== name);
@@ -266,7 +300,7 @@ export function Rows({
     ) : null;
   const list = (
     <Div className="divide-y">
-      {[...result.rows, ...(footer ? [footer] : [])].map((row) => {
+      {[...shown, ...(footer ? [footer] : [])].map((row) => {
         const values = amounts(row)
           .slice(0, showsAll ? undefined : 1)
           .map((text, index) => (
@@ -345,12 +379,26 @@ export function Rows({
               id: column.id,
               label: column.label ?? "",
               numeric: isNumeric(column),
+              ...(preview
+                ? {
+                    sort: {
+                      label: t("view.sortBy", { column: column.label ?? "" }),
+                      direction:
+                        order?.column !== column.id
+                          ? undefined
+                          : order.descending
+                            ? ("descending" as const)
+                            : ("ascending" as const),
+                      onSort: () => sortBy(column),
+                    },
+                  }
+                : {}),
             })),
             ...(hasActions
               ? [{ id: ACTIONS_COLUMN, label: "", numeric: true }]
               : []),
           ]}
-          rows={result.rows.map((row) => ({
+          rows={shown.map((row) => ({
             id: row.key,
             onOpen: opener(row.link, onOpen),
             expanded: detail(row),
@@ -380,6 +428,26 @@ export function Rows({
           }
           compact={list}
         />
+      )}
+      {preview !== undefined && result.rows.length > preview && (
+        <Div className="flex justify-center p-3">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-expanded={allRows}
+            onClick={() => setAllRows(!allRows)}
+          >
+            {allRows
+              ? t("view.fewerRows")
+              : t(
+                  result.filteredTotal > result.rows.length
+                    ? "view.firstRows"
+                    : "view.allRows",
+                  { count: result.rows.length },
+                )}
+          </Button>
+        </Div>
       )}
     </Section>
   );

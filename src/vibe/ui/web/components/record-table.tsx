@@ -15,7 +15,17 @@ import {
 
 export interface RecordTableProps {
   label: string;
-  columns: readonly { id: string; label: string; numeric?: boolean }[];
+  columns: readonly {
+    id: string;
+    label: string;
+    numeric?: boolean;
+    /** Supply to sort by a click on the heading. */
+    sort?: {
+      label: string;
+      direction?: "ascending" | "descending";
+      onSort: () => void;
+    };
+  }[];
   rows: readonly {
     id: string;
     cells: Readonly<Record<string, ReactNode>>;
@@ -71,15 +81,31 @@ export function RecordTable({
         <Table scrollLabel={label}>
           <TableHeader className="bg-muted/30">
             <TableRow>
-              {columns.map(({ id, label: columnLabel, numeric }) => (
+              {columns.map(({ id, label: columnLabel, numeric, sort }) => (
                 <TableHead
                   key={id}
+                  aria-sort={sort?.direction}
                   className={cn(
                     "px-3 py-2 align-bottom font-semibold leading-snug text-foreground/80",
                     numeric && "text-right",
                   )}
                 >
-                  {columnLabel}
+                  {sort ? (
+                    <button
+                      type="button"
+                      title={sort.label}
+                      onClick={sort.onSort}
+                      className="cursor-pointer font-semibold hover:text-foreground"
+                    >
+                      {columnLabel}
+                      {sort.direction &&
+                        (sort.direction === "ascending"
+                          ? " \u2191"
+                          : " \u2193")}
+                    </button>
+                  ) : (
+                    columnLabel
+                  )}
                 </TableHead>
               ))}
             </TableRow>

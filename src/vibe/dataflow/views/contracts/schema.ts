@@ -94,6 +94,8 @@ export const senseColumnSchema = z.object({
   unit: senseUnitSchema.optional(),
   /** Prefix text values with this column's label in compact rows. */
   compactLabel: z.literal(true).optional(),
+  /** Show the time of day of a timestamp, in the viewer's time zone. */
+  showTime: z.literal(true).optional(),
   /** Money whose currency differs per row: the cell that holds the code. */
   currencyColumn: columnIdSchema.optional(),
   filterOperators: z

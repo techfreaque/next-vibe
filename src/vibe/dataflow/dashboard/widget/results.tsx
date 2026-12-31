@@ -94,7 +94,14 @@ export function BlockResult({
     case "groups":
     case "records":
       if (display !== "ranking" && display !== "share") {
-        return <Rows result={result} display={display} {...shared} />;
+        return (
+          <Rows
+            result={result}
+            display={display}
+            preview={block.preview}
+            {...shared}
+          />
+        );
       }
       return hasMixedCurrencies(result.columns, result.rows) ? (
         <Rows result={result} display="table" {...shared} />

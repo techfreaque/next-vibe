@@ -53,6 +53,7 @@ import {
 } from "../schema";
 import { BlockEditor, Choice } from "./block-editor";
 import { FigurePicker } from "./figure-picker";
+import { formatCovered } from "./format";
 import { DashboardLinks } from "./links";
 import { BlockResult } from "./results";
 
@@ -118,6 +119,7 @@ function readView(answer: WidgetData | undefined): DashboardView | undefined {
 
 /** The screen of every dashboard endpoint: shows its blocks and changes them. */
 export function SenseDashboardWidget({
+  header,
   filters,
   inline = false,
   controls = true,
@@ -128,6 +130,8 @@ export function SenseDashboardWidget({
   visibleBlock,
   footer,
 }: {
+  /** What the figures are about, above them on every surface. */
+  header?: JSX.Element;
   filters?: JSX.Element;
   /** Keep the enclosing tool’s heading and actions. */
   inline?: boolean;
@@ -165,11 +169,15 @@ export function SenseDashboardWidget({
     }
   };
   const [editing, setEditing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
-  const shown =
+  const available =
     view?.blocks.filter(
       (block) => !isSilent(block) && (visibleBlock?.(block) ?? true),
     ) ?? [];
+  const hasMore = interactive && available.some(({ more }) => more);
+  const shown =
+    hasMore && !expanded ? available.filter(({ more }) => !more) : available;
   // A start page on a phone keeps the numbers a dashboard opens with above its
   // links; the rest follows below them.
   const firstOther = shown.findIndex(({ display }) => display !== "tile");
@@ -307,10 +315,11 @@ export function SenseDashboardWidget({
         <Notice notice={view.notice} onOpen={canOpen} />
       ) : (
         <>
+          {header}
           {controls &&
             interactive &&
             !embedded &&
-            (filters ?? <PeriodChoice view={view} />)}
+            (filters ?? <DashboardPeriodChoice view={view} />)}
           {editing ? (
             <EditableBlocks view={view} endpoint={endpoint} reload={reload} />
           ) : view.blocks.length === 0 ? (
@@ -330,6 +339,19 @@ export function SenseDashboardWidget({
                 <SlotPortal target={below}>
                   <BlockGrid {...grid} blocks={shown.slice(lead.length)} />
                 </SlotPortal>
+              )}
+              {hasMore && (
+                <Div className="flex justify-center">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {t(expanded ? "view.less" : "view.more")}
+                  </Button>
+                </Div>
               )}
             </>
           )}
@@ -429,7 +451,12 @@ function useOpenLink(): (link: SenseLink) => void {
   };
 }
 
-function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
+/** The period of a dashboard. Unchosen, it names the days the figures cover. */
+export function DashboardPeriodChoice({
+  view,
+}: {
+  view: DashboardView;
+}): JSX.Element | null {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<CreateApiEndpointAny>();
@@ -437,6 +464,14 @@ function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
   if (!form || !view.blocks.some(({ result }) => result?.range)) {
     return null;
   }
+  const covered = new Set(
+    view.blocks.flatMap(({ result }) =>
+      result?.range
+        ? [formatCovered(result.range, view.period ?? "this-month", locale)]
+        : [],
+    ),
+  );
+  const [days] = covered;
   const firstPeriod = view.blocks[0]?.period;
   const commonPeriod = view.blocks.every(({ period }) => period === firstPeriod)
     ? firstPeriod
@@ -447,7 +482,13 @@ function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
         label={t("view.period")}
         value={view.period ?? commonPeriod ?? OWN_PERIODS}
         options={[
-          { value: OWN_PERIODS, label: t("view.periodOwn") },
+          {
+            value: OWN_PERIODS,
+            label:
+              !view.period && covered.size === 1 && days
+                ? days
+                : t("view.periodOwn"),
+          },
           ...SENSE_PERIODS.map((period) => ({
             value: period,
             label: t(`view.periods.${period}`),
@@ -457,6 +498,8 @@ function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
           form.setValue("period", period === OWN_PERIODS ? undefined : period, {
             shouldDirty: true,
           });
+          // Days a link brought along would win over the choice.
+          form.setValue("range", undefined, { shouldDirty: true });
           submit?.();
         }}
       />
