@@ -200,7 +200,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       name: "{{name}} auf Ihrem Server",
-      text: "Die Plattform und Ihre Daten liegen in Ihrem Haus. Wir richten ein und warten.",
+      text: "Die Plattform und Ihre Daten liegen in Ihrem Haus. Wir richten sie ein und übernehmen die Wartung.",
       monthly: "Wartung durch uns",
       cta: "Angebot anfragen",
     },
