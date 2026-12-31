@@ -35,6 +35,14 @@ export const translations = {
     },
   },
   fields: {
+    invoiceAddress: {
+      description: "Street of the invoice address",
+    },
+    invoiceEmail: {
+      description:
+        "Invoices go to this address. Empty uses the contact's email.",
+      label: "Email for invoices",
+    },
     ids: { label: "Contacts" },
     customFilters: { label: "Custom field filters" },
     companyId: {
@@ -392,6 +400,14 @@ export const translations = {
     },
   },
   widget: {
+    noPayable: "No unpaid bills",
+    payable: "You owe",
+    newForContact: "New person or address",
+    addDeliveryAddress: "Add delivery address",
+    changeInvoiceAddress: "Change invoice address",
+    invoiceAddressHint:
+      "Printed on invoices instead of the main address. Leave it empty to use the main address.",
+    invoiceAddress: "Separate invoice address",
     pickSupplier: "Choose or add a supplier",
     pickChange: "Change",
     pickNone: "No customer",
@@ -404,7 +420,7 @@ export const translations = {
     noOpenBalance: "No unpaid invoices",
     toBill: "Still to put on an invoice",
     noToBill: "Nothing to invoice",
-    unpaidInvoices: "Unpaid invoices",
+    unpaidInvoices: "Owes you",
     notYetInvoiced: "Still to invoice",
     openOrder: "Open order",
     noOrders: "No orders yet",

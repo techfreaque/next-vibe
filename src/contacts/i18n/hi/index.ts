@@ -37,6 +37,14 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceAddress: {
+      description: "इनवॉइस पते की गली",
+    },
+    invoiceEmail: {
+      description:
+        "इनवॉइस इसी पते पर जाएगा। खाली हो तो संपर्क का ईमेल इस्तेमाल होगा।",
+      label: "इनवॉइस के लिए ईमेल",
+    },
     ids: { label: "कॉन्टैक्ट" },
     customFilters: { label: "अपने फ़ील्ड के फ़िल्टर" },
     companyId: {
@@ -389,6 +397,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    noPayable: "कोई बिल बाकी नहीं",
+    payable: "आपको चुकाना है",
+    newForContact: "नया व्यक्ति या पता",
+    addDeliveryAddress: "डिलीवरी पता जोड़ें",
+    changeInvoiceAddress: "इनवॉइस पता बदलें",
+    invoiceAddressHint:
+      "इनवॉइस पर मुख्य पते की जगह यही छपेगा। मुख्य पता रखना हो तो खाली छोड़ें।",
+    invoiceAddress: "अलग इनवॉइस पता",
     pickSupplier: "सप्लायर चुनें या जोड़ें",
     pickChange: "बदलें",
     pickNone: "कोई ग्राहक नहीं",
@@ -401,7 +417,7 @@ export const translations: typeof enTranslations = {
     noOpenBalance: "कोई बिल बकाया नहीं है",
     toBill: "जिस रकम का बिल अभी बनाना है",
     noToBill: "बिल बनाना बाकी नहीं है",
-    unpaidInvoices: "बकाया बिल",
+    unpaidInvoices: "आपको देना है",
     notYetInvoiced: "अभी बिल बनाना है",
     openOrder: "ऑर्डर खोलें",
     noOrders: "अभी कोई ऑर्डर नहीं है",

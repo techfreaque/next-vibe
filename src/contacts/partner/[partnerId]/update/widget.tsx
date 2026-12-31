@@ -19,6 +19,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
+import { PartnerAddressType } from "../../../enum";
+import { invoiceAddressOf } from "../../shared/addresses";
 import { PartnerFormFields } from "../../shared/form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
@@ -77,6 +79,21 @@ export function PartnerUpdateWidget({
     form.setValue("city", saved.city ?? undefined, opts);
     form.setValue("region", saved.region ?? undefined, opts);
     form.setValue("country", saved.country ?? undefined, opts);
+    const invoice = invoiceAddressOf(saved.children);
+    form.setValue("invoiceEmail", invoice?.email ?? undefined, opts);
+    form.setValue(
+      "invoiceAddressLine1",
+      invoice?.addressLine1 ?? undefined,
+      opts,
+    );
+    form.setValue(
+      "invoiceAddressLine2",
+      invoice?.addressLine2 ?? undefined,
+      opts,
+    );
+    form.setValue("invoicePostalCode", invoice?.postalCode ?? undefined, opts);
+    form.setValue("invoiceCity", invoice?.city ?? undefined, opts);
+    form.setValue("invoiceCountry", invoice?.country ?? undefined, opts);
     form.setValue("isCustomer", saved.isCustomer, opts);
     form.setValue("isVendor", saved.isVendor, opts);
     form.setValue("defaultCurrency", saved.defaultCurrency ?? undefined, opts);
@@ -139,6 +156,7 @@ export function PartnerUpdateWidget({
             [t("fields.email.label"), data.partner.email],
             [t("fields.phone.label"), data.savedPhone],
             [t("widget.sectionAddress"), data.savedAddress],
+            [t(PartnerAddressType.INVOICE), data.savedInvoiceAddress],
           ].map(([label, value]) =>
             label && value ? (
               <DetailField key={label} label={label} value={value} />
@@ -184,6 +202,7 @@ export function PartnerUpdateWidget({
         companyId={saved?.companyId}
         filled={
           saved && {
+            invoice: invoiceAddressOf(saved.children) !== undefined,
             terms: Boolean(
               saved.defaultCurrency ||
               saved.customerPaymentTermsDays !== null ||

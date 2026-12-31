@@ -37,6 +37,14 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceAddress: {
+      description: "Rue de l’adresse de facturation",
+    },
+    invoiceEmail: {
+      description:
+        "Les factures partent à cette adresse. Vide utilise l’e-mail du contact.",
+      label: "E-mail pour les factures",
+    },
     ids: { label: "Contacts" },
     customFilters: { label: "Filtres des champs personnalisés" },
     companyId: {
@@ -409,6 +417,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    noPayable: "Aucune facture à payer",
+    payable: "Vous devez",
+    newForContact: "Nouvelle personne ou adresse",
+    addDeliveryAddress: "Ajouter une adresse de livraison",
+    changeInvoiceAddress: "Modifier l’adresse de facturation",
+    invoiceAddressHint:
+      "Figure sur les factures à la place de l’adresse principale. Laissez vide pour garder l’adresse principale.",
+    invoiceAddress: "Adresse de facturation différente",
     pickSupplier: "Choisir ou ajouter un fournisseur",
     pickChange: "Modifier",
     pickNone: "Aucun client",
@@ -421,7 +437,7 @@ export const translations: typeof enTranslations = {
     noOpenBalance: "Aucune facture impayée",
     toBill: "Montant qu’il te reste à facturer",
     noToBill: "Rien à facturer",
-    unpaidInvoices: "Factures à régler",
+    unpaidInvoices: "Vous doit",
     notYetInvoiced: "Reste à facturer",
     openOrder: "Ouvrir la commande",
     noOrders: "Pas encore de commandes",

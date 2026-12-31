@@ -6,13 +6,14 @@
 
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
 import type { PartySnapshot } from "@/tax/compliance/legal-snapshot";
 
 import { type ContactPartner, contactPartners } from "../../db";
 import { PartnerAddressType } from "../../enum";
+import { loadInvoiceAddress } from "./invoice-address";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -58,26 +59,10 @@ export async function loadPartnerParty(
     ? ((await loadPartner(reader, picked.parentId, companyId)) ?? picked)
     : picked;
 
-  let billing: ContactPartner | null =
+  const billing =
     picked.parentId && picked.addressType === PartnerAddressType.INVOICE
       ? picked
-      : null;
-  if (!billing) {
-    const [invoiceChild] = await reader
-      .select()
-      .from(contactPartners)
-      .where(
-        and(
-          eq(contactPartners.parentId, commercial.id),
-          eq(contactPartners.companyId, companyId),
-          eq(contactPartners.addressType, PartnerAddressType.INVOICE),
-          eq(contactPartners.isActive, true),
-        ),
-      )
-      .orderBy(desc(contactPartners.updatedAt))
-      .limit(1);
-    billing = invoiceChild ?? null;
-  }
+      : await loadInvoiceAddress(reader, commercial);
 
   const address = billing && hasAddress(billing) ? billing : commercial;
   return {

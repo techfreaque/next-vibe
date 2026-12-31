@@ -37,6 +37,8 @@ export interface CollectionSlotsProps {
   compactRowDetail?: true;
   /** Keep these facts' column labels visible when the table header is absent. */
   compactLabels?: readonly string[];
+  /** Columns that say nothing in the currently selected section. */
+  hiddenColumns?: (request: ResourceRecord) => readonly string[];
   scope?: readonly string[];
   /** Filters that identify the parent record on a scoped collection. */
   scopeFilters?: readonly string[];

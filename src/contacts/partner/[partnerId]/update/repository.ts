@@ -18,7 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { contactPartners } from "../../../db";
+import { type ContactPartner, contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import {
   isDuplicateCodeError,
@@ -28,11 +28,24 @@ import {
   validatePartnerIdentifiers,
   validatePricingReferences,
 } from "../../shared/checks";
+import { saveInvoiceAddress } from "../../shared/invoice-address";
 import { partnerPatch, partnerSummary } from "../../shared/write";
 import type {
   PartnerUpdateRequestOutput,
   PartnerUpdateResponseOutput,
 } from "./definition";
+
+function addressLine(row: ContactPartner): string | null {
+  return (
+    [
+      row.addressLine1,
+      row.addressLine2,
+      [row.postalCode, row.city].filter(Boolean).join(" "),
+    ]
+      .filter(Boolean)
+      .join(", ") || null
+  );
+}
 
 export class PartnerUpdateRepository {
   static async updatePartner(
@@ -93,18 +106,17 @@ export class PartnerUpdateRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
+        const invoiceAddress = await saveInvoiceAddress(tx, row, data);
         logger.info("Contact partner updated", { partnerId: row.id });
         return success({
           partner: partnerSummary(row),
           savedPhone: row.phone,
-          savedAddress:
-            [
-              row.addressLine1,
-              row.addressLine2,
-              [row.postalCode, row.city].filter(Boolean).join(" "),
-            ]
-              .filter(Boolean)
-              .join(", ") || null,
+          savedAddress: addressLine(row),
+          savedInvoiceAddress: invoiceAddress
+            ? [addressLine(invoiceAddress), invoiceAddress.email]
+                .filter(Boolean)
+                .join(" · ")
+            : null,
         });
       });
     } catch (error) {

@@ -798,7 +798,11 @@ export function DefinitionWorkspace({
         : [],
     ),
   ];
-  const columns: ResourceColumnView[] = plan.columns.map(({ key, field }) => {
+  const hiddenHere = slots.hiddenColumns?.(read.request) ?? [];
+  const shownColumns = plan.columns.filter(
+    ({ key }) => !hiddenHere.includes(key),
+  );
+  const columns: ResourceColumnView[] = shownColumns.map(({ key, field }) => {
     const label = readLabels(field);
     const sum = sumSpecs.find((spec) => spec.field === key);
     const server = sum?.total

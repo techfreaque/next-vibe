@@ -37,6 +37,14 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceAddress: {
+      description: "Straße der Rechnungsadresse",
+    },
+    invoiceEmail: {
+      description:
+        "Rechnungen gehen an diese Adresse. Leer nimmt die E-Mail des Kontakts.",
+      label: "E-Mail für Rechnungen",
+    },
     ids: { label: "Kontakte" },
     customFilters: { label: "Filter für eigene Felder" },
     companyId: {
@@ -413,6 +421,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    noPayable: "Keine offenen Eingangsrechnungen",
+    payable: "Du schuldest",
+    newForContact: "Neuer Ansprechpartner oder neue Adresse",
+    addDeliveryAddress: "Lieferadresse hinzufügen",
+    changeInvoiceAddress: "Rechnungsadresse ändern",
+    invoiceAddressHint:
+      "Steht statt der Hauptadresse auf Rechnungen. Leer lassen, wenn die Hauptadresse gelten soll.",
+    invoiceAddress: "Abweichende Rechnungsadresse",
     pickSupplier: "Lieferanten auswählen oder neu anlegen",
     pickChange: "Ändern",
     pickNone: "Kein Kunde",
@@ -425,7 +441,7 @@ export const translations: typeof enTranslations = {
     noOpenBalance: "Keine unbezahlten Rechnungen",
     toBill: "Wofür du noch eine Rechnung schreiben musst",
     noToBill: "Nichts mehr in Rechnung zu stellen",
-    unpaidInvoices: "Noch zu bezahlen",
+    unpaidInvoices: "Schuldet dir",
     notYetInvoiced: "Noch in Rechnung zu stellen",
     openOrder: "Auftrag öffnen",
     noOrders: "Noch keine Aufträge",

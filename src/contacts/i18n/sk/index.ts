@@ -37,6 +37,14 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceAddress: {
+      description: "Ulica fakturačnej adresy",
+    },
+    invoiceEmail: {
+      description:
+        "Faktúry pôjdu na túto adresu. Prázdne pole použije e-mail kontaktu.",
+      label: "E-mail na faktúry",
+    },
     ids: { label: "Kontakty" },
     customFilters: { label: "Filtre vlastných polí" },
     companyId: {
@@ -400,6 +408,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    noPayable: "Žiadne neuhradené faktúry",
+    payable: "Dlhujete",
+    newForContact: "Nová osoba alebo adresa",
+    addDeliveryAddress: "Pridať dodaciu adresu",
+    changeInvoiceAddress: "Zmeniť fakturačnú adresu",
+    invoiceAddressHint:
+      "Bude na faktúrach namiesto hlavnej adresy. Nechajte prázdne, ak má platiť hlavná adresa.",
+    invoiceAddress: "Iná fakturačná adresa",
     pickSupplier: "Vyberte alebo pridajte dodávateľa",
     pickChange: "Zmeniť",
     pickNone: "Bez zákazníka",
@@ -412,7 +428,7 @@ export const translations: typeof enTranslations = {
     noOpenBalance: "Žiadne nezaplatené faktúry",
     toBill: "Suma, na ktorú ešte treba vystaviť faktúru",
     noToBill: "Nie je čo fakturovať",
-    unpaidInvoices: "Neuhradené faktúry",
+    unpaidInvoices: "Dlhuje vám",
     notYetInvoiced: "Zostáva vyfakturovať",
     openOrder: "Otvoriť objednávku",
     noOrders: "Zatiaľ žiadne objednávky",

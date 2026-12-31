@@ -120,12 +120,22 @@ export function PartnerCreateWidget({
         description={data.partner.email ?? undefined}
         backButton={backButton}
         secondaryActions={
-          <Button type="button" variant="outline" onClick={openList}>
-            {t("widget.allContacts")}
-          </Button>
+          data.partner.parentId ? undefined : (
+            <Button type="button" variant="outline" onClick={openList}>
+              {t("widget.allContacts")}
+            </Button>
+          )
         }
         primaryAction={
-          <Button type="button" onClick={openPartner}>
+          <Button
+            type="button"
+            // A person or address leads back to the contact it belongs to.
+            onClick={
+              data.partner.parentId && navigation.canGoBack
+                ? (): void => navigation.pop()
+                : openPartner
+            }
+          >
             {t("widget.openContact")}
           </Button>
         }
@@ -217,8 +227,9 @@ export function PartnerCreateWidget({
   return (
     <AdminForm
       stickyPrimaryAction
-      title={t("create.title")}
-      description={t("create.description")}
+      title={t(parentId ? "widget.newForContact" : "create.title")}
+      overrideTitle={Boolean(parentId)}
+      description={parentId ? undefined : t("create.description")}
       backButton={backButton}
       secondaryActions={
         navigation.canGoBack ? (

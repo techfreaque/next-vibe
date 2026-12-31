@@ -25,7 +25,10 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
-import { readResourceField } from "next-vibe/unified-ui/templates/collection/projection";
+import {
+  readResourceField,
+  type ResourceRecord,
+} from "next-vibe/unified-ui/templates/collection/projection";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, type ReactNode, useEffect } from "react";
@@ -55,19 +58,32 @@ export function PartnerCollectionControls({
   return (
     <CollectionSlots
       titleForRequest={(request) => {
-        const role = ROLES.find(
-          (value) => value === readResourceField(request, "role"),
-        );
-        return role && role !== PartnerRoleFilter.ALL ? t(role) : undefined;
+        const role = roleOf(request);
+        return role === PartnerRoleFilter.ALL ? undefined : t(role);
       }}
       groupTabs={{ wrap: true, reset: ["search"] }}
-      compactLabels={["phone", "openBalance", "toBill"]}
-      renderCell={(key, value) => {
+      compactLabels={["phone", "openBalance", "payable", "toBill"]}
+      hiddenColumns={(request) => SILENT_COLUMNS[roleOf(request)] ?? []}
+      renderCell={(key, value, row) => {
+        // One contact can be both, the grouping field names only one.
+        if (key === "role") {
+          return (
+            <Span>
+              {[
+                row.isCustomer === true ? t("widget.customerBadge") : null,
+                row.isVendor === true ? t("widget.vendorBadge") : null,
+              ]
+                .filter(Boolean)
+                .join(" · ") || "-"}
+            </Span>
+          );
+        }
         if (key === "country" && typeof value === "string") {
           return formatCountryDisplayName(value, locale);
         }
         // The words for "nothing open" would fill the column on every row.
         return value === t("widget.noOpenBalance") ||
+          value === t("widget.noPayable") ||
           value === t("widget.noToBill") ? (
           <Span className="text-muted-foreground" title={value}>
             {"-"}
@@ -127,6 +143,17 @@ const ROLES: readonly (typeof PartnerRoleFilterValue)[] = [
   PartnerRoleFilter.VENDOR,
   PartnerRoleFilter.USER,
 ];
+/** What a tab already says, or what its contacts never have. */
+const SILENT_COLUMNS: Partial<
+  Record<typeof PartnerRoleFilterValue, readonly string[]>
+> = {
+  [PartnerRoleFilter.CUSTOMER]: ["role", "payable"],
+  [PartnerRoleFilter.VENDOR]: ["role", "openBalance", "toBill"],
+  [PartnerRoleFilter.USER]: ["role", "openBalance", "payable", "toBill"],
+};
+const roleOf = (request: ResourceRecord): typeof PartnerRoleFilterValue =>
+  ROLES.find((value) => value === readResourceField(request, "role")) ??
+  PartnerRoleFilter.ALL;
 const STATUSES: readonly (typeof PartnerStatusFilterValue)[] = [
   PartnerStatusFilter.ACTIVE,
   PartnerStatusFilter.ARCHIVED,
@@ -398,6 +425,11 @@ export function PartnerListWidget(
                   {!isPickerMode && partner.openBalance && (
                     <Span className="block text-xs text-muted-foreground">
                       {`${t("widget.unpaidInvoices")} · ${partner.openBalance}`}
+                    </Span>
+                  )}
+                  {!isPickerMode && partner.payable && (
+                    <Span className="block text-xs text-muted-foreground">
+                      {`${t("widget.payable")} · ${partner.payable}`}
                     </Span>
                   )}
                   {!isPickerMode && partner.toBill && (

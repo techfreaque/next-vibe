@@ -327,6 +327,67 @@ export const partnerEditableFields = {
   }),
 };
 
+/**
+ * The separate invoice address of a contact. It is stored as the contact's own
+ * INVOICE address record; an empty address removes it.
+ */
+export const partnerInvoiceAddressFields = {
+  invoiceEmail: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.EMAIL,
+    label: "fields.invoiceEmail.label" as const,
+    description: "fields.invoiceEmail.description" as const,
+    placeholder: "fields.email.placeholder" as const,
+    columns: 6,
+    schema: partnerEditableFields.email.schema,
+  }),
+  invoiceAddressLine1: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.addressLine1.label" as const,
+    description: "fields.invoiceAddress.description" as const,
+    placeholder: "fields.addressLine1.placeholder" as const,
+    columns: 12,
+    schema: partnerEditableFields.addressLine1.schema,
+  }),
+  invoiceAddressLine2: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.addressLine2.label" as const,
+    description: "fields.addressLine2.description" as const,
+    placeholder: "fields.addressLine2.placeholder" as const,
+    columns: 12,
+    schema: partnerEditableFields.addressLine2.schema,
+  }),
+  invoicePostalCode: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.postalCode.label" as const,
+    description: "fields.postalCode.description" as const,
+    placeholder: "fields.postalCode.placeholder" as const,
+    columns: 4,
+    schema: partnerEditableFields.postalCode.schema,
+  }),
+  invoiceCity: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.city.label" as const,
+    description: "fields.city.description" as const,
+    placeholder: "fields.city.placeholder" as const,
+    columns: 4,
+    schema: partnerEditableFields.city.schema,
+  }),
+  invoiceCountry: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.COUNTRY_SELECT,
+    label: "fields.country.label" as const,
+    description: "fields.country.description" as const,
+    placeholder: "fields.country.placeholder" as const,
+    columns: 4,
+    schema: partnerEditableFields.country.schema,
+  }),
+};
+
 /** Saved partner summary returned by create, update and archive. */
 export const partnerSummaryResponse = objectField(scopedTranslation, {
   type: WidgetType.CONTAINER,

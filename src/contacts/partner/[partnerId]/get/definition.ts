@@ -425,6 +425,11 @@ const { GET } = createEndpoint({
               label: "fields.addressLine1.label" as const,
               schema: z.string().nullable(),
             }),
+            addressLine2: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.addressLine2.label" as const,
+              schema: z.string().nullable(),
+            }),
             postalCode: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "fields.postalCode.label" as const,
@@ -522,6 +527,7 @@ const { GET } = createEndpoint({
             email: "ap@example.com",
             phone: null,
             addressLine1: "Postfach 4410",
+            addressLine2: null,
             postalCode: "10117",
             city: "Berlin",
             country: "DE",

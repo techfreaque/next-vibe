@@ -25,11 +25,16 @@ import type { JSX, ReactNode } from "react";
 import { PartnerAddressType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type createDefinition from "../create/definition";
-import type { partnerEditableFields } from "./fields";
+import type {
+  partnerEditableFields,
+  partnerInvoiceAddressFields,
+} from "./fields";
 
 type PartnerFormChildren = Pick<
   (typeof createDefinition.POST)["fields"]["children"],
-  keyof typeof partnerEditableFields | "kind"
+  | keyof typeof partnerEditableFields
+  | keyof typeof partnerInvoiceAddressFields
+  | "kind"
 >;
 
 const TERM_FIELDS = [
@@ -41,6 +46,14 @@ const TERM_FIELDS = [
   "vendorPaymentTermsId",
   "iban",
   "bic",
+] as const;
+const INVOICE_FIELDS = [
+  "invoiceEmail",
+  "invoiceAddressLine1",
+  "invoiceAddressLine2",
+  "invoicePostalCode",
+  "invoiceCity",
+  "invoiceCountry",
 ] as const;
 const MORE_FIELDS = [
   "code",
@@ -65,7 +78,7 @@ export function PartnerFormFields({
   nameField: ReactNode;
   companyId: string | undefined;
   /** Which of the closed sections hold saved values. */
-  filled?: { terms: boolean; more: boolean };
+  filled?: { invoice: boolean; terms: boolean; more: boolean };
   compact?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
@@ -192,6 +205,44 @@ export function PartnerFormFields({
         <AdminFormSection title={addressTitle} columns={2}>
           {address}
         </AdminFormSection>
+      )}
+
+      {isChild || (!isCustomer && !filled?.invoice) ? null : (
+        <AdminFormMore
+          title={t("widget.invoiceAddress")}
+          expanded={
+            filled?.invoice === true ||
+            INVOICE_FIELDS.some((name) => errors[name])
+          }
+        >
+          <P className="col-span-full text-sm text-muted-foreground">
+            {t("widget.invoiceAddressHint")}
+          </P>
+          <TextFieldWidget
+            fieldName="invoiceAddressLine1"
+            field={withValue(fields.invoiceAddressLine1, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="invoiceAddressLine2"
+            field={withValue(fields.invoiceAddressLine2, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="invoicePostalCode"
+            field={withValue(fields.invoicePostalCode, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="invoiceCity"
+            field={withValue(fields.invoiceCity, undefined, null)}
+          />
+          <CountrySelectFieldWidget
+            fieldName="invoiceCountry"
+            field={withValue(fields.invoiceCountry, undefined, null)}
+          />
+          <EmailFieldWidget
+            fieldName="invoiceEmail"
+            field={withValue(fields.invoiceEmail, undefined, null)}
+          />
+        </AdminFormMore>
       )}
 
       {isChild ? null : (

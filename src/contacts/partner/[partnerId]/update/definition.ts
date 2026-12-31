@@ -25,6 +25,7 @@ import { scopedTranslation } from "../../../i18n";
 import { partnerErrorTypes } from "../../shared/errors";
 import {
   partnerEditableFields,
+  partnerInvoiceAddressFields,
   partnerKindField,
   partnerSummaryResponse,
 } from "../../shared/fields";
@@ -96,6 +97,7 @@ const { PATCH } = createEndpoint({
         schema: z.string().trim().min(1).max(255).optional(),
       }),
       ...partnerEditableFields,
+      ...partnerInvoiceAddressFields,
 
       partner: partnerSummaryResponse,
       savedPhone: responseField(scopedTranslation, {
@@ -106,6 +108,11 @@ const { PATCH } = createEndpoint({
       savedAddress: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "widget.sectionAddress" as const,
+        schema: z.string().nullable(),
+      }),
+      savedInvoiceAddress: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "enums.partnerAddressType.invoice" as const,
         schema: z.string().nullable(),
       }),
     },
@@ -132,6 +139,7 @@ const { PATCH } = createEndpoint({
       default: {
         savedPhone: "+49 30 555 0102",
         savedAddress: "Musterweg 18, 10115 Berlin",
+        savedInvoiceAddress: "Postfach 4410, 10117 Berlin",
         partner: {
           id: "00000000-0000-4000-8000-000000000010",
           companyId: "00000000-0000-4000-8000-000000000001",

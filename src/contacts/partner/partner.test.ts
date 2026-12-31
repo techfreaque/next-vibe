@@ -234,6 +234,105 @@ describe("Contacts partner master", () => {
   );
 
   it(
+    "keeps a separate invoice address with its contact, not as a second one",
+    async () => {
+      const name = `Erika Beispiel ${run}`;
+      const created = await sendTestRequest({
+        endpoint: createDefinition.POST,
+        user: admin,
+        toolExecutionContext: undefined,
+        data: {
+          companyId,
+          name,
+          kind: PartnerKind.PERSON,
+          isCustomer: true,
+          addressLine1: "Gartenweg 3",
+          postalCode: "10115",
+          city: "Berlin",
+          country: "DE",
+          invoiceEmail: `rechnung-${run}@example.com`,
+          invoiceAddressLine1: "Postfach 88",
+          invoicePostalCode: "20095",
+          invoiceCity: "Hamburg",
+        },
+      });
+      if (!created.success) {
+        throw new Error(created.message);
+      }
+      const partnerId = created.data.partner.id;
+      const billedTo = async (): ReturnType<typeof loadPartnerParty> =>
+        loadPartnerParty(db, partnerId, companyId);
+      expect(await billedTo()).toMatchObject({
+        name,
+        addressLine1: "Postfach 88",
+        city: "Hamburg",
+        country: "DE",
+        email: `rechnung-${run}@example.com`,
+      });
+
+      const find = async (
+        search: string,
+        recordsOnly?: boolean,
+      ): Promise<string[]> => {
+        const list = await sendTestRequest({
+          endpoint: listDefinition.GET,
+          user: admin,
+          toolExecutionContext: undefined,
+          data: {
+            companyId,
+            search,
+            recordsOnly,
+            role: PartnerRoleFilter.ALL,
+            status: PartnerStatusFilter.ACTIVE,
+            page: 1,
+            pageSize: 50,
+          },
+        });
+        return list.success ? list.data.partners.map(({ id }) => id) : [];
+      };
+      // The contact is found by its invoice address too; a picker sees both.
+      expect(await find(name)).toEqual([partnerId]);
+      expect(await find(`rechnung-${run}`)).toEqual([partnerId]);
+      expect(await find(name, true)).toHaveLength(2);
+
+      const update = (
+        data: typeof updateDefinition.PATCH.types.RequestOutput,
+      ): ReturnType<
+        typeof sendTestRequest<typeof updateDefinition.PATCH>
+      > =>
+        sendTestRequest({
+          endpoint: updateDefinition.PATCH,
+          user: admin,
+          toolExecutionContext: undefined,
+          urlPathParams: { partnerId },
+          data,
+        });
+      expect(await update({ invoiceAddressLine1: "Postfach 90" })).toMatchObject(
+        {
+          data: {
+            savedAddress: "Gartenweg 3, 10115 Berlin",
+            savedInvoiceAddress: `Postfach 90, 20095 Hamburg · rechnung-${run}@example.com`,
+          },
+        },
+      );
+      expect((await billedTo())?.addressLine1).toBe("Postfach 90");
+
+      // An edit that does not mention the address leaves it alone.
+      await update({ phone: "+49 30 555 0199" });
+      expect((await billedTo())?.addressLine1).toBe("Postfach 90");
+
+      await update({
+        invoiceEmail: "",
+        invoiceAddressLine1: "",
+        invoicePostalCode: "",
+        invoiceCity: "",
+      });
+      expect((await billedTo())?.addressLine1).toBe("Gartenweg 3");
+    },
+    TIMEOUT,
+  );
+
+  it(
     "builds the legal customer party from the INVOICE address and the company's VAT ID",
     async () => {
       const party = await loadPartnerParty(db, customerId, companyId);

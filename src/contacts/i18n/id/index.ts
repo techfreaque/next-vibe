@@ -37,6 +37,13 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceAddress: {
+      description: "Jalan alamat faktur",
+    },
+    invoiceEmail: {
+      description: "Faktur dikirim ke alamat ini. Kosong berarti email kontak.",
+      label: "Email untuk faktur",
+    },
     ids: { label: "Kontak" },
     customFilters: { label: "Filter kolom khusus" },
     companyId: {
@@ -403,6 +410,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    noPayable: "Tidak ada tagihan terbuka",
+    payable: "Anda berutang",
+    newForContact: "Orang atau alamat baru",
+    addDeliveryAddress: "Tambah alamat pengiriman",
+    changeInvoiceAddress: "Ubah alamat faktur",
+    invoiceAddressHint:
+      "Dicetak di faktur sebagai ganti alamat utama. Kosongkan jika memakai alamat utama.",
+    invoiceAddress: "Alamat faktur berbeda",
     pickSupplier: "Pilih atau tambah pemasok",
     pickChange: "Ubah",
     pickNone: "Tanpa pelanggan",
@@ -415,7 +430,7 @@ export const translations: typeof enTranslations = {
     noOpenBalance: "Tidak ada tagihan yang belum dibayar",
     toBill: "Jumlah yang masih perlu ditagihkan",
     noToBill: "Tidak ada yang perlu ditagihkan",
-    unpaidInvoices: "Tagihan belum dibayar",
+    unpaidInvoices: "Berutang ke Anda",
     notYetInvoiced: "Belum ditagihkan",
     openOrder: "Buka pesanan",
     noOrders: "Belum ada pesanan",

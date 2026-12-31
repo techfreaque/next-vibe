@@ -234,6 +234,7 @@ export class PartnerGetRepository {
               email: contactPartners.email,
               phone: contactPartners.phone,
               addressLine1: contactPartners.addressLine1,
+              addressLine2: contactPartners.addressLine2,
               postalCode: contactPartners.postalCode,
               city: contactPartners.city,
               country: contactPartners.country,
@@ -248,7 +249,8 @@ export class PartnerGetRepository {
             )
             .orderBy(
               asc(contactPartners.addressType),
-              asc(contactPartners.name),
+              // The newest invoice address is the one invoices use.
+              desc(contactPartners.updatedAt),
             ),
           db
             .select({ value: count() })

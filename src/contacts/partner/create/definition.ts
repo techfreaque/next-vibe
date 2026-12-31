@@ -20,6 +20,7 @@ import { scopedTranslation } from "../../i18n";
 import { partnerErrorTypes } from "../shared/errors";
 import {
   partnerEditableFields,
+  partnerInvoiceAddressFields,
   partnerKindField,
   partnerSummaryResponse,
 } from "../shared/fields";
@@ -80,6 +81,7 @@ const { POST } = createEndpoint({
           .max(255),
       }),
       ...partnerEditableFields,
+      ...partnerInvoiceAddressFields,
 
       partner: partnerSummaryResponse,
     },

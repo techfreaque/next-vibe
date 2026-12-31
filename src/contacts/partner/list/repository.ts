@@ -12,9 +12,11 @@ import {
   asc,
   count,
   eq,
+  exists,
   ilike,
   inArray,
   isNull,
+  ne,
   or,
   type SQL,
   sql,
@@ -64,6 +66,7 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { formatPartnerCurrencyAmounts } from "../shared/balance";
+import { readPartnerBillBalances } from "../shared/bill-balances";
 import { readPartnerInvoiceBalances } from "../shared/invoice-balances";
 import { readPartnerOrderBalances } from "../shared/order-balances";
 import {
@@ -144,6 +147,7 @@ export class PartnerListRepository {
         data.customFilters,
       );
       const parent = alias(contactPartners, "parent_partner");
+      const ownAddress = alias(contactPartners, "own_address");
       const pattern = data.search
         ? documentSearchPattern(data.search)
         : undefined;
@@ -174,6 +178,14 @@ export class PartnerListRepository {
                 : undefined,
           data.kind ? eq(contactPartners.kind, data.kind) : undefined,
           data.topLevelOnly ? isNull(contactPartners.parentId) : undefined,
+          // An address belongs to its contact and is no contact of its own;
+          // only a picker may choose one.
+          data.recordsOnly
+            ? undefined
+            : or(
+                isNull(contactPartners.parentId),
+                eq(contactPartners.addressType, PartnerAddressType.CONTACT),
+              ),
           data.subscription
             ? sql`${userSubscriptionSql(contactPartners.userId)} = ${data.subscription}`
             : undefined,
@@ -329,6 +341,29 @@ export class PartnerListRepository {
               ilike(rows.vatNumber, pattern),
               ilike(rows.city, pattern),
               ilike(rows.parentName, pattern),
+              data.recordsOnly
+                ? undefined
+                : exists(
+                    db
+                      .select({ id: ownAddress.id })
+                      .from(ownAddress)
+                      .where(
+                        and(
+                          sql`${ownAddress.parentId} = ${rows.partnerId}`,
+                          ne(
+                            ownAddress.addressType,
+                            PartnerAddressType.CONTACT,
+                          ),
+                          eq(ownAddress.isActive, true),
+                          or(
+                            ilike(ownAddress.name, pattern),
+                            ilike(ownAddress.email, pattern),
+                            ilike(ownAddress.phone, pattern),
+                            ilike(ownAddress.city, pattern),
+                          ),
+                        ),
+                      ),
+                  ),
             )
           : undefined;
       const where = searchWhere(rowsUnion);
@@ -371,15 +406,22 @@ export class PartnerListRepository {
         : rows.flatMap((row) =>
             row.isCustomer && row.partnerId ? [row.partnerId] : [],
           );
-      const [custom, openByPartner, toBillByPartner] = await Promise.all([
-        customColumnsForList(
-          selectedCompanyId,
-          CustomFieldEntity.CONTACT_PARTNER,
-          rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
-        ),
-        readPartnerInvoiceBalances(companyIds, customerIds),
-        readPartnerOrderBalances(companyIds, customerIds),
-      ]);
+      const vendorIds = data.recordsOnly
+        ? []
+        : rows.flatMap((row) =>
+            row.isVendor && row.partnerId ? [row.partnerId] : [],
+          );
+      const [custom, openByPartner, toBillByPartner, owedByPartner] =
+        await Promise.all([
+          customColumnsForList(
+            selectedCompanyId,
+            CustomFieldEntity.CONTACT_PARTNER,
+            rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
+          ),
+          readPartnerInvoiceBalances(companyIds, customerIds),
+          readPartnerOrderBalances(companyIds, customerIds),
+          readPartnerBillBalances(companyIds, vendorIds),
+        ]);
       const selectedRole = memberships.find(
         (row) => row.companyId === selectedCompanyId,
       )?.role;
@@ -447,6 +489,13 @@ export class PartnerListRepository {
                   toBillByPartner.get(row.partnerId)?.amounts ?? [],
                   locale,
                 ) || t("widget.noToBill")
+              : undefined,
+          payable:
+            row.isVendor && row.partnerId && !data.recordsOnly
+              ? formatPartnerCurrencyAmounts(
+                  owedByPartner.get(row.partnerId) ?? [],
+                  locale,
+                ) || t("widget.noPayable")
               : undefined,
           isCustomer: row.isCustomer,
           isVendor: row.isVendor,
