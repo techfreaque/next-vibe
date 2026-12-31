@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      ClientOverviewRepository.overview(data, user.id, logger, locale),
+      ClientOverviewRepository.open(data, user, logger, locale),
   },
 });

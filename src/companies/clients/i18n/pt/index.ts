@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
   },
   columns: {
     company: "Empresa",
+    role: "Sua função",
     openItems: "Pendências",
     overdueInvoices: "Faturas vencidas",
     billsToPay: "Contas a pagar",

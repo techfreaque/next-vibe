@@ -30,6 +30,7 @@ export const translations = {
   },
   columns: {
     company: "Company",
+    role: "Your role",
     openItems: "Open items",
     overdueInvoices: "Overdue invoices",
     billsToPay: "Bills to pay",

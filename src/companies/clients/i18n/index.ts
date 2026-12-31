@@ -17,3 +17,5 @@ export const scopedTranslation = createScopedTranslation({
 
 export type ModuleTranslationKey =
   (typeof scopedTranslation)["ScopedTranslationKey"];
+
+export type ClientOverviewT = ReturnType<typeof scopedTranslation.scopedT>["t"];

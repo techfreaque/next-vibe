@@ -12,6 +12,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { PeriodStatus } from "@/chart-of-accounts/enum";
@@ -31,6 +33,13 @@ const garage = crypto.randomUUID();
 const quiet = crypto.randomUUID();
 const leftClient = crypto.randomUUID();
 const foreign = crypto.randomUUID();
+
+const accountantUser: JwtPrivatePayloadType = {
+  id: accountant,
+  leadId: crypto.randomUUID(),
+  isPublic: false,
+  roles: [UserRole.CUSTOMER],
+};
 
 const seen: { companyId: string; role: string }[] = [];
 const counts = new Map<string, AttentionItem[]>([
@@ -160,6 +169,33 @@ describe("client overview", () => {
       taxFilingsDue: 1,
       periodsToClose: 1,
     });
+  });
+
+  it("fills every block from one read", async () => {
+    seen.length = 0;
+    const user = { ...accountantUser, id: accountant };
+    const answer = await ClientOverviewRepository.open(
+      { onlyOpen: false, figures: ["companies", "taxFilingsDue", "documentsToBook", "periodsToClose", "clients"] },
+      user,
+      logger,
+      locale,
+    );
+    expect(seen).toHaveLength(3);
+    expect(answer.success && answer.data).toMatchObject({
+      companies: { current: { value: 3 }, note: "2 with open items" },
+      taxFilingsDue: { current: { value: 1 } },
+      documentsToBook: { current: { value: 19 } },
+      periodsToClose: { current: { value: 1 } },
+      clients: {
+        rows: [
+          { key: garage, tone: "warning", cells: { openItems: 4, bills: "3 · €1,290.50", overdue: "0" }, link: { data: { companyId: garage } } },
+          { key: bakery, cells: { openItems: 22, toBook: 19, overdue: "2 · €840.00", close: "1 past months open" } },
+          { key: quiet, cells: { openItems: 0, close: "No month closed yet" } },
+        ],
+      },
+    });
+    const only = await ClientOverviewRepository.open({ onlyOpen: true, figures: ["taxFilingsDue"] }, user, logger, locale);
+    expect(only.success && [only.data.taxFilingsDue?.current.value, only.data.clients]).toEqual([1, undefined]);
   });
 
   it("filters by name and to companies with open items", async () => {

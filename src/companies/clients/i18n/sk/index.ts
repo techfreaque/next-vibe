@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
   },
   columns: {
     company: "Firma",
+    role: "Vaša rola",
     openItems: "Otvorené položky",
     overdueInvoices: "Faktúry po splatnosti",
     billsToPay: "Faktúry na úhradu",

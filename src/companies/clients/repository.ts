@@ -16,6 +16,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountingPeriods } from "@/chart-of-accounts/db";
@@ -25,15 +27,55 @@ import { companyCandidates } from "@/companies/attention/repository";
 import {
   activeCompanyOperationsMembership,
   companies,
+  type CompanyMember,
   companyMembers,
 } from "@/companies/db";
 
 import type {
   ClientOverviewRequest,
   ClientOverviewResponse,
-  ClientOverviewRow,
 } from "./definition";
+import { clientFigures } from "./figures";
 import { scopedTranslation } from "./i18n";
+import { clientsDashboard } from "./layout";
+
+interface ClientAmount {
+  count: number;
+  amount: number | null;
+  currency: string | null;
+}
+
+export interface ClientOverviewRow {
+  companyId: string;
+  companyName: string;
+  country: string | null;
+  role: CompanyMember["role"];
+  overdueInvoices: ClientAmount;
+  billsToApprove: number;
+  billsToPay: ClientAmount;
+  bankLinesToBook: number;
+  documentsToReview: number;
+  draftJournalEntries: number;
+  expenseReportsToApprove: number;
+  taxFilingsDue: number;
+  nextTaxDueDate: string | null;
+  lastClosedPeriod: { name: string; endDate: string } | null;
+  periodsToClose: number;
+  openItems: number;
+}
+
+export interface ClientOverview {
+  clients: ClientOverviewRow[];
+  totals: Record<
+    | "companies"
+    | "withOpenItems"
+    | "overdueInvoices"
+    | "documentsToBook"
+    | "taxFilingsDue"
+    | "periodsToClose",
+    number
+  >;
+}
 
 /** Most companies one overview reads; a firm with more filters by name. */
 const MAX_COMPANIES = 200;
@@ -55,12 +97,42 @@ function amountOf(
 }
 
 export class ClientOverviewRepository {
-  static async overview(
+  /** The dashboard, or as its source every asked figure from one read. */
+  static async open(
     data: ClientOverviewRequest,
-    userId: string,
+    user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<ClientOverviewResponse>> {
+    if (data.figures?.length) {
+      const overview = await this.overview(data, user.id, logger, locale);
+      return overview.success
+        ? success(clientFigures(overview.data, data.figures, locale))
+        : overview;
+    }
+    return await SenseDashboardRepository.open({
+      shipped: clientsDashboard,
+      title: scopedTranslation.scopedT(locale).t("get.title"),
+      actor: { user, locale },
+      // It spans the companies of one person, so nobody else shares it.
+      companyId: null,
+      canShare: false,
+      sourceParams: {
+        onlyOpen: data.onlyOpen,
+        ...(data.search ? { search: data.search } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+  }
+
+  static async overview(
+    data: Pick<ClientOverviewRequest, "onlyOpen" | "search">,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ClientOverview>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const now = new Date();
