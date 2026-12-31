@@ -22,14 +22,13 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 
 import { companies, companyMembers } from "@/companies/db";
-import { CompanyMemberRole } from "@/companies/enum";
 import * as quota from "@/contact/intake-rate-limit";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import * as platformMail from "@/messenger/system-mailbox/platform-send";
 import {
   paymentInvoices,
-  recurringInvoiceSchedules,
   paymentTransactions,
+  recurringInvoiceSchedules,
 } from "@/payment/db";
 import { InvoiceStatus, PaymentProvider } from "@/payment/enum";
 import * as checkout from "@/payment/invoice/shared/online-checkout";
@@ -56,13 +55,13 @@ import { scopedTranslation } from "./i18n";
 import { CloudMineRepository } from "./mine/repository";
 import type { CloudOrderRequest } from "./order/definition";
 import { CloudOrderRepository } from "./order/repository";
-import ordersDefinition from "./orders/definition";
 import type { CloudOrderPatchRequest } from "./orders/[orderId]/definition";
 import orderDefinition from "./orders/[orderId]/definition";
 import { CloudOrderDetailRepository } from "./orders/[orderId]/repository";
+import ordersDefinition from "./orders/definition";
 import { CloudProductsRepository } from "./products/repository";
-import { UNPAID_ORDER_DAYS } from "./shared/payment-progress";
 import { CloudRunRepository } from "./run/repository";
+import { UNPAID_ORDER_DAYS } from "./shared/payment-progress";
 
 const TIMEOUT = 90_000;
 const logger = createEndpointLogger(false, defaultLocale);
@@ -99,7 +98,13 @@ const request = (
 const place = (
   data: CloudOrderRequest,
 ): ReturnType<typeof CloudOrderRepository.placeOrder> =>
-  CloudOrderRepository.placeOrder(admin, data, undefined, logger, defaultLocale);
+  CloudOrderRepository.placeOrder(
+    admin,
+    data,
+    undefined,
+    logger,
+    defaultLocale,
+  );
 
 async function placed(data: CloudOrderRequest): Promise<string> {
   const result = await place(data);
@@ -158,6 +163,12 @@ async function markPaid(orderId: string): Promise<void> {
     .where(eq(paymentInvoices.id, invoice.id));
 }
 
+const checkName = (
+  instanceName: string,
+  country = "DE",
+): ReturnType<typeof CloudCheckRepository.check> =>
+  CloudCheckRepository.check({ instanceName, country }, logger, defaultLocale);
+
 const progress = (): ReturnType<typeof CloudRunRepository.run> =>
   CloudRunRepository.run(logger, defaultLocale);
 
@@ -180,19 +191,19 @@ beforeAll(async () => {
     return Promise.resolve(
       success({
         result: {
-          success: true,
           messageId: "test",
           accountId: "test",
           accountName: "test",
+          accepted: [mail.toEmail],
+          rejected: [],
           response: "ok",
-          sentAt: new Date().toISOString(),
         },
       }),
     );
   });
   spyOn(platformMail, "sendViaPlatformMailer").mockImplementation((mail) => {
     teamMails.push(mail.subject);
-    return Promise.resolve({ ok: true });
+    return Promise.resolve({ ok: true, detail: "ok" });
   });
   spyOn(availability, "getCheckoutProviders").mockResolvedValue([
     PaymentProvider.WHOP,
@@ -200,8 +211,12 @@ beforeAll(async () => {
   spyOn(checkout, "readInvoiceClearingAccount").mockResolvedValue("clearing");
   spyOn(checkout, "prepareInvoiceCheckout").mockResolvedValue(
     success({
+      invoiceId: "test",
       sessionId: "ch_test",
       paymentUrl: "https://pay.example.com/ch_test",
+      amountCents: 0,
+      currency: "EUR",
+      reused: false,
     }),
   );
 }, TIMEOUT);
@@ -267,16 +282,7 @@ describe("Vibewerk Cloud", () => {
   );
 
   it("says whether a name is free and what the first invoice costs", async () => {
-    const check = async (
-      instanceName: string,
-      country = "DE",
-    ): ReturnType<typeof CloudCheckRepository.check> =>
-      CloudCheckRepository.check(
-        { instanceName, country },
-        logger,
-        defaultLocale,
-      );
-    const free = await check(`Free-${run}`);
+    const free = await checkName(`Free-${run}`);
     expect(free.success && free.data).toMatchObject({
       name: CloudNameState.FREE,
       open: true,
@@ -284,9 +290,9 @@ describe("Vibewerk Cloud", () => {
       taxRate: 0.19,
       total: 2011.1,
     });
-    const reserved = await check("admin");
+    const reserved = await checkName("admin");
     expect(reserved.success && reserved.data.name).toBe(CloudNameState.TAKEN);
-    const invalid = await check("a_b");
+    const invalid = await checkName("a_b");
     expect(invalid.success && invalid.data.name).toBe(CloudNameState.INVALID);
   });
 

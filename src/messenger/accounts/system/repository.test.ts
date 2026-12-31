@@ -1,5 +1,12 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
-
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  test,
+} from "bun:test";
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -12,15 +19,22 @@ import nodemailer from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
 import { messengerAccounts } from "../db";
+import { SYSTEM_MAIL_ACCOUNT_NAME } from "./account";
 import { scopedTranslation } from "./i18n";
+import { mailProblem, SystemMailRepository } from "./repository";
 
 const sent: SendMailOptions[] = [];
 let connection: SMTPTransport.Options = {};
 let refusal: Error | undefined;
 
-mock.module("nodemailer", () => ({
+void mock.module("nodemailer", () => ({
   ...nodemailer,
-  createTransport: (options: SMTPTransport.Options) => {
+  createTransport: (
+    options: SMTPTransport.Options,
+  ): {
+    sendMail: (mail: SendMailOptions) => Promise<void>;
+    close: () => void;
+  } => {
     connection = options;
     return {
       sendMail: (mail: SendMailOptions): Promise<void> => {
@@ -31,9 +45,6 @@ mock.module("nodemailer", () => ({
     };
   },
 }));
-
-const { mailProblem, SystemMailRepository } = await import("./repository");
-const { SYSTEM_MAIL_ACCOUNT_NAME } = await import("./account");
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -60,13 +71,15 @@ afterAll(async () => {
   await db.delete(users).where(eq(users.id, id));
 });
 
-await db.insert(users).values({
-  id,
-  email,
-  password: "not-a-login",
-  privateName: "Fixture",
-  publicName: "Fixture",
-  locale: defaultLocale,
+beforeAll(async () => {
+  await db.insert(users).values({
+    id,
+    email,
+    password: "not-a-login",
+    privateName: "Fixture",
+    publicName: "Fixture",
+    locale: defaultLocale,
+  });
 });
 
 describe("mail setup", () => {
@@ -122,8 +135,8 @@ describe("mail setup", () => {
   });
 
   test("names what a person can correct", () => {
-    expect(["EAUTH", "ENOTFOUND", "EENVELOPE", undefined].map(mailProblem)).toEqual(
-      ["login", "unreachable", "sender", "other"],
-    );
+    expect(
+      ["EAUTH", "ENOTFOUND", "EENVELOPE", undefined].map(mailProblem),
+    ).toEqual(["login", "unreachable", "sender", "other"]);
   });
 });

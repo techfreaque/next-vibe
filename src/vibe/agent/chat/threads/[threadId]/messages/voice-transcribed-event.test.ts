@@ -14,18 +14,18 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { ChatMessage } from "../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../enum";
 import * as storage from "../../../incognito/storage";
+import definitions from "./definition";
+import { upsertMessage } from "./hooks/update-messages";
 
 const saved: ChatMessage[] = [];
-await mock.module("../../../incognito/storage", () => ({
-  ...storage,
-  saveMessage: async (message: ChatMessage) => {
+const realStorage = { ...storage };
+void mock.module("../../../incognito/storage", () => ({
+  ...realStorage,
+  saveMessage: async (message: ChatMessage): Promise<ChatMessage> => {
     saved.push(message);
     return message;
   },
 }));
-
-const { default: definitions } = await import("./definition");
-const { upsertMessage } = await import("./hooks/update-messages");
 
 it("saves the words of a spoken message in an incognito chat only", async () => {
   const logger = createEndpointLogger(false, defaultLocale);

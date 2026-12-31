@@ -7,7 +7,7 @@ it("agreeing to the 18+ notice sends the typed message, never a draft next to a 
   expect(
     sendsDraftAfterConsent({ operation: "send", audioInput: { file: null } }),
   ).toBe(true);
-  expect(sendsDraftAfterConsent({ operation: "send", audioInput: null })).toBe(
+  expect(sendsDraftAfterConsent({ operation: "send", audioInput: {} })).toBe(
     true,
   );
   expect(sendsDraftAfterConsent({ operation: "send", audioInput: { file } })).toBe(
