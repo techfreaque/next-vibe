@@ -38,7 +38,7 @@ import {
 import { scopedTranslation } from "./i18n";
 import { linkedTicketWorkDone } from "./linked-work";
 import { publishSupportTicketChanges } from "./list-invalidation";
-import { detectMessageLanguage } from "./message-language";
+import { isInAnotherLanguage } from "./message-language";
 import { sendTicketReplyMail, type TicketMailOutcome } from "./notifications";
 import { statusAfterSupportReply } from "./reply-status";
 import { ticketRequesterLocale } from "./requester-locale";
@@ -72,6 +72,7 @@ type FeedbackTicket = Pick<
   | "userId"
   | "feedbackImpact"
   | "feedbackTaskIds"
+  | "feedbackSummary"
   | "feedbackTopUpPromised"
   | "feedbackLegacyGrantId"
 >;
@@ -303,6 +304,8 @@ function feedbackDetail(
     state = TicketFeedbackState.NEEDS_ACCOUNT;
   } else if (linkedTasks.length === 0) {
     state = TicketFeedbackState.NEEDS_TASKS;
+  } else if (!ticket.feedbackSummary) {
+    state = TicketFeedbackState.NEEDS_SUMMARY;
   } else {
     state = TicketFeedbackState.WAITING;
   }
@@ -349,6 +352,7 @@ export async function settleTicketFeedback(
         !ticket?.userId ||
         !ticket.feedbackImpact ||
         ticket.feedbackTaskIds.length === 0 ||
+        !ticket.feedbackSummary ||
         ticketImpactCredits[ticket.feedbackImpact] === 0
       ) {
         return null;
@@ -415,10 +419,9 @@ export async function settleTicketFeedback(
       const { t } = scopedTranslation.scopedT(locale);
       const title = t(ticket.subject);
       const body = [
-        ticket.feedbackSummary &&
-        detectMessageLanguage(ticket.feedbackSummary) === locale.split("-")[0]
-          ? ticket.feedbackSummary
-          : t("feedback.shipped", { title }),
+        isInAnotherLanguage(ticket.feedbackSummary, locale)
+          ? t("feedback.shipped", { title })
+          : ticket.feedbackSummary,
         t("feedback.credited", {
           amount: new Intl.NumberFormat(stableIntlLocale(locale)).format(
             amount,
@@ -553,6 +556,7 @@ export async function settleOutstandingTicketFeedback(
         and(
           ne(contacts.feedbackImpact, TicketImpact.NONE),
           sql`${contacts.userId} IS NOT NULL`,
+          sql`${contacts.feedbackSummary} IS NOT NULL`,
           linkedTicketWorkDone,
           sql`NOT EXISTS (
         SELECT 1 FROM ${creditTransactions}

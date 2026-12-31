@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
     grantedLabel: "Crédits attribués",
     summaryLabel: "Changement mis en ligne",
     summaryHelp:
-      "Décrivez la mise en ligne dans la langue de la personne qui a ouvert le ticket. Elle verra ce texte.",
+      "Décrivez la mise en ligne dans la langue de la personne qui a ouvert le ticket. Elle verra ce texte. La récompense n’est versée qu’une fois ce texte rempli.",
     tasksHelp:
       "Remplacez les liens par ces identifiants de tâches. Envoyez une liste vide pour tout dissocier.",
     topUpLabel: "Complément de crédits promis",
@@ -231,6 +231,7 @@ export const translations: typeof enTranslations = {
       noReward: "Aucune récompense prévue",
       needsAccount: "Compte de la personne requis",
       needsTasks: "Aucune tâche associée",
+      needsSummary: "Changement mis en ligne à décrire",
       waiting: "En attente de mise en ligne",
       legacyPaid: "Versée selon l’ancien barème",
       granted: "Crédits attribués",

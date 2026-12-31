@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
     grantedLabel: "Créditos concedidos",
     summaryLabel: "Mudança publicada",
     summaryHelp:
-      "Descreva a mudança no idioma de quem abriu o chamado. Essa pessoa verá o texto.",
+      "Descreva a mudança no idioma de quem abriu o chamado. Essa pessoa verá o texto. A recompensa só é paga depois que este texto for preenchido.",
     tasksHelp:
       "Substitua os vínculos por estes IDs de tarefas. Envie uma lista vazia para remover todos os vínculos.",
     topUpLabel: "Complemento de créditos prometido",
@@ -230,6 +230,7 @@ export const translations: typeof enTranslations = {
       noReward: "Sem recompensa",
       needsAccount: "Falta a conta de quem abriu o chamado",
       needsTasks: "Nenhuma tarefa vinculada",
+      needsSummary: "Falta a mudança publicada",
       waiting: "Aguardando publicação",
       legacyPaid: "Paga pela regra anterior",
       granted: "Créditos concedidos",

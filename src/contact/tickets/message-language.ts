@@ -35,19 +35,53 @@ export function localeForWrittenLanguage(
   return translated ?? SEO_DEFAULT_LOCALE;
 }
 
+/** True only when the text is clearly written in a language the reader does not use. */
+export function isInAnotherLanguage(
+  text: string,
+  locale: CountryLanguage,
+): boolean {
+  const language = detectMessageLanguage(text);
+  return language !== null && !locale.startsWith(`${language}-`);
+}
+
+/**
+ * A paste can fill a whole message, so one message does not replace a language
+ * the person used in several: that takes two in a row.
+ */
+function writtenLanguage(newestFirst: readonly string[]): string | null {
+  let current: string | null = null;
+  let uses = 0;
+  let challenger: string | null = null;
+  for (const body of newestFirst.toReversed()) {
+    const language = detectMessageLanguage(body);
+    if (!language) {
+      continue;
+    }
+    if (language === current) {
+      uses += 1;
+      challenger = null;
+    } else if (uses < 2 || language === challenger) {
+      uses = language === challenger ? 2 : 1;
+      current = language;
+      challenger = null;
+    } else {
+      challenger = language;
+    }
+  }
+  return current;
+}
+
 export function localeForTicketMessages(
-  newestFirst: Iterable<string>,
+  newestFirst: readonly string[],
   regionHint?: CountryLanguage | null,
   accountLocale?: CountryLanguage | null,
 ): CountryLanguage {
-  for (const body of newestFirst) {
-    const language = detectMessageLanguage(body);
-    if (language) {
-      const hint = regionHint?.startsWith(`${language}-`)
-        ? regionHint
-        : accountLocale;
-      return localeForWrittenLanguage(language, hint);
-    }
+  const language = writtenLanguage(newestFirst);
+  if (language) {
+    const hint = regionHint?.startsWith(`${language}-`)
+      ? regionHint
+      : accountLocale;
+    return localeForWrittenLanguage(language, hint);
   }
   return regionHint ?? accountLocale ?? SEO_DEFAULT_LOCALE;
 }

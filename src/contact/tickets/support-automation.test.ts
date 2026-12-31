@@ -758,7 +758,7 @@ describe("support ticket automation", () => {
     );
   });
 
-  it("uses the newest requester language across app and mailbox, including the English fallback", async () => {
+  it("follows a requester who changes language across app and mailbox, including the English fallback", async () => {
     const mail = withMailbox();
     const fixtureEmail = `language-switch-${stamp}@example.com`;
     stubSmtp();
@@ -831,22 +831,34 @@ describe("support ticket automation", () => {
       logger,
     );
     expect(older).toBe("filed");
+    await expectReply("Wir prüfen den Fehler bei der Anmeldung und melden uns wieder bei dir.", "de-DE");
+    const secondSpanish = await SupportTicketRepository.replyOwn(
+      { message: `${spanish} Gracias.`, token: generateTicketAccessToken(contact.id) },
+      { ticketId },
+      owner.user,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(secondSpanish.success).toBe(true);
     await expectReply("Wir prüfen den Fehler bei der Anmeldung und melden uns wieder bei dir.", "es-ES");
     expect(mail.mock.lastCall?.[0].body).toContain("El equipo de soporte ha respondido");
     expect(mail.mock.lastCall?.[0].body).not.toContain("Wir prüfen");
 
-    const filed = await SupportTicketRepository.recordMailboxCustomerAnswer(
-      {
-        ticketNumber: contact.ticketNumber,
-        fromAddress: fixtureEmail,
-        messageId: `<language-switch-${stamp}@example.com>`,
-        body: russian,
-      },
-      { dryRun: false },
-      owner.user,
-      logger,
-    );
-    expect(filed).toBe("filed");
+    for (const part of [1, 2]) {
+      const filed = await SupportTicketRepository.recordMailboxCustomerAnswer(
+        {
+          ticketNumber: contact.ticketNumber,
+          fromAddress: fixtureEmail,
+          messageId: `<language-switch-${part}-${stamp}@example.com>`,
+          body: russian,
+        },
+        { dryRun: false },
+        owner.user,
+        logger,
+      );
+      expect(filed).toBe("filed");
+    }
     await expectReply("We found the cause and have restored access to your account.", "en-GLOBAL");
   });
 
@@ -935,6 +947,59 @@ describe("support ticket automation", () => {
     expect(await ledger(ticket.id)).toHaveLength(1);
   });
 
+  it("waits for a summary and mails it in the requester's language after a foreign paste", async () => {
+    const mail = withMailbox();
+    const ticket = await openTicket(
+      owner.user,
+      `The download opens in the browser instead of saving the file. ${stamp}`,
+    );
+    for (const message of [
+      "Der Download öffnet das Bild immer noch im Browser, statt es zu speichern.",
+      "Auch nach dem Neuladen wird die Datei nicht unter ihrem Namen gespeichert.",
+      "The assistant answered: Your file is ready. Click the link below to save it under the right name.",
+    ]) {
+      const result = await SupportTicketRepository.replyOwn(
+        { message },
+        { ticketId: ticket.ref },
+        owner.user,
+        defaultLocale,
+        logger,
+        t,
+      );
+      expect(result.success, JSON.stringify(result)).toBe(true);
+    }
+    mail.mockClear();
+    const work = await task("Name downloads", ProjectTaskStatus.DONE);
+    const update = async (
+      data: Parameters<typeof SupportTicketRepository.updateAdmin>[0],
+    ): Promise<string | false> => {
+      const result = await SupportTicketRepository.updateAdmin(
+        data,
+        { ticketId: ticket.ref },
+        logger,
+        t,
+        answerCall(),
+      );
+      return result.success && result.data.ticket.feedbackState;
+    };
+    expect(
+      await update({ feedbackImpact: TicketImpact.BUG, feedbackTaskIds: [work] }),
+    ).toBe(TicketFeedbackState.NEEDS_SUMMARY);
+    expect(await ledger(ticket.id)).toEqual([]);
+    expect(mail).not.toHaveBeenCalled();
+
+    const summary = "Downloads werden jetzt unter dem richtigen Namen gespeichert.";
+    expect(await update({ feedbackSummary: summary })).toBe(
+      TicketFeedbackState.GRANTED,
+    );
+    expect(await ledger(ticket.id)).toHaveLength(1);
+    expect(mail).toHaveBeenCalledTimes(1);
+    const body = mail.mock.lastCall?.[0].body;
+    expect(body).toContain(summary);
+    expect(body).toContain("+800 Credits für dein Feedback. Danke!");
+    expect(body).toContain("lang=de-DE");
+  });
+
   it("preserves resolved and closed tickets when feedback ships", async () => {
     const mail = withMailbox();
     const work = await task(
@@ -952,6 +1017,7 @@ describe("support ticket automation", () => {
           status,
           feedbackTaskIds: [work],
           feedbackImpact: TicketImpact.BUG,
+          feedbackSummary: "The chat loads again.",
         })
         .where(eq(contacts.id, ticket.id));
       await settleTicketFeedback(ticket.id, answerCall(), logger);
@@ -979,6 +1045,7 @@ describe("support ticket automation", () => {
         status: ContactStatus.IN_PROGRESS,
         feedbackTaskIds: [work],
         feedbackImpact: TicketImpact.BUG,
+        feedbackSummary: "The chat loads again.",
       })
       .where(eq(contacts.id, ticket.id));
     const deliver = mail.getMockImplementation();
@@ -1042,6 +1109,7 @@ describe("support ticket automation", () => {
         {
           feedbackImpact: TicketImpact.CRITICAL_BUG,
           feedbackTaskIds: [taskId],
+          feedbackSummary: "The billing amount is right again.",
           feedbackTopUpPromised: ticket === promised,
           feedbackLegacyGrantId: ticket === manual ? manualReceipt : undefined,
         },
@@ -1147,7 +1215,11 @@ describe("support ticket automation", () => {
       [feature, TicketImpact.FEATURE],
     ] as const) {
       const result = await SupportTicketRepository.updateAdmin(
-        { feedbackImpact, feedbackTaskIds: [work] },
+        {
+          feedbackImpact,
+          feedbackTaskIds: [work],
+          feedbackSummary: "The export is available now.",
+        },
         { ticketId: ticket.ref },
         logger,
         t,

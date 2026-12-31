@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
     grantedLabel: "Przyznane kredyty",
     summaryLabel: "Wdrożona zmiana",
     summaryHelp:
-      "Opisz w języku zgłaszającego, co zostało wdrożone. Ten tekst trafi do zgłaszającego.",
+      "Opisz w języku zgłaszającego, co zostało wdrożone. Ten tekst trafi do zgłaszającego. Nagrodę wypłacimy dopiero po dodaniu tego tekstu.",
     tasksHelp:
       "Zastąp powiązania podanymi identyfikatorami zadań. Pusta lista usuwa wszystkie powiązania.",
     topUpLabel: "Obiecane wyrównanie",
@@ -230,6 +230,7 @@ export const translations: typeof enTranslations = {
       noReward: "Nagroda nie przysługuje",
       needsAccount: "Brak konta zgłaszającego",
       needsTasks: "Brak powiązanych zadań",
+      needsSummary: "Brak opisu wdrożonej zmiany",
       waiting: "Oczekuje na wdrożenie",
       legacyPaid: "Wypłacono według poprzednich zasad",
       granted: "Przyznano kredyty",

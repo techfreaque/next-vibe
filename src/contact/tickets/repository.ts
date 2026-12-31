@@ -146,7 +146,7 @@ import type {
 } from "./list/definition";
 import { publishSupportTicketChanges } from "./list-invalidation";
 import {
-  detectMessageLanguage,
+  isInAnotherLanguage,
   localeForTicketMessages,
 } from "./message-language";
 import {
@@ -1621,11 +1621,9 @@ export class SupportTicketRepository {
         const parentId =
           reply?.messageId ?? `ticket:${parent?.id ?? contact.id}`;
         const bookedReward = await bookedTicketReward(contact);
-        const replyLanguage = detectMessageLanguage(data.body);
-        const body =
-          replyLanguage && !requesterLocale.startsWith(`${replyLanguage}-`)
-            ? requesterT("email.reply.notice")
-            : data.body;
+        const body = isInAnotherLanguage(data.body, requesterLocale)
+          ? requesterT("email.reply.notice")
+          : data.body;
         const delivered = await sendTicketReplyMail(
           {
             ticketNumber: contact.ticketNumber,

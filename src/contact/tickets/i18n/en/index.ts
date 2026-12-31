@@ -202,7 +202,7 @@ export const translations = {
     grantedLabel: "Credits granted",
     summaryLabel: "Shipped change",
     summaryHelp:
-      "Describe what shipped in the reporter’s language. The reporter sees this text.",
+      "Describe what shipped in the reporter’s language. The reporter sees this text. The reward is paid only once this text is set.",
     tasksHelp:
       "Replace the linked tasks with these Projects task IDs. Send an empty list to clear the links.",
     topUpLabel: "Promised credit top-up",
@@ -226,6 +226,7 @@ export const translations = {
       noReward: "No reward due",
       needsAccount: "Needs a reporter account",
       needsTasks: "No tasks linked",
+      needsSummary: "Shipped change missing",
       waiting: "Waiting for the work to ship",
       legacyPaid: "Paid under the previous policy",
       granted: "Credits granted",

@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
     grantedLabel: "Pripísané kredity",
     summaryLabel: "Vydaná zmena",
     summaryHelp:
-      "Opíšte vydanú zmenu v jazyku osoby, ktorá podnet poslala. Zobrazí sa jej tento text.",
+      "Opíšte vydanú zmenu v jazyku osoby, ktorá podnet poslala. Zobrazí sa jej tento text. Odmena sa pripíše až po vyplnení tohto textu.",
     tasksHelp:
       "Nahraďte prepojenia týmito ID úloh. Prázdny zoznam odstráni všetky prepojenia.",
     topUpLabel: "Prisľúbené doplatenie kreditov",
@@ -228,6 +228,7 @@ export const translations: typeof enTranslations = {
       noReward: "Bez nároku na odmenu",
       needsAccount: "Chýba účet odosielateľa",
       needsTasks: "Žiadne prepojené úlohy",
+      needsSummary: "Chýba vydaná zmena",
       waiting: "Čaká na vydanie",
       legacyPaid: "Vyplatené podľa pôvodných pravidiel",
       granted: "Kredity pripísané",

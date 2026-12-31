@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
     grantedLabel: "Gutgeschriebenes Nutzungsguthaben",
     summaryLabel: "Veröffentlichte Änderung",
     summaryHelp:
-      "Beschreibe in der Sprache der meldenden Person, was jetzt verfügbar ist. Die Person liest diesen Text.",
+      "Beschreibe in der Sprache der meldenden Person, was jetzt verfügbar ist. Die Person liest diesen Text. Die Prämie wird erst gebucht, wenn dieser Text da ist.",
     tasksHelp:
       "Ersetzt die Verknüpfungen durch diese Projektaufgaben-IDs. Eine leere Liste entfernt alle Verknüpfungen.",
     topUpLabel: "Zugesagte Nachzahlung",
@@ -231,6 +231,7 @@ export const translations: typeof enTranslations = {
       noReward: "Keine Prämie fällig",
       needsAccount: "Benutzerkonto fehlt",
       needsTasks: "Keine Aufgaben verknüpft",
+      needsSummary: "Veröffentlichte Änderung fehlt",
       waiting: "Veröffentlichung steht aus",
       legacyPaid: "Nach der alten Regel gutgeschrieben",
       granted: "Nutzungsguthaben gutgeschrieben",

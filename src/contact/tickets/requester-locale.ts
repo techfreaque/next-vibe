@@ -40,8 +40,8 @@ export async function ticketRequesterLocale(
 }
 
 /**
- * Account notices use the most recent identifiable writing linked to that
- * account, including appeal text. Read through the connection outside the
+ * Account notices use the language of all writing linked to that account,
+ * including appeal text. Read through the connection outside the
  * decision transaction so a lookup failure cannot abort that transaction.
  */
 export async function accountCorrespondenceLocale(

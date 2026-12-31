@@ -69,6 +69,7 @@ export const {
   NO_REWARD: "feedback.state.noReward",
   NEEDS_ACCOUNT: "feedback.state.needsAccount",
   NEEDS_TASKS: "feedback.state.needsTasks",
+  NEEDS_SUMMARY: "feedback.state.needsSummary",
   WAITING: "feedback.state.waiting",
   LEGACY_PAID: "feedback.state.legacyPaid",
   GRANTED: "feedback.state.granted",

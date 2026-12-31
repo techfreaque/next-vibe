@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
     grantedLabel: "Kredit yang diberikan",
     summaryLabel: "Perubahan yang dirilis",
     summaryHelp:
-      "Jelaskan perubahan dalam bahasa pelapor. Pelapor akan melihat teks ini.",
+      "Jelaskan perubahan dalam bahasa pelapor. Pelapor akan melihat teks ini. Hadiah baru dibayarkan setelah teks ini diisi.",
     tasksHelp:
       "Ganti tautan dengan daftar ID tugas ini. Kirim daftar kosong untuk menghapus semua tautan.",
     topUpLabel: "Tambahan kredit yang dijanjikan",
@@ -231,6 +231,7 @@ export const translations: typeof enTranslations = {
       noReward: "Tidak ada hadiah",
       needsAccount: "Akun pelapor diperlukan",
       needsTasks: "Belum ada tugas terkait",
+      needsSummary: "Perubahan yang dirilis belum diisi",
       waiting: "Menunggu rilis",
       legacyPaid: "Sudah diberikan sesuai aturan lama",
       granted: "Kredit sudah diberikan",

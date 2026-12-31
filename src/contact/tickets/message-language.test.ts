@@ -2,6 +2,7 @@ import { expect, it } from "bun:test";
 
 import {
   detectMessageLanguage,
+  isInAnotherLanguage,
   localeForTicketMessages,
 } from "./message-language";
 
@@ -21,6 +22,26 @@ it("uses the latest identifiable requester's language, independently of the page
   );
   expect(localeForTicketMessages(["👍"], "de-AT")).toBe("de-AT");
   expect(localeForTicketMessages(["👍"])).toBe("en-GLOBAL");
+});
+
+it("keeps the language of several messages when one pastes a foreign text", () => {
+  const pasted = `${english}\n\nThe assistant can export the finished table as a file.`;
+  const mixed = `${german}\n\nThe file is ready.\n\n${german}`;
+  const locale = (...oldestFirst: string[]): string =>
+    localeForTicketMessages(oldestFirst.toReversed(), "en-GLOBAL");
+  expect(locale(english, english, mixed, german, "👍", german, pasted)).toBe(
+    "de-DE",
+  );
+  expect(locale(german, german, pasted, german, pasted)).toBe("de-DE");
+  expect(locale(german, german, pasted, spanish)).toBe("de-DE");
+  expect(locale(german, german, spanish, "👍", spanish)).toBe("es-ES");
+  expect(locale(german, german, spanish, spanish, german)).toBe("es-ES");
+});
+
+it("treats only clearly foreign text as another language", () => {
+  expect(isInAnotherLanguage(english, "de-DE")).toBe(true);
+  expect(isInAnotherLanguage(german, "de-AT")).toBe(false);
+  expect(isInAnotherLanguage("WebP OK 👍", "de-DE")).toBe(false);
 });
 
 it.each(["en-US", "en-IN"] as const)(
