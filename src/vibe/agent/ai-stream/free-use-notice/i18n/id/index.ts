@@ -52,5 +52,5 @@ export const translations: typeof enTranslations = {
     booked: "Beres. Kami akan mengirim email {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "Sedang ramai: obrolan gratis dijeda",
+  bar: "Sedang ramai: dijeda",
 };

@@ -49,5 +49,5 @@ export const translations: typeof enTranslations = {
     booked: "हो गया। हम आपको {{when}} ईमेल करेंगे।",
   },
   message: "{{title}}. {{text}}",
-  bar: "ज़्यादा ट्रैफ़िक: मुफ़्त चैट रुकी है",
+  bar: "ज़्यादा ट्रैफ़िक: चैट रुकी है",
 };

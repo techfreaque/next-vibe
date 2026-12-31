@@ -51,5 +51,5 @@ export const translations: typeof enTranslations = {
     booked: "Pronto. Vamos te escrever {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "Muito tráfego: chat grátis pausado",
+  bar: "Muito tráfego: em pausa",
 };
