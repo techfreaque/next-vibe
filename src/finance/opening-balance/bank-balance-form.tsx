@@ -4,16 +4,13 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "next-vibe/ui/components/radio-group";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   Select,
@@ -243,39 +240,25 @@ export function BankBalanceFields({
         >
           {t("bank.fundingHelp")}
         </P>
-        <RadioGroup
-          name="opening-bank-funding"
+        <ChoiceCards
+          id="opening-bank-funding"
           aria-labelledby="opening-bank-funding-label"
           aria-describedby={
             fundingError
               ? "opening-bank-funding-help opening-bank-funding-error"
               : "opening-bank-funding-help"
           }
-          value={contribution?.id ?? ""}
-          onValueChange={setFundingId}
+          value={contribution?.id}
+          options={fundingAccounts.map((account) => ({
+            value: account.id,
+            title: t(`bank.${ownerFundingKind(account)}`, {
+              account: account.name,
+            }),
+          }))}
+          onChange={setFundingId}
           disabled={pending}
           required
-        >
-          {fundingAccounts.map((account) => {
-            const optionId = `opening-bank-funding-${account.id}`;
-            return (
-              <Label
-                key={account.id}
-                htmlFor={optionId}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 leading-snug"
-              >
-                <RadioGroupItem
-                  id={optionId}
-                  value={account.id}
-                  className="shrink-0"
-                />
-                {t(`bank.${ownerFundingKind(account)}`, {
-                  account: account.name,
-                })}
-              </Label>
-            );
-          })}
-        </RadioGroup>
+        />
         {fundingError && (
           <P
             id="opening-bank-funding-error"
