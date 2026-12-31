@@ -5534,12 +5534,16 @@ describe("request id propagation", () => {
   });
 
   it.each([
-    [404, false],
-    [404, true],
-    [503, false],
-    [503, true],
-  ])("resends a plain-text web vitals %i only without an edge receipt (edge receipt: %s)", async (status, edgeReceipt) => {
+    [404, false, false],
+    [404, false, true],
+    [404, true, false],
+    [503, false, false],
+    [503, false, true],
+    [503, true, false],
+  ])("resends a plain-text web vitals %i only without an edge receipt (edge receipt: %s) and drops the error once our edge answered the resend (%s)", async (status, edgeReceipt, resendReachedEdge) => {
     const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("next-vibe/logger/operational-outcomes");
     const dom = await import("next-vibe/ui/lib/dom");
     const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
       "visible",
@@ -5567,7 +5571,11 @@ describe("request id propagation", () => {
       type: { value: "basic" },
       url: { value: `${origin}/api/fr-FR/analytics/web-vitals` },
     });
-    queuedResponses.push(response, recordedResponse());
+    const resend = recordedResponse();
+    if (resendReachedEdge) {
+      resend.headers.set("server-timing", 'vibe-edge;desc="s2"');
+    }
+    queuedResponses.push(response, resend);
 
     try {
       const result = await callApi<CreateApiEndpointAny>(
@@ -5588,6 +5596,13 @@ describe("request id propagation", () => {
         expect(sentBodies[before]).toBe(sentBodies[before + 1]);
       }
       const errors = rows.filter((row) => row.level === "error");
+      if (resendReachedEdge) {
+        expect(errors).toHaveLength(0);
+        expect(
+          rows.filter((row) => row.message === OperationalOutcome.HTTP_RETRY),
+        ).toHaveLength(1);
+        return;
+      }
       expect(errors).toHaveLength(1);
       expect(errors[0]).toMatchObject({
         message: "callApi: non-JSON response",

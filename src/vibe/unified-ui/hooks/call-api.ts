@@ -1617,6 +1617,11 @@ function reportApiFailure(
           : {}),
       }
     : {};
+  const retryReachedEdge = Object.entries(retryEvidence).some(
+    ([key, value]) =>
+      (key === "retryEdgeRequestId" || key === "retryEdgeTimingNode") &&
+      value !== null,
+  );
   const lifecycleEvidence = (): Record<string, LoggerMetadata> =>
     diag.failedAt === undefined
       ? {}
@@ -1753,10 +1758,14 @@ function reportApiFailure(
   // the server stores once, so its successful resend recorded the event
   // (prod bzCdcSsKfR9WukNL: Android tab hidden 0.8 s into the POST, no
   // connection, resend stored it); the row keeps funnelMetric for counting.
+  // A refusal without our edge's mark came from something in front of it
+  // (prod RCwcbI_pk47qH5Vm). A resend our edge answered stored the sample.
+  const webVitalsStoredOnRetry =
+    diag.unattributedWebVitalsRefusal === true && retryReachedEdge;
   if (
     diag.retryOutcome?.outcome === "succeeded" &&
     !unconfirmedTracking &&
-    !unconfirmedWebVitals
+    (!unconfirmedWebVitals || webVitalsStoredOnRetry)
   ) {
     logger.info(OperationalOutcome.HTTP_RETRY, {
       ...context,
@@ -1796,11 +1805,6 @@ function reportApiFailure(
     // 504 again after 30.0 s): the read is read again like a lost one and
     // only reported if that does not recover it (lost-read-report.ts).
     // A retry our edge answered is our own failure: reported as before.
-    const retryReachedEdge = Object.entries(retryEvidence).some(
-      ([key, value]) =>
-        (key === "retryEdgeRequestId" || key === "retryEdgeTimingNode") &&
-        value !== null,
-    );
     if (
       readKey !== null &&
       endpoint.method === Methods.GET &&
@@ -2980,7 +2984,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     // An empty 200 or a plain-text refusal can come from something in front of
     // our edge, which marks every answer it sends (prod RCwcbI_pk47qH5Vm).
     // Vitals are append-only samples, so send the small batch once more even
-    // while hidden. Keep the original error with the retry result.
+    // while hidden. The error goes only when our edge answered the resend to a
+    // refusal; an empty 200 keeps it.
     const retryableWebVitalsReceipt =
       isWebVitalsPost &&
       diag.keepalive === true &&
