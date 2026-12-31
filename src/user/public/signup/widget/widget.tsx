@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "next-vibe/ui/components/card";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import {
   Form,
@@ -31,10 +32,6 @@ import { Info } from "next-vibe/ui/components/icons/Info";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "next-vibe/ui/components/radio-group";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Tooltip,
@@ -154,6 +151,12 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
   const { t: tNewsletter } = newsletterTranslation.scopedT(locale);
   const data = useWidgetValue<typeof definition.POST>();
   const email = useWatch({ control: form.control, name: "email" });
+  // Not a FormField: its controller falls back to the preselected skill when the
+  // value becomes undefined, so "None" could not be chosen.
+  const supportedSkill = useWatch({
+    control: form.control,
+    name: "supportedSkillId",
+  });
   const suggested =
     typeof email === "string" ? suggestSignupEmail(email) : null;
   // Keep the return path: a partner sent here from "Get your partner link"
@@ -329,68 +332,41 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
 
         {/* Creator support selector - only shown when user has UUID skills in localStorage */}
         {hasUuidSkills && (
-          <FormField
-            control={form.control}
-            name="supportedSkillId"
-            render={({ field: formField }) => (
-              <FormItem className="space-y-3">
-                <Div className="flex items-center gap-2">
-                  <Heart className="h-4 w-4 shrink-0 text-primary" />
-                  <Label className="text-sm font-medium">
-                    {t("fields.supportedSkillId.selectorTitle")}
-                  </Label>
-                </Div>
-                <P className="m-0 text-sm text-muted-foreground">
-                  {t("fields.supportedSkillId.selectorDescription", {
-                    skillBonus: getReferralRateParams(locale).skillBonusPct,
-                  })}
-                </P>
-                <RadioGroup
-                  className="flex flex-col gap-2"
-                  value={formField.value ?? NO_SUPPORTED_SKILL}
-                  onValueChange={(value) =>
-                    formField.onChange(
-                      value === NO_SUPPORTED_SKILL ? undefined : value,
-                    )
-                  }
-                >
-                  {uuidSkills.map(({ skillId, name }) => (
-                    <Div
-                      key={skillId}
-                      className={`flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
-                        formField.value === skillId
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:border-muted-foreground/50"
-                      }`}
-                      onClick={() => formField.onChange(skillId)}
-                    >
-                      <FormControl>
-                        <RadioGroupItem value={skillId} />
-                      </FormControl>
-                      <Span className="text-sm">
-                        {name ?? `${skillId.slice(0, 8)}…`}
-                      </Span>
-                    </Div>
-                  ))}
-                  <Div
-                    className={`flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
-                      !formField.value
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-muted-foreground/50"
-                    }`}
-                    onClick={() => formField.onChange(undefined)}
-                  >
-                    <FormControl>
-                      <RadioGroupItem value={NO_SUPPORTED_SKILL} />
-                    </FormControl>
-                    <Span className="text-sm text-muted-foreground">
-                      {t("fields.supportedSkillId.selectorNone")}
-                    </Span>
-                  </Div>
-                </RadioGroup>
-              </FormItem>
-            )}
-          />
+          <Div className="space-y-3">
+            <Div className="flex items-center gap-2">
+              <Heart className="h-4 w-4 shrink-0 text-primary" />
+              <Span id="supported-skill-label" className="text-sm font-medium">
+                {t("fields.supportedSkillId.selectorTitle")}
+              </Span>
+            </Div>
+            <P className="m-0 text-sm text-muted-foreground">
+              {t("fields.supportedSkillId.selectorDescription", {
+                skillBonus: getReferralRateParams(locale).skillBonusPct,
+              })}
+            </P>
+            <ChoiceCards
+              id="supported-skill"
+              aria-labelledby="supported-skill-label"
+              value={supportedSkill ?? NO_SUPPORTED_SKILL}
+              options={[
+                ...uuidSkills.map(({ skillId, name }) => ({
+                  value: skillId,
+                  title: name ?? `${skillId.slice(0, 8)}…`,
+                })),
+                {
+                  value: NO_SUPPORTED_SKILL,
+                  title: t("fields.supportedSkillId.selectorNone"),
+                },
+              ]}
+              onChange={(value) =>
+                form.setValue(
+                  "supportedSkillId",
+                  value === NO_SUPPORTED_SKILL ? undefined : value,
+                  { shouldDirty: true },
+                )
+              }
+            />
+          </Div>
         )}
 
         {/* Newsletter opt-in: explicit, never pre-ticked, details in the tooltip.
