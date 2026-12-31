@@ -41,6 +41,7 @@ import { VIDEO_CONCAT_ALIAS } from "../../agent/media/video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../agent/media/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
 import { VIDEO_TRIM_ALIAS } from "../../agent/media/video-trim/constants";
+import { VIDEO_UPSCALE_ALIAS } from "../../agent/media/video-upscale/pricing";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
 import {
   RUN_CODE_ALIAS,
@@ -93,6 +94,7 @@ const SOURCE_FIELDS: Readonly<Record<string, readonly SourceField[]>> = {
   [UPSCALE_IMAGE_ALIAS]: [source("inputMediaUrl", "image")],
   [AUDIO_TRIM_ALIAS]: [source("inputAudioUrl", "audio")],
   [VIDEO_TRIM_ALIAS]: [source("inputVideoUrl", "video")],
+  [VIDEO_UPSCALE_ALIAS]: [source("inputVideoUrl", "video")],
   [VIDEO_FRAME_ALIAS]: [source("videoUrl", "video")],
   [VIDEO_AUDIO_EXTRACT_ALIAS]: [source("inputVideoUrl", "video")],
   // A merge whose audio step failed must not take another track by itself.

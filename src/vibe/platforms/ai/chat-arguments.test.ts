@@ -10,6 +10,7 @@ import type { ChatMediaFile } from "./chat-arguments";
 import {
   chatMediaFieldTexts,
   resolveChatMedia,
+  takesChatMedia,
   withChatMediaExamples,
   withoutAbsentFiles,
   withoutEmptyUnknownFields,
@@ -34,6 +35,25 @@ const unread = async (): Promise<ChatMediaFile[]> => {
 };
 
 describe("what a chat model reads about media fields", () => {
+  it("knows every tool that opens a file (prod Jv7DOqFRCC7_SL1t: upscale_video was missing)", async () => {
+    const media = `${import.meta.dir}/../../agent/media`;
+    const missing: string[] = [];
+    let found = 0;
+    for await (const path of new Bun.Glob("*/definition.ts").scan(media)) {
+      const text = await Bun.file(`${media}/${path}`).text();
+      if (!text.includes("mediaUrlSchema")) {
+        continue;
+      }
+      found += 1;
+      const { default: definition } = await import(`${media}/${path}`);
+      if (!definition.POST.aliases.some((alias: string) => takesChatMedia(alias))) {
+        missing.push(path);
+      }
+    }
+    expect(found).toBeGreaterThan(15);
+    expect(missing).toEqual([]);
+  });
+
   it("gives every media field one rule and no made-up file", () => {
     for (const [tool, field] of [
       ["generate_image", "inputMediaUrl"],
