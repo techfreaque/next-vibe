@@ -119,6 +119,24 @@ describe("compareRejectedText", () => {
     ).toEqual(["button[class,type]"]);
   });
 
+  // Prod I-pSnSYrFyhVSfdG: React removed the form without the page around it.
+  it("compares elements that lost their parents with the removal", () => {
+    const removed = page(
+      field('<button class="mask-icon" type="button">New mask</button>'),
+    ).querySelector(".content");
+    expect(
+      compareRejectedText(
+        removed ? [removed] : [],
+        page(field("")),
+        fieldStack,
+      ),
+    ).toMatchObject({
+      rejectedCount: 0,
+      cutCount: 4,
+      added: ["button[class,type]"],
+    });
+  });
+
   it("keeps every mismatch that can be ours", () => {
     const button = '<button class="mask-icon">New mask</button>';
     expect(added(field(""))).toBeNull();

@@ -530,6 +530,12 @@ export function hostChain(componentStack: string): string | null {
 export type RejectedServerText = {
   /** Innermost elements of the component React named. */
   chain: string;
+  /**
+   * Elements whose place in the chain cannot be read any more: React removed
+   * them without their parents (prod I-pSnSYrFyhVSfdG: 4 of 19, so the report
+   * found no difference). They are compared with every such element we sent.
+   */
+  cutCount: number;
   /** Elements of that chain in the DOM React removed, and in a fresh one. */
   rejectedCount: number;
   serverCount: number;
@@ -571,6 +577,34 @@ function markupSignature(element: Element): string {
       (parent) => nodesIn(parent).map(({ nodeName }) => nodeName),
     ),
   ]);
+}
+
+/**
+ * Descendants of a removed subtree that can stand at the end of the chain,
+ * as far as the subtree still shows their parents, but not the whole chain.
+ */
+function cutFromChain(root: Element, chain: string): Element[] {
+  const hosts = chain.split(">").toReversed();
+  const whole = new Set(root.querySelectorAll(chain));
+  return [...root.querySelectorAll(hosts[0] ?? "")].filter((element) => {
+    if (whole.has(element)) {
+      return false;
+    }
+    let current: Element | null = element;
+    for (const host of hosts) {
+      if (current.localName !== host) {
+        return false;
+      }
+      if (current === root) {
+        return true;
+      }
+      current = current.parentElement;
+      if (current === null) {
+        return true;
+      }
+    }
+    return false;
+  });
 }
 
 /** `img[data-x,style]`: the names tell who added a node, values can be private. */
@@ -684,25 +718,34 @@ export function compareRejectedText(
     return null;
   }
   const servedElements = [...server.querySelectorAll(chain)];
-  const served = servedElements.map((element) => element.textContent ?? "");
-  const servedMarkup = new Set(servedElements.map(markupSignature));
-  const found = rejected.flatMap((root) =>
+  const cut = rejected.flatMap((root) =>
+    cutFromChain(root, chain).map((element) => ({ element, root })),
+  );
+  const comparable =
+    cut.length === 0
+      ? servedElements
+      : [...server.querySelectorAll(chain.split(">").at(-1) ?? chain)];
+  const served = comparable.map((element) => element.textContent ?? "");
+  const servedMarkup = new Set(comparable.map(markupSignature));
+  const whole = rejected.flatMap((root) =>
     [...root.querySelectorAll(chain)].map((element) => ({ element, root })),
   );
+  const found = [...whole, ...cut];
   const added = nodesAddedByOthers(
     found
       .map(({ element }) => element)
       .filter((element) => !servedMarkup.has(markupSignature(element))),
-    servedElements,
+    comparable,
     server,
   );
   return {
     chain,
+    cutCount: cut.length,
     added:
       added?.slice(0, MAX_REPORTED_NODES).map((node) => describeNode(node)) ??
       null,
-    rejectedCount: found.length,
-    serverCount: served.length,
+    rejectedCount: whole.length,
+    serverCount: servedElements.length,
     changed: found
       .filter(({ element }) => !served.includes(element.textContent ?? ""))
       .slice(0, MAX_REPORTED)
