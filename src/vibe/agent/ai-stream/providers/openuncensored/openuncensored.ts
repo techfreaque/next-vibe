@@ -80,6 +80,7 @@ import {
   type UnchargedRequest,
 } from "../routing/route-failover";
 import {
+  recordRouteAnswer,
   recordRouteStall,
   routeStallRequester,
 } from "../routing/route-stall-breaker";
@@ -2486,6 +2487,13 @@ export function createOpenUncensored(
             : {}),
           // New turns on this model fail over to its next route (NanoGPT for
           // GLM 5.3 Uncensored) while the stall holds.
+          onRouteAnswer: (elapsedMs) =>
+            recordRouteAnswer(
+              ApiProvider.OPENUNCENSORED,
+              modelId,
+              routeStallRequester(logger),
+              elapsedMs,
+            ),
           onUpstreamStall: (evidence) => {
             const record = recordRouteStall(
               ApiProvider.OPENUNCENSORED,

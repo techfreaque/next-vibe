@@ -26,6 +26,7 @@ import {
   PROVIDER_BALANCE_REPROBE_MS,
   PROVIDER_HOLD_EPISODE_MS,
   recordProviderAccountHold,
+  recordRouteAnswer,
   recordRouteStall,
   ROUTE_STALL_HOLD_MS,
   type RouteStallEvidence,
@@ -560,6 +561,53 @@ describe("request-scoped failures never hold a route for everyone (prod 2026-12-
     expect(second.scope).toBe("route");
     expect(isRouteStalled(terra, now + 21)).toBe(true);
     clearRouteStalls();
+  });
+
+  it("ends a requester's hold once the route answers their later request", () => {
+    clearRouteStalls();
+    const now = 1_500_000;
+    const { apiProvider, providerModel } = terra;
+    const fail = (requester: string): void => {
+      recordRouteStall(
+        apiProvider,
+        providerModel,
+        { kind: "malformed-on-retry", requester },
+        now,
+      );
+    };
+    fail("thread-a");
+    // This answer was already running when the other request failed.
+    recordRouteAnswer(apiProvider, providerModel, "thread-a", 500, now + 100);
+    expect(isRouteStalled(terra, now + 101, "thread-a")).toBe(true);
+    recordRouteAnswer(apiProvider, providerModel, "thread-b", 50, now + 200);
+    expect(isRouteStalled(terra, now + 201, "thread-a")).toBe(true);
+    recordRouteAnswer(apiProvider, providerModel, "thread-a", 50, now + 200);
+    expect(isRouteStalled(terra, now + 201, "thread-a")).toBe(false);
+    clearRouteStalls();
+  });
+
+  it("reports an answer of the route, never one of the next route", async () => {
+    const answer = [
+      partial,
+      data({
+        id: "gen-2",
+        choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+      }),
+      "data: [DONE]\n\n",
+    ];
+    const onRouteAnswer = mock((elapsedMs: number) => elapsedMs);
+    const read = (first: string[]): Promise<string> =>
+      withBufferedToolCalls(sse(first), {
+        provider: "NanoGPT",
+        requiresTerminalEvent: true,
+        logger,
+        failover: { route: "next:route", start: async () => sse(answer) },
+        onRouteAnswer,
+      }).text();
+    await read([busy]);
+    expect(onRouteAnswer).toHaveBeenCalledTimes(0);
+    await read(answer);
+    expect(onRouteAnswer).toHaveBeenCalledTimes(1);
   });
 
   it("forgets a requester's failure after the hold window", () => {

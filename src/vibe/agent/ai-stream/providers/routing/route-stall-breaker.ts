@@ -25,7 +25,8 @@
  *
  * Re-admission: a stalled route stays skipped for ROUTE_STALL_HOLD_MS after
  * its LAST evidenced stall, then serves again as the first route (a new stall
- * re-opens the hold). Process-local on purpose: each HA node learns from the
+ * re-opens the hold). A hold for one requester ends as soon as the route
+ * answers a later request of that requester (recordRouteAnswer). Process-local on purpose: each HA node learns from the
  * stalls its own requests saw.
  */
 
@@ -241,6 +242,28 @@ export function recordRouteStall(
     }
   }
   return recordRouteWideStall(apiProvider, providerModel, evidence, now);
+}
+
+/**
+ * The route completed an answer for this requester. A failure from before that
+ * request started no longer holds the route for them: the hold would only move
+ * their next turn to a dearer host while this one serves.
+ */
+export function recordRouteAnswer(
+  apiProvider: string,
+  providerModel: string,
+  requester: string | undefined,
+  elapsedMs: number,
+  now: number = Date.now(),
+): void {
+  if (requester === undefined) {
+    return;
+  }
+  const byRequester = requesterStalls.get(routeKey(apiProvider, providerModel));
+  const failedAt = byRequester?.get(requester);
+  if (failedAt !== undefined && now - elapsedMs >= failedAt) {
+    byRequester?.delete(requester);
+  }
 }
 
 function recordRouteWideStall(

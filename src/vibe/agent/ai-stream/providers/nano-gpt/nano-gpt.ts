@@ -76,6 +76,7 @@ import {
   recordProviderAccountHold,
   recordProviderFamilyHold,
   recordProviderModelHold,
+  recordRouteAnswer,
   recordRouteStall,
   ROUTE_STALL_HOLD_MS,
   routeStallRequester,
@@ -2033,6 +2034,13 @@ export function createNanoGPT(
               }
             : {}),
           // A stalled NanoGPT route passes new turns to the model's next route.
+          onRouteAnswer: (elapsedMs) =>
+            recordRouteAnswer(
+              ApiProvider.NANO_GPT,
+              requestModel,
+              routeStallRequester(logger),
+              elapsedMs,
+            ),
           onUpstreamStall: (evidence) => {
             const record = recordRouteStall(
               ApiProvider.NANO_GPT,

@@ -885,6 +885,8 @@ export interface ToolCallBufferOptions {
    * terminal event. Fires once per failed attempt (route-stall-breaker.ts).
    */
   readonly onUpstreamStall?: (evidence: RouteStallEvidence) => void;
+  /** This route itself completed the answer, `elapsedMs` after the request. */
+  readonly onRouteAnswer?: (elapsedMs: number) => void;
   /**
    * The provider reported our account balance cannot cover this request
    * inside an HTTP 200 SSE error part (Gab AI low-balance refusal). The
@@ -3014,6 +3016,9 @@ async function* transformEvents(
         closedWithNothingOwed());
     for (const report of replacementOutcomes) {
       report(recovered);
+    }
+    if (recovered && !failedOver) {
+      opts.onRouteAnswer?.(performance.now() - openedAt);
     }
     opts.onStreamOutcome?.(streamOutcome(recovered));
     await source.return(undefined);

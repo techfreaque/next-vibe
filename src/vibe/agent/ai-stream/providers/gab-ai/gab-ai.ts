@@ -41,6 +41,7 @@ import {
   PROVIDER_BALANCE_REPROBE_MS,
   providerAccountHoldRetryAfterSeconds,
   recordProviderAccountHold,
+  recordRouteAnswer,
   recordRouteStall,
   routeStallRequester,
 } from "../routing/route-stall-breaker";
@@ -334,6 +335,13 @@ export function createGabAI(
               });
             },
             // A stalled Gab route passes new turns to the model's next route.
+            onRouteAnswer: (elapsedMs) =>
+              recordRouteAnswer(
+                ApiProvider.GAB_AI,
+                requestModel,
+                routeStallRequester(logger),
+                elapsedMs,
+              ),
             onUpstreamStall: (evidence) => {
               const record = recordRouteStall(
                 ApiProvider.GAB_AI,
