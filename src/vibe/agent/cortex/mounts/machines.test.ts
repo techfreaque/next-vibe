@@ -115,7 +115,8 @@ it("keeps the computer of a cloud installation closed, also a saved one", async 
     data: { path: "/ssh/local-machine/etc/hostname" },
     user: admin,
   });
-  expect(file.success && file.data.content).toBeFalsy();
+  // A machine path without a file reads as an empty folder.
+  expect(file.success && file.data.content).toContain("*(empty)*");
   const screen = await sendTestRequest({
     ...context,
     endpoint: connectionsEndpoint.GET,

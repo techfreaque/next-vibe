@@ -12,6 +12,7 @@ import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { withProjectFolder } from "next-vibe/core/project-scope";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -145,15 +146,17 @@ async function start(
   } = {},
 ) {
   const { AiStreamRunRepository } = await import("./repository");
-  return AiStreamRunRepository.run({
-    data: endpoints.POST.requestSchema.parse(input),
-    user,
-    platform,
-    locale: defaultLocale,
-    logger,
-    t: streamT,
-    toolExecutionContext: context,
-  });
+  return withProjectFolder(context.projectFolder, () =>
+    AiStreamRunRepository.run({
+      data: endpoints.POST.requestSchema.parse(input),
+      user,
+      platform,
+      locale: defaultLocale,
+      logger,
+      t: streamT,
+      toolExecutionContext: context,
+    }),
+  );
 }
 
 const verb = (user: JwtPayloadType = admin) => ({
@@ -825,22 +828,30 @@ it("lets a run with a folder see and steer only its own agents within it", async
       nativeOptions: { cwd: `${project}-other`, sandbox: "read-only" },
     }),
   ];
+  const projectFolder = {
+    path: project,
+    sandbox: "workspace-write" as const,
+  };
   const call = {
     ...verb(),
-    toolExecutionContext: {
-      ...toolExecutionContext,
-      threadId,
-      projectFolder: { path: project, sandbox: "workspace-write" as const },
-    },
+    toolExecutionContext: { ...toolExecutionContext, threadId, projectFolder },
   };
+  const inFolder = <T,>(work: () => T): T =>
+    withProjectFolder(projectFolder, work);
   const say = (name: string) =>
-    AgentSayRepository.say({ ...call, data: { name, message: "Go on" } });
+    inFolder(() =>
+      AgentSayRepository.say({ ...call, data: { name, message: "Go on" } }),
+    );
   const follow = (name?: string) =>
-    AgentFollowRepository.follow({
-      ...call,
-      platform: Platform.MCP,
-      data: { name, since: "0" },
-    });
+    inFolder(() =>
+      AgentFollowRepository.follow({
+        ...call,
+        platform: Platform.MCP,
+        data: { name, since: "0" },
+      }),
+    );
+  const list = (name?: string) =>
+    inFolder(() => AgentListRepository.list({ ...call, data: { name } }));
   await db
     .update(chatMessages)
     .set({ updatedAt: new Date(Date.now() - 60_000) })
@@ -853,11 +864,11 @@ it("lets a run with a folder see and steer only its own agents within it", async
   for (const name of others) {
     expect(await say(name)).toMatchObject(refused);
     expect(
-      await AgentStopRepository.stop({ ...call, data: { name } }),
+      await inFolder(() =>
+        AgentStopRepository.stop({ ...call, data: { name } }),
+      ),
     ).toMatchObject(refused);
-    expect(
-      await AgentListRepository.list({ ...call, data: { name } }),
-    ).toMatchObject(refused);
+    expect(await list(name)).toMatchObject(refused);
     expect(await follow(name)).toMatchObject(refused);
     expect(
       await start(
@@ -868,9 +879,9 @@ it("lets a run with a folder see and steer only its own agents within it", async
   }
   expect(runAndWait).not.toHaveBeenCalled();
 
-  const list = await AgentListRepository.list({ ...call, data: {} });
+  const listed = await list();
   expect(
-    list.success && list.data.agents.map((entry) => entry.threadId),
+    listed.success && listed.data.agents.map((entry) => entry.threadId),
   ).toEqual([child]);
   const events = await follow();
   expect(
