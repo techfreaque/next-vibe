@@ -9,10 +9,9 @@ import { isAbsolute, posix, relative, resolve } from "node:path";
 
 import { z } from "zod";
 
-import { getInvocationDir, getProjectRoot } from "../../../core/project-paths";
-
 import { coreEnv } from "../../../core/env";
 import { toPosixPath } from "../../../core/generators/shared/utils";
+import { getInvocationDir, getProjectRoot } from "../../../core/project-paths";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -464,8 +463,11 @@ export class VibeCheckRepository {
       const baseDir = coreEnv.PROJECT_ROOT || "./";
       const performanceTimings: Partial<Record<string, number>> = {};
       const asked = Date.now();
-      endTurn = await takeCheckTurn(baseDir, signal, (reason) =>
-        logger.info(`vibe check waits: ${reason}`),
+      endTurn = await takeCheckTurn(
+        baseDir,
+        !pathsToCheck.some(Boolean),
+        signal,
+        (reason) => logger.info(`vibe check waits: ${reason}`),
       );
       if (Date.now() - asked >= 1000) {
         performanceTimings["Waited"] = Date.now() - asked;

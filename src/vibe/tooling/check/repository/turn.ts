@@ -21,7 +21,7 @@ const MEMORY_WAIT_MS = 600_000;
 
 const PAUSE_FILE = "check-pause";
 
-/** Lets new checks of the project wait. Returns how to end that. */
+/** Lets new checks of the whole project wait. Returns how to end that. */
 export function pauseChecks(root: string): () => void {
   const folder = join(root, ".tmp");
   const path = join(folder, PAUSE_FILE);
@@ -48,11 +48,13 @@ export interface TurnDeps {
 
 /**
  * Waits until this machine has room for one more check of the project: first
- * come, first served, never beside a release check or an image build. Returns
- * how to give the place back.
+ * come, first served. A check of the whole project never runs beside a release
+ * check or an image build. A check of named files has one place beside them,
+ * two when the memory for both is free. Returns how to give the place back.
  */
 export async function takeCheckTurn(
   root: string,
+  wholeProject: boolean,
   signal: AbortSignal,
   onWait: (reason: string) => void,
   {
@@ -67,40 +69,59 @@ export async function takeCheckTurn(
     1,
     Math.floor((memory()?.total ?? 0) / MEMORY_PER_CHECK_GB),
   );
-  const queue = openSync(join(folder, "check-queue.lock"), "a");
-  try {
-    if (!(await lockOpenFile(queue, ["-n"], signal))) {
-      onWait("other checks are ahead");
-      await lockOpenFile(queue, [], signal);
+  let told = "";
+  const wait = async (reason: string): Promise<void> => {
+    if (reason !== told) {
+      onWait(reason);
+      told = reason;
     }
-    const started = Date.now();
-    let told = "";
+    await delay(pollMs, undefined, { signal });
+  };
+  const started = Date.now();
+  let queue: number | undefined;
+  try {
     for (;;) {
+      const paused = checksPaused(folder);
+      if (paused && wholeProject) {
+        // Outside the queue, so that checks of named files pass it.
+        if (queue !== undefined) {
+          closeSync(queue);
+          queue = undefined;
+        }
+        await wait("a release check or image build is running");
+        continue;
+      }
+      if (queue === undefined) {
+        queue = openSync(join(folder, "check-queue.lock"), "a");
+        if (!(await lockOpenFile(queue, ["-n"], signal))) {
+          onWait("other checks are ahead");
+          await lockOpenFile(queue, [], signal);
+          continue;
+        }
+      }
       const free = memory();
-      let reason = "";
-      if (checksPaused(folder)) {
-        reason = "a release check or image build is running";
-      } else if (
+      if (
         free &&
         free.available < free.total * FREE_SHARE &&
         Date.now() - started < memoryWaitMs
       ) {
-        reason = `only ${Math.floor(free.available)} GB of memory are free`;
-      } else {
-        for (let place = 1; place <= places; place++) {
-          const fd = openSync(join(folder, `check-place-${place}.lock`), "a");
-          if (await lockOpenFile(fd, ["-n"], signal)) {
-            return () => closeSync(fd);
-          }
-          closeSync(fd);
+        await wait(`only ${Math.floor(free.available)} GB of memory are free`);
+        continue;
+      }
+      const beside = (free?.available ?? 0) >= MEMORY_PER_CHECK_GB ? 2 : 1;
+      const open = paused ? Math.min(places, beside) : places;
+      for (let place = 1; place <= open; place++) {
+        const fd = openSync(join(folder, `check-place-${place}.lock`), "a");
+        if (await lockOpenFile(fd, ["-n"], signal)) {
+          return () => closeSync(fd);
         }
-        reason = `${places} other checks are running`;
+        closeSync(fd);
       }
-      if (reason !== told) {
-        onWait(reason);
-        told = reason;
-      }
-      await delay(pollMs, undefined, { signal });
+      await wait(
+        open === 1
+          ? "another check is running"
+          : `${open} other checks are running`,
+      );
     }
   } catch (error) {
     // Without the flock command nobody can take turns. An aborted check ends itself.
@@ -112,6 +133,8 @@ export async function takeCheckTurn(
     }
     return Promise.reject(error);
   } finally {
-    closeSync(queue);
+    if (queue !== undefined) {
+      closeSync(queue);
+    }
   }
 }
