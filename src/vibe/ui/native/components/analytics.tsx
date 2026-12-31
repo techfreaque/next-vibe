@@ -617,6 +617,7 @@ export function AnalyticsSegmented<TValue extends string>({
   options,
   value,
   onSelect,
+  size = "toolbar",
 }: AnalyticsSegmentedProps<TValue>): React.JSX.Element {
   return (
     <StyledScrollView horizontal>
@@ -626,11 +627,12 @@ export function AnalyticsSegmented<TValue extends string>({
             key={option.value}
             onPress={() => onSelect(option.value)}
             className={cn(
-              "rounded-md border border-border px-2.5 py-1",
+              "rounded-md border border-border",
+              size === "field" ? "h-11 justify-center px-4" : "px-2.5 py-1",
               option.value === value && "bg-muted",
             )}
           >
-            <Text className="text-xs">{option.label}</Text>
+            <Text className={size === "field" ? "text-sm" : "text-xs"}>{option.label}</Text>
           </StyledPressable>
         ))}
       </StyledView>

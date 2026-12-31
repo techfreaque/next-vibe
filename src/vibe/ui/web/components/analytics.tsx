@@ -12,6 +12,7 @@
  * with the same props.
  */
 
+import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import type * as React from "react";
 import { useRef, useState } from "react";
 
@@ -1253,10 +1254,13 @@ const GRANULARITIES = [
 
 export interface AnalyticsSegmentedProps<TValue extends string> {
   options: ReadonlyArray<{ value: TValue; label: string; title?: string }>;
-  value: TValue;
+  /** Undefined while nothing is chosen yet. */
+  value: TValue | undefined;
   onSelect: (value: TValue) => void;
   /** Accessible group label (CLI prints it before the active option). */
   label: string;
+  /** "field" is as high as an input, for a form. */
+  size?: "toolbar" | "field";
 }
 
 /** Segmented control matching the toolbar presets (for domain filters). */
@@ -1265,32 +1269,40 @@ export function AnalyticsSegmented<TValue extends string>({
   value,
   onSelect,
   label,
+  size = "toolbar",
 }: AnalyticsSegmentedProps<TValue>): React.JSX.Element {
   return (
-    <div
-      role="radiogroup"
+    <RadioGroupPrimitive.Root
       aria-label={label}
+      orientation="horizontal"
+      value={value ?? ""}
+      onValueChange={(next) => {
+        const option = options.find((item) => item.value === next);
+        if (option) {
+          onSelect(option.value);
+        }
+      }}
       className="inline-flex max-w-full overflow-x-auto rounded-md border bg-muted/40 p-0.5"
     >
       {options.map((option) => (
-        <button
+        <RadioGroupPrimitive.Item
           key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
+          value={option.value}
           title={option.title}
-          onClick={() => onSelect(option.value)}
           className={cn(
-            "h-7 whitespace-nowrap rounded px-2.5 text-xs font-medium transition-colors",
+            "whitespace-nowrap rounded font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            size === "field"
+              ? "h-11 px-4 text-sm sm:h-[30px]"
+              : "h-7 px-2.5 text-xs",
             option.value === value
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
           {option.label}
-        </button>
+        </RadioGroupPrimitive.Item>
       ))}
-    </div>
+    </RadioGroupPrimitive.Root>
   );
 }
 
