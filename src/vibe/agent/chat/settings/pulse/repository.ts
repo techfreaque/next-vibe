@@ -8,10 +8,14 @@ import "server-only";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import { TASK_TIMEOUTS } from "next-vibe/tasks/constants";
-import { cronTasks } from "next-vibe/tasks/cron/db";
+import { type CronTaskRow, cronTasks } from "next-vibe/tasks/cron/db";
+import { CronTasksRepository } from "next-vibe/tasks/cron/repository";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
@@ -128,7 +132,9 @@ export async function ensureDreamTask(
       | "dreamerPrompt"
     >
   >,
-): Promise<void> {
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<ResponseType<CronTaskRow>> {
   const existing = await findExistingPulseTask(userId, "Dreaming");
   const id = existing?.id ?? dreamTaskId(userId);
   const enabled = settings.dreamerEnabled ?? false;
@@ -157,9 +163,8 @@ export async function ensureDreamTask(
     excludeMemories: false,
   };
 
-  await db
-    .insert(cronTasks)
-    .values({
+  return CronTasksRepository.saveTask(
+    {
       id,
       shortId: id,
       routeId: AI_RUN_ALIAS,
@@ -175,18 +180,17 @@ export async function ensureDreamTask(
       taskInput,
       userId,
       lastExecutedAt,
-    })
-    .onConflictDoUpdate({
-      target: cronTasks.id,
-      set: {
-        routeId: AI_RUN_ALIAS,
-        enabled,
-        schedule,
-        taskInput,
-        lastExecutedAt,
-        updatedAt: new Date(),
-      },
-    });
+    },
+    locale,
+    logger,
+    {
+      routeId: AI_RUN_ALIAS,
+      enabled,
+      schedule,
+      taskInput,
+      lastExecutedAt,
+    },
+  );
 }
 
 /**
@@ -204,7 +208,9 @@ export async function ensureAutopilotTask(
       | "autopilotPrompt"
     >
   >,
-): Promise<void> {
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<ResponseType<CronTaskRow>> {
   const existing = await findExistingPulseTask(userId, "Autopilot");
   const id = existing?.id ?? autopilotTaskId(userId);
   const enabled = settings.autopilotEnabled ?? false;
@@ -231,9 +237,8 @@ export async function ensureAutopilotTask(
     excludeMemories: false,
   };
 
-  await db
-    .insert(cronTasks)
-    .values({
+  return CronTasksRepository.saveTask(
+    {
       id,
       shortId: id,
       routeId: AI_RUN_ALIAS,
@@ -249,18 +254,17 @@ export async function ensureAutopilotTask(
       taskInput,
       userId,
       lastExecutedAt,
-    })
-    .onConflictDoUpdate({
-      target: cronTasks.id,
-      set: {
-        routeId: AI_RUN_ALIAS,
-        enabled,
-        schedule,
-        taskInput,
-        lastExecutedAt,
-        updatedAt: new Date(),
-      },
-    });
+    },
+    locale,
+    logger,
+    {
+      routeId: AI_RUN_ALIAS,
+      enabled,
+      schedule,
+      taskInput,
+      lastExecutedAt,
+    },
+  );
 }
 
 /** Stable task ID for the global mama heartbeat (shared across all admins, userId = null) */
@@ -281,7 +285,9 @@ export async function ensureMamaTask(
   settings: Partial<
     Pick<ChatSettings, "mamaEnabled" | "mamaSchedule" | "mamaPrompt">
   >,
-): Promise<void> {
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<ResponseType<CronTaskRow>> {
   // Mama is a global system task (userId=null) - find by displayName with null userId
   const [existingMama] = await db
     .select({ id: cronTasks.id })
@@ -310,9 +316,8 @@ export async function ensureMamaTask(
     excludeMemories: false,
   };
 
-  await db
-    .insert(cronTasks)
-    .values({
+  return CronTasksRepository.saveTask(
+    {
       id: mamaId,
       shortId: mamaId,
       routeId: AI_RUN_ALIAS,
@@ -327,15 +332,14 @@ export async function ensureMamaTask(
       timeout: TASK_TIMEOUTS.EXTENDED,
       taskInput,
       userId: null,
-    })
-    .onConflictDoUpdate({
-      target: cronTasks.id,
-      set: {
-        routeId: AI_RUN_ALIAS,
-        enabled,
-        schedule,
-        taskInput,
-        updatedAt: new Date(),
-      },
-    });
+    },
+    locale,
+    logger,
+    {
+      routeId: AI_RUN_ALIAS,
+      enabled,
+      schedule,
+      taskInput,
+    },
+  );
 }

@@ -74,6 +74,7 @@ async function setup({
     customer.user,
     logger,
     settingsT.scopedT(defaultLocale).t,
+    defaultLocale,
   );
   expect(active.success).toBe(true);
   return customer.user.id;

@@ -25,12 +25,18 @@ import {
 import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
+import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { cronTasks } from "../../tasks/cron/db";
 import cronListEndpoints from "../../tasks/cron/tasks/definition";
 import { CronTasksListRepository } from "../../tasks/cron/tasks/repository";
+import { TaskCategory } from "../../tasks/enum";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "../../tooling/testing/testing-suite/test-users";
 import { RemoteDispatch } from "./remote";
 import { runEndpointByName } from "./run-endpoint-by-name";
 import { runEndpointRemote } from "./run-endpoint-remote";
@@ -54,12 +60,13 @@ const call = (
   input: Record<string, WidgetData>,
   sandbox: NativeSandboxMode = "workspace-write",
   instanceId?: string,
+  user: JwtPrivatePayloadType = admin,
 ): Promise<ResponseType<WidgetData>> =>
   runEndpointByName({
     toolName,
     instanceId,
     input,
-    user: admin,
+    user,
     locale: defaultLocale,
     logger,
     platform: Platform.AI,
@@ -177,6 +184,73 @@ describe("a run in a project folder", () => {
       expect(await call("task-execute", { taskId: id })).toMatchObject(refused);
     } finally {
       await db.delete(cronTasks).where(eq(cronTasks.id, id));
+    }
+  });
+
+  it("leaves nothing in the settings and no switched-on task that runs later", async () => {
+    const created = await createTestUser(`folder-run-${Date.now()}@example.com`);
+    if (!created.success) {
+      expect.unreachable("no test user");
+    }
+    const user = { ...created.data.user, roles: [UserPermissionRole.ADMIN] };
+    const id = `folder-run-${crypto.randomUUID()}`;
+    const tasks = (): Promise<{ enabled: boolean }[]> =>
+      db
+        .select({ enabled: cronTasks.enabled })
+        .from(cronTasks)
+        .where(eq(cronTasks.userId, user.id));
+    try {
+      for (const data of [
+        { dreamerEnabled: true },
+        { autopilotEnabled: true, viewMode: undefined },
+        { codingAgent: null },
+      ]) {
+        expect(
+          await call("chat-settings-update", data, "workspace-write", undefined, user),
+        ).toMatchObject(refused);
+      }
+      expect(await tasks()).toEqual([]);
+
+      await db.insert(cronTasks).values({
+        id,
+        shortId: id,
+        routeId: "cron-list",
+        displayName: "folder run",
+        schedule: "0 0 1 1 *",
+        enabled: false,
+        category: TaskCategory.SYSTEM,
+        userId: user.id,
+      });
+      const enable = { ids: [id], action: "enable" };
+      const bulk = "vibe_tasks_cron_bulk_POST";
+      expect(
+        await call(bulk, enable, "workspace-write", undefined, user),
+      ).toMatchObject(refused);
+      expect(await tasks()).toEqual([{ enabled: false }]);
+
+      // Other settings and runs without limits go on as before.
+      expect(
+        await call(
+          "chat-settings-update",
+          { ttsAutoplay: true },
+          "workspace-write",
+          undefined,
+          user,
+        ),
+      ).toMatchObject({ success: true });
+      expect(
+        await call(
+          "chat-settings-update",
+          { dreamerEnabled: true },
+          "danger-full-access",
+          undefined,
+          user,
+        ),
+      ).toMatchObject({ success: true });
+      expect(await tasks()).toHaveLength(2);
+    } finally {
+      await db.delete(cronTasks).where(eq(cronTasks.userId, user.id));
+      await deleteTestUser(user.id);
     }
   });
 

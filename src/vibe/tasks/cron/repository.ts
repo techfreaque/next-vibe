@@ -674,6 +674,34 @@ export class CronTasksRepository {
   }
 
   /**
+   * Stores a task that a caller asks for: every such task goes through here.
+   * It runs later and knows no project folder, so a run that keeps to one may
+   * not leave any. With `changes`, a task that is there gets those instead.
+   */
+  static async saveTask(
+    row: typeof cronTasks.$inferInsert,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    changes?: Partial<typeof cronTasks.$inferInsert>,
+  ): Promise<ResponseType<CronTaskRow>> {
+    const confined = refuseInFolderRun(locale);
+    if (confined) {
+      return confined;
+    }
+    const insert = db.insert(cronTasks).values(row);
+    const [saved] = await (
+      changes
+        ? insert.onConflictDoUpdate({
+            target: cronTasks.id,
+            set: { ...changes, updatedAt: new Date() },
+          })
+        : insert
+    ).returning();
+    publishTaskListChanges([saved], logger);
+    return success(saved);
+  }
+
+  /**
    * Insert a typed cron task. taskInput is validated against the definition's requestSchema.
    * Returns the parsed taskInput so callers can use it directly without a second parse.
    */

@@ -111,6 +111,7 @@ describe("E2E: per-thread skill selection", () => {
         account.user,
         logger,
         settingsT.scopedT(defaultLocale).t,
+        defaultLocale,
       );
       expect(saved.success).toBe(true);
 

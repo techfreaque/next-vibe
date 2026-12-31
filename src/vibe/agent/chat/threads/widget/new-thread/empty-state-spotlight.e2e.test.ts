@@ -255,6 +255,7 @@ async function seedTheaFavorites(
       account,
       logger,
       settingsT.scopedT(defaultLocale).t,
+      defaultLocale,
     );
     expect(saved.success, JSON.stringify(saved)).toBe(true);
     return;
@@ -447,6 +448,7 @@ describe("E2E: add a mode from the new-thread grid", () => {
         account,
         logger,
         settingsT.scopedT(defaultLocale).t,
+        defaultLocale,
       );
       expect(saved.success, JSON.stringify(saved)).toBe(true);
       const favoriteReads: string[] = [];
@@ -502,6 +504,7 @@ describe("E2E: add a mode from the new-thread grid", () => {
         account,
         logger,
         settingsT.scopedT(defaultLocale).t,
+        defaultLocale,
       );
       expect(saved.success, JSON.stringify(saved)).toBe(true);
       await openNewThread(f, "private");

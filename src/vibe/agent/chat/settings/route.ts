@@ -18,7 +18,7 @@ export const { GET, POST, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, logger, t }) =>
-      ChatSettingsRepository.upsertSettings(data, user, logger, t),
+    handler: ({ data, user, logger, t, locale }) =>
+      ChatSettingsRepository.upsertSettings(data, user, logger, t, locale),
   },
 });

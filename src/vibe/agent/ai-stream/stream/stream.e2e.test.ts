@@ -61,6 +61,7 @@ async function pickModel(
     user,
     logger,
     settingsScopedTranslation.scopedT(defaultLocale).t,
+    defaultLocale,
   );
   expect(result.success, JSON.stringify(result)).toBe(true);
 }

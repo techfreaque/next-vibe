@@ -128,6 +128,7 @@ async function useFavorite(account: E2EAccount): Promise<void> {
     account.user,
     logger,
     settingsT.scopedT(defaultLocale).t,
+    defaultLocale,
   );
   expect(saved.success).toBe(true);
 }

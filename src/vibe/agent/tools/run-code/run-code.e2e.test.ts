@@ -109,6 +109,7 @@ describe("E2E: run_code", () => {
       buyer.user,
       logger,
       settingsScopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
     );
     expect(settings.success, JSON.stringify(settings)).toBe(true);
     await loginAs(buyer.user);

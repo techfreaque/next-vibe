@@ -114,6 +114,7 @@ describe("E2E: memory switch of a favorite", () => {
           customer.user,
           logger,
           settingsT.scopedT(defaultLocale).t,
+          defaultLocale,
         );
         expect(active.success).toBe(true);
 

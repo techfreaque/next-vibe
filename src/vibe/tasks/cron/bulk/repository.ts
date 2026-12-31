@@ -7,6 +7,7 @@ import "server-only";
 
 import { and, eq, inArray, or } from "drizzle-orm";
 
+import { refuseInFolderRun } from "../../../agent/cortex/_shared/folder-run";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
@@ -40,6 +41,10 @@ export class CronBulkRepository {
     logger: EndpointLogger,
     abortSignal: AbortSignal,
   ): Promise<ResponseType<CronBulkResponseOutput>> {
+    const confined = refuseInFolderRun(locale);
+    if (confined) {
+      return confined;
+    }
     const isAdmin =
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
     const userId = !user.isPublic ? user.id : null;

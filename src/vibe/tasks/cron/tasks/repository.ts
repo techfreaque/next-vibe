@@ -21,7 +21,6 @@ import { nanoid } from "nanoid";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { refuseInFolderRun } from "../../../agent/cortex/_shared/folder-run";
 import { getFullPath } from "../../../core/core-utils/path";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -49,7 +48,6 @@ import {
 import type { NotificationTarget } from "../../unified-runner/types";
 import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "../db";
 import { NOTHING_NEW } from "../history/constants";
-import { publishTaskListChanges } from "../list-invalidation";
 import { CronTasksRepository } from "../repository";
 import { translateTaskFields } from "../task-names";
 import { CRON_LIST_PAGE_SIZE } from "./constants";
@@ -508,11 +506,6 @@ export class CronTasksListRepository {
     t: CronTasksT,
     logger: EndpointLogger,
   ): Promise<ResponseType<CronTaskCreateResponseOutput>> {
-    // A task runs later and elsewhere, and knows no project folder.
-    const confined = refuseInFolderRun(locale);
-    if (confined) {
-      return confined;
-    }
     try {
       logger.info("Starting cron task creation", { routeId: data.routeId });
 
@@ -623,21 +616,15 @@ export class CronTasksListRepository {
         displayName: taskData.displayName,
       });
 
-      // Insert the task into the database
-      const [createdTask] = await db
-        .insert(cronTasks)
-        .values(taskData)
-        .returning();
-
-      if (!createdTask) {
-        logger.error("Failed to create task - no task returned");
-        return fail({
-          message: t("errors.createCronTask"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
+      const saved = await CronTasksRepository.saveTask(
+        taskData,
+        locale,
+        logger,
+      );
+      if (!saved.success) {
+        return saved;
       }
-
-      publishTaskListChanges([createdTask], logger);
+      const createdTask = saved.data;
       logger.info("Task created successfully", {
         id: createdTask.id,
         routeId: createdTask.routeId,

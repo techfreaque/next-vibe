@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, count, eq, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -18,9 +19,10 @@ import { publishAccountToolsChange } from "next-vibe/help-tool/list-invalidation
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { cronTasks } from "next-vibe/tasks/cron/db";
+import { type CronTaskRow, cronTasks } from "next-vibe/tasks/cron/db";
 
 import { getEnvAvailability } from "../../availability/env-availability";
+import { refuseInFolderRun } from "../../cortex/_shared/folder-run";
 import { dreamTaskId } from "../../cortex/dream/repository";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
@@ -52,6 +54,33 @@ import {
   normalizeToolPreferences,
   withToolPreference,
 } from "./tool-preferences";
+
+/** The night runs and the coding agent's defaults: they start runs of their own. */
+function decidesLaterRuns(
+  data: Partial<ChatSettingsUpdateRequestOutput>,
+): boolean {
+  return Object.entries(data).some(
+    ([key, value]) =>
+      value !== undefined && /^(dreamer|autopilot|mama|codingAgent)/.test(key),
+  );
+}
+
+/** A task that could not follow its setting never fails the save. */
+async function syncTask(
+  name: string,
+  saving: Promise<ResponseType<CronTaskRow>>,
+  logger: EndpointLogger,
+): Promise<void> {
+  const message = `Failed to sync ${name} task`;
+  try {
+    const saved = await saving;
+    if (!saved.success) {
+      logger.error(message, { reason: saved.message });
+    }
+  } catch (error) {
+    logger.error(message, parseError(error));
+  }
+}
 
 /**
  * Chat Settings Repository
@@ -251,10 +280,15 @@ export class ChatSettingsRepository {
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     t: SettingsT,
+    locale: CountryLanguage,
     /** Internal: set on the re-run after losing a first-insert race. */
     lostInsertRace = false,
   ): Promise<ResponseType<ChatSettingsUpdateResponseOutput>> {
     const userId = user.id;
+    const confined = decidesLaterRuns(data) ? refuseInFolderRun(locale) : null;
+    if (confined) {
+      return confined;
+    }
 
     try {
       logger.debug("Upserting settings", { userId });
@@ -527,6 +561,7 @@ export class ChatSettingsRepository {
             user,
             logger,
             t,
+            locale,
             true,
           );
         }
@@ -559,16 +594,21 @@ export class ChatSettingsRepository {
       ) {
         // Awaited so two quick saves (on, then off) sync the task in order;
         // a failed sync is logged, never fails the settings save.
-        await ensureDreamTask(userId, {
-          dreamerEnabled: savedRow.dreamerEnabled ?? false,
-          dreamerFavoriteId: savedRow.dreamerFavoriteId ?? null,
-          dreamerSchedule: savedRow.dreamerSchedule ?? undefined,
-          dreamerPrompt: savedRow.dreamerPrompt ?? null,
-        }).catch((syncError: Error) => {
-          logger.error("Failed to sync dreaming task", parseError(syncError), {
+        await syncTask(
+          "dreaming",
+          ensureDreamTask(
             userId,
-          });
-        });
+            {
+              dreamerEnabled: savedRow.dreamerEnabled ?? false,
+              dreamerFavoriteId: savedRow.dreamerFavoriteId ?? null,
+              dreamerSchedule: savedRow.dreamerSchedule ?? undefined,
+              dreamerPrompt: savedRow.dreamerPrompt ?? null,
+            },
+            locale,
+            logger,
+          ),
+          logger,
+        );
       }
       if (
         savedRow &&
@@ -579,16 +619,21 @@ export class ChatSettingsRepository {
       ) {
         // Awaited so two quick saves (on, then off) sync the task in order;
         // a failed sync is logged, never fails the settings save.
-        await ensureAutopilotTask(userId, {
-          autopilotEnabled: savedRow.autopilotEnabled ?? false,
-          autopilotFavoriteId: savedRow.autopilotFavoriteId ?? null,
-          autopilotSchedule: savedRow.autopilotSchedule ?? undefined,
-          autopilotPrompt: savedRow.autopilotPrompt ?? null,
-        }).catch((syncError: Error) => {
-          logger.error("Failed to sync autopilot task", parseError(syncError), {
+        await syncTask(
+          "autopilot",
+          ensureAutopilotTask(
             userId,
-          });
-        });
+            {
+              autopilotEnabled: savedRow.autopilotEnabled ?? false,
+              autopilotFavoriteId: savedRow.autopilotFavoriteId ?? null,
+              autopilotSchedule: savedRow.autopilotSchedule ?? undefined,
+              autopilotPrompt: savedRow.autopilotPrompt ?? null,
+            },
+            locale,
+            logger,
+          ),
+          logger,
+        );
       }
       if (
         savedRow &&
@@ -598,15 +643,20 @@ export class ChatSettingsRepository {
       ) {
         // Awaited so two quick saves (on, then off) sync the task in order;
         // a failed sync is logged, never fails the settings save.
-        await ensureMamaTask(userId, {
-          mamaEnabled: savedRow.mamaEnabled ?? false,
-          mamaSchedule: savedRow.mamaSchedule ?? undefined,
-          mamaPrompt: savedRow.mamaPrompt ?? null,
-        }).catch((syncError: Error) => {
-          logger.error("Failed to sync mama task", parseError(syncError), {
+        await syncTask(
+          "mama",
+          ensureMamaTask(
             userId,
-          });
-        });
+            {
+              mamaEnabled: savedRow.mamaEnabled ?? false,
+              mamaSchedule: savedRow.mamaSchedule ?? undefined,
+              mamaPrompt: savedRow.mamaPrompt ?? null,
+            },
+            locale,
+            logger,
+          ),
+          logger,
+        );
       }
 
       return success();

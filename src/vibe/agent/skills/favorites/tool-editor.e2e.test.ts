@@ -177,6 +177,7 @@ describe("E2E: favorite tool editor", () => {
         customer.user,
         logger,
         settingsT.scopedT(defaultLocale).t,
+        defaultLocale,
       );
       expect(active.success).toBe(true);
 
@@ -221,6 +222,7 @@ describe("E2E: favorite tool editor", () => {
         customer.user,
         logger,
         settingsT.scopedT(defaultLocale).t,
+        defaultLocale,
       );
       expect(active.success).toBe(true);
       const account = {
@@ -321,6 +323,7 @@ describe("E2E: favorite tool editor", () => {
         customer.user,
         logger,
         settingsT.scopedT(defaultLocale).t,
+        defaultLocale,
       );
       expect(active.success).toBe(true);
 

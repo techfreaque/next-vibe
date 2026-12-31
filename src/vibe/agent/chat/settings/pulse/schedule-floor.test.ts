@@ -20,6 +20,7 @@ describe("pulse schedule floor in settings", () => {
         user,
         logger,
         t,
+        defaultLocale,
       );
     try {
       const everyMinute = await save({ dreamerSchedule: "* * * * *" });

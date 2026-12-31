@@ -28,7 +28,7 @@ describe("persisted tool preferences", () => {
           toolPreference: ToolPreferencePatch | ToolPreferencePatch[],
           user = first.user,
         ): ReturnType<typeof ChatSettingsRepository.upsertSettings> =>
-          ChatSettingsRepository.upsertSettings({ toolPreference }, user, logger, t);
+          ChatSettingsRepository.upsertSettings({ toolPreference }, user, logger, t, defaultLocale);
         const read = async (user = first.user): Promise<Record<string, boolean> | undefined> => {
           const result = await ChatSettingsRepository.getSettings(user, logger, t);
           expect(result.success).toBe(true);
@@ -86,6 +86,7 @@ describe("persisted tool preferences", () => {
         user,
         logger,
         t,
+        defaultLocale,
       );
 
     try {
@@ -136,6 +137,7 @@ describe("persisted tool preferences", () => {
         user,
         logger,
         t,
+        defaultLocale,
       );
       expect(legacyWrite.success).toBe(true);
       const saved = await ChatSettingsRepository.getSettings(user, logger, t);
