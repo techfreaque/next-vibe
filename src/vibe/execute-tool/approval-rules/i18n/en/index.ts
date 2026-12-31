@@ -14,7 +14,7 @@ export const translations = {
   list: {
     otherAsks: "{{app}}. The AI asks before it runs.",
     title: "Which tools ask first",
-    hint: "Switched on, a tool waits for a yes from everyone. Every change counts at once.",
+    hint: "Switched on, a tool asks whoever uses it for a yes first. Every change counts at once.",
     asks: "{{tool}} always asks first",
     empty: "No tool on the list yet",
     everyone: "Everyone",
