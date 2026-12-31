@@ -149,10 +149,7 @@ export function policyFigure(
               : policy
                 ? t("usage.overrideNone")
                 : null,
-            error: probeError
-              ? t("usage.probeError")`}${probeError.detail ? `: ${probeError.detail}` : ""}`,
-                })
-              : null,
+            error: probeError ? t("usage.probeError") : null,
           },
           tone:
             reason === "exhausted" || reason === "paused"
