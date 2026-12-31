@@ -12,12 +12,12 @@ import "server-only";
 import {
   enableModuleRequirements,
   type InstallationModuleId,
-  installationModuleIds,
   moduleRequirements,
 } from "../installation-modules/catalog";
 import {
   readInstallationModulePolicy,
   saveModuleSelection,
+  siteModuleIds,
 } from "../installation-modules/store.server";
 
 export interface ModuleChoice {
@@ -47,7 +47,7 @@ export type ModuleChoiceResult =
 export async function readModuleChoices(): Promise<ModuleChoices> {
   const { disabled, locked, revision } = await readInstallationModulePolicy();
   return {
-    modules: installationModuleIds.map((id) => ({
+    modules: siteModuleIds().map((id) => ({
       id,
       chosen: !disabled.has(id),
       requires: moduleRequirements(id),
