@@ -47,7 +47,7 @@ import {
   ROW,
   Section,
 } from "./frame";
-import { Ranking, Rows } from "./rows";
+import { Ranking, Rows, tableKey } from "./rows";
 
 /** One block as people see it: its result through the chosen display. */
 export function BlockResult({
@@ -99,6 +99,7 @@ export function BlockResult({
             result={result}
             display={display}
             preview={block.preview}
+            source={tableKey(block.source)}
             {...shared}
           />
         );
@@ -630,6 +631,18 @@ function StatusList({
                 </Div>
               }
               onClick={opener(item.link, onOpen)}
+              actions={
+                item.action && onOpen ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={opener(item.action, onOpen)}
+                  >
+                    {item.action.label}
+                  </Button>
+                ) : undefined
+              }
             />
           ))}
         </Div>

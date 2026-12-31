@@ -94,6 +94,8 @@ export const senseColumnSchema = z.object({
   unit: senseUnitSchema.optional(),
   /** Prefix text values with this column's label in compact rows. */
   compactLabel: z.literal(true).optional(),
+  /** Stands on a line of its own in compact rows, in normal size. */
+  compactLine: z.literal(true).optional(),
   /** Show the time of day of a timestamp, in the viewer's time zone. */
   showTime: z.literal(true).optional(),
   /** Money whose currency differs per row: the cell that holds the code. */
@@ -154,6 +156,8 @@ const metricRowSchema = z.object({
   cells: metricCellsSchema,
   /** Colours the status label of the row. */
   tone: z.enum(["good", "warning", "critical", "quiet"]).optional(),
+  /** Passed a limit somebody set: the whole row stands out. */
+  marked: z.literal(true).optional(),
   link: senseLinkSchema.optional(),
   /** Further steps for this row, each a labelled button. */
   actions: z.array(senseLinkSchema).max(4).optional(),
@@ -292,6 +296,8 @@ export const senseResultSchemas = {
           state: z.enum(["ok", "warning", "critical", "unknown"]),
           detail: z.string().optional(),
           link: senseLinkSchema.optional(),
+          /** The step that ends it, as a button. The row itself opens the link. */
+          action: senseLinkSchema.optional(),
         }),
       )
       .max(100),

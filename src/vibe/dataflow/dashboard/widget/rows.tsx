@@ -12,7 +12,13 @@ import {
   StatusPill,
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
-import { type JSX, type ReactNode, useState } from "react";
+import {
+  createContext,
+  type JSX,
+  type ReactNode,
+  useContext,
+  useState,
+} from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { SenseColumn, SenseLink } from "../../views/contracts/schema";
@@ -47,7 +53,37 @@ interface RowsProps extends Omit<DisplayProps<"records">, "result"> {
   display: SenseDisplay;
   /** Rows shown before "Show all". Such a table can be sorted. */
   preview?: number;
+  /** `tableKey` of its block: finds the order its source keeps. */
+  source?: string;
 }
+
+export interface Order {
+  column: string;
+  descending: boolean;
+}
+
+/** A table that shows a part of its rows: the source sorts all of them. */
+interface SourceTable {
+  /** Columns the source can sort by. The others have a plain heading. */
+  columns: readonly string[];
+  order: Order;
+}
+
+export function tableKey({
+  tool,
+  figure,
+}: {
+  tool: string;
+  figure: string;
+}): string {
+  return `${tool}:${figure}`;
+}
+
+/** Tables not listed here hold every row and are sorted where they are shown. */
+export const SourceOrderContext = createContext<{
+  tables: ReadonlyMap<string, SourceTable>;
+  onOrder: (table: string, order: Order) => void;
+} | null>(null);
 
 export function Ranking({
   result,
@@ -169,11 +205,6 @@ function tableCell(
   );
 }
 
-interface Order {
-  column: string;
-  descending: boolean;
-}
-
 /** Rows without a value stay at the end in both directions. */
 export function sortRows(rows: readonly Row[], order: Order): Row[] {
   const sign = order.descending ? -1 : 1;
@@ -193,24 +224,36 @@ export function Rows({
   result,
   display,
   preview,
+  source,
   heading,
   locale,
   onOpen,
 }: RowsProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const sources = useContext(SourceOrderContext);
   const [expanded, setExpanded] = useState<string>();
   const [allRows, setAllRows] = useState(false);
-  const [order, setOrder] = useState<Order>();
+  const [ownOrder, setOwnOrder] = useState<Order>();
   const columns = shownColumns(result.columns);
-  const sorted = order ? sortRows(result.rows, order) : result.rows;
+  const sourceTable = source ? sources?.tables.get(source) : undefined;
+  const order = sourceTable?.order ?? ownOrder;
+  const sorted = ownOrder ? sortRows(result.rows, ownOrder) : result.rows;
   const shown = allRows ? sorted : sorted.slice(0, preview);
-  const sortBy = (column: SenseColumn): void =>
-    setOrder({
+  const sortBy = (column: SenseColumn): void => {
+    const next = {
       column: column.id,
-      // Numbers start with the largest, names with A.
+      // Numbers and dates start with the largest, names with A.
       descending:
-        order?.column === column.id ? !order.descending : isNumeric(column),
-    });
+        order?.column === column.id
+          ? !order.descending
+          : isNumeric(column) || column.type === "timestamp",
+    };
+    if (source && sourceTable) {
+      sources?.onOrder(source, next);
+    } else {
+      setOwnOrder(next);
+    }
+  };
   // A list leads with who or what it is about, a date follows below.
   const name = columns.find(({ type }) => type !== "timestamp") ?? columns[0];
   const rest = columns.filter((column) => column !== name);
@@ -325,7 +368,10 @@ export function Rows({
               title={formatCell(name, row, locale)}
               subtitle={rest
                 .filter(
-                  (column) => !isNumeric(column) && column.type !== "status",
+                  (column) =>
+                    !isNumeric(column) &&
+                    column.type !== "status" &&
+                    !column.compactLine,
                 )
                 .map((column) => {
                   const value = formatCell(column, row, locale);
@@ -355,6 +401,13 @@ export function Rows({
               onClick={opener(row.link, onOpen)}
               actions={detailButton(row, true)}
             />
+            {rest
+              .filter(({ id, compactLine }) => compactLine && row.cells[id])
+              .map((column) => (
+                <Span key={column.id} className="px-3 pb-3 text-sm">
+                  {formatCell(column, row, locale)}
+                </Span>
+              ))}
             {onOpen && row.actions?.length ? (
               <Div className="flex flex-wrap gap-2 px-3 pb-3">
                 {rowActions(row, onOpen)}
@@ -379,7 +432,7 @@ export function Rows({
               id: column.id,
               label: column.label ?? "",
               numeric: isNumeric(column),
-              ...(preview
+              ...(preview && (sourceTable?.columns.includes(column.id) ?? true)
                 ? {
                     sort: {
                       label: t("view.sortBy", { column: column.label ?? "" }),
