@@ -76,6 +76,8 @@ export const translations: typeof enTranslations = {
       "Kode atau tautan ini tidak valid atau sudah kedaluwarsa. Minta kode baru.",
     cooldown:
       "Terlalu banyak permintaan. Tunggu sebentar sebelum meminta kode lagi.",
+    mailServiceFull:
+      "Terlalu banyak kode dikirim ke {{domain}} dalam satu jam terakhir. Daftar dengan alamat dari penyedia lain, atau coba lagi satu jam lagi.",
     domain: "Domain ini tidak bisa menerima email. Periksa alamatnya.",
     sendFailed:
       "Kami belum berhasil mengirim email ke {{email}}. Periksa alamatnya atau coba kirim lagi.",

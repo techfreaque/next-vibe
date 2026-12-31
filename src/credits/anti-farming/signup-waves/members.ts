@@ -55,12 +55,36 @@ export async function waveMemberEmails(
   return rows.map((row) => row.address);
 }
 
+/** The mails of one signup ask within seconds of each other. */
+const ANSWER_TTL_MS = 60_000;
+const MAX_ANSWERS = 1000;
+const answers = new Map<
+  string,
+  { inWave: Promise<boolean>; expiresAt: number }
+>();
+
 /**
  * Whether this account, created a moment ago, is part of a wave. The job marks
  * members every quarter of an hour, the mails of a signup go out at once.
  * An error counts as no: a person must not miss a mail over it.
  */
-export async function signedUpInWave(
+export function signedUpInWave(
+  userId: string,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const known = answers.get(userId);
+  if (known && known.expiresAt > Date.now()) {
+    return known.inWave;
+  }
+  if (answers.size >= MAX_ANSWERS) {
+    answers.clear();
+  }
+  const inWave = findInWave(userId, logger);
+  answers.set(userId, { inWave, expiresAt: Date.now() + ANSWER_TTL_MS });
+  return inWave;
+}
+
+async function findInWave(
   userId: string,
   logger: EndpointLogger,
 ): Promise<boolean> {

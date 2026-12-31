@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
     invalid:
       "Kód alebo odkaz je neplatný alebo mu vypršala platnosť. Vyžiadaj si nový kód.",
     cooldown: "Príliš veľa požiadaviek. Počkaj, kým si vyžiadaš ďalší kód.",
+    mailServiceFull:
+      "Na {{domain}} odišlo za poslednú hodinu priveľa kódov. Zadaj adresu u iného poskytovateľa alebo to skús znova o hodinu.",
     domain: "Táto doména neprijíma e-maily. Skontroluj adresu.",
     sendFailed:
       "E-mail sa nepodarilo odoslať na {{email}}. Skontroluj adresu alebo skús odoslanie zopakovať.",

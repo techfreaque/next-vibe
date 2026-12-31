@@ -74,7 +74,10 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
       UNIQUE (user_id, lead_id)
     );
     CREATE TABLE growth_journeys (lead_id uuid REFERENCES leads, user_id uuid REFERENCES users);
-    CREATE TABLE chat_threads (lead_id uuid REFERENCES leads, user_id uuid REFERENCES users);
+    CREATE TABLE chat_threads (lead_id uuid REFERENCES leads, user_id uuid REFERENCES users, created_at timestamp);
+    CREATE TABLE payment_transactions (user_id uuid, status text);
+    CREATE TABLE credit_wallets (id uuid, user_id uuid, lead_id uuid);
+    CREATE TABLE credit_transactions (wallet_id uuid, type text, created_at timestamp);
     CREATE TABLE chat_folders (lead_id uuid REFERENCES leads, user_id uuid REFERENCES users);
     CREATE TABLE signup_events (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, pending_id uuid, type text, occurred_at timestamp,
@@ -1079,6 +1082,75 @@ it("counts email-window refusal when correcting a bounced challenge to a differe
     ),
   ).toBe(true);
   expect(warn).not.toHaveBeenCalled();
+});
+
+it("limits the codes of a forwarding domain until somebody there really uses the app", async () => {
+  const { issueSignupChallenge } = await import("./pending");
+  const { MAX_NEW_MAIL_DOMAIN_SENDS } = await import("./mail-domain-budget");
+  const { setMxResolverForTests } = await import("./disposable-mx");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const deliver = mock(async () => "fixture-msg-id");
+  const logger = createEndpointLogger(false, defaultLocale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  setMxResolverForTests(async (domain) =>
+    domain === "company.example"
+      ? ["alt1.aspmx.l.google.com"]
+      : ["route1.mx.cloudflare.net", "route2.mx.cloudflare.net"],
+  );
+  let caller = 0;
+  const ask = async (
+    domain: string,
+  ): ReturnType<typeof issueSignupChallenge> => {
+    const leadId = randomUUID();
+    caller += 1;
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    return await issueSignupChallenge(
+      {
+        leadId,
+        email: `${leadId}@${domain}`,
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      `192.0.2.${caller}`,
+      logger,
+      t,
+      deliver,
+    );
+  };
+  try {
+    const known = randomUUID();
+    await pg.query("INSERT INTO users (id, email) VALUES ($1, $2)", [
+      known,
+      "owner@known.example",
+    ]);
+    await pg.query(
+      "INSERT INTO chat_threads (user_id, created_at) VALUES ($1, now()), ($1, now() - interval '3 days')",
+      [known],
+    );
+    const domains = ["new.example", "known.example", "company.example"];
+    for (let i = 0; i < MAX_NEW_MAIL_DOMAIN_SENDS; i++) {
+      for (const domain of domains) {
+        expect((await ask(domain)).success).toBe(true);
+      }
+    }
+    const refused = await ask("NEW.example");
+    expect(refused.success).toBe(false);
+    if (!refused.success) {
+      expect(refused.message).toBe(
+        t("confirmation.mailServiceFull", { domain: "new.example" }),
+      );
+    }
+    // Other domains, used or run by a mailbox provider, are not affected.
+    expect((await ask("other.example")).success).toBe(true);
+    expect((await ask("known.example")).success).toBe(true);
+    expect((await ask("company.example")).success).toBe(true);
+  } finally {
+    setMxResolverForTests(null);
+  }
 });
 
 it("throttles OTP sends per shared catch-all mail network across rotating domains, leads and IPs without affecting real users", async () => {

@@ -189,23 +189,38 @@ function forwardingFamily(domain: string): string | undefined {
 
 type MailNetworkKey = `${"mx" | "mx-disposable" | "mx-fwd"}:${string}`;
 
-function forwardingFamilyPoolKey(
-  family: string,
-  hosts: readonly string[],
-): MailNetworkKey | null {
+/** The forwarding service that takes all mail of these MX hosts, if any. */
+function forwardingProvider(hosts: readonly string[]): string | null {
+  if (!hosts.length) {
+    return null;
+  }
   const provider = CATCH_ALL_FORWARDING_MX_PROVIDERS.find(({ suffix }) =>
     hosts.every((host) => {
       const clean = host.toLowerCase().replace(/\.$/, "");
       return clean === suffix || clean.endsWith(`.${suffix}`);
     }),
   );
-  if (!hosts.length || !provider) {
+  return provider?.key ?? null;
+}
+
+/** Whether a forwarding service takes the mail: any address of the domain
+ * works without a mailbox behind it. An MX lookup that failed counts as no. */
+export async function usesForwardingMx(domain: string): Promise<boolean> {
+  return forwardingProvider((await cachedMx(domain)) ?? []) !== null;
+}
+
+function forwardingFamilyPoolKey(
+  family: string,
+  hosts: readonly string[],
+): MailNetworkKey | null {
+  const provider = forwardingProvider(hosts);
+  if (!provider) {
     return null;
   }
   // The recorded cross-family wave used Cloudflare Email Routing.
-  return provider.key === "cloudflare"
+  return provider === "cloudflare"
     ? "mx-fwd:cloudflare"
-    : `mx-fwd:${provider.key}:${family}`;
+    : `mx-fwd:${provider}:${family}`;
 }
 
 export async function forwardingMailNetworkKey(

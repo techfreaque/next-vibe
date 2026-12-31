@@ -60,6 +60,10 @@ import { emailDomain, normalizeEmailForUniqueness } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
 import type { SignupT } from "./i18n";
+import {
+  MAX_NEW_MAIL_DOMAIN_SENDS,
+  newMailDomainScope,
+} from "./mail-domain-budget";
 import { isSignupVerificationDeferred } from "./verification-deferred";
 
 const MINUTE = 60_000;
@@ -189,11 +193,14 @@ export async function issueSignupChallenge(
   const mailNetwork =
     !deferDelivery && domain ? await mailNetworkKey(domain) : null;
   const mailNetworkScope = mailNetwork ? `mailnet:${mailNetwork}` : null;
+  const mailDomainScope =
+    !deferDelivery && domain ? await newMailDomainScope(domain, db) : null;
   const keys = [
     `lead:${input.leadId}`,
     addressKey,
     ...(network ? [`ip:${network}`] : []),
     ...(mailNetworkScope ? [mailNetworkScope] : []),
+    ...(mailDomainScope ? [mailDomainScope] : []),
   ].toSorted();
   const token = randomBytes(32).toString("base64url");
   let code = randomInt(1_000_000).toString().padStart(6, "0");
@@ -254,7 +261,9 @@ export async function issueSignupChallenge(
           ? MAX_ADDRESS_SENDS
           : mailNet
             ? MAX_MAIL_NETWORK_SENDS
-            : MAX_SENDS;
+            : key === mailDomainScope
+              ? MAX_NEW_MAIL_DOMAIN_SENDS
+              : MAX_SENDS;
         return sql`(${key}::text, ${budget}::int,
           ${address ? ADDRESS_SEND_WINDOW : HOUR}::int)`;
       }),
@@ -321,8 +330,16 @@ export async function issueSignupChallenge(
               : previousForAddress.bounced || previousForAddress.deliveryFailed,
         }),
       };
+      // Waiting is no help to somebody whose mail service is at its limit:
+      // another address works at once.
+      const mailServiceFull = rateLimitEvidence.limits.some(
+        (limit) => limit === "mailnet-hourly" || limit === "maildomain-hourly",
+      );
       const rejected = fail({
-        message: t("confirmation.cooldown"),
+        message:
+          mailServiceFull && domain
+            ? t("confirmation.mailServiceFull", { domain })
+            : t("confirmation.cooldown"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
       if (

@@ -30,6 +30,10 @@ export const DISPOSABLE_MX_HOSTS: ReadonlySet<string> = new Set([
   // allowing only a private (ULA) IPv6 range.
   "wallywatts.com",
   "wabblywabble.com",
+  // 2026-12-31: a temporary mail service. MX of 17 unrelated domains, each
+  // with the service's own verification TXT record and all of them on the
+  // public lists of throwaway domains.
+  "duckmail.sbs",
 ]);
 
 /**
