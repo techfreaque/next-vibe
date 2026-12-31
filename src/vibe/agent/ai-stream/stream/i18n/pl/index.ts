@@ -636,6 +636,8 @@ export const translations: typeof enTranslations = {
       "Wystąpił nieoczekiwany błąd: {{error}}. Spróbuj ponownie.",
   },
   info: {
+    waitsForApproval:
+      "To zadanie czeka na człowieka. Chce użyć narzędzia, które najpierw pyta. Zezwól albo odmów w jego czacie, wtedy ruszy dalej.",
     turnEndedAfterTools:
       "Model zakończył tę turę po użyciu narzędzi. Wybierz „Kontynuuj”, aby rozpocząć nową turę z zapisanymi wynikami.",
     streamInterrupted:

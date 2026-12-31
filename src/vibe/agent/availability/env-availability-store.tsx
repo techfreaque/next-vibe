@@ -29,8 +29,11 @@ import {
   type ReactNode,
   useContext,
   useLayoutEffect,
+  useMemo,
 } from "react";
+import { useStore } from "zustand";
 
+import { applyInstallationModels } from "../models/access/installation-store";
 import type { AgentEnvAvailability } from "./env-availability";
 import { agentAvailabilityStore } from "./env-availability-state";
 
@@ -53,12 +56,19 @@ const AvailabilityContext = (globalThis.__vibeAgentAvailabilityContext ??=
  * any child's — so every reader below sees a defined value, SSR included.
  */
 export function AgentAvailabilityProvider({
-  availability,
+  availability: rendered,
   children,
 }: {
   availability: AgentEnvAvailability;
   children: ReactNode;
 }): JSX.Element {
+  const saved = useStore(agentAvailabilityStore, (state) => state.savedModels);
+  const availability = useMemo(
+    () => (saved ? { ...rendered, installationModels: saved } : rendered),
+    [rendered, saved],
+  );
+  // The model lists below are module data: they take the decisions first.
+  applyInstallationModels(availability);
   if (agentAvailabilityStore.getState().availability === null) {
     agentAvailabilityStore.setState({ availability });
   }

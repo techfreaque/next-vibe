@@ -19,9 +19,10 @@ import {
   type ImageSizeValue,
 } from "next-vibe/agent/media/image-generation/enum";
 import { scopedTranslation as imageScopedTranslation } from "next-vibe/agent/media/image-generation/i18n";
-import type {
-  ImageAspectRatio,
-  ImageGenModelOption,
+import {
+  filterImageGenModels,
+  type ImageAspectRatio,
+  type ImageGenModelOption,
 } from "next-vibe/agent/media/image-generation/models";
 import { ImageGenerationRepository } from "next-vibe/agent/media/image-generation/repository";
 import { withEndUserIdentifier } from "next-vibe/agent/media/shared/aimlapi-safety-identifier";
@@ -56,6 +57,7 @@ import {
   getV1MediaModelRetirement,
   resolveV1ImageModel,
 } from "../shared/media-models";
+import { missingModelMessage } from "../shared/model-missing";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import type { V1ImagesEditsPostRequestOutput } from "./edits/definition";
 import type { V1ImagesGenerationsPostRequestOutput } from "./generations/definition";
@@ -332,7 +334,14 @@ export class V1ImagesRepository {
           404,
           retirement
             ? retiredModelMessage(locale, retirement)
-            : t("openai.modelNotFound", { model: call.model }),
+            : await missingModelMessage({
+                requested: call.model,
+                offered: (available) =>
+                  filterImageGenModels(null, gate.user, available),
+                user: gate.user,
+                locale,
+                t,
+              }),
           "not_found_error",
           retirement ? "model_retired" : "model_not_found",
           "model",

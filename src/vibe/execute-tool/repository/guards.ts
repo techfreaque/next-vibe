@@ -5,11 +5,11 @@
 
 import "server-only";
 
-import type {
+import {
   DefaultFolderId,
-  ToolExecutionContext,
+  hasSomeoneToAsk,
+  type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
-import { hasSomeoneToAsk } from "next-vibe/core/execution-context";
 
 import { parseSkillId } from "../../agent/chat/slugify";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
@@ -17,6 +17,7 @@ import {
   getPreferredName,
   getPreferredToolName,
 } from "../../core/core-utils/path";
+import { Methods } from "../../core/definition/enums";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
 import type { InstallationModuleId } from "../../core/installation-modules/catalog";
@@ -39,14 +40,17 @@ import {
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
+import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { Platform } from "../../platforms/platforms";
+import { scopedTranslation as approvalRulesTranslation } from "../approval-rules/i18n";
+import { toolThatAsks } from "../approval-rules/rules";
 import { CallbackMode, EXECUTE_TOOL_ALIAS } from "../constants";
 import type {
   RouteExecuteRequestOutput,
   RouteExecuteResponseOutput,
 } from "../definition";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
-import { asksForApproval } from "../needs-approval";
+import { asksForApproval, needsApproval } from "../needs-approval";
 import { closestNames, UNKNOWN_NAME_LIMIT } from "./closest-names";
 import { pickedMediaModelRefusal } from "./picked-media-model";
 import type { RouteExecuteContext } from "./types";
@@ -77,6 +81,33 @@ const REFUSAL_ALLOWED_IDS_LIMIT = 20;
 /** Most tools one refusal names; the closest names come first. */
 const REFUSAL_NAMED_TOOLS_LIMIT = 20;
 
+/**
+ * Whether a call of a run nobody watches can wait: its message is saved in a
+ * chat the person can open later. A nested call or one of another program has
+ * no message of its own.
+ */
+function canWaitInThread(context: ToolExecutionContext): boolean {
+  return (
+    context.threadId !== undefined &&
+    context.rootFolderId !== DefaultFolderId.INCOGNITO &&
+    context.callerToolCallId !== undefined &&
+    context.pendingToolMessages?.has(context.callerToolCallId) === true
+  );
+}
+
+/** What the confirmation gate has to know about a call. */
+interface ConfirmationCall {
+  toolName: string;
+  data: { callbackMode?: string | null };
+  /** The checked arguments. */
+  input: Record<string, WidgetData>;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  platform: Platform;
+  toolExecutionContext: ToolExecutionContext;
+  logger: EndpointLogger;
+}
+
 export class ExecuteToolGuards {
   /**
    * The one place where a refusal the user can lift becomes the approval card.
@@ -89,14 +120,19 @@ export class ExecuteToolGuards {
     ctx: RouteExecuteContext;
     input: Record<string, WidgetData>;
     refusal: ErrorResponseType;
+    /** The call may also wait in a run nobody watches. */
+    waitsUnwatched?: boolean;
   }): Promise<ResponseType<{ status: string; toolName: string }>> {
-    const { ctx, input, refusal } = params;
+    const { ctx, input, refusal, waitsUnwatched = false } = params;
     const { toolName, toolExecutionContext, logger } = ctx;
     if (
       ctx.platform !== Platform.AI ||
       toolExecutionContext.isConfirmedReExecution === true ||
       !asksForApproval(refusal) ||
-      !hasSomeoneToAsk(toolExecutionContext)
+      !(
+        hasSomeoneToAsk(toolExecutionContext) ||
+        (waitsUnwatched && canWaitInThread(toolExecutionContext))
+      )
     ) {
       return refusal;
     }
@@ -533,27 +569,87 @@ export class ExecuteToolGuards {
    * Skipped for plain headless callers (MCP/CLI/cron — no confirmation UI;
    * the mechanism is stream-only), but NOT for ws-provider receiver loops
    * (relayReceiver): those mirror a live session whose originator has the UI.
+   * A tool the administrator put on the "always ask first" list is not skipped:
+   * its call waits in the saved chat of the run, or is refused without one.
    *
-   * Returns the waiting placeholder when the gate fires, null to proceed.
+   * Returns the waiting placeholder or the refusal when the gate fires, null to
+   * proceed.
    */
-  static async applyConfirmationGate(params: {
-    toolName: string;
-    data: { callbackMode?: string | null };
-    /** The checked arguments. Unset: the card keeps what the model wrote. */
-    input?: Record<string, WidgetData>;
-    toolExecutionContext: ToolExecutionContext;
-    logger: EndpointLogger;
-  }): Promise<{ status: string; toolName: string } | null> {
-    const { toolName, input, toolExecutionContext, logger } = params;
+  static async applyConfirmationGate(
+    params: ConfirmationCall & {
+      /** False: the card keeps the words the model wrote. */
+      showsCheckedInput: boolean;
+    },
+  ): Promise<ResponseType<{ status: string; toolName: string }> | null> {
+    const { toolName, input, toolExecutionContext, logger, locale } = params;
     if (!(await ExecuteToolGuards.isConfirmationRequired(params))) {
       return null;
     }
-    return ExecuteToolGuards.parkForConfirmation({
+    if (
+      !hasSomeoneToAsk(toolExecutionContext) &&
+      !canWaitInThread(toolExecutionContext)
+    ) {
+      const { t } = approvalRulesTranslation.scopedT(locale);
+      return needsApproval(
+        t("refused", { tool: getPreferredName(toolName) }),
+        "tool-always-asks-first",
+      );
+    }
+    return success(
+      ExecuteToolGuards.parkForConfirmation({
+        toolName,
+        input: params.showsCheckedInput ? input : undefined,
+        toolExecutionContext,
+        logger,
+      }),
+    );
+  }
+
+  /**
+   * Whether the administrator wants a person to agree first. Counts for calls
+   * of an AI, not for what a person starts in a form, a terminal or a schedule.
+   */
+  private static async administratorAsks({
+    toolName,
+    input,
+    user,
+    platform,
+    logger,
+  }: ConfirmationCall): Promise<boolean> {
+    if (platform !== Platform.AI && platform !== Platform.MCP) {
+      return false;
+    }
+    const { readApprovalRules } =
+      await import("../approval-rules/store.server");
+    const rules = await readApprovalRules();
+    if (!rules) {
+      // A local MCP server works without a database, and so without rules.
+      const asks = user.id !== CLI_BYPASS_USER_ID;
+      logger.warn("[RouteExecute] Approval rules unknown", { toolName, asks });
+      return asks;
+    }
+    if (rules.size === 0) {
+      return false;
+    }
+    const { isRouteExcludedFromBuild } =
+      await import("@/generated/routes/handlers");
+    const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+    const target = isRouteExcludedFromBuild(toolName)
+      ? null
+      : await getEndpoint(toolName);
+    const tool = toolThatAsks(rules, {
       toolName,
       input,
-      toolExecutionContext,
-      logger,
+      roles: user.roles,
+      readsOnly: target?.method === Methods.GET,
     });
+    if (tool !== null) {
+      logger.debug("[RouteExecute] Administrator wants an approval", {
+        toolName,
+        tool,
+      });
+    }
+    return tool !== null;
   }
 
   /**
@@ -604,18 +700,20 @@ export class ExecuteToolGuards {
    * Whether the requiresConfirmation gate fires for this call (no side
    * effects). See applyConfirmationGate.
    */
-  static async isConfirmationRequired(params: {
-    toolName: string;
-    data: { callbackMode?: string | null };
-    toolExecutionContext: ToolExecutionContext;
-    logger: EndpointLogger;
-  }): Promise<boolean> {
+  static async isConfirmationRequired(
+    params: ConfirmationCall,
+  ): Promise<boolean> {
     const { toolName, data, toolExecutionContext, logger } = params;
     if (
       data.callbackMode === "approve" ||
-      toolExecutionContext.isConfirmedReExecution === true ||
-      !hasSomeoneToAsk(toolExecutionContext)
+      toolExecutionContext.isConfirmedReExecution === true
     ) {
+      return false;
+    }
+    if (await ExecuteToolGuards.administratorAsks(params)) {
+      return true;
+    }
+    if (!hasSomeoneToAsk(toolExecutionContext)) {
       return false;
     }
     // A route left out of this server build (bundle-ignored, e.g. builder /
@@ -913,6 +1011,10 @@ export class ExecuteToolGuards {
       const gateParams = {
         toolName,
         data: { callbackMode },
+        input,
+        user,
+        locale: ctx.locale,
+        platform: ctx.platform,
         toolExecutionContext,
         logger,
       };
@@ -932,10 +1034,10 @@ export class ExecuteToolGuards {
       }
       const gate = await ExecuteToolGuards.applyConfirmationGate({
         ...gateParams,
-        input,
+        showsCheckedInput: true,
       });
       if (gate) {
-        return success(gate);
+        return gate;
       }
     }
 

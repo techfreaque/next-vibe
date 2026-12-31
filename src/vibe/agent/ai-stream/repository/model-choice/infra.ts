@@ -58,6 +58,7 @@ import {
   withIgnoredProvider,
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
+import { createOwnServer } from "../../providers/own-server";
 import { bindRouteStallRequester } from "../../providers/routing/route-stall-breaker";
 import type { NextRoute } from "../../providers/routing/shown-price";
 import {
@@ -143,6 +144,7 @@ export class ProviderFactory {
         | typeof createOpenUncensored
         | typeof createAimlApi
         | typeof createComputeCheap
+        | typeof createOwnServer
         | typeof createNativeAgent
       >
     | {
@@ -354,6 +356,11 @@ export class ProviderFactory {
 
       case ApiProvider.COMPUTE_CHEAP:
         return media.provider(createComputeCheap(logger, fetchImpl));
+
+      case ApiProvider.OWN_SERVER:
+        return media.provider(
+          createOwnServer(logger, fetchImpl, modelOption.id),
+        );
 
       default: {
         // Records every chat-completion attempt (resends included) the

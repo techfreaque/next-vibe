@@ -524,7 +524,7 @@ export class VideoGenerationRepository {
     // Another route of the SAME model takes over when the catalog route's
     // provider is not configured.
     const runAvailability = await getEnvAvailability();
-    if (!isModelProviderAvailable(catalogModel, runAvailability)) {
+    if (!isModelProviderAvailable(catalogModel, runAvailability, user)) {
       const sameModelRoute = filterVideoGenModels(
         {
           selectionType: ModelSelectionType.MANUAL,
@@ -991,7 +991,7 @@ export class VideoGenerationRepository {
               (entry) => entry.route.apiProvider === alternate.apiProvider,
             ) ||
             (alternate.adminOnly === true && videoModel.adminOnly !== true) ||
-            !isModelProviderAvailable(alternate, environment) ||
+            !isModelProviderAvailable(alternate, environment, user) ||
             (!resolvedSeedImageUrl && !alternate.inputs.includes("text")) ||
             (resolvedSeedImageUrl !== undefined &&
               !alternate.inputs.includes("image")) ||

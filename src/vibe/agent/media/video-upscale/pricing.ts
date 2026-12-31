@@ -9,6 +9,7 @@ export enum VideoUpscaleModelId {
 
 export const VIDEO_UPSCALE_ROUTE = {
   id: VideoUpscaleModelId.SEEDVR2,
+  name: "SeedVR2",
   providerModel: VideoUpscaleModelId.SEEDVR2,
   apiProvider: ApiProvider.NANO_GPT,
 };

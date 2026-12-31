@@ -183,3 +183,26 @@ test("legacy localized labels and the new id are one feature row, labeled in the
   }
   expect(result.data.featureLabels[WEB_SEARCH_ALIAS]).toBe(titleDe);
 });
+
+test("a table says in words when the recorded cost carries no margin, and names the model", async () => {
+  const { CreditFiguresRepository } = await import("../figures/repository");
+  const { default: definition } = await import("../figures/definition");
+  const { scopedTranslation } = await import("./i18n");
+  const locale = "en-GLOBAL";
+  const result = await CreditFiguresRepository.read({
+    data: definition.GET.requestSchema.parse({
+      figures: ["byModel", "marginPct"],
+      range: { from: new Date("2026-11-15T00:00:00Z"), to: new Date("2026-11-22T00:00:00Z") },
+    }),
+    t: scopedTranslation.scopedT(locale).t,
+    logger: createEndpointLogger(false, locale),
+    locale,
+  });
+  if (!result.success) {
+    return expect.unreachable(result.message);
+  }
+  // Half of the spend has a cost: the other half could turn the margin around.
+  expect(result.data.marginPct?.current).toEqual({ value: null, state: "missing" });
+  const row = result.data.byModel?.rows.find(({ key }) => key === "kimi-k3");
+  expect(row?.cells).toMatchObject({ name: "Kimi K3", costUsd: 3, marginPct: "not enough cost data" });
+});

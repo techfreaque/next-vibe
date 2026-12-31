@@ -10,6 +10,7 @@ import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
@@ -79,6 +80,10 @@ describe("resolveAgentContext contact-form on every skill (T-146)", () => {
         await ExecuteToolGuards.isConfirmationRequired({
           toolName: toolId,
           data: {},
+          input: {},
+          user: publicUser,
+          locale: defaultLocale,
+          platform: Platform.AI,
           toolExecutionContext,
           logger,
         }),

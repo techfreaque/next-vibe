@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Politiques d'utilisation des sources",
-      titleShort: "Politique d'utilisation",
+      title: "Règles pour vos abonnements",
+      titleShort: "Règles d'abonnement",
       description:
         "Consulter le lissage de quota par source, la réserve propriétaire, les dérogations actives, les budgets et les autorisations utilisateur.",
       success: {

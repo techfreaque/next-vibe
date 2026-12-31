@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Sistema",
       contractNotice: "Scadenza disdetta",
       contractEnding: "Contratto in scadenza",
+      waitsForApproval: "In attesa di approvazione",
     },
   },
 
@@ -55,6 +56,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} scade a breve",
       body: "Il termine di disdetta è passato. Il contratto scade tra {{amount}} giorni.",
+    },
+    waitsForApproval: {
+      title: "{{name}} aspetta il tuo OK",
+      body: "Un’attività in background vuole usare uno strumento. Apri la chat e consenti o rifiuta.",
     },
     fallbackTaskName: "Attività in background",
   },

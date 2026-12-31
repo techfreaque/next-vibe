@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Gambar tidak ditemukan di tautan itu. Unggah gambarnya atau berikan tautan langsung ke file gambar.",
+    balanceTooLow:
+      "Ini membutuhkan {{cost}} kredit, sedangkan saldonya {{balance}}. Tidak ada yang dibuat dan tidak ada kredit yang dipotong.",
     priceAboveAccepted:
       "Panggilan ini butuh sekitar {{credits}} kredit, lebih dari {{accepted}} kredit yang disetujui. Tidak ada yang ditagih. Tanyakan dulu ke orangnya, lalu panggil lagi dengan batas lebih tinggi.",
     remoteBlocked:
@@ -68,6 +70,7 @@ export const translations: typeof enTranslations = {
           "Dolphin 3.0 R1 Mistral 24B adalah model bahasa besar tanpa sensor berbasis Mistral.",
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B adalah model bahasa besar tanpa sensor berbasis Llama 3.",
+        ownServer: "Model di server yang dihubungkan instalasi ini.",
         veniceUncensored:
           "Dolphin Mistral 24B edisi Venice adalah model tanpa sensor buatan Venice. Tingkat penolakannya termasuk yang terendah, cocok untuk fiksi dan obrolan bebas. Bisa membaca gambar, dengan konteks 128K dan biaya rendah. Penyetelannya menghapus penolakan, sementara sudut pandang Mistral tetap terlihat saat membahas politik atau menulis adegan paling gelap. Untuk sudut pandang lain, pilih UncensoredLM. Untuk pemrograman dan analisis berat, Qwen 3.6 Plus Uncensored lebih andal.",
         veniceUncensoredRoleplay:

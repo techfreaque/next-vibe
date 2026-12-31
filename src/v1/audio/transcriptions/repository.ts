@@ -10,6 +10,7 @@ import "server-only";
 
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { STT_AUTO_LANGUAGE } from "next-vibe/agent/media/shared/speech-language";
+import { filterSttModels } from "next-vibe/agent/media/speech-to-text/models";
 import {
   SpeechToTextRepository,
   type SttSegment,
@@ -38,6 +39,7 @@ import {
   v1ErrorFromToolFailure,
 } from "../../shared/media";
 import { resolveV1TranscriptionModel } from "../../shared/media-models";
+import { missingModelMessage } from "../../shared/model-missing";
 import { openAiErrorResponse, openAiJson } from "../../shared/openai";
 import type { V1TranscriptionFormat } from "./definition";
 
@@ -159,7 +161,13 @@ export class V1AudioTranscriptionsRepository {
       return openAiErrorResponse(
         v1Error(
           404,
-          t("openai.modelNotFound", { model: data.model }),
+          await missingModelMessage({
+            requested: data.model,
+            offered: (available) => filterSttModels(null, gate.user, available),
+            user: gate.user,
+            locale,
+            t,
+          }),
           "not_found_error",
           "model_not_found",
           "model",

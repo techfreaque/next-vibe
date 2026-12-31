@@ -34,6 +34,7 @@ import {
 } from "../run-state/streaming-state";
 import { turnStoppedAt } from "../setup/early-stop";
 import type { Turn } from "./turn";
+import { announceWaitingForApproval } from "./waits-for-approval";
 
 /**
  * Order matters: cancel the pending timer → clearStreamingState (must run
@@ -101,6 +102,9 @@ async function endTurn(
     abortReasonName === AbortReason.TOOL_CONFIRMATION ||
     abortReasonName === AbortReason.STREAM_TIMEOUT;
   const wasAborted = streamAbortController.signal.aborted && !isParkAbort;
+  if (abortReasonName === AbortReason.TOOL_CONFIRMATION) {
+    await announceWaitingForApproval(turn);
+  }
   const suppressed = toolExecutionContext.suppressedWakeUpToolMessageIds;
   const pendingWakeUps = suppressed
     ? outcome.wakeUps.filter((p) => !suppressed.has(p.toolMessageId))

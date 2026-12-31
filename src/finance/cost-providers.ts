@@ -114,15 +114,16 @@ const API_PROVIDER_BY_KEY: ReadonlyMap<string, ApiProvider> = new Map(
   Object.values(ApiProvider).map((p): [string, ApiProvider] => [p, p]),
 );
 
-/** Display name of a cost provider key. */
-export function costProviderLabel(key: string): string {
+/** Display name of a cost provider key, when it is one we know. */
+export function findCostProviderLabel(key: string): string | undefined {
   const service = toolServices.find(({ apiProvider }) => apiProvider === key);
-  if (service) {
-    return service.label;
-  }
   const match = API_PROVIDER_BY_KEY.get(key);
+  return service?.label ?? (match && apiProviderDisplayNames[match]);
+}
+
+export function costProviderLabel(key: string): string {
   // eslint-disable-next-line i18next/no-literal-string -- operator-facing label
-  return match ? apiProviderDisplayNames[match] : "Unattributed";
+  return findCostProviderLabel(key) ?? "Unattributed";
 }
 
 /**

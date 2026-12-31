@@ -155,6 +155,9 @@ export const translations: typeof enTranslations = {
       guestPct: "Invitados %",
       freePct: "Gratis %",
       noCost: "sin datos de coste",
+      notEnoughCost: "faltan datos de coste",
+      newSpend: "nuevo",
+      before: "era {{value}}",
     },
     kpi: {
       creditsSpent: "Créditos gastados",

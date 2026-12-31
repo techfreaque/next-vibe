@@ -342,7 +342,13 @@ export function formatPointsDelta(
 
 type KpiChange = { kind: "relative" | "points" | "absolute"; amount: number };
 
-/** Use an absolute change from zero, where a relative change is undefined. */
+/**
+ * From ten times the old value on, a percentage only says how small that was:
+ * the added amount next to it is what a person can read.
+ */
+const READABLE_GROWTH = 10;
+
+/** An absolute change where a relative one is undefined or unreadable. */
 export function kpiChange(
   value: number | null,
   previous: number | null | undefined,
@@ -357,10 +363,11 @@ export function kpiChange(
   if (format === "percent") {
     return { kind: "points", amount: value - previous };
   }
-  if (previous === 0) {
-    return { kind: "absolute", amount: value };
-  }
-  return { kind: "relative", amount: (value - previous) / Math.abs(previous) };
+  const amount = value - previous;
+  const relative = amount / Math.abs(previous);
+  return previous === 0 || Math.abs(relative) >= READABLE_GROWTH
+    ? { kind: "absolute", amount }
+    : { kind: "relative", amount: relative };
 }
 
 export function formatKpiChange(

@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "इस लिंक पर कोई तस्वीर नहीं मिली। तस्वीर अपलोड करें या उसकी फ़ाइल का सीधा लिंक दें।",
+    balanceTooLow:
+      "इसकी कीमत {{cost}} क्रेडिट है और बैलेंस {{balance}} है। कुछ नहीं बना और कोई क्रेडिट नहीं कटा।",
     priceAboveAccepted:
       "इस कॉल में करीब {{credits}} क्रेडिट लगेंगे, जबकि मंज़ूरी {{accepted}} क्रेडिट की है। कुछ नहीं काटा गया। व्यक्ति से पूछें, फिर ज़्यादा सीमा के साथ दोबारा कॉल करें।",
     remoteBlocked:
@@ -68,6 +70,7 @@ export const translations: typeof enTranslations = {
           "Dolphin 3.0 R1 Mistral 24B: Mistral पर आधारित अनसेंसर्ड लार्ज लैंग्वेज मॉडल",
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B: Llama 3 पर आधारित अनसेंसर्ड लार्ज लैंग्वेज मॉडल",
+        ownServer: "इस इंस्टॉलेशन से जुड़े सर्वर का मॉडल।",
         veniceUncensored:
           "Venice का अपना अनसेंसर्ड मॉडल, Venice एडिशन में Dolphin Mistral 24B। कहीं भी सबसे कम इनकार दर में से एक: फ़िक्शन, खुली अनसेंसर्ड बातचीत। इमेज पढ़ता है, 128K कॉन्टेक्स्ट, सस्ता। यह डीसेंसरिंग फ़ाइन-ट्यून है: इनकार हट गए, पर राजनीति और सबसे डार्क सीन पर Mistral का नज़रिया अब भी है। अलग नज़रिए के लिए UncensoredLM लें। कोड और भारी विश्लेषण में कमज़ोर। उसके लिए Qwen 3.6 Plus Uncensored लें।",
         veniceUncensoredRoleplay:

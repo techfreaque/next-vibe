@@ -51,7 +51,7 @@ export function suggestChatModels(params: {
       option.apiProvider === ApiProvider.NATIVE_AGENT ||
       option.apiProvider === ApiProvider.CLAUDE_CODE ||
       (option.adminOnly === true && !isAdmin) ||
-      !isModelProviderAvailable(option, availability)
+      !isModelProviderAvailable(option, availability, user)
     ) {
       continue;
     }

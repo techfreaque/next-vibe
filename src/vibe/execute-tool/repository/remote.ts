@@ -367,15 +367,23 @@ export class RemoteDispatch {
     // requiresConfirmation applies to the TARGET tool wherever it runs — the
     // same shared gate as the local path. Without this, routing a gated tool
     // through a remote instance silently bypasses its confirmation requirement.
-    if (platform === Platform.AI) {
+    if (platform === Platform.AI || platform === Platform.MCP) {
       const gate = await ExecuteToolGuards.applyConfirmationGate({
         toolName,
         data: { callbackMode: data.callbackMode },
+        input: input ?? {},
+        showsCheckedInput: false,
+        user,
+        locale: ctx.locale,
+        platform,
         toolExecutionContext,
         logger,
       });
       if (gate) {
-        return { kind: "return", value: success({ result: gate }) };
+        return {
+          kind: "return",
+          value: gate.success ? success({ result: gate.data }) : gate,
+        };
       }
     }
 

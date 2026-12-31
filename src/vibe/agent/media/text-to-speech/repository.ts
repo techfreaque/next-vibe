@@ -35,6 +35,8 @@ import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getEnvAvailability } from "../../availability/env-availability";
 import { readSpeechLanguagePreference } from "../../chat/settings/speech-language";
 import { getStorageAdapter } from "../../chat/storage/index";
+import { refuseUnapprovedModel } from "../../models/access/refusal.server";
+import { isModelApproved } from "../../models/access/rules";
 import {
   ApiProvider,
   calculateTtsCreditCost,
@@ -215,6 +217,25 @@ export class TextToSpeechRepository {
         logger,
       );
       if (voice.success) {
+        const { installationModels } = await getEnvAvailability();
+        const requested = output.cloneRoute
+          ? [output.cloneRoute]
+          : VOICE_CLONE_ROUTES;
+        const routes = requested.filter(({ id }) =>
+          isModelApproved(id, installationModels, user),
+        );
+        const refusal =
+          routes.length === 0
+            ? await refuseUnapprovedModel({
+                model: requested[0],
+                alternatives: VOICE_CLONE_ROUTES,
+                user,
+                locale,
+              })
+            : null;
+        if (refusal) {
+          return refusal;
+        }
         return TextToSpeechRepository.convertWithClonedVoice(
           data,
           voice.data,
@@ -226,7 +247,7 @@ export class TextToSpeechRepository {
           output,
           callbacks,
           billLater,
-          output.cloneRoute ? [output.cloneRoute] : VOICE_CLONE_ROUTES,
+          routes,
         );
       }
       return voice;

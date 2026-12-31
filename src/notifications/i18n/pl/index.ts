@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "System",
       contractNotice: "Termin wypowiedzenia",
       contractEnding: "Umowa wygasa",
+      waitsForApproval: "Czeka na zgodę",
     },
   },
 
@@ -55,6 +56,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} wkrótce wygasa",
       body: "Termin wypowiedzenia minął. Umowa wygasa za {{amount}} dni.",
+    },
+    waitsForApproval: {
+      title: "{{name}} czeka na Twoją zgodę",
+      body: "Zadanie w tle chce użyć narzędzia. Otwórz czat i zezwól albo odmów.",
     },
     fallbackTaskName: "Zadanie w tle",
   },

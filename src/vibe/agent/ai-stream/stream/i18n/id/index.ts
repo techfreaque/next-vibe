@@ -548,6 +548,8 @@ export const translations: typeof enTranslations = {
     title: "Kesalahan streaming",
   },
   info: {
+    waitsForApproval:
+      "Tugas ini menunggu seseorang. Tugas ini ingin memakai alat yang bertanya dulu. Izinkan atau tolak di obrolannya, lalu tugas berlanjut.",
     turnEndedAfterTools:
       "Model mengakhiri giliran ini setelah menjalankan alat. Pilih Lanjutkan untuk memulai giliran baru dengan hasil yang tersimpan.",
     streamInterrupted:

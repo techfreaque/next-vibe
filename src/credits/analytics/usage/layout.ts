@@ -15,7 +15,42 @@ const block = (
   width,
 });
 
-export const creditUsageDashboard: DashboardDefault = {
+/** Prices, margins and what people bought: nothing to see where nobody buys. */
+const SALES_FIGURES: ReadonlySet<string> = new Set([
+  "paidShare",
+  "spendUsd",
+  "marginUsd",
+  "marginPct",
+  "freeShare",
+  "costedSpendUsd",
+  "freeCostUsd",
+  "spendByFunding",
+  "costVsSpend",
+]);
+/** People without an account, who only come through the public website. */
+const GUEST_FIGURES: ReadonlySet<string> = new Set([
+  "guestShare",
+  "spendByActor",
+]);
+
+export function creditUsageDashboard({
+  websiteOn,
+  creditSalesOn,
+}: {
+  websiteOn: boolean;
+  creditSalesOn: boolean;
+}): DashboardDefault {
+  return {
+    ...fullDashboard,
+    blocks: fullDashboard.blocks.filter(
+      ({ id }) =>
+        (creditSalesOn || !SALES_FIGURES.has(id)) &&
+        (websiteOn || !GUEST_FIGURES.has(id)),
+    ),
+  };
+}
+
+const fullDashboard: DashboardDefault = {
   dashboard: CREDIT_USAGE_REPORT_ALIAS,
   sources: [CREDIT_FIGURES_ALIAS],
   blocks: [

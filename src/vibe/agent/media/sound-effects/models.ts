@@ -7,6 +7,7 @@
  */
 
 import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { isModelApproved } from "../../models/access/rules";
 import {
   commercialUse,
   type CommercialUseInfo,
@@ -172,11 +173,21 @@ export function soundEffectRatePerSecond(model: SoundEffectModel): number {
   return chargeForRouteCredits(model, model.creditCostPerSecond);
 }
 
-/** Models whose provider is configured on this instance. */
+export function isSoundEffectModelAvailable(
+  model: SoundEffectModel,
+  availability: AgentEnvAvailability,
+): boolean {
+  return (
+    isModelApproved(model.id, availability.installationModels) &&
+    isApiProviderAvailable(model.apiProvider, availability)
+  );
+}
+
+/** Models that can run on this instance. */
 export function availableSoundEffectModels(
   availability: AgentEnvAvailability,
 ): SoundEffectModel[] {
   return Object.values(soundEffectModels).filter((model) =>
-    isApiProviderAvailable(model.apiProvider, availability),
+    isSoundEffectModelAvailable(model, availability),
   );
 }

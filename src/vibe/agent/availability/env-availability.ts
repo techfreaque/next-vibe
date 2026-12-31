@@ -13,6 +13,8 @@ import {
   activeProviderModelHolds,
 } from "../ai-stream/providers/routing/route-stall-breaker";
 import { agentPublicFlags, resolveWalletProviderApiKey } from "../env";
+import { applyInstallationModels } from "../models/access/installation-store";
+import type { InstallationModels } from "../models/access/rules";
 import { agentAvailabilityStore } from "./env-availability-state";
 import type { EndedRoute, HeldRoute } from "./route-availability";
 
@@ -73,6 +75,11 @@ export interface AgentEnvAvailability {
    */
   heldRoutes?: readonly HeldRoute[];
   endedRoutes?: readonly EndedRoute[];
+  /**
+   * Approved models, default models and models on own servers. Absent while
+   * the installation decided nothing: every model that runs here is approved.
+   */
+  installationModels?: InstallationModels;
 }
 
 // Read directly from agentPublicFlags (derived from server API keys in env.ts)
@@ -311,6 +318,14 @@ async function getConnectedInferenceAvailability(): Promise<
   }
 }
 
+async function getInstallationModelDecisions(): Promise<
+  InstallationModels | undefined
+> {
+  const { readInstallationModels } =
+    await import("../models/access/store.server");
+  return await readInstallationModels();
+}
+
 /**
  * Server-only snapshot of configured providers, connected inference, and route
  * health. Database-degraded public documents use env flags and in-memory holds.
@@ -342,13 +357,18 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
   if (envAvailability.nanoGPT && coreEnv.NODE_ENV !== Environment.TEST) {
     void refreshNanoGptCatalogModelHolds();
   }
-  const [connectedInference, endedRoutes] = await Promise.all([
-    getConnectedInferenceAvailability(),
-    getEndedRouteAvailability(),
-  ]);
-  return withHeldRoutes({
+  const [connectedInference, endedRoutes, installationModels] =
+    await Promise.all([
+      getConnectedInferenceAvailability(),
+      getEndedRouteAvailability(),
+      getInstallationModelDecisions(),
+    ]);
+  const availability = withHeldRoutes({
     ...envAvailability,
     ...connectedInference,
     ...(endedRoutes.length > 0 && { endedRoutes }),
+    ...(installationModels && { installationModels }),
   });
+  applyInstallationModels(availability);
+  return availability;
 }

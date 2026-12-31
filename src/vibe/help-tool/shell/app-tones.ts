@@ -77,7 +77,6 @@ const assigned: Partial<Record<string, number>> = {
   // AI
   aiChat: 2,
   ai: 8,
-  modelCatalog: 11,
   skills: 3,
   // System
   analytics: 2,

@@ -1,17 +1,16 @@
+import { onInstallationModels } from "../../models/access/installation-store";
+import { registerSystemPick } from "../../models/access/system-picks";
 import {
   ModelSelectionType,
   ModelSortDirection,
   ModelSortField,
 } from "../../skills/enum";
-import type { VoiceModelSelection } from "./models";
-import { TtsModelId } from "./models";
+import type { VoiceManualModelSelection } from "./models";
+import { ttsModelDefinitions, TtsModelId } from "./models";
 
 export const TEXT_TO_SPEECH_ALIAS = "text-to-speech" as const;
 
-/** System default TTS voice ID */
-export const DEFAULT_TTS_VOICE_ID: TtsModelId = TtsModelId.OPENAI_NOVA;
-
-export const DEFAULT_TTS_MODEL_SELECTION: VoiceModelSelection = {
+export const DEFAULT_TTS_MODEL_SELECTION: VoiceManualModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
   manualModelId: TtsModelId.OPENAI_NOVA,
   sortBy: ModelSortField.INTELLIGENCE,
@@ -19,6 +18,20 @@ export const DEFAULT_TTS_MODEL_SELECTION: VoiceModelSelection = {
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
 };
+
+registerSystemPick({
+  kind: "voice",
+  selection: DEFAULT_TTS_MODEL_SELECTION,
+  catalog: ttsModelDefinitions,
+  source: "default",
+});
+
+/** The voice that speaks when nobody chose one. Follows the selection above. */
+export let DEFAULT_TTS_VOICE_ID: TtsModelId =
+  DEFAULT_TTS_MODEL_SELECTION.manualModelId;
+onInstallationModels(() => {
+  DEFAULT_TTS_VOICE_ID = DEFAULT_TTS_MODEL_SELECTION.manualModelId;
+});
 
 /** Audio formats a TTS call can ask for (OpenAI's response_format values). */
 export const TTS_OUTPUT_FORMATS = [

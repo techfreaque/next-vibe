@@ -35,7 +35,9 @@ import type {
   AiProvidersRequest,
   AiProvidersResponse,
 } from "./definition";
+import { readProviderFacts } from "./facts/repository";
 import { scopedTranslation } from "./i18n";
+import { listOwnServers } from "./own-servers/repository";
 import type { ProviderKeyStatus } from "./schema";
 import { providerKeyStatus } from "./status";
 import { getProviderUsage } from "./usage/repository";
@@ -148,17 +150,27 @@ async function readKeyStatus(
   };
 }
 
+/** One status per known key, from readings of the last minute unless asked again. */
+export function providerKeyStatuses(
+  refresh = false,
+): Promise<ProviderKeyStatus[]> {
+  return Promise.all(PROVIDER_KEYS.map((key) => readKeyStatus(key, refresh)));
+}
+
 export async function getAiProviders(
   data: AiProvidersRequest,
   signal: AbortSignal,
 ): Promise<ResponseType<AiProvidersResponse>> {
   const refresh = data.refresh ?? false;
-  const [usage, subscriptions, keys, writable] = await Promise.all([
-    getProviderUsage({ refresh }, signal),
-    readSubscriptions(),
-    Promise.all(PROVIDER_KEYS.map((key) => readKeyStatus(key, refresh))),
-    SystemSettingsRepository.checkWritable(),
-  ]);
+  const [usage, subscriptions, keys, writable, servers, facts] =
+    await Promise.all([
+      getProviderUsage({ refresh }, signal),
+      readSubscriptions(),
+      providerKeyStatuses(refresh),
+      SystemSettingsRepository.checkWritable(),
+      listOwnServers(),
+      readProviderFacts(),
+    ]);
   if (!usage.success) {
     return usage;
   }
@@ -166,6 +178,8 @@ export async function getAiProviders(
     subscriptions,
     quotas: usage.data.providers,
     keys,
+    servers,
+    facts,
     writable,
   });
 }

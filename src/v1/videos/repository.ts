@@ -11,6 +11,7 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import { checkMediaBalance } from "next-vibe/agent/media/shared/media-generation";
 import { scopedTranslation as videoScopedTranslation } from "next-vibe/agent/media/video-generation/i18n";
 import {
+  filterVideoGenModels,
   resolveVideoClipSeconds,
   resolveVideoGenRouteForFrames,
   videoClipCredits,
@@ -55,6 +56,7 @@ import {
   getV1MediaModelRetirement,
   resolveV1VideoModel,
 } from "../shared/media-models";
+import { missingModelMessage } from "../shared/model-missing";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import {
   V1_VIDEO_ASPECT_RATIOS,
@@ -123,7 +125,14 @@ export class V1VideosRepository {
           404,
           retirement
             ? retiredModelMessage(locale, retirement)
-            : t("openai.modelNotFound", { model: data.model }),
+            : await missingModelMessage({
+                requested: data.model,
+                offered: (available) =>
+                  filterVideoGenModels(null, gate.user, available),
+                user: gate.user,
+                locale,
+                t,
+              }),
           "not_found_error",
           retirement ? "model_retired" : "model_not_found",
           "model",

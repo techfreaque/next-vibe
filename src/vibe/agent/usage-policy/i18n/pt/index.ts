@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Políticas de uso de fontes",
-      titleShort: "Política de uso",
+      title: "Regras para suas assinaturas",
+      titleShort: "Regras de assinatura",
       description:
         "Visualize o ritmo de cota por fonte, reserva do proprietário, substituições ativas, orçamentos monetários e permissões por usuário.",
       success: {

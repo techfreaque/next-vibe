@@ -547,6 +547,8 @@ export const translations: typeof enTranslations = {
     title: "Erro na transmissão",
   },
   info: {
+    waitsForApproval:
+      "Esta tarefa espera uma pessoa. Ela quer usar uma ferramenta que pergunta antes. Permita ou recuse na conversa dela e ela continua.",
     turnEndedAfterTools:
       "O modelo encerrou este turno depois de usar ferramentas. Selecione Continuar para iniciar um novo turno com os resultados salvos.",
     streamInterrupted:

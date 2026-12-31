@@ -29,7 +29,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 import { formatCreditPrice } from "@/products/credit-money";
 
-import { DEFAULT_CHAT_MODEL_ID } from "../../ai-stream/constants";
+import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import { chatModelOptionsIndex } from "../../ai-stream/models";
 import {
   recordAbsorbedProviderCharge,
@@ -628,14 +628,14 @@ export class ImageGenerationRepository {
 
     const environment = await getEnvAvailability();
     const catalogRoutes = getImageGenRoutes(modelConfig.id);
-    const imageModel = isModelProviderAvailable(modelConfig, environment)
+    const imageModel = isModelProviderAvailable(modelConfig, environment, user)
       ? modelConfig
       : (catalogRoutes.find(
           (route): route is ModelOptionImageBased & { id: ImageGenModelId } =>
             isModelOptionImageBased(route) &&
             route.apiProvider !== ApiProvider.UNBOTTLED &&
             (route.adminOnly !== true || modelConfig.adminOnly === true) &&
-            isModelProviderAvailable(route, environment),
+            isModelProviderAvailable(route, environment, user),
         ) ?? modelConfig);
     // An edit needs compatible suggestions even when the picked route is offline.
     if (data.inputMediaUrl && !imageModel.inputs.includes("image")) {
@@ -657,7 +657,7 @@ export class ImageGenerationRepository {
 
     // No route of the picked model can run for this user: refuse by name
     // before any price or balance step, with the models that can.
-    if (!isModelProviderAvailable(imageModel, environment)) {
+    if (!isModelProviderAvailable(imageModel, environment, user)) {
       return fail({
         message: unavailableModelMessage({
           locale,
@@ -817,7 +817,7 @@ export class ImageGenerationRepository {
             !failoverRoutes.some(
               (route) => route.apiProvider === alternate.apiProvider,
             ) &&
-            isModelProviderAvailable(alternate, environment) &&
+            isModelProviderAvailable(alternate, environment, user) &&
             (alternate.supportedSizes === undefined ||
               alternate.supportedSizes.length === 0 ||
               alternate.supportedSizes.includes(size))
@@ -1995,7 +1995,7 @@ export class ImageGenerationRepository {
       role: ChatMessageRole.USER,
       // chatModel may be undefined when the image model isn't in the chat index —
       // fall back to the default chat model so the request is well-formed.
-      model: chatModel?.id ?? DEFAULT_CHAT_MODEL_ID,
+      model: chatModel?.id ?? DEFAULT_CHAT_MODEL_SELECTION.manualModelId,
       skill: NO_SKILL_ID,
       favoriteConfig: buildFavoriteConfig({
         id: "image-gen-headless",

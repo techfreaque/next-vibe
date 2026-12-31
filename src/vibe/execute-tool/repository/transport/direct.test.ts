@@ -11,6 +11,7 @@ import {
 } from "../../../core/route/response.schema";
 import { createEndpointLogger } from "../../../logger/server";
 import { scopedTranslation } from "../../../platforms/ai/i18n";
+import { Platform } from "../../../platforms/platforms";
 import type { ResolvedRelayContext } from "../../../realtime/core/relay-context";
 import { RemoteEventBridgeRepository } from "../../../realtime/remote-event-bridge/repository";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
@@ -378,6 +379,10 @@ describe("withDirectDispatchContext confirmation", () => {
     ExecuteToolGuards.isConfirmationRequired({
       toolName: "support-ticket-admin-reply",
       data: { callbackMode: null },
+      input: {},
+      user,
+      locale: defaultLocale,
+      platform: Platform.AI,
       toolExecutionContext,
       logger,
     });

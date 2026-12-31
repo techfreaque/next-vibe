@@ -3110,6 +3110,13 @@
       "when": 1798665382207,
       "tag": "20261230211622_waiting_mails",
       "breakpoints": true
+    },
+    {
+      "idx": 445,
+      "version": "7",
+      "when": 1798667948520,
+      "tag": "20261230215908_installation_models",
+      "breakpoints": true
     }
   ]
 }

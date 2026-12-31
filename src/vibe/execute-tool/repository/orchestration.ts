@@ -101,6 +101,7 @@ export async function orchestrateNonLocal(params: {
         ctx,
         input,
         refusal: value,
+        waitsUnwatched: true,
       });
       return asked.success ? success({ result: asked.data }) : asked;
     }

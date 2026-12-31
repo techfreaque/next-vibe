@@ -5,7 +5,7 @@ import "server-only";
 import { isProviderRequestFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import { findLatestThreadMessage } from "../context/tree-walk";
 import { logHeadlessMissingAssistant } from "../run-result";
-import { isStreamAbort } from "../run-state/constants";
+import { AbortReason, isStreamAbort } from "../run-state/constants";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
 import type { Turn } from "./turn";
 
@@ -34,6 +34,10 @@ export async function reportMissingAnswer(
   const streamAbort =
     reason instanceof Error && isStreamAbort(reason) ? reason : null;
   const abortReason = streamAbort?.reason ?? null;
+  if (abortReason === AbortReason.TOOL_CONFIRMATION) {
+    // The run goes on after a person decided. It owes no answer yet.
+    return;
+  }
   const providerCause =
     ctx.providerFailureFinishReason === "content-filter"
       ? "provider-content-filter"

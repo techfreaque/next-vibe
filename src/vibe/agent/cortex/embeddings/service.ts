@@ -13,6 +13,7 @@ import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
 import { trackOpenRouterFetch } from "../../ai-stream/provider-costs/recorder";
 import { readGenerationId } from "../../ai-stream/providers/openrouter/generation-attempts";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
+import { getEnvAvailability } from "../../availability/env-availability";
 import { agentEnv } from "../../env";
 /**
  * Cortex Embedding Service
@@ -20,6 +21,7 @@ import { agentEnv } from "../../env";
  * Used for semantic search across cortex nodes and chat messages.
  */
 import { resolveOpenRouterUsageCost } from "../../media/shared/openrouter-usage-cost";
+import { isModelApproved } from "../../models/access/rules";
 import { ApiProvider, listedCostToCredits } from "../../models/models";
 import {
   chunkTextForEmbedding,
@@ -34,6 +36,14 @@ const embeddingAttemptLogger = createEndpointLogger(false, defaultLocale);
 
 /** Embedding model used for all cortex and message embeddings */
 export const EMBEDDING_MODEL = "baai/bge-m3";
+
+/** Search goes on by words alone where the model has no key or no approval. */
+async function embeddingApiKey(): Promise<string | undefined> {
+  const { installationModels } = await getEnvAvailability();
+  return isModelApproved(EMBEDDING_MODEL, installationModels)
+    ? agentEnv.OPENROUTER_API_KEY
+    : undefined;
+}
 
 /** Embedding model dimension (baai/bge-m3 native = 1024) */
 export const EMBEDDING_DIMENSIONS = 1024;
@@ -235,7 +245,7 @@ export async function generateEmbeddingWithCost(
   toolExecutionContext: ToolExecutionContext,
   { systemEmbedding = false }: { systemEmbedding?: boolean } = {},
 ): Promise<EmbeddingResult | null> {
-  const apiKey = agentEnv.OPENROUTER_API_KEY;
+  const apiKey = await embeddingApiKey();
   if (!apiKey) {
     return null;
   }
@@ -291,7 +301,7 @@ export async function embedTogether(
   texts: readonly string[],
   toolExecutionContext: ToolExecutionContext,
 ): Promise<number[][] | null> {
-  const apiKey = agentEnv.OPENROUTER_API_KEY;
+  const apiKey = await embeddingApiKey();
   if (!apiKey || texts.length === 0) {
     return null;
   }

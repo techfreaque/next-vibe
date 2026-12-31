@@ -14,7 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
-import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
+import { DEFAULT_CHAT_MODEL_SELECTION } from "../../constants";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
 import { ProviderFactory } from "../model-choice/infra";
 
@@ -42,7 +42,7 @@ export function resolveCompactingModel(params: {
     };
   }
   const modelConfig = getChatModelForUser(
-    DEFAULT_CHAT_MODEL_ID,
+    DEFAULT_CHAT_MODEL_SELECTION.manualModelId,
     params.user,
     params.availability,
   );

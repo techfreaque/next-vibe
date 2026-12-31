@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Polityki zużycia źródeł",
-      titleShort: "Polityka zużycia",
+      title: "Zasady dla własnych subskrypcji",
+      titleShort: "Zasady subskrypcji",
       description:
         "Przeglądaj tempo limitów dla źródeł, rezerwę właściciela, aktywne nadpisania, budżety oraz uprawnienia użytkowników.",
       success: {

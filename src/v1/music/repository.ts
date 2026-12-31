@@ -14,6 +14,7 @@ import {
   type MusicDurationValue,
 } from "next-vibe/agent/media/music-generation/enum";
 import { scopedTranslation as musicScopedTranslation } from "next-vibe/agent/media/music-generation/i18n";
+import { filterMusicGenModels } from "next-vibe/agent/media/music-generation/models";
 import { MusicGenerationRepository } from "next-vibe/agent/media/music-generation/repository";
 import { checkMediaBalance } from "next-vibe/agent/media/shared/media-generation";
 import { calculateCreditCost } from "next-vibe/agent/models/models";
@@ -52,6 +53,7 @@ import {
   V1MediaJobsRepository,
 } from "../shared/media-jobs-repository";
 import { resolveV1MusicModel } from "../shared/media-models";
+import { missingModelMessage } from "../shared/model-missing";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import type { V1MusicPostRequestOutput } from "./definition";
 
@@ -106,7 +108,14 @@ export class V1MusicRepository {
       return openAiErrorResponse(
         v1Error(
           404,
-          t("openai.modelNotFound", { model: data.model }),
+          await missingModelMessage({
+            requested: data.model,
+            offered: (available) =>
+              filterMusicGenModels(null, gate.user, available),
+            user: gate.user,
+            locale,
+            t,
+          }),
           "not_found_error",
           "model_not_found",
           "model",

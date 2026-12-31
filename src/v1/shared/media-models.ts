@@ -230,12 +230,11 @@ for (const option of ttsModelOptions) {
  * to the requested engine.
  * Returns the route the TTS tool will run (cheapest available provider).
  */
-export function resolveV1SpeechVoice(
+/** The catalog voice a client means, whether or not it may run here. */
+export function v1SpeechVoiceId(
   model: string,
   voice: string | undefined,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): TtsModelOption | undefined {
+): TtsModelId | undefined {
   const modelName = model.trim().toLowerCase();
   const voiceName = voice?.trim().toLowerCase();
   let id = speechIds.get(modelName);
@@ -252,6 +251,16 @@ export function resolveV1SpeechVoice(
       id = preset;
     }
   }
+  return id;
+}
+
+export function resolveV1SpeechVoice(
+  model: string,
+  voice: string | undefined,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): TtsModelOption | undefined {
+  const id = v1SpeechVoiceId(model, voice);
   const routes = id && speechRoutes.get(id);
   return id && routes
     ? filterRoleModels(routes, manual(id), user, availability)[0]

@@ -28,6 +28,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getEnvAvailability } from "../../availability/env-availability";
 import { getStorageAdapter } from "../../chat/storage/index";
+import { refuseUnapprovedModel } from "../../models/access/refusal.server";
 import { readImageDimensions } from "../image-generation/image-dimensions";
 import { MediaStudioRepository } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
@@ -334,6 +335,10 @@ export class ImageUpscaleRepository {
       });
     }
 
+    const refusal = await refuseUnapprovedModel({ model, user, locale });
+    if (refusal) {
+      return refusal;
+    }
     if (!isImageUpscaleAvailable(await getEnvAvailability(), model)) {
       return fail({
         message: t("post.errors.providerUnavailable"),

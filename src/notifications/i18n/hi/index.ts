@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       system: "सिस्टम",
       contractNotice: "नोटिस की आखिरी तारीख",
       contractEnding: "कॉन्ट्रैक्ट खत्म हो रहा है",
+      waitsForApproval: "मंज़ूरी का इंतज़ार",
     },
   },
   templates: {
@@ -52,6 +53,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} जल्द खत्म हो रहा है",
       body: "नोटिस की तारीख निकल चुकी है। कॉन्ट्रैक्ट {{amount}} दिन में खत्म होगा।",
+    },
+    waitsForApproval: {
+      title: "{{name}} आपकी मंज़ूरी का इंतज़ार कर रहा है",
+      body: "बैकग्राउंड का एक काम टूल इस्तेमाल करना चाहता है। चैट खोलें और अनुमति दें या मना करें।",
     },
     fallbackTaskName: "बैकग्राउंड टास्क",
   },

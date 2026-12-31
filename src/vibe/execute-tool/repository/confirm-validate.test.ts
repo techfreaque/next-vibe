@@ -69,6 +69,10 @@ describe("validateBeforeConfirmation", () => {
       await ExecuteToolGuards.isConfirmationRequired({
         toolName: "contact-form",
         data: { callbackMode: null },
+        input: validInput,
+        user,
+        locale: defaultLocale,
+        platform: Platform.AI,
         toolExecutionContext: liveContext(),
         logger,
       }),

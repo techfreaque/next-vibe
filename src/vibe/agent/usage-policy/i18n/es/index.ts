@@ -39,8 +39,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Políticas de uso de fuentes",
-      titleShort: "Política de uso",
+      title: "Reglas para tus suscripciones",
+      titleShort: "Reglas de suscripción",
       description:
         "Ver el ritmo de cuota por fuente, la reserva del propietario, anulaciones activas, presupuestos monetarios y permisos por usuario.",
       success: {

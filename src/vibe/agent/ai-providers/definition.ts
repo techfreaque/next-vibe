@@ -21,7 +21,9 @@ import {
   quotaProviderSchema,
   quotaWindowSchema,
 } from "../ai-stream/providers/native-agent/quota/schema";
+import { providerFactsSchema } from "./facts/schema";
 import { scopedTranslation } from "./i18n";
+import { ownServerSchema } from "./own-servers/schema";
 import { providerBalanceSchema, providerKeyStatusSchema } from "./schema";
 import { providerErrorTypes, providerRoles } from "./shared";
 
@@ -91,6 +93,16 @@ const { GET } = createEndpoint({
         label: "list.keys",
         schema: z.array(providerKeyStatusSchema),
       }),
+      servers: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "list.servers",
+        schema: z.array(ownServerSchema),
+      }),
+      facts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "list.facts",
+        schema: z.array(providerFactsSchema),
+      }),
       writable: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "list.writable",
@@ -142,6 +154,25 @@ const { GET } = createEndpoint({
             },
             pausedUntil: null,
             detail: null,
+          },
+        ],
+        servers: [
+          {
+            id: "5f0c7a52-6f0e-4d2b-8a55-0c1b1f7f3a10",
+            name: "Server in the basement",
+            baseUrl: "http://192.0.2.10:8000/v1",
+            hasKey: false,
+            models: [],
+          },
+        ],
+        facts: [
+          {
+            provider: "OPENROUTER_API_KEY",
+            country: "US",
+            agreement: "requested",
+            agreementDate: null,
+            agreementUrl: null,
+            note: null,
           },
         ],
         writable: true,

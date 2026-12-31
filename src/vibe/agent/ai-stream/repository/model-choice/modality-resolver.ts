@@ -322,6 +322,9 @@ export async function resolveModelSkill(params: {
     });
   }
 
+  // First: it puts the installation's own models into the catalog.
+  const availability = await getEnvAvailability();
+
   // ── 1. Explicit model + its skill id (frontend already resolved both).
   // favoriteConfig rides through untouched as downstream context.
   if (model) {
@@ -334,8 +337,6 @@ export async function resolveModelSkill(params: {
       favoriteConfig,
     });
   }
-
-  const availability = await getEnvAvailability();
 
   // ── 2. Favorite → model (favorite modelSelection, skill-variant fallback) ─
   {
@@ -662,7 +663,7 @@ export class ModalityResolver {
         isSameId(option.id, modelId) &&
         isModelOptionTokenBased(option) &&
         (option.adminOnly !== true || isAdmin) &&
-        isModelProviderAvailable(option, availability) &&
+        isModelProviderAvailable(option, availability, user) &&
         routeOk(option),
     );
     const next = pickSameModelRoute({ modelId, routes, tried });

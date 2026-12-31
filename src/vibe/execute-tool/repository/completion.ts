@@ -76,6 +76,30 @@ import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
 
 export class TaskCompletion {
+  /** Tells the owner that a background run waits in its chat for a yes or no. */
+  static async notifyWaitsForApproval(
+    run: {
+      userId: string;
+      runId: string;
+      threadId: string;
+      rootFolderId: string;
+      name: string;
+    },
+    logger: EndpointLogger,
+  ): Promise<void> {
+    await NotificationsRepository.notify(
+      {
+        userId: run.userId,
+        type: NotificationType.WAITS_FOR_APPROVAL,
+        params: { name: run.name },
+        link: `/threads/${run.rootFolderId}/${run.threadId}`,
+        dedupeKey: `approval:${run.runId}`,
+        metadata: { threadId: run.threadId },
+      },
+      logger,
+    );
+  }
+
   /**
    * Serialize a handler's fail() response into the stored task output,
    * preserving the EXACT ErrorResponseType shape ({ success:false, message,

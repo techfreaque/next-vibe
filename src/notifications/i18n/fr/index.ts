@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Système",
       contractNotice: "Préavis à donner",
       contractEnding: "Contrat bientôt terminé",
+      waitsForApproval: "En attente d’accord",
     },
   },
 
@@ -55,6 +56,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} se termine bientôt",
       body: "La date limite de préavis est passée. Le contrat se termine dans {{amount}} jours.",
+    },
+    waitsForApproval: {
+      title: "{{name}} attend votre accord",
+      body: "Une tâche en arrière-plan veut utiliser un outil. Ouvrez la discussion, puis autorisez ou refusez.",
     },
     fallbackTaskName: "Tâche en arrière-plan",
   },

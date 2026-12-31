@@ -7,6 +7,7 @@
  */
 
 import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { isModelApproved } from "../../models/access/rules";
 import {
   commercialUse,
   type CommercialUseInfo,
@@ -94,7 +95,10 @@ export function isImageUpscaleAvailable(
   availability: AgentEnvAvailability,
   model: ImageUpscaleModel = IMAGE_UPSCALER,
 ): boolean {
-  return isApiProviderAvailable(model.apiProvider, availability);
+  return (
+    isModelApproved(model.id, availability.installationModels) &&
+    isApiProviderAvailable(model.apiProvider, availability)
+  );
 }
 
 /**

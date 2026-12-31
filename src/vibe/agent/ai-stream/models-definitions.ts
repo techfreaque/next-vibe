@@ -8,6 +8,7 @@ import { ModelUtility } from "../models/enum";
 import {
   ABLITERATION_NO_SAMPLING,
   ApiProvider,
+  apiProviderDisplayNames,
   calculateCreditCost,
   CLAUDE_4_5_SAMPLING,
   CLAUDE_NO_SAMPLING,
@@ -54,6 +55,7 @@ import {
   MUSE_GLIMMER_SAMPLING,
   MUSE_NO_SAMPLING,
   NEX_IC_SAMPLING,
+  OWN_SERVER_MODEL_PROVIDER,
   QWEN_3_5_SAMPLING,
   QWEN_3_7_THINKING_SAMPLING,
   QWEN_4_SAMPLING,
@@ -316,6 +318,27 @@ export enum ChatModelId {
   HY_4_1_FLASH_TEE = "hy4.1-flash-tee",
   CLAUDE_OPUS_5_6 = "claude-opus-5.6",
   CLAUDE_SONNET_5_6 = "claude-sonnet-5.6",
+  // Places for models on servers the installation connected (own-models.ts).
+  OWN_MODEL_1 = "own-model-1",
+  OWN_MODEL_2 = "own-model-2",
+  OWN_MODEL_3 = "own-model-3",
+  OWN_MODEL_4 = "own-model-4",
+  OWN_MODEL_5 = "own-model-5",
+  OWN_MODEL_6 = "own-model-6",
+  OWN_MODEL_7 = "own-model-7",
+  OWN_MODEL_8 = "own-model-8",
+  OWN_MODEL_9 = "own-model-9",
+  OWN_MODEL_10 = "own-model-10",
+  OWN_MODEL_11 = "own-model-11",
+  OWN_MODEL_12 = "own-model-12",
+  OWN_MODEL_13 = "own-model-13",
+  OWN_MODEL_14 = "own-model-14",
+  OWN_MODEL_15 = "own-model-15",
+  OWN_MODEL_16 = "own-model-16",
+  OWN_MODEL_17 = "own-model-17",
+  OWN_MODEL_18 = "own-model-18",
+  OWN_MODEL_19 = "own-model-19",
+  OWN_MODEL_20 = "own-model-20",
 }
 
 /** Immutable checkpoint revision and quantization confirmed for a pinned API route. */
@@ -335,6 +358,75 @@ interface ChatModelDefinition extends ModelDefinition {
   providers: ChatProviderConfig[];
 }
 
+/** Ids a model on an own server can take. Every schema and saved chat knows them. */
+export const OWN_MODEL_PLACES = [
+  ChatModelId.OWN_MODEL_1,
+  ChatModelId.OWN_MODEL_2,
+  ChatModelId.OWN_MODEL_3,
+  ChatModelId.OWN_MODEL_4,
+  ChatModelId.OWN_MODEL_5,
+  ChatModelId.OWN_MODEL_6,
+  ChatModelId.OWN_MODEL_7,
+  ChatModelId.OWN_MODEL_8,
+  ChatModelId.OWN_MODEL_9,
+  ChatModelId.OWN_MODEL_10,
+  ChatModelId.OWN_MODEL_11,
+  ChatModelId.OWN_MODEL_12,
+  ChatModelId.OWN_MODEL_13,
+  ChatModelId.OWN_MODEL_14,
+  ChatModelId.OWN_MODEL_15,
+  ChatModelId.OWN_MODEL_16,
+  ChatModelId.OWN_MODEL_17,
+  ChatModelId.OWN_MODEL_18,
+  ChatModelId.OWN_MODEL_19,
+  ChatModelId.OWN_MODEL_20,
+] as const;
+export type OwnModelPlace = (typeof OWN_MODEL_PLACES)[number];
+
+/** A place nobody uses: no route, so no list shows it. */
+export const EMPTY_OWN_MODEL: ChatModelDefinition = {
+  name: apiProviderDisplayNames[ApiProvider.OWN_SERVER],
+  by: OWN_SERVER_MODEL_PROVIDER,
+  description: "chat.models.descriptions.ownServer",
+  parameterCount: undefined,
+  contextWindow: 32_768,
+  icon: "server",
+  inputs: ["text"],
+  outputs: ["text"],
+  providers: [],
+  utilities: [ModelUtility.CHAT],
+  supportsTools: false,
+  intelligence: IntelligenceLevel.SMART,
+  content: ContentLevel.MAINSTREAM,
+  features: defaultFeatures,
+  enabled: false,
+};
+
+function emptyOwnModelPlaces(): Record<OwnModelPlace, ChatModelDefinition> {
+  return {
+    [ChatModelId.OWN_MODEL_1]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_2]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_3]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_4]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_5]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_6]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_7]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_8]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_9]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_10]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_11]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_12]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_13]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_14]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_15]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_16]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_17]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_18]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_19]: { ...EMPTY_OWN_MODEL },
+    [ChatModelId.OWN_MODEL_20]: { ...EMPTY_OWN_MODEL },
+  };
+}
+
 // No OpenRouter routes for first-party OpenAI, Anthropic or Google models:
 // OpenRouter refuses them for this deployment's account since 2026-12-08 (403
 // "violation of provider Terms Of Service", account level, every user and
@@ -343,6 +435,7 @@ interface ChatModelDefinition extends ModelDefinition {
 // OpenRouter serves these models again; openrouter-refused-routes.test.ts
 // guards the catalogs until then.
 export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
+  ...emptyOwnModelPlaces(),
   [ChatModelId.UNCENSORED_LM_V1_2]: {
     name: "UncensoredLM v1.2",
     by: "uncensoredAI",

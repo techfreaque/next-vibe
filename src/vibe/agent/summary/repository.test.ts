@@ -19,8 +19,13 @@ test("AI overview keeps its catalog and moderation figures and compares equal-le
   expect(report.data.summary.from).toBe("2026-12-01");
   expect(report.data.summary.to).toBe("2026-12-07");
   const blocks = report.data.view?.blocks;
-  expect(blocks?.[0]?.result?.link?.tool).toBe("chat-moderation");
-  for (const { id, result } of blocks?.slice(1) ?? []) {
+  expect(blocks?.[0]?.id).toBe("attention");
+  expect(blocks?.[0]?.result).toMatchObject({ kind: "status" });
+  expect(blocks?.find(({ id }) => id === "moderation")?.result?.link?.tool).toBe("chat-moderation");
+  // Usage and cost come from the ledger's own figures, not from a second count.
+  expect(blocks?.find(({ id }) => id === "byModel")?.source.tool).toBe("credit-figures");
+  const own = new Set(["models", "providers", "skills", "conversations"]);
+  for (const { id, result } of blocks?.filter((block) => own.has(block.id)) ?? []) {
     const metric = report.data.summary.kpis.find(({ label }) => label === id);
     expect(result).toMatchObject({
       kind: "scalar",

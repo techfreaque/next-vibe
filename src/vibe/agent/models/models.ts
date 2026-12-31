@@ -55,6 +55,7 @@ import {
   PriceLevel,
   PriceLevelDB,
 } from "../skills/enum";
+import { isModelApproved } from "./access/rules";
 import type { CommercialUseInfo } from "./commercial-use/enum";
 import { type Modality, ModelUtility, type ModelUtilityValue } from "./enum";
 import { activeTokenRates, type TokenTariff } from "./pricing/token-tariffs";
@@ -565,6 +566,8 @@ export enum ApiProvider {
   MODELSLAB = "modelslab",
   AIMLAPI = "aimlapi",
   UNBOTTLED = "unbottled",
+  /** A server the installation connected itself (models/access). */
+  OWN_SERVER = "own-server",
 }
 
 /**
@@ -629,6 +632,10 @@ export function getProviderFundingFactor(
 }
 
 export function getProviderMarkupFactor(apiProvider?: string): number {
+  // The installation's own cost: there is nobody to earn from.
+  if (apiProvider === ApiProvider.OWN_SERVER) {
+    return 1;
+  }
   return (
     1 +
     (apiProvider === ApiProvider.OPENROUTER
@@ -775,6 +782,7 @@ export const apiProviderDisplayNames: Record<ApiProvider, string> = {
   [ApiProvider.MODELSLAB]: "ModelsLab",
   [ApiProvider.AIMLAPI]: "AI/ML API",
   [ApiProvider.UNBOTTLED]: "Unbottled AI",
+  [ApiProvider.OWN_SERVER]: "Own server",
 };
 
 /**
@@ -1462,7 +1470,15 @@ export interface ModelProvider {
 
 export type ModelProviderId = keyof typeof modelProviders;
 
+/** Who made a model on an own server is not known, only where it runs. */
+export const OWN_SERVER_MODEL_PROVIDER = "ownServer";
+
 export const modelProviders: Record<string, ModelProvider> = {
+  [OWN_SERVER_MODEL_PROVIDER]: {
+    // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
+    name: "Own server",
+    icon: "server",
+  },
   openAI: {
     // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
     name: "OpenAI",
@@ -1762,20 +1778,27 @@ export function isApiProviderAvailable(
       return env.edenAiTts;
     case ApiProvider.ELEVENLABS:
       return env.elevenlabs;
+    case ApiProvider.OWN_SERVER:
+      return env.installationModels !== undefined;
     default:
       return true;
   }
 }
 
 /**
- * Returns true when the given model's API provider is configured in the environment.
- * Extracted here so it works on both server and client
- * without pulling in server-only env modules.
+ * Returns true when this route can run here: an administrator approved the
+ * model for this person and its API provider is configured. Without a user it
+ * answers whether anybody may use it.
+ * Works on both server and client without server-only env modules.
  */
 export function isModelProviderAvailable(
   model: ModelOptionBase,
   availability: AgentEnvAvailability,
+  user?: JwtPayloadType,
 ): boolean {
+  if (!isModelApproved(model.id, availability.installationModels, user)) {
+    return false;
+  }
   // Plan routes are absent unless enabled (GAB_PLAN_ROUTES_ENABLED).
   if (model.quotaFirst === true && availability.gabPlanRoutes !== true) {
     return false;
@@ -2547,7 +2570,8 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
   if (!selection) {
     const available = pool.filter(
       (m) =>
-        (!m.adminOnly || isAdmin) && isModelProviderAvailable(m, availability),
+        (!m.adminOnly || isAdmin) &&
+        isModelProviderAvailable(m, availability, user),
     );
     return deduplicateCheapestPerModel(preferCurrentModels(available), isAdmin);
   }
@@ -2566,7 +2590,7 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
       }
       // Admins see all available providers for this model; non-admins pick cheapest.
       const availableCandidates = candidates.filter((m) =>
-        isModelProviderAvailable(m, availability),
+        isModelProviderAvailable(m, availability, user),
       );
       if (availableCandidates.length === 0) {
         return [];
@@ -2579,7 +2603,7 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
     if (m.adminOnly && !isAdmin) {
       return false;
     }
-    if (!isModelProviderAvailable(m, availability)) {
+    if (!isModelProviderAvailable(m, availability, user)) {
       return false;
     }
     return modelMeetsFilterRanges(m, selection);

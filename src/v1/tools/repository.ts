@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { DEFAULT_CHAT_MODEL_ID } from "next-vibe/agent/ai-stream/constants";
+import { DEFAULT_CHAT_MODEL_SELECTION } from "next-vibe/agent/ai-stream/constants";
 import { AI_RUN_ALIAS } from "next-vibe/agent/ai-stream/run/constants";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
@@ -178,7 +178,7 @@ function aiRunInput(input: Record<string, WidgetData>): {
     ...input,
     ...(input["model"] || input["skill"] || input["favoriteId"]
       ? {}
-      : { model: DEFAULT_CHAT_MODEL_ID }),
+      : { model: DEFAULT_CHAT_MODEL_SELECTION.manualModelId }),
     availableTools: [
       { toolId: WEB_SEARCH_ALIAS },
       { toolId: FETCH_URL_SHORT_ALIAS },

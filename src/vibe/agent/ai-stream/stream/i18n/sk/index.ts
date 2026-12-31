@@ -544,6 +544,8 @@ export const translations: typeof enTranslations = {
     title: "Chyba prenosu odpovede",
   },
   info: {
+    waitsForApproval:
+      "Táto úloha čaká na človeka. Chce použiť nástroj, ktorý sa najprv pýta. Povoľte ho alebo odmietnite v jej chate a bude pokračovať.",
     turnEndedAfterTools:
       "Model ukončil tento ťah po použití nástrojov. Tlačidlom „Pokračovať“ spustíš nový ťah s uloženými výsledkami.",
     streamInterrupted: "Odpoveď sa prerušila. Doterajší text sme uložili.",

@@ -17,6 +17,7 @@ import "server-only";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { findModelName } from "next-vibe/agent/models/all-models";
 import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -25,6 +26,7 @@ import { loadEndpointsMeta } from "next-vibe/help-tool/repository/meta-loader";
 
 import { CreditFeature, type CreditFeatureValue } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { TOOL_COST_PROVIDERS } from "./tool-cost-providers";
 
 /**
  * Localized labels found in legacy rows (prod, every locale we ship) -> id.
@@ -95,7 +97,8 @@ function isCreditFeature(value: string): value is typeof CreditFeatureValue {
 /**
  * Display labels in `locale` for stored features (ids or legacy labels).
  * Endpoint ids resolve to the endpoint's title, CreditFeature ids to their
- * translation; anything else (e.g. "model:x") is returned unchanged.
+ * translation, model ids to the name of the model or search service; anything
+ * else is returned unchanged.
  */
 export async function creditFeatureLabels(
   features: readonly string[],
@@ -119,7 +122,12 @@ export async function creditFeatureLabels(
     const endpoint = meta.find(
       (entry) => entry.toolName === id || entry.aliases[0] === id,
     );
-    labels[feature] = endpoint?.title ?? feature;
+    labels[feature] =
+      endpoint?.title ??
+      findModelName(id) ??
+      Object.values(TOOL_COST_PROVIDERS).find(({ modelId }) => modelId === id)
+        ?.label ??
+      feature;
   }
   return labels;
 }

@@ -167,7 +167,7 @@ export class MusicGenerationRepository {
     // The picked model on a route that can run for this user (its catalog
     // route, else another route of the SAME model). None: refuse by name
     // before any consent, price or provider step, with the models that can.
-    const audioModel = isModelProviderAvailable(catalogModel, environment)
+    const audioModel = isModelProviderAvailable(catalogModel, environment, user)
       ? catalogModel
       : filterMusicGenModels(
           {

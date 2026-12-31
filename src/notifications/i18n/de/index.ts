@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "System",
       contractNotice: "Kündigungsfrist läuft",
       contractEnding: "Vertrag endet",
+      waitsForApproval: "Wartet auf Freigabe",
     },
   },
 
@@ -55,6 +56,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} endet bald",
       body: "Die Kündigungsfrist ist vorbei. Der Vertrag endet in {{amount}} Tagen.",
+    },
+    waitsForApproval: {
+      title: "{{name}} wartet auf dein OK",
+      body: "Ein Lauf im Hintergrund will ein Werkzeug benutzen. Öffne den Chat und erlaube es oder lehne ab.",
     },
     fallbackTaskName: "Hintergrundaufgabe",
   },

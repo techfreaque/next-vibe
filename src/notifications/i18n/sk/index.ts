@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Systém",
       contractNotice: "Lehota na výpoveď",
       contractEnding: "Zmluva končí",
+      waitsForApproval: "Čaká na schválenie",
     },
   },
 
@@ -57,6 +58,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} čoskoro končí",
       body: "Lehota na výpoveď uplynula. Zmluva končí o {{amount}} dní.",
+    },
+    waitsForApproval: {
+      title: "{{name}} čaká na váš súhlas",
+      body: "Úloha na pozadí chce použiť nástroj. Otvorte chat a povoľte ho alebo odmietnite.",
     },
     fallbackTaskName: "Úloha na pozadí",
   },

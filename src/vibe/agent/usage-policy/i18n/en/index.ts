@@ -36,8 +36,8 @@ export const translations = {
   },
   settings: {
     get: {
-      title: "Source Usage Policies",
-      titleShort: "Usage Policy",
+      title: "Rules for your own subscriptions",
+      titleShort: "Subscription rules",
       description:
         "View per-source quota pacing, owner reserve, active overrides, monetary budgets, and per-user source grants.",
       success: {

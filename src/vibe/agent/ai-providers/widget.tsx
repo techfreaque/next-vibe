@@ -10,7 +10,6 @@ import { PROVIDER_GROUPS } from "next-vibe/env/providers/types";
 import { isUnlocksKey } from "next-vibe/env/providers/unlocks";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -44,9 +43,13 @@ import {
   ClaudeAccountQuota,
   ClaudeAccountStatus,
 } from "./accounts/widget";
+import { BackButton } from "./back-button";
 import type definition from "./definition";
 import type { AiProvidersResponse } from "./definition";
+import type { ProviderFacts } from "./facts/schema";
+import { ProviderFactsLine } from "./facts/widget";
 import type { AiProvidersT } from "./i18n";
+import { OwnServerList } from "./own-servers/widget";
 import {
   PROVIDER_KEY_PROBLEMS,
   PROVIDER_KEY_STATES,
@@ -115,12 +118,15 @@ function ProviderRow({
   title,
   description,
   facts,
+  entries,
   pill,
   children,
 }: {
   title: string;
   description?: string;
   facts?: string;
+  /** What the administrator noted about the provider. */
+  entries?: ProviderFacts;
   pill: ReactNode;
   children?: ReactNode;
 }): JSX.Element {
@@ -135,6 +141,7 @@ function ProviderRow({
         {description && (
           <Span className="text-xs text-muted-foreground">{description}</Span>
         )}
+        <ProviderFactsLine facts={entries} />
       </Div>
       {children && (
         <Div className="flex flex-wrap items-center gap-2">{children}</Div>
@@ -147,13 +154,17 @@ function KeyRow({
   status,
   writable,
   withDescription,
+  entries,
   onEdit,
+  onEditFacts,
   t,
 }: {
   status: ProviderKeyStatus;
   writable: boolean;
   withDescription: boolean;
+  entries?: ProviderFacts;
   onEdit: (envKey: string) => void;
+  onEditFacts?: (provider: string) => void;
   t: AiProvidersT;
 }): JSX.Element {
   const locale = useWidgetLocale();
@@ -168,6 +179,7 @@ function KeyRow({
           : undefined
       }
       facts={keyFacts(status, locale, t)}
+      entries={entries}
       pill={
         <StatusPill
           status={status.state}
@@ -185,6 +197,16 @@ function KeyRow({
         >
           {t("list.openAccount")}
         </ExternalLink>
+      )}
+      {hasKey && onEditFacts && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => onEditFacts(status.envKey)}
+        >
+          {t("list.editFacts")}
+        </Button>
       )}
       {writable && (
         <Button
@@ -243,22 +265,13 @@ function SubscriptionSection({
   onRemove: (account: string) => void;
   t: AiProvidersT;
 }): JSX.Element {
-  const { provider, installed, signedIn, email } = subscription;
+  const { provider, signedIn, email } = subscription;
   const title = t(`accounts.providers.${provider}`);
   const accounts =
     provider === "claude-code"
       ? (quotas.find((quota) => quota.accounts)?.accounts ?? [])
       : [];
 
-  if (!installed) {
-    return (
-      <SectionGroup title={title}>
-        <Span className="text-sm text-muted-foreground">
-          {t("list.notInstalled")}
-        </Span>
-      </SectionGroup>
-    );
-  }
   if (provider === "claude-code") {
     return (
       <SectionGroup title={title}>
@@ -379,22 +392,6 @@ function SubscriptionSection({
   );
 }
 
-function BackButton({ label }: { label: string }): JSX.Element | null {
-  const { pop, canGoBack } = useWidgetNavigation();
-  return canGoBack ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => pop()}
-      className="-ml-1 gap-1.5 self-start"
-    >
-      <ChevronLeft className="h-4 w-4" />
-      {label}
-    </Button>
-  ) : null;
-}
-
 const QUOTAS_OF: Record<Subscription, readonly Quota["provider"][]> = {
   "claude-code": ["claude-code"],
   codex: ["codex"],
@@ -412,6 +409,7 @@ export function AiProvidersWidget(): JSX.Element {
   const { push } = useWidgetNavigation();
   const [checking, setChecking] = useState(false);
   const { t: tProvider } = providerTranslation.scopedT(locale);
+  const websiteOn = true;
 
   if (isMcp && value) {
     return <Span>{JSON.stringify(value)}</Span>;
@@ -449,6 +447,14 @@ export function AiProvidersWidget(): JSX.Element {
       });
     })();
   };
+  const factsOf = (provider: string): ProviderFacts | undefined =>
+    value.facts.find((entry) => entry.provider === provider);
+  const openFacts = (provider: string): void => {
+    void (async (): Promise<void> => {
+      const def = await import("./facts/definition");
+      push(def.default.PATCH, { data: factsOf(provider) ?? { provider } });
+    })();
+  };
   const openRules = (): void => {
     void (async (): Promise<void> => {
       const def = await import("../usage-policy/settings/definition");
@@ -456,9 +462,15 @@ export function AiProvidersWidget(): JSX.Element {
     })();
   };
 
-  const signedOut = value.subscriptions.filter(
-    ({ installed, signedIn }) => installed && !signedIn,
-  );
+  // A private installation sees these providers once it holds a key for one.
+  const showsGroup = (group: (typeof PROVIDER_GROUPS)[number]): boolean =>
+    group !== "uncensored" ||
+    websiteOn ||
+    value.keys.some(
+      (status) => status.group === group && status.state !== "missing",
+    );
+  const installed = value.subscriptions.filter((entry) => entry.installed);
+  const signedOut = installed.filter(({ signedIn }) => !signedIn);
   const problems = value.keys
     .filter(({ state }) => PROVIDER_KEY_PROBLEMS.has(state))
     .toSorted(byState);
@@ -470,25 +482,15 @@ export function AiProvidersWidget(): JSX.Element {
         title={t("list.title")}
         actions={
           responseOnly ? undefined : (
-            <Div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={openRules}
-              >
-                {t("list.rules")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={checking}
-                onClick={refresh}
-              >
-                {t("list.refresh")}
-              </Button>
-            </Div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={checking}
+              onClick={refresh}
+            >
+              {t("list.refresh")}
+            </Button>
           )
         }
       />
@@ -534,22 +536,26 @@ export function AiProvidersWidget(): JSX.Element {
           </Div>
         </SectionGroup>
       )}
-      {value.subscriptions.map((subscription) => (
-        <SubscriptionSection
-          key={subscription.provider}
-          subscription={subscription}
-          quotas={value.quotas.filter(({ provider }) =>
-            QUOTAS_OF[subscription.provider].includes(provider),
-          )}
-          onSignIn={openSignIn}
-          onRemove={openRemove}
-          t={t}
-        />
-      ))}
+      <OwnServerList
+        servers={value.servers}
+        renderDetails={(server) => (
+          <ProviderFactsLine facts={factsOf(server.id)} />
+        )}
+        renderActions={(server) => (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => openFacts(server.id)}
+          >
+            {t("list.editFacts")}
+          </Button>
+        )}
+      />
       {!value.writable && (
         <P className="text-sm text-muted-foreground">{t("list.readOnly")}</P>
       )}
-      {PROVIDER_GROUPS.map((group) => (
+      {PROVIDER_GROUPS.filter(showsGroup).map((group) => (
         <SectionGroup key={group} title={tProvider(`groups.${group}.title`)}>
           <Div className="-my-3 flex flex-col divide-y">
             {value.keys
@@ -561,12 +567,48 @@ export function AiProvidersWidget(): JSX.Element {
                   status={status}
                   writable={value.writable}
                   withDescription
+                  entries={factsOf(status.envKey)}
                   onEdit={openKey}
+                  onEditFacts={openFacts}
                   t={t}
                 />
               ))}
           </Div>
         </SectionGroup>
+      ))}
+      {installed.length > 0 && (
+        <Div className="flex flex-wrap items-center justify-between gap-2 pt-4">
+          <Div className="flex min-w-0 flex-col gap-1">
+            <Span className="text-base font-semibold">
+              {t("list.subscriptions")}
+            </Span>
+            <P className="text-sm text-muted-foreground">
+              {t("list.subscriptionsHint")}
+            </P>
+          </Div>
+          {!responseOnly && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openRules}
+            >
+              {t("list.rules")}
+            </Button>
+          )}
+        </Div>
+      )}
+      {installed.map((subscription) => (
+        <SubscriptionSection
+          key={subscription.provider}
+          subscription={subscription}
+          quotas={value.quotas.filter(({ provider }) =>
+            QUOTAS_OF[subscription.provider].includes(provider),
+          )}
+          onSignIn={openSignIn}
+          onRemove={openRemove}
+          t={t}
+        />
       ))}
     </WidgetShell>
   );

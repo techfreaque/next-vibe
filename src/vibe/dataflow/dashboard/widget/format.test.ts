@@ -1,7 +1,7 @@
 /** What a block says about its amounts, its share and its days. */
 import { expect, it } from "bun:test";
 
-import { moneyColumns, statusColumn, textColumn } from "../figures";
+import { moneyColumns, numberColumn, statusColumn, textColumn } from "../figures";
 import {
   cellUnit,
   formatCell,
@@ -76,4 +76,13 @@ it("keeps sub-cent money in the precision declared by a figure", () => {
 it("formats a status measurement in its numeric unit", () => {
   const ratio = statusColumn("rate", "Success rate", { kind: "ratio" });
   expect(formatCell(ratio, { key: "attempt", cells: { rate: 0.874 } }, "en-US")).toBe("87.4%");
+});
+
+it("shows the words of a number column that has no number", () => {
+  const margin = numberColumn("margin", "Margin", { kind: "ratio" });
+  const cell = (value: string | number): string =>
+    formatCell(margin, { key: "model", cells: { margin: value } }, "en-US");
+  expect(cell("not enough cost data")).toBe("not enough cost data");
+  expect(cell("0.5")).toBe("50%");
+  expect(cell(0.5)).toBe("50%");
 });

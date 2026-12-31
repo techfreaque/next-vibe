@@ -1,13 +1,14 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import type { AgentEnvAvailability } from "../availability/env-availability";
+import { registerSystemPick } from "../models/access/system-picks";
 import {
   ModelSelectionType,
   ModelSortDirection,
   ModelSortField,
 } from "../skills/enum";
-import type { ChatModelSelection } from "./models";
-import { ChatModelId } from "./models";
+import type { ChatManualModelSelection } from "./models";
+import { chatModelDefinitions, ChatModelId } from "./models";
 import type {
   AudioVisionModelSelection,
   ImageVisionModelOption,
@@ -28,10 +29,12 @@ import {
 export const DEFAULT_CHAT_MODEL_ID = ChatModelId.KIMI_K3;
 
 /**
- * Default chat model selection - MANUAL preferred model with 2-level sort fallback.
+ * What a chat runs on when nobody chose a model: the platform default above,
+ * or the one the installation set.
+ * MANUAL preferred model with 2-level sort fallback.
  * Use resolveModelSelectionForEnv(selection, env) before getBestModel() to env-filter.
  */
-export const DEFAULT_CHAT_MODEL_SELECTION: ChatModelSelection = {
+export const DEFAULT_CHAT_MODEL_SELECTION: ChatManualModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
   manualModelId: DEFAULT_CHAT_MODEL_ID,
   sortBy: ModelSortField.INTELLIGENCE,
@@ -39,6 +42,13 @@ export const DEFAULT_CHAT_MODEL_SELECTION: ChatModelSelection = {
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
 };
+
+registerSystemPick({
+  kind: "chat",
+  selection: DEFAULT_CHAT_MODEL_SELECTION,
+  catalog: chatModelDefinitions,
+  source: "default",
+});
 
 /**
  * Preferred system image bridge for uncensored conversations.

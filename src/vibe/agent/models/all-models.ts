@@ -43,6 +43,7 @@ import {
   videoGenModelOptions,
 } from "../media/video-generation/models";
 import { ContentLevel } from "../skills/enum";
+import { isModelApproved } from "./access/rules";
 import { ModelUtility } from "./enum";
 import {
   type AnyModelId,
@@ -125,7 +126,13 @@ export function getUnavailableModelIds(
       }
     }
   }
-  return new Set([...all].filter((id) => !available.has(id)));
+  return new Set(
+    [...all].filter(
+      (id) =>
+        !available.has(id) ||
+        !isModelApproved(id, availability.installationModels),
+    ),
+  );
 }
 
 const modelNames = new Map<string, string>(
@@ -134,7 +141,7 @@ const modelNames = new Map<string, string>(
 
 /** Plain name of any model id, whatever the model makes. */
 export function findModelName(modelId: string): string | undefined {
-  return modelNames.get(modelId);
+  return modelNames.get(modelId) ?? findModelDefinition(modelId)?.name;
 }
 
 export function getModelDisplayName(

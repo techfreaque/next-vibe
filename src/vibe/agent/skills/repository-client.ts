@@ -222,7 +222,7 @@ export class SkillsRepositoryClient {
       if (model.apiProvider === ApiProvider.NATIVE_AGENT) {
         return false;
       }
-      if (!isModelProviderAvailable(model, availability)) {
+      if (!isModelProviderAvailable(model, availability, user)) {
         return false;
       }
 

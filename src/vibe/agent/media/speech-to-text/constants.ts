@@ -1,10 +1,12 @@
+import { onInstallationModels } from "../../models/access/installation-store";
+import { registerSystemPick } from "../../models/access/system-picks";
 import {
   ModelSelectionType,
   ModelSortDirection,
   ModelSortField,
 } from "../../skills/enum";
-import type { SttModelSelection } from "./models";
-import { SttModelId } from "./models";
+import type { SttManualModelSelection } from "./models";
+import { sttModelDefinitions, SttModelId } from "./models";
 
 /** Alias used when this endpoint is called as an AI tool */
 export const TRANSCRIBE_AUDIO_ALIAS = "transcribe_audio" as const;
@@ -69,10 +71,7 @@ export const STT_MULTILINGUAL_MODEL_IDS: readonly SttModelId[] = [
   SttModelId.OPENAI_WHISPER,
 ];
 
-/** Default speech-to-text model */
-export const DEFAULT_STT_MODEL_ID: SttModelId = SttModelId.OPENAI_WHISPER;
-
-export const DEFAULT_STT_MODEL_SELECTION: SttModelSelection = {
+export const DEFAULT_STT_MODEL_SELECTION: SttManualModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
   manualModelId: SttModelId.OPENAI_WHISPER,
   sortBy: ModelSortField.INTELLIGENCE,
@@ -80,3 +79,17 @@ export const DEFAULT_STT_MODEL_SELECTION: SttModelSelection = {
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
 };
+
+registerSystemPick({
+  kind: "transcription",
+  selection: DEFAULT_STT_MODEL_SELECTION,
+  catalog: sttModelDefinitions,
+  source: "default",
+});
+
+/** Transcribes when nobody chose a model. Follows the selection above. */
+export let DEFAULT_STT_MODEL_ID: SttModelId =
+  DEFAULT_STT_MODEL_SELECTION.manualModelId;
+onInstallationModels(() => {
+  DEFAULT_STT_MODEL_ID = DEFAULT_STT_MODEL_SELECTION.manualModelId;
+});

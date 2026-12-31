@@ -2,6 +2,8 @@ export const translations = {
   media: {
     remoteImageMissing:
       "There’s no image at that link. Upload the image or provide a direct link to the image file.",
+    balanceTooLow:
+      "This costs {{cost}} credits and the balance is {{balance}}. Nothing was made and nothing was charged.",
     priceAboveAccepted:
       "This call costs about {{credits}} credits, more than the {{accepted}} credits accepted for it. Nothing was charged. Ask the person, then call again with a higher limit.",
     remoteBlocked:
@@ -66,6 +68,7 @@ export const translations = {
           "Dolphin 3.0 R1 Mistral 24B - Uncensored large language model based on Mistral",
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B - Uncensored large language model based on Llama 3",
+        ownServer: "A model on a server this installation connected.",
         veniceUncensored:
           "Venice's own uncensored model, Dolphin Mistral 24B in a Venice edition. Among the lowest refusal rates anywhere: fiction, open-ended uncensored talk. Reads images, 128K context, cheap. A decensoring fine-tune: refusals gone, Mistral's worldview still there on politics and the darkest scenes. For a different worldview, take UncensoredLM. Weak at code and heavy analysis. For that, take Qwen 3.6 Plus Uncensored.",
         veniceUncensoredRoleplay:

@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Sistema",
       contractNotice: "Prazo de aviso prévio",
       contractEnding: "Contrato terminando",
+      waitsForApproval: "Aguardando aprovação",
     },
   },
 
@@ -57,6 +58,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} termina em breve",
       body: "O prazo de aviso prévio passou. O contrato termina em {{amount}} dias.",
+    },
+    waitsForApproval: {
+      title: "{{name}} espera a sua aprovação",
+      body: "Uma tarefa em segundo plano quer usar uma ferramenta. Abra a conversa e permita ou recuse.",
     },
     fallbackTaskName: "Tarefa em segundo plano",
   },

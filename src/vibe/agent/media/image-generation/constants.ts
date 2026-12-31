@@ -1,16 +1,17 @@
+import { registerSystemPick } from "../../models/access/system-picks";
 import {
   ModelSelectionType,
   ModelSortDirection,
   ModelSortField,
 } from "../../skills/enum";
-import type { ImageGenModelSelection } from "./models";
-import { ImageGenModelId } from "./models";
+import type { ImageGenManualModelSelection } from "./models";
+import { imageGenModelDefinitions, ImageGenModelId } from "./models";
 
 /**
  * Default image generation model selection - MANUAL preferred model with 2-level sort fallback.
  * Use resolveModelSelectionForEnv(selection, env) before getBestImageGenModel() to env-filter.
  */
-export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenModelSelection = {
+export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenManualModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
   // Set to Chroma on 2026-11-11 (Max): on-brand uncensored default via Venice,
   // cheap (1 credit/image) and verified working. Note Chroma is text-to-image only;
@@ -21,6 +22,13 @@ export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenModelSelection = {
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
 };
+
+registerSystemPick({
+  kind: "image",
+  selection: DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+  catalog: imageGenModelDefinitions,
+  source: "default",
+});
 
 /** Primary alias used to register the generate_image AI tool */
 export const IMAGE_GEN_ALIAS = "generate_image" as const;

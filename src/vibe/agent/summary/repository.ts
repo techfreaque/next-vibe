@@ -13,12 +13,14 @@ import { comparedFigure } from "next-vibe/dataflow/dashboard/analytics";
 import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { SenseActor } from "next-vibe/dataflow/engine/executor";
+import { ERROR_LOGS_ALIAS } from "next-vibe/logger/error-monitor/logs/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../chat/db";
 import { allModelDefinitions } from "../models/all-models";
 import { ModelUtility } from "../models/enum";
 import { customSkills, publishedCommunitySkillCondition } from "../skills/db";
+import { attentionFigure, failedTotal, readFailedAnswers } from "./attention";
 import type { AiSummaryOutput, AiSummaryRequest } from "./definition";
 import type { AiSummaryT } from "./i18n";
 import { aiSummaryDashboard } from "./layout";
@@ -159,12 +161,40 @@ export async function openAiSummary(
           )
         : undefined;
     };
+    const wantsAttention = wantsFigure(data.figures, "attention");
+    const wantsFailed = wantsFigure(data.figures, "failedAnswers");
+    const { from, to } = summaryRange;
+    const [failed, failedBefore] = await Promise.all([
+      wantsAttention || wantsFailed ? readFailedAnswers(from, to) : null,
+      wantsFailed
+        ? readFailedAnswers(new Date(2 * from.getTime() - to.getTime()), from)
+        : null,
+    ]);
     const reported = summary.attention.find(
       ({ label }) => label === "reported",
     );
     const number = new Intl.NumberFormat(stableIntlLocale(actor.locale));
     return success({
       ...report.data,
+      attention:
+        wantsAttention && failed
+          ? await attentionFigure(failed, actor.locale, t)
+          : undefined,
+      failedAnswers:
+        failed && failedBefore
+          ? comparedFigure(
+              {
+                value: failedTotal(failed),
+                previous: failedTotal(failedBefore),
+              },
+              { kind: "count" },
+              {
+                range: summaryRange,
+                better: "lower",
+                link: { tool: ERROR_LOGS_ALIAS },
+              },
+            )
+          : undefined,
       models: figure("models"),
       providers: figure("providers"),
       skills: figure("skills"),
@@ -202,7 +232,7 @@ export async function openAiSummary(
     });
   }
   const dashboard = await SenseDashboardRepository.open({
-    shipped: aiSummaryDashboard,
+    shipped: aiSummaryDashboard(true),
     title: t("title"),
     actor,
     companyId: null,

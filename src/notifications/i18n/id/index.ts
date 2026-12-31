@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Sistem",
       contractNotice: "Batas pemberitahuan",
       contractEnding: "Kontrak segera berakhir",
+      waitsForApproval: "Menunggu persetujuan",
     },
   },
 
@@ -57,6 +58,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} segera berakhir",
       body: "Batas pemberitahuan sudah lewat. Kontrak berakhir dalam {{amount}} hari.",
+    },
+    waitsForApproval: {
+      title: "{{name}} menunggu persetujuan Anda",
+      body: "Tugas di latar belakang ingin memakai sebuah alat. Buka obrolannya, lalu izinkan atau tolak.",
     },
     fallbackTaskName: "Tugas latar belakang",
   },

@@ -3,6 +3,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
 import type { AgentEnvAvailability } from "../availability/env-availability";
+import { onInstallationModels } from "../models/access/installation-store";
 import { type Modality, ModelUtility } from "../models/enum";
 import {
   ApiProvider,
@@ -15,6 +16,7 @@ import {
   type ModelDefinition,
   type ModelOptionCreditBased,
   type ModelOptionTokenBased,
+  OWN_SERVER_MODEL_PROVIDER,
   PROVIDER_MEDIA_LIMITS,
   RECEIPT_SETTLED_PROVIDERS,
   type RouteMediaLimits,
@@ -31,7 +33,10 @@ import {
   chatModelSuccessors,
   type ChatProviderConfig,
   type ChatRouteBuild,
+  EMPTY_OWN_MODEL,
+  OWN_MODEL_PLACES,
 } from "./models-definitions";
+import { ownModelDefinition } from "./own-model-definition";
 import {
   isAvailableOpenCodeRoute,
   isOpenCodeRoute,
@@ -358,43 +363,57 @@ function buildChatOption(
   return null;
 }
 
+/** The route a model is listed with, or null while no route can be built. */
+function buildPrimaryChatOption(modelId: ChatModelId): ChatModelOption | null {
+  const def = chatModelDefinitions[modelId];
+  // Public providers before admin-only ones, cheapest first within each
+  // group. Price alone is not enough: Claude Code is listed at the same
+  // token price as OpenRouter, so a price-only sort let the admin-only
+  // provider become the primary option and every non-admin request for
+  // that model was rejected as FORBIDDEN. Admins get their admin-only
+  // provider through getChatModelForUser instead.
+  for (const provider of def.providers.toSorted(compareStaticPrimaryRoutes)) {
+    const option = isChatRoute(provider)
+      ? buildChatOption(modelId, def, provider)
+      : null;
+    if (option) {
+      // The entry describes the MODEL: a text-only route leading on price
+      // (compute.cheap for DeepSeek V4.1 Flash Uncensored) does not make a
+      // vision model text-only, since image requests run on its image
+      // routes (routeLacksImageInput).
+      return { ...option, inputs: def.inputs };
+    }
+  }
+  return null;
+}
+
+/** False for a route billed by clip, second or character: no chat runs on it. */
+function isChatRoute(provider: ChatProviderConfig): boolean {
+  return (
+    provider.creditCostPerClip === undefined &&
+    provider.creditCostPerSecond === undefined &&
+    provider.creditCostPerCharacter === undefined
+  );
+}
+
+/** Every callable route of a model, in the order they are tried. */
+function buildChatRoutes(modelId: ChatModelId): ChatModelOption[] {
+  const def = chatModelDefinitions[modelId];
+  if (isRetiredChatModel(modelId)) {
+    return [];
+  }
+  return def.providers
+    .toSorted(compareRoutesForModel(def))
+    .filter(isChatRoute)
+    .flatMap((provider) => buildChatOption(modelId, def, provider) ?? []);
+}
+
 function buildChatModelOptions(): Record<string, ChatModelOption> {
   const result: Record<string, ChatModelOption> = {};
   for (const modelId of Object.values(ChatModelId)) {
-    const def = chatModelDefinitions[modelId];
-    if (!def) {
-      continue;
-    }
-    // Public providers before admin-only ones, cheapest first within each
-    // group. Price alone is not enough: Claude Code is listed at the same
-    // token price as OpenRouter, so a price-only sort let the admin-only
-    // provider become the primary option and every non-admin request for
-    // that model was rejected as FORBIDDEN. Admins get their admin-only
-    // provider through getChatModelForUser instead.
-    const sortedProviders = [...def.providers].toSorted(
-      compareStaticPrimaryRoutes,
-    );
-    for (const provider of sortedProviders) {
-      if (
-        provider.creditCostPerClip !== undefined ||
-        provider.creditCostPerSecond !== undefined ||
-        provider.creditCostPerCharacter !== undefined
-      ) {
-        continue;
-      }
-      // First provider wins for primary model id - prevents admin-only
-      // providers (e.g. CLAUDE_CODE) from shadowing public providers (OpenRouter).
-      if (result[modelId]) {
-        continue;
-      }
-      const option = buildChatOption(modelId, def, provider);
-      if (option) {
-        // The entry describes the MODEL: a text-only route leading on price
-        // (compute.cheap for DeepSeek V4.1 Flash Uncensored) does not make a
-        // vision model text-only, since image requests run on its image
-        // routes (routeLacksImageInput).
-        result[modelId] = { ...option, inputs: def.inputs };
-      }
+    const option = buildPrimaryChatOption(modelId);
+    if (option) {
+      result[modelId] = option;
     }
   }
   return result;
@@ -430,39 +449,51 @@ export const compactTriggerSchema = z
  * Used exclusively by filterChatModels so filterRoleModels can pick the cheapest
  * AVAILABLE provider per model (falls back to next provider if cheapest is unconfigured).
  */
-function buildChatModelOptionsPool(): ChatModelOption[] {
-  const pool: ChatModelOption[] = [];
-  for (const modelId of Object.values(ChatModelId)) {
-    const def = chatModelDefinitions[modelId];
-    if (!def || isRetiredChatModel(modelId)) {
+export const chatModelOptionsPool: ChatModelOption[] =
+  Object.values(ChatModelId).flatMap(buildChatRoutes);
+
+// Models on own servers fill their places in the lists above, so a picker, a
+// price or a route check needs no second list for them.
+onInstallationModels(({ installationModels }) => {
+  const own = new Map(
+    installationModels?.own.map((model) => [model.place, model]),
+  );
+  for (const list of [chatModelOptions, chatModelOptionsPool]) {
+    const shipped = list.filter(
+      ({ provider }) => provider !== OWN_SERVER_MODEL_PROVIDER,
+    );
+    list.splice(0, list.length, ...shipped);
+  }
+  for (const place of OWN_MODEL_PLACES) {
+    const model = own.get(place);
+    // In place: other lists hold the same entry.
+    Object.assign(
+      chatModelDefinitions[place],
+      model ? ownModelDefinition(place, model) : EMPTY_OWN_MODEL,
+    );
+    const option = buildPrimaryChatOption(place);
+    if (!option) {
+      delete chatModelOptionsIndex[place];
       continue;
     }
-    const sortedProviders = [...def.providers].toSorted(
-      compareRoutesForModel(def),
-    );
-    for (const provider of sortedProviders) {
-      if (
-        provider.creditCostPerClip !== undefined ||
-        provider.creditCostPerSecond !== undefined ||
-        provider.creditCostPerCharacter !== undefined
-      ) {
-        continue;
-      }
-      const option = buildChatOption(modelId, def, provider);
-      if (option) {
-        pool.push(option);
-      }
+    chatModelOptionsIndex[place] = option;
+    if (!isRetiredChatModel(place)) {
+      chatModelOptions.push(option);
+      chatModelOptionsPool.push(...buildChatRoutes(place));
     }
   }
-  return pool;
-}
+});
 
-export const chatModelOptionsPool: ChatModelOption[] =
-  buildChatModelOptionsPool();
+/** Models with a translated name. Those on own servers carry the entered one. */
+type NamedChatModelKey = Exclude<
+  keyof typeof ChatModelId,
+  `OWN_MODEL_${number}`
+>;
 
 export const ChatModelIdOptions = Object.keys(ChatModelId)
-  .filter((key): key is keyof typeof ChatModelId =>
-    Object.hasOwn(ChatModelId, key),
+  .filter(
+    (key): key is NamedChatModelKey =>
+      Object.hasOwn(ChatModelId, key) && !key.startsWith("OWN_MODEL_"),
   )
   .filter((key) => !isRetiredChatModel(ChatModelId[key]))
   .map((key) => ({
@@ -621,7 +652,7 @@ export function chatModelRoutesForUser(
     (option) =>
       option.id === modelId &&
       (option.adminOnly !== true || isAdmin) &&
-      isModelProviderAvailable(option, availability),
+      isModelProviderAvailable(option, availability, user),
   );
   const quotaLeads = (option: ChatModelOption): number =>
     isQuotaOpen && isQuotaFirstOption(option) && isQuotaOpen(option) ? 1 : 0;
@@ -676,7 +707,7 @@ export function getChatModelInputsForUser(
     if (
       route.id === option.id &&
       (route.adminOnly !== true || isAdmin) &&
-      isModelProviderAvailable(route, availability)
+      isModelProviderAvailable(route, availability, user)
     ) {
       for (const input of route.inputs) {
         inputs.add(input);
@@ -739,7 +770,7 @@ export function isChatModelServable(
     (option) =>
       option.id === modelId &&
       (option.adminOnly !== true || isAdmin) &&
-      isModelProviderAvailable(option, availability),
+      isModelProviderAvailable(option, availability, user),
   );
 }
 

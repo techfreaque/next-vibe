@@ -241,12 +241,20 @@ export async function onToolCall(
       : mediaNames
         ? referenceToolMedia(rawArgs, wrapped, fields, mediaNames)
         : rawArgs;
+  const targetArgs =
+    wrapped && isPlainRecord(toolCallArgs)
+      ? toolCallArgs["input"]
+      : toolCallArgs;
   const preserveInlineArgs =
     target !== undefined &&
     (namedArgs !== toolCallArgs || namedRawArgs !== rawArgs) &&
     (await ExecuteToolGuards.isConfirmationRequired({
       toolName: target,
       data: { callbackMode: callbackModeArg },
+      input: isPlainRecord(targetArgs) ? targetArgs : {},
+      user: state.p.user,
+      locale: state.p.locale,
+      platform: Platform.AI,
       toolExecutionContext: state.p.toolExecutionContext,
       logger,
     }));

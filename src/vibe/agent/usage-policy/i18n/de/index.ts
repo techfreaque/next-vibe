@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Quellen-Nutzungsrichtlinien",
-      titleShort: "Nutzungsrichtlinie",
+      title: "Regeln für eigene Abos",
+      titleShort: "Abo-Regeln",
       description:
         "Kontingent-Steuerung pro Quelle, Eigentümer-Reserve, aktive Ausnahmen, Budgets und Benutzerfreigaben anzeigen.",
       success: {

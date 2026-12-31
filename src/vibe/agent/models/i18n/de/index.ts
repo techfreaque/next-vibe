@@ -9,6 +9,9 @@ export const translations: typeof enTranslations = {
     unknown: "{{model}} gibt es hier nicht. {{next}}",
     unknownUnnamed: "Dieses Modell gibt es nicht. {{next}}",
     notOffered: "{{model}} ist hier gerade nicht verfügbar. {{next}}",
+    notApproved: "{{model}} ist hier nicht freigegeben. {{next}}",
+    approveIt:
+      "Dieses Modell ist für dich nicht freigegeben. Ändern kannst du das unter „Freigegebene Modelle“.",
     pick: "Verfügbar sind: {{models}}. Wähle eines davon und versuch es noch einmal.",
     none: "Auch sonst steht dafür gerade nichts zur Verfügung.",
     forAdmin: "{{message}} Nur für Admins sichtbar: {{reason}}",
@@ -61,7 +64,7 @@ export const translations: typeof enTranslations = {
     autoSelectedModel: "Filterbasiert:",
     manualSelectedModel: "Ausgewählt:",
     skillSelectedModel: "Skill-Modell:",
-    selectModelBelow: "Wählen Sie unten ein Modell aus",
+    selectModelBelow: "Wähle unten ein Modell aus",
     sortBy: "Sortieren nach",
     sortThen: "Dann:",
     showLess: "Weniger anzeigen",

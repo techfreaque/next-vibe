@@ -45,6 +45,12 @@ const { GET } = createEndpoint({
         range: "conversationActivity",
         figures: "title",
       }),
+      attention: senseFigureField(scopedTranslation, "status", {
+        label: "needsYou",
+      }),
+      failedAnswers: senseFigureField(scopedTranslation, "scalar", {
+        label: "failedAnswers",
+      }),
       models: senseFigureField(scopedTranslation, "scalar", {
         label: "models",
       }),

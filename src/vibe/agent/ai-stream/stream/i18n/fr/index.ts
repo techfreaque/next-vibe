@@ -546,6 +546,8 @@ export const translations: typeof enTranslations = {
     title: "Erreur de flux",
   },
   info: {
+    waitsForApproval:
+      "Cette tâche attend une personne. Elle veut utiliser un outil qui demande d’abord. Autorisez ou refusez dans sa discussion et elle continue.",
     turnEndedAfterTools:
       "Le modèle a terminé ce tour après avoir utilisé des outils. Sélectionnez « Continuer » pour commencer un nouveau tour avec les résultats enregistrés.",
     streamInterrupted:

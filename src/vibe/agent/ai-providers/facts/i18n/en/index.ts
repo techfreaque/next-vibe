@@ -1,0 +1,40 @@
+export const translations = {
+  title: "Location and agreement",
+  description:
+    "Note where a provider processes data and whether a data processing agreement is signed. These are your own entries.",
+  hint: "Enter what the provider told you in writing. Nothing here is checked or filled in for you.",
+  submit: "Save",
+  saved: "Saved.",
+  provider: "Provider",
+  providerHint:
+    "Setting of the key, such as OPENROUTER_API_KEY, or the id of an own server.",
+  country: "Country where the data is processed",
+  notEntered: "Not entered",
+  agreement: "Data processing agreement",
+  agreementStates: {
+    none: "None",
+    requested: "Requested",
+    signed: "Signed",
+  },
+  agreementShort: {
+    none: "No processing agreement",
+    requested: "Processing agreement requested",
+    signed: "Processing agreement signed",
+    signedOn: "Processing agreement signed on {{date}}",
+  },
+  agreementDate: "Signed on",
+  agreementUrl: "Link to the agreement",
+  agreementUrlHint: "Where your organisation keeps it.",
+  note: "Note",
+  noteHint: "Such as contact person or end of contract.",
+  openAgreement: "Open agreement",
+  edit: "Location and agreement",
+  back: "Back",
+  errors: {
+    invalid: "Check what you entered.",
+    failed: "The entries could not be saved. Try again.",
+    adminsOnly: "Only administrators can change this.",
+    unknownProvider: "This provider does not exist here.",
+    unsaved: "You have changes that are not saved.",
+  },
+};

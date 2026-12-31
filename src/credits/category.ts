@@ -161,7 +161,7 @@ export const category: CategoryDefinition = {
   icon: "coins",
   order: 8,
   launcher: { group: "customers", order: 7 },
-  appHome: ["credit-usage-report"],
+  appHome: ["grant-credits"],
   landing: {
     summary: {
       alias: "platform-summary",
@@ -266,39 +266,6 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: CREDITS_ALIAS,
   },
   subcategories: {
-    appMenuUsage: {
-      icon: "bar-chart-2",
-      order: 0,
-      label: menuLabel({
-        en: "Usage",
-        de: "Verbrauch",
-        pl: "Zużycie",
-        fr: "Consommation",
-        it: "Consumo",
-        es: "Consumo",
-        sk: "Spotreba",
-        hi: "इस्तेमाल",
-        pt: "Consumo",
-        id: "Pemakaian",
-      }),
-      items: [
-        {
-          alias: "credit-usage-report",
-          label: menuLabel({
-            en: "Credit usage",
-            de: "Credit-Verbrauch",
-            pl: "Zużycie kredytów",
-            fr: "Consommation de crédits",
-            it: "Consumo crediti",
-            es: "Consumo de créditos",
-            sk: "Spotreba kreditov",
-            hi: "क्रेडिट उपयोग",
-            pt: "Uso de créditos",
-            id: "Pemakaian kredit",
-          }),
-        },
-      ],
-    },
     appMenuGrant: {
       icon: "gift",
       order: 1,

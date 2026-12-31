@@ -9,6 +9,9 @@ export const translations: typeof enTranslations = {
     unknown: "{{model}} tutaj nie istnieje. {{next}}",
     unknownUnnamed: "Ten model nie istnieje. {{next}}",
     notOffered: "{{model}} jest tu teraz niedostępny. {{next}}",
+    notApproved: "{{model}} nie jest tu zatwierdzony. {{next}}",
+    approveIt:
+      "Ten model nie jest dla Ciebie zatwierdzony. Zmienisz to w „Zatwierdzone modele”.",
     pick: "Dostępne teraz: {{models}}. Wybierz jeden i spróbuj ponownie.",
     none: "Teraz nie ma też niczego innego do tego zadania.",
     forAdmin: "{{message}} Widzą to tylko administratorzy: {{reason}}",

@@ -161,20 +161,22 @@ function SourcePolicyCard({
           <ProgressBlock
             label={
               entry.weekly.targetPercent !== null
-                ? `${t("windows.weekly")} · ${t("settings.get.widget.usedTargetSummary", { used: entry.weekly.usedPercent, target: entry.weekly.targetPercent })}`
-                : `${t("windows.weekly")} · ${t("settings.get.widget.usedNoTargetSummary", { used: entry.weekly.usedPercent })}`
+                ? `${t("windows.weekly")} · ${t("settings.get.widget.usedTargetSummary", { used: Math.round(entry.weekly.usedPercent), target: Math.round(entry.weekly.targetPercent) })}`
+                : `${t("windows.weekly")} · ${t("settings.get.widget.usedNoTargetSummary", { used: Math.round(entry.weekly.usedPercent) })}`
             }
             value={entry.weekly.usedPercent}
+            showPercentage={false}
           />
         )}
         {entry.fiveHour && (
           <ProgressBlock
             label={
               entry.fiveHour.targetPercent !== null
-                ? `${t("windows.fiveHour")} · ${t("settings.get.widget.usedTargetSummary", { used: entry.fiveHour.usedPercent, target: entry.fiveHour.targetPercent })}`
-                : `${t("windows.fiveHour")} · ${t("settings.get.widget.usedNoTargetSummary", { used: entry.fiveHour.usedPercent })}`
+                ? `${t("windows.fiveHour")} · ${t("settings.get.widget.usedTargetSummary", { used: Math.round(entry.fiveHour.usedPercent), target: Math.round(entry.fiveHour.targetPercent) })}`
+                : `${t("windows.fiveHour")} · ${t("settings.get.widget.usedNoTargetSummary", { used: Math.round(entry.fiveHour.usedPercent) })}`
             }
             value={entry.fiveHour.usedPercent}
+            showPercentage={false}
           />
         )}
 

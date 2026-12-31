@@ -148,6 +148,9 @@ export const translations = {
       guestPct: "Guest %",
       freePct: "Free %",
       noCost: "no cost data",
+      notEnoughCost: "not enough cost data",
+      newSpend: "new",
+      before: "was {{value}}",
     },
     kpi: {
       creditsSpent: "Credits spent",

@@ -45,6 +45,9 @@ qwen3.8-27b-abliterated-heabsy qwen3.8-27b-uncensored-tee qwen3_235b-free qwen4-
 qwen4-35b-a3b-dealignai qwen4-35b-a3b-roleplay qwen4-35b-a3b-uncensored-tee
 qwen4-abliterated-routerhub step-5 subq-savant-1.5 supergemma4-26b-uncensored uncensored-lm-v1.2
 venice-deepseek-v4.1-flash-uncensored venice-uncensored venice-uncensored-roleplay
+own-model-1 own-model-2 own-model-3 own-model-4 own-model-5 own-model-6 own-model-7
+own-model-8 own-model-9 own-model-10 own-model-11 own-model-12 own-model-13 own-model-14
+own-model-15 own-model-16 own-model-17 own-model-18 own-model-19 own-model-20
 
 [ImageVision]
 abliterated-large-flash-v2 abliterated-model apex-flash-1-abliterated arlen-1 claude-fable-5

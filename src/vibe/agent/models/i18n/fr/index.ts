@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
     unknown: "{{model}} n'existe pas ici. {{next}}",
     unknownUnnamed: "Ce modèle n'existe pas. {{next}}",
     notOffered: "{{model}} n'est pas disponible ici pour le moment. {{next}}",
+    notApproved: "{{model}} n'est pas autorisé ici. {{next}}",
+    approveIt:
+      "Ce modèle n'est pas autorisé pour vous. Vous pouvez changer cela dans « Modèles autorisés ».",
     pick: "Disponibles maintenant : {{models}}. Choisissez-en un et réessayez.",
     none: "Rien d'autre n'est disponible pour cela en ce moment.",
     forAdmin:

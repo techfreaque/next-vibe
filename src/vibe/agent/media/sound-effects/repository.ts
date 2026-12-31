@@ -27,7 +27,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getEnvAvailability } from "../../availability/env-availability";
 import { getStorageAdapter } from "../../chat/storage/index";
-import { ApiProvider, isApiProviderAvailable } from "../../models/models";
+import { refuseUnapprovedModel } from "../../models/access/refusal.server";
+import { ApiProvider } from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import {
   MediaStudioRepository,
@@ -51,8 +52,10 @@ import type {
 import type { SoundEffectsT } from "./i18n";
 import {
   getSoundEffectModel,
+  isSoundEffectModelAvailable,
   resolveSoundEffectSeconds,
   soundEffectCredits,
+  soundEffectModels,
 } from "./models";
 import { generateSoundWithVenice } from "./providers/venice";
 
@@ -110,9 +113,16 @@ export class SoundEffectRepository {
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<SoundEffectPostResponseOutput>> {
     const model = getSoundEffectModel(data.model);
-    if (
-      !isApiProviderAvailable(model.apiProvider, await getEnvAvailability())
-    ) {
+    const notApproved = await refuseUnapprovedModel({
+      model,
+      alternatives: Object.values(soundEffectModels),
+      user,
+      locale,
+    });
+    if (notApproved) {
+      return notApproved;
+    }
+    if (!isSoundEffectModelAvailable(model, await getEnvAvailability())) {
       return fail({
         message: t("post.errors.providerUnavailable", { model: model.name }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

@@ -18,6 +18,7 @@ export const translations = {
       system: "System",
       contractNotice: "Contract notice due",
       contractEnding: "Contract ending",
+      waitsForApproval: "Waiting for approval",
     },
   },
 
@@ -55,6 +56,10 @@ export const translations = {
     contractEnding: {
       title: "{{name}} ends soon",
       body: "The notice deadline has passed. The contract ends in {{amount}} days.",
+    },
+    waitsForApproval: {
+      title: "{{name}} waits for your OK",
+      body: "A run in the background wants to use a tool. Open the chat, then allow or reject it.",
     },
     fallbackTaskName: "Background task",
   },

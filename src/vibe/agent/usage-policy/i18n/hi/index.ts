@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "स्रोत उपयोग नीतियाँ",
-      titleShort: "उपयोग नीति",
+      title: "आपके अपने सब्सक्रिप्शन के नियम",
+      titleShort: "सब्सक्रिप्शन नियम",
       description:
         "प्रति-स्रोत कोटा पेसिंग, स्वामी रिज़र्व, सक्रिय ओवरराइड, मौद्रिक बजट और प्रति-उपयोगकर्ता अनुमतियाँ देखें।",
       success: {

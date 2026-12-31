@@ -11,6 +11,7 @@ import "server-only";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { DEFAULT_TTS_VOICE_ID } from "next-vibe/agent/media/text-to-speech/constants";
 import { scopedTranslation as ttsScopedTranslation } from "next-vibe/agent/media/text-to-speech/i18n";
+import { filterTtsModels } from "next-vibe/agent/media/text-to-speech/models";
 import {
   TextToSpeechRepository,
   TTS_FORMATS_BY_PROVIDER,
@@ -45,7 +46,11 @@ import {
   readStoredMediaUrl,
   v1ErrorFromToolFailure,
 } from "../../shared/media";
-import { resolveV1SpeechVoice } from "../../shared/media-models";
+import {
+  resolveV1SpeechVoice,
+  v1SpeechVoiceId,
+} from "../../shared/media-models";
+import { missingModelMessage } from "../../shared/model-missing";
 import { openAiErrorResponse } from "../../shared/openai";
 import type { V1AudioSpeechPostRequestOutput } from "./definition";
 
@@ -92,8 +97,18 @@ export class V1AudioSpeechRepository {
       return openAiErrorResponse(
         v1Error(
           404,
-          t("media.errors.voiceNotFound", {
-            voice: data.voice ? `${data.model} / ${data.voice}` : data.model,
+          await missingModelMessage({
+            requested: data.voice ?? data.model,
+            modelId: clonedVoiceId
+              ? undefined
+              : v1SpeechVoiceId(data.model, data.voice),
+            offered: (available) => filterTtsModels(null, gate.user, available),
+            user: gate.user,
+            locale,
+            t,
+            unknown: t("media.errors.voiceNotFound", {
+              voice: data.voice ? `${data.model} / ${data.voice}` : data.model,
+            }),
           }),
           "not_found_error",
           "model_not_found",

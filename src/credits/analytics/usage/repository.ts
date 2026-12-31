@@ -15,7 +15,8 @@
  * - Spend USD = credits x CREDIT_VALUE_USD (list value, not cash received).
  * - Upstream cost = metadata.upstreamCostUsd + fallbackCostUsd, only on rows
  *   that recorded it. Margin is computed over those rows only; costCoverage is
- *   the share of spend that has cost data.
+ *   the share of spend that has cost data. A row shows a margin only when
+ *   `costCarriesMargin`.
  * - Admin (internal) accounts are excluded unless includeInternal is set.
  */
 
@@ -49,6 +50,7 @@ import { bucketSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
 import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
+import { findCostProviderLabel } from "@/finance/cost-providers";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
@@ -320,6 +322,14 @@ function marginUsd(
   return totals.costedCredits * CREDIT_VALUE_USD - totals.costUsd;
 }
 
+/**
+ * More than half of the spend has a recorded cost. Below that the part without
+ * a cost is the larger one and could turn any margin around.
+ */
+export function costCarriesMargin(costCoverage: number): boolean {
+  return costCoverage > 0.5;
+}
+
 function kpi(value: number, previous: number | null, digits = 2): Kpi {
   return {
     value: round(value, digits),
@@ -410,7 +420,10 @@ export class CreditUsageReportRepository {
     const { SenseDashboardRepository } =
       await import("next-vibe/dataflow/dashboard/repository");
     const opened = await SenseDashboardRepository.open({
-      shipped: creditUsageDashboard,
+      shipped: creditUsageDashboard({
+        websiteOn: true,
+        creditSalesOn: true,
+      }),
       title: t("get.title"),
       actor: { user, locale },
       companyId: null,
@@ -473,14 +486,25 @@ export class CreditUsageReportRepository {
         ...report.byModel.map((row) =>
           row.key?.startsWith(FEATURE_KEY_PREFIX)
             ? row.key.slice(FEATURE_KEY_PREFIX.length)
-            : null,
+            : row.key,
         ),
         ...report.topSpenders.map((row) => row.topModel),
         filters.feature ?? null,
+        filters.model ?? null,
       ].filter((id): id is string => id !== null && id !== CHAT_FEATURE);
       return success({
         ...report,
-        featureLabels: await creditFeatureLabels(featureIds, locale),
+        featureLabels: {
+          ...(await creditFeatureLabels(featureIds, locale)),
+          ...Object.fromEntries(
+            [
+              ...report.byProvider.map((row) => row.key),
+              filters.provider,
+            ].flatMap((key) =>
+              key ? [[key, findCostProviderLabel(key) ?? key]] : [],
+            ),
+          ),
+        },
         sourceUsageAvailable: coreEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.CLOUD,
       });
     } catch (error) {
@@ -835,10 +859,13 @@ export class CreditUsageReportRepository {
             usd: round(credits * CREDIT_VALUE_USD),
             ...(costed > 0 ? { costUsd: round(cost, 4) } : {}),
             costCoverage: round(ratio(costed, credits), 4),
+            ...(win.previousFrom
+              ? { previousCredits: toLedgerCredits(num(r.prev)) }
+              : {}),
             ...(win.previousFrom && num(r.prev) > 0
               ? { change: round((credits - num(r.prev)) / num(r.prev), 4) }
               : {}),
-            ...(costed > 0
+            ...(costCarriesMargin(ratio(costed, credits))
               ? { marginPct: round(ratio(costedUsd - cost, costedUsd), 4) }
               : {}),
             spenders: num(r.spenders),
@@ -874,16 +901,15 @@ export class CreditUsageReportRepository {
           usd: round(credits * CREDIT_VALUE_USD),
           freeShare: round(ratio(num(r.free), credits), 4),
           costUsd: r.cost === null ? null : round(num(r.cost)),
-          marginPct:
-            num(r.costed) > 0
-              ? round(
-                  ratio(
-                    num(r.costed) * CREDIT_VALUE_USD - num(r.cost),
-                    num(r.costed) * CREDIT_VALUE_USD,
-                  ),
-                  4,
-                )
-              : null,
+          marginPct: costCarriesMargin(ratio(num(r.costed), credits))
+            ? round(
+                ratio(
+                  num(r.costed) * CREDIT_VALUE_USD - num(r.cost),
+                  num(r.costed) * CREDIT_VALUE_USD,
+                ),
+                4,
+              )
+            : null,
           purchasedShare: round(ratio(num(r.purchased), credits), 4),
           subscriptionShare: round(ratio(num(r.subscription), credits), 4),
           grantsShare: round(ratio(num(r.grants), credits), 4),

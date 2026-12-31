@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Politiche d'uso delle fonti",
-      titleShort: "Politica d'uso",
+      title: "Regole per i tuoi abbonamenti",
+      titleShort: "Regole abbonamenti",
       description:
         "Visualizza il ritmo quota per fonte, la riserva proprietario, le eccezioni attive, i budget monetari e le autorizzazioni utente.",
       success: {

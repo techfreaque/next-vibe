@@ -27,6 +27,7 @@ import {
   videoGenModelOptions,
 } from "../../media/video-generation/models";
 import { IntelligenceLevelDB } from "../../skills/enum";
+import { isModelApproved } from "../access/rules";
 import { allModelDefinitions } from "../all-models";
 import { ModelUtility } from "../enum";
 import type { AnyModelOption, ModelDefinition } from "../models";
@@ -295,7 +296,10 @@ export const ModelsListRepository = {
     const catalog = allModelDefinitions.filter((def) => {
       if (
         def.utilities.includes(ModelUtility.LEGACY) ||
-        (!isAdmin && def.providers.every((provider) => provider.adminOnly))
+        (!isAdmin && def.providers.every((provider) => provider.adminOnly)) ||
+        !def.providers.some(({ id }) =>
+          isModelApproved(id, availability.installationModels, user),
+        )
       ) {
         return false;
       }

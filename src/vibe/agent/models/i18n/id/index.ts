@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
     unknown: "{{model}} tidak ada di sini. {{next}}",
     unknownUnnamed: "Model ini tidak ada. {{next}}",
     notOffered: "{{model}} sedang tidak tersedia di sini. {{next}}",
+    notApproved: "{{model}} belum disetujui di sini. {{next}}",
+    approveIt:
+      "Model ini belum disetujui untuk Anda. Ubah di “Model yang disetujui”.",
     pick: "Yang tersedia sekarang: {{models}}. Pilih salah satu dan coba lagi.",
     none: "Saat ini juga tidak ada pilihan lain untuk ini.",
     forAdmin: "{{message}} Hanya admin yang melihat ini: {{reason}}",

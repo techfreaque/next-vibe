@@ -18,6 +18,7 @@ import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "next-vibe/agent/media/shared/provider-job-id";
+import { refuseUnapprovedModel } from "next-vibe/agent/models/access/refusal.server";
 import {
   ApiProvider,
   listedCostToCredits,
@@ -51,7 +52,11 @@ import { gateApiKeyRequest, type GateResult } from "../shared/gate";
 import { v1ErrorFromToolFailure } from "../shared/media";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import type { V1EmbeddingsPostRequestOutput } from "./definition";
-import { resolveV1EmbeddingModel, type V1EmbeddingModel } from "./models";
+import {
+  resolveV1EmbeddingModel,
+  V1_EMBEDDING_MODELS,
+  type V1EmbeddingModel,
+} from "./models";
 
 // eslint-disable-next-line i18next/no-literal-string -- external API URL
 const OPENROUTER_EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings";
@@ -184,6 +189,23 @@ export class V1EmbeddingsRepository {
         v1Error(
           404,
           t("embeddings.errors.modelNotFound", { model: data.model }),
+          "not_found_error",
+          "model_not_found",
+          "model",
+        ),
+      );
+    }
+    const refusal = await refuseUnapprovedModel({
+      model: { ...model, apiProvider: ApiProvider.OPENROUTER },
+      alternatives: V1_EMBEDDING_MODELS.map(({ id }) => ({ id, name: id })),
+      user: gate.user,
+      locale,
+    });
+    if (refusal) {
+      return openAiErrorResponse(
+        v1Error(
+          404,
+          refusal.message,
           "not_found_error",
           "model_not_found",
           "model",

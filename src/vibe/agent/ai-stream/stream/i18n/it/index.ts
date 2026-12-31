@@ -548,6 +548,8 @@ export const translations: typeof enTranslations = {
     title: "Errore di streaming",
   },
   info: {
+    waitsForApproval:
+      "Questa attività aspetta una persona. Vuole usare uno strumento che chiede prima. Consenti o rifiuta nella sua chat, poi va avanti.",
     turnEndedAfterTools:
       "Il modello ha concluso il turno dopo aver usato gli strumenti. Seleziona «Continua» per iniziare un nuovo turno con i risultati salvati.",
     streamInterrupted:

@@ -208,9 +208,7 @@ export function Rows({
         const value = row.cells[id];
         return (
           typeof value === "number" ||
-          (typeof value === "string" &&
-            value.trim() !== "" &&
-            Number.isFinite(Number(value)))
+          (typeof value === "string" && value.trim() !== "")
         );
       })
       .map((column) => {

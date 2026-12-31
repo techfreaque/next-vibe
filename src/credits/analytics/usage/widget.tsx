@@ -72,6 +72,8 @@ export function CreditUsageReportWidget({
   const user = useWidgetUser();
   const showSourceUsage = isInteractive && value?.sourceUsageAvailable === true;
   const isLoading = endpointMutations?.read?.isFetching ?? false;
+  const websiteOn = true;
+  const creditSalesOn = true;
 
   // Interactive surfaces follow the form; CLI/MCP show what the server applied.
   const applied = isInteractive ? undefined : value?.appliedFilters;
@@ -88,8 +90,8 @@ export function CreditUsageReportWidget({
   const includeInternal =
     applied?.includeInternal ?? form.watch("includeInternal") ?? false;
 
-  /** Ledger feature id -> label in the viewer's locale (server-translated). */
-  const featureName = (id: string): string =>
+  /** Ledger id of a feature, model or provider -> label in the viewer's locale (server-translated). */
+  const displayName = (id: string): string =>
     id === "chat" ? t("widget.label.chat") : (value?.featureLabels[id] ?? id);
 
   const submit = (): void => {
@@ -135,7 +137,7 @@ export function CreditUsageReportWidget({
     filters.push({
       key: "model",
       label: t("widget.filter.model"),
-      value: model,
+      value: displayName(model),
       onRemove: () => setText("model", undefined),
     });
   }
@@ -143,7 +145,7 @@ export function CreditUsageReportWidget({
     filters.push({
       key: "feature",
       label: t("widget.filter.feature"),
-      value: featureName(feature),
+      value: displayName(feature),
       onRemove: () => setText("feature", undefined),
     });
   }
@@ -151,7 +153,7 @@ export function CreditUsageReportWidget({
     filters.push({
       key: "provider",
       label: t("widget.filter.provider"),
-      value: provider,
+      value: displayName(provider),
       onRemove: () => setText("provider", undefined),
     });
   }
@@ -294,24 +296,28 @@ export function CreditUsageReportWidget({
           >
             {isInteractive && (
               <>
-                <AnalyticsSegmented
-                  label={t("widget.filter.actor")}
-                  value={actor}
-                  onSelect={setActor}
-                  options={ACTORS.map((option) => ({
-                    value: option,
-                    label: t(option),
-                  }))}
-                />
-                <AnalyticsSegmented
-                  label={t("widget.filter.creditKind")}
-                  value={creditKind}
-                  onSelect={setKind}
-                  options={KINDS.map((option) => ({
-                    value: option,
-                    label: t(option),
-                  }))}
-                />
+                {websiteOn && (
+                  <AnalyticsSegmented
+                    label={t("widget.filter.actor")}
+                    value={actor}
+                    onSelect={setActor}
+                    options={ACTORS.map((option) => ({
+                      value: option,
+                      label: t(option),
+                    }))}
+                  />
+                )}
+                {creditSalesOn && (
+                  <AnalyticsSegmented
+                    label={t("widget.filter.creditKind")}
+                    value={creditKind}
+                    onSelect={setKind}
+                    options={KINDS.map((option) => ({
+                      value: option,
+                      label: t(option),
+                    }))}
+                  />
+                )}
                 <Button
                   type="button"
                   variant="ghost"

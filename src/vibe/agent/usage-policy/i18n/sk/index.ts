@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Politiky využitia zdrojov",
-      titleShort: "Politika využitia",
+      title: "Pravidlá pre vlastné predplatné",
+      titleShort: "Pravidlá predplatného",
       description:
         "Zobrazte riadenie tempa kvót podľa zdroja, rezervu vlastníka, aktívne výnimky, rozpočty a oprávnenia používateľov.",
       success: {

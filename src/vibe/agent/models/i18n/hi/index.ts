@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
     unknown: "{{model}} यहाँ मौजूद नहीं है। {{next}}",
     unknownUnnamed: "यह मॉडल मौजूद नहीं है। {{next}}",
     notOffered: "{{model}} यहाँ अभी उपलब्ध नहीं है। {{next}}",
+    notApproved: "{{model}} को यहाँ मंज़ूरी नहीं मिली है। {{next}}",
+    approveIt: "यह मॉडल आपके लिए मंज़ूर नहीं है। इसे “मंज़ूर मॉडल” में बदला जा सकता है।",
     pick: "अभी उपलब्ध: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
     none: "इसके लिए अभी कोई और विकल्प भी उपलब्ध नहीं है।",
     forAdmin: "{{message}} यह सिर्फ़ एडमिन को दिखता है: {{reason}}",

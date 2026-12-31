@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     get: {
-      title: "Kebijakan Penggunaan Sumber",
-      titleShort: "Kebijakan Penggunaan",
+      title: "Aturan untuk langganan Anda sendiri",
+      titleShort: "Aturan langganan",
       description:
         "Lihat pengaturan laju kuota per sumber, cadangan pemilik, pengecualian aktif, anggaran moneter, dan izin pengguna.",
       success: {

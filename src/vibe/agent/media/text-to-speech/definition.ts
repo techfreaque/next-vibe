@@ -96,7 +96,7 @@ const { POST } = createEndpoint({
         description: "post.voice.description",
         columns: 12,
         options: TtsModelIdOptions,
-        schema: z.enum(TtsModelId).default(DEFAULT_TTS_VOICE_ID),
+        schema: z.enum(TtsModelId).default(() => DEFAULT_TTS_VOICE_ID),
       }),
       customVoiceId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

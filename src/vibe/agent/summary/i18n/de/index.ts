@@ -13,13 +13,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description:
-          "Sie müssen angemeldet sein, um auf benutzerdefinierte Skills zuzugreifen",
+        description: "Melde dich an, um das zu sehen",
       },
       forbidden: {
         title: "Verboten",
-        description:
-          "Sie haben keine Berechtigung, auf diese Ressource zuzugreifen",
+        description: "Du darfst das nicht öffnen",
       },
       notFound: {
         title: "Nicht gefunden",
@@ -35,7 +33,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Nicht gespeicherte Änderungen",
-        description: "Sie haben nicht gespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
       conflict: {
         title: "Konflikt",
@@ -43,26 +41,39 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-  title: "KI-Aktivität",
-  description: "Sehen Sie den Modellkatalog und die Zahl neuer Unterhaltungen.",
+  title: "KI-Übersicht",
+  description: "Was zu tun ist, wer KI nutzt und was sie kostet.",
   models: "Modelle im Katalog",
   providers: "Modellanbieter",
   skills: "Veröffentlichte Community-Skills",
   conversations: "Neue Unterhaltungen",
   reported: "Gemeldete Skills",
-  attention: "Zu prüfen",
   clear: "Keine gemeldeten Skills.",
   unavailable: "Moderationsstatus nicht verfügbar.",
-  recent: "Letzte Aktivität",
-  loading: "KI-Aktivität wird geladen…",
   failed: "KI-Aktivität konnte nicht geladen werden.",
   moderation: "Moderation",
   reportedTotal: "Gemeldete Skills: {{count}}",
   reviewSkills: "Gemeldete Skills prüfen",
   reviewChats: "Chatmoderation öffnen",
   conversationActivity: "Neue Unterhaltungen",
-  conversationPeriod:
-    "{{from}} bis {{to}} im Vergleich zum vorherigen Zeitraum (UTC)",
-  catalog: "Aktueller Katalog",
-  retry: "Erneut versuchen",
+  needsYou: "Zu erledigen",
+  nothingToDo: "Alles läuft. Es gibt nichts zu tun.",
+  noProvider: "Kein KI-Anbieter verbunden",
+  noProviderHint: "Verbinde einen, damit alle loslegen können.",
+  openProviders: "Anbieter öffnen",
+  providerHint: {
+    key: "Gib einen neuen Schlüssel ein.",
+    balance: "Lade das Guthaben auf.",
+    account: "Prüfe dort Guthaben und Limits deines Kontos.",
+  },
+  failedAnswers: "Fehlgeschlagene Antworten",
+  failedAccount:
+    "Antworten abgebrochen, weil ein Anbieter dein Konto ablehnt: {{count}}",
+  failedError: "Antworten mit Fehler beendet: {{count}}",
+  failedErrorHint: "Das Fehlerprotokoll zeigt den Grund.",
+  openErrorLog: "Fehlerprotokoll öffnen",
+  failedRefused:
+    "Von den Regeln eines Anbieters abgelehnte Anfragen: {{count}}",
+  failedRefusedHint: "Biete dafür ein anderes Modell an.",
+  openModels: "Modelle öffnen",
 };

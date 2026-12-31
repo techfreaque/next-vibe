@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
     unknown: "{{model}} tu neexistuje. {{next}}",
     unknownUnnamed: "Tento model neexistuje. {{next}}",
     notOffered: "{{model}} tu teraz nie je k dispozícii. {{next}}",
+    notApproved: "{{model}} tu nie je schválený. {{next}}",
+    approveIt:
+      "Tento model pre vás nie je schválený. Zmeníte to v časti „Schválené modely“.",
     pick: "Teraz k dispozícii: {{models}}. Vyber jeden a skús to znova.",
     none: "Na toto teraz nie je k dispozícii ani nič iné.",
     forAdmin: "{{message}} Vidia to iba správcovia: {{reason}}",

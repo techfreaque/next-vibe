@@ -151,6 +151,9 @@ export const translations: typeof enTranslations = {
       guestPct: "% tamu",
       freePct: "% gratis",
       noCost: "data biaya tidak tersedia",
+      notEnoughCost: "data biaya belum cukup",
+      newSpend: "baru",
+      before: "semula {{value}}",
     },
     kpi: {
       creditsSpent: "Kredit terpakai",

@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Odkaz nevedie na obrázok. Nahraj obrázok alebo zadaj priamy odkaz na súbor.",
+    balanceTooLow:
+      "Stojí to {{cost}} kreditov a zostatok je {{balance}}. Nič sa nevytvorilo a nič sa neúčtovalo.",
     priceAboveAccepted:
       "Toto volanie stojí približne {{credits}} kreditov, schválených je {{accepted}}. Nič sa neúčtovalo. Opýtaj sa používateľa a zavolaj nástroj znova s vyšším limitom.",
     remoteBlocked:
@@ -68,6 +70,7 @@ export const translations: typeof enTranslations = {
           "Dolphin 3.0 R1 Mistral 24B je veľký jazykový model bez cenzúry založený na Mistral.",
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B je veľký jazykový model bez cenzúry založený na Llama 3.",
+        ownServer: "Model na serveri, ktorý pripojila táto inštalácia.",
         veniceUncensored:
           "Model bez cenzúry od Venice vychádza z Dolphin Mistral 24B. Má veľmi nízku mieru odmietania, hodí sa na fikciu a voľné rozhovory bez cenzúry. Prijíma obrázky, má kontext 128 000 tokenov a stojí málo. Doladenie odstránilo odmietanie odpovedí, no zachovalo pohľad modelu Mistral pri politike a temných scénach. Odlišný pohľad ponúka UncensoredLM. Na programovanie a náročnú analýzu je vhodnejší Qwen 3.6 Plus Uncensored.",
         veniceUncensoredRoleplay:

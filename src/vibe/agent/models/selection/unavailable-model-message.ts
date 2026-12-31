@@ -6,6 +6,7 @@ import type { z } from "zod";
 
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { agentAvailabilityStore } from "../../availability/env-availability-state";
+import { isModelApproved } from "../access/rules";
 import { scopedTranslation } from "../i18n";
 import {
   apiProviderDisplayNames,
@@ -50,7 +51,10 @@ export function noModelChosenMessage(
 /** Why a known model cannot run here, for the person who can change it. */
 function adminReason(
   t: ModelsT,
-  model: Pick<ModelDefinition, "enabled" | "providers">,
+  model: Pick<
+    Parameters<typeof unavailableModelMessage>[0]["model"],
+    "enabled" | "providers"
+  >,
   availability: AgentEnvAvailability,
 ): TranslatedKeyType {
   if (model.enabled === false) {
@@ -78,21 +82,36 @@ export function unavailableModelMessage(params: {
   locale: CountryLanguage;
   user: JwtPayloadType;
   modelId: string;
-  model: Pick<ModelDefinition, "name" | "enabled" | "providers">;
+  model: Pick<ModelDefinition, "name" | "enabled"> & {
+    providers: readonly Pick<
+      ModelDefinition["providers"][number],
+      "apiProvider"
+    >[];
+  };
   /** What this user can run here instead. */
   offered: Parameters<typeof servableModelNames>[0];
   availability: AgentEnvAvailability;
 }): TranslatedKeyType {
   const { locale, user, modelId, model, offered, availability } = params;
   const { t } = scopedTranslation.scopedT(locale);
-  const message = t("unavailableModel.notOffered", {
-    model: model.name,
-    next: alternatives(t, servableModelNames(offered, modelId)),
-  });
+  const approved = isModelApproved(
+    modelId,
+    availability.installationModels,
+    user,
+  );
+  const message = t(
+    approved ? "unavailableModel.notOffered" : "unavailableModel.notApproved",
+    {
+      model: model.name,
+      next: alternatives(t, servableModelNames(offered, modelId)),
+    },
+  );
   return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
     ? t("unavailableModel.forAdmin", {
         message,
-        reason: adminReason(t, model, availability),
+        reason: approved
+          ? adminReason(t, model, availability)
+          : t("unavailableModel.approveIt"),
       })
     : message;
 }

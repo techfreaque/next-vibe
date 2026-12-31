@@ -7,6 +7,9 @@ export const translations = {
     unknown: "{{model}} doesn't exist here. {{next}}",
     unknownUnnamed: "This model doesn't exist. {{next}}",
     notOffered: "{{model}} isn't available here right now. {{next}}",
+    notApproved: "{{model}} isn't approved here. {{next}}",
+    approveIt:
+      "An administrator has not approved this model for you. You can change that under Approved models.",
     pick: "Available now: {{models}}. Pick one and try again.",
     none: "Nothing else is available for this right now either.",
     forAdmin: "{{message}} Only admins see this: {{reason}}",

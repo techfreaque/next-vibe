@@ -539,6 +539,8 @@ export const translations = {
     title: "Stream Error",
   },
   info: {
+    waitsForApproval:
+      "This run waits for a person. It wants to use a tool that asks first. Allow or reject it in this run's chat, then it goes on.",
     turnEndedAfterTools:
       "The model ended this turn after running tools. Continue starts a new turn with the saved results.",
     streamInterrupted:

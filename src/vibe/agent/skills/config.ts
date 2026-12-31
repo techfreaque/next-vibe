@@ -28,6 +28,7 @@ import type { MusicGenModelSelection } from "../media/music-generation/models";
 import type { SttModelSelection } from "../media/speech-to-text/models";
 import type { VoiceModelSelection } from "../media/text-to-speech/models";
 import type { VideoGenModelSelection } from "../media/video-generation/models";
+import { registerBuiltInSkillPicks } from "./built-in-picks";
 import { NO_SKILL_ID } from "./constants";
 import type { SkillToolGuardrails } from "./db";
 import {
@@ -40,6 +41,8 @@ import {
   type SkillOwnershipTypeValue,
 } from "./enum";
 import type { SkillsTranslationKey } from "./i18n";
+registerBuiltInSkillPicks(DEFAULT_SKILLS);
+
 export { COMPANION_SKILLS, DEFAULT_SKILLS };
 
 /**

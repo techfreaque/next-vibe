@@ -73,7 +73,7 @@ function largestAvailableWindow(
       option.contextWindow > largest &&
       !isLegacyChatModel(option.id) &&
       (option.adminOnly !== true || isAdmin) &&
-      isModelProviderAvailable(option, availability)
+      isModelProviderAvailable(option, availability, user)
     ) {
       largest = option.contextWindow;
     }

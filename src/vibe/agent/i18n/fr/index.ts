@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Ce lien ne donne accès à aucune image. Importez l’image ou indiquez un lien direct vers le fichier.",
+    balanceTooLow:
+      "Cela coûte {{cost}} crédits et le solde est de {{balance}}. Rien n’a été créé ni débité.",
     priceAboveAccepted:
       "Cet appel coûte environ {{credits}} crédits, au-delà des {{accepted}} crédits acceptés. Rien n’a été débité. Demande l’accord de la personne, puis relance l’appel avec une limite plus élevée.",
     remoteBlocked:
@@ -68,6 +70,7 @@ export const translations: typeof enTranslations = {
           "Dolphin 3.0 R1 Mistral 24B. Grand modèle de langage non censuré basé sur Mistral.",
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B. Grand modèle de langage non censuré basé sur Llama 3.",
+        ownServer: "Un modèle sur un serveur relié par cette installation.",
         veniceUncensored:
           "Le modèle non censuré maison de Venice, Dolphin Mistral 24B en édition Venice. L'un des taux de refus les plus bas qui soient : fiction, conversation libre sans censure. Lit les images, contexte de 128K, bon marché. Un fine-tune de décensure : les refus ont disparu, mais la vision du monde de Mistral reste là sur la politique et les scènes les plus sombres. Pour une autre vision du monde, prenez UncensoredLM. Faible en code et en analyse poussée. Pour ça, prenez Qwen 3.6 Plus Uncensored.",
         veniceUncensoredRoleplay:

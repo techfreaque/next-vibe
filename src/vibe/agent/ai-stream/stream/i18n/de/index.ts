@@ -647,6 +647,8 @@ export const translations: typeof enTranslations = {
       "Ein unerwarteter Fehler ist aufgetreten: {{error}}. Bitte versuchen Sie es erneut.",
   },
   info: {
+    waitsForApproval:
+      "Dieser Lauf wartet auf einen Menschen. Er will ein Werkzeug benutzen, das erst fragt. Erlaube es im Chat dieses Laufs oder lehne ab, dann geht es weiter.",
     turnEndedAfterTools:
       "Das Modell hat den Durchlauf nach den Werkzeugaufrufen beendet. Mit „Weiter“ startest du einen neuen Durchlauf mit den gespeicherten Ergebnissen.",
     streamInterrupted:

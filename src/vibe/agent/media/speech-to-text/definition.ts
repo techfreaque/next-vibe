@@ -149,7 +149,7 @@ const { POST } = createEndpoint({
         label: "post.model.label",
         description: "post.model.description",
         columns: 12,
-        schema: z.enum(SttModelId).default(DEFAULT_STT_MODEL_ID),
+        schema: z.enum(SttModelId).default(() => DEFAULT_STT_MODEL_ID),
       }),
 
       // // === CONFIG FIELDS ===

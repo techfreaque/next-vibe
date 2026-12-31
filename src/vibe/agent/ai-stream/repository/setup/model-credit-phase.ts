@@ -31,6 +31,7 @@ import {
   resolveUncensoredAiApiKey,
   resolveWalletProviderApiKey,
 } from "../../../env";
+import { isModelApproved } from "../../../models/access/rules";
 import {
   ApiProvider,
   PRICE_REFERENCE_INPUT_TOKENS,
@@ -525,7 +526,12 @@ export async function runModelCreditPhase(params: {
   // it getChatModelForUser hands back the static primary route and the turn
   // goes to a provider that cannot run the picked model.
   if (!fixtureReplay && !isChatModelServable(data.model, user, availability)) {
-    if (activeFamilyHoldForModel(data.model)) {
+    const approved = isModelApproved(
+      data.model,
+      availability.installationModels,
+      user,
+    );
+    if (!approved || activeFamilyHoldForModel(data.model)) {
       return fail({
         message: unavailableModelMessage({
           locale,
@@ -540,7 +546,9 @@ export async function runModelCreditPhase(params: {
           }),
           availability,
         }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        errorType: approved
+          ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+          : ErrorResponseTypes.FORBIDDEN,
       });
     }
     const hold = activeProviderModelHold(

@@ -20,3 +20,10 @@ it("keeps a zero baseline and displays the absolute change in the original unit"
   expect(formatKpiChange(kpiChange(-12, 0, options.format), options)).toBe("-€12.00");
   expect(kpiChange(0.25, 0, "percent")).toEqual({ kind: "points", amount: 0.25 });
 });
+
+it("shows the added amount where a percentage would only say how small the old value was", () => {
+  const options = { format: "credits", locale: "en-GLOBAL" } as const;
+  expect(formatKpiChange(kpiChange(9, 1, options.format), options)).toBe("+800%");
+  expect(formatKpiChange(kpiChange(3180.5, 0.1, options.format), options)).toBe("+3,180.4");
+  expect(formatKpiChange(kpiChange(0, 5000, options.format), options)).toBe("-100%");
+});

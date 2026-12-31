@@ -24,12 +24,16 @@ import {
 } from "next-vibe/dataflow/dashboard/figures";
 import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type {
+  SenseColumn,
   SenseLink,
   SenseUnit,
 } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
-import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
+import {
+  formatAnalyticsValue,
+  kpiChange,
+} from "next-vibe/unified-ui/analytics/format";
 import type {
   BreakdownRow,
   TimeSeries,
@@ -44,7 +48,10 @@ import { CREDIT_USAGE_REPORT_ALIAS } from "../usage/constants";
 import usageDefinition from "../usage/definition";
 import { UsageActor, UsageCreditKind } from "../usage/enum";
 import type { CreditUsageReportT } from "../usage/i18n";
-import { CreditUsageReportRepository } from "../usage/repository";
+import {
+  costCarriesMargin,
+  CreditUsageReportRepository,
+} from "../usage/repository";
 import type {
   CreditFiguresRequestOutput,
   CreditFiguresResponseOutput,
@@ -74,6 +81,17 @@ const NUMBERS = {
   Record<keyof Figures, readonly [SenseUnit, "higher" | "lower" | undefined]>
 >;
 type NumberName = keyof typeof NUMBERS;
+
+/** Only for an installation that sells credits. */
+const SALES_COLUMNS = [
+  "usd",
+  "marginPct",
+  "freeShare",
+  "purchasedShare",
+  "subscriptionShare",
+  "grantsShare",
+  "unknownShare",
+];
 
 /** A charge without a model is listed under its feature. */
 const FEATURE_PREFIX = "feature:";
@@ -116,7 +134,7 @@ export class CreditFiguresRepository {
     const link = data.onReport ? undefined : reportLink;
     const wants = (name: keyof Figures): boolean =>
       wantsFigure(data.figures, name);
-    const [answer, totals] = await Promise.all([
+    const [answer, totals, websiteOn, creditSalesOn] = await Promise.all([
       CreditUsageReportRepository.getReport(
         usageDefinition.GET.requestSchema.parse(reportLink.data),
         logger,
@@ -126,11 +144,19 @@ export class CreditFiguresRepository {
       wants("creditsPurchased") || wants("creditsUnused")
         ? getCreditTotals(win)
         : undefined,
+      true,
+      true,
     ]);
     if (!answer.success) {
       return answer;
     }
     const report = answer.data;
+    const closedColumns = new Set([
+      ...(creditSalesOn ? [] : SALES_COLUMNS),
+      ...(websiteOn ? [] : ["guestShare"]),
+    ]);
+    const openColumns = (columns: SenseColumn[]): SenseColumn[] =>
+      columns.filter(({ id }) => !closedColumns.has(id));
     const { kpis } = report;
     const coverage = formatAnalyticsValue(kpis.costCoverage.value, {
       format: "percent",
@@ -155,11 +181,14 @@ export class CreditFiguresRepository {
       target?: SenseLink,
     ): Figures[NumberName] => {
       const [unit, better] = NUMBERS[name];
+      const unproven =
+        (name === "marginUsd" || name === "marginPct") &&
+        !costCarriesMargin(kpis.costCoverage.value);
       return wants(name)
-        ? comparedFigure(kpis[name], unit, {
+        ? comparedFigure(unproven ? { value: null } : kpis[name], unit, {
             range: win,
             better,
-            note,
+            note: unproven ? t("widget.extra.notEnoughCost") : note,
             link: target ?? link,
             ...(name === "creditsSpent" ? { trend: usageTrend } : {}),
           })
@@ -191,8 +220,38 @@ export class CreditFiguresRepository {
             },
           )
         : undefined;
-    const featureName = (id: string): string =>
+    const displayName = (id: string): string =>
       id === "chat" ? t("widget.label.chat") : (report.featureLabels[id] ?? id);
+    /** The margin, or in words why the recorded cost does not carry one. */
+    const marginCell = (
+      margin: number | null | undefined,
+      costUsd: number | null | undefined,
+    ): number | string | null =>
+      margin ??
+      (costUsd === null || costUsd === undefined
+        ? null
+        : t("widget.extra.notEnoughCost"));
+    /** A percentage, or the old value where it would only show how small that was. */
+    const changeCell = ({
+      credits,
+      previousCredits,
+    }: BreakdownRow["metrics"]): number | string | null => {
+      const change = kpiChange(credits ?? 0, previousCredits, "credits");
+      if (!change) {
+        return null;
+      }
+      if (change.kind === "relative") {
+        return change.amount;
+      }
+      return previousCredits
+        ? t("widget.extra.before", {
+            value: formatAnalyticsValue(previousCredits, {
+              format: "credits",
+              locale,
+            }),
+          })
+        : t("widget.extra.newSpend");
+    };
     const table = (
       name: "byModel" | "byFeature" | "byProvider",
       rows: readonly BreakdownRow[],
@@ -208,7 +267,7 @@ export class CreditFiguresRepository {
         link,
         filteredTotal: rows.length,
         nextCursor: null,
-        columns: [
+        columns: openColumns([
           textColumn("name", t(`widget.breakdown.${filter}`)),
           numberColumn("credits", t("widget.column.credits")),
           numberColumn("change", t("widget.extra.change"), SHARE),
@@ -219,7 +278,7 @@ export class CreditFiguresRepository {
           numberColumn("spenders", t("widget.column.spenders")),
           numberColumn("guestShare", t("widget.extra.guestPct"), SHARE),
           textColumn("source", t("widget.filter.feature")),
-        ],
+        ]),
         rows: rows.map(({ key, metrics }) => {
           const feature = key?.startsWith(FEATURE_PREFIX)
             ? key.slice(FEATURE_PREFIX.length)
@@ -229,13 +288,14 @@ export class CreditFiguresRepository {
           return {
             key: key ?? "none",
             cells: {
-              name: feature ? featureName(feature) : (key ?? unknown),
+              name:
+                (feature ?? key) ? displayName(feature ?? key ?? "") : unknown,
               credits: metrics.credits ?? 0,
-              change: metrics.change ?? null,
+              change: changeCell(metrics),
               usd: metrics.usd ?? 0,
               costUsd: metrics.costUsd ?? null,
               costCoverage: metrics.costCoverage ?? null,
-              marginPct: metrics.marginPct ?? null,
+              marginPct: marginCell(metrics.marginPct, metrics.costUsd),
               spenders: metrics.spenders ?? 0,
               guestShare: metrics.guestShare ?? null,
               source: key?.startsWith(FEATURE_PREFIX)
@@ -255,7 +315,7 @@ export class CreditFiguresRepository {
           kind: "records",
           range: coveredDays(win),
           note: t("widget.breakdown.topSpendersHint"),
-          columns: [
+          columns: openColumns([
             textColumn("spender", t("widget.breakdown.spender")),
             numberColumn("credits", t("widget.column.credits")),
             numberColumn("usd", t("widget.column.usd"), DOLLARS),
@@ -266,7 +326,7 @@ export class CreditFiguresRepository {
             numberColumn("subscriptionShare", t("widget.extra.subPct"), SHARE),
             numberColumn("grantsShare", t("widget.extra.grantsPct"), SHARE),
             numberColumn("unknownShare", t("widget.extra.unknownPct"), SHARE),
-          ],
+          ]),
           rows: report.topSpenders.map((row) => {
             const { userId, leadId } = row;
             const last = new Date(row.lastActivity).toLocaleDateString(
@@ -286,7 +346,7 @@ export class CreditFiguresRepository {
                 : t("widget.label.guestTag"),
               row.topModel
                 ? t("widget.extra.topModel", {
-                    model: report.featureLabels[row.topModel] ?? row.topModel,
+                    model: displayName(row.topModel),
                   })
                 : t("widget.extra.modelNotRecorded"),
               t("widget.label.lastActivity", { date: last }),
@@ -298,7 +358,7 @@ export class CreditFiguresRepository {
                 credits: row.credits,
                 usd: row.usd,
                 costUsd: row.costUsd,
-                marginPct: row.marginPct,
+                marginPct: marginCell(row.marginPct, row.costUsd),
                 freeShare: row.freeShare,
                 purchasedShare: row.purchasedShare,
                 subscriptionShare: row.subscriptionShare,

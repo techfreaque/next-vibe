@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Sistema",
       contractNotice: "Plazo de preaviso",
       contractEnding: "Contrato por vencer",
+      waitsForApproval: "Espera aprobación",
     },
   },
 
@@ -55,6 +56,10 @@ export const translations: typeof enTranslations = {
     contractEnding: {
       title: "{{name}} vence pronto",
       body: "El plazo de preaviso ya pasó. El contrato vence en {{amount}} días.",
+    },
+    waitsForApproval: {
+      title: "{{name}} espera tu aprobación",
+      body: "Una tarea en segundo plano quiere usar una herramienta. Abre el chat y permítela o recházala.",
     },
     fallbackTaskName: "Tarea en segundo plano",
   },

@@ -13,6 +13,7 @@ import "server-only";
 import type { ModelMessage, ProviderMetadata } from "ai";
 import {
   type ChatModelOption,
+  filterChatModels,
   getChatModelById,
   getChatModelForUser,
   isRetiredChatModel,
@@ -78,6 +79,7 @@ import {
   freeOfferEndedMessage,
 } from "next-vibe/agent/models/selection/model-retirement";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
+import { ModelSelectionType } from "next-vibe/agent/skills/enum";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import {
@@ -144,6 +146,7 @@ import type {
 } from "./inference";
 import { buildToolSet } from "./inference";
 import { messagesHoldImage } from "./model-messages";
+import { missingModelMessage } from "./model-missing";
 import { getUserTextChatRoute, requestedChatModelId } from "./models";
 import { sseResponse } from "./openai";
 import { CHARS_PER_TOKEN } from "./tokens";
@@ -246,7 +249,19 @@ export async function resolveV1Model(
       ok: false,
       error: v1Error(
         404,
-        t("openai.modelNotFound", { model: requested }),
+        await missingModelMessage({
+          requested,
+          modelId,
+          offered: (available) =>
+            filterChatModels(
+              { selectionType: ModelSelectionType.FILTERS },
+              payer,
+              available,
+            ),
+          user: payer,
+          locale,
+          t,
+        }),
         "not_found_error",
         "model_not_found",
         "model",

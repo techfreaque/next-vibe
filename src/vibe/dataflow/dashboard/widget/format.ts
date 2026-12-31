@@ -139,8 +139,10 @@ export function formatCell(
   if (column.type === "timestamp" && typeof value === "string") {
     return formatDocDate(value, locale);
   }
+  // A number column can say in words why a row has no number.
   return (isNumeric(column) || (column.type === "status" && column.unit)) &&
-    typeof value !== "boolean"
+    typeof value !== "boolean" &&
+    !Number.isNaN(Number(value))
     ? formatUnit(value, cellUnit(column, row), locale)
     : String(value);
 }

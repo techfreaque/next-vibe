@@ -14,6 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { resolveWalletProviderApiKey } from "../../env";
+import { refuseUnapprovedModel } from "../../models/access/refusal.server";
 import {
   MediaStudioRepository,
   type ProviderJobIdRecorder,
@@ -112,6 +113,14 @@ async function upscaleVideo(
   toolExecutionContext: ToolExecutionContext,
   recordProviderJobId: ProviderJobIdRecorder | undefined,
 ): Promise<ResponseType<VideoUpscaleOutput>> {
+  const refusal = await refuseUnapprovedModel({
+    model: VIDEO_UPSCALE_ROUTE,
+    user,
+    locale,
+  });
+  if (refusal) {
+    return refusal;
+  }
   const apiKey = resolveWalletProviderApiKey("nanoGPT");
 
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
