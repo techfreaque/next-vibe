@@ -149,7 +149,6 @@ describe("system prompt tool availability", () => {
       "Write a prompt of at most 1500 characters (32000 when editing with `inputMediaUrl`).",
     );
     expect(systemPrompt).toContain("For edits, set `inputMediaUrl`");
-    expect(systemPrompt).toContain("ask before substituting a layout");
     expect(systemPrompt).toContain("Arrange existing images side by side");
     expect(systemPrompt).toContain('{"prompt":"a description of the video"}');
     expect(systemPrompt).toContain(
@@ -261,9 +260,6 @@ describe("system prompt tool availability", () => {
     );
     expect(systemPrompt).not.toContain("A model that can edit");
     expect(systemPrompt).not.toContain("97 credits per image");
-    expect(systemPrompt.indexOf("takes no reference image")).toBeLessThan(
-      systemPrompt.indexOf("ask before substituting a layout"),
-    );
     // Never "To edit an image, set inputMediaUrl" next to that (pX4qwO0C).
     expect(systemPrompt).not.toContain("For edits, set `inputMediaUrl`");
 
@@ -594,7 +590,7 @@ describe("system prompt tool availability", () => {
           .filter((line) => line.startsWith("- `" + alias + "`")),
       ).toHaveLength(1);
     }
-    expect(media).toContain("Share its `markdownLink` verbatim");
+    expect(media).toContain("Share the tool's `markdownLink` verbatim");
     const output = systemPrompt.split("# Formatting Instructions")[1];
     expect(output).toContain("Keep the original file ID, thread or storage namespace");
     expect(output).toContain("returned no file, say so and leave out the link");
@@ -625,13 +621,12 @@ describe("system prompt tool availability", () => {
 
     expect(systemPrompt).toContain("**Confirm before heavy spend:**");
     expect(systemPrompt).toContain("**Do it in chat:**");
-    expect(systemPrompt).toContain("attach the photo and say what to change");
-    expect(systemPrompt).not.toContain("/create/");
+    expect(systemPrompt).toContain("ask for the file or a direct file link");
+    expect(systemPrompt).not.toContain("/media-studio/");
     expect(systemPrompt).not.toContain("/models/guide");
     expect(systemPrompt).toContain(
       `above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits`,
     );
-    expect(systemPrompt).toContain("Proceed with clear requests.");
     expect(systemPrompt).toContain(
       `Costs about ${String(expensiveVideoCost)} credits per default clip.`,
     );

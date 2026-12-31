@@ -14,6 +14,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users as usersTable } from "next-vibe/identity/user/db";
 
 import {
+  CREDIT_VALUE_USD,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
@@ -26,16 +27,16 @@ import {
 } from "@/products/repository-client";
 
 import { DefaultFolderId } from "../../../core/execution-context";
-import { AUDIO_CONCAT_ALIAS } from "../../media/audio-concat/constants";
-import { AUDIO_TRIM_ALIAS } from "../../media/audio-trim/constants";
+import { getEnvAvailability } from "../../availability/env-availability";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
 import { parseSkillId } from "../../chat/slugify";
 import { CORTEX_WRITE_ALIAS } from "../../cortex/constants";
+import { AUDIO_CONCAT_ALIAS } from "../../media/audio-concat/constants";
+import { AUDIO_TRIM_ALIAS } from "../../media/audio-trim/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "../../media/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../media/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../media/describe-video/constants";
-import { getEnvAvailability } from "../../availability/env-availability";
 import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../media/image-audio-video/constants";
 import { IMAGE_CONCAT_ALIAS } from "../../media/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../media/image-crop/constants";
@@ -43,10 +44,7 @@ import { IMAGE_EDIT_MODEL_CHOICE_GUIDANCE } from "../../media/image-generation/c
 import { filterImageGenModels } from "../../media/image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "../../media/image-upscale/constants";
 import type { MediaModelSource } from "../../media/media-studio/defaults/apply";
-import { getAvailableChatModelCount } from "../../models/all-models";
-import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../media/music-generation/constants";
-import { SkillCategory } from "../../skills/enum";
 import { SOUND_EFFECT_ALIAS } from "../../media/sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../media/text-to-speech/constants";
 import { VOICE_UPLOAD_ALIAS } from "../../media/text-to-speech/voices/constants";
@@ -55,6 +53,9 @@ import { VIDEO_AUDIO_MUX_ALIAS } from "../../media/video-audio-mux/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../media/video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../media/video-frame/constants";
 import { VIDEO_TRIM_ALIAS } from "../../media/video-trim/constants";
+import { getAvailableChatModelCount } from "../../models/all-models";
+import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
+import { SkillCategory } from "../../skills/enum";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
 import type {
@@ -386,8 +387,8 @@ export const platformOverviewFragment: SystemPromptFragment = {
     const creditLines = !(await isCreditSalesOn())
       ? `- **Credits:** What work costs. Nobody buys credits here: everybody has limits per day, week or month. Usage, limits and the form to ask an administrator for more: ${envClient.NEXT_PUBLIC_APP_URL}/user/limits. Never mention prices, plans or credit packs.`
       : vibeMode === VibeMode.AGENT
-        ? `- **Credits:** 1 credit = $0.01. Cost varies by model.`
-        : `- **Credits:** 1 credit = $0.01. Cost varies by model.
+        ? `- **Credits:** 1 credit = $${CREDIT_VALUE_USD}. Cost varies by model.`
+        : `- **Credits:** 1 credit = $${CREDIT_VALUE_USD}. Cost varies by model.
 - **Free tier (monthly):** no account: ${freeTierCredits} (via browser ID). Free account: ${FREE_CREDIT_SIGNED_IN_TOTAL}. Account + confirmed newsletter subscription: ${FREE_CREDIT_MAX_TOTAL}. Guests never get the newsletter bonus.
 - **Plans (monthly):** ${plansLabel}. **Credit packs:** ${packLabel}.`;
 
@@ -536,7 +537,7 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
     }
     const confirmHeavySpend = params.headless
       ? ""
-      : `\n\n**Do it in chat:** Use available tools for requests, and offer to act here when asked how or which model to use. For photo edits, ask them to attach the photo and say what to change. Name a suitable model and its approximate credit cost from the catalog, then use the tool when ready. Suggest Studio or another page only if asked or the chat lacks the capability. For low balance, explain the cost here.\n\n**Confirm before heavy spend:** For an ambiguous request that needs many calls or costs above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, give a brief plan and credit estimate and ask one question. Proceed with clear requests.`;
+      : `\n\n**Do it in chat:** Use chat tools when they can deliver what the user asked for. When recommending a model, name it and give its catalog price. Suggest Studio or another page only if asked or the chat lacks the capability.\n\n**Confirm before heavy spend:** For an ambiguous request that needs many calls or costs above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, give a brief plan and credit estimate and ask one question.`;
     return `## Tool Execution
 
 **Schema first:** When the tool catalog lists a tool's fields, call the tool directly with those fields. For any other tool, call \`tool-help(toolName="<name>")\` first: one call returns its full parameter schema and examples. Never guess parameters.
@@ -614,7 +615,6 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
               mc.imageGenReference && !mc.imageGenReference.accepted
                 ? ""
                 : "For edits, set `inputMediaUrl` to the source image.",
-              "Edits take one reference. For uncensored multi-image edits, explain the limit and ask before substituting a layout.",
             ]
               .filter(Boolean)
               .join(" "),
@@ -731,9 +731,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     return `## Media tools (their fields are in the tool catalog, details in \`tool-help\`)
 ${allLines.join("\n")}
 
-Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. If there is none, ask for the file.
-
-Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`.`;
+Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. Share the tool's \`markdownLink\` verbatim, or the full returned URL including \`/files/\`.`;
   },
 };
 
