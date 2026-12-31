@@ -1,9 +1,9 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { collectionSummaryResult } from "next-vibe/dataflow/dashboard/collection-summary";
 import {
-  dateColumn,
   moneyColumns,
   numberColumn,
+  textColumn,
 } from "next-vibe/dataflow/dashboard/figures";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
@@ -57,13 +57,14 @@ export function paymentPlanFigures(
     planDays: {
       kind: "records",
       columns: [
-        dateColumn("date", t("fields.plannedDate")),
+        // Text, so that the day heads its row on a phone.
+        textColumn("date", t("fields.plannedDate")),
         numberColumn("bills", t("fields.billCount")),
         ...moneyColumns("amount", t("fields.amount")),
       ],
       rows: days.map(({ date, currency, amount, bills }) => ({
         key: `${date}-${currency}`,
-        cells: { date, bills, amount, currency },
+        cells: { date: formatDocDate(date, locale), bills, amount, currency },
       })),
       filteredTotal: days.length,
       nextCursor: null,

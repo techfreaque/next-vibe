@@ -13,6 +13,8 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus } from "@/payment/enum";
@@ -602,7 +604,7 @@ describe("payment plan", () => {
     );
     expect(planDays?.rows.map(({ cells }) => cells)).toEqual(
       days.map(({ date, currency, amount, bills }) => ({
-        date,
+        date: formatDocDate(date, locale),
         currency,
         amount,
         bills,
