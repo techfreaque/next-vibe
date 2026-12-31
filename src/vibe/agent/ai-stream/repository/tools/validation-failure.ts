@@ -517,7 +517,7 @@ export async function logValidationFailure(
         .join(", "),
       aspectRatioFormat,
       promptChars,
-      imageModelArgument: targetFields?.imageModelArgument,
+      mediaModelArgument: targetFields?.mediaModelArgument,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
       // The evidence ring keeps primitives. Retain the scrubbed field names
       // and value shapes so distinct mistakes sharing a fingerprint stay visible.

@@ -30,6 +30,7 @@ import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
   IMAGE_GEN_ALIAS,
 } from "../../agent/media/image-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
 import * as imageModels from "../../agent/media/image-generation/models";
 import { ImageGenModelId } from "../../agent/media/image-generation/models";
 import {
@@ -3395,8 +3396,23 @@ describe("model tool arguments", () => {
       [ImageGenModelId.FLUX_PRO, "text-only-id:flux-pro"],
     ]) {
       expect(await modelTargetFieldEvidence(IMAGE_GEN_ALIAS, { ...input, model }, user))
-        .toMatchObject({ imageModelArgument: classification });
+        .toMatchObject({ mediaModelArgument: classification });
     }
+    for (const [model, classification] of [
+      [unknownModel, "unknown-id"],
+      [ImageGenModelId.FLUX_PRO, "id-of-generate_image:flux-pro"],
+      ["wan-3-0-uncensored", "catalog-id:wan-3-0-uncensored"],
+    ]) {
+      expect(await modelTargetFieldEvidence(VIDEO_GEN_ALIAS, { prompt: "A kite", model }, user))
+        .toMatchObject({ mediaModelArgument: classification });
+    }
+    // A near id names the real one at once (prod cRlKLAMv 2026-12-31).
+    const nearVideo = await modelTargetIssues(
+      VIDEO_GEN_ALIAS,
+      { prompt: "A kite", model: "wan-3-uncensored" },
+      user,
+    );
+    expect(nearVideo).toEqual([expect.stringContaining("wan-3-0-uncensored")]);
     expect(await wrappedSchema.validate?.({
       toolName: IMAGE_GEN_ALIAS,
       input: { ...input, model: ImageGenModelId.QWEN_EDIT },

@@ -113,22 +113,38 @@ export function withMediaModelId(
 }
 
 /** Classify rejected model values without retaining model-authored text. */
-export function describeImageModelArgument(value: WidgetData): string {
+export function describeMediaModelArgument(
+  toolName: string,
+  input: WidgetData,
+): string | undefined {
+  const target = Object.hasOwn(MODEL_FIELDS, toolName)
+    ? MODEL_FIELDS[toolName]
+    : undefined;
+  if (
+    !target ||
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date
+  ) {
+    return undefined;
+  }
+  const { field, models } = target;
+  const value = Object.hasOwn(input, field) ? input[field] : undefined;
   if (value === undefined) {
     return "omitted";
   }
   if (typeof value !== "string") {
     return "non-string";
   }
-  const id = explicitImageModelId(value);
-  if (id) {
-    return `${textOnlyImageModel(id) ? "text-only-id" : "catalog-id"}:${id}`;
+  if (Object.hasOwn(models, value)) {
+    return `${toolName === IMAGE_GEN_ALIAS && textOnlyImageModel(value) ? "text-only-id" : "catalog-id"}:${value}`;
   }
   const normalized = value.trim().toLowerCase();
-  if (explicitImageModelId(normalized)) {
+  if (Object.hasOwn(models, normalized)) {
     return "catalog-id-case-or-space";
   }
-  const definitions = Object.values(imageGenModelDefinitions);
+  const definitions = Object.values(models);
   if (definitions.some((model) => model.name.toLowerCase() === normalized)) {
     return "display-name";
   }
@@ -141,7 +157,10 @@ export function describeImageModelArgument(value: WidgetData): string {
   ) {
     return "provider-id";
   }
-  return "unknown-id";
+  const otherTool = Object.entries(MODEL_FIELDS).find(([, other]) =>
+    Object.hasOwn(other.models, normalized),
+  )?.[0];
+  return otherTool ? `id-of-${otherTool}:${normalized}` : "unknown-id";
 }
 
 /**
@@ -350,7 +369,28 @@ export function videoModelIssues(
     context?.toolExecutionContext,
   );
   if (requestedModel !== undefined && (requestedModel === null || !modelId)) {
-    return [{ field: "model", message: VIDEO_MODEL_CHOICE_HINT }];
+    // Models that get no id here end the turn in a text without the video
+    // (uncensored-lm, prod 2026-12-31 cRlKLAMv).
+    const closest =
+      typeof requestedModel === "string"
+        ? closestNames(
+            requestedModel,
+            Object.values(VideoGenModelId).filter(
+              (id) => !isRetiredVideoModel(id),
+            ),
+          )
+        : [];
+    return [
+      {
+        field: "model",
+        message: [
+          VIDEO_MODEL_CHOICE_HINT,
+          closest.length > 0 && `Closest ids: ${closest.join(", ")}.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      },
+    ];
   }
   const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
   if (modelId && isRetiredVideoModel(modelId)) {

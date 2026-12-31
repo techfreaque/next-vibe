@@ -174,7 +174,7 @@ import {
 import { generateInputSchema } from "./tool-input-schema";
 import { dropEnumValues, toolInputToJsonSchema } from "./tool-json-schema";
 import {
-  describeImageModelArgument,
+  describeMediaModelArgument,
   explicitImageModelId,
   explicitVideoModelId,
   imageModelIssues,
@@ -1673,7 +1673,7 @@ export async function modelTargetFieldEvidence(
   input: WidgetData,
   user: JwtPayloadType,
 ): Promise<
-  | (ReturnType<typeof toolFieldEvidence> & { imageModelArgument?: string })
+  | (ReturnType<typeof toolFieldEvidence> & { mediaModelArgument?: string })
   | undefined
 > {
   const endpoint = await getAccessibleModelTarget(toolName, user);
@@ -1686,16 +1686,9 @@ export async function modelTargetFieldEvidence(
   );
   return {
     ...toolFieldEvidence(toolInputToJsonSchema(schema), input),
-    imageModelArgument:
-      endpoint.aliases?.includes(IMAGE_GEN_ALIAS) &&
-      input &&
-      typeof input === "object" &&
-      !Array.isArray(input) &&
-      !(input instanceof Date)
-        ? describeImageModelArgument(
-            Object.hasOwn(input, "model") ? input["model"] : undefined,
-          )
-        : undefined,
+    mediaModelArgument: endpoint.aliases
+      ?.map((alias) => describeMediaModelArgument(alias, input))
+      .find((kind) => kind !== undefined),
   };
 }
 
