@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { join, relative } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
 import {
   makeHeadlessContext,
   type ToolExecutionContext,
@@ -27,11 +28,13 @@ import {
   ErrorResponseTypes,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { ensureLocalMachine } from "@/ssh/connections/local-machine";
+import { sshConnections } from "@/ssh/db";
 
 import { hasBubblewrap } from "../../ai-stream/providers/native-agent/bubblewrap";
 import type { NativeSandboxMode } from "../../ai-stream/providers/native-agent/options/schema";
@@ -240,12 +243,16 @@ describe.skipIf(!hasBubblewrap())("a command in a project folder", () => {
       user: admin,
     });
     expect(created).toMatchObject({ success: true });
-    expect(
-      await run("workspace-write", "id", { path: `/ssh/${label}` }),
-    ).toMatchObject({
-      success: false,
-      errorType: ErrorResponseTypes.FORBIDDEN,
-    });
+    try {
+      expect(
+        await run("workspace-write", "id", { path: `/ssh/${label}` }),
+      ).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    } finally {
+      await db.delete(sshConnections).where(eq(sshConnections.label, label));
+    }
   });
 
   it("goes where it wants with full access, starting in the folder", async () => {
