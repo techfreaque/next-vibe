@@ -69173,6 +69173,7 @@ const chunk6: EndpointMeta[] = [
           code: "7KQM-2XWR-9TCH",
           email: "admin@example.com",
           password: "a-long-password-of-your-own",
+          confirmPassword: "a-long-password-of-your-own",
         },
       },
       responses: {
