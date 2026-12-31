@@ -47,6 +47,7 @@ import {
   type SensePeriod,
   sensePeriodRange,
 } from "./schema";
+import { withoutLinkToItself } from "./self-link";
 import { withReadTime } from "./shared-read";
 import { figureFieldsOf, foreignFigureFieldsOf } from "./sources";
 
@@ -194,7 +195,12 @@ export class SenseDashboardRepository {
           ...block,
           heading: block.title ?? figureHeading(figure),
           result: null,
-          ...outcomes?.get(block.id),
+          ...withoutLinkToItself(
+            outcomes?.get(block.id),
+            block,
+            shipped.dashboard,
+            { ...sourceParams, companyId },
+          ),
         })),
         ...(editing ? { figures } : {}),
       },

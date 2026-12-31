@@ -1651,9 +1651,11 @@ export function ResourceWorkspace({
         {header}
         {collectionSummary && (
           <Div
-            className={
-              summaryBeforeRows ? undefined : "order-last @2xl/rw:order-none"
-            }
+            className={cn(
+              "mb-3",
+              !summaryBeforeRows &&
+                "order-last mt-3 mb-0 @2xl/rw:order-none @2xl/rw:mt-0 @2xl/rw:mb-3",
+            )}
           >
             {collectionSummary}
           </Div>

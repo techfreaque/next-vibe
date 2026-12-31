@@ -253,7 +253,7 @@ export function ReferralCodeReportWidget({
       )}
 
       {value?.view ? (
-        <SenseDashboardWidget inline />
+        <SenseDashboardWidget inline filters={<></>} />
       ) : response?.success === false ? null : (
         <LoadingBlock message={t("get.widget.loading")} size="sm" />
       )}

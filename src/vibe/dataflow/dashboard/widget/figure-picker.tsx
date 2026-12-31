@@ -126,7 +126,7 @@ function Figures({
       {groups.map((group) => (
         <Div key={group} className="min-w-0">
           <P className="px-2 py-1 text-xs text-muted-foreground">{group}</P>
-          <Div className="grid gap-1 @3xl:grid-cols-2">
+          <Div className="grid grid-cols-1 gap-1 @3xl:grid-cols-2">
             {items
               .filter((figure) => figure.group === group)
               .map((figure) => {

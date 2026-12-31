@@ -276,7 +276,9 @@ export function Rows({
       </Section>
     );
   }
-  const numbers = rest.filter(isNumeric);
+  // Without a name, the first number that has a value leads the row.
+  const nameless = isNumeric(name);
+  const numbers = (nameless ? columns : rest).filter(isNumeric);
   // A table on a phone keeps every number of the wide one. A list shows one.
   const showsAll = display !== "list" && numbers.length > 1;
   // Compact tables keep column labels so the amount still has a meaning.
@@ -345,7 +347,11 @@ export function Rows({
   const list = (
     <Div className="divide-y">
       {[...shown, ...(footer ? [footer] : [])].map((row) => {
-        const values = amounts(row)
+        const lines = amounts(row);
+        const title = nameless
+          ? (lines.shift() ?? "–")
+          : formatCell(name, row, locale);
+        const values = lines
           .slice(0, showsAll ? undefined : 1)
           .map((text, index) => (
             <Span
@@ -369,7 +375,7 @@ export function Rows({
               className={ROW}
               wrapTitle={display === "table"}
               wrapSubtitle={display === "table"}
-              title={formatCell(name, row, locale)}
+              title={title}
               subtitle={rest
                 .filter(
                   (column) =>

@@ -28,6 +28,28 @@ Examples: `src/sales/{figures,dashboard}` and `src/payment/{figures,dashboard}`.
 
 A display that is missing belongs in the framework, never in the area. A legal report with a fixed form stays a report and offers its key figures as a source.
 
+## Offer a figure on every dashboard
+
+Every dashboard's "Add a block" list offers the figures of all apps the viewer may read. Nothing is registered by hand:
+
+- `vibe gen` finds each definition with `senseFigureField` or `collectionSummaryFields` and writes `src/generated/dataflow/figure-sources.ts`. The endpoint needs an alias and GET without required fields other than `companyId`, `range` and `figures`.
+- A source with a `companyId` field serves the dashboards of a company, one without it the dashboards of the installation. Roles and switched-off modules of the source endpoint decide what a viewer finds.
+- The label stands alone on a foreign dashboard, followed by the name of the app. "Total" or "Customer" says nothing there: name the figure ("Open receivables by customer").
+- `onlyOn: "ownScreen"` keeps a figure on its own page: the total of one page of a list, or a number that needs a filter of that page. `onlyOn: "platform"` marks the figures of a company source that exist only for the whole installation.
+- Filters of a page reach only its own sources (`sources` in the layout). `sourceParams` fills a nested request field with a dotted key: `"searchFilters.status"`.
+
+## Settings of a dashboard
+
+- `canShare` says who may set the layout for everyone. A company page asks the company role, a page of the installation the admin role. Without it nobody can.
+- `defaultRange` is the period of blocks without their own. A period chosen for the page wins over it, the period of a block wins over both. Exact dates in `range` win over all of them.
+- `visibleBlock` folds away shipped blocks behind a button. It never applies to a layout somebody changed.
+- A block whose link would open the page it stands on shows no link.
+- Steps of a block: `compare` (period before, same time last year), `limit` (warns, or marks the rows of a column), `top`, `columns` and `indicator` with a window size.
+
+## Totals above a list
+
+A list gets one arrangeable block with its totals: spread `collectionSummaryFields` into the definition, wrap the read in `openCollectionSummary` and render `<SenseDashboardWidget inline filters={<></>} />` when `dashboardView` is set. Pass the filters of the list as `sourceParams` and apply `collectionSummaryPeriod(data)` in the read, or a block with its own period ignores them. Example: `src/subscription/admin/purchases`.
+
 ## Metric adapters
 
 Use the schemas in `next-vibe/dataflow/views/contracts/schema` for stable metric IDs, versions, grain, time basis, units, allowed dimensions and typed filters. A query has an inclusive start, exclusive end, IANA timezone, granularity and comparison. A comparison can identify a second period or a second set of filters. A source should advertise and enforce only the combinations it supports.
