@@ -24,8 +24,29 @@ describe("texts with one reading in a typed field", () => {
     }
   });
 
+  it("takes the nearest listed ratio (prod zyn4TM-q)", () => {
+    const list = z.object({
+      aspectRatio: z.enum(["1:1", "16:9", "9:16", "2:3", "4:3", "auto"]),
+    });
+    for (const [sent, nearest] of [
+      ["1:2", "9:16"],
+      ["1024x768", "4:3"],
+      ["auto", "auto"],
+    ]) {
+      expect(
+        normalizeToolRequestData({ aspectRatio: sent }, list).aspectRatio,
+      ).toBe(nearest);
+    }
+  });
+
   it("leaves every other value for validation", () => {
-    const sent = { userRequested: "yes", aspectRatio: "5:4" };
-    expect(normalizeToolRequestData(sent, schema)).toBe(sent);
+    for (const aspectRatio of ["wide", "0:4"]) {
+      const sent = { userRequested: "yes", aspectRatio };
+      expect(normalizeToolRequestData(sent, schema)).toBe(sent);
+    }
+    const plain = { mode: "1:2" };
+    expect(
+      normalizeToolRequestData(plain, z.object({ mode: z.enum(["a", "b"]) })),
+    ).toBe(plain);
   });
 });

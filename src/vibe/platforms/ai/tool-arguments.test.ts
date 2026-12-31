@@ -3339,8 +3339,13 @@ describe("model tool arguments", () => {
     const unsupportedEditRatio = {
       ...input,
       model: ImageGenModelId.QWEN_EDIT,
-      aspectRatio: "1:2",
+      aspectRatio: "tall",
     };
+    for (const aspectRatio of ["16:9", "1:2"]) {
+      expect(
+        await nativeSchema.validate?.({ ...unsupportedEditRatio, aspectRatio }),
+      ).toMatchObject({ success: true });
+    }
     for (const [schema, args] of [
       [nativeSchema, unsupportedEditRatio],
       [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: unsupportedEditRatio }],

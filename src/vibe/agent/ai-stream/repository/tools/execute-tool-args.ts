@@ -1697,6 +1697,7 @@ const TOOL_FIELD_ALIASES: Readonly<
   // models { modelType, provider, sort }); query already matches provider
   // names.
   [MODEL_LIST_ALIAS]: {
+    type: "modelType",
     provider: "query",
     search: "query",
   },

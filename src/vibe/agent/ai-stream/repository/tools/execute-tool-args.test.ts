@@ -950,6 +950,13 @@ describe("normalizeExecuteToolArgs", () => {
     expect(
       renameToolFieldAliases("models", ["modelType", "query"], conflicting),
     ).toEqual(conflicting);
+    // prod 93s-qzbQ
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "models",
+        input: { type: "text", search: "deepseek" },
+      }),
+    ).toEqual({ toolName: "models", input: expected });
   });
 
   it("uses the catalog result's content field as a model filter", () => {
