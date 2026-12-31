@@ -69,7 +69,6 @@ export type SubCategoryKey =
   | "appMenuUsage"
   | "appMenuChats"
   | "appMenuMedia"
-  | "appMenuRefusalIndex"
   | "appMenuSettings"
   | "Inference"
   | "Generation"
@@ -227,6 +226,7 @@ export type SubCategoryKey =
   | "appMenuLandingPages"
   | "appMenuX"
   | "appMenuForum"
+  | "appMenuRefusalIndex"
   | "xAccount"
   | "forum"
   | "searchVisibility"
@@ -1060,58 +1060,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Favorit",
         },
       },
-      appMenuRefusalIndex: {
-        icon: "bar-chart-2",
-        order: 6,
-        label: "Refusal index",
-        labels: {
-          "en-US": "Refusal index",
-          "en-GLOBAL": "Refusal index",
-          "de-DE": "Verweigerungsindex",
-          "pl-PL": "Indeks odmów",
-          "fr-FR": "Indice de refus",
-          "it-IT": "Indice di rifiuto",
-          "es-ES": "Índice de rechazo",
-          "sk-SK": "Index odmietnutí",
-          "hi-IN": "रिफ़्यूज़ल इंडेक्स",
-          "pt-BR": "Índice de recusa",
-          "id-ID": "Indeks penolakan",
-        },
-        items: [
-          {
-            alias: "refusal-index-questions",
-            labels: {
-              "en-US": "Refusal Index questions",
-              "en-GLOBAL": "Refusal Index questions",
-              "de-DE": "Refusal-Index-Fragen",
-              "pl-PL": "Pytania Refusal Index",
-              "fr-FR": "Questions du Refusal Index",
-              "it-IT": "Domande del Refusal Index",
-              "es-ES": "Preguntas del Refusal Index",
-              "sk-SK": "Otázky Refusal Index",
-              "hi-IN": "Refusal Index प्रश्न",
-              "pt-BR": "Perguntas do Refusal Index",
-              "id-ID": "Pertanyaan Refusal Index",
-            },
-          },
-          {
-            alias: "refusal-index-runs",
-            labels: {
-              "en-US": "Refusal Index runs",
-              "en-GLOBAL": "Refusal Index runs",
-              "de-DE": "Refusal-Index-Läufe",
-              "pl-PL": "Przebiegi Refusal Index",
-              "fr-FR": "Exécutions du Refusal Index",
-              "it-IT": "Esecuzioni del Refusal Index",
-              "es-ES": "Ejecuciones del Refusal Index",
-              "sk-SK": "Behy Refusal Index",
-              "hi-IN": "Refusal Index रन",
-              "pt-BR": "Execuções do Refusal Index",
-              "id-ID": "Proses Refusal Index",
-            },
-          },
-        ],
-      },
       chatOrganization: {
         icon: "folder",
         order: 6,
@@ -1166,7 +1114,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "File Cortex",
             },
           },
-          "cortex-terminals",
           "usage-policy",
           "uncensored-consent",
           {
@@ -10766,6 +10713,58 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: ["x-posts", "x-replies"],
       },
+      appMenuRefusalIndex: {
+        icon: "bar-chart-2",
+        order: 5,
+        label: "Refusal index",
+        labels: {
+          "en-US": "Refusal index",
+          "en-GLOBAL": "Refusal index",
+          "de-DE": "Verweigerungsindex",
+          "pl-PL": "Indeks odmów",
+          "fr-FR": "Indice de refus",
+          "it-IT": "Indice di rifiuto",
+          "es-ES": "Índice de rechazo",
+          "sk-SK": "Index odmietnutí",
+          "hi-IN": "रिफ़्यूज़ल इंडेक्स",
+          "pt-BR": "Índice de recusa",
+          "id-ID": "Indeks penolakan",
+        },
+        items: [
+          {
+            alias: "refusal-index-questions",
+            labels: {
+              "en-US": "Refusal Index questions",
+              "en-GLOBAL": "Refusal Index questions",
+              "de-DE": "Refusal-Index-Fragen",
+              "pl-PL": "Pytania Refusal Index",
+              "fr-FR": "Questions du Refusal Index",
+              "it-IT": "Domande del Refusal Index",
+              "es-ES": "Preguntas del Refusal Index",
+              "sk-SK": "Otázky Refusal Index",
+              "hi-IN": "Refusal Index प्रश्न",
+              "pt-BR": "Perguntas do Refusal Index",
+              "id-ID": "Pertanyaan Refusal Index",
+            },
+          },
+          {
+            alias: "refusal-index-runs",
+            labels: {
+              "en-US": "Refusal Index runs",
+              "en-GLOBAL": "Refusal Index runs",
+              "de-DE": "Refusal-Index-Läufe",
+              "pl-PL": "Przebiegi Refusal Index",
+              "fr-FR": "Exécutions du Refusal Index",
+              "it-IT": "Esecuzioni del Refusal Index",
+              "es-ES": "Ejecuciones del Refusal Index",
+              "sk-SK": "Behy Refusal Index",
+              "hi-IN": "Refusal Index रन",
+              "pt-BR": "Execuções do Refusal Index",
+              "id-ID": "Proses Refusal Index",
+            },
+          },
+        ],
+      },
     },
   },
   {
@@ -13028,7 +13027,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Servidores",
           "id-ID": "Server",
         },
-        items: ["ssh-connections-list", "ssh_linux_users_list_GET"],
+        items: [
+          "ssh-connections-list",
+          "ssh_linux_users_list_GET",
+          "cortex-terminals",
+        ],
       },
     },
   },
