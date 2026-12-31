@@ -50,6 +50,7 @@ beforeAll(async () => {
       UNIQUE NULLS NOT DISTINCT (user_id, "window")
     );
     CREATE TABLE credit_limit_requests (decided_at timestamp);
+    CREATE TABLE users (id uuid PRIMARY KEY, private_name text, email text);
     INSERT INTO installation_module_settings (disabled, revision)
       VALUES ('{}', '${REVISION}');
     INSERT INTO credit_limit_settings (time_zone) VALUES ('Asia/Tokyo');
@@ -70,6 +71,7 @@ it("leaves an unset default empty and changes one without the others", async () 
         month: null,
         locked: false,
         openRequests: 0,
+        own: [],
       },
     },
   });

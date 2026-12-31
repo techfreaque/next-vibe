@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
       "Les nouveaux modèles sont disponibles dès qu’un fournisseur les propose.",
     selected: "Seulement ceux que je choisis",
     selectedHint:
-      "Vaut pour le chat, l’API, les agents, les images et le son, administrateurs compris.",
+      "Vaut pour le chat, l’API, les agents, les images et le son, administrateurs compris. Chaque modèle peut être réservé à certains rôles.",
   },
   kinds: {
     chat: "Chat",
@@ -33,8 +33,6 @@ export const translations: typeof enTranslations = {
     automatic: "Automatique : {{model}}",
     none: "Aucun modèle autorisé",
     search: "Rechercher un modèle",
-    limited:
-      "Pour les autres, aucun modèle ne démarre. Choisissez plus haut, dans « Modèles par défaut », un modèle utilisable par tous.",
   },
   list: {
     title: "Modèles",
@@ -46,6 +44,8 @@ export const translations: typeof enTranslations = {
     removeShown: "Retirer tous les modèles affichés",
     approve: "Autoriser {{model}}",
     everyone: "Tout le monde",
+    mixed: "Différent selon le modèle",
+    whoShown: "Qui peut utiliser les modèles autorisés affichés",
     who: "Qui peut utiliser {{model}}",
     noProvider: "Aucune clé pour un fournisseur de ce modèle",
     empty: "Aucun modèle ne correspond à la recherche.",
@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       "La version lue auparavant. Si quelqu’un a modifié les réglages depuis, rien n’est enregistré.",
   },
   errors: {
+    chatApprovalNeeded:
+      "Les nouveaux chats ont besoin d’un modèle utilisable par tous. Autorisez un modèle de chat pour tous dans la liste ci-dessous.",
     invalid: "Vérifiez les modèles choisis.",
     failed: "Impossible de charger ou d’enregistrer les réglages. Réessayez.",
     adminsOnly: "Seuls les administrateurs peuvent modifier ceci.",

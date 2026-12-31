@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Wybierz narzędzie",
   },
   list: {
+    otherAsks: "{{app}}. AI pyta przed każdym uruchomieniem.",
     title: "Które narzędzia najpierw pytają?",
     hint: "Włączone narzędzie u każdego czeka na zgodę. Każda zmiana działa od razu.",
     asks: "{{tool}} zawsze najpierw pyta",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "Tylko administratorzy mogą to zmienić.",
     failed: "Nie udało się. Spróbuj jeszcze raz.",
     invalid: "Wybierz narzędzie z listy.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Odpowiedź na zgłoszenie",
+      asks: "AI pyta, zanim klient dostanie odpowiedź.",
+    },
+    "outreach-send-batch": {
+      name: "Wysyłka maili do wielu kontaktów",
+      asks: "AI pyta, zanim maile wyjdą.",
+    },
+    "x-post": {
+      name: "Publikacja na X",
+      asks: "AI pyta, zanim ktokolwiek zobaczy wpis.",
+    },
+    "skill-publish": {
+      name: "Publikacja umiejętności",
+      asks: "AI pyta, zanim inni ją zobaczą i użyją.",
+    },
+    "invoice-refund": {
+      name: "Zwrot za fakturę",
+      asks: "AI pyta, zanim pieniądze wrócą do klienta.",
+    },
+    "payment-batch-approve": {
+      name: "Zatwierdzanie płatności",
+      asks: "AI pyta, zanim lista płatności zostanie zatwierdzona.",
+    },
+    "user-delete": {
+      name: "Usuwanie konta",
+      asks: "AI pyta, zanim czyjeś konto zniknie.",
+    },
+    "cortex-delete": {
+      name: "Usuwanie plików",
+      asks: "AI pyta, zanim coś trafi do kosza.",
+    },
+    "cortex-exec": {
+      name: "Polecenia na serwerze",
+      asks: "AI pyta, zanim zrobi coś na podłączonym komputerze.",
+    },
   },
 };

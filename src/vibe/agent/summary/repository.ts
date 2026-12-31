@@ -10,17 +10,14 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import {
-  analyticsLink,
-  analyticsSourceWindow,
-  comparedFigure,
-} from "next-vibe/dataflow/dashboard/analytics";
+import { comparedFigure } from "next-vibe/dataflow/dashboard/analytics";
 import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { SenseActor } from "next-vibe/dataflow/engine/executor";
-import { ERROR_LOGS_ALIAS } from "next-vibe/logger/error-monitor/logs/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { listOwnServers } from "../ai-providers/own-servers/repository";
+import { providerKeyStatuses } from "../ai-providers/repository";
 import { getEnvAvailability } from "../availability/env-availability";
 import { chatThreads } from "../chat/db";
 import {
@@ -28,8 +25,13 @@ import {
   runningProviders,
 } from "../models/access/approval-list.server";
 import { customSkills, publishedCommunitySkillCondition } from "../skills/db";
-import { attentionFigure, failedTotal, readFailedAnswers } from "./attention";
+import { attentionFigure } from "./attention";
 import type { AiSummaryOutput, AiSummaryRequest } from "./definition";
+import {
+  failedAnswersLink,
+  failedTotal,
+  readFailedAnswers,
+} from "./failed-answers/repository";
 import type { AiSummaryT } from "./i18n";
 import { aiSummaryDashboard } from "./layout";
 
@@ -52,37 +54,43 @@ export async function aiSummary(
     const availability = await getEnvAvailability();
     const approved = availability.installationModels?.approved ?? null;
     // The same count as on the page that approves them.
-    const usable = approvalRows().flatMap((row) => {
-      const providers = runningProviders(row, availability);
-      const allowed =
-        approved === null || row.ids.some((id) => Object.hasOwn(approved, id));
-      return allowed && providers.length > 0 ? [providers] : [];
-    });
-    const [published, reported, current, previous] = await Promise.all([
-      db
-        .select({ total: count() })
-        .from(customSkills)
-        .where(and(publishedCommunitySkillCondition)),
-      db
-        .select({ total: count() })
-        .from(customSkills)
-        .where(gte(customSkills.reportCount, 1)),
-      db
-        .select({ total: count() })
-        .from(chatThreads)
-        .where(
-          and(gte(chatThreads.createdAt, from), lt(chatThreads.createdAt, end)),
-        ),
-      db
-        .select({ total: count() })
-        .from(chatThreads)
-        .where(
-          and(
-            gte(chatThreads.createdAt, previousFrom),
-            lt(chatThreads.createdAt, from),
+    const usable = approvalRows().filter(
+      (row) =>
+        runningProviders(row, availability).length > 0 &&
+        (approved === null ||
+          row.ids.some((id) => Object.hasOwn(approved, id))),
+    );
+    const [keys, servers, published, reported, current, previous] =
+      await Promise.all([
+        providerKeyStatuses(),
+        listOwnServers(),
+        db
+          .select({ total: count() })
+          .from(customSkills)
+          .where(and(publishedCommunitySkillCondition)),
+        db
+          .select({ total: count() })
+          .from(customSkills)
+          .where(gte(customSkills.reportCount, 1)),
+        db
+          .select({ total: count() })
+          .from(chatThreads)
+          .where(
+            and(
+              gte(chatThreads.createdAt, from),
+              lt(chatThreads.createdAt, end),
+            ),
           ),
-        ),
-    ]);
+        db
+          .select({ total: count() })
+          .from(chatThreads)
+          .where(
+            and(
+              gte(chatThreads.createdAt, previousFrom),
+              lt(chatThreads.createdAt, from),
+            ),
+          ),
+      ]);
     const flagged = reported[0]?.total ?? 0;
     return success({
       summary: {
@@ -111,7 +119,9 @@ export async function aiSummary(
           {
             label: "providers",
             format: "number",
-            value: new Set(usable.flat()).size,
+            value:
+              keys.filter(({ state }) => state !== "missing").length +
+              servers.length,
             drill: { alias: "ai-providers" },
           },
           {
@@ -163,6 +173,10 @@ export async function openAiSummary(
             { kind: "count" },
             {
               range: label === "conversations" ? summaryRange : undefined,
+              note:
+                label === "models"
+                  ? t("modelsNote", { total: String(approvalRows().length) })
+                  : undefined,
               link: metric.drill && {
                 tool: metric.drill.alias,
                 data: metric.drill.args,
@@ -175,25 +189,20 @@ export async function openAiSummary(
     const wantsFailed = wantsFigure(data.figures, "failedAnswers");
     const { from, to } = summaryRange;
     const [failed, failedBefore] = await Promise.all([
-      wantsAttention || wantsFailed ? readFailedAnswers(from, to) : null,
+      wantsFailed ? readFailedAnswers(from, to) : null,
       wantsFailed
         ? readFailedAnswers(new Date(2 * from.getTime() - to.getTime()), from)
         : null,
     ]);
-    // Only what the AI wrote there, in the period shown.
-    const errorLog = analyticsLink(
-      analyticsSourceWindow({ range: summaryRange }),
-    )(ERROR_LOGS_ALIAS, { search: "[AI Stream]" });
     const reported = summary.attention.find(
       ({ label }) => label === "reported",
     );
     const number = new Intl.NumberFormat(stableIntlLocale(actor.locale));
     return success({
       ...report.data,
-      attention:
-        wantsAttention && failed
-          ? await attentionFigure(failed, errorLog, actor.locale, t)
-          : undefined,
+      attention: wantsAttention
+        ? await attentionFigure(actor.locale, t)
+        : undefined,
       failedAnswers:
         failed && failedBefore
           ? comparedFigure(
@@ -205,7 +214,7 @@ export async function openAiSummary(
               {
                 range: summaryRange,
                 better: "lower",
-                link: errorLog,
+                link: failedAnswersLink(summaryRange),
               },
             )
           : undefined,

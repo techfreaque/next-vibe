@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Elige una herramienta",
   },
   list: {
+    otherAsks: "{{app}}. La IA pregunta antes de ejecutarla.",
     title: "Qué herramientas preguntan antes",
     hint: "Si está activada, la herramienta espera un sí de cualquiera que la use. Cada cambio vale al momento.",
     asks: "{{tool}} siempre pregunta antes",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "Solo los administradores pueden cambiar esto.",
     failed: "No ha funcionado. Inténtalo de nuevo.",
     invalid: "Elige una herramienta de la lista.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Responder a una consulta de soporte",
+      asks: "La IA pregunta antes de que el cliente reciba la respuesta.",
+    },
+    "outreach-send-batch": {
+      name: "Enviar correos a varios contactos",
+      asks: "La IA pregunta antes de que salgan los correos.",
+    },
+    "x-post": {
+      name: "Publicar en X",
+      asks: "La IA pregunta antes de que alguien pueda leerlo.",
+    },
+    "skill-publish": {
+      name: "Publicar una skill",
+      asks: "La IA pregunta antes de que otros puedan verla y usarla.",
+    },
+    "invoice-refund": {
+      name: "Reembolsar una factura",
+      asks: "La IA pregunta antes de devolver el dinero.",
+    },
+    "payment-batch-approve": {
+      name: "Aprobar pagos",
+      asks: "La IA pregunta antes de aprobar una lista de pagos.",
+    },
+    "user-delete": {
+      name: "Borrar una cuenta",
+      asks: "La IA pregunta antes de que desaparezca la cuenta de una persona.",
+    },
+    "cortex-delete": {
+      name: "Borrar archivos",
+      asks: "La IA pregunta antes de mandar algo a la papelera.",
+    },
+    "cortex-exec": {
+      name: "Ejecutar comandos en un servidor",
+      asks: "La IA pregunta antes de hacer algo en un equipo conectado.",
+    },
   },
 };

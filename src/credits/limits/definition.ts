@@ -50,6 +50,15 @@ const example = {
     month: 1500,
     locked: false,
     openRequests: 1,
+    own: [
+      {
+        userId: "8d6a3a52-6a3c-4c7e-a7c4-0f6b9a1c2d3e",
+        name: "Anna Example",
+        email: "anna@example.com",
+        day: 300,
+        month: null,
+      },
+    ],
   },
 };
 

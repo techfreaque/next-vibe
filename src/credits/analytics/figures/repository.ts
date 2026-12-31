@@ -3,7 +3,6 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   isCreditSalesOn,
   isWebsiteOn,
@@ -21,6 +20,7 @@ import {
 import {
   countFigure,
   coveredDays,
+  dateColumn,
   moneyUnit,
   numberColumn,
   textColumn,
@@ -71,6 +71,7 @@ const NUMBERS = {
   creditsSpent: [COUNT, "higher"],
   spendUsd: [DOLLARS, "higher"],
   activeSpenders: [COUNT, "higher"],
+  answers: [COUNT, "higher"],
   guestShare: [SHARE, undefined],
   freeShare: [SHARE, undefined],
   paidShare: [SHARE, undefined],
@@ -96,9 +97,6 @@ const SALES_COLUMNS = [
   "grantsShare",
   "unknownShare",
 ];
-
-/** A charge without a model is listed under its feature. */
-const FEATURE_PREFIX = "feature:";
 
 export class CreditFiguresRepository {
   /** The same for every viewer, so one read serves all of them. */
@@ -188,20 +186,31 @@ export class CreditFiguresRepository {
     ): Figures[NumberName] => {
       const [unit, better] = NUMBERS[name];
       const unproven =
-        (name === "marginUsd" || name === "marginPct") &&
-        !costCarriesMargin(kpis.costCoverage.value);
+        name === "upstreamCostUsd"
+          ? // No recorded cost is not a cost of zero.
+            kpis.costCoverage.value === 0
+          : (name === "marginUsd" || name === "marginPct") &&
+            !costCarriesMargin(kpis.costCoverage.value);
       return wants(name)
         ? comparedFigure(unproven ? { value: null } : kpis[name], unit, {
             range: win,
             better,
-            note: unproven ? t("widget.extra.notEnoughCost") : note,
+            note:
+              unproven && name !== "upstreamCostUsd"
+                ? t("widget.extra.notEnoughCost")
+                : note,
             link: target ?? link,
             ...(name === "creditsSpent" ? { trend: usageTrend } : {}),
           })
         : undefined;
     };
     const lines = (
-      name: "spendByActor" | "spendByFunding" | "costVsSpend",
+      name:
+        | "spendByActor"
+        | "spendByFunding"
+        | "costVsSpend"
+        | "creditsByDay"
+        | "costByDay",
       { series }: TimeSeries,
       unit: SenseUnit,
       labels: Record<string, string>,
@@ -283,37 +292,22 @@ export class CreditFiguresRepository {
           numberColumn("marginPct", t("widget.column.marginPct"), SHARE),
           numberColumn("spenders", t("widget.column.spenders")),
           numberColumn("guestShare", t("widget.extra.guestPct"), SHARE),
-          textColumn("source", t("widget.filter.feature")),
         ]),
-        rows: rows.map(({ key, metrics }) => {
-          const feature = key?.startsWith(FEATURE_PREFIX)
-            ? key.slice(FEATURE_PREFIX.length)
-            : filter === "feature"
-              ? key
-              : null;
-          return {
-            key: key ?? "none",
-            cells: {
-              name:
-                (feature ?? key) ? displayName(feature ?? key ?? "") : unknown,
-              credits: metrics.credits ?? 0,
-              change: changeCell(metrics),
-              usd: metrics.usd ?? 0,
-              costUsd: metrics.costUsd ?? null,
-              costCoverage: metrics.costCoverage ?? null,
-              marginPct: marginCell(metrics.marginPct, metrics.costUsd),
-              spenders: metrics.spenders ?? 0,
-              guestShare: metrics.guestShare ?? null,
-              source: key?.startsWith(FEATURE_PREFIX)
-                ? t("widget.extra.modelNotRecorded")
-                : null,
-            },
-            link:
-              key === null
-                ? undefined
-                : drill(feature ? { feature } : { [filter]: key }),
-          };
-        }),
+        rows: rows.map(({ key, metrics }) => ({
+          key: key ?? "none",
+          cells: {
+            name: key ? displayName(key) : unknown,
+            credits: metrics.credits ?? 0,
+            change: changeCell(metrics),
+            usd: metrics.usd ?? 0,
+            costUsd: metrics.costUsd ?? null,
+            costCoverage: metrics.costCoverage ?? null,
+            marginPct: marginCell(metrics.marginPct, metrics.costUsd),
+            spenders: metrics.spenders ?? 0,
+            guestShare: metrics.guestShare ?? null,
+          },
+          link: key === null ? undefined : drill({ [filter]: key }),
+        })),
       };
     };
     const topSpenders: Figures["topSpenders"] = wants("topSpenders")
@@ -323,6 +317,15 @@ export class CreditFiguresRepository {
           note: t("widget.breakdown.topSpendersHint"),
           columns: openColumns([
             textColumn("spender", t("widget.breakdown.spender")),
+            {
+              ...textColumn("topModel", t("widget.column.topModel")),
+              compactLabel: true,
+            },
+            {
+              ...dateColumn("last", t("widget.column.last")),
+              compactLabel: true,
+            },
+            numberColumn("answers", t("widget.column.answers")),
             numberColumn("credits", t("widget.column.credits")),
             numberColumn("usd", t("widget.column.usd"), DOLLARS),
             numberColumn("costUsd", t("widget.column.costUsd"), DOLLARS),
@@ -335,32 +338,19 @@ export class CreditFiguresRepository {
           ]),
           rows: report.topSpenders.map((row) => {
             const { userId, leadId } = row;
-            const last = new Date(row.lastActivity).toLocaleDateString(
-              stableIntlLocale(locale),
-              {
-                month: "short",
-                day: "numeric",
-              },
-            );
             const label =
               row.email ??
               userId ??
-              t("widget.label.guest", { id: (leadId ?? "").slice(0, 8) });
-            const details = [
-              userId
-                ? t("widget.extra.accountTag")
-                : t("widget.label.guestTag"),
-              row.topModel
-                ? t("widget.extra.topModel", {
-                    model: displayName(row.topModel),
-                  })
-                : t("widget.extra.modelNotRecorded"),
-              t("widget.label.lastActivity", { date: last }),
-            ].join(" · ");
+              (leadId
+                ? t("widget.label.guest", { id: leadId.slice(0, 8) })
+                : t("widget.label.unknownGuest"));
             return {
               key: userId ?? leadId ?? "unknown",
               cells: {
-                spender: `${label} · ${details}`,
+                spender: label,
+                topModel: row.topModel ? displayName(row.topModel) : null,
+                last: row.lastActivity,
+                answers: row.answers,
                 credits: row.credits,
                 usd: row.usd,
                 costUsd: row.costUsd,
@@ -381,7 +371,10 @@ export class CreditFiguresRepository {
                   : undefined,
             };
           }),
-          filteredTotal: report.topSpenders.length,
+          filteredTotal: Math.max(
+            report.kpis.activeSpenders.value,
+            report.topSpenders.length,
+          ),
           nextCursor: null,
         }
       : undefined;
@@ -411,6 +404,7 @@ export class CreditFiguresRepository {
       ),
       spendUsd: number("spendUsd", t("widget.hint.spendUsd", { creditValue })),
       activeSpenders: number("activeSpenders", t("widget.hint.activeSpenders")),
+      answers: number("answers", t("widget.hint.answers")),
       guestShare: number(
         "guestShare",
         t("widget.hint.guestShare"),
@@ -439,7 +433,9 @@ export class CreditFiguresRepository {
       ),
       upstreamCostUsd: number(
         "upstreamCostUsd",
-        t("widget.hint.upstreamCostUsd", { coverage }),
+        kpis.costCoverage.value < 1
+          ? t("widget.hint.upstreamCostUsd", { coverage })
+          : undefined,
       ),
       freeCostUsd: number(
         "freeCostUsd",
@@ -496,9 +492,24 @@ export class CreditFiguresRepository {
         },
         t("widget.chart.costNote"),
       ),
+      creditsByDay: lines(
+        "creditsByDay",
+        {
+          buckets: report.spendByKind.buckets,
+          series: [{ key: "credits", values: usageTrend }],
+        },
+        COUNT,
+        { credits: t("widget.column.credits") },
+      ),
+      costByDay: lines("costByDay", report.costVsSpend, DOLLARS, {
+        upstreamCostUsd: t("widget.series.upstreamCostUsd"),
+      }),
       byModel: table(
         "byModel",
-        report.byModel,
+        // What costs the most leads, a call without a cost goes last.
+        report.byModel.toSorted(
+          (a, b) => (b.metrics.costUsd ?? 0) - (a.metrics.costUsd ?? 0),
+        ),
         "model",
         t("widget.label.noModel"),
       ),

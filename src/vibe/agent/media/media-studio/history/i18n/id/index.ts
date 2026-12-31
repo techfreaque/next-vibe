@@ -6,8 +6,8 @@ export const translations: typeof enTranslations = {
     history: "Riwayat",
   },
   get: {
-    title: "Karya Anda",
-    titleShort: "Karya",
+    title: "Media Anda",
+    titleShort: "Media",
     description:
       "Gambar, video, musik, efek suara, sulih suara, dan transkrip yang Anda buat di Studio, lewat chat, atau melalui API. Hasil terbaru tampil lebih dulu.",
     fields: {

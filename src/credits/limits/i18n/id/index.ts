@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  own: {
+    add: "Tambah orang",
+    hint: "Orang dengan jumlah yang berbeda.",
+    title: "Batas khusus",
+  },
   tag: "Batas",
   enums: {
     window: { day: "Hari", week: "Minggu", month: "Bulan" },
@@ -108,6 +113,8 @@ export const translations: typeof enTranslations = {
     saved: "Tersimpan. Batas berlaku mulai permintaan berikutnya.",
   },
   user: {
+    change: "Ubah batas",
+    account: "Buka akun",
     title: "Batas",
     description: "Yang sudah dipakai orang ini dan yang boleh dipakai.",
     changeTitle: "Ubah batas seseorang",

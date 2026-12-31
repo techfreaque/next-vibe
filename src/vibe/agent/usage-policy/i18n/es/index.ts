@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       title: "Reglas para tus suscripciones",
       titleShort: "Reglas de suscripción",
       description:
-        "Ver el ritmo de cuota por fuente, la reserva del propietario, anulaciones activas, presupuestos monetarios y permisos por usuario.",
+        "Con qué rapidez las tareas automáticas pueden gastar tus suscripciones de Claude, Codex y Antigravity, cuánto queda para ti y quién más puede usarlas.",
       success: {
         title: "Políticas cargadas",
         description:
@@ -58,84 +58,85 @@ export const translations: typeof enTranslations = {
         grants: { label: "Permisos de usuario" },
         recommend: { label: "Fuente autónoma recomendada" },
         recommendOwnerInteractive: {
-          label: "Fuente recomendada para el propietario",
+          label: "Quién más puede usarlas",
         },
         evaluatedAt: { label: "Evaluado en" },
       },
       widget: {
         back: "Volver",
         refreshButton: "Actualizar",
-        editPolicy: "Editar política",
-        setOverride: "Anulación",
-        manageGrants: "Permisos",
+        editPolicy: "Cambiar regla",
+        setOverride: "Hacer una excepción",
+        manageGrants: "Personas",
         configuredSources: "Fuentes configuradas",
-        activeOverrides: "Anulaciones activas",
-        grantedUsers: "Permisos activos",
-        recommendedLabel: "Recomendación autónoma",
-        ownerRecommendedLabel: "Recomendación del propietario",
+        activeOverrides: "Excepciones ahora",
+        grantedUsers: "Otras personas",
+        recommendedLabel: "Las tareas automáticas usan ahora",
+        ownerRecommendedLabel: "Lo mejor para ti ahora",
         unavailable: "No disponible",
-        usedTargetSummary: "{{used}}% usado / objetivo {{target}}%",
+        usedTargetSummary:
+          "{{used}} % usado, previsto hasta ahora {{target}} %",
         usedNoTargetSummary: "{{used}}% usado",
         ceilingSummary: "Techo autónomo {{ceiling}}%",
-        reserveValue: "{{percent}}% reserva",
-        resetDayReserveValue: "{{percent}}% reserva día de reinicio",
-        burnHoursValue: "{{hours}}h consumo final",
+        reserveValue: "{{percent}} %",
+        resetDayReserveValue: "{{percent}} % el último día",
+        burnHoursValue: "Sin freno en las últimas {{hours}} horas",
         overrideActive: "{{mode}} hasta {{expiresAt}}",
-        overrideNone: "Sin anulación activa",
+        overrideNone: "Ninguna",
         budgetsSummary: "Semanal {{weekly}} · Por ejecución {{perRun}}",
         noLimit: "Sin límite",
         hostToolsNotice:
-          "Los permisos por usuario solo autorizan el acceso al modelo y nunca desbloquean herramientas del host ni opciones de repositorio.",
-        emptyGrants: "Aún no hay permisos por usuario configurados.",
+          "Estas personas pueden usar los modelos. El servidor y sus archivos siguen cerrados para ellas.",
+        emptyGrants: "Nadie más todavía",
         grantAllowed: "Permitido",
         grantDenied: "Denegado",
         grantBudget: "Tope semanal de valor: {{budget}}",
         noGrantsYet:
-          "Solo el propietario puede usar fuentes de suscripción hasta que se añada un permiso.",
+          "Solo tú usas tus suscripciones hasta que añadas a alguien en «Personas».",
         pausedLabel: "Pausado",
-        enabledLabel: "Ritmo activado",
-        disabledLabel: "Ritmo desactivado",
+        enabledLabel: "Repartido en la semana",
+        disabledLabel: "Sin repartir",
         timezoneLabel: "Zona horaria",
         resetsAtLabel: "Se reinicia en",
         statusLabel: "Estado",
-        reserveLabel: "Reserva efectiva",
-        overrideLabel: "Anulación activa",
-        budgetsLabel: "Presupuestos",
+        reserveLabel: "Queda para ti",
+        overrideLabel: "Excepción ahora",
+        budgetsLabel: "Límites de gasto",
       },
     },
     put: {
-      title: "Actualizar política de fuente",
-      titleShort: "Editar política",
+      title: "Cambiar la regla de una suscripción",
+      titleShort: "Cambiar regla",
       description:
         "Configurar el ritmo, la reserva del propietario, la reserva del día de reinicio, las horas de consumo final, la zona horaria y los presupuestos USD.",
       success: {
         title: "Política guardada",
         description: "Se actualizó la política de ritmo y presupuesto.",
       },
-      submit: "Guardar política",
+      submit: "Guardar regla",
       fields: {
         source: {
-          label: "Fuente",
+          label: "Suscripción",
           description:
             "Identificador de suscripción o proveedor (por ejemplo claude-code, codex, antigravity-google, antigravity-claude).",
         },
         enabled: {
-          label: "Ritmo activado",
+          label: "Repartir en la semana",
           description:
             "Distribuir el uso autónomo uniformemente en las ventanas semanal y de cinco horas. Si se desactiva, tampoco se guarda la reserva del propietario.",
         },
         reservePercent: {
-          label: "Reserva del propietario (%)",
+          label: "Queda para ti (%)",
           description:
             "Porcentaje reservado para solicitudes interactivas directas del propietario (0-100).",
         },
         resetDayReservePercent: {
-          label: "Reserva del día de reinicio (%)",
+          label: "Queda para ti el último día (%)",
           description:
             "Porcentaje de reserva menor opcional tras la medianoche local del día de reinicio semanal.",
         },
         burnHours: {
-          label: "Horas de consumo final",
+          label: "Horas sin freno al final",
           description:
             "Horas antes del reinicio semanal en las que el ritmo lineal se levanta hasta la reserva (0-168).",
         },

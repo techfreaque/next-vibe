@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} avec tous les fournisseurs. Les voix d’un même moteur comptent une fois.",
   get: {
     errors: {
       validation: {
@@ -60,7 +62,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Examiner les compétences signalées",
   reviewChats: "Ouvrir la modération des conversations",
   conversationActivity: "Activité des conversations",
-  needsYou: "À faire",
+  needsYou: "À faire, dernières 24 heures",
   nothingToDo: "Tout fonctionne. Vous n’avez rien à faire.",
   noProvider: "Aucun fournisseur d’IA connecté",
   noProviderHint: "Connectez-en un pour que chacun puisse commencer.",
@@ -72,14 +74,73 @@ export const translations: typeof enTranslations = {
   },
   failedAnswers: "Réponses en échec",
   failedAccount:
-    "Réponses interrompues car un fournisseur refuse votre compte : {{count}}",
+    "Un fournisseur refuse votre compte. Réponses en échec : {{count}}",
+  failedAccountOf:
+    "{{provider}} refuse votre compte. Réponses en échec : {{count}}",
+  failedProviderUnknown:
+    "Le fournisseur concerné n’a pas été enregistré. Vérifiez le solde chez chacun.",
   failedError: "Réponses terminées par une erreur : {{count}}",
-  failedErrorHint:
-    "Le journal des erreurs indique la cause. Si cela continue, proposez un autre modèle.",
-  otherModels: "Autres modèles",
-  openErrorLog: "Ouvrir le journal des erreurs",
+  failedErrorHint: "La liste donne chaque raison et l'étape suivante.",
   failedRefused:
     "Demandes refusées par les règles d’un fournisseur : {{count}}",
   failedRefusedHint: "Proposez un autre modèle pour ces demandes.",
+  failedMostly: "Surtout {{models}}.",
+  failedLast: "Dernière fois : {{when}}.",
+  moreToDo: "Autres points : {{count}}",
+  openFailed: "Voir les réponses",
   openModels: "Ouvrir les modèles",
+  failures: {
+    title: "Réponses en échec",
+    description:
+      "Quelles réponses ont échoué, quand, avec quel modèle et pourquoi.",
+    all: "Toutes",
+    kind: "Ce qui s’est passé",
+    kindHint: "Afficher seulement les réponses qui ont échoué ainsi.",
+    at: "Heure",
+    model: "Modèle",
+    provider: "Fournisseur",
+    reason: "Raison",
+    total: "Échecs",
+    last: "Dernière fois",
+    byModel: "Par modèle",
+    answers: "Les réponses",
+    reasonsList: "Ce qui a échoué et pourquoi",
+    next: "Étape suivante",
+    advice: {
+      passed: "Cela passe tout seul.",
+      account: "Vérifiez le solde et les limites chez le fournisseur.",
+      otherModel: "Proposez un autre modèle.",
+      wait: "Cela passe tout seul. Sinon, proposez un autre modèle.",
+    },
+    notRecorded: "Non enregistré",
+    none: "Aucune réponse n’a échoué pendant cette période.",
+    said: "Le fournisseur a écrit : « {{text}} »",
+    kinds: {
+      account: "Compte refusé",
+      error: "Erreur",
+      refused: "Demande refusée",
+    },
+    reasons: {
+      planLimit:
+        "L'abonnement de l'agent de programmation a atteint sa limite.",
+      notInPlan:
+        "Le compte de l'agent de programmation ne peut pas utiliser ce modèle.",
+      account:
+        "Le fournisseur a refusé votre compte, le plus souvent à cause du solde ou d’une limite.",
+      paused:
+        "Le fournisseur a suspendu ce groupe de modèles pour votre compte.",
+      modelDown: "Le fournisseur n’a pas pu exécuter ce modèle.",
+      busy: "Le fournisseur était surchargé.",
+      connection: "La connexion au fournisseur a été coupée.",
+      empty: "Le modèle s’est arrêté sans rien écrire.",
+      outputLimit: "Le modèle a épuisé sa longueur avant d’écrire une réponse.",
+      invalid: "Le fournisseur a rejeté la demande comme non valide.",
+      refused: "Le fournisseur a refusé la demande selon ses propres règles.",
+      notSaved:
+        "La réponse n’a pas pu être enregistrée dans la base de données.",
+      timeout: "Le fournisseur a mis trop de temps à répondre.",
+      restart: "Le serveur s’est arrêté ou a redémarré pendant la réponse.",
+      unknown: "Le fournisseur n’a donné aucune raison.",
+    },
+  },
 };

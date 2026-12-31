@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Hapus kunci",
+    models: "Model: {{count}}.",
+    more: "Penyedia lain: {{group}}",
+    connected: "Terhubung",
     title: "Penyedia AI",
     description:
       "Semua penyedia AI di satu tempat: login, kuota, kunci API, dan saldo. Yang perlu ditangani ada di paling atas.",
@@ -32,6 +36,8 @@ export const translations: typeof enTranslations = {
     addAccount: "Tambah akun",
     addKey: "Tambah kunci",
     replaceKey: "Ganti kunci",
+    topUp: "Isi saldo",
+    moreActions: "Lainnya untuk {{name}}",
     openAccount: "Buka akun",
     readOnly: "Server ini mengambil kunci dari environment-nya. Ubah di sana.",
     balance: "Saldo {{amount}}",
@@ -42,6 +48,7 @@ export const translations: typeof enTranslations = {
     search: "Cari penyedia atau layanannya",
     noMatch: "Tidak ada penyedia yang cocok dengan pencarian.",
     states: {
+      removed: "Dihapus, dipakai sampai restart",
       rejected: "Kunci ditolak",
       empty: "Saldo habis",
       paused: "Ditolak penyedia",
@@ -54,6 +61,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "Kunci dihapus. Mulai ulang server agar berhenti memakainya.",
+      submit: "Hapus kunci",
+      description:
+        "Kunci dihapus di sini. Setelah restart berikutnya, model yang hanya ada di penyedia ini tidak lagi menjawab. Di penyedia, kunci tetap berlaku sampai Anda menghapusnya di sana.",
+      title: "Hapus kunci penyedia",
+    },
+    bringsSome: "Model dengan kunci ini: {{count}}, di antaranya {{models}}.",
+    brings: "Kunci ini membawa: {{models}}.",
     title: "Kunci penyedia",
     description:
       "Memeriksa kunci API ke penyedianya, lalu menyimpannya. Kunci yang ditolak tidak disimpan.",

@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
       "Modelos novos ficam disponíveis assim que um provedor os oferece.",
     selected: "Só os que eu escolher",
     selectedHint:
-      "Vale para chat, API, agentes, imagens e som, inclusive para administradores.",
+      "Vale para chat, API, agentes, imagens e som, inclusive para administradores. Você pode abrir cada modelo só para certas funções.",
   },
   kinds: {
     chat: "Chat",
@@ -33,8 +33,6 @@ export const translations: typeof enTranslations = {
     automatic: "Automático: {{model}}",
     none: "Nenhum modelo aprovado",
     search: "Buscar modelo",
-    limited:
-      "Para os demais, nenhum modelo começa. Escolha acima, em “Modelos padrão”, um que todos possam usar.",
   },
   list: {
     title: "Modelos",
@@ -46,6 +44,8 @@ export const translations: typeof enTranslations = {
     removeShown: "Remover todos os exibidos",
     approve: "Aprovar {{model}}",
     everyone: "Todos",
+    mixed: "Varia por modelo",
+    whoShown: "Quem pode usar os modelos aprovados exibidos",
     who: "Quem pode usar {{model}}",
     noProvider: "Falta a chave de um provedor deste modelo",
     empty: "Nenhum modelo corresponde à busca.",
@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       "A versão lida antes. Se alguém mudou as configurações desde então, nada é salvo.",
   },
   errors: {
+    chatApprovalNeeded:
+      "Chats novos precisam de um modelo que todos possam usar. Aprove um modelo de chat para todos na lista abaixo.",
     invalid: "Confira os modelos escolhidos.",
     failed:
       "Não foi possível carregar ou salvar as configurações. Tente de novo.",

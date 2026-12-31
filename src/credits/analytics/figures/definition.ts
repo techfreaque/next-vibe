@@ -68,6 +68,10 @@ const { GET } = createEndpoint({
         label: "widget.kpi.activeSpenders",
         description: "widget.hint.activeSpenders",
       }),
+      answers: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.answers",
+        description: "widget.hint.answers",
+      }),
       guestShare: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.guestShare",
         description: "widget.hint.guestShare",
@@ -115,6 +119,12 @@ const { GET } = createEndpoint({
       }),
       costVsSpend: senseFigureField(scopedTranslation, "series", {
         label: "widget.extra.costChart",
+      }),
+      creditsByDay: senseFigureField(scopedTranslation, "series", {
+        label: "widget.chart.creditsByDay",
+      }),
+      costByDay: senseFigureField(scopedTranslation, "series", {
+        label: "widget.chart.costByDay",
       }),
       byModel: senseFigureField(scopedTranslation, "groups", {
         label: "widget.breakdown.byModel",

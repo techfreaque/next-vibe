@@ -16,6 +16,15 @@ const block = (
   width: display === "tile" ? 3 : 12,
 });
 
+/** The top of a table; the usage report shows all of it. */
+const top = (figure: string, columns: string[]): SenseBlock => ({
+  ...block(USAGE_FIGURES, figure, "table"),
+  steps: [
+    { kind: "top", count: 5 },
+    { kind: "columns", ids: columns },
+  ],
+});
+
 /** Public chats and community skills exist only on a public website. */
 const WEBSITE_FIGURES: ReadonlySet<string> = new Set(["moderation", "skills"]);
 
@@ -41,7 +50,7 @@ const fullDashboard: DashboardDefault = {
     ...["conversations", "models", "providers", "skills"].map((figure) =>
       block(AI_SUMMARY_ALIAS, figure),
     ),
-    block(USAGE_FIGURES, "byModel", "table"),
-    block(USAGE_FIGURES, "topSpenders", "table"),
+    top("byModel", ["name", "spenders", "costUsd"]),
+    top("topSpenders", ["spender", "topModel", "answers", "costUsd"]),
   ],
 };

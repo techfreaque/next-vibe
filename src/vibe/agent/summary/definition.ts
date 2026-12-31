@@ -35,6 +35,7 @@ const { GET } = createEndpoint({
   category: "ai",
   icon: "bot",
   tags: ["title"],
+  ui: { kind: "dashboard" },
   fields: customWidgetObject({
     render: SenseDashboardWidgetLazy,
     usage: { request: "data", response: true },

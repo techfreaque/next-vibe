@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Quitar clave",
+    models: "Modelos: {{count}}.",
+    more: "Más proveedores: {{group}}",
+    connected: "Conectados",
     title: "Proveedores de IA",
     description:
       "Todos los proveedores de IA en un solo lugar: sesiones, cuotas, claves de API y saldos. Lo que requiere atención aparece primero.",
@@ -32,6 +36,8 @@ export const translations: typeof enTranslations = {
     addAccount: "Añadir cuenta",
     addKey: "Añadir clave",
     replaceKey: "Cambiar clave",
+    topUp: "Recargar saldo",
+    moreActions: "Más sobre {{name}}",
     openAccount: "Abrir cuenta",
     readOnly: "Este servidor lee las claves de su entorno. Cámbialas allí.",
     balance: "Saldo {{amount}}",
@@ -42,6 +48,7 @@ export const translations: typeof enTranslations = {
     search: "Buscar por proveedor o por lo que ofrece",
     noMatch: "Ningún proveedor coincide con la búsqueda.",
     states: {
+      removed: "Quitada, en uso hasta reiniciar",
       rejected: "Clave rechazada",
       empty: "Saldo agotado",
       paused: "Rechazado por el proveedor",
@@ -54,6 +61,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "Clave quitada. Reinicia el servidor para que deje de usarla.",
+      submit: "Quitar clave",
+      description:
+        "La clave se borra aquí. Tras el próximo reinicio dejan de responder los modelos que solo ofrece este proveedor. En el proveedor la clave sigue siendo válida hasta que la borres allí.",
+      title: "Quitar la clave del proveedor",
+    },
+    bringsSome: "Modelos con esta clave: {{count}}, entre ellos {{models}}.",
+    brings: "Esta clave trae: {{models}}.",
     title: "Clave del proveedor",
     description:
       "Comprueba una clave de API con el proveedor y la guarda. Si la rechaza, no se guarda.",

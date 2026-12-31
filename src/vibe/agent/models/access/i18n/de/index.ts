@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     allHint: "Neue Modelle stehen bereit, sobald ein Anbieter sie liefert.",
     selected: "Nur die, die ich auswähle",
     selectedHint:
-      "Gilt für Chat, API, Agenten, Bilder und Ton. Auch für Administratoren.",
+      "Gilt für Chat, API, Agenten, Bilder und Ton. Auch für Administratoren. Jedes Modell lässt sich auf einzelne Rollen beschränken.",
   },
   kinds: {
     chat: "Chat",
@@ -32,8 +32,6 @@ export const translations: typeof enTranslations = {
     automatic: "Automatisch: {{model}}",
     none: "Kein freigegebenes Modell",
     search: "Modell suchen",
-    limited:
-      "Für alle anderen startet dann kein Modell. Wähle oben unter „Standardmodelle“ eines, das alle verwenden dürfen.",
   },
   list: {
     title: "Modelle",
@@ -45,6 +43,8 @@ export const translations: typeof enTranslations = {
     removeShown: "Alle angezeigten sperren",
     approve: "{{model}} freigeben",
     everyone: "Alle",
+    mixed: "Je Modell verschieden",
+    whoShown: "Wer die angezeigten freigegebenen Modelle verwenden darf",
     who: "Wer {{model}} verwenden darf",
     noProvider: "Für dieses Modell ist kein Anbieterschlüssel hinterlegt",
     empty: "Kein Modell passt zu deiner Suche.",
@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
       "Der zuletzt gelesene Stand. Wurden die Einstellungen seitdem geändert, wird nicht gespeichert.",
   },
   errors: {
+    chatApprovalNeeded:
+      "Neue Chats brauchen ein Modell, das alle verwenden dürfen. Gib unten in der Liste ein Chatmodell für alle frei.",
     invalid: "Prüfe die gewählten Modelle.",
     failed:
       "Die Einstellungen konnten nicht geladen oder gespeichert werden. Versuch es noch einmal.",

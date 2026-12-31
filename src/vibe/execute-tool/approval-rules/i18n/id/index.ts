@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Pilih alat",
   },
   list: {
+    otherAsks: "{{app}}. AI bertanya sebelum menjalankannya.",
     title: "Alat mana yang bertanya dulu?",
     hint: "Jika aktif, alat menunggu persetujuan dari siapa pun yang memakainya. Setiap perubahan langsung berlaku.",
     asks: "{{tool}} selalu bertanya dulu",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "Hanya administrator yang bisa mengubah ini.",
     failed: "Tidak berhasil. Coba lagi.",
     invalid: "Pilih alat dari daftar.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Balas permintaan dukungan",
+      asks: "AI bertanya sebelum pelanggan menerima jawaban.",
+    },
+    "outreach-send-batch": {
+      name: "Kirim email ke beberapa kontak",
+      asks: "AI bertanya sebelum email dikirim.",
+    },
+    "x-post": {
+      name: "Posting di X",
+      asks: "AI bertanya sebelum postingan bisa dibaca orang.",
+    },
+    "skill-publish": {
+      name: "Terbitkan skill",
+      asks: "AI bertanya sebelum orang lain bisa melihat dan memakainya.",
+    },
+    "invoice-refund": {
+      name: "Kembalikan dana faktur",
+      asks: "AI bertanya sebelum uang dikembalikan.",
+    },
+    "payment-batch-approve": {
+      name: "Setujui pembayaran",
+      asks: "AI bertanya sebelum daftar pembayaran disetujui.",
+    },
+    "user-delete": {
+      name: "Hapus akun",
+      asks: "AI bertanya sebelum akun seseorang hilang.",
+    },
+    "cortex-delete": {
+      name: "Hapus file",
+      asks: "AI bertanya sebelum sesuatu masuk ke tempat sampah.",
+    },
+    "cortex-exec": {
+      name: "Jalankan perintah di server",
+      asks: "AI bertanya sebelum melakukan sesuatu di mesin yang terhubung.",
+    },
   },
 };

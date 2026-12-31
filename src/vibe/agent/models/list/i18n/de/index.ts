@@ -157,6 +157,8 @@ export const translations: typeof enTranslations = {
     browser: {
       subtitle:
         "Alle Modelle der Plattform mit Preis, Kontextfenster und Inhaltsstufe.",
+      adminSubtitle:
+        "Alle freigegebenen Modelle mit Preis. Jede Stimme hat hier einen eigenen Eintrag, darum ist die Liste länger als unter „Freigegebene Modelle“.",
       emptyTitle: "Keine Modelle für diese Filter",
       emptyHint:
         "Wähle einen anderen Typ oder eine andere Inhaltsstufe oder leere die Suche.",

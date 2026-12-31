@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -19,8 +20,15 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
+import { scopedTranslation as ownServersTranslation } from "../../ai-providers/own-servers/i18n";
+import { routeLabel } from "../../models/access/approval-list.server";
+import { ApiProvider } from "../../models/models";
+import { policySourceOptions } from "../../usage-policy/fields";
+import { scopedTranslation as policyTranslation } from "../../usage-policy/i18n";
 import { agentUsageLedger } from "../db";
+import { toolProviderLabel } from "../measurement";
 import { isOwnerMetered } from "../policy";
 import type { SourceUsageRequest, SourceUsageResponse } from "./definition";
 import type { SourceSummaryT } from "./i18n";
@@ -30,20 +38,45 @@ const SOURCE_USAGE_ALIAS = "agent-source-usage";
 const usd: SenseUnit = {
   kind: "money",
   currency: "USD",
-  precision: 6,
+  precision: 2,
   scale: "decimal",
 };
+
+const table = {
+  id: "costsBySource",
+  source: { tool: SOURCE_USAGE_ALIAS, figure: "costsBySource" },
+  display: "table",
+  width: 12,
+} as const;
+
+/** The name people know: of a provider, a subscription or a connected server. */
+function sourceName(kind: string, id: string, locale: CountryLanguage): string {
+  const subscription = policySourceOptions.find(({ value }) => value === id);
+  if (kind === "subscription" && subscription) {
+    return policyTranslation.scopedT(locale).t(subscription.label);
+  }
+  const provider = z.enum(ApiProvider).safeParse(id);
+  if (!provider.success) {
+    return toolProviderLabel(id) ?? id;
+  }
+  return provider.data === ApiProvider.OWN_SERVER
+    ? ownServersTranslation.scopedT(locale).t("title")
+    : routeLabel(provider.data);
+}
 
 function costsBySource(
   sources: SourceUsageSummary[],
   range: { from: Date; to: Date },
+  locale: CountryLanguage,
   t: SourceSummaryT,
 ): NonNullable<SourceUsageResponse["costsBySource"]> {
   return {
     kind: "records",
     columns: [
-      textColumn("source", t("title")),
+      textColumn("source", t("provider")),
+      textColumn("paidWith", t("paidWith")),
       numberColumn("runs", t("runs")),
+      numberColumn("costUsd", t("cost"), usd),
       numberColumn("listValueUsd", t("listValue"), usd),
       numberColumn("reportedUsd", t("reported"), usd),
       numberColumn("estimatedUsd", t("estimated"), usd),
@@ -53,22 +86,31 @@ function costsBySource(
     ],
     rows: sources.map(({ source, ...values }) => {
       const [kind, ...identity] = source.split(":");
-      const label =
-        kind === "api-key"
-          ? t("apiKey")
-          : kind === "subscription"
-            ? t("subscription")
-            : kind === "remote-wallet"
-              ? t("remoteSource")
-              : t("unavailable");
+      const id = identity.join(":");
       return {
         key: source,
-        cells: { ...values, source: `${identity.join(":")} · ${label}` },
+        cells: {
+          ...values,
+          // Paid by the month: zero would look like a measured cost.
+          costUsd: kind === "subscription" ? null : values.costUsd,
+          source:
+            kind === "undetermined"
+              ? t("noProvider")
+              : sourceName(kind, id, locale),
+          paidWith:
+            kind === "api-key"
+              ? t("apiKey")
+              : kind === "subscription"
+                ? t("subscription")
+                : kind === "remote-wallet"
+                  ? t("remoteSource")
+                  : null,
+        },
       };
     }),
     filteredTotal: sources.length,
     nextCursor: null,
-    ...context({ range, note: sources.length === 0 ? t("empty") : undefined }),
+    ...context({ range, note: t(sources.length === 0 ? "empty" : "costNote") }),
   };
 }
 
@@ -101,6 +143,9 @@ export class AgentUsageSummaryRepository {
           reportedUsd: sql<
             number | null
           >`sum(${agentUsageLedger.reportedCostUsd}) filter (where ${agentUsageLedger.remoteCredits} is null)`,
+          costUsd: sql<
+            number | null
+          >`sum(coalesce(${agentUsageLedger.reportedCostUsd}, ${agentUsageLedger.estimatedCostUsd}))`,
           estimatedUsd: sql<
             number | null
           >`sum(${agentUsageLedger.estimatedCostUsd})`,
@@ -123,14 +168,16 @@ export class AgentUsageSummaryRepository {
         )
         .groupBy(agentUsageLedger.source)
         .orderBy(
-          desc(sql`max(${agentUsageLedger.createdAt})`),
+          desc(
+            sql`coalesce(sum(coalesce(${agentUsageLedger.reportedCostUsd}, ${agentUsageLedger.estimatedCostUsd})), 0)`,
+          ),
           agentUsageLedger.source,
         );
       if (data.figures?.length) {
         return success({
           sources,
           costsBySource: wantsFigure(data.figures, "costsBySource")
-            ? costsBySource(sources, { from, to }, t)
+            ? costsBySource(sources, { from, to }, actor.locale, t)
             : undefined,
         });
       }
@@ -140,11 +187,16 @@ export class AgentUsageSummaryRepository {
           sources: [SOURCE_USAGE_ALIAS],
           blocks: [
             {
-              id: "costsBySource",
-              source: { tool: SOURCE_USAGE_ALIAS, figure: "costsBySource" },
-              display: "table",
-              width: 12,
+              ...table,
+              id: "costsBySourceShort",
+              steps: [
+                {
+                  kind: "columns",
+                  ids: ["source", "paidWith", "runs", "costUsd"],
+                },
+              ],
             },
+            { ...table, more: true },
           ],
         },
         title: t("title"),

@@ -6,8 +6,8 @@ export const translations: typeof enTranslations = {
     history: "Historial",
   },
   get: {
-    title: "Tus creaciones",
-    titleShort: "Creaciones",
+    title: "Tu multimedia",
+    titleShort: "Multimedia",
     description:
       "Imágenes, vídeos, música, efectos de sonido, voces y transcripciones creadas en el Studio, en el chat o con la API. Lo más reciente primero.",
     fields: {

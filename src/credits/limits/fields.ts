@@ -28,6 +28,17 @@ export const limitSettingsSchema = z.object({
   /** The platform sells credits and has no limits. */
   locked: z.boolean(),
   openRequests: z.number(),
+  /** People with a limit of their own. A missing period follows the default. */
+  own: z.array(
+    z.object({
+      userId: z.uuid(),
+      name: z.string(),
+      email: z.string(),
+      day: z.number().nullable().optional(),
+      week: z.number().nullable().optional(),
+      month: z.number().nullable().optional(),
+    }),
+  ),
 });
 export type LimitSettingsOutput = z.infer<typeof limitSettingsSchema>;
 
@@ -40,6 +51,17 @@ export const limitStateSchema = z.object({
   startsAt: dateSchema,
   resetsAt: dateSchema,
 });
+
+/** One person: what they used and may use. */
+export const personLimitsSchema = z.object({
+  name: z.string(),
+  /** Administrators are not limited. */
+  exempt: z.boolean(),
+  locked: z.boolean(),
+  timeZone: z.string(),
+  limits: z.array(limitStateSchema),
+});
+export type PersonLimitsOutput = z.infer<typeof personLimitsSchema>;
 
 export const limitRequestSchema = z.object({
   id: z.uuid(),

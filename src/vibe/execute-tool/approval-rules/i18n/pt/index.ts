@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Escolha uma ferramenta",
   },
   list: {
+    otherAsks: "{{app}}. A IA pergunta antes de executar.",
     title: "Quais ferramentas perguntam antes?",
     hint: "Ligada, a ferramenta espera um sim de todo mundo. Cada mudança vale na hora.",
     asks: "{{tool}} sempre pergunta antes",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "Só administradores podem mudar isso.",
     failed: "Não deu certo. Tente de novo.",
     invalid: "Escolha uma ferramenta da lista.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Responder a um pedido de suporte",
+      asks: "A IA pergunta antes de o cliente receber a resposta.",
+    },
+    "outreach-send-batch": {
+      name: "Enviar e-mails a vários contatos",
+      asks: "A IA pergunta antes de os e-mails saírem.",
+    },
+    "x-post": {
+      name: "Publicar no X",
+      asks: "A IA pergunta antes de alguém poder ler o post.",
+    },
+    "skill-publish": {
+      name: "Publicar uma habilidade",
+      asks: "A IA pergunta antes de outros poderem ver e usar.",
+    },
+    "invoice-refund": {
+      name: "Reembolsar uma fatura",
+      asks: "A IA pergunta antes de o dinheiro voltar.",
+    },
+    "payment-batch-approve": {
+      name: "Aprovar pagamentos",
+      asks: "A IA pergunta antes de aprovar uma lista de pagamentos.",
+    },
+    "user-delete": {
+      name: "Excluir uma conta",
+      asks: "A IA pergunta antes de a conta de uma pessoa sumir.",
+    },
+    "cortex-delete": {
+      name: "Excluir arquivos",
+      asks: "A IA pergunta antes de mandar algo para a lixeira.",
+    },
+    "cortex-exec": {
+      name: "Executar comandos em um servidor",
+      asks: "A IA pergunta antes de fazer algo em uma máquina conectada.",
+    },
   },
 };

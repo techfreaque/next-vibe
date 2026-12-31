@@ -159,6 +159,8 @@ export const translations: typeof enTranslations = {
     browser: {
       subtitle:
         "Tutti i modelli della piattaforma con prezzo, finestra di contesto e livello di contenuto.",
+      adminSubtitle:
+        "Tutti i modelli autorizzati con il prezzo. Ogni voce vocale ha una riga propria, perciò l’elenco è più lungo di quello dei modelli autorizzati.",
       emptyTitle: "Nessun modello corrisponde a questi filtri",
       emptyHint:
         "Scegli un altro tipo o livello di contenuto, oppure svuota la ricerca.",

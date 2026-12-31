@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} ze wszystkimi dostawcami. Głosy jednego silnika liczą się raz.",
   get: {
     errors: {
       validation: {
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Sprawdź zgłoszone umiejętności",
   reviewChats: "Otwórz moderację czatów",
   conversationActivity: "Aktywność w rozmowach",
-  needsYou: "Do zrobienia",
+  needsYou: "Do zrobienia, ostatnie 24 godziny",
   nothingToDo: "Wszystko działa. Nie ma nic do zrobienia.",
   noProvider: "Nie podłączono żadnego dostawcy AI",
   noProviderHint: "Podłącz dostawcę, żeby inni mogli zacząć.",
@@ -69,14 +71,69 @@ export const translations: typeof enTranslations = {
     account: "Sprawdź tam saldo i limity swojego konta.",
   },
   failedAnswers: "Nieudane odpowiedzi",
-  failedAccount:
-    "Odpowiedzi przerwane, bo dostawca odrzucił Twoje konto: {{count}}",
+  failedAccount: "Dostawca odrzuca Twoje konto. Nieudane odpowiedzi: {{count}}",
+  failedAccountOf:
+    "{{provider}} odrzuca Twoje konto. Nieudane odpowiedzi: {{count}}",
+  failedProviderUnknown:
+    "Nie zapisano, który to dostawca. Sprawdź saldo u każdego.",
   failedError: "Odpowiedzi zakończone błędem: {{count}}",
-  failedErrorHint:
-    "Przyczynę pokazuje dziennik błędów. Jeśli to się powtarza, udostępnij inny model.",
-  otherModels: "Inne modele",
-  openErrorLog: "Otwórz dziennik błędów",
+  failedErrorHint: "Lista podaje każdy powód i następny krok.",
   failedRefused: "Pytania odrzucone przez zasady dostawcy: {{count}}",
   failedRefusedHint: "Udostępnij do nich inny model.",
+  failedMostly: "Głównie {{models}}.",
+  failedLast: "Ostatnio {{when}}.",
+  moreToDo: "Pozostałe sprawy: {{count}}",
+  openFailed: "Pokaż odpowiedzi",
   openModels: "Otwórz modele",
+  failures: {
+    title: "Nieudane odpowiedzi",
+    description:
+      "Które odpowiedzi się nie udały, kiedy, z jakim modelem i dlaczego.",
+    all: "Wszystkie",
+    kind: "Co się stało",
+    kindHint: "Pokaż tylko odpowiedzi, które nie udały się w ten sposób.",
+    at: "Czas",
+    model: "Model",
+    provider: "Dostawca",
+    reason: "Przyczyna",
+    total: "Nieudane",
+    last: "Ostatnio",
+    byModel: "Według modelu",
+    answers: "Odpowiedzi",
+    reasonsList: "Co się nie udało i dlaczego",
+    next: "Następny krok",
+    advice: {
+      passed: "Samo minie.",
+      account: "Sprawdź saldo i limity u dostawcy.",
+      otherModel: "Udostępnij inny model.",
+      wait: "Samo minie. Jeśli nie, udostępnij inny model.",
+    },
+    notRecorded: "Nie zapisano",
+    none: "W tym okresie wszystkie odpowiedzi się udały.",
+    said: "Dostawca napisał: „{{text}}”",
+    kinds: {
+      account: "Konto odrzucone",
+      error: "Błąd",
+      refused: "Pytanie odrzucone",
+    },
+    reasons: {
+      planLimit: "Subskrypcja agenta programującego osiągnęła limit.",
+      notInPlan: "Konto agenta programującego nie może używać tego modelu.",
+      account:
+        "Dostawca odrzucił Twoje konto, zwykle z powodu salda albo limitu.",
+      paused: "Dostawca wstrzymał tę grupę modeli dla Twojego konta.",
+      modelDown: "Dostawca nie mógł uruchomić tego modelu.",
+      busy: "Dostawca był przeciążony.",
+      connection: "Połączenie z dostawcą zostało przerwane.",
+      empty: "Model skończył, nic nie pisząc.",
+      outputLimit: "Model zużył swój limit długości, zanim napisał odpowiedź.",
+      invalid: "Dostawca odrzucił zapytanie jako nieprawidłowe.",
+      refused: "Dostawca odrzucił zapytanie według własnych zasad.",
+      notSaved: "Nie udało się zapisać odpowiedzi w bazie danych.",
+      timeout: "Dostawca zbyt długo nie odpowiadał.",
+      restart:
+        "Serwer zatrzymał się lub uruchomił ponownie w trakcie odpowiedzi.",
+      unknown: "Dostawca nie podał przyczyny.",
+    },
+  },
 };

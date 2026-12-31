@@ -1,10 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Utilisation par source",
+  title: "Mon utilisation par fournisseur",
   description:
-    "Exécutions du propriétaire comptabilisées sur les sept derniers jours.",
-  runs: "Exécutions",
+    "Seulement ce que vous avez lancé vous-même. L’usage de tous se trouve dans Utilisation et coûts.",
+  provider: "Fournisseur",
+  paidWith: "Payé avec",
+  runs: "Requêtes",
+  cost: "Coût",
+  costNote:
+    "Indiqué par le fournisseur, sinon estimé. Un abonnement ne coûte rien par requête.",
   listValue: "Valeur au tarif public en USD",
   reported: "Coût déclaré en USD",
   estimated: "Coût estimé en USD",
@@ -12,14 +17,15 @@ export const translations: typeof enTranslations = {
   missingCash: "Écritures sans coût connu",
   missingValue: "Écritures sans valeur au tarif public",
   loading: "Chargement de l’utilisation par source",
-  empty: "Aucune exécution du propriétaire sur les sept derniers jours",
+  empty: "Aucune utilisation de l’IA sur cette période",
   unavailable: "Indisponible",
+  noProvider: "Fournisseur non enregistré",
   apiKey: "Clé API",
   subscription: "Abonnement",
   remoteSource: "Portefeuille distant",
   failed: "Impossible de charger l’utilisation par source",
   forbidden: "Ce rapport est réservé aux administrateurs de l’instance locale",
-  settings: "Réglages des sources",
+  settings: "Règles pour vos abonnements",
   footerVia: "via {{source}}",
   footerCost: "coût {{amount}}",
   footerValue: "valeur {{amount}}",

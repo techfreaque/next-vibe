@@ -4,8 +4,8 @@ export const translations = {
     history: "History",
   },
   get: {
-    title: "Your generations",
-    titleShort: "Generations",
+    title: "Your media",
+    titleShort: "Media",
     description:
       "Images, videos, music, sound effects, speech and transcripts you made in the Studio, in chat or via the API. Newest first.",
     fields: {

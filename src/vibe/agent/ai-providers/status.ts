@@ -5,20 +5,20 @@ import type { ProviderKeyStatus } from "./schema";
 /** One status per key: what the provider said, then what running requests met. */
 export function providerKeyStatus(input: {
   hasKey: boolean;
-  /** A key was saved that the running server has not loaded. */
-  restart: boolean;
+  /** A change of the key that the running server has not loaded. */
+  pending: "saved" | "removed" | null;
   reading: ProviderKeyReading | null;
   pausedUntil: number | null;
 }): Pick<ProviderKeyStatus, "state" | "balance" | "pausedUntil" | "detail"> {
-  const { hasKey, restart, reading, pausedUntil } = input;
+  const { hasKey, pending, reading, pausedUntil } = input;
   const status = {
     balance: reading && "balance" in reading ? (reading.balance ?? null) : null,
     pausedUntil:
       pausedUntil === null ? null : new Date(pausedUntil).toISOString(),
     detail: reading?.state === "unreachable" ? reading.detail : null,
   };
-  if (restart) {
-    return { ...status, state: "restart" };
+  if (pending) {
+    return { ...status, state: pending === "saved" ? "restart" : "removed" };
   }
   if (!hasKey) {
     return { ...status, state: "missing" };
@@ -36,7 +36,7 @@ export function providerKeyStatus(input: {
   if (
     balance &&
     balance.lowBelow !== null &&
-    balance.amount < balance.lowBelow
+    balance.amount <= balance.lowBelow
   ) {
     return { ...status, state: "low" };
   }

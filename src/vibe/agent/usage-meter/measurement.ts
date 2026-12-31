@@ -26,6 +26,13 @@ export function usageSourceKey(source: UsageSource): string {
 
 const providerSchema = z.enum(ApiProvider);
 
+/** Search and page services have a name of their own, not one of a model provider. */
+export function toolProviderLabel(id: string): string | undefined {
+  return Object.values(TOOL_COST_PROVIDERS).find(
+    ({ apiProvider }) => apiProvider === id,
+  )?.label;
+}
+
 /** Classify the route that actually handled the request. */
 export function resolveUsageSource(
   provider: string | null,

@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} so všetkými poskytovateľmi. Hlasy jedného enginu sa rátajú raz.",
   get: {
     errors: {
       validation: {
@@ -57,7 +59,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Skontrolovať nahlásené zručnosti",
   reviewChats: "Otvoriť moderovanie četov",
   conversationActivity: "Aktivita v konverzáciách",
-  needsYou: "Treba vybaviť",
+  needsYou: "Treba vybaviť, posledných 24 hodín",
   nothingToDo: "Všetko funguje. Netreba nič robiť.",
   noProvider: "Nie je pripojený žiadny poskytovateľ AI",
   noProviderHint: "Pripojte ho, aby ľudia mohli začať.",
@@ -68,14 +70,67 @@ export const translations: typeof enTranslations = {
     account: "Skontrolujte tam zostatok a limity svojho účtu.",
   },
   failedAnswers: "Neúspešné odpovede",
-  failedAccount:
-    "Odpovede prerušené, lebo poskytovateľ odmietol váš účet: {{count}}",
+  failedAccount: "Poskytovateľ odmieta váš účet. Neúspešné odpovede: {{count}}",
+  failedAccountOf:
+    "{{provider}} odmieta váš účet. Neúspešné odpovede: {{count}}",
+  failedProviderUnknown:
+    "Neuložilo sa, ktorý poskytovateľ to bol. Skontrolujte zostatok u každého.",
   failedError: "Odpovede ukončené chybou: {{count}}",
-  failedErrorHint:
-    "Dôvod ukazuje záznam chýb. Ak sa to opakuje, ponúknite iný model.",
-  otherModels: "Ostatné modely",
-  openErrorLog: "Otvoriť záznam chýb",
+  failedErrorHint: "Zoznam uvádza každý dôvod a ďalší krok.",
   failedRefused: "Požiadavky odmietnuté pravidlami poskytovateľa: {{count}}",
   failedRefusedHint: "Ponúknite na ne iný model.",
+  failedMostly: "Najmä {{models}}.",
+  failedLast: "Naposledy {{when}}.",
+  moreToDo: "Ďalšie body: {{count}}",
+  openFailed: "Zobraziť odpovede",
   openModels: "Otvoriť modely",
+  failures: {
+    title: "Neúspešné odpovede",
+    description: "Ktoré odpovede zlyhali, kedy, s ktorým modelom a prečo.",
+    all: "Všetky",
+    kind: "Čo sa stalo",
+    kindHint: "Zobraziť iba odpovede, ktoré zlyhali takto.",
+    at: "Čas",
+    model: "Model",
+    provider: "Poskytovateľ",
+    reason: "Dôvod",
+    total: "Neúspešné",
+    last: "Naposledy",
+    byModel: "Podľa modelu",
+    answers: "Odpovede",
+    reasonsList: "Čo zlyhalo a prečo",
+    next: "Ďalší krok",
+    advice: {
+      passed: "Prejde to samo.",
+      account: "Skontrolujte zostatok a limity u poskytovateľa.",
+      otherModel: "Ponúknite iný model.",
+      wait: "Prejde to samo. Ak nie, ponúknite iný model.",
+    },
+    notRecorded: "Neuložené",
+    none: "V tomto období nezlyhala žiadna odpoveď.",
+    said: "Poskytovateľ napísal: „{{text}}“",
+    kinds: {
+      account: "Účet odmietnutý",
+      error: "Chyba",
+      refused: "Požiadavka odmietnutá",
+    },
+    reasons: {
+      planLimit: "Predplatné programovacieho agenta dosiahlo limit.",
+      notInPlan: "Účet programovacieho agenta nesmie používať tento model.",
+      account:
+        "Poskytovateľ odmietol váš účet, zvyčajne pre zostatok alebo limit.",
+      paused: "Poskytovateľ pozastavil túto skupinu modelov pre váš účet.",
+      modelDown: "Poskytovateľ nedokázal spustiť tento model.",
+      busy: "Poskytovateľ bol preťažený.",
+      connection: "Spojenie s poskytovateľom sa prerušilo.",
+      empty: "Model skončil bez toho, aby niečo napísal.",
+      outputLimit: "Model vyčerpal svoju dĺžku skôr, než napísal odpoveď.",
+      invalid: "Poskytovateľ odmietol požiadavku ako neplatnú.",
+      refused: "Poskytovateľ odmietol požiadavku podľa vlastných pravidiel.",
+      notSaved: "Odpoveď sa nepodarilo uložiť do databázy.",
+      timeout: "Poskytovateľ príliš dlho neodpovedal.",
+      restart: "Server sa počas odpovede zastavil alebo reštartoval.",
+      unknown: "Poskytovateľ neuviedol dôvod.",
+    },
+  },
 };

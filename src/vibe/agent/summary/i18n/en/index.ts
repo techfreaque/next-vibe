@@ -1,4 +1,6 @@
 export const translations = {
+  modelsNote:
+    "{{total}} with every provider connected. The voices of one engine count once.",
   get: {
     errors: {
       validation: {
@@ -54,7 +56,7 @@ export const translations = {
   reviewSkills: "Review reported skills",
   reviewChats: "Open chat moderation",
   conversationActivity: "Conversation activity",
-  needsYou: "What needs you",
+  needsYou: "What needs you, last 24 hours",
   nothingToDo: "Everything works. There is nothing to do.",
   noProvider: "No AI provider is connected",
   noProviderHint: "Connect one so that people can start.",
@@ -66,13 +68,67 @@ export const translations = {
   },
   failedAnswers: "Failed answers",
   failedAccount:
-    "Answers stopped because a provider refused your account: {{count}}",
+    "A provider refuses your account. Answers that failed: {{count}}",
+  failedAccountOf:
+    "{{provider}} refuses your account. Answers that failed: {{count}}",
+  failedProviderUnknown:
+    "Which provider it was, was not recorded. Check the balance of each one.",
   failedError: "Answers that ended with an error: {{count}}",
-  failedErrorHint:
-    "The error log shows the reason. If it keeps happening, offer another model.",
-  otherModels: "Other models",
-  openErrorLog: "Open error log",
+  failedErrorHint: "The list names each reason and the next step.",
   failedRefused: "Requests refused by a provider's own rules: {{count}}",
   failedRefusedHint: "Offer another model for them.",
+  failedMostly: "Mostly {{models}}.",
+  failedLast: "Most recent: {{when}}.",
+  moreToDo: "More to do: {{count}}",
+  openFailed: "Show answers",
   openModels: "Open models",
+  failures: {
+    title: "Failed answers",
+    description: "Which answers failed, when, with which model and why.",
+    all: "All",
+    kind: "What happened",
+    kindHint: "Show only answers that failed in this way.",
+    at: "Time",
+    model: "Model",
+    provider: "Provider",
+    reason: "Reason",
+    total: "Failed",
+    last: "Last",
+    byModel: "By model",
+    answers: "The answers",
+    reasonsList: "What failed and why",
+    next: "Next step",
+    advice: {
+      passed: "Passes by itself.",
+      account: "Check the balance and the limits at the provider.",
+      otherModel: "Offer another model.",
+      wait: "Passes by itself. If it stays, offer another model.",
+    },
+    notRecorded: "Not recorded",
+    none: "No answer failed in this period.",
+    said: "The provider wrote: “{{text}}”",
+    kinds: {
+      account: "Account refused",
+      error: "Error",
+      refused: "Request refused",
+    },
+    reasons: {
+      planLimit: "The subscription of the coding agent reached its limit.",
+      notInPlan: "The account of the coding agent may not use this model.",
+      account:
+        "The provider refused your account, usually because of the balance or a limit.",
+      paused: "The provider paused this group of models for your account.",
+      modelDown: "The provider could not run this model.",
+      busy: "The provider was overloaded.",
+      connection: "The connection to the provider broke off.",
+      empty: "The model stopped without writing anything.",
+      outputLimit: "The model used up its length before it wrote an answer.",
+      invalid: "The provider rejected the request as invalid.",
+      refused: "The provider refused the request under its own rules.",
+      notSaved: "The answer could not be saved in the database.",
+      timeout: "The provider took too long to answer.",
+      restart: "The server restarted or stopped while it was answering.",
+      unknown: "The provider gave no reason.",
+    },
+  },
 };

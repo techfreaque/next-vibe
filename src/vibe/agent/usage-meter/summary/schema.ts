@@ -3,6 +3,7 @@ import { z } from "zod";
 export const sourceUsageSummarySchema = z.object({
   source: z.string(),
   runs: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative().nullable(),
   reportedUsd: z.number().nonnegative().nullable(),
   estimatedUsd: z.number().nonnegative().nullable(),
   remoteWalletUsd: z.number().nonnegative().nullable(),

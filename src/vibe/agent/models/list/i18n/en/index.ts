@@ -155,6 +155,8 @@ export const translations = {
     browser: {
       subtitle:
         "Every model on the platform with its price, context window and content level.",
+      adminSubtitle:
+        "Every approved model with its price. Each voice has its own entry, so this list is longer than the one under Approved models.",
       emptyTitle: "No models match these filters",
       emptyHint: "Try another type or content level, or clear the search.",
       clearFilters: "Clear filters",

@@ -38,6 +38,7 @@ const { GET } = createEndpoint({
   category: "ai",
   subCategory: "Tools",
   tags: ["title"],
+  ui: { kind: "dashboard" },
   icon: "bar-chart-3",
   allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.PRODUCTION_OFF],
   defaultWebPinned: [UserRole.ADMIN],
@@ -89,6 +90,7 @@ const { GET } = createEndpoint({
           {
             source: "subscription:codex",
             runs: 5,
+            costUsd: 0,
             reportedUsd: 0,
             estimatedUsd: null,
             remoteWalletUsd: null,

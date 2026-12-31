@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} con todos los proveedores. Las voces de un motor cuentan una vez.",
   get: {
     errors: {
       validation: {
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Revisar habilidades denunciadas",
   reviewChats: "Abrir moderación de chats",
   conversationActivity: "Actividad de conversaciones",
-  needsYou: "Pendiente",
+  needsYou: "Pendiente, últimas 24 horas",
   nothingToDo: "Todo funciona. No hay nada que hacer.",
   noProvider: "No hay ningún proveedor de IA conectado",
   noProviderHint: "Conecta uno para que la gente pueda empezar.",
@@ -70,14 +72,70 @@ export const translations: typeof enTranslations = {
   },
   failedAnswers: "Respuestas fallidas",
   failedAccount:
-    "Respuestas interrumpidas porque un proveedor rechaza tu cuenta: {{count}}",
+    "Un proveedor rechaza tu cuenta. Respuestas fallidas: {{count}}",
+  failedAccountOf:
+    "{{provider}} rechaza tu cuenta. Respuestas fallidas: {{count}}",
+  failedProviderUnknown:
+    "No quedó registrado qué proveedor fue. Comprueba el saldo de cada uno.",
   failedError: "Respuestas que terminaron con un error: {{count}}",
-  failedErrorHint:
-    "El registro de errores muestra el motivo. Si sigue pasando, ofrece otro modelo.",
-  otherModels: "Otros modelos",
-  openErrorLog: "Abrir registro de errores",
+  failedErrorHint: "La lista indica cada motivo y el siguiente paso.",
   failedRefused:
     "Peticiones rechazadas por las normas de un proveedor: {{count}}",
   failedRefusedHint: "Ofrece otro modelo para ellas.",
+  failedMostly: "Sobre todo {{models}}.",
+  failedLast: "Última vez: {{when}}.",
+  moreToDo: "Otros puntos: {{count}}",
+  openFailed: "Ver respuestas",
   openModels: "Abrir modelos",
+  failures: {
+    title: "Respuestas fallidas",
+    description: "Qué respuestas fallaron, cuándo, con qué modelo y por qué.",
+    all: "Todas",
+    kind: "Qué pasó",
+    kindHint: "Mostrar solo las respuestas que fallaron así.",
+    at: "Hora",
+    model: "Modelo",
+    provider: "Proveedor",
+    reason: "Motivo",
+    total: "Fallidas",
+    last: "Última vez",
+    byModel: "Por modelo",
+    answers: "Las respuestas",
+    reasonsList: "Qué falló y por qué",
+    next: "Siguiente paso",
+    advice: {
+      passed: "Se pasa solo.",
+      account: "Revisa el saldo y los límites con el proveedor.",
+      otherModel: "Ofrece otro modelo.",
+      wait: "Se pasa solo. Si sigue, ofrece otro modelo.",
+    },
+    notRecorded: "No registrado",
+    none: "En este periodo no falló ninguna respuesta.",
+    said: "El proveedor escribió: «{{text}}»",
+    kinds: {
+      account: "Cuenta rechazada",
+      error: "Error",
+      refused: "Petición rechazada",
+    },
+    reasons: {
+      planLimit: "La suscripción del agente de programación llegó a su límite.",
+      notInPlan:
+        "La cuenta del agente de programación no puede usar este modelo.",
+      account:
+        "El proveedor rechazó tu cuenta, casi siempre por el saldo o un límite.",
+      paused: "El proveedor pausó este grupo de modelos para tu cuenta.",
+      modelDown: "El proveedor no pudo ejecutar este modelo.",
+      busy: "El proveedor estaba saturado.",
+      connection: "Se cortó la conexión con el proveedor.",
+      empty: "El modelo se detuvo sin escribir nada.",
+      outputLimit:
+        "El modelo agotó su longitud antes de escribir una respuesta.",
+      invalid: "El proveedor rechazó la petición por no ser válida.",
+      refused: "El proveedor rechazó la petición según sus propias normas.",
+      notSaved: "No se pudo guardar la respuesta en la base de datos.",
+      timeout: "El proveedor tardó demasiado en responder.",
+      restart: "El servidor se detuvo o se reinició mientras respondía.",
+      unknown: "El proveedor no dio ningún motivo.",
+    },
+  },
 };

@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     allHint: "Nové modely sú k dispozícii hneď, ako ich poskytovateľ ponúkne.",
     selected: "Len tie, ktoré vyberiem",
     selectedHint:
-      "Platí pre chat, API, agentov, obrázky a zvuk, aj pre administrátorov.",
+      "Platí pre chat, API, agentov, obrázky a zvuk, aj pre administrátorov. Každý model môžete sprístupniť len niektorým rolám.",
   },
   kinds: {
     chat: "Chat",
@@ -32,8 +32,6 @@ export const translations: typeof enTranslations = {
     automatic: "Automaticky: {{model}}",
     none: "Žiadny povolený model",
     search: "Hľadať model",
-    limited:
-      "Ostatným sa potom nespustí žiadny model. Vyberte vyššie v časti „Predvolené modely“ taký, ktorý môžu používať všetci.",
   },
   list: {
     title: "Modely",
@@ -45,6 +43,8 @@ export const translations: typeof enTranslations = {
     removeShown: "Zakázať všetky zobrazené",
     approve: "Povoliť {{model}}",
     everyone: "Všetci",
+    mixed: "Pri modeloch rôzne",
+    whoShown: "Kto môže používať zobrazené povolené modely",
     who: "Kto môže používať {{model}}",
     noProvider: "Chýba kľúč k poskytovateľovi tohto modelu",
     empty: "Hľadaniu nezodpovedá žiadny model.",
@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
       "Verzia, ktorú ste čítali predtým. Ak nastavenia medzitým niekto zmenil, neuložia sa.",
   },
   errors: {
+    chatApprovalNeeded:
+      "Nové chaty potrebujú model, ktorý môžu používať všetci. V zozname nižšie povoľte jeden model na chat všetkým.",
     invalid: "Skontrolujte vybrané modely.",
     failed: "Nastavenia sa nepodarilo načítať alebo uložiť. Skúste to znova.",
     adminsOnly: "Zmeniť to môžu len administrátori.",

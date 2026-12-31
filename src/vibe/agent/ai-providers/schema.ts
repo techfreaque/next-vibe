@@ -9,6 +9,7 @@ export const PROVIDER_KEY_STATES = [
   "low",
   "unreachable",
   "restart",
+  "removed",
   "working",
   "saved",
   "missing",

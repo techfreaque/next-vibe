@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "टूल चुनें",
   },
   list: {
+    otherAsks: "{{app}}। चलाने से पहले AI पूछता है।",
     title: "कौन-से टूल पहले पूछें?",
     hint: "चालू होने पर टूल हर किसी से हाँ का इंतज़ार करता है। हर बदलाव तुरंत लागू होता है।",
     asks: "{{tool}} हमेशा पहले पूछे",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "इसे सिर्फ़ एडमिन बदल सकते हैं।",
     failed: "यह नहीं हो पाया। फिर कोशिश करें।",
     invalid: "सूची से कोई टूल चुनें।",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "सपोर्ट अनुरोध का जवाब",
+      asks: "ग्राहक को जवाब भेजने से पहले AI पूछता है।",
+    },
+    "outreach-send-batch": {
+      name: "कई संपर्कों को मेल भेजना",
+      asks: "मेल भेजने से पहले AI पूछता है।",
+    },
+    "x-post": {
+      name: "X पर पोस्ट करना",
+      asks: "पोस्ट सबको दिखने से पहले AI पूछता है।",
+    },
+    "skill-publish": {
+      name: "स्किल पब्लिश करना",
+      asks: "दूसरों को दिखने से पहले AI पूछता है।",
+    },
+    "invoice-refund": {
+      name: "इनवॉइस का रिफ़ंड",
+      asks: "पैसा लौटाने से पहले AI पूछता है।",
+    },
+    "payment-batch-approve": {
+      name: "भुगतान मंज़ूर करना",
+      asks: "भुगतानों की सूची मंज़ूर करने से पहले AI पूछता है।",
+    },
+    "user-delete": {
+      name: "अकाउंट मिटाना",
+      asks: "किसी का अकाउंट मिटाने से पहले AI पूछता है।",
+    },
+    "cortex-delete": {
+      name: "फ़ाइलें मिटाना",
+      asks: "कुछ भी ट्रैश में डालने से पहले AI पूछता है।",
+    },
+    "cortex-exec": {
+      name: "सर्वर पर कमांड चलाना",
+      asks: "जुड़ी हुई मशीन पर कुछ करने से पहले AI पूछता है।",
+    },
   },
 };

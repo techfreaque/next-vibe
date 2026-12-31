@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Schlüssel entfernen",
+    models: "Modelle: {{count}}.",
+    more: "Weitere Anbieter: {{group}}",
+    connected: "Verbunden",
     title: "KI-Anbieter",
     description:
       "Alle KI-Anbieter an einem Ort: Anmeldungen, Kontingente, API-Schlüssel und Guthaben. Was Aufmerksamkeit braucht, steht oben.",
@@ -32,6 +36,8 @@ export const translations: typeof enTranslations = {
     addAccount: "Konto hinzufügen",
     addKey: "Schlüssel hinzufügen",
     replaceKey: "Schlüssel ersetzen",
+    topUp: "Guthaben aufladen",
+    moreActions: "Mehr zu {{name}}",
     openAccount: "Konto öffnen",
     readOnly:
       "Dieser Server liest seine Schlüssel aus der Umgebung. Ändere sie dort.",
@@ -43,6 +49,7 @@ export const translations: typeof enTranslations = {
     search: "Nach Anbieter oder Angebot suchen",
     noMatch: "Kein Anbieter passt zu deiner Suche.",
     states: {
+      removed: "Entfernt, bis zum Neustart noch in Gebrauch",
       rejected: "Schlüssel abgelehnt",
       empty: "Guthaben aufgebraucht",
       paused: "Vom Anbieter abgewiesen",
@@ -55,6 +62,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "Schlüssel entfernt. Starte den Server neu, damit er ihn nicht mehr nutzt.",
+      submit: "Schlüssel entfernen",
+      description:
+        "Der Schlüssel wird hier gelöscht. Nach dem nächsten Neustart antworten Modelle nicht mehr, die nur bei diesem Anbieter laufen. Beim Anbieter bleibt der Schlüssel gültig, bis du ihn dort löschst.",
+      title: "Anbieter-Schlüssel entfernen",
+    },
+    bringsSome: "Modelle mit diesem Schlüssel: {{count}}, darunter {{models}}.",
+    brings: "Dieser Schlüssel bringt: {{models}}.",
     title: "Anbieter-Schlüssel",
     description:
       "Prüft einen API-Schlüssel beim Anbieter und speichert ihn. Abgelehnte Schlüssel werden nicht gespeichert.",

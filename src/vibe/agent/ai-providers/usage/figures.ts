@@ -27,7 +27,7 @@ function windowText(
     : t("usage.windowSummary", {
         title,
         used,
-        target: `${Math.round(value.targetPercent)}%`,
+        target: `${Math.round(value.targetPercent)} %`,
         reset,
       });
 }

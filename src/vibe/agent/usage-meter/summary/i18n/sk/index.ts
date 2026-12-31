@@ -1,9 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Využitie podľa zdroja",
-  description: "Zúčtované spustenia vlastníka za posledných sedem dní.",
-  runs: "Spustenia",
+  title: "Moje využitie podľa poskytovateľa",
+  description:
+    "Len to, čo ste spustili vy. Využitie všetkých nájdete v časti Využitie a náklady.",
+  provider: "Poskytovateľ",
+  paidWith: "Zaplatené cez",
+  runs: "Požiadavky",
+  cost: "Náklady",
+  costNote:
+    "Podľa poskytovateľa, inak odhad. Predplatné nemá cenu za požiadavku.",
   listValue: "Hodnota podľa cenníka v USD",
   reported: "Nahlásené náklady v USD",
   estimated: "Odhadované náklady v USD",
@@ -11,14 +17,15 @@ export const translations: typeof enTranslations = {
   missingCash: "Položky bez údajov o nákladoch",
   missingValue: "Položky bez cenníkovej hodnoty",
   loading: "Načítava sa využitie podľa zdroja",
-  empty: "Vlastník za posledných sedem dní nič nespustil",
+  empty: "V tomto období sa AI nepoužila",
   unavailable: "Nedostupné",
+  noProvider: "Poskytovateľ nie je zaznamenaný",
   apiKey: "Kľúč API",
   subscription: "Predplatné",
   remoteSource: "Vzdialená peňaženka",
   failed: "Údaje o využití sa nepodarilo načítať",
   forbidden: "Tento prehľad môžu zobraziť len správcovia lokálnej inštancie",
-  settings: "Nastavenia zdrojov",
+  settings: "Pravidlá pre vlastné predplatné",
   footerVia: "cez {{source}}",
   footerCost: "náklady {{amount}}",
   footerValue: "hodnota {{amount}}",

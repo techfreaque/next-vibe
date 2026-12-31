@@ -160,6 +160,8 @@ export const translations: typeof enTranslations = {
     browser: {
       subtitle:
         "Všetky modely platformy s cenou, kontextovým oknom a úrovňou obsahu.",
+      adminSubtitle:
+        "Všetky povolené modely s cenou. Každý hlas má vlastný záznam, preto je zoznam dlhší než pri povolených modeloch.",
       emptyTitle: "Týmto filtrom nezodpovedá žiadny model",
       emptyHint:
         "Vyberte iný typ alebo úroveň obsahu, alebo vymažte vyhľadávanie.",

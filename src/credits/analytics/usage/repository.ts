@@ -23,7 +23,6 @@
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
-import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   isCreditSalesOn,
@@ -38,7 +37,6 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
-import { VibeMode } from "next-vibe/env/env-util";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -67,6 +65,8 @@ import {
   LEGACY_FEATURE_IDS,
   normalizeCreditFeature,
 } from "../../feature-label";
+import { scopedTranslation as limitsTranslation } from "../../limits/i18n";
+import { CreditLimitsRepository } from "../../limits/repository";
 import { notSignupCarryoverRaw } from "../../usage-filter";
 import type {
   CreditUsageReportRequestOutput,
@@ -78,7 +78,7 @@ import { creditUsageDashboard } from "./layout";
 
 type NumLike = string | number | null;
 
-const BREAKDOWN_LIMIT = 25;
+const BREAKDOWN_LIMIT = 200;
 
 /** Funding series key -> credit_transactions.funding_type value. */
 const FUNDING_TYPE = {
@@ -133,10 +133,8 @@ function fundingList(keys: readonly FundingKey[]): SQL {
 function fundingSum(keys: readonly FundingKey[], prefix = ""): SQL {
   return sql`sum(${sql.raw(`${prefix}c`)}) FILTER (WHERE ${sql.raw(`${prefix}bucket`)} IN (${fundingList(keys)}))`;
 }
-const TOP_SPENDER_LIMIT = 25;
+const TOP_SPENDER_LIMIT = 100;
 
-/** Model breakdown key of a charge without a model (media, tools). */
-const FEATURE_KEY_PREFIX = "feature:";
 /** Feature of model charges without a ledger feature (translated in the widget). */
 const CHAT_FEATURE = "chat";
 
@@ -274,6 +272,7 @@ export function creditUsageCte(
         fund.bucket,
         t.model_id AS model,
         COALESCE(NULLIF(${featureIdSql(sql`t.feature`)}, ''), CASE WHEN t.model_id IS NOT NULL THEN 'chat' END) AS feature,
+        t.metadata->>'messageId' AS answer_id,
         NULLIF(t.metadata->>'upstreamProvider', '') AS provider,
         ${hasRecordedCost} AS has_cost,
         ${recordedCostUsd} AS cost_usd,
@@ -299,7 +298,7 @@ export function creditUsageCte(
     ),
     f AS (
       SELECT
-        b.at, b.model, b.feature, b.provider, b.has_cost, b.user_id, b.lead_id, b.bucket,
+        b.at, b.model, b.feature, b.answer_id, b.provider, b.has_cost, b.user_id, b.lead_id, b.bucket,
         ${credits} AS c,
         LEAST(${credits}, ${freePart}) AS fc,
         CASE WHEN b.credits > 0 THEN b.cost_usd * ${credits} / b.credits ELSE 0 END AS cost
@@ -324,6 +323,8 @@ interface UsageTotals {
   /** Free-allowance credits on rows with recorded cost. */
   freeCostedCredits: number;
   spenders: number;
+  /** Chat answers: an answer with several steps has several charges. */
+  answers: number;
 }
 
 function marginUsd(
@@ -346,6 +347,11 @@ function kpi(value: number, previous: number | null, digits = 2): Kpi {
     previous: previous === null ? null : round(previous, digits),
   };
 }
+
+/** Over `f` of `creditUsageCte`. */
+const ANSWERS = sql.raw(
+  `count(DISTINCT answer_id) FILTER (WHERE feature = '${CHAT_FEATURE}')`,
+);
 
 export class CreditUsageReportRepository {
   /**
@@ -418,6 +424,12 @@ export class CreditUsageReportRepository {
       return report;
     }
     const reportRange = report.data.window;
+    const limits = data.person
+      ? await CreditLimitsRepository.getUserLimits(
+          data.person,
+          limitsTranslation.scopedT(locale).t,
+        )
+      : null;
     const {
       actor,
       creditKind,
@@ -434,8 +446,9 @@ export class CreditUsageReportRepository {
       shipped: creditUsageDashboard({
         websiteOn: await isWebsiteOn(),
         creditSalesOn: await isCreditSalesOn(),
+        person: person !== undefined,
       }),
-      title: t("get.title"),
+      title: limits?.success ? limits.data.name : t("get.title"),
       actor: { user, locale },
       companyId: null,
       canShare: true,
@@ -462,7 +475,11 @@ export class CreditUsageReportRepository {
       logger,
     });
     return opened.success
-      ? success({ ...report.data, ...opened.data })
+      ? success({
+          ...report.data,
+          ...opened.data,
+          personLimits: limits?.success ? limits.data : undefined,
+        })
       : opened;
   }
 
@@ -496,11 +513,7 @@ export class CreditUsageReportRepository {
       // Feature ids -> labels in the viewer's locale (display time).
       const featureIds = [
         ...report.byFeature.map((row) => row.key),
-        ...report.byModel.map((row) =>
-          row.key?.startsWith(FEATURE_KEY_PREFIX)
-            ? row.key.slice(FEATURE_KEY_PREFIX.length)
-            : row.key,
-        ),
+        ...report.byModel.map((row) => row.key),
         ...report.topSpenders.map((row) => row.topModel),
         filters.feature ?? null,
         filters.model ?? null,
@@ -518,7 +531,6 @@ export class CreditUsageReportRepository {
             ),
           ),
         },
-        sourceUsageAvailable: coreEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.CLOUD,
       });
     } catch (error) {
       logger.error("Failed to build credit usage report", parseError(error));
@@ -550,6 +562,7 @@ export class CreditUsageReportRepository {
         unknown: NumLike;
         free_costed: NumLike;
         spenders: NumLike;
+        answers: NumLike;
       }
     >(sql`${cte}
       SELECT
@@ -563,7 +576,8 @@ export class CreditUsageReportRepository {
         ${fundingSum(["purchased", "subscription"])} AS paid,
         ${fundingSum(["packUnknown"])} AS unknown,
         sum(fc) FILTER (WHERE has_cost) AS free_costed,
-        count(DISTINCT COALESCE(user_id::text, 'lead:' || lead_id::text)) AS spenders
+        count(DISTINCT COALESCE(user_id::text, 'lead:' || lead_id::text)) AS spenders,
+        ${ANSWERS} AS answers
       FROM f
       GROUP BY 1`);
     const pick = (period: string): UsageTotals => {
@@ -579,6 +593,7 @@ export class CreditUsageReportRepository {
         unknownCredits: num(row?.unknown),
         freeCostedCredits: num(row?.free_costed),
         spenders: num(row?.spenders),
+        answers: num(row?.answers),
       };
     };
     return {
@@ -727,6 +742,7 @@ export class CreditUsageReportRepository {
           4,
         ),
         activeSpenders: kpi(cur.spenders, prev?.spenders ?? null, 0),
+        answers: kpi(cur.answers, prev?.answers ?? null, 0),
       },
       spendByActor: {
         buckets: win.buckets,
@@ -819,9 +835,7 @@ export class CreditUsageReportRepository {
       spenders,
     ] = await Promise.all([
       CreditUsageReportRepository.summarize(win, filters),
-      db.execute<BreakdownSqlRow>(
-        breakdown("COALESCE(model, 'feature:' || feature)"),
-      ),
+      db.execute<BreakdownSqlRow>(breakdown("model")),
       db.execute<BreakdownSqlRow>(breakdown("feature")),
       db.execute<BreakdownSqlRow>(breakdown("provider")),
       db.execute<
@@ -832,6 +846,7 @@ export class CreditUsageReportRepository {
           credits: NumLike;
           free: NumLike;
           tx: NumLike;
+          answers: NumLike;
           cost: NumLike;
           costed: NumLike;
           purchased: NumLike;
@@ -844,17 +859,22 @@ export class CreditUsageReportRepository {
       >(sql`${cte}
           SELECT f.user_id::text AS user_id, f.lead_id::text AS lead_id, u.email,
             sum(f.c) AS credits, sum(f.fc) AS free, count(*) AS tx,
+            ${ANSWERS} AS answers,
             sum(f.cost) FILTER (WHERE f.has_cost) AS cost,
             sum(f.c) FILTER (WHERE f.has_cost) AS costed,
             ${fundingSum(["purchased"], "f.")} AS purchased,
             ${fundingSum(["subscription"], "f.")} AS subscription,
             ${fundingSum(GRANT_FUNDING, "f.")} AS grants,
             ${fundingSum(["packUnknown"], "f.")} AS pack_unknown,
-            mode() WITHIN GROUP (ORDER BY COALESCE(f.model, f.feature)) AS top_model,
+            COALESCE(
+              mode() WITHIN GROUP (ORDER BY f.model) FILTER (WHERE f.feature = ${CHAT_FEATURE}),
+              mode() WITHIN GROUP (ORDER BY f.model),
+              mode() WITHIN GROUP (ORDER BY f.feature)
+            ) AS top_model,
             to_char(max(f.at), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last
           FROM f LEFT JOIN users u ON u.id = f.user_id
           GROUP BY f.user_id, f.lead_id, u.email
-          ORDER BY 4 DESC, max(f.at) DESC, 1, 2
+          ORDER BY cost DESC NULLS LAST, credits DESC, max(f.at) DESC, 1, 2
           LIMIT ${TOP_SPENDER_LIMIT}`),
     ]);
 
@@ -930,6 +950,7 @@ export class CreditUsageReportRepository {
           unknownShare: round(ratio(num(r.pack_unknown), credits), 4),
           topModel: r.top_model,
           transactions: num(r.tx),
+          answers: num(r.answers),
           lastActivity: r.last,
         };
       }),

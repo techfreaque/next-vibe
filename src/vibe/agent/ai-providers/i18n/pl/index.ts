@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Usuń klucz",
+    models: "Modele: {{count}}.",
+    more: "Inni dostawcy: {{group}}",
+    connected: "Połączeni",
     title: "Dostawcy AI",
     description:
       "Wszyscy dostawcy AI w jednym miejscu: logowania, limity, klucze API i salda. Na górze to, czym trzeba się zająć.",
@@ -32,6 +36,8 @@ export const translations: typeof enTranslations = {
     addAccount: "Dodaj konto",
     addKey: "Dodaj klucz",
     replaceKey: "Zmień klucz",
+    topUp: "Doładuj konto",
+    moreActions: "Więcej: {{name}}",
     openAccount: "Otwórz konto",
     readOnly: "Ten serwer bierze klucze ze swojego środowiska. Zmień je tam.",
     balance: "Saldo {{amount}}",
@@ -42,6 +48,7 @@ export const translations: typeof enTranslations = {
     search: "Szukaj po dostawcy lub ofercie",
     noMatch: "Żaden dostawca nie pasuje do wyszukiwania.",
     states: {
+      removed: "Usunięty, używany do restartu",
       rejected: "Klucz odrzucony",
       empty: "Saldo wyczerpane",
       paused: "Dostawca odmawia",
@@ -54,6 +61,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "Klucz usunięty. Uruchom serwer ponownie, żeby przestał go używać.",
+      submit: "Usuń klucz",
+      description:
+        "Klucz zostanie tu usunięty. Po następnym restarcie modele, które działają tylko u tego dostawcy, przestaną odpowiadać. U dostawcy klucz pozostaje ważny, dopóki go tam nie usuniesz.",
+      title: "Usuń klucz dostawcy",
+    },
+    bringsSome: "Modele z tym kluczem: {{count}}, w tym {{models}}.",
+    brings: "Ten klucz daje: {{models}}.",
     title: "Klucz dostawcy",
     description:
       "Sprawdza klucz API u dostawcy i go zapisuje. Odrzucony klucz nie zostaje zapisany.",

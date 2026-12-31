@@ -124,6 +124,34 @@ async function sendLimitMail(
   }
 }
 
+/** Everybody whose limits differ from the defaults, by name. */
+async function listOwnLimits(): Promise<LimitSettingsOutput["own"]> {
+  const rows = await db
+    .select({
+      userId: users.id,
+      name: users.privateName,
+      email: users.email,
+      window: creditLimits.window,
+      amount: creditLimits.amount,
+    })
+    .from(creditLimits)
+    .innerJoin(users, eq(users.id, creditLimits.userId))
+    .orderBy(asc(users.privateName), asc(users.id));
+  const people = new Map<string, LimitSettingsOutput["own"][number]>();
+  for (const { userId, name, email, window, amount } of rows) {
+    const person = people.get(userId) ?? { userId, name, email };
+    if (window === LimitWindow.DAY) {
+      person.day = amount;
+    } else if (window === LimitWindow.WEEK) {
+      person.week = amount;
+    } else {
+      person.month = amount;
+    }
+    people.set(userId, person);
+  }
+  return [...people.values()];
+}
+
 export class CreditLimitsRepository {
   static async getSettings(): Promise<
     ResponseType<{ settings: LimitSettingsOutput }>
@@ -142,6 +170,7 @@ export class CreditLimitsRepository {
         ...defaults,
         locked,
         openRequests: open?.total ?? 0,
+        own: locked ? [] : await listOwnLimits(),
       },
     });
   }

@@ -76,10 +76,20 @@ async function serverWords(response: Response): Promise<string> {
   return `${response.status} ${(message ?? text).replaceAll(/\s+/g, " ").slice(0, 200)}`.trim();
 }
 
-/** The short code an administrator can look up, such as ECONNREFUSED. */
+/** Say no more than "no answer", which the message says already. */
+const NO_ANSWER_CODES: ReadonlySet<string> = new Set([
+  "ECONNREFUSED",
+  "ConnectionRefused",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+]);
+
+/** The short code an administrator can look up, such as CERT_HAS_EXPIRED. */
 function failureCode(error: Error): string {
   const code = "code" in error ? error.code : undefined;
-  return typeof code === "string" ? `(${code})` : "";
+  return typeof code === "string" && !NO_ANSWER_CODES.has(code)
+    ? `(${code})`
+    : "";
 }
 
 async function readModels(

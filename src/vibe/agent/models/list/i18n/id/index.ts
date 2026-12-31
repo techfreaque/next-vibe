@@ -158,6 +158,8 @@ export const translations: typeof enTranslations = {
     browser: {
       subtitle:
         "Semua model di platform beserta harga, jendela konteks, dan tingkat kontennya.",
+      adminSubtitle:
+        "Semua model yang disetujui beserta harganya. Setiap suara punya entri sendiri, jadi daftar ini lebih panjang daripada daftar model yang disetujui.",
       emptyTitle: "Tidak ada model yang cocok dengan filter ini",
       emptyHint:
         "Coba jenis atau tingkat konten lain, atau hapus kata pencarian.",

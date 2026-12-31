@@ -160,6 +160,8 @@ export const translations: typeof enTranslations = {
     browser: {
       subtitle:
         "Tous les modèles de la plateforme avec leur prix, leur fenêtre de contexte et leur niveau de contenu.",
+      adminSubtitle:
+        "Tous les modèles autorisés avec leur prix. Chaque voix a sa propre entrée : la liste est donc plus longue que celle des modèles autorisés.",
       emptyTitle: "Aucun modèle ne correspond à ces filtres",
       emptyHint:
         "Choisissez un autre type ou niveau de contenu, ou videz la recherche.",

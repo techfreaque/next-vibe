@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -27,6 +28,7 @@ import { TimezoneFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/ti
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useContext, useMemo, useState } from "react";
+import { z } from "zod";
 
 import {
   formatCreditAmount,
@@ -40,6 +42,77 @@ import { scopedTranslation } from "./i18n";
 import { AmountField } from "./parts";
 
 type Draft = Pick<LimitSettingsOutput, "timeZone" | "day" | "week" | "month">;
+
+type OwnLimit = LimitSettingsOutput["own"][number];
+
+const PERIODS = [
+  ["day", "fields.day"],
+  ["week", "fields.week"],
+  ["month", "fields.month"],
+] as const;
+
+/** Who may use more or less than everybody else. A click opens the person. */
+function OwnLimits({ own }: { own: readonly OwnLimit[] }): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { push } = useWidgetNavigation();
+  const open = async (userId: string): Promise<void> => {
+    const { default: person } = await import("./user/[userId]/definition");
+    push(person.GET, { urlPathParams: { userId } });
+  };
+  const add = async (): Promise<void> => {
+    const { default: list } = await import("@/users/list/definition");
+    push(list.GET, {
+      renderInModal: true,
+      pickerCallback: (picked) => {
+        const { data } = z.object({ id: z.uuid() }).safeParse(picked);
+        if (data) {
+          void open(data.id);
+        }
+      },
+    });
+  };
+  return (
+    <SectionGroup title={t("own.title")} subtitle={t("own.hint")} wrapTitle>
+      <Div className="flex flex-col gap-3 p-4">
+        {own.length > 0 && (
+          <Div className="flex flex-col gap-2">
+            {own.map((person) => (
+              <ListItem
+                key={person.userId}
+                title={person.name}
+                subtitle={person.email}
+                wrapTitle
+                meta={PERIODS.flatMap(([key, label]) => {
+                  const amount = person[key];
+                  return amount === undefined
+                    ? []
+                    : [
+                        `${t(label)}: ${
+                          amount === null
+                            ? t("enums.source.none")
+                            : formatCreditAmount(amount, locale)
+                        }`,
+                      ];
+                }).join(" · ")}
+                onClick={() => void open(person.userId)}
+              />
+            ))}
+          </Div>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={() => void add()}
+        >
+          {t("own.add")}
+        </Button>
+      </Div>
+    </SectionGroup>
+  );
+}
 
 /** What happens at the limit, and the limits everybody starts with. */
 export function LimitSettings(): JSX.Element {
@@ -238,6 +311,7 @@ export function LimitSettings(): JSX.Element {
           {t(setup ? "settings.saveNext" : "settings.save")}
         </Button>
       </Div>
+      {!setup && <OwnLimits own={saved.own} />}
     </WidgetShell>
   );
 }

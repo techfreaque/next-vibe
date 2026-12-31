@@ -1,4 +1,9 @@
 export const translations = {
+  own: {
+    add: "Add person",
+    hint: "People for whom other amounts apply.",
+    title: "Own limits",
+  },
   tag: "Limits",
   enums: {
     window: { day: "Day", week: "Week", month: "Month" },
@@ -108,6 +113,8 @@ export const translations = {
     saved: "Saved. The limits apply from the next request on.",
   },
   user: {
+    change: "Change limit",
+    account: "Open account",
     title: "Limits",
     description: "What this person used and what they may use.",
     changeTitle: "Change a person's limits",

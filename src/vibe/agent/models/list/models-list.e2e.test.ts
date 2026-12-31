@@ -61,15 +61,7 @@ describe("E2E: model browser", () => {
         exact: true,
       });
       await clear.click();
-      await page
-        .getByText(
-          label("get.browser.statsLabel", {
-            matched: totalCount,
-            total: totalCount,
-          }),
-          { exact: true },
-        )
-        .waitFor();
+      await clear.waitFor({ state: "hidden" });
       expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
     });
   }

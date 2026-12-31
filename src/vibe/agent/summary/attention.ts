@@ -1,34 +1,29 @@
 import "server-only";
 
-import { and, count, eq, gte, lt, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
-import type {
-  SenseLink,
-  SenseResult,
-} from "next-vibe/dataflow/views/contracts/schema";
-import { z } from "zod";
+import {
+  formatRelativeDate,
+  stableIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
+import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
 
 import { scopedTranslation as providersTranslation } from "../ai-providers/i18n";
+import { KEY_ROUTES } from "../ai-providers/key-models";
 import { listOwnServers } from "../ai-providers/own-servers/repository";
 import { providerKeyStatuses } from "../ai-providers/repository";
 import {
   PROVIDER_KEY_PROBLEMS,
   type ProviderKeyState,
 } from "../ai-providers/schema";
+import { type Failure, FAILURES } from "./failed-answers/constants";
 import {
-  CUT_OFF_TURNS,
-  StreamErrorType,
-  TURN_PAUSES,
-} from "../ai-stream/repository/run-state/constants";
-import { chatMessages } from "../chat/db";
-import { ChatMessageRole } from "../chat/enum";
-import { routeLabel } from "../models/access/approval-list.server";
-import { findModelName } from "../models/all-models";
-import { ApiProvider } from "../models/models";
+  failedAnswersLink,
+  type FailedModel,
+  failedTotal,
+  modelName,
+  providerName,
+  readFailedAnswers,
+} from "./failed-answers/repository";
 import type { AiSummaryT } from "./i18n";
 
 const PROVIDERS = "ai-providers";
@@ -40,158 +35,136 @@ const HINTS: Partial<Record<ProviderKeyState, "key" | "balance">> = {
   low: "balance",
 };
 
-/** Who can do something about a failed answer. */
-const FAILURES = [
-  /** A provider refused the account of this installation. */
-  "account",
-  "error",
-  /** A provider refused the content under its own rules. */
-  "refused",
-] as const;
-type Failure = (typeof FAILURES)[number];
-
-/** Failed answers of one model. Older rows do not always name it. */
-interface FailedModel {
-  failure: Failure;
-  model: string | null;
-  /** The provider that failed, where it was recorded. */
-  provider: string | null;
-  total: number;
-}
-
-/** Models named one by one. The rest shares a line. */
+/** What fails right now: older failures are in the list, not on the to-do. */
+const RECENT_MS = 86_400_000;
+/** Models named in one line, the most failures first. */
 const NAMED_MODELS = 3;
-
-/** By the stored type of the message and the key of its reason. */
-export function failureOf(
-  errorType: string | null,
-  key: string | null,
-): Failure | null {
-  // The person's own credits or limit are used up, nothing failed.
-  if (
-    errorType === String(ErrorResponseTypes.PAYMENT_REQUIRED.errorCode) ||
-    key === ErrorResponseTypes.PAYMENT_REQUIRED.errorKey ||
-    (errorType !== null &&
-      (TURN_PAUSES.has(errorType) || CUT_OFF_TURNS.has(errorType)))
-  ) {
-    return null;
-  }
-  if (errorType === StreamErrorType.PROVIDER_ACCOUNT_HELD) {
-    return "account";
-  }
-  return errorType === StreamErrorType.CONTENT_FILTERED || errorType === "422"
-    ? "refused"
-    : "error";
-}
-
-export async function readFailedAnswers(
-  from: Date,
-  to: Date,
-): Promise<FailedModel[]> {
-  const answered = alias(chatMessages, "answered");
-  const streamError = sql`${chatMessages.metadata}->'streamError'`;
-  const route = sql`${streamError}->'refusal'->'providerRoute'`;
-  const key = sql<string | null>`${streamError}->>'key'`;
-  const provider = sql<string | null>`${route}->>'apiProvider'`;
-  // The step before the failure was written by the same model.
-  const model = sql<
-    string | null
-  >`COALESCE(${chatMessages.model}, ${route}->>'model', ${answered.model})`;
-  const rows = await db
-    .select({
-      errorType: chatMessages.errorType,
-      key,
-      model,
-      provider,
-      total: count(),
-    })
-    .from(chatMessages)
-    .leftJoin(answered, eq(answered.id, chatMessages.parentId))
-    .where(
-      and(
-        eq(chatMessages.role, ChatMessageRole.ERROR),
-        gte(chatMessages.createdAt, from),
-        lt(chatMessages.createdAt, to),
-      ),
-    )
-    .groupBy(sql`1, 2, 3, 4`);
-  const failed = new Map<string, FailedModel>();
-  for (const row of rows) {
-    const failure = failureOf(row.errorType, row.key);
-    if (failure) {
-      const id = `${failure}:${row.model}:${row.provider}`;
-      const known = failed.get(id);
-      failed.set(id, {
-        failure,
-        model: row.model,
-        provider: row.provider,
-        total: row.total + (known?.total ?? 0),
-      });
-    }
-  }
-  return [...failed.values()].toSorted((a, b) => b.total - a.total);
-}
-
-export function failedTotal(failed: readonly FailedModel[]): number {
-  return failed.reduce((sum, { total }) => sum + total, 0);
-}
+/** More lines than this are no list of things to do. */
+const MAX_LINES = 5;
 
 type StatusResult = Extract<SenseResult, { kind: "status" }>;
 
 type AttentionItem = StatusResult["items"][number];
 type SummaryText = Parameters<AiSummaryT>[0];
 
-/** What each failure asks for, and where. Without a tool: the error log. */
+/** Every failure opens its own answers. */
 const FAILED = {
   account: {
     text: "failedAccount",
     state: "critical",
     hint: "providerHint.account",
-    link: { tool: PROVIDERS },
-    action: "openProviders",
   },
-  error: {
-    text: "failedError",
-    state: "warning",
-    hint: "failedErrorHint",
-    link: null,
-    action: "openErrorLog",
-  },
+  error: { text: "failedError", state: "warning", hint: "failedErrorHint" },
   refused: {
     text: "failedRefused",
     state: "warning",
     hint: "failedRefusedHint",
-    link: { tool: "approved-models" },
-    action: "openModels",
   },
 } as const satisfies Record<
   Failure,
-  Pick<AttentionItem, "state"> & {
-    text: SummaryText;
-    hint: SummaryText;
-    link: SenseLink | null;
-    action: SummaryText;
-  }
+  Pick<AttentionItem, "state"> & { text: SummaryText; hint: SummaryText }
 >;
 
-function providerName(id: string | null): string | null {
-  const known = z.enum(ApiProvider).safeParse(id);
-  return known.success ? routeLabel(known.data) : id;
-}
-
-/** What an administrator has to do, each line with the place to do it. */
-export async function attentionFigure(
+/** One line per provider that refuses the account, else one per failure. */
+function failureLines(
   failed: readonly FailedModel[],
-  errorLog: SenseLink,
+  range: { from: Date; to: Date },
+  accountHint: (provider: string) => SummaryText,
   locale: CountryLanguage,
   t: AiSummaryT,
+): AttentionItem[] {
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
+  const groups = new Map<
+    string,
+    { failure: Failure; provider: string | null; rows: FailedModel[] }
+  >();
+  for (const row of failed) {
+    const { failure } = row;
+    const provider = failure === "account" ? row.provider : null;
+    const key = `failed-${failure}-${provider}`;
+    const group = groups.get(key) ?? { failure, provider, rows: [] };
+    group.rows.push(row);
+    groups.set(key, group);
+  }
+  return [...groups]
+    .toSorted(
+      ([, a], [, b]) =>
+        FAILURES.indexOf(a.failure) - FAILURES.indexOf(b.failure) ||
+        failedTotal(b.rows) - failedTotal(a.rows),
+    )
+    .map(([key, { failure, provider, rows }]) => {
+      const { text, state, hint } = FAILED[failure];
+      const total = number.format(failedTotal(rows));
+      const last = rows.reduce(
+        (latest, row) => (row.last > latest ? row.last : latest),
+        range.from,
+      );
+      const models = new Map<string, number>();
+      for (const { model, total: amount } of rows) {
+        const name = modelName(model);
+        if (name) {
+          models.set(name, (models.get(name) ?? 0) + amount);
+        }
+      }
+      const mostly = [...models]
+        .slice(0, NAMED_MODELS)
+        .map(([name, amount]) => `${name} (${number.format(amount)})`)
+        .join(", ");
+      return {
+        key,
+        label: provider
+          ? t("failedAccountOf", {
+              provider: providerName(provider) ?? provider,
+              count: total,
+            })
+          : t(text, { count: total }),
+        state,
+        detail: [
+          mostly && t("failedMostly", { models: mostly }),
+          t("failedLast", { when: formatRelativeDate(last, locale) }),
+          failure === "account" && !provider
+            ? t("failedProviderUnknown")
+            : t(provider ? accountHint(provider) : hint),
+        ]
+          .filter(Boolean)
+          .join(" "),
+        link: failedAnswersLink(range, { failure, provider }, t("openFailed")),
+      };
+    });
+}
+
+/** The biggest ones, the last line names what is left out. */
+function shortList(items: AttentionItem[], t: AiSummaryT): AttentionItem[] {
+  if (items.length <= MAX_LINES) {
+    return items;
+  }
+  const shown = items.slice(0, MAX_LINES - 1);
+  const rest = items.slice(MAX_LINES - 1);
+  return [
+    ...shown,
+    {
+      key: "more",
+      label: t("moreToDo", { count: rest.length }),
+      state: rest[0].state,
+      detail: rest.map(({ label }) => label).join(" · "),
+      link: rest[0].link,
+    },
+  ];
+}
+
+/** What an administrator has to do now, each line with the place to do it. */
+export async function attentionFigure(
+  locale: CountryLanguage,
+  t: AiSummaryT,
+  now = new Date(),
 ): Promise<StatusResult> {
-  const [keys, servers] = await Promise.all([
+  const range = { from: new Date(now.getTime() - RECENT_MS), to: now };
+  const [keys, servers, failed] = await Promise.all([
     providerKeyStatuses(),
     listOwnServers(),
+    readFailedAnswers(range.from, range.to),
   ]);
   const { t: tProviders } = providersTranslation.scopedT(locale);
-  const number = new Intl.NumberFormat(stableIntlLocale(locale));
   const items: StatusResult["items"] = [];
   if (servers.length === 0 && keys.every(({ state }) => state === "missing")) {
     items.push({
@@ -202,8 +175,17 @@ export async function attentionFigure(
       link: { tool: PROVIDERS, label: t("openProviders") },
     });
   }
+  const refusing = new Set(
+    failed.flatMap(({ failure, provider }) =>
+      failure === "account" && provider ? [provider] : [],
+    ),
+  );
   for (const { envKey, name, state } of keys) {
-    if (PROVIDER_KEY_PROBLEMS.has(state)) {
+    // A provider whose answers fail has its line below, with the numbers.
+    if (
+      PROVIDER_KEY_PROBLEMS.has(state) &&
+      !KEY_ROUTES[envKey]?.some((route) => refusing.has(route))
+    ) {
       items.push({
         key: envKey,
         label: `${name}: ${tProviders(`list.states.${state}`)}`,
@@ -213,43 +195,24 @@ export async function attentionFigure(
       });
     }
   }
-  for (const failure of FAILURES) {
-    const { text, state, hint, link, action } = FAILED[failure];
-    const line = (
-      id: string,
-      total: number,
-      model?: string,
-      provider?: string | null,
-    ): void => {
-      const label = t(text, { count: number.format(total) });
-      items.push({
-        key: `failed-${failure}-${id}`,
-        label: model ? `${model} · ${label}` : label,
-        state,
-        detail: provider ? `${provider}: ${t(hint)}` : t(hint),
-        link: { ...(link ?? errorLog), label: t(action) },
-      });
-    };
-    const rows = failed.filter((row) => row.failure === failure);
-    const named = rows.filter(({ model }) => model).slice(0, NAMED_MODELS);
-    for (const { model, provider, total } of named) {
-      line(
-        `${model}-${provider}`,
-        total,
-        findModelName(model ?? "") ?? model ?? "",
-        providerName(provider),
-      );
-    }
-    const rest = failedTotal(rows.filter((row) => !named.includes(row)));
-    if (rest > 0) {
-      line("rest", rest, named.length > 0 ? t("otherModels") : undefined);
-    }
-  }
+  const accountHint = (provider: string): SummaryText => {
+    const state = keys.find(({ envKey }) =>
+      KEY_ROUTES[envKey]?.includes(provider),
+    )?.state;
+    return `providerHint.${(state && HINTS[state]) ?? "account"}`;
+  };
+  items.push(...failureLines(failed, range, accountHint, locale, t));
   return {
     kind: "status",
     items:
       items.length > 0
-        ? items
+        ? shortList(
+            items.toSorted(
+              (a, b) =>
+                Number(b.state === "critical") - Number(a.state === "critical"),
+            ),
+            t,
+          )
         : [{ key: "ok", label: t("nothingToDo"), state: "ok" }],
   };
 }

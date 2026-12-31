@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  own: {
+    add: "Aggiungi persona",
+    hint: "Persone per cui valgono altri importi.",
+    title: "Limiti individuali",
+  },
   tag: "Limiti",
   enums: {
     window: { day: "Giorno", week: "Settimana", month: "Mese" },
@@ -114,6 +119,8 @@ export const translations: typeof enTranslations = {
     saved: "Salvato. I limiti valgono dalla prossima richiesta.",
   },
   user: {
+    change: "Cambia limite",
+    account: "Apri account",
     title: "Limiti",
     description: "Quanto ha usato questa persona e quanto può usare.",
     changeTitle: "Modifica i limiti di una persona",

@@ -691,9 +691,8 @@ export class SystemSettingsRepository {
       key,
       ex?.sensitive,
     );
-    const encryptedValue = sensitive
-      ? encryptEnvValue(rawValue, cryptoKey)
-      : rawValue;
+    const encryptedValue =
+      sensitive && rawValue ? encryptEnvValue(rawValue, cryptoKey) : rawValue;
     const needsQuotes =
       isEncryptedValue(encryptedValue) ||
       encryptedValue.includes(" ") ||
@@ -783,6 +782,31 @@ export class SystemSettingsRepository {
         settings[key] = value;
       }
     }
+    return SystemSettingsRepository.queueSettings(settings, logger, t, user);
+  }
+
+  /** Empties one setting, which a save skips. */
+  static clearSetting(
+    key: string,
+    logger: EndpointLogger,
+    t: SystemSettingsT,
+    user?: JwtPrivatePayloadType,
+  ): Promise<ResponseType<SystemSettingsPatchResponseOutput>> {
+    return SystemSettingsRepository.queueSettings(
+      { [key]: "" },
+      logger,
+      t,
+      user,
+    );
+  }
+
+  /** One write after the other: each one rebuilds the whole file. */
+  private static queueSettings(
+    settings: Record<string, string>,
+    logger: EndpointLogger,
+    t: SystemSettingsT,
+    user?: JwtPrivatePayloadType,
+  ): Promise<ResponseType<SystemSettingsPatchResponseOutput>> {
     const saved = SystemSettingsRepository.pendingWrite.then(() =>
       SystemSettingsRepository.updateSettings({ settings }, logger, t, user),
     );

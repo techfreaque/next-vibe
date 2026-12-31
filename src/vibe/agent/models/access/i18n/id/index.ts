@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     allHint: "Model baru langsung tersedia begitu penyedia menawarkannya.",
     selected: "Hanya yang saya pilih",
     selectedHint:
-      "Berlaku untuk chat, API, agen, gambar, dan suara, termasuk untuk admin.",
+      "Berlaku untuk chat, API, agen, gambar, dan suara, termasuk untuk admin. Setiap model bisa dibuka hanya untuk peran tertentu.",
   },
   kinds: {
     chat: "Chat",
@@ -32,8 +32,6 @@ export const translations: typeof enTranslations = {
     automatic: "Otomatis: {{model}}",
     none: "Tidak ada model yang disetujui",
     search: "Cari model",
-    limited:
-      "Untuk yang lain tidak ada model yang berjalan. Pilih di atas, pada “Model bawaan”, model yang boleh dipakai semua orang.",
   },
   list: {
     title: "Model",
@@ -45,6 +43,8 @@ export const translations: typeof enTranslations = {
     removeShown: "Hapus semua yang tampil",
     approve: "Setujui {{model}}",
     everyone: "Semua orang",
+    mixed: "Berbeda tiap model",
+    whoShown: "Siapa yang boleh memakai model disetujui yang tampil",
     who: "Siapa yang boleh memakai {{model}}",
     noProvider: "Belum ada kunci penyedia untuk model ini",
     empty: "Tidak ada model yang cocok dengan pencarian.",
@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       "Versi yang dibaca sebelumnya. Jika ada yang mengubah pengaturan sejak itu, penyimpanan dibatalkan.",
   },
   errors: {
+    chatApprovalNeeded:
+      "Chat baru butuh model yang boleh dipakai semua orang. Setujui satu model chat untuk semua orang di daftar di bawah.",
     invalid: "Periksa model yang dipilih.",
     failed: "Pengaturan tidak dapat dimuat atau disimpan. Coba lagi.",
     adminsOnly: "Hanya admin yang dapat mengubah ini.",

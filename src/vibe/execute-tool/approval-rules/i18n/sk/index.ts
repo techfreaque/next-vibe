@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Vyberte nástroj",
   },
   list: {
+    otherAsks: "{{app}}. AI sa opýta pred každým spustením.",
     title: "Ktoré nástroje sa najprv opýtajú?",
     hint: "Zapnutý nástroj čaká u každého na súhlas. Každá zmena platí hneď.",
     asks: "{{tool}} sa vždy najprv opýta",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "Zmeniť to môžu iba administrátori.",
     failed: "Nepodarilo sa to. Skúste to znova.",
     invalid: "Vyberte nástroj zo zoznamu.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Odpoveď na žiadosť o podporu",
+      asks: "AI sa opýta skôr, než zákazník dostane odpoveď.",
+    },
+    "outreach-send-batch": {
+      name: "Poslať maily viacerým kontaktom",
+      asks: "AI sa opýta skôr, než maily odídu.",
+    },
+    "x-post": {
+      name: "Zverejniť na X",
+      asks: "AI sa opýta skôr, než príspevok niekto uvidí.",
+    },
+    "skill-publish": {
+      name: "Zverejniť zručnosť",
+      asks: "AI sa opýta skôr, než ju uvidia a použijú iní.",
+    },
+    "invoice-refund": {
+      name: "Vrátiť peniaze za faktúru",
+      asks: "AI sa opýta skôr, než peniaze odídu späť.",
+    },
+    "payment-batch-approve": {
+      name: "Schváliť platby",
+      asks: "AI sa opýta skôr, než schváli zoznam platieb.",
+    },
+    "user-delete": {
+      name: "Vymazať účet",
+      asks: "AI sa opýta skôr, než účet osoby zmizne.",
+    },
+    "cortex-delete": {
+      name: "Vymazať súbory",
+      asks: "AI sa opýta skôr, než niečo skončí v koši.",
+    },
+    "cortex-exec": {
+      name: "Spúšťať príkazy na serveri",
+      asks: "AI sa opýta skôr, než niečo urobí na pripojenom počítači.",
+    },
   },
 };

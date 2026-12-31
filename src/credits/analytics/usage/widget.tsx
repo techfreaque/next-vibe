@@ -4,8 +4,6 @@
 
 "use client";
 
-import ownerUsage from "next-vibe/agent/usage-meter/summary/definition";
-import sourcePolicy from "next-vibe/agent/usage-policy/settings/definition";
 import {
   useCreditSalesOn,
   useWebsiteOn,
@@ -23,22 +21,20 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
+  useWidgetNavigation,
   useWidgetOnSubmit,
-  useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
-import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 import { z } from "zod";
 
 import { ReportAnalyticsPeriod } from "@/finance/report-analytics-period";
 
+import { scopedTranslation as limitsTranslation } from "../../limits/i18n";
+import { PersonLimits } from "../../limits/parts";
 import { CREDIT_USAGE_REPORT_ALIAS } from "./constants";
 import type definitions from "./definition";
 import {
@@ -58,11 +54,7 @@ const KINDS = [
   UsageCreditKind.GRANTS,
 ] as const;
 
-export function CreditUsageReportWidget({
-  field: { children },
-}: {
-  field: typeof definitions.GET.fields;
-}): JSX.Element {
+export function CreditUsageReportWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definitions.GET>();
   const form = useWidgetForm<typeof definitions.GET>();
@@ -71,10 +63,8 @@ export function CreditUsageReportWidget({
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const { endpointMutations } = useWidgetContext();
-  const logger = useWidgetLogger();
-  const platform = useWidgetPlatform();
-  const user = useWidgetUser();
-  const showSourceUsage = isInteractive && value?.sourceUsageAvailable === true;
+  const { push } = useWidgetNavigation();
+  const personLimits = value?.personLimits;
   const isLoading = endpointMutations?.read?.isFetching ?? false;
   const websiteOn = useWebsiteOn();
   const creditSalesOn = useCreditSalesOn();
@@ -121,6 +111,7 @@ export function CreditUsageReportWidget({
     form.setValue("includeInternal", next, { shouldDirty: true });
     submit();
   };
+  const [allFilters, setAllFilters] = useState(false);
   const filters: AnalyticsFilterChip[] = [];
   if (actor !== UsageActor.ALL) {
     filters.push({
@@ -166,9 +157,7 @@ export function CreditUsageReportWidget({
     filters.push({
       key: "person",
       label: t("get.fields.person.label"),
-      value:
-        value?.topSpenders.find(({ userId }) => userId === person)?.email ??
-        person,
+      value: personLimits?.name ?? person,
       onRemove: () => setText("person", undefined),
     });
   }
@@ -207,6 +196,10 @@ export function CreditUsageReportWidget({
       return false;
     }
     const target = link.data;
+    // One person is an own page: with an address to send and a way back.
+    if (!person && typeof target.person === "string") {
+      return false;
+    }
     const targetActor = z.enum(UsageActor).safeParse(target.actor).data;
     const targetKind = z
       .enum(UsageCreditKind)
@@ -237,8 +230,48 @@ export function CreditUsageReportWidget({
     return true;
   };
 
+  const openAccount = async (userId: string): Promise<void> => {
+    const { default: account } = await import("@/users/view/definition");
+    push(account.GET, { data: { userId } });
+  };
+  const openPerson = async (id: string): Promise<void> => {
+    const { default: report } = await import("./definition");
+    const [range, from, to] = form.getValues(["range", "from", "to"]);
+    push(report.GET, { data: { range, from, to, person: id } });
+  };
+  const findPerson = async (): Promise<void> => {
+    const { default: list } = await import("@/users/list/definition");
+    push(list.GET, {
+      renderInModal: true,
+      pickerCallback: (picked) => {
+        const { data } = z.object({ id: z.uuid() }).safeParse(picked);
+        if (data) {
+          void openPerson(data.id);
+        }
+      },
+    });
+  };
+  const openLimits = async (userId: string): Promise<void> => {
+    const { default: limits } =
+      await import("../../limits/user/[userId]/definition");
+    push(limits.GET, { urlPathParams: { userId } });
+  };
+
   return (
     <SenseDashboardWidget
+      header={
+        person && personLimits ? (
+          <PersonLimits
+            person={personLimits}
+            onAccount={
+              isInteractive ? () => void openAccount(person) : undefined
+            }
+            onChange={isInteractive ? () => void openLimits(person) : undefined}
+            locale={locale}
+            t={limitsTranslation.scopedT(locale).t}
+          />
+        ) : undefined
+      }
       onOpenLink={openFigureLink}
       visibleBlock={(block) => {
         if (value?.view?.origin !== "default") {
@@ -248,7 +281,8 @@ export function CreditUsageReportWidget({
           case "paidShare":
           case "freeShare":
           case "freeCostUsd":
-            return allCredits && !person;
+            return allCredits;
+          case "costByDay":
           case "costVsSpend":
             return (value?.kpis.costCoverage.value ?? 0) > 0;
           case "spendUsd":
@@ -256,19 +290,12 @@ export function CreditUsageReportWidget({
             return !allCredits;
           case "guestShare":
             return showGuestShare;
-          case "activeSpenders":
-            return !person && !showGuestShare;
-          case "spendByActor":
-            return !person;
           default:
             return true;
         }
       }}
       filters={
         <>
-          {isInteractive && (
-            <NavigateButtonWidget field={children.backButton} />
-          )}
           <AnalyticsToolbar
             rangeControls={
               <ReportAnalyticsPeriod
@@ -286,7 +313,7 @@ export function CreditUsageReportWidget({
               />
             }
             locale={locale}
-            period={win}
+            hideGranularity={!allFilters}
             isLoading={isLoading}
             onRefresh={isInteractive ? submit : undefined}
             value={{
@@ -328,7 +355,7 @@ export function CreditUsageReportWidget({
                     }))}
                   />
                 )}
-                {creditSalesOn && !person && (
+                {allFilters && creditSalesOn && !person && (
                   <AnalyticsSegmented
                     label={t("widget.filter.creditKind")}
                     value={creditKind}
@@ -339,44 +366,45 @@ export function CreditUsageReportWidget({
                     }))}
                   />
                 )}
+                {allFilters && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-pressed={includeInternal}
+                    disabled={isLoading}
+                    onClick={() => setInternal(!includeInternal)}
+                    className={
+                      includeInternal
+                        ? "h-auto whitespace-nowrap rounded-md border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm"
+                        : "h-auto whitespace-nowrap rounded-md border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    }
+                  >
+                    {t("widget.includeInternal")}
+                  </Button>
+                )}
+                {!person && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void findPerson()}
+                  >
+                    {t("widget.findPerson")}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
-                  aria-pressed={includeInternal}
-                  disabled={isLoading}
-                  onClick={() => setInternal(!includeInternal)}
-                  className={
-                    includeInternal
-                      ? "h-auto whitespace-nowrap rounded-md border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm"
-                      : "h-auto whitespace-nowrap rounded-md border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                  }
+                  size="sm"
+                  aria-expanded={allFilters}
+                  onClick={() => setAllFilters(!allFilters)}
                 >
-                  {t("widget.includeInternal")}
+                  {t(allFilters ? "widget.fewerFilters" : "widget.moreFilters")}
                 </Button>
               </>
             )}
           </AnalyticsToolbar>
         </>
-      }
-      footer={
-        showSourceUsage ? (
-          <>
-            <EndpointsPage
-              endpoint={ownerUsage}
-              locale={locale}
-              user={user}
-              logger={logger}
-              platform={platform}
-            />
-            <EndpointsPage
-              endpoint={{ GET: sourcePolicy.GET }}
-              locale={locale}
-              user={user}
-              logger={logger}
-              platform={platform}
-            />
-          </>
-        ) : undefined
       }
     />
   );

@@ -1,9 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Użycie według źródła",
-  description: "Rozliczone uruchomienia właściciela z ostatnich siedmiu dni.",
-  runs: "Uruchomienia",
+  title: "Moje użycie według dostawcy",
+  description:
+    "Tylko to, co uruchomiłeś samodzielnie. Użycie wszystkich znajdziesz w sekcji Zużycie i koszty.",
+  provider: "Dostawca",
+  paidWith: "Zapłacono przez",
+  runs: "Zapytania",
+  cost: "Koszt",
+  costNote:
+    "Podany przez dostawcę, a gdy go brak, oszacowany. Subskrypcja nie ma kosztu za zapytanie.",
   listValue: "Wartość według cennika w USD",
   reported: "Koszt podany przez dostawcę w USD",
   estimated: "Szacowany koszt w USD",
@@ -11,14 +17,15 @@ export const translations: typeof enTranslations = {
   missingCash: "Pozycje bez danych o koszcie",
   missingValue: "Pozycje bez wartości według cennika",
   loading: "Wczytywanie danych o użyciu",
-  empty: "Brak uruchomień właściciela w ostatnich siedmiu dniach",
+  empty: "Brak użycia AI w tym okresie",
   unavailable: "Brak danych",
+  noProvider: "Dostawca nie został zapisany",
   apiKey: "Klucz API",
   subscription: "Subskrypcja",
   remoteSource: "Zdalny portfel",
   failed: "Nie udało się wczytać danych o użyciu",
   forbidden: "Ten raport jest dostępny dla administratorów lokalnej instancji",
-  settings: "Ustawienia źródeł",
+  settings: "Zasady dla własnych subskrypcji",
   footerVia: "przez {{source}}",
   footerCost: "koszt {{amount}}",
   footerValue: "wartość {{amount}}",

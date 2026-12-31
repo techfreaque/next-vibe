@@ -35,6 +35,11 @@ const AiProviderKeyWidget = lazyWidget(() =>
     default: module.AiProviderKeyWidget,
   })),
 );
+const AiProviderKeyRemoveWidget = lazyWidget(() =>
+  import("./widget").then((module) => ({
+    default: module.AiProviderKeyRemoveWidget,
+  })),
+);
 
 async function refetchProviders(logger: EndpointLogger): Promise<void> {
   const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
@@ -250,8 +255,55 @@ const { PATCH } = createEndpoint({
   },
 });
 
+const { DELETE } = createEndpoint({
+  scopedTranslation,
+  method: Methods.DELETE,
+  path: ["vibe", "agent", "ai-providers"],
+  aliases: ["ai-provider-key-remove"],
+  title: "key.remove.title",
+  titleShort: "key.remove.title",
+  description: "key.remove.description",
+  category: "ai",
+  subCategory: "Tools",
+  tags: ["tags.providers"],
+  icon: "trash",
+  allowedRoles: providerRoles,
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: ({ logger }) => refetchProviders(logger),
+    },
+  },
+  fields: customWidgetObject({
+    render: AiProviderKeyRemoveWidget,
+    usage: { request: "data", response: true },
+    children: {
+      envKey: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "key.envKey",
+        description: "key.envKeyDescription",
+        schema: z.string().min(1),
+      }),
+      name: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "key.provider",
+        schema: z.string(),
+      }),
+    },
+  }),
+  errorTypes: providerErrorTypes,
+  successTypes: { title: "key.remove.title", description: "key.remove.done" },
+  examples: {
+    requests: { default: { envKey: "OPENROUTER_API_KEY" } },
+    responses: { default: { name: "OpenRouter" } },
+  },
+});
+
 export type AiProvidersRequest = typeof GET.types.RequestOutput;
 export type AiProvidersResponse = typeof GET.types.ResponseOutput;
 export type AiProviderKeyRequest = typeof PATCH.types.RequestOutput;
 export type AiProviderKeyResponse = typeof PATCH.types.ResponseOutput;
-export default { GET, PATCH };
+export type AiProviderKeyRemoveRequest = typeof DELETE.types.RequestOutput;
+export type AiProviderKeyRemoveResponse = typeof DELETE.types.ResponseOutput;
+export default { GET, PATCH, DELETE };

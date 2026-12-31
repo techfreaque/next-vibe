@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  own: {
+    add: "Pridať osobu",
+    hint: "Ľudia, pre ktorých platia iné sumy.",
+    title: "Vlastné limity",
+  },
   tag: "Limity",
   enums: {
     window: { day: "Deň", week: "Týždeň", month: "Mesiac" },
@@ -105,6 +110,8 @@ export const translations: typeof enTranslations = {
     saved: "Uložené. Limity platia od ďalšej požiadavky.",
   },
   user: {
+    change: "Zmeniť limit",
+    account: "Otvoriť účet",
     title: "Limity",
     description: "Koľko táto osoba minula a koľko môže minúť.",
     changeTitle: "Zmeniť limity osoby",

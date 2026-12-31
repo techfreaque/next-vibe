@@ -12,6 +12,13 @@ import { isUnlocksKey } from "next-vibe/env/providers/unlocks";
 import { SetupStepContext } from "next-vibe/env/settings/setup/step-context";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "next-vibe/ui/components/dropdown-menu";
+import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { Input } from "next-vibe/ui/components/input";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
@@ -52,6 +59,7 @@ import type { AiProvidersResponse } from "./definition";
 import type { ProviderFacts } from "./facts/schema";
 import { ProviderFactsLine } from "./facts/widget";
 import type { AiProvidersT } from "./i18n";
+import { modelsOfKey } from "./key-models";
 import { OwnServerList } from "./own-servers/widget";
 import {
   PROVIDER_KEY_PROBLEMS,
@@ -64,6 +72,9 @@ import { QuotaWindowBar } from "./usage/quota-window";
 type Quota = AiProvidersResponse["quotas"][number];
 type Locale = ReturnType<typeof useWidgetLocale>;
 
+/** Models the key form names before it only counts them. */
+const NAMED_MODELS = 6;
+
 const KEY_VARIANTS: Record<ProviderKeyState, StatusPillVariant> = {
   rejected: "danger",
   empty: "danger",
@@ -71,6 +82,7 @@ const KEY_VARIANTS: Record<ProviderKeyState, StatusPillVariant> = {
   low: "warning",
   unreachable: "warning",
   restart: "info",
+  removed: "muted",
   working: "success",
   saved: "muted",
   missing: "muted",
@@ -156,30 +168,41 @@ function ProviderRow({
 function KeyRow({
   status,
   writable,
-  withDescription,
   entries,
   onEdit,
   onEditFacts,
+  onRemove,
   t,
 }: {
   status: ProviderKeyStatus;
   writable: boolean;
-  withDescription: boolean;
   entries?: ProviderFacts;
   onEdit: (envKey: string) => void;
-  onEditFacts?: (provider: string) => void;
+  onEditFacts: (provider: string) => void;
+  onRemove: (envKey: string) => void;
   t: AiProvidersT;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t: tProvider } = providerTranslation.scopedT(locale);
   const hasKey = status.state !== "missing";
+  const models = modelsOfKey(status.envKey);
+  const needsMoney = status.state === "empty" || status.state === "low";
   return (
     <ProviderRow
       title={status.name}
       description={
-        withDescription && isUnlocksKey(status.envKey)
-          ? tProvider(`keys.${status.envKey}`)
-          : undefined
+        models.length > 0 && models.length <= NAMED_MODELS
+          ? t("key.brings", { models: models.join(", ") })
+          : [
+              isUnlocksKey(status.envKey)
+                ? tProvider(`keys.${status.envKey}`)
+                : "",
+              models.length > 0
+                ? t("list.models", { count: models.length })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
       }
       facts={keyFacts(status, locale, t)}
       entries={entries}
@@ -198,18 +221,8 @@ function KeyRow({
           rel="noopener noreferrer"
           className="text-sm text-primary underline-offset-4 hover:underline"
         >
-          {t("list.openAccount")}
+          {t(needsMoney ? "list.topUp" : "list.openAccount")}
         </ExternalLink>
-      )}
-      {hasKey && onEditFacts && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onEditFacts(status.envKey)}
-        >
-          {t("list.editFacts")}
-        </Button>
       )}
       {writable && (
         <Button
@@ -220,6 +233,30 @@ function KeyRow({
         >
           {t(hasKey ? "list.replaceKey" : "list.addKey")}
         </Button>
+      )}
+      {hasKey && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("list.moreActions", { name: status.name })}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onEditFacts(status.envKey)}>
+              {t("list.editFacts")}
+            </DropdownMenuItem>
+            {writable && status.state !== "removed" && (
+              <DropdownMenuItem onSelect={() => onRemove(status.envKey)}>
+                {t("list.removeKey")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </ProviderRow>
   );
@@ -437,6 +474,12 @@ export function AiProvidersWidget(): JSX.Element {
       push(def.default.PATCH, { data: { envKey } });
     })();
   };
+  const openRemoveKey = (envKey: string): void => {
+    void (async (): Promise<void> => {
+      const def = await import("./definition");
+      push(def.default.DELETE, { data: { envKey } });
+    })();
+  };
   const openSignIn = (provider: Subscription, account?: string): void => {
     void (async (): Promise<void> => {
       const def = await import("./accounts/definition");
@@ -475,28 +518,42 @@ export function AiProvidersWidget(): JSX.Element {
       (status) => status.group === group && status.state !== "missing",
     );
   const searched = query.trim().toLocaleLowerCase(locale);
-  const groups = PROVIDER_GROUPS.filter(showsGroup)
-    .map((group) => ({
-      group,
-      keys: value.keys
-        .filter(
-          (status) =>
-            status.group === group &&
-            [
-              status.name,
-              isUnlocksKey(status.envKey)
-                ? tProvider(`keys.${status.envKey}`)
-                : "",
-            ].some((text) => text.toLocaleLowerCase(locale).includes(searched)),
-        )
-        .toSorted(byState),
-    }))
-    .filter(({ keys }) => keys.length > 0);
-  const installed = value.subscriptions.filter((entry) => entry.installed);
-  const signedOut = installed.filter(({ signedIn }) => !signedIn);
+  const found = value.keys
+    .filter(
+      (status) =>
+        showsGroup(status.group) &&
+        [
+          status.name,
+          isUnlocksKey(status.envKey) ? tProvider(`keys.${status.envKey}`) : "",
+          ...(searched ? modelsOfKey(status.envKey) : []),
+        ].some((text) => text.toLocaleLowerCase(locale).includes(searched)),
+    )
+    .toSorted(byState);
   const problems = value.keys
     .filter(({ state }) => PROVIDER_KEY_PROBLEMS.has(state))
     .toSorted(byState);
+  // What works here comes first, then what else there is, by what it is for.
+  const sections = [
+    {
+      key: "connected",
+      title: t("list.connected"),
+      // A problem has its row at the top, a search shows every match here.
+      keys: found.filter(
+        (status) =>
+          status.state !== "missing" &&
+          (searched !== "" || !problems.includes(status)),
+      ),
+    },
+    ...PROVIDER_GROUPS.map((group) => ({
+      key: group,
+      title: t("list.more", { group: tProvider(`groups.${group}.title`) }),
+      keys: found.filter(
+        (status) => status.group === group && status.state === "missing",
+      ),
+    })),
+  ].filter(({ keys }) => keys.length > 0);
+  const installed = value.subscriptions.filter((entry) => entry.installed);
+  const signedOut = installed.filter(({ signedIn }) => !signedIn);
 
   return (
     <WidgetShell layout="page">
@@ -551,8 +608,10 @@ export function AiProvidersWidget(): JSX.Element {
                 key={status.envKey}
                 status={status}
                 writable={value.writable}
-                withDescription={false}
+                entries={factsOf(status.envKey)}
                 onEdit={openKey}
+                onEditFacts={openFacts}
+                onRemove={openRemoveKey}
                 t={t}
               />
             ))}
@@ -586,23 +645,23 @@ export function AiProvidersWidget(): JSX.Element {
           aria-label={t("list.search")}
         />
       )}
-      {groups.length === 0 && (
+      {sections.length === 0 && (
         <P className="py-6 text-center text-sm text-muted-foreground">
           {t("list.noMatch")}
         </P>
       )}
-      {groups.map(({ group, keys }) => (
-        <SectionGroup key={group} title={tProvider(`groups.${group}.title`)}>
+      {sections.map(({ key, title, keys }) => (
+        <SectionGroup key={key} title={title} wrapTitle>
           <Div className="-my-3 flex flex-col divide-y">
             {keys.map((status) => (
               <KeyRow
                 key={status.envKey}
                 status={status}
                 writable={value.writable}
-                withDescription
                 entries={factsOf(status.envKey)}
                 onEdit={openKey}
                 onEditFacts={openFacts}
+                onRemove={openRemoveKey}
                 t={t}
               />
             ))}
@@ -647,6 +706,36 @@ export function AiProvidersWidget(): JSX.Element {
   );
 }
 AiProvidersWidget.cliWidget = true;
+
+/** What somebody gets for this key, before they pay for one. */
+function KeyBrings({
+  envKey,
+  t,
+}: {
+  envKey: string;
+  t: AiProvidersT;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t: tProvider } = providerTranslation.scopedT(locale);
+  const models = modelsOfKey(envKey);
+  return (
+    <Div className="flex flex-col gap-1">
+      {models.length === 0 && isUnlocksKey(envKey) && (
+        <P className="text-sm">{tProvider(`keys.${envKey}`)}</P>
+      )}
+      {models.length > 0 && (
+        <P className="text-sm text-muted-foreground">
+          {models.length > NAMED_MODELS
+            ? t("key.bringsSome", {
+                count: models.length,
+                models: models.slice(0, NAMED_MODELS).join(", "),
+              })
+            : t("key.brings", { models: models.join(", ") })}
+        </P>
+      )}
+    </Div>
+  );
+}
 
 export function AiProviderKeyWidget({
   field,
@@ -722,6 +811,7 @@ export function AiProviderKeyWidget({
           ) : (
             <TextFieldWidget fieldName="envKey" field={field.children.envKey} />
           )}
+          {key && <KeyBrings envKey={key.envKey} t={t} />}
           <PasswordFieldWidget
             fieldName="apiKey"
             field={field.children.apiKey}
@@ -741,3 +831,52 @@ export function AiProviderKeyWidget({
   );
 }
 AiProviderKeyWidget.cliWidget = true;
+
+export function AiProviderKeyRemoveWidget({
+  field,
+}: {
+  field: typeof definition.DELETE.fields;
+}): JSX.Element {
+  const value = useWidgetValue<typeof definition.DELETE>();
+  const t = useWidgetTranslation<typeof definition.DELETE>();
+  const form = useWidgetForm<typeof definition.DELETE>();
+  const responseOnly = useWidgetResponseOnly();
+  const isMcp = useIsMcp();
+  const key = findProviderKey(form.watch("envKey") ?? "");
+
+  if (isMcp && value) {
+    return <Span>{JSON.stringify(value)}</Span>;
+  }
+  return (
+    <WidgetShell>
+      <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("list.back")} />}
+        title={t("key.remove.title")}
+        about={value?.name ?? key?.name}
+      />
+      {value ? (
+        <P className="text-sm">{t("key.remove.done")}</P>
+      ) : (
+        !responseOnly && (
+          <Div className="flex max-w-2xl flex-col gap-4">
+            <P className="text-sm">{t("key.remove.description")}</P>
+            <FormAlertWidget field={{}} />
+            {!key && (
+              <TextFieldWidget
+                fieldName="envKey"
+                field={field.children.envKey}
+              />
+            )}
+            <Div className="flex">
+              <SubmitButtonWidget<typeof definition.DELETE>
+                field={{ text: "key.remove.submit", icon: "trash" }}
+              />
+            </Div>
+          </Div>
+        )
+      )}
+    </WidgetShell>
+  );
+}
+AiProviderKeyRemoveWidget.cliWidget = true;

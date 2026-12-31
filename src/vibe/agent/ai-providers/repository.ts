@@ -28,8 +28,9 @@ import {
 import { readSubscriptions } from "../ai-stream/providers/native-agent/accounts/subscriptions";
 import { activeProviderAccountRouteHolds } from "../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../env";
-import { ApiProvider } from "../models/models";
 import type {
+  AiProviderKeyRemoveRequest,
+  AiProviderKeyRemoveResponse,
   AiProviderKeyRequest,
   AiProviderKeyResponse,
   AiProvidersRequest,
@@ -37,41 +38,18 @@ import type {
 } from "./definition";
 import { readProviderFacts } from "./facts/repository";
 import { scopedTranslation } from "./i18n";
+import { KEY_ROUTES } from "./key-models";
 import { listOwnServers } from "./own-servers/repository";
 import type { ProviderKeyStatus } from "./schema";
 import { providerKeyStatus } from "./status";
 import { getProviderUsage } from "./usage/repository";
-
-/** The routes that stop when the account behind a key is refused. */
-const ROUTES: Record<string, readonly string[]> = {
-  OPENROUTER_API_KEY: [ApiProvider.OPENROUTER],
-  NANO_GPT_API_KEY: [ApiProvider.NANO_GPT],
-  VENICE_AI_API_KEY: [ApiProvider.VENICE_AI],
-  GAB_AI_API_KEY: [ApiProvider.GAB_AI],
-  UNCENSORED_AI_API_KEY: [ApiProvider.UNCENSORED_AI],
-  FREEDOMGPT_API_KEY: [ApiProvider.FREEDOMGPT],
-  OPENUNCENSORED_API_KEY: [ApiProvider.OPENUNCENSORED],
-  COMPUTE_CHEAP_API_KEY: [ApiProvider.COMPUTE_CHEAP],
-  MODELSLAB_API_KEY: [ApiProvider.MODELSLAB],
-  AIMLAPI_API_KEY: [ApiProvider.AIMLAPI],
-  REPLICATE_API_TOKEN: [ApiProvider.REPLICATE],
-  FAL_AI_API_KEY: [ApiProvider.FAL_AI],
-  ELEVENLABS_API_KEY: [ApiProvider.ELEVENLABS],
-  DEEPGRAM_API_KEY: [ApiProvider.DEEPGRAM],
-  OPENAI_API_KEY: [
-    ApiProvider.OPENAI_IMAGES,
-    ApiProvider.OPENAI_TTS,
-    ApiProvider.OPENAI_STT,
-  ],
-  EDEN_AI_API_KEY: [ApiProvider.EDEN_AI_TTS, ApiProvider.EDEN_AI_STT],
-};
 
 const READING_TTL_MS = 60_000;
 const readings = new Map<
   string,
   { apiKey: string; at: number; reading: Promise<ProviderKeyReading> }
 >();
-/** Keys saved here that this process has not loaded yet. */
+/** Keys saved here that this process has not loaded yet. Empty: removed. */
 const savedKeys = new Map<string, string>();
 
 const agentKeys: ReadonlyMap<string, string> = new Map(
@@ -134,7 +112,7 @@ async function readKeyStatus(
   const apiKey = agentKeys.get(key.envKey);
   const saved = savedKeys.get(key.envKey);
   const hold = activeProviderAccountRouteHolds().find(({ apiProvider }) =>
-    ROUTES[key.envKey]?.includes(apiProvider),
+    KEY_ROUTES[key.envKey]?.includes(apiProvider),
   );
   return {
     envKey: key.envKey,
@@ -143,7 +121,12 @@ async function readKeyStatus(
     accountUrl: key.keyUrl,
     ...providerKeyStatus({
       hasKey: apiKey !== undefined,
-      restart: saved !== undefined && saved !== apiKey,
+      pending:
+        saved === undefined || saved === (apiKey ?? "")
+          ? null
+          : saved
+            ? "saved"
+            : "removed",
       reading: apiKey ? await currentReading(key, apiKey, refresh) : null,
       pausedUntil: hold?.until ?? null,
     }),
@@ -222,4 +205,33 @@ export async function saveAiProviderKey(
     checked: reading.state === "working",
     balance: "balance" in reading ? reading.balance : null,
   });
+}
+
+/** Takes a key out of the settings. The running server uses it until a restart. */
+export async function removeAiProviderKey(
+  { envKey }: AiProviderKeyRemoveRequest,
+  user: JwtPrivatePayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<ResponseType<AiProviderKeyRemoveResponse>> {
+  const key = findProviderKey(envKey);
+  if (!key) {
+    return fail({
+      message: scopedTranslation
+        .scopedT(locale)
+        .t("key.errors.unknownProvider"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+  }
+  const removed = await SystemSettingsRepository.clearSetting(
+    key.envKey,
+    logger,
+    settingsTranslation.scopedT(locale).t,
+    user,
+  );
+  if (!removed.success) {
+    return removed;
+  }
+  savedKeys.set(key.envKey, "");
+  return success({ name: key.name });
 }

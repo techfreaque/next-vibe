@@ -1,10 +1,12 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
 import { NumberInput } from "next-vibe/ui/components/number-input";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
@@ -12,6 +14,7 @@ import type { JSX } from "react";
 import { formatCreditRounded } from "@/products/credit-money";
 
 import { LimitWindow } from "./enum";
+import type { PersonLimitsOutput } from "./fields";
 import type { CreditLimitsT } from "./i18n";
 import type { UserLimitsOutput } from "./user/[userId]/definition";
 import { formatReset } from "./windows";
@@ -57,6 +60,69 @@ export function AmountField({
       />
       {hint && <Span className="text-xs text-muted-foreground">{hint}</Span>}
     </Div>
+  );
+}
+
+/** One person in short: what they used and the way to change their limit. */
+export function PersonLimits({
+  person: { name, exempt, locked, limits, timeZone },
+  onAccount,
+  onChange,
+  locale,
+  t,
+}: {
+  person: PersonLimitsOutput;
+  onAccount?: () => void;
+  onChange?: () => void;
+  locale: CountryLanguage;
+  t: CreditLimitsT;
+}): JSX.Element {
+  const limited = !locked && !exempt;
+  // A week without a limit says nothing that day and month do not say.
+  const shown = limits.filter(
+    ({ window, amount }) => window !== LimitWindow.WEEK || amount !== null,
+  );
+  return (
+    <SectionGroup
+      title={name}
+      wrapTitle
+      subtitle={
+        <Div className="flex flex-wrap gap-2">
+          {onAccount && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onAccount}
+            >
+              {t("user.account")}
+            </Button>
+          )}
+          {onChange && limited && (
+            <Button type="button" size="sm" onClick={onChange}>
+              {t("user.change")}
+            </Button>
+          )}
+        </Div>
+      }
+    >
+      <Div className="flex flex-col gap-4 p-4">
+        {exempt && <P className="m-0 text-sm">{t("user.exempt")}</P>}
+        {shown.length > 0 && (
+          <Div className="grid gap-4 @md:grid-cols-2">
+            {shown.map((state) => (
+              <LimitUsage
+                key={state.window}
+                state={state}
+                timeZone={timeZone}
+                locale={locale}
+                t={t}
+              />
+            ))}
+          </Div>
+        )}
+      </Div>
+    </SectionGroup>
   );
 }
 

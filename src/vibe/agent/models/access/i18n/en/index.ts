@@ -11,7 +11,7 @@ export const translations = {
     allHint: "New models are available as soon as a provider offers them.",
     selected: "Only the ones I choose",
     selectedHint:
-      "Applies to chat, API, agents, pictures and sound, and to administrators too.",
+      "Applies to chat, API, agents, pictures and sound, and to administrators too. You can open each model to certain roles only.",
   },
   kinds: {
     chat: "Chat",
@@ -30,8 +30,6 @@ export const translations = {
     automatic: "Automatic: {{model}}",
     none: "No approved model",
     search: "Search models",
-    limited:
-      "For everyone else no model starts then. Pick one for everyone under “Default models” above.",
   },
   list: {
     title: "Models",
@@ -43,6 +41,8 @@ export const translations = {
     removeShown: "Remove all shown",
     approve: "Approve {{model}}",
     everyone: "Everyone",
+    mixed: "Different per model",
+    whoShown: "Who may use the approved models shown",
     who: "Who may use {{model}}",
     noProvider: "No key for a provider of this model",
     empty: "No model matches your search.",
@@ -67,6 +67,8 @@ export const translations = {
       "Version you read before. The save stops when somebody changed the settings since.",
   },
   errors: {
+    chatApprovalNeeded:
+      "New chats need a model that everyone may use. Approve a chat model for everyone in the list below.",
     invalid: "Check the models you chose.",
     failed: "The settings could not be loaded or saved. Try again.",
     adminsOnly: "Only administrators can change this.",

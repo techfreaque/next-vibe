@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Supprimer la clé",
+    models: "Modèles : {{count}}.",
+    more: "Autres fournisseurs : {{group}}",
+    connected: "Connectés",
     title: "Fournisseurs d’IA",
     description:
       "Tous vos fournisseurs d’IA au même endroit : connexions, quotas, clés API et soldes. Ce qui demande votre attention passe en premier.",
@@ -32,6 +36,8 @@ export const translations: typeof enTranslations = {
     addAccount: "Ajouter un compte",
     addKey: "Ajouter une clé",
     replaceKey: "Remplacer la clé",
+    topUp: "Recharger le solde",
+    moreActions: "Plus pour {{name}}",
     openAccount: "Ouvrir le compte",
     readOnly:
       "Ce serveur lit ses clés dans son environnement. Modifiez-les là-bas.",
@@ -43,6 +49,7 @@ export const translations: typeof enTranslations = {
     search: "Rechercher un fournisseur ou une offre",
     noMatch: "Aucun fournisseur ne correspond à la recherche.",
     states: {
+      removed: "Supprimée, utilisée jusqu’au redémarrage",
       rejected: "Clé refusée",
       empty: "Solde épuisé",
       paused: "Refusé par le fournisseur",
@@ -55,6 +62,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "Clé supprimée. Redémarrez le serveur pour qu’il cesse de l’utiliser.",
+      submit: "Supprimer la clé",
+      description:
+        "La clé est supprimée ici. Après le prochain redémarrage, les modèles proposés uniquement par ce fournisseur ne répondent plus. Chez le fournisseur, la clé reste valable jusqu’à ce que vous la supprimiez.",
+      title: "Supprimer la clé du fournisseur",
+    },
+    bringsSome: "Modèles avec cette clé : {{count}}, dont {{models}}.",
+    brings: "Cette clé apporte : {{models}}.",
     title: "Clé du fournisseur",
     description:
       "Teste une clé API auprès du fournisseur puis l’enregistre. Une clé refusée n’est pas enregistrée.",

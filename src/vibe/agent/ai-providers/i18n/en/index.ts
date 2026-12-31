@@ -5,6 +5,10 @@ export const translations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Remove key",
+    models: "Models: {{count}}.",
+    more: "More providers: {{group}}",
+    connected: "Connected",
     title: "AI providers",
     description:
       "See every AI provider in one place: sign-ins, quotas, API keys and balances, with what needs attention first.",
@@ -30,6 +34,8 @@ export const translations = {
     addAccount: "Add account",
     addKey: "Add key",
     replaceKey: "Replace key",
+    topUp: "Top up",
+    moreActions: "More for {{name}}",
     openAccount: "Open account",
     readOnly:
       "This server reads its keys from its environment. Change them there.",
@@ -41,6 +47,7 @@ export const translations = {
     search: "Search by provider or what it offers",
     noMatch: "No provider matches your search.",
     states: {
+      removed: "Removed, used until the next restart",
       rejected: "Key rejected",
       empty: "Balance used up",
       paused: "Refused by the provider",
@@ -53,6 +60,15 @@ export const translations = {
     },
   },
   key: {
+    remove: {
+      done: "Key removed. Restart the server so that it stops using it.",
+      submit: "Remove key",
+      description:
+        "The key is deleted here. After the next restart, models that only this provider runs no longer answer. The key itself stays valid with the provider until you delete it there.",
+      title: "Remove provider key",
+    },
+    bringsSome: "Models this key brings: {{count}}, among them {{models}}.",
+    brings: "This key brings: {{models}}.",
     title: "Provider key",
     description:
       "Check an API key with the provider and save it. A rejected key is not saved.",

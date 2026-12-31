@@ -6,8 +6,8 @@ export const translations: typeof enTranslations = {
     history: "História",
   },
   get: {
-    title: "Tvoja tvorba",
-    titleShort: "Tvorba",
+    title: "Vaše médiá",
+    titleShort: "Médiá",
     description:
       "Obrázky, videá, skladby, zvukové efekty, hlasové nahrávky a prepisy zo štúdia, chatu aj API. Najnovšie nájdeš navrchu.",
     fields: {

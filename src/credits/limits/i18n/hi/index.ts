@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  own: {
+    add: "व्यक्ति जोड़ें",
+    hint: "वे लोग जिनके लिए अलग मात्रा लागू है।",
+    title: "अलग लिमिट",
+  },
   tag: "लिमिट",
   enums: {
     window: { day: "दिन", week: "हफ़्ता", month: "महीना" },
@@ -105,6 +110,8 @@ export const translations: typeof enTranslations = {
     saved: "सेव हो गया। लिमिट अगले अनुरोध से लागू है।",
   },
   user: {
+    change: "लिमिट बदलें",
+    account: "अकाउंट खोलें",
     title: "लिमिट",
     description: "इस व्यक्ति ने कितना खर्च किया और कितना कर सकता है।",
     changeTitle: "किसी की लिमिट बदलें",

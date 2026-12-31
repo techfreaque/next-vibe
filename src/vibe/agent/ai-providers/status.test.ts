@@ -20,11 +20,15 @@ const wallet = (
 
 const state = (
   reading: ProviderKeyReading | null,
-  rest: { hasKey?: boolean; restart?: boolean; pausedUntil?: number } = {},
+  rest: {
+    hasKey?: boolean;
+    pending?: "saved" | "removed";
+    pausedUntil?: number;
+  } = {},
 ): ProviderKeyState =>
   providerKeyStatus({
     hasKey: rest.hasKey ?? true,
-    restart: rest.restart ?? false,
+    pending: rest.pending ?? null,
     reading,
     pausedUntil: rest.pausedUntil ?? null,
   }).state;
@@ -32,6 +36,7 @@ const state = (
 describe("provider key status", () => {
   it("follows the balance", () => {
     expect(state(wallet(20))).toBe("working");
+    expect(state(wallet(5))).toBe("low");
     expect(state(wallet(4.99))).toBe("low");
     expect(state(wallet(0))).toBe("empty");
     expect(state(wallet(-1, null))).toBe("empty");
@@ -54,7 +59,8 @@ describe("provider key status", () => {
 
   it("separates no key from a saved key that is not loaded", () => {
     expect(state(null, { hasKey: false })).toBe("missing");
-    expect(state(null, { hasKey: false, restart: true })).toBe("restart");
-    expect(state(wallet(20), { restart: true })).toBe("restart");
+    expect(state(null, { hasKey: false, pending: "saved" })).toBe("restart");
+    expect(state(wallet(20), { pending: "saved" })).toBe("restart");
+    expect(state(wallet(20), { pending: "removed" })).toBe("removed");
   });
 });

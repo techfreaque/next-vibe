@@ -1,5 +1,6 @@
 "use client";
 
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -31,6 +32,7 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetUser,
   useWidgetValue,
@@ -43,6 +45,7 @@ import type { JSX } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CONTENT_DISPLAY } from "../../skills/enum";
+import { scopedTranslation as accessTranslation } from "../access/i18n";
 import { ModelUtility } from "../enum";
 import { scopedTranslation as modelsScopedTranslation } from "../i18n";
 import { formatContextWindow } from "../limits/context-window";
@@ -338,6 +341,13 @@ export function ModelsListWidget({
   const isPickerMode = !!onPick;
   const responseOnly = useWidgetResponseOnly();
   const canFilter = !isPickerMode && !responseOnly;
+  const { push } = useWidgetNavigation();
+  const { t: tAccess } = accessTranslation.scopedT(locale);
+  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+  const openApproved = async (): Promise<void> => {
+    const { default: access } = await import("../access/definition");
+    push(access.GET);
+  };
 
   const [localQuery, setLocalQuery] = useState("");
   const [activeContent, setActiveContent] = useState<string | null>(null);
@@ -510,7 +520,21 @@ export function ModelsListWidget({
       <WidgetHeader
         size="page"
         title={t("get.title")}
-        subtitle={t("get.browser.subtitle")}
+        subtitle={t(
+          isAdmin ? "get.browser.adminSubtitle" : "get.browser.subtitle",
+        )}
+        actions={
+          isAdmin && !responseOnly ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void openApproved()}
+            >
+              {tAccess("title")}
+            </Button>
+          ) : undefined
+        }
       />
       <ModelsListFilters fields={field.children} />
 
@@ -558,12 +582,14 @@ export function ModelsListWidget({
               </TabsList>
             </Div>
             <Div className="flex flex-wrap items-center gap-2">
-              <Span className="text-sm tabular-nums text-muted-foreground">
-                {t("get.browser.statsLabel", {
-                  matched: value.models.length,
-                  total: value.totalCount,
-                })}
-              </Span>
+              {value.models.length < value.totalCount && (
+                <Span className="text-sm tabular-nums text-muted-foreground">
+                  {t("get.browser.statsLabel", {
+                    matched: value.models.length,
+                    total: value.totalCount,
+                  })}
+                </Span>
+              )}
               {hasServerFilters && (
                 <Button
                   type="button"

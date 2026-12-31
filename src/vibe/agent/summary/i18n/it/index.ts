@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} con tutti i fornitori. Le voci di un motore contano una volta.",
   get: {
     errors: {
       validation: {
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Esamina le competenze segnalate",
   reviewChats: "Apri la moderazione delle chat",
   conversationActivity: "Attività delle conversazioni",
-  needsYou: "Da fare",
+  needsYou: "Da fare, ultime 24 ore",
   nothingToDo: "Tutto funziona. Non c’è niente da fare.",
   noProvider: "Nessun fornitore di IA collegato",
   noProviderHint: "Collegane uno, così tutti possono iniziare.",
@@ -70,13 +72,73 @@ export const translations: typeof enTranslations = {
   },
   failedAnswers: "Risposte non riuscite",
   failedAccount:
-    "Risposte interrotte perché un fornitore rifiuta il tuo account: {{count}}",
+    "Un fornitore rifiuta il tuo account. Risposte non riuscite: {{count}}",
+  failedAccountOf:
+    "{{provider}} rifiuta il tuo account. Risposte non riuscite: {{count}}",
+  failedProviderUnknown:
+    "Non è stato salvato quale fornitore fosse. Controlla il saldo di ciascuno.",
   failedError: "Risposte terminate con un errore: {{count}}",
-  failedErrorHint:
-    "Il motivo è nel registro errori. Se continua, offri un altro modello.",
-  otherModels: "Altri modelli",
-  openErrorLog: "Apri il registro errori",
+  failedErrorHint: "L'elenco indica ogni motivo e il prossimo passo.",
   failedRefused: "Richieste rifiutate dalle regole di un fornitore: {{count}}",
   failedRefusedHint: "Offri un altro modello per queste richieste.",
+  failedMostly: "Soprattutto {{models}}.",
+  failedLast: "Ultima volta: {{when}}.",
+  moreToDo: "Altri punti: {{count}}",
+  openFailed: "Mostra le risposte",
   openModels: "Apri i modelli",
+  failures: {
+    title: "Risposte non riuscite",
+    description:
+      "Quali risposte non sono riuscite, quando, con quale modello e perché.",
+    all: "Tutte",
+    kind: "Che cosa è successo",
+    kindHint: "Mostra solo le risposte non riuscite in questo modo.",
+    at: "Ora",
+    model: "Modello",
+    provider: "Fornitore",
+    reason: "Motivo",
+    total: "Non riuscite",
+    last: "Ultima volta",
+    byModel: "Per modello",
+    answers: "Le risposte",
+    reasonsList: "Cosa non è riuscito e perché",
+    next: "Prossimo passo",
+    advice: {
+      passed: "Passa da solo.",
+      account: "Controlla saldo e limiti presso il fornitore.",
+      otherModel: "Offri un altro modello.",
+      wait: "Passa da solo. Se resta, offri un altro modello.",
+    },
+    notRecorded: "Non salvato",
+    none: "In questo periodo tutte le risposte sono riuscite.",
+    said: "Il fornitore ha scritto: “{{text}}”",
+    kinds: {
+      account: "Account rifiutato",
+      error: "Errore",
+      refused: "Richiesta rifiutata",
+    },
+    reasons: {
+      planLimit:
+        "L'abbonamento dell'agente di programmazione ha raggiunto il limite.",
+      notInPlan:
+        "L'account dell'agente di programmazione non può usare questo modello.",
+      account:
+        "Il fornitore ha rifiutato il tuo account, di solito per il saldo o per un limite.",
+      paused:
+        "Il fornitore ha sospeso questo gruppo di modelli per il tuo account.",
+      modelDown: "Il fornitore non è riuscito a eseguire questo modello.",
+      busy: "Il fornitore era sovraccarico.",
+      connection: "La connessione al fornitore si è interrotta.",
+      empty: "Il modello si è fermato senza scrivere nulla.",
+      outputLimit:
+        "Il modello ha esaurito la lunghezza prima di scrivere una risposta.",
+      invalid: "Il fornitore ha respinto la richiesta come non valida.",
+      refused:
+        "Il fornitore ha rifiutato la richiesta secondo le proprie regole.",
+      notSaved: "Non è stato possibile salvare la risposta nel database.",
+      timeout: "Il fornitore ha impiegato troppo tempo a rispondere.",
+      restart: "Il server si è fermato o riavviato durante la risposta.",
+      unknown: "Il fornitore non ha indicato un motivo.",
+    },
+  },
 };

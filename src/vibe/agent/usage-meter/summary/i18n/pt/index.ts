@@ -1,10 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Uso por fonte",
+  title: "Meu uso por provedor",
   description:
-    "Execuções do proprietário contabilizadas nos últimos sete dias.",
-  runs: "Execuções",
+    "Só o que você mesmo executou. O uso de todos está em Uso e custos.",
+  provider: "Provedor",
+  paidWith: "Pago com",
+  runs: "Solicitações",
+  cost: "Custo",
+  costNote:
+    "Informado pelo provedor ou, na falta, estimado. Uma assinatura não custa nada por solicitação.",
   listValue: "Valor de tabela em USD",
   reported: "Custo informado em USD",
   estimated: "Custo estimado em USD",
@@ -12,14 +17,15 @@ export const translations: typeof enTranslations = {
   missingCash: "Lançamentos sem custo informado",
   missingValue: "Lançamentos sem valor de tabela",
   loading: "Carregando o uso por fonte",
-  empty: "Nenhuma execução do proprietário nos últimos sete dias",
+  empty: "Nenhum uso de IA neste período",
   unavailable: "Indisponível",
+  noProvider: "Provedor não registrado",
   apiKey: "Chave de API",
   subscription: "Assinatura",
   remoteSource: "Carteira remota",
   failed: "Não foi possível carregar o uso por fonte",
   forbidden: "Só administradores da instância local podem ver este relatório",
-  settings: "Configurações das fontes",
+  settings: "Regras para suas assinaturas",
   footerVia: "via {{source}}",
   footerCost: "custo {{amount}}",
   footerValue: "valor {{amount}}",

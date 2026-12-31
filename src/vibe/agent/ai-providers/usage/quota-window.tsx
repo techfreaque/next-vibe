@@ -29,7 +29,7 @@ export function QuotaWindowBar({
           : t("usage.windowSummary", {
               title,
               used,
-              target: `${Math.round(quota.targetPercent)}%`,
+              target: `${Math.round(quota.targetPercent)} %`,
               reset,
             })
       }

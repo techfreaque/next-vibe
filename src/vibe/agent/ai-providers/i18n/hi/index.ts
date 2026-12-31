@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "कुंजी हटाएँ",
+    models: "मॉडल: {{count}}।",
+    more: "और प्रोवाइडर: {{group}}",
+    connected: "जुड़े हुए",
     title: "AI प्रदाता",
     description:
       "सभी AI प्रदाता एक जगह: साइन-इन, कोटा, API कुंजियाँ और बैलेंस। जिस पर ध्यान देना है, वह सबसे ऊपर।",
@@ -31,6 +35,8 @@ export const translations: typeof enTranslations = {
     addAccount: "खाता जोड़ें",
     addKey: "कुंजी जोड़ें",
     replaceKey: "कुंजी बदलें",
+    topUp: "बैलेंस भरें",
+    moreActions: "{{name}} के और विकल्प",
     openAccount: "खाता खोलें",
     readOnly: "यह सर्वर अपनी कुंजियाँ अपने एनवायरनमेंट से लेता है। उन्हें वहीं बदलें।",
     balance: "बैलेंस {{amount}}",
@@ -41,6 +47,7 @@ export const translations: typeof enTranslations = {
     search: "प्रोवाइडर या उसकी सेवा से खोजें",
     noMatch: "आपकी खोज से कोई प्रोवाइडर नहीं मिला।",
     states: {
+      removed: "हटाई गई, रीस्टार्ट तक इस्तेमाल में",
       rejected: "कुंजी अस्वीकार",
       empty: "बैलेंस ख़त्म",
       paused: "प्रदाता ने मना किया",
@@ -53,6 +60,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "कुंजी हट गई। सर्वर रीस्टार्ट करें ताकि वह इसका इस्तेमाल बंद कर दे।",
+      submit: "कुंजी हटाएँ",
+      description:
+        "कुंजी यहाँ से मिट जाएगी। अगले रीस्टार्ट के बाद वे मॉडल जवाब नहीं देंगे जो सिर्फ़ इसी प्रदाता पर चलते हैं। प्रदाता के पास कुंजी तब तक मान्य रहेगी जब तक आप उसे वहाँ नहीं मिटाते।",
+      title: "प्रदाता की कुंजी हटाएँ",
+    },
+    bringsSome: "इस कुंजी से मिलने वाले मॉडल: {{count}}, जैसे {{models}}।",
+    brings: "इस कुंजी से मिलते हैं: {{models}}।",
     title: "प्रदाता की कुंजी",
     description:
       "API कुंजी को प्रदाता से जाँचकर सहेजता है। अस्वीकार हुई कुंजी नहीं सहेजी जाती।",

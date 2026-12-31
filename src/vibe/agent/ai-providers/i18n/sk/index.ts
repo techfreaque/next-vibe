@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   "antigravity-google": "Antigravity (Google)",
   "antigravity-claude": "Antigravity (Claude)",
   list: {
+    removeKey: "Odstrániť kľúč",
+    models: "Modely: {{count}}.",
+    more: "Ďalší poskytovatelia: {{group}}",
+    connected: "Pripojení",
     title: "Poskytovatelia AI",
     description:
       "Všetci poskytovatelia AI na jednom mieste: prihlásenia, limity, API kľúče a zostatky. Hore je to, čo treba riešiť.",
@@ -32,6 +36,8 @@ export const translations: typeof enTranslations = {
     addAccount: "Pridať účet",
     addKey: "Pridať kľúč",
     replaceKey: "Vymeniť kľúč",
+    topUp: "Dobiť kredit",
+    moreActions: "Viac: {{name}}",
     openAccount: "Otvoriť účet",
     readOnly: "Tento server číta kľúče zo svojho prostredia. Zmeňte ich tam.",
     balance: "Zostatok {{amount}}",
@@ -42,6 +48,7 @@ export const translations: typeof enTranslations = {
     search: "Hľadať podľa poskytovateľa alebo ponuky",
     noMatch: "Hľadaniu nezodpovedá žiadny poskytovateľ.",
     states: {
+      removed: "Odstránený, používa sa do reštartu",
       rejected: "Kľúč odmietnutý",
       empty: "Zostatok vyčerpaný",
       paused: "Poskytovateľ odmieta",
@@ -54,6 +61,15 @@ export const translations: typeof enTranslations = {
     },
   },
   key: {
+    remove: {
+      done: "Kľúč je odstránený. Reštartujte server, aby ho prestal používať.",
+      submit: "Odstrániť kľúč",
+      description:
+        "Kľúč sa tu vymaže. Po najbližšom reštarte prestanú odpovedať modely, ktoré bežia len u tohto poskytovateľa. U poskytovateľa zostáva kľúč platný, kým ho tam nevymažete.",
+      title: "Odstrániť kľúč poskytovateľa",
+    },
+    bringsSome: "Modely s týmto kľúčom: {{count}}, medzi nimi {{models}}.",
+    brings: "Tento kľúč prinesie: {{models}}.",
     title: "Kľúč poskytovateľa",
     description:
       "Overí API kľúč u poskytovateľa a uloží ho. Odmietnutý kľúč sa neuloží.",

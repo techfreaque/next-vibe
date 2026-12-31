@@ -420,7 +420,7 @@ export function OwnServerForm({
   const chosen = form.watch("models") ?? [];
   const runTest = (): void => {
     void (async (): Promise<void> => {
-      if (!(await form.trigger("baseUrl"))) {
+      if (!(await form.trigger(["name", "baseUrl"]))) {
         return;
       }
       setTested(undefined);

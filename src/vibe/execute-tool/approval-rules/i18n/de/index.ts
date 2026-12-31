@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Werkzeug wählen",
   },
   list: {
+    otherAsks: "{{app}}. Die KI fragt vor jeder Ausführung.",
     title: "Welche Werkzeuge fragen erst?",
     hint: "Eingeschaltet wartet ein Werkzeug bei allen auf ein Ja. Jede Änderung gilt sofort.",
     asks: "{{tool}} fragt immer erst",
@@ -40,5 +41,43 @@ export const translations: typeof enTranslations = {
     adminsOnly: "Das können nur Administratoren ändern.",
     failed: "Das hat nicht geklappt. Versuch es noch einmal.",
     invalid: "Wähle ein Werkzeug aus der Liste.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Auf eine Support-Anfrage antworten",
+      asks: "Die KI fragt, bevor der Kunde die Antwort bekommt.",
+    },
+    "outreach-send-batch": {
+      name: "Mails an mehrere Kontakte senden",
+      asks: "Die KI fragt, bevor die Mails rausgehen.",
+    },
+    "x-post": {
+      name: "Auf X posten",
+      asks: "Die KI fragt, bevor jemand den Beitrag lesen kann.",
+    },
+    "skill-publish": {
+      name: "Fähigkeit für alle veröffentlichen",
+      asks: "Die KI fragt, bevor andere sie sehen und nutzen können.",
+    },
+    "invoice-refund": {
+      name: "Rechnung erstatten",
+      asks: "Die KI fragt, bevor Geld zurückgeht.",
+    },
+    "payment-batch-approve": {
+      name: "Zahlungen freigeben",
+      asks: "Die KI fragt, bevor eine Liste mit Zahlungen freigegeben wird.",
+    },
+    "user-delete": {
+      name: "Konto löschen",
+      asks: "Die KI fragt, bevor das Konto einer Person weg ist.",
+    },
+    "cortex-delete": {
+      name: "Dateien löschen",
+      asks: "Die KI fragt, bevor etwas in den Papierkorb geht.",
+    },
+    "cortex-exec": {
+      name: "Befehle auf einem Server ausführen",
+      asks: "Die KI fragt, bevor sie auf einem verbundenen Rechner etwas tut.",
+    },
   },
 };

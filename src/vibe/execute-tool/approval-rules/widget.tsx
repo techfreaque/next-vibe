@@ -1,5 +1,6 @@
 "use client";
 
+import { Methods } from "next-vibe/core/definition/enums";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import type { HelpToolMetadataSerialized } from "next-vibe/help-tool/definition";
 import { useToolList } from "next-vibe/help-tool/hooks";
@@ -47,6 +48,12 @@ type RulesT = ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 
 function toolId(tool: HelpToolMetadataSerialized): string {
   return tool.aliases?.[0] ?? tool.id ?? tool.name;
+}
+
+type SuggestedTool = (typeof SUGGESTED_TOOLS)[number];
+
+function isSuggested(id: string): id is SuggestedTool {
+  return SUGGESTED_TOOLS.some((tool) => tool === id);
 }
 
 /** The app a tool belongs to, as the menu calls it. */
@@ -109,13 +116,18 @@ function ToolLine({
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { tool, roles } = line;
-  const name = line.name ?? tool;
+  const suggested = line.name !== null && isSuggested(tool);
+  const name = suggested ? t(`tools.${tool}.name`) : (line.name ?? tool);
   return (
     <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <Div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5 leading-snug">
         <Span className="text-sm font-medium wrap-anywhere">{name}</Span>
         <Span className="text-xs text-muted-foreground wrap-anywhere">
-          {line.name ? detail : t("list.gone")}
+          {suggested
+            ? t(`tools.${tool}.asks`)
+            : line.name
+              ? t("list.otherAsks", { app: detail })
+              : t("list.gone")}
         </Span>
       </Div>
       {roles && (
@@ -162,8 +174,11 @@ export function ApprovalRules(): JSX.Element {
   const tools = useToolList("allowed", user, logger);
   const { save, isPending, status } = useSaveRule(t);
   const details = useMemo(
-    () => new Map(tools.map((tool) => [toolId(tool), tool.description])),
-    [tools],
+    () =>
+      new Map(
+        tools.map((tool) => [toolId(tool), appName(tool.category, locale)]),
+      ),
+    [tools, locale],
   );
   const lines = useMemo((): Line[] => {
     const rules = value?.rules ?? [];
@@ -182,10 +197,12 @@ export function ApprovalRules(): JSX.Element {
     const shownAs = (tool: HelpToolMetadataSerialized): string =>
       [tool.title || toolId(tool), appName(tool.category, locale)].join(" · ");
     const seen = new Map<string, number>();
-    for (const tool of tools) {
+    // Whatever only reads or answers has nothing to ask first.
+    const changing = tools.filter(({ method }) => method !== Methods.GET);
+    for (const tool of changing) {
       seen.set(shownAs(tool), (seen.get(shownAs(tool)) ?? 0) + 1);
     }
-    return tools.flatMap((tool) => {
+    return changing.flatMap((tool) => {
       const id = toolId(tool);
       const app = appName(tool.category, locale);
       return listed.has(id)
@@ -194,10 +211,12 @@ export function ApprovalRules(): JSX.Element {
             {
               value: id,
               label: toTranslatedKey(tool.title || id),
+              category: toTranslatedKey(app),
               // Two tools can share a name: then their technical one decides.
-              description: toTranslatedKey(
-                (seen.get(shownAs(tool)) ?? 0) > 1 ? `${app} · ${id}` : app,
-              ),
+              description:
+                (seen.get(shownAs(tool)) ?? 0) > 1
+                  ? toTranslatedKey(id)
+                  : undefined,
             },
           ];
     });

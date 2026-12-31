@@ -16,7 +16,6 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  backButton,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -30,6 +29,7 @@ import { z } from "zod";
 
 import { reportAnalyticsWindowFields } from "@/finance/report-analytics-fields";
 
+import { personLimitsSchema } from "../../limits/fields";
 import { CREDIT_USAGE_REPORT_ALIAS } from "./constants";
 import {
   UsageActor,
@@ -61,6 +61,7 @@ export const creditUsageKpisSchema = z.object({
   marginPct: kpiSchema,
   costCoverage: kpiSchema,
   activeSpenders: kpiSchema,
+  answers: kpiSchema,
 });
 
 export const topSpenderSchema = z.object({
@@ -78,6 +79,7 @@ export const topSpenderSchema = z.object({
   unknownShare: z.number(),
   topModel: z.string().nullable(),
   transactions: z.number(),
+  answers: z.number(),
   lastActivity: z.string(),
 });
 
@@ -158,6 +160,7 @@ const { GET } = createEndpoint({
   icon: "bar-chart-3",
   category: "credits",
   subCategory: "Management",
+  ui: { kind: "dashboard" },
   tags: ["get.tags.usage" as const, "get.tags.margin" as const],
   allowedRoles: [UserRole.ADMIN] as const,
   defaultWebPinned: [UserRole.ADMIN] as const,
@@ -167,9 +170,6 @@ const { GET } = createEndpoint({
     render: CreditUsageReportWidget,
     usage: { request: "data", response: true } as const,
     children: {
-      backButton: backButton(scopedTranslation, {
-        usage: { response: true },
-      }),
       ...reportAnalyticsWindowFields,
       ...creditUsageFilterFields,
       ...dashboardRequest,
@@ -179,11 +179,10 @@ const { GET } = createEndpoint({
         label: "get.response.window" as const,
         schema: analyticsWindowSchema,
       }),
-      sourceUsageAvailable: responseField(scopedTranslation, {
+      personLimits: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.title",
-        hidden: true,
-        schema: z.boolean().optional(),
+        label: "get.response.personLimits" as const,
+        schema: personLimitsSchema.optional(),
       }),
       appliedFilters: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -347,6 +346,7 @@ const { GET } = createEndpoint({
           marginPct: { value: 0.51, previous: 0.5 },
           costCoverage: { value: 0.98, previous: 0.97 },
           activeSpenders: { value: 214, previous: 180 },
+          answers: { value: 4120, previous: 3300 },
         },
         spendByActor: {
           buckets: ["2026-11-20", "2026-11-21"],
@@ -435,6 +435,7 @@ const { GET } = createEndpoint({
             unknownShare: 0,
             topModel: "deepseek-v4.1-flash",
             transactions: 220,
+            answers: 180,
             lastActivity: "2026-11-21T10:00:00.000Z",
           },
         ],

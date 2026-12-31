@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     allHint: "Nowe modele są dostępne, gdy tylko dostawca je udostępni.",
     selected: "Tylko z tych, które wybiorę",
     selectedHint:
-      "Dotyczy czatu, API, agentów, obrazów i dźwięku, także administratorów.",
+      "Dotyczy czatu, API, agentów, obrazów i dźwięku, także administratorów. Każdy model możesz udostępnić tylko wybranym rolom.",
   },
   kinds: {
     chat: "Czat",
@@ -32,8 +32,6 @@ export const translations: typeof enTranslations = {
     automatic: "Automatycznie: {{model}}",
     none: "Brak dozwolonego modelu",
     search: "Szukaj modelu",
-    limited:
-      "U pozostałych nie uruchomi się wtedy żaden model. Wybierz wyżej w „Modele domyślne” taki, z którego może korzystać każdy.",
   },
   list: {
     title: "Modele",
@@ -45,6 +43,8 @@ export const translations: typeof enTranslations = {
     removeShown: "Zablokuj wszystkie widoczne",
     approve: "Zezwól na {{model}}",
     everyone: "Wszyscy",
+    mixed: "Różnie dla modeli",
+    whoShown: "Kto może używać widocznych zatwierdzonych modeli",
     who: "Kto może używać {{model}}",
     noProvider: "Brak klucza do dostawcy tego modelu",
     empty: "Żaden model nie pasuje do wyszukiwania.",
@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       "Wersja, którą odczytano wcześniej. Jeśli ktoś w międzyczasie zmienił ustawienia, zapis się zatrzyma.",
   },
   errors: {
+    chatApprovalNeeded:
+      "Nowe czaty potrzebują modelu, z którego może korzystać każdy. Zatwierdź dla wszystkich model czatu na liście poniżej.",
     invalid: "Sprawdź wybrane modele.",
     failed: "Nie udało się wczytać lub zapisać ustawień. Spróbuj ponownie.",
     adminsOnly: "Tylko administratorzy mogą to zmienić.",

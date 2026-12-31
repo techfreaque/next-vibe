@@ -12,6 +12,7 @@ export const translations = {
     placeholder: "Choose a tool",
   },
   list: {
+    otherAsks: "{{app}}. The AI asks before it runs.",
     title: "Which tools ask first",
     hint: "Switched on, a tool waits for a yes from everyone. Every change counts at once.",
     asks: "{{tool}} always asks first",
@@ -38,5 +39,43 @@ export const translations = {
     adminsOnly: "Only administrators can change this.",
     failed: "That did not work. Try again.",
     invalid: "Choose a tool from the list.",
+  },
+  tools: {
+    "support-ticket-admin-reply": {
+      name: "Reply to a support request",
+      asks: "The AI asks before the customer gets the answer.",
+    },
+    "outreach-send-batch": {
+      name: "Send mails to several contacts",
+      asks: "The AI asks before the mails go out.",
+    },
+    "x-post": {
+      name: "Post on X",
+      asks: "The AI asks before anybody can read the post.",
+    },
+    "skill-publish": {
+      name: "Publish a skill",
+      asks: "The AI asks before others can see and use it.",
+    },
+    "invoice-refund": {
+      name: "Refund an invoice",
+      asks: "The AI asks before money goes back.",
+    },
+    "payment-batch-approve": {
+      name: "Approve payments",
+      asks: "The AI asks before a list of payments is approved.",
+    },
+    "user-delete": {
+      name: "Delete an account",
+      asks: "The AI asks before a person's account is gone.",
+    },
+    "cortex-delete": {
+      name: "Delete files",
+      asks: "The AI asks before something goes to the trash.",
+    },
+    "cortex-exec": {
+      name: "Run commands on a server",
+      asks: "The AI asks before it does something on a connected machine.",
+    },
   },
 };

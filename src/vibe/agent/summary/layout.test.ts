@@ -20,11 +20,34 @@ test("prices and margins leave the usage report where nobody buys credits", () =
   expect(ids(creditUsageDashboard({ websiteOn: true, creditSalesOn: true }))).toContain("marginPct");
   const closed = ids(creditUsageDashboard({ websiteOn: false, creditSalesOn: false }));
   expect(closed).toEqual([
-    "creditsSpent",
     "upstreamCostUsd",
     "activeSpenders",
+    "answers",
+    "costByDay",
+    "topSpendersShort",
+    "byModelShort",
+    "creditsSpent",
     "costVsSpend",
     "topSpenders",
+    "byModel",
+    "byProvider",
+    "byFeature",
+  ]);
+});
+
+test("one person has their own usage, but no margins and no list of people", () => {
+  const { blocks } = creditUsageDashboard({
+    websiteOn: true,
+    creditSalesOn: true,
+    person: true,
+  });
+  expect(blocks.map(({ id }) => id)).toEqual([
+    "upstreamCostUsd",
+    "creditsSpent",
+    "answers",
+    "creditsByDay",
+    "byModelShort",
+    "costVsSpend",
     "byModel",
     "byProvider",
     "byFeature",

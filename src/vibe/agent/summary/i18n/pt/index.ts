@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} com todos os provedores. As vozes de um motor contam uma vez.",
   get: {
     errors: {
       validation: {
@@ -56,7 +58,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Analisar habilidades denunciadas",
   reviewChats: "Abrir moderação de conversas",
   conversationActivity: "Atividade das conversas",
-  needsYou: "O que fazer",
+  needsYou: "O que fazer, últimas 24 horas",
   nothingToDo: "Tudo funciona. Não há nada a fazer.",
   noProvider: "Nenhum provedor de IA conectado",
   noProviderHint: "Conecte um para que as pessoas possam começar.",
@@ -67,14 +69,68 @@ export const translations: typeof enTranslations = {
     account: "Confira lá o saldo e os limites da sua conta.",
   },
   failedAnswers: "Respostas com falha",
-  failedAccount:
-    "Respostas interrompidas porque um provedor recusou sua conta: {{count}}",
+  failedAccount: "Um provedor recusa sua conta. Respostas com falha: {{count}}",
+  failedAccountOf:
+    "{{provider}} recusa sua conta. Respostas com falha: {{count}}",
+  failedProviderUnknown:
+    "Não ficou registrado qual provedor foi. Confira o saldo de cada um.",
   failedError: "Respostas que terminaram com erro: {{count}}",
-  failedErrorHint:
-    "O registro de erros mostra o motivo. Se continuar, ofereça outro modelo.",
-  otherModels: "Outros modelos",
-  openErrorLog: "Abrir registro de erros",
+  failedErrorHint: "A lista mostra cada motivo e o próximo passo.",
   failedRefused: "Pedidos recusados pelas regras de um provedor: {{count}}",
   failedRefusedHint: "Ofereça outro modelo para eles.",
+  failedMostly: "Principalmente {{models}}.",
+  failedLast: "Última vez: {{when}}.",
+  moreToDo: "Outros pontos: {{count}}",
+  openFailed: "Ver respostas",
   openModels: "Abrir modelos",
+  failures: {
+    title: "Respostas com falha",
+    description: "Quais respostas falharam, quando, com qual modelo e por quê.",
+    all: "Todas",
+    kind: "O que aconteceu",
+    kindHint: "Mostrar só as respostas que falharam assim.",
+    at: "Hora",
+    model: "Modelo",
+    provider: "Provedor",
+    reason: "Motivo",
+    total: "Falhas",
+    last: "Última vez",
+    byModel: "Por modelo",
+    answers: "As respostas",
+    reasonsList: "O que falhou e por quê",
+    next: "Próximo passo",
+    advice: {
+      passed: "Passa sozinho.",
+      account: "Verifique o saldo e os limites no provedor.",
+      otherModel: "Ofereça outro modelo.",
+      wait: "Passa sozinho. Se continuar, ofereça outro modelo.",
+    },
+    notRecorded: "Não registrado",
+    none: "Nenhuma resposta falhou neste período.",
+    said: "O provedor escreveu: “{{text}}”",
+    kinds: {
+      account: "Conta recusada",
+      error: "Erro",
+      refused: "Pedido recusado",
+    },
+    reasons: {
+      planLimit: "A assinatura do agente de programação atingiu o limite.",
+      notInPlan: "A conta do agente de programação não pode usar este modelo.",
+      account:
+        "O provedor recusou sua conta, quase sempre por causa do saldo ou de um limite.",
+      paused: "O provedor pausou este grupo de modelos para sua conta.",
+      modelDown: "O provedor não conseguiu executar este modelo.",
+      busy: "O provedor estava sobrecarregado.",
+      connection: "A conexão com o provedor caiu.",
+      empty: "O modelo parou sem escrever nada.",
+      outputLimit:
+        "O modelo gastou todo o seu limite de tamanho antes de escrever uma resposta.",
+      invalid: "O provedor rejeitou o pedido como inválido.",
+      refused: "O provedor recusou o pedido segundo as próprias regras.",
+      notSaved: "Não foi possível salvar a resposta no banco de dados.",
+      timeout: "O provedor demorou demais para responder.",
+      restart: "O servidor parou ou reiniciou durante a resposta.",
+      unknown: "O provedor não informou o motivo.",
+    },
+  },
 };

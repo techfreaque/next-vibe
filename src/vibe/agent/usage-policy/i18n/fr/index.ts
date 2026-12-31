@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       title: "Règles pour vos abonnements",
       titleShort: "Règles d'abonnement",
       description:
-        "Consulter le lissage de quota par source, la réserve propriétaire, les dérogations actives, les budgets et les autorisations utilisateur.",
+        "À quelle vitesse les tâches automatiques peuvent consommer vos abonnements Claude, Codex et Antigravity, ce qui reste pour vous et qui d’autre peut les utiliser.",
       success: {
         title: "Politiques chargées",
         description:
@@ -57,84 +57,85 @@ export const translations: typeof enTranslations = {
         grants: { label: "Autorisations utilisateur" },
         recommend: { label: "Source autonome recommandée" },
         recommendOwnerInteractive: {
-          label: "Source propriétaire recommandée",
+          label: "Qui d’autre peut les utiliser",
         },
         evaluatedAt: { label: "Évalué à" },
       },
       widget: {
         back: "Retour",
         refreshButton: "Actualiser",
-        editPolicy: "Modifier la politique",
-        setOverride: "Dérogation",
-        manageGrants: "Autorisations",
+        editPolicy: "Modifier la règle",
+        setOverride: "Faire une exception",
+        manageGrants: "Personnes",
         configuredSources: "Sources configurées",
-        activeOverrides: "Dérogations actives",
-        grantedUsers: "Autorisations actives",
-        recommendedLabel: "Recommandation autonome",
-        ownerRecommendedLabel: "Recommandation propriétaire",
+        activeOverrides: "Exceptions en cours",
+        grantedUsers: "Autres personnes",
+        recommendedLabel: "Les tâches automatiques utilisent",
+        ownerRecommendedLabel: "Le mieux pour vous maintenant",
         unavailable: "Indisponible",
-        usedTargetSummary: "{{used}}% utilisé / cible {{target}}%",
+        usedTargetSummary:
+          "{{used}} % utilisés, {{target}} % prévus à ce stade",
         usedNoTargetSummary: "{{used}}% utilisé",
         ceilingSummary: "Plafond autonome {{ceiling}}%",
-        reserveValue: "{{percent}}% réserve",
-        resetDayReserveValue: "{{percent}}% réserve jour de réinitialisation",
-        burnHoursValue: "{{hours}}h fin de fenêtre",
+        reserveValue: "{{percent}} %",
+        resetDayReserveValue: "{{percent}} % le dernier jour",
+        burnHoursValue: "Sans frein les {{hours}} dernières heures",
         overrideActive: "{{mode}} jusqu'à {{expiresAt}}",
-        overrideNone: "Aucune dérogation active",
+        overrideNone: "Aucune",
         budgetsSummary: "Semaine {{weekly}} · Par exécution {{perRun}}",
         noLimit: "Aucune limite",
         hostToolsNotice:
-          "Les autorisations utilisateur donnent uniquement accès aux modèles et ne débloquent jamais les outils hôtes ni le dépôt.",
-        emptyGrants: "Aucune autorisation utilisateur configurée.",
+          "Ces personnes peuvent utiliser les modèles. Le serveur et ses fichiers leur restent fermés.",
+        emptyGrants: "Personne d’autre pour l’instant",
         grantAllowed: "Autorisé",
         grantDenied: "Refusé",
         grantBudget: "Plafond hebdomadaire : {{budget}}",
         noGrantsYet:
-          "Seul le propriétaire peut utiliser les abonnements tant qu'aucune autorisation n'est ajoutée.",
+          "Vous seul utilisez vos abonnements tant que vous n’ajoutez personne sous « Personnes ».",
         pausedLabel: "En pause",
-        enabledLabel: "Lissage activé",
-        disabledLabel: "Lissage désactivé",
+        enabledLabel: "Réparti sur la semaine",
+        disabledLabel: "Non réparti",
         timezoneLabel: "Fuseau horaire",
         resetsAtLabel: "Réinitialisation",
         statusLabel: "Statut",
-        reserveLabel: "Réserve effective",
-        overrideLabel: "Dérogation active",
-        budgetsLabel: "Budgets",
+        reserveLabel: "Gardé pour vous",
+        overrideLabel: "Exception en cours",
+        budgetsLabel: "Plafonds de dépense",
       },
     },
     put: {
-      title: "Modifier la politique de source",
-      titleShort: "Modifier politique",
+      title: "Modifier la règle d’un abonnement",
+      titleShort: "Modifier la règle",
       description:
         "Configurer le lissage, la réserve propriétaire, la réserve du jour de réinitialisation, les heures de fin de fenêtre, le fuseau horaire et les budgets USD.",
       success: {
         title: "Politique enregistrée",
         description: "Politique de lissage et budget mise à jour.",
       },
-      submit: "Enregistrer la politique",
+      submit: "Enregistrer la règle",
       fields: {
         source: {
-          label: "Source",
+          label: "Abonnement",
           description:
             "Identifiant de source (par ex. claude-code, codex, antigravity-google, antigravity-claude).",
         },
         enabled: {
-          label: "Lissage activé",
+          label: "Répartir sur la semaine",
           description:
             "Répartir l'usage autonome sur les fenêtres hebdomadaire et de cinq heures. Désactivé, la réserve du propriétaire ne s’applique pas non plus.",
         },
         reservePercent: {
-          label: "Réserve propriétaire (%)",
+          label: "Gardé pour vous (%)",
           description:
             "Pourcentage réservé aux demandes interactives directes du propriétaire (0-100).",
         },
         resetDayReservePercent: {
-          label: "Réserve du jour de réinitialisation (%)",
+          label: "Gardé pour vous le dernier jour (%)",
           description:
             "Réserve réduite optionnelle après minuit local le jour de réinitialisation hebdomadaire.",
         },
         burnHours: {
-          label: "Heures de fin de fenêtre",
+          label: "Heures sans frein à la fin",
           description:
             "Heures avant la réinitialisation hebdomadaire où le lissage est levé jusqu'à la réserve (0-168).",
         },

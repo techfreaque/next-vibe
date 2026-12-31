@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  modelsNote:
+    "{{total}} dengan semua penyedia. Suara dari satu mesin dihitung sekali.",
   get: {
     errors: {
       validation: {
@@ -57,7 +59,7 @@ export const translations: typeof enTranslations = {
   reviewSkills: "Tinjau keahlian yang dilaporkan",
   reviewChats: "Buka moderasi chat",
   conversationActivity: "Aktivitas percakapan",
-  needsYou: "Perlu ditangani",
+  needsYou: "Perlu ditangani, 24 jam terakhir",
   nothingToDo: "Semua berjalan. Tidak ada yang perlu dilakukan.",
   noProvider: "Belum ada penyedia AI yang terhubung",
   noProviderHint: "Hubungkan satu agar semua orang bisa mulai.",
@@ -68,14 +70,67 @@ export const translations: typeof enTranslations = {
     account: "Periksa saldo dan batas akun Anda di sana.",
   },
   failedAnswers: "Jawaban gagal",
-  failedAccount:
-    "Jawaban terhenti karena penyedia menolak akun Anda: {{count}}",
+  failedAccount: "Sebuah penyedia menolak akun Anda. Jawaban gagal: {{count}}",
+  failedAccountOf: "{{provider}} menolak akun Anda. Jawaban gagal: {{count}}",
+  failedProviderUnknown:
+    "Penyedia yang mana tidak tercatat. Periksa saldo di setiap penyedia.",
   failedError: "Jawaban yang berakhir dengan kesalahan: {{count}}",
-  failedErrorHint:
-    "Penyebabnya ada di log kesalahan. Jika terus terjadi, tawarkan model lain.",
-  otherModels: "Model lain",
-  openErrorLog: "Buka log kesalahan",
+  failedErrorHint: "Daftar ini memuat setiap alasan dan langkah berikutnya.",
   failedRefused: "Permintaan yang ditolak aturan penyedia: {{count}}",
   failedRefusedHint: "Tawarkan model lain untuk permintaan ini.",
+  failedMostly: "Terutama {{models}}.",
+  failedLast: "Terakhir {{when}}.",
+  moreToDo: "Hal lainnya: {{count}}",
+  openFailed: "Lihat jawaban",
   openModels: "Buka model",
+  failures: {
+    title: "Jawaban gagal",
+    description:
+      "Jawaban mana yang gagal, kapan, dengan model apa, dan mengapa.",
+    all: "Semua",
+    kind: "Yang terjadi",
+    kindHint: "Tampilkan hanya jawaban yang gagal seperti ini.",
+    at: "Waktu",
+    model: "Model",
+    provider: "Penyedia",
+    reason: "Alasan",
+    total: "Gagal",
+    last: "Terakhir",
+    byModel: "Per model",
+    answers: "Jawabannya",
+    reasonsList: "Apa yang gagal dan mengapa",
+    next: "Langkah berikutnya",
+    advice: {
+      passed: "Selesai dengan sendirinya.",
+      account: "Periksa saldo dan batas di penyedia.",
+      otherModel: "Tawarkan model lain.",
+      wait: "Biasanya selesai sendiri. Jika tidak, tawarkan model lain.",
+    },
+    notRecorded: "Tidak tercatat",
+    none: "Tidak ada jawaban yang gagal pada periode ini.",
+    said: "Penyedia menulis: “{{text}}”",
+    kinds: {
+      account: "Akun ditolak",
+      error: "Kesalahan",
+      refused: "Permintaan ditolak",
+    },
+    reasons: {
+      planLimit: "Langganan agen koding mencapai batasnya.",
+      notInPlan: "Akun agen koding tidak boleh memakai model ini.",
+      account: "Penyedia menolak akun Anda, biasanya karena saldo atau batas.",
+      paused:
+        "Penyedia menghentikan sementara kelompok model ini untuk akun Anda.",
+      modelDown: "Penyedia tidak bisa menjalankan model ini.",
+      busy: "Penyedia kelebihan beban.",
+      connection: "Koneksi ke penyedia terputus.",
+      empty: "Model berhenti tanpa menulis apa pun.",
+      outputLimit: "Model kehabisan batas panjang sebelum menulis jawaban.",
+      invalid: "Penyedia menolak permintaan karena tidak valid.",
+      refused: "Penyedia menolak permintaan menurut aturannya sendiri.",
+      notSaved: "Jawaban tidak bisa disimpan di database.",
+      timeout: "Penyedia terlalu lama menjawab.",
+      restart: "Server berhenti atau dimulai ulang saat menjawab.",
+      unknown: "Penyedia tidak menyebutkan alasannya.",
+    },
+  },
 };

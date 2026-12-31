@@ -111,6 +111,12 @@ function isOpen(
   );
 }
 
+/** A voice alone says little: "Nova" is one of several of "OpenAI (tts-1)". */
+function startName({ kind, name }: Row, id: string): string {
+  const own = findModelName(id) ?? name;
+  return kind === "voice" && own !== name ? `${own} · ${name}` : own;
+}
+
 /** What starts for a kind: the choice here, else what the app picks. */
 function startingModel(
   value: ApprovedModelsResponse,
@@ -151,11 +157,14 @@ function ScopeChoice({
 function DefaultModels({
   value,
   draft,
+  problem,
   onChange,
   t,
 }: {
   value: ApprovedModelsResponse;
   draft: Draft;
+  /** Why no new chat could start. */
+  problem?: string;
   onChange: (kind: DefaultModelKind, modelId: string | null) => void;
   t: AccessT;
 }): JSX.Element {
@@ -169,12 +178,13 @@ function DefaultModels({
     return {
       kind,
       running,
-      ids: new Set(rows.flatMap(({ ids }) => ids)),
+      runs: rows.find(({ ids }) => running && ids.includes(running.id)),
       options: rows.flatMap((row) =>
         (kind === "voice" ? row.ids : row.ids.slice(0, 1)).map((id) => ({
           value: id,
           label: toTranslatedKey(findModelName(id) ?? row.name),
           category: kind === "voice" ? toTranslatedKey(row.name) : undefined,
+          selectedLabel: toTranslatedKey(startName(row, id)),
           description: toTranslatedKey(row.providers.join(", ")),
         })),
       ),
@@ -183,7 +193,7 @@ function DefaultModels({
   return (
     <SectionGroup title={t("defaults.title")} subtitle={t("defaults.hint")}>
       <Div className="grid gap-4 @lg:grid-cols-2">
-        {kinds.map(({ kind, running, ids, options }) => (
+        {kinds.map(({ kind, running, runs, options }) => (
           <Div key={kind} className="flex min-w-0 flex-col gap-1.5">
             <Span className="text-sm font-medium">{t(`kinds.${kind}`)}</Span>
             <AutocompleteField
@@ -194,18 +204,19 @@ function DefaultModels({
               allowCustom={false}
               disabled={options.length === 0}
               placeholder={
-                running && ids.has(running.id)
-                  ? t("defaults.automatic", { model: running.name })
+                running && runs
+                  ? t("defaults.automatic", {
+                      model: startName(runs, running.id),
+                    })
                   : t("defaults.none")
               }
               searchPlaceholder={t("defaults.search")}
             />
-            {kind === "chat" &&
-              !isOpen(value, draft, startingModel(value, draft, "chat")) && (
-                <P role="alert" className="text-sm text-destructive">
-                  {t("errors.chatDefaultNeeded")}
-                </P>
-              )}
+            {kind === "chat" && problem && (
+              <P role="alert" className="text-sm text-destructive">
+                {problem}
+              </P>
+            )}
           </Div>
         ))}
       </Div>
@@ -217,7 +228,6 @@ function ModelList({
   models,
   audiences,
   approved,
-  starting,
   onChange,
   t,
 }: {
@@ -225,8 +235,6 @@ function ModelList({
   /** The groups this installation has. */
   audiences: readonly AudienceRole[];
   approved: Draft["approved"];
-  /** The models that start for people who chose none. */
-  starting: ReadonlySet<string>;
   onChange: (approved: Draft["approved"]) => void;
   t: AccessT;
 }): JSX.Element {
@@ -249,6 +257,20 @@ function ModelList({
       (!approvedOnly || row.ids[0] in approved) &&
       matches(row, query.trim()),
   );
+  const shownApproved = shown.flatMap(({ ids: [id] }) =>
+    id in approved ? [id] : [],
+  );
+  const roleOptions = (
+    chosen: Roles,
+  ): { value: AudienceRole; label: ReturnType<typeof audienceLabel> }[] =>
+    AUDIENCE_ROLES.filter(
+      (role) => audiences.includes(role) || chosen.includes(role),
+    ).map((role) => ({ value: role, label: audienceLabel(role, locale) }));
+  /** What the approved models shown have in common, undefined where they differ. */
+  const sharedRoles =
+    new Set(shownApproved.map((id) => approved[id].join())).size === 1
+      ? approved[shownApproved[0]]
+      : undefined;
   const allShown = shown.every((row) => row.ids[0] in approved);
   const set = (rows: Row[], roles: Roles | null): void => {
     const next = { ...approved };
@@ -317,6 +339,30 @@ function ModelList({
             </Button>
           )}
         </Div>
+        {shownApproved.length > 1 && (
+          <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Span className="min-w-0 grow basis-56 text-sm">
+              {t("list.whoShown")}
+            </Span>
+            <MultiSelect
+              className="w-full @lg:w-72"
+              aria-label={t("list.whoShown")}
+              options={roleOptions(sharedRoles ?? [])}
+              value={sharedRoles ?? []}
+              searchable={false}
+              placeholder={t(sharedRoles ? "list.everyone" : "list.mixed")}
+              onChange={(next) => {
+                const roles = AUDIENCE_ROLES.filter((role) =>
+                  next.includes(role),
+                );
+                onChange({
+                  ...approved,
+                  ...Object.fromEntries(shownApproved.map((id) => [id, roles])),
+                });
+              }}
+            />
+          </Div>
+        )}
         {shown.length === 0 ? (
           <P className="py-6 text-center text-sm text-muted-foreground">
             {t("list.empty")}
@@ -363,13 +409,7 @@ function ModelList({
                     <MultiSelect
                       className="w-full @lg:w-72"
                       aria-label={t("list.who", { model: row.name })}
-                      options={AUDIENCE_ROLES.filter(
-                        (role) =>
-                          audiences.includes(role) || roles.includes(role),
-                      ).map((role) => ({
-                        value: role,
-                        label: audienceLabel(role, locale),
-                      }))}
+                      options={roleOptions(roles)}
                       value={roles}
                       searchable={false}
                       placeholder={t("list.everyone")}
@@ -383,16 +423,6 @@ function ModelList({
                       }
                     />
                   )}
-                  {roles &&
-                    roles.length > 0 &&
-                    row.ids.some((same) => starting.has(same)) && (
-                      <P
-                        role="alert"
-                        className="basis-full text-sm text-destructive"
-                      >
-                        {t("defaults.limited")}
-                      </P>
-                    )}
                 </Div>
               );
             })}
@@ -518,6 +548,19 @@ export function ApprovedModels(): JSX.Element {
   };
 
   const chatStarts = isOpen(value, draft, startingModel(value, draft, "chat"));
+  // The step that ends it: choose one of the models open to everybody, or open one.
+  const chatProblem = chatStarts
+    ? undefined
+    : t(
+        value.models.some(
+          ({ kind, ids, providers }) =>
+            kind === "chat" &&
+            providers.length > 0 &&
+            isOpen(value, draft, ids[0]),
+        )
+          ? "errors.chatDefaultNeeded"
+          : "errors.chatApprovalNeeded",
+      );
   const nothingRuns = value.models.every(
     ({ providers }) => providers.length === 0,
   );
@@ -542,6 +585,8 @@ export function ApprovedModels(): JSX.Element {
           <DefaultModels
             value={value}
             draft={draft}
+            // The save bar says it as soon as there is something to save.
+            problem={edited ? undefined : chatProblem}
             onChange={(kind, modelId) =>
               change({ defaults: { ...draft.defaults, [kind]: modelId } })
             }
@@ -552,13 +597,6 @@ export function ApprovedModels(): JSX.Element {
               models={value.models}
               audiences={value.audiences}
               approved={draft.approved}
-              starting={
-                new Set(
-                  value.currentDefaults.flatMap(
-                    ({ kind }) => startingModel(value, draft, kind) ?? [],
-                  ),
-                )
-              }
               onChange={(approved) => change({ approved })}
               t={t}
             />
@@ -575,14 +613,7 @@ export function ApprovedModels(): JSX.Element {
             }
             role={error ? "alert" : "status"}
           >
-            {error ??
-              t(
-                !edited
-                  ? "saved"
-                  : chatStarts
-                    ? "unsaved"
-                    : "errors.chatDefaultNeeded",
-              )}
+            {error ?? chatProblem ?? t(edited ? "unsaved" : "saved")}
           </P>
           {edited && (
             <>
