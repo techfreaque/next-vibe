@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     automatic: "Automaticky: {{model}}",
     none: "Žiadny povolený model",
     search: "Hľadať model",
+    limited:
+      "Ostatným sa potom nespustí žiadny model. Vyberte vyššie v časti „Predvolené modely“ taký, ktorý môžu používať všetci.",
   },
   list: {
     title: "Modely",

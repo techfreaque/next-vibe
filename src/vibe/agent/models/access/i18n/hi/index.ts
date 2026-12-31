@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     automatic: "अपने आप: {{model}}",
     none: "कोई मंज़ूर मॉडल नहीं",
     search: "मॉडल खोजें",
+    limited:
+      "तब बाकी लोगों के लिए कोई मॉडल नहीं चलेगा। ऊपर “डिफ़ॉल्ट मॉडल” में ऐसा मॉडल चुनें जिसे सभी इस्तेमाल कर सकें।",
   },
   list: {
     title: "मॉडल",

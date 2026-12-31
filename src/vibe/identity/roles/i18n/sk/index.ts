@@ -75,6 +75,13 @@ export const translations: typeof enTranslations = {
       description: "Operácia prebehla úspešne",
     },
   },
+  audience: {
+    public: "Hostia bez účtu",
+    customer: "Prihlásení ľudia",
+    partnerEmployee: "Zamestnanci partnerov",
+    partnerAdmin: "Správcovia partnerov",
+    admin: "Správcovia",
+  },
   enums: {
     userRole: {
       public: "Verejnosť",

@@ -8,19 +8,18 @@ export const translations: typeof enTranslations = {
   schedules:
     "Uno strumento programmato da qualcuno senza l’IA parte in orario e non chiede.",
   add: {
-    title: "Aggiungi uno strumento",
+    title: "Aggiungi un altro strumento",
     label: "Strumento",
     search: "Cerca strumenti",
     placeholder: "Scegli uno strumento",
   },
   list: {
-    title: "Questi strumenti chiedono sempre",
+    title: "Quali strumenti chiedono prima",
+    hint: "Se è attivo, lo strumento aspetta un sì da chiunque lo usi. Ogni modifica vale subito.",
+    asks: "{{tool}} chiede sempre prima",
     empty: "Ancora nessuno strumento nell’elenco",
-    emptyHint:
-      "Ognuno decide nella propria chat quali strumenti chiedono prima. Aggiungine uno qui sopra e chiederà a tutti.",
     everyone: "Tutti",
     who: "A chi si chiede prima di avviare {{tool}}",
-    remove: "Togli {{tool}} dall’elenco",
     gone: "Questo strumento non esiste più",
   },
   save: {

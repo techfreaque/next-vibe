@@ -7,6 +7,7 @@ import {
   Methods,
   WidgetType,
 } from "../../core/definition/enums";
+import { AUDIENCE_ROLES } from "../../identity/roles/audience";
 import { UserPermissionRole, UserRole } from "../../identity/roles/enum";
 import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../unified-ui/_shared/utils";
@@ -16,13 +17,12 @@ import {
 } from "../../unified-ui/_shared/utils-i18n";
 import { APPROVAL_RULES_ALIAS, APPROVAL_RULES_SAVE_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
-import { RULE_ROLES } from "./rules";
 
 const ApprovalRulesWidget = lazyWidget(() =>
   import("./widget").then(({ ApprovalRules }) => ({ default: ApprovalRules })),
 );
 
-const rolesSchema = z.array(z.enum(RULE_ROLES));
+const rolesSchema = z.array(z.enum(AUDIENCE_ROLES));
 
 const state = {
   rules: responseField(scopedTranslation, {
@@ -37,6 +37,11 @@ const state = {
         roles: rolesSchema,
       }),
     ),
+  }),
+  audiences: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "list.everyone",
+    schema: rolesSchema,
   }),
 };
 
@@ -98,6 +103,7 @@ const example = {
       roles: [UserPermissionRole.CUSTOMER],
     },
   ],
+  audiences: [UserPermissionRole.CUSTOMER, UserPermissionRole.ADMIN],
 };
 
 const { GET } = createEndpoint({

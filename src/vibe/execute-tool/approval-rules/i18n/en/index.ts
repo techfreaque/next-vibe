@@ -6,19 +6,18 @@ export const translations = {
   schedules:
     "A tool somebody scheduled without the AI runs on time and does not ask.",
   add: {
-    title: "Add a tool",
+    title: "Add another tool",
     label: "Tool",
     search: "Search tools",
     placeholder: "Choose a tool",
   },
   list: {
-    title: "These tools always ask",
+    title: "Which tools ask first",
+    hint: "Switched on, a tool waits for a yes from everyone. Every change counts at once.",
+    asks: "{{tool}} always asks first",
     empty: "No tool on the list yet",
-    emptyHint:
-      "Each person decides in their own chat which tools ask first. Add a tool above to make it ask everybody.",
     everyone: "Everyone",
     who: "Who is asked before {{tool}} runs",
-    remove: "Remove {{tool}} from the list",
     gone: "This tool no longer exists",
   },
   save: {

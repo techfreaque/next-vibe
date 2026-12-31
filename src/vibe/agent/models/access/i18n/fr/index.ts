@@ -33,6 +33,8 @@ export const translations: typeof enTranslations = {
     automatic: "Automatique : {{model}}",
     none: "Aucun modèle autorisé",
     search: "Rechercher un modèle",
+    limited:
+      "Pour les autres, aucun modèle ne démarre. Choisissez plus haut, dans « Modèles par défaut », un modèle utilisable par tous.",
   },
   list: {
     title: "Modèles",

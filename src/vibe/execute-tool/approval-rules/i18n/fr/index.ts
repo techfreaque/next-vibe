@@ -8,19 +8,18 @@ export const translations: typeof enTranslations = {
   schedules:
     "Un outil que quelqu’un a planifié sans l’IA se lance à l’heure et ne demande rien.",
   add: {
-    title: "Ajouter un outil",
+    title: "Ajouter un autre outil",
     label: "Outil",
     search: "Rechercher un outil",
     placeholder: "Choisir un outil",
   },
   list: {
-    title: "Ces outils demandent toujours",
+    title: "Quels outils demandent d’abord ?",
+    hint: "Activé, un outil attend un oui chez tout le monde. Chaque changement s’applique aussitôt.",
+    asks: "{{tool}} demande toujours d’abord",
     empty: "Aucun outil dans la liste",
-    emptyHint:
-      "Chacun décide dans sa discussion quels outils demandent d’abord. Ajoutez un outil ci-dessus et il demandera à tout le monde.",
     everyone: "Tout le monde",
     who: "À qui demander avant de lancer {{tool}}",
-    remove: "Retirer {{tool}} de la liste",
     gone: "Cet outil n’existe plus",
   },
   save: {

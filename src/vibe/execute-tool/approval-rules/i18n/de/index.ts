@@ -8,19 +8,18 @@ export const translations: typeof enTranslations = {
   schedules:
     "Ein Werkzeug, das jemand ohne die KI eingeplant hat, läuft pünktlich und fragt nicht.",
   add: {
-    title: "Werkzeug hinzufügen",
+    title: "Weiteres Werkzeug hinzufügen",
     label: "Werkzeug",
     search: "Werkzeuge suchen",
     placeholder: "Werkzeug wählen",
   },
   list: {
-    title: "Diese Werkzeuge fragen immer",
+    title: "Welche Werkzeuge fragen erst?",
+    hint: "Eingeschaltet wartet ein Werkzeug bei allen auf ein Ja. Jede Änderung gilt sofort.",
+    asks: "{{tool}} fragt immer erst",
     empty: "Noch kein Werkzeug auf der Liste",
-    emptyHint:
-      "Jeder entscheidet im eigenen Chat, welche Werkzeuge erst fragen. Füge oben ein Werkzeug hinzu, dann fragt es bei allen.",
     everyone: "Alle",
     who: "Wer gefragt wird, bevor {{tool}} läuft",
-    remove: "{{tool}} von der Liste nehmen",
     gone: "Dieses Werkzeug gibt es nicht mehr",
   },
   save: {

@@ -1,7 +1,11 @@
 "use client";
 
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
-import { scopedTranslation as rolesTranslation } from "next-vibe/identity/roles/i18n";
+import {
+  AUDIENCE_ROLES,
+  audienceLabel,
+  type AudienceRole,
+} from "next-vibe/identity/roles/audience";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -40,7 +44,6 @@ import { findModelName } from "../all-models";
 import endpoints, { type ApprovedModelsResponse } from "./definition";
 import {
   APPROVAL_KINDS,
-  APPROVAL_ROLES,
   type ApprovalKind,
   type DefaultModelKind,
 } from "./rules";
@@ -91,6 +94,36 @@ function matches(row: Row, query: string): boolean {
     .toLowerCase()
     .split(/\s+/)
     .every((word) => text.includes(word));
+}
+
+/** Whether anybody may use a model, so it can start for people who chose none. */
+function isOpen(
+  value: ApprovedModelsResponse,
+  draft: Draft,
+  id: string | null | undefined,
+): boolean {
+  return (
+    !draft.restricted ||
+    value.models.some(
+      ({ ids }) =>
+        id !== null &&
+        id !== undefined &&
+        ids.includes(id) &&
+        draft.approved[ids[0]]?.length === 0,
+    )
+  );
+}
+
+/** What starts for a kind: the choice here, else what the app picks. */
+function startingModel(
+  value: ApprovedModelsResponse,
+  draft: Draft,
+  kind: DefaultModelKind,
+): string | undefined {
+  return (
+    draft.defaults[kind] ??
+    value.currentDefaults.find((entry) => entry.kind === kind)?.running?.id
+  );
 }
 
 function ScopeChoice({
@@ -186,6 +219,12 @@ function DefaultModels({
               }
               searchPlaceholder={t("defaults.search")}
             />
+            {kind === "chat" &&
+              !isOpen(value, draft, startingModel(value, draft, "chat")) && (
+                <P role="alert" className="text-sm text-destructive">
+                  {t("errors.chatDefaultNeeded")}
+                </P>
+              )}
           </Div>
         ))}
       </Div>
@@ -195,17 +234,22 @@ function DefaultModels({
 
 function ModelList({
   models,
+  audiences,
   approved,
+  starting,
   onChange,
   t,
 }: {
   models: Row[];
+  /** The groups this installation has. */
+  audiences: readonly AudienceRole[];
   approved: Draft["approved"];
+  /** The models that start for people who chose none. */
+  starting: ReadonlySet<string>;
   onChange: (approved: Draft["approved"]) => void;
   t: AccessT;
 }): JSX.Element {
   const locale = useWidgetLocale();
-  const { t: tRole } = rolesTranslation.scopedT(locale);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<ApprovalKind | null>(null);
   const [approvedOnly, setApprovedOnly] = useState(false);
@@ -225,10 +269,6 @@ function ModelList({
       matches(row, query.trim()),
   );
   const allShown = shown.every((row) => row.ids[0] in approved);
-  const roleOptions = APPROVAL_ROLES.map((role) => ({
-    value: role,
-    label: tRole(role),
-  }));
   const set = (rows: Row[], roles: Roles | null): void => {
     const next = { ...approved };
     for (const { ids } of rows) {
@@ -342,20 +382,36 @@ function ModelList({
                     <MultiSelect
                       className="w-full @lg:w-64"
                       aria-label={t("list.who", { model: row.name })}
-                      options={roleOptions}
+                      options={AUDIENCE_ROLES.filter(
+                        (role) =>
+                          audiences.includes(role) || roles.includes(role),
+                      ).map((role) => ({
+                        value: role,
+                        label: audienceLabel(role, locale),
+                      }))}
                       value={roles}
                       searchable={false}
                       placeholder={t("list.everyone")}
                       onChange={(next) =>
                         onChange({
                           ...approved,
-                          [id]: APPROVAL_ROLES.filter((role) =>
+                          [id]: AUDIENCE_ROLES.filter((role) =>
                             next.includes(role),
                           ),
                         })
                       }
                     />
                   )}
+                  {roles &&
+                    roles.length > 0 &&
+                    row.ids.some((same) => starting.has(same)) && (
+                      <P
+                        role="alert"
+                        className="basis-full text-sm text-destructive"
+                      >
+                        {t("defaults.limited")}
+                      </P>
+                    )}
                 </Div>
               );
             })}
@@ -386,7 +442,6 @@ function ApprovedModelsText({
   t: AccessT;
 }): JSX.Element {
   const locale = useWidgetLocale();
-  const { t: tRole } = rolesTranslation.scopedT(locale);
   return (
     <Div className="flex flex-col gap-2">
       <Span className="font-medium">
@@ -403,7 +458,7 @@ function ApprovedModelsText({
             <Span key={`${kind}:${ids[0]}`}>
               {`${name} (${ids[0]}): ${
                 roles.length > 0
-                  ? roles.map((role) => tRole(role)).join(", ")
+                  ? roles.map((role) => audienceLabel(role, locale)).join(", ")
                   : t("list.everyone")
               }`}
             </Span>
@@ -452,15 +507,6 @@ export function ApprovedModels(): JSX.Element {
   const submit = (): void => {
     void (async (): Promise<void> => {
       setError(undefined);
-      const isOpen = (id: string | null | undefined): boolean =>
-        !draft.restricted ||
-        value.models.some(
-          ({ ids }) =>
-            id !== null &&
-            id !== undefined &&
-            ids.includes(id) &&
-            draft.approved[ids[0]]?.length === 0,
-        );
       const result = await save.mutateAsync({
         requestData: {
           onlyApproved: draft.restricted,
@@ -473,7 +519,7 @@ export function ApprovedModels(): JSX.Element {
           defaults: Object.fromEntries(
             Object.entries(draft.defaults).map(([kind, id]) => [
               kind,
-              isOpen(id) ? id : null,
+              isOpen(value, draft, id) ? id : null,
             ]),
           ),
           expectedRevision: value.revision,
@@ -490,6 +536,11 @@ export function ApprovedModels(): JSX.Element {
     })();
   };
 
+  const chatStarts = isOpen(
+    value,
+    draft,
+    startingModel(value, draft, "chat"),
+  );
   const nothingRuns = value.models.every(
     ({ providers }) => providers.length === 0,
   );
@@ -511,14 +562,6 @@ export function ApprovedModels(): JSX.Element {
             onChange={(restricted) => change({ restricted })}
             t={t}
           />
-          {draft.restricted && (
-            <ModelList
-              models={value.models}
-              approved={draft.approved}
-              onChange={(approved) => change({ approved })}
-              t={t}
-            />
-          )}
           <DefaultModels
             value={value}
             draft={draft}
@@ -527,19 +570,42 @@ export function ApprovedModels(): JSX.Element {
             }
             t={t}
           />
+          {draft.restricted && (
+            <ModelList
+              models={value.models}
+              audiences={value.audiences}
+              approved={draft.approved}
+              starting={
+                new Set(
+                  value.currentDefaults.flatMap(
+                    ({ kind }) => startingModel(value, draft, kind) ?? [],
+                  ),
+                )
+              }
+              onChange={(approved) => change({ approved })}
+              t={t}
+            />
+          )}
         </>
       )}
       {(edited || error || saved) && (
         <Div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
           <P
             className={
-              error
+              error || !chatStarts
                 ? "min-w-0 flex-1 basis-48 text-sm text-destructive"
                 : "min-w-0 flex-1 basis-48 text-sm text-muted-foreground"
             }
             role={error ? "alert" : "status"}
           >
-            {error ?? t(edited ? "unsaved" : "saved")}
+            {error ??
+              t(
+                !edited
+                  ? "saved"
+                  : chatStarts
+                    ? "unsaved"
+                    : "errors.chatDefaultNeeded",
+              )}
           </P>
           {edited && (
             <>
@@ -554,7 +620,11 @@ export function ApprovedModels(): JSX.Element {
               >
                 {t("save.discard")}
               </Button>
-              <Button type="button" disabled={save.isPending} onClick={submit}>
+              <Button
+                type="button"
+                disabled={save.isPending || !chatStarts}
+                onClick={submit}
+              >
                 {t("save.submit")}
               </Button>
             </>

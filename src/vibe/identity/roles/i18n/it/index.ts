@@ -75,6 +75,13 @@ export const translations: typeof enTranslations = {
       description: "Operazione completata",
     },
   },
+  audience: {
+    public: "Ospiti senza account",
+    customer: "Persone con accesso effettuato",
+    partnerEmployee: "Personale dei partner",
+    partnerAdmin: "Amministratori dei partner",
+    admin: "Amministratori",
+  },
   enums: {
     userRole: {
       public: "Pubblico",

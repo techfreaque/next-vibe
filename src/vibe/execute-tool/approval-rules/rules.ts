@@ -1,23 +1,10 @@
-import {
-  UserPermissionRole,
-  type UserPermissionRoleValue,
-} from "next-vibe/identity/roles/enum";
+import type { AudienceRole } from "next-vibe/identity/roles/audience";
 
 import { getPreferredName } from "../../core/core-utils/path";
 import type { WidgetData } from "../../core/utils/json";
 import { APPROVAL_RULES_SAVE_ALIAS } from "./constants";
 
-/** Whose chats and agents a rule can be limited to. */
-export const RULE_ROLES = [
-  UserPermissionRole.PUBLIC,
-  UserPermissionRole.CUSTOMER,
-  UserPermissionRole.PARTNER_EMPLOYEE,
-  UserPermissionRole.PARTNER_ADMIN,
-  UserPermissionRole.ADMIN,
-] as const;
-
-type Role = typeof UserPermissionRoleValue;
-export type ApprovalRoles = readonly Role[];
+export type ApprovalRoles = readonly AudienceRole[];
 
 /** Preferred tool name to the roles it asks for. No role means everybody. */
 export type ApprovalRules = ReadonlyMap<string, ApprovalRoles>;

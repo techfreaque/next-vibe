@@ -13,6 +13,7 @@ import {
   type ResponseType,
   success,
 } from "../../core/route/response.schema";
+import { audienceRolesInUse } from "../../identity/roles/audience.server";
 import { toolApprovalRules } from "./db";
 import type {
   ApprovalRuleSaveRequest,
@@ -34,11 +35,15 @@ async function toolTitle(
 export async function getApprovalRules(
   locale: CountryLanguage,
 ): Promise<ResponseType<ApprovalRulesResponse>> {
-  const rows = await db
-    .select()
-    .from(toolApprovalRules)
-    .orderBy(asc(toolApprovalRules.createdAt), asc(toolApprovalRules.tool));
+  const [rows, audiences] = await Promise.all([
+    db
+      .select()
+      .from(toolApprovalRules)
+      .orderBy(asc(toolApprovalRules.createdAt), asc(toolApprovalRules.tool)),
+    audienceRolesInUse(),
+  ]);
   return success({
+    audiences,
     rules: await Promise.all(
       rows.map(async ({ tool, roles }) => ({
         tool,

@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     automatic: "Automatycznie: {{model}}",
     none: "Brak dozwolonego modelu",
     search: "Szukaj modelu",
+    limited:
+      "U pozostałych nie uruchomi się wtedy żaden model. Wybierz wyżej w „Modele domyślne” taki, z którego może korzystać każdy.",
   },
   list: {
     title: "Modele",

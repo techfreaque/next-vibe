@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     automatic: "Automatico: {{model}}",
     none: "Nessun modello autorizzato",
     search: "Cerca un modello",
+    limited:
+      "Per tutti gli altri non parte alcun modello. Scegline sopra, in «Modelli predefiniti», uno che tutti possano usare.",
   },
   list: {
     title: "Modelli",

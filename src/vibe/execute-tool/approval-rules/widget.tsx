@@ -4,16 +4,18 @@ import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import type { HelpToolMetadataSerialized } from "next-vibe/help-tool/definition";
 import { useToolList } from "next-vibe/help-tool/hooks";
 import { categoryLabel } from "next-vibe/help-tool/localized-label";
-import { scopedTranslation as rolesTranslation } from "next-vibe/identity/roles/i18n";
+import {
+  AUDIENCE_ROLES,
+  audienceLabel,
+  type AudienceRole,
+} from "next-vibe/identity/roles/audience";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
-import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { X } from "next-vibe/ui/components/icons/X";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MultiSelect } from "next-vibe/ui/components/multi-select";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { Switch } from "next-vibe/ui/components/switch";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -32,13 +34,15 @@ import { type JSX, useMemo, useState } from "react";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
+import { SUGGESTED_TOOLS } from "./constants";
 import endpoints, {
   type ApprovalRuleSaveRequest,
   type ApprovalRulesResponse,
 } from "./definition";
-import { RULE_ROLES } from "./rules";
 
 type Rule = ApprovalRulesResponse["rules"][number];
+/** A line of the list. Without roles the tool does not ask yet. */
+type Line = Omit<Rule, "roles"> & { roles: Rule["roles"] | null };
 type RulesT = ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 
 function toolId(tool: HelpToolMetadataSerialized): string {
@@ -88,62 +92,61 @@ function useSaveRule(t: RulesT): {
   };
 }
 
-function RuleRow({
-  rule,
-  app,
+function ToolLine({
+  line,
+  detail,
+  audiences,
   disabled,
   onSave,
   t,
 }: {
-  rule: Rule;
-  app: string;
+  line: Line;
+  detail: string;
+  audiences: readonly AudienceRole[];
   disabled: boolean;
   onSave: (rule: ApprovalRuleSaveRequest) => void;
   t: RulesT;
 }): JSX.Element {
-  const { t: tRole } = rolesTranslation.scopedT(useWidgetLocale());
-  const name = rule.name ?? rule.tool;
+  const locale = useWidgetLocale();
+  const { tool, roles } = line;
+  const name = line.name ?? tool;
   return (
     <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-      <Div className="flex min-w-0 grow basis-56 flex-col gap-0.5 leading-snug">
+      <Div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5 leading-snug">
         <Span className="text-sm font-medium wrap-anywhere">{name}</Span>
         <Span className="text-xs text-muted-foreground wrap-anywhere">
-          {rule.name ? app : t("list.gone")}
+          {line.name ? detail : t("list.gone")}
         </Span>
       </Div>
-      <Div className="flex w-full items-center gap-2 @lg:w-auto">
+      {roles && (
         <MultiSelect
-          className="min-w-0 flex-1 @lg:w-64 @lg:flex-none"
+          className="order-last w-full @lg:order-none @lg:w-64"
           aria-label={t("list.who", { tool: name })}
-          options={RULE_ROLES.map((role) => ({
+          options={AUDIENCE_ROLES.filter(
+            (role) => audiences.includes(role) || roles.includes(role),
+          ).map((role) => ({
             value: role,
-            label: tRole(role),
+            label: audienceLabel(role, locale),
           }))}
-          value={rule.roles}
+          value={roles}
           searchable={false}
           disabled={disabled}
           placeholder={t("list.everyone")}
           onChange={(next) =>
             onSave({
-              tool: rule.tool,
+              tool,
               asks: true,
-              roles: RULE_ROLES.filter((role) => next.includes(role)),
+              roles: AUDIENCE_ROLES.filter((role) => next.includes(role)),
             })
           }
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="shrink-0"
-          disabled={disabled}
-          aria-label={t("list.remove", { tool: name })}
-          title={t("list.remove", { tool: name })}
-          onClick={() => onSave({ tool: rule.tool, asks: false, roles: [] })}
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      </Div>
+      )}
+      <Switch
+        checked={roles !== null}
+        disabled={disabled}
+        aria-label={t("list.asks", { tool: name })}
+        onCheckedChange={(asks) => onSave({ tool, asks, roles: [] })}
+      />
     </Div>
   );
 }
@@ -152,35 +155,53 @@ export function ApprovalRules(): JSX.Element {
   const value = useWidgetValue<typeof endpoints.GET>();
   const t = useWidgetTranslation<typeof endpoints.GET>();
   const locale = useWidgetLocale();
-  const { t: tRole } = rolesTranslation.scopedT(locale);
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const isMcp = useIsMcp();
   const responseOnly = useWidgetResponseOnly();
   const tools = useToolList("allowed", user, logger);
   const { save, isPending, status } = useSaveRule(t);
-  const apps = useMemo(
-    () =>
-      new Map(
-        tools.map((tool) => [toolId(tool), appName(tool.category, locale)]),
-      ),
-    [tools, locale],
+  const details = useMemo(
+    () => new Map(tools.map((tool) => [toolId(tool), tool.description])),
+    [tools],
   );
+  const lines = useMemo((): Line[] => {
+    const rules = value?.rules ?? [];
+    return [
+      ...rules,
+      ...SUGGESTED_TOOLS.flatMap((id): Line[] => {
+        const tool = tools.find((candidate) => toolId(candidate) === id);
+        return tool && !rules.some((rule) => rule.tool === id)
+          ? [{ tool: id, name: tool.title ?? id, roles: null }]
+          : [];
+      }),
+    ];
+  }, [tools, value]);
   const options = useMemo(() => {
-    const listed = new Set(value?.rules.map(({ tool }) => tool));
+    const listed = new Set(lines.map(({ tool }) => tool));
+    const shownAs = (tool: HelpToolMetadataSerialized): string =>
+      [tool.title || toolId(tool), appName(tool.category, locale)].join(" · ");
+    const seen = new Map<string, number>();
+    for (const tool of tools) {
+      seen.set(shownAs(tool), (seen.get(shownAs(tool)) ?? 0) + 1);
+    }
     return tools.flatMap((tool) => {
       const id = toolId(tool);
+      const app = appName(tool.category, locale);
       return listed.has(id)
         ? []
         : [
             {
               value: id,
               label: toTranslatedKey(tool.title || id),
-              description: toTranslatedKey(appName(tool.category, locale)),
+              // Two tools can share a name: then their technical one decides.
+              description: toTranslatedKey(
+                (seen.get(shownAs(tool)) ?? 0) > 1 ? `${app} · ${id}` : app,
+              ),
             },
           ];
     });
-  }, [tools, value, locale]);
+  }, [tools, lines, locale]);
 
   if (isMcp && value) {
     return <Span>{JSON.stringify(value)}</Span>;
@@ -198,7 +219,7 @@ export function ApprovalRules(): JSX.Element {
           <Span key={tool}>
             {`${name ?? tool} (${tool}): ${
               roles.length > 0
-                ? roles.map((role) => tRole(role)).join(", ")
+                ? roles.map((role) => audienceLabel(role, locale)).join(", ")
                 : t("list.everyone")
             }`}
           </Span>
@@ -210,6 +231,23 @@ export function ApprovalRules(): JSX.Element {
   return (
     <WidgetShell layout="page">
       <WidgetHeader size="page" title={t("title")} subtitle={t("how")} />
+      {lines.length > 0 && (
+        <SectionGroup title={t("list.title")} subtitle={t("list.hint")}>
+          <Div className="-my-3 flex flex-col divide-y">
+            {lines.map((line) => (
+              <ToolLine
+                key={line.tool}
+                line={line}
+                detail={details.get(line.tool) ?? line.tool}
+                audiences={value.audiences}
+                disabled={isPending}
+                onSave={save}
+                t={t}
+              />
+            ))}
+          </Div>
+        </SectionGroup>
+      )}
       <SectionGroup title={t("add.title")}>
         <AutocompleteField
           aria-label={t("add.label")}
@@ -226,24 +264,7 @@ export function ApprovalRules(): JSX.Element {
           searchPlaceholder={t("add.search")}
         />
       </SectionGroup>
-      {value.rules.length === 0 ? (
-        <EmptyBlock title={t("list.empty")} message={t("list.emptyHint")} />
-      ) : (
-        <SectionGroup title={t("list.title")} subtitle={t("schedules")}>
-          <Div className="-my-3 flex flex-col divide-y">
-            {value.rules.map((rule) => (
-              <RuleRow
-                key={rule.tool}
-                rule={rule}
-                app={apps.get(rule.tool) ?? rule.tool}
-                disabled={isPending}
-                onSave={save}
-                t={t}
-              />
-            ))}
-          </Div>
-        </SectionGroup>
-      )}
+      <P className="text-sm text-muted-foreground">{t("schedules")}</P>
       {status && (
         <P
           role={status.failed ? "alert" : "status"}

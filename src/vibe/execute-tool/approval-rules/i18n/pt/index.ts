@@ -8,19 +8,18 @@ export const translations: typeof enTranslations = {
   schedules:
     "Uma ferramenta que alguém agendou sem a IA roda na hora marcada e não pergunta.",
   add: {
-    title: "Adicionar uma ferramenta",
+    title: "Adicionar outra ferramenta",
     label: "Ferramenta",
     search: "Buscar ferramentas",
     placeholder: "Escolha uma ferramenta",
   },
   list: {
-    title: "Estas ferramentas sempre perguntam",
+    title: "Quais ferramentas perguntam antes?",
+    hint: "Ligada, a ferramenta espera um sim de todo mundo. Cada mudança vale na hora.",
+    asks: "{{tool}} sempre pergunta antes",
     empty: "Ainda não há ferramentas na lista",
-    emptyHint:
-      "Cada pessoa decide na própria conversa quais ferramentas perguntam antes. Adicione uma acima e ela vai perguntar a todos.",
     everyone: "Todos",
     who: "Quem responde antes de {{tool}} rodar",
-    remove: "Tirar {{tool}} da lista",
     gone: "Esta ferramenta não existe mais",
   },
   save: {

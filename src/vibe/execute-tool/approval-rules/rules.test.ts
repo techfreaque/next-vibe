@@ -1,7 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 
+import { getFullPath, getPreferredName } from "../../core/core-utils/path";
 import { UserPermissionRole } from "../../identity/roles/enum";
-import { APPROVAL_RULES_SAVE_ALIAS } from "./constants";
+import { APPROVAL_RULES_SAVE_ALIAS, SUGGESTED_TOOLS } from "./constants";
 import { type ApprovalRules, toolThatAsks } from "./rules";
 
 const { ADMIN, CUSTOMER } = UserPermissionRole;
@@ -67,4 +68,11 @@ describe("tools that always ask first", () => {
       }),
     ).toBeNull();
   });
+});
+
+test("every suggested tool exists under the name the rules use", () => {
+  for (const tool of SUGGESTED_TOOLS) {
+    expect(getFullPath(tool), tool).not.toBeNull();
+    expect(getPreferredName(tool)).toBe(tool);
+  }
 });

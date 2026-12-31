@@ -5,6 +5,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { AUDIENCE_ROLES } from "next-vibe/identity/roles/audience";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -17,7 +18,6 @@ import { z } from "zod";
 import { scopedTranslation } from "./i18n";
 import {
   APPROVAL_KINDS,
-  APPROVAL_ROLES,
   DEFAULT_MODEL_KINDS,
   type InstallationModels,
 } from "./rules";
@@ -28,7 +28,7 @@ const ApprovedModelsWidget = lazyWidget(() =>
   })),
 );
 
-const rolesSchema = z.array(z.enum(APPROVAL_ROLES));
+const rolesSchema = z.array(z.enum(AUDIENCE_ROLES));
 const revisionSchema = z.union([z.uuid(), z.literal("initial")]);
 
 const state = {
@@ -66,6 +66,11 @@ const state = {
         running: z.object({ id: z.string(), name: z.string() }).nullable(),
       }),
     ),
+  }),
+  audiences: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "list.everyone",
+    schema: rolesSchema,
   }),
   revision: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
@@ -150,6 +155,7 @@ const example = {
       running: { id: "own-model-1", name: "Qwen 3.6 27B" },
     },
   ],
+  audiences: [UserPermissionRole.CUSTOMER, UserPermissionRole.ADMIN],
   revision: "initial" as const,
 };
 

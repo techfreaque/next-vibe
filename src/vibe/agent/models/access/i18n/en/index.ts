@@ -30,6 +30,8 @@ export const translations = {
     automatic: "Automatic: {{model}}",
     none: "No approved model",
     search: "Search models",
+    limited:
+      "For everyone else no model starts then. Pick one for everyone under “Default models” above.",
   },
   list: {
     title: "Models",

@@ -8,19 +8,18 @@ export const translations: typeof enTranslations = {
   schedules:
     "Nástroj, ktorý niekto naplánoval bez AI, sa spustí načas a nepýta sa.",
   add: {
-    title: "Pridať nástroj",
+    title: "Pridať ďalší nástroj",
     label: "Nástroj",
     search: "Hľadať nástroje",
     placeholder: "Vyberte nástroj",
   },
   list: {
-    title: "Tieto nástroje sa vždy pýtajú",
+    title: "Ktoré nástroje sa najprv opýtajú?",
+    hint: "Zapnutý nástroj čaká u každého na súhlas. Každá zmena platí hneď.",
+    asks: "{{tool}} sa vždy najprv opýta",
     empty: "V zozname zatiaľ nie je žiadny nástroj",
-    emptyHint:
-      "Každý si vo svojom chate určuje, ktoré nástroje sa najprv opýtajú. Pridajte nástroj vyššie a bude sa pýtať všetkých.",
     everyone: "Všetci",
     who: "Koho sa opýtať pred spustením {{tool}}",
-    remove: "Odobrať {{tool}} zo zoznamu",
     gone: "Tento nástroj už neexistuje",
   },
   save: {

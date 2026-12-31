@@ -11,6 +11,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { audienceRolesInUse } from "next-vibe/identity/roles/audience.server";
 
 import { getEnvAvailability } from "../../availability/env-availability";
 import { ApiProvider } from "../models";
@@ -49,7 +50,10 @@ async function readSettings(): Promise<
 }
 
 async function currentState(): Promise<ApprovedModelsResponse> {
-  const settings = await readSettings();
+  const [settings, audiences] = await Promise.all([
+    readSettings(),
+    audienceRolesInUse(),
+  ]);
   const availability = await getEnvAvailability();
   const installation =
     availability.installationModels ?? NO_INSTALLATION_MODELS;
@@ -97,6 +101,7 @@ async function currentState(): Promise<ApprovedModelsResponse> {
             : null,
       };
     }),
+    audiences,
     revision: settings?.revision ?? "initial",
   };
 }

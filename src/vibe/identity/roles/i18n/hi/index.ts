@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
       description: "ऑपरेशन सफल रहा",
     },
   },
+  audience: {
+    public: "बिना अकाउंट के मेहमान",
+    customer: "साइन इन किए लोग",
+    partnerEmployee: "पार्टनर के कर्मचारी",
+    partnerAdmin: "पार्टनर के एडमिन",
+    admin: "एडमिन",
+  },
   enums: {
     userRole: {
       public: "पब्लिक",

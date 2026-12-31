@@ -8,19 +8,18 @@ export const translations: typeof enTranslations = {
   schedules:
     "Narzędzie, które ktoś zaplanował bez AI, uruchamia się o czasie i nie pyta.",
   add: {
-    title: "Dodaj narzędzie",
+    title: "Dodaj inne narzędzie",
     label: "Narzędzie",
     search: "Szukaj narzędzi",
     placeholder: "Wybierz narzędzie",
   },
   list: {
-    title: "Te narzędzia zawsze pytają",
+    title: "Które narzędzia najpierw pytają?",
+    hint: "Włączone narzędzie u każdego czeka na zgodę. Każda zmiana działa od razu.",
+    asks: "{{tool}} zawsze najpierw pyta",
     empty: "Na liście nie ma jeszcze narzędzi",
-    emptyHint:
-      "Każdy sam decyduje w swoim czacie, które narzędzia najpierw pytają. Dodaj narzędzie powyżej, a będzie pytać wszystkich.",
     everyone: "Wszyscy",
     who: "Kogo pytamy przed uruchomieniem {{tool}}",
-    remove: "Usuń {{tool}} z listy",
     gone: "Tego narzędzia już nie ma",
   },
   save: {

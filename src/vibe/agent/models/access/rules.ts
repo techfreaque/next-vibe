@@ -1,7 +1,4 @@
-import {
-  UserPermissionRole,
-  type UserPermissionRoleValue,
-} from "next-vibe/identity/roles/enum";
+import type { AudienceRole } from "next-vibe/identity/roles/audience";
 
 /** What an installation can preset for people who chose no model. */
 export const DEFAULT_MODEL_KINDS = [
@@ -23,19 +20,8 @@ export const APPROVAL_KINDS = [
 ] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
-/** Who a model can be limited to. */
-export const APPROVAL_ROLES = [
-  UserPermissionRole.PUBLIC,
-  UserPermissionRole.CUSTOMER,
-  UserPermissionRole.PARTNER_EMPLOYEE,
-  UserPermissionRole.PARTNER_ADMIN,
-  UserPermissionRole.ADMIN,
-] as const;
-
-type Role = typeof UserPermissionRoleValue;
-
 /** Model id to the roles that may use it. No role means everybody. */
-export type ApprovedModels = Readonly<Record<string, readonly Role[]>>;
+export type ApprovedModels = Readonly<Record<string, readonly AudienceRole[]>>;
 
 /** A model on a server the installation runs or rents itself. */
 export interface OwnModel {
@@ -71,7 +57,7 @@ export const NO_INSTALLATION_MODELS: InstallationModels = {
 
 interface ModelUser {
   isPublic: boolean;
-  roles: readonly Role[];
+  roles: readonly AudienceRole[];
 }
 
 /**

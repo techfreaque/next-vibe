@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     automatic: "Otomatis: {{model}}",
     none: "Tidak ada model yang disetujui",
     search: "Cari model",
+    limited:
+      "Untuk yang lain tidak ada model yang berjalan. Pilih di atas, pada “Model bawaan”, model yang boleh dipakai semua orang.",
   },
   list: {
     title: "Model",

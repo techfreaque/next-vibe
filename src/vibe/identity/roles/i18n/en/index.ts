@@ -69,6 +69,13 @@ export const translations = {
       description: "Operation completed successfully",
     },
   },
+  audience: {
+    public: "Guests without an account",
+    customer: "Signed-in people",
+    partnerEmployee: "Partner staff",
+    partnerAdmin: "Partner administrators",
+    admin: "Administrators",
+  },
   enums: {
     userRole: {
       public: "Public",
