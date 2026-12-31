@@ -186,6 +186,8 @@ export const translations: typeof enTranslations = {
       title: "Načítanie dokončené",
       description: "Obsah z adresy URL sa načítal",
       detail: "Načítaná adresa: {{url}}",
+      mediaFile:
+        "Táto adresa je súbor ({{mimeType}}), nie stránka. Zadajte ju nástroju {{tool}} a uvidíte alebo si vypočujete jeho obsah.",
     },
   },
   tags: {

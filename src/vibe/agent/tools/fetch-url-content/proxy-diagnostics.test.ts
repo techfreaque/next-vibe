@@ -24,6 +24,9 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { getStorageAdapter } from "../../chat/storage";
 import { agentEnv } from "../../env";
+import { DESCRIBE_AUDIO_ALIAS } from "../../media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../media/describe-video/constants";
 import { DIRECT_FILE_MAX_BYTES } from "./direct-fetch";
 import * as htmlConversion from "./html-conversion";
 import { scopedTranslation } from "./i18n";
@@ -554,7 +557,7 @@ it.each([
         }
         return new Response(null, {
           headers: {
-            "content-type": directFirst ? "image/png" : "application/zip",
+            "content-type": "application/zip",
             ...(contentLength === undefined
               ? {}
               : { "content-length": String(contentLength) }),
@@ -655,6 +658,68 @@ it.each([
       error.mockRestore();
       scrape.mockRestore();
       list.mockRestore();
+    }
+  },
+);
+
+it.each([
+  { contentType: "image/png", bytes: 912_720, tool: DESCRIBE_IMAGE_ALIAS },
+  { contentType: "audio/mpeg", bytes: 912_720, tool: DESCRIBE_AUDIO_ALIAS },
+  {
+    contentType: "video/mp4, application/octet-stream",
+    bytes: 912_720,
+    tool: DESCRIBE_VIDEO_ALIAS,
+  },
+  {
+    contentType: "video/mp4",
+    bytes: DIRECT_FILE_MAX_BYTES + 1,
+    tool: undefined,
+  },
+])(
+  "answers a $contentType address of $bytes bytes with the tool that opens it: $tool (prod ne2TAHr18AiNBT_b)",
+  async ({ contentType, bytes, tool }) => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "Direct fetch could not read the page",
+      failureStage: "direct-fetch",
+      directOnlyReason: "unsupported-content-type",
+      directLane: {
+        outcome: "unsupported-content-type",
+        phase: "target-body",
+        status: 200,
+        contentType,
+        bodyDeclaredBytes: bytes,
+        elapsedMs: 709,
+        deadlineMs: 10_000,
+      },
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        "https://media.example/file",
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result.success && result.data.message).toBe(
+        tool
+          ? t("get.success.mediaFile", {
+              mimeType: contentType.split(",")[0] ?? "",
+              tool,
+            })
+          : t("get.errors.saveTo.tooLarge", { limit: 50 }),
+      );
+      expect(result.success && result.isErrorResponse === true).toBe(!tool);
+      expect(error).toHaveBeenCalledTimes(tool ? 0 : 1);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      scrape.mockRestore();
     }
   },
 );

@@ -124,6 +124,7 @@ export class FetchUrlContentRepository {
     locale?: CountryLanguage,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
     const localReadStartedAt = Date.now();
+    const caller = user ? { user, toolExecutionContext, logger } : undefined;
     const ownFile = await readOwnCortexFile(url, user, locale, logger);
     if (ownFile) {
       recordFetchLocalFileTiming(
@@ -146,6 +147,7 @@ export class FetchUrlContentRepository {
         query,
         t,
         ownStorageStartedAt,
+        caller,
       );
       recordFetchLocalFileTiming(
         toolExecutionContext.callerToolCallId,
@@ -154,11 +156,7 @@ export class FetchUrlContentRepository {
       );
       return page;
     }
-    const refusal = await refusePrivateFileUrl(
-      url,
-      t,
-      user ? { user, toolExecutionContext, logger } : undefined,
-    );
+    const refusal = await refusePrivateFileUrl(url, t, caller);
     if (refusal) {
       return refusal;
     }
@@ -323,6 +321,7 @@ export class FetchUrlContentRepository {
           result,
           fetchService,
           toolExecutionContext,
+          caller,
           locale,
         });
   }

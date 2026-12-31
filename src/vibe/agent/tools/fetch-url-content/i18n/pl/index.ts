@@ -184,6 +184,8 @@ export const translations: typeof enTranslations = {
       title: "Pobieranie Zakończone Sukcesem",
       description: "Zawartość URL została pomyślnie pobrana",
       detail: "Pobrano {{url}}",
+      mediaFile:
+        "Ten adres to plik ({{mimeType}}), a nie strona. Przekaż go do {{tool}}, aby zobaczyć lub usłyszeć zawartość.",
     },
   },
   tags: {

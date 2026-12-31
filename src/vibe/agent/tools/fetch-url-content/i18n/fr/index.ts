@@ -188,6 +188,8 @@ export const translations: typeof enTranslations = {
       title: "Récupération réussie",
       description: "Le contenu de l'URL a bien été récupéré",
       detail: "{{url}} récupérée",
+      mediaFile:
+        "Cette adresse est un fichier ({{mimeType}}), pas une page. Passez-la à {{tool}} pour voir ou entendre son contenu.",
     },
   },
   tags: {

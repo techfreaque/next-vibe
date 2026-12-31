@@ -184,6 +184,8 @@ export const translations = {
       title: "Fetch Successful",
       description: "The URL content was fetched successfully",
       detail: "Fetched {{url}}",
+      mediaFile:
+        "This address is a file ({{mimeType}}), not a page. Pass it to {{tool}} to see or hear what is in it.",
     },
   },
   tags: {

@@ -186,6 +186,8 @@ export const translations: typeof enTranslations = {
       title: "Konten berhasil diambil",
       description: "Konten dari URL sudah berhasil diambil",
       detail: "Konten dari {{url}} diambil",
+      mediaFile:
+        "Alamat ini adalah file ({{mimeType}}), bukan halaman. Berikan alamat ini ke {{tool}} untuk melihat atau mendengar isinya.",
     },
   },
   tags: {

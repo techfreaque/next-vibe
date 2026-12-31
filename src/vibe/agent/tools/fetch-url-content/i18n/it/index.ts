@@ -189,6 +189,8 @@ export const translations: typeof enTranslations = {
       title: "Risparmio di successo",
       description: "Il contenuto di URL è stato recuperato con successo",
       detail: "Preso {{url}}",
+      mediaFile:
+        "Questo indirizzo è un file ({{mimeType}}), non una pagina. Passalo a {{tool}} per vedere o ascoltare il contenuto.",
     },
   },
   tags: {

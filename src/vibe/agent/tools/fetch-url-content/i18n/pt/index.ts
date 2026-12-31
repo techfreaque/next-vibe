@@ -187,6 +187,8 @@ export const translations: typeof enTranslations = {
       title: "Consulta concluída",
       description: "O conteúdo da URL foi extraído",
       detail: "Consulta concluída para {{url}}",
+      mediaFile:
+        "Este endereço é um arquivo ({{mimeType}}), não uma página. Passe-o para {{tool}} para ver ou ouvir o conteúdo.",
     },
   },
   tags: {

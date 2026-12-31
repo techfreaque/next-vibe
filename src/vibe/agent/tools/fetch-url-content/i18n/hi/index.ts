@@ -182,6 +182,8 @@ export const translations: typeof enTranslations = {
       title: "फ़ेच सफल",
       description: "URL का कंटेंट सफलतापूर्वक आ गया",
       detail: "{{url}} लाया गया",
+      mediaFile:
+        "यह पता कोई पेज नहीं, एक फ़ाइल ({{mimeType}}) है। इसे देखने या सुनने के लिए यह पता {{tool}} को दें।",
     },
   },
   tags: {

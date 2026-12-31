@@ -29,6 +29,7 @@ import {
 } from "../direct-fetch";
 import { isHostedFetch } from "../hosted-policy";
 import type { FetchUrlContentT } from "../i18n";
+import { type FetchCaller, mediaAddressAnswer } from "../media-address";
 import { conversionFailure } from "../own-files";
 import type { FetchUrlService } from "../scraper/service";
 import {
@@ -134,11 +135,13 @@ export async function reportFailedPage({
   t,
   fetchService,
   toolExecutionContext,
+  caller,
   locale,
 }: FetchRun & {
   result: Extract<FetchUrlOutcome, { ok: false }>;
   fetchService: FetchUrlService;
   toolExecutionContext: ToolExecutionContext;
+  caller: FetchCaller | undefined;
   locale: CountryLanguage | undefined;
 }): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
   logger.info(OperationalOutcome.FETCH_PAGE_NONE, { requestedUrlTag });
@@ -704,6 +707,25 @@ export async function reportFailedPage({
       },
       { isErrorResponse: true },
     );
+  }
+
+  if (
+    direct?.outcome === "unsupported-content-type" &&
+    supplierFailures.length === 0
+  ) {
+    const media = await mediaAddressAnswer({
+      url,
+      mimeType: direct.contentType,
+      bytes: direct.bodyDeclaredBytes ?? direct.bodyBytes,
+      startedAt,
+      t,
+      caller,
+    });
+    if (media) {
+      // The address works and the caller learns which tool opens it.
+      logger.info("[Fetch URL] Address is a media file", evidence);
+      return media;
+    }
   }
 
   const isWarn = result.isCallerError;

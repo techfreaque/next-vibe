@@ -3,7 +3,6 @@
 import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -35,6 +34,11 @@ import {
 } from "./direct-fetch";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
+import {
+  callerCanRun,
+  type FetchCaller,
+  mediaAddressAnswer,
+} from "./media-address";
 import {
   isOwnInstanceUrl,
   isOwnPublicPage,
@@ -97,11 +101,7 @@ export function refuseOwnAppRoute(
 export async function refusePrivateFileUrl(
   url: string,
   t: FetchUrlContentT,
-  caller?: {
-    user: JwtPayloadType;
-    toolExecutionContext: ToolExecutionContext;
-    logger: EndpointLogger;
-  },
+  caller?: FetchCaller,
 ): Promise<ErrorResponseType | null> {
   const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
   if (path) {
@@ -118,19 +118,9 @@ export async function refusePrivateFileUrl(
     );
   }
   if (isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
-    // Name only tools this caller can run: guests were sent to run_code, a
-    // customer tool, and got 403 (prod 2026-12-19 sBcS8kYM).
-    const callable = async (toolName: string): Promise<boolean> => {
-      if (!caller) {
-        return true;
-      }
-      const { ExecuteToolGuards } =
-        await import("next-vibe/execute-tool/repository/guards");
-      return ExecuteToolGuards.isToolCallable({ toolName, ...caller });
-    };
     const [canRead, canProcess] = await Promise.all([
-      callable(CORTEX_READ_ALIAS),
-      callable(RUN_CODE_ALIAS),
+      callerCanRun(CORTEX_READ_ALIAS, caller),
+      callerCanRun(RUN_CODE_ALIAS, caller),
     ]);
     return withRouteFailureSource(
       fail({
@@ -241,8 +231,8 @@ export function conversionFailure(
 
 /**
  * An own storage file answered exactly as a public URL of its type: text
- * types go through the same page conversion and query selection, files the
- * page reader cannot extract get the same saveTo guidance.
+ * types go through the same page conversion and query selection, media files
+ * name the tool that opens them, other files get the same saveTo guidance.
  */
 export async function ownStorageFileAsPage(
   file: OwnStorageFile,
@@ -250,6 +240,7 @@ export async function ownStorageFileAsPage(
   query: string | undefined,
   t: FetchUrlContentT,
   startedAt: number,
+  caller: FetchCaller | undefined,
 ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
   const notice = (
     message: string,
@@ -276,6 +267,17 @@ export async function ownStorageFileAsPage(
           ? decodeBody(file.bytes, null)
           : null;
   if (body === null) {
+    const media = await mediaAddressAnswer({
+      url,
+      mimeType: file.mimeType,
+      bytes: file.bytes.byteLength,
+      startedAt,
+      t,
+      caller,
+    });
+    if (media) {
+      return media;
+    }
     return notice(
       file.bytes.byteLength > DIRECT_FILE_MAX_BYTES
         ? t("get.errors.saveTo.tooLarge", {

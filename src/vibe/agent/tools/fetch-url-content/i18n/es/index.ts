@@ -188,6 +188,8 @@ export const translations: typeof enTranslations = {
       title: "Trae éxito",
       description: "El contenido de URL fue conseguido con éxito",
       detail: "Vestido {{url}}",
+      mediaFile:
+        "Esta dirección es un archivo ({{mimeType}}), no una página. Pásala a {{tool}} para ver u oír lo que contiene.",
     },
   },
   tags: {

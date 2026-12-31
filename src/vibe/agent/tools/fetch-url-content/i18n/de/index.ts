@@ -185,6 +185,8 @@ export const translations: typeof enTranslations = {
       title: "Abruf Erfolgreich",
       description: "Der URL-Inhalt wurde erfolgreich abgerufen",
       detail: "{{url}} abgerufen",
+      mediaFile:
+        "Diese Adresse ist eine Datei ({{mimeType}}), keine Seite. Übergib sie an {{tool}}, um den Inhalt zu sehen oder zu hören.",
     },
   },
   tags: {

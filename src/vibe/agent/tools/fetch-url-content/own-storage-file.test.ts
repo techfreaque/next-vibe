@@ -17,6 +17,7 @@ import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-use
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { type FileMetadata, getStorageAdapter } from "../../chat/storage/index";
+import { DESCRIBE_IMAGE_ALIAS } from "../../media/describe-image/constants";
 import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository } from "./repository";
@@ -127,7 +128,7 @@ describe("fetch-url on own chat storage files", () => {
     );
   });
 
-  it("answers an own image with the same saveTo guidance as a public image", async () => {
+  it("names the tool that opens an own image, like for a public image", async () => {
     const url = await upload(
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]),
       "photo.png",
@@ -138,8 +139,13 @@ describe("fetch-url on own chat storage files", () => {
     if (!result.success) {
       return;
     }
-    expect(result.isErrorResponse).toBe(true);
-    expect(result.data.message).toBe(t("get.errors.directUnsupportedContent"));
+    expect(result.isErrorResponse).not.toBe(true);
+    expect(result.data.message).toBe(
+      t("get.success.mediaFile", {
+        mimeType: "image/png",
+        tool: DESCRIBE_IMAGE_ALIAS,
+      }),
+    );
   });
 
   it("saves an own image with saveTo without downloading it", async () => {
