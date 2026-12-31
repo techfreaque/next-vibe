@@ -15,7 +15,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, logger, locale }) =>
-      SubscriptionAdminPurchasesRepository.listPurchases(data, logger, locale),
+    handler: ({ data, user, t, logger, locale }) =>
+      SubscriptionAdminPurchasesRepository.open(data, user, t, logger, locale),
   },
 });

@@ -11,6 +11,7 @@ import {
   formatCurrency,
   formatDate,
 } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -334,60 +335,8 @@ export function PurchasesContainer({ field }: CustomWidgetProps): JSX.Element {
           </Div>
         </Button>
       )}
-      {data?.response && !isText && (
-        <Div className="grid min-w-0 grid-cols-2 gap-2 @3xl:grid-cols-4">
-          {[
-            {
-              key: "count",
-              label: t("widget.packs"),
-              value: numbers.format(pagination?.totalCount ?? 0),
-              hint: t("widget.packsHint"),
-            },
-            {
-              key: "credits",
-              label: t("widget.creditsTotal"),
-              value: numbers.format(data.response.summary.credits),
-              hint: t("widget.creditsTotalHint"),
-            },
-            {
-              key: "remaining",
-              label: t("widget.remainingTotal"),
-              value: numbers.format(data.response.summary.remaining),
-              hint: t("widget.remainingTotalHint"),
-            },
-            {
-              key: "paid",
-              label: t("widget.paidTotal"),
-              value:
-                data.response.summary.paid.length > 0
-                  ? data.response.summary.paid
-                      .map((row) =>
-                        formatCurrency(row.amount, row.currency, locale),
-                      )
-                      .join(" · ")
-                  : t("widget.noPaid"),
-              hint:
-                data.response.summary.unmatchedPaidPacks > 0
-                  ? t("widget.unmatched", {
-                      count: data.response.summary.unmatchedPaidPacks,
-                    })
-                  : t("widget.paidTotalHint"),
-            },
-          ].map((card) => (
-            <Div
-              key={card.key}
-              className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-2.5 @md:p-4"
-            >
-              <Span className="text-xs text-muted-foreground">
-                {card.label}
-              </Span>
-              <Span className="text-base font-semibold tabular-nums [overflow-wrap:anywhere] @md:text-lg">
-                {card.value}
-              </Span>
-              <Span className="text-xs text-muted-foreground">{card.hint}</Span>
-            </Div>
-          ))}
-        </Div>
+      {data?.dashboardView && !isText && (
+        <SenseDashboardWidget inline filters={<></>} />
       )}
       {summary && isText && (
         <Span>

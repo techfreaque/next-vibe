@@ -26,6 +26,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -34,6 +35,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { openCollectionSummary } from "next-vibe/dataflow/dashboard/collection-summary";
+import {
+  moneyColumns,
+  numberColumn,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentTransactions } from "@/payment/db";
@@ -55,11 +62,13 @@ import {
 } from "../enum";
 import type { OutreachT } from "../i18n";
 import { angleGroup, ANSWERED_STATUSES } from "../pipeline";
+import { OUTREACH_CRM_ALIAS } from "./constants";
 import type {
   OutreachCrmRequestOutput,
   OutreachCrmResponseOutput,
   OutreachDealRow,
 } from "./definition";
+import definitions from "./definition";
 
 type DealRecord = typeof outreachDeals.$inferSelect & {
   contactName: string;
@@ -76,6 +85,80 @@ interface DealResults {
 }
 
 export class OutreachCrmRepository {
+  /** The contacts and deals with their totals as a block people can arrange. */
+  static async open(
+    data: OutreachCrmRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: OutreachT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<OutreachCrmResponseOutput>> {
+    return openCollectionSummary({
+      read: () => OutreachCrmRepository.dashboard(data, logger, t),
+      responseSchema: definitions.GET.responseSchema,
+      request: data,
+      alias: OUTREACH_CRM_ALIAS,
+      title: t("crm.get.title"),
+      actor: { user, locale },
+      companyId: () => null,
+      canShare: true,
+      logger,
+      result: ({ summary, deals, dealTotals }) => {
+        const [first, ...more] = dealTotals.filter(
+          ({ paidCents, committedCents }) =>
+            paidCents > 0 || committedCents > 0,
+        );
+        const money = (
+          total: (typeof dealTotals)[number] | undefined,
+        ): Record<string, string | number | null> => ({
+          spent: total ? total.paidCents / 100 : null,
+          committed: total ? total.committedCents / 100 : null,
+          currency: total?.currency ?? null,
+        });
+        return {
+          kind: "records",
+          columns: [
+            numberColumn("contacts", t("crm.get.widget.kpi.contacts")),
+            numberColumn("replyRate", t("crm.get.widget.kpi.replyRate"), {
+              kind: "ratio",
+            }),
+            numberColumn("deals", t("crm.get.widget.kpi.deals")),
+            {
+              ...numberColumn("spent", t("crm.get.widget.kpi.spent")),
+              unit: undefined,
+              currencyColumn: "currency",
+            },
+            ...moneyColumns("committed", t("crm.get.widget.kpi.committed")),
+          ],
+          rows: [
+            {
+              key: "totals",
+              cells: {
+                contacts: summary.total,
+                replyRate:
+                  summary.total > 0 ? summary.answered / summary.total : null,
+                deals: deals.filter(
+                  ({ status }) => status === OutreachDealStatus.PAID,
+                ).length,
+                ...money(first),
+              },
+            },
+            ...more.map((total) => ({
+              key: total.currency,
+              cells: money(total),
+            })),
+          ],
+          filteredTotal: 1 + more.length,
+          nextCursor: null,
+          note: t("crm.get.widget.kpi.replyRateHint", {
+            replied: summary.answered,
+            total: summary.total,
+          }),
+        };
+      },
+    });
+  }
+
   static async dashboard(
     data: OutreachCrmRequestOutput,
     logger: EndpointLogger,

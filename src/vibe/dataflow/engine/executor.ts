@@ -177,7 +177,7 @@ export async function executeNode(
     range: { from: fetchRange.from, to: fetchRange.to },
     resolution,
     lookback: nodeConfig.lookback ?? 0,
-    ...(nodeConfig.params ?? {}),
+    ...nestedParams(nodeConfig.params ?? {}),
   };
 
   // Wire upstream series via edge handles (fromHandle → toHandle)
@@ -486,7 +486,34 @@ type MappedValue =
   | MappedScalar
   | DataPoint[]
   | string[]
-  | Record<string, MappedScalar>;
+  | Record<string, MappedScalar | string[]>;
+
+/** "filters.status" fills the field `status` inside the request group `filters`. */
+function nestedParams(
+  params: NonNullable<GraphNodeConfig["params"]>,
+): Record<string, MappedValue> {
+  const fields = new Map<string, MappedValue>();
+  const groups = new Map<string, [string, MappedScalar | string[]][]>();
+  for (const [key, value] of Object.entries(params)) {
+    const dot = key.indexOf(".");
+    if (dot === -1) {
+      fields.set(key, value);
+    } else {
+      const group = key.slice(0, dot);
+      groups.set(group, [
+        ...(groups.get(group) ?? []),
+        [key.slice(dot + 1), value],
+      ]);
+    }
+  }
+  return Object.fromEntries<MappedValue>([
+    ...fields,
+    ...[...groups].map(([group, entries]): [string, MappedValue] => [
+      group,
+      Object.fromEntries(entries),
+    ]),
+  ]);
+}
 
 // ─── Endpoint Dispatch ────────────────────────────────────────────────────────
 

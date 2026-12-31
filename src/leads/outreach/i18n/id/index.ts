@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
           replyRateHint: "{{replied}} dari {{total}} membalas",
           deals: "Kesepakatan berbayar",
           spent: "Pengeluaran",
-          spentHint: "{{committed}} sudah disepakati dan belum dibayar",
+          committed: "Disepakati, belum dibayar",
         },
         angles: {
           title: "Pendekatan",

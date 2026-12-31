@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
           replyRateHint: "{{replied}} de {{total}} respondió",
           deals: "Tratos pagados",
           spent: "Gasto",
-          spentHint: "{{committed}} comprometido, no pagado aún",
+          committed: "Comprometido, aún no pagado",
         },
         angles: {
           title: "Angles",

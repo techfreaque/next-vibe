@@ -7,7 +7,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq, ilike, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, lt, lte, sql } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { TimeRange } from "next-vibe/dataflow/shared/fields";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -636,14 +637,17 @@ export class ReferralRepository {
     offset: number,
     logger: EndpointLogger,
     t: ReferralT,
+    range?: TimeRange,
   ): Promise<ResponseType<EarningsListGetResponseOutput>> {
     try {
       logger.debug("Getting referral earnings", { userId, limit, offset });
 
-      const where = userId
-        ? eq(referralEarnings.earnerUserId, userId)
-        : undefined;
-      const [earnings, [countResult]] = await Promise.all([
+      const where = and(
+        userId ? eq(referralEarnings.earnerUserId, userId) : undefined,
+        range ? gte(referralEarnings.createdAt, range.from) : undefined,
+        range ? lt(referralEarnings.createdAt, range.to) : undefined,
+      );
+      const [earnings, totals] = await Promise.all([
         db
           .select({
             earning: referralEarnings,
@@ -656,9 +660,16 @@ export class ReferralRepository {
           .limit(limit)
           .offset(offset),
         db
-          .select({ count: sql<number>`count(*)::int` })
+          .select({
+            status: referralEarnings.status,
+            currency: referralEarnings.currency,
+            count: sql<number>`count(*)::int`,
+            amountCents: sql<number>`coalesce(sum(${referralEarnings.amountCents}), 0)::float8`,
+          })
           .from(referralEarnings)
-          .where(where),
+          .where(where)
+          .groupBy(referralEarnings.status, referralEarnings.currency)
+          .orderBy(referralEarnings.status, referralEarnings.currency),
       ]);
 
       return success({
@@ -675,7 +686,8 @@ export class ReferralRepository {
           createdAt: e.createdAt,
         })),
         platformWide: userId === null,
-        totalCount: countResult?.count || 0,
+        totalCount: totals.reduce((sum, row) => sum + row.count, 0),
+        totals,
       });
     } catch (error) {
       logger.error("Failed to get referral earnings", parseError(error));

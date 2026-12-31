@@ -103,7 +103,7 @@ export const translations = {
           replyRateHint: "{{replied}} of {{total}} answered",
           deals: "Paid deals",
           spent: "Spent",
-          spentHint: "{{committed}} committed, not paid yet",
+          committed: "Committed, not paid yet",
         },
         angles: {
           title: "Angles",

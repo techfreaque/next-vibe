@@ -30,6 +30,16 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryPeriod,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import {
+  context,
+  moneyColumns,
+  numberColumn,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -51,12 +61,13 @@ import {
   PurchaseSortField,
   SortOrder,
 } from "../enum";
-import type {
-  PurchasesGetRequestOutput,
-  PurchasesGetResponseOutput,
+import { SUBSCRIPTION_ADMIN_PURCHASES_ALIAS } from "./constants";
+import definitions, {
+  type PurchasesGetRequestOutput,
+  type PurchasesGetResponseOutput,
 } from "./definition";
 import { PackRemainingFilter } from "./enum";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation, type SubscriptionAdminPurchasesT } from "./i18n";
 
 type PurchasesResponse = NonNullable<PurchasesGetResponseOutput["response"]>;
 
@@ -220,6 +231,94 @@ export class SubscriptionAdminPurchasesRepository {
         and ranked.status = ${PaymentStatus.SUCCEEDED}
         and (ranked.priority = 2 or ranked.matches = 1)
     `;
+  }
+
+  /** The list with its totals as a block people can arrange. */
+  static async open(
+    data: PurchasesGetRequestOutput,
+    user: JwtPayloadType,
+    t: SubscriptionAdminPurchasesT,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PurchasesGetResponseOutput>> {
+    const range = collectionSummaryPeriod(data);
+    const request = range
+      ? {
+          ...data,
+          searchFilters: {
+            ...data.searchFilters,
+            dateFrom: range.from,
+            dateTo: new Date(range.to.getTime() - 1),
+          },
+        }
+      : data;
+    const { search, packType, source, dateFrom, dateTo, remaining } =
+      data.searchFilters ?? {};
+    return openCollectionSummary({
+      read: () =>
+        SubscriptionAdminPurchasesRepository.listPurchases(
+          request,
+          logger,
+          locale,
+        ),
+      responseSchema: definitions.GET.responseSchema,
+      request: data,
+      alias: SUBSCRIPTION_ADMIN_PURCHASES_ALIAS,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: () => null,
+      canShare: true,
+      sourceParams: {
+        ...(search ? { "searchFilters.search": search } : {}),
+        ...(packType?.length ? { "searchFilters.packType": packType } : {}),
+        ...(source ? { "searchFilters.source": source } : {}),
+        ...(dateFrom
+          ? { "searchFilters.dateFrom": dateFrom.toISOString() }
+          : {}),
+        ...(dateTo ? { "searchFilters.dateTo": dateTo.toISOString() } : {}),
+        ...(remaining ? { "searchFilters.remaining": remaining } : {}),
+      },
+      logger,
+      result: ({ response, paginationInfo }) => {
+        const { summary } = response;
+        const [first, ...more] = summary.paid;
+        return {
+          kind: "records",
+          columns: [
+            numberColumn("packs", t("widget.packs")),
+            numberColumn("credits", t("widget.creditsTotal")),
+            numberColumn("remaining", t("widget.remainingTotal")),
+            ...moneyColumns("paid", t("widget.paidTotal")),
+          ],
+          rows: [
+            {
+              key: "totals",
+              cells: {
+                packs: paginationInfo?.totalCount ?? 0,
+                credits: summary.credits,
+                remaining: summary.remaining,
+                paid: first?.amount ?? null,
+                currency: first?.currency ?? null,
+              },
+            },
+            ...more.map(({ currency, amount }) => ({
+              key: currency,
+              cells: { paid: amount, currency },
+            })),
+          ],
+          filteredTotal: 1 + more.length,
+          nextCursor: null,
+          note: [
+            t("widget.remainingTotalHint"),
+            summary.unmatchedPaidPacks > 0
+              ? t("widget.unmatched", { count: summary.unmatchedPaidPacks })
+              : t("widget.paidTotalHint"),
+          ].join(" · "),
+          supportsPeriod: true,
+          ...context({ range }),
+        };
+      },
+    });
   }
 
   /**

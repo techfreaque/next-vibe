@@ -1,6 +1,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -37,6 +38,7 @@ import {
   ReferralEarningStatus,
   type ReferralEarningStatusValue,
 } from "../../enum";
+import { earningCurrency } from "./currency";
 import type definitions from "./definition";
 import type { EarningsListGetResponseOutput } from "./definition";
 
@@ -53,14 +55,6 @@ const statusVariants: Record<
   [ReferralEarningStatus.CANCELED]: "muted",
 };
 
-/**
- * Earnings are stored in credits (1 credit = 1 USD cent), so credits rows
- * show their USD value like the payout views. Legacy rows keep their ISO code.
- */
-function displayCurrency(currency: string): string {
-  return /^[A-Z]{3}$/u.test(currency) ? currency : "USD";
-}
-
 /** Sums per currency; never adds different currencies together. */
 function pageTotals(
   earnings: readonly Earning[],
@@ -68,7 +62,7 @@ function pageTotals(
   const totals = new Map<string, number>();
   for (const earning of earnings) {
     if (earning.status !== ReferralEarningStatus.CANCELED) {
-      const currency = displayCurrency(earning.currency);
+      const currency = earningCurrency(earning.currency);
       totals.set(currency, (totals.get(currency) ?? 0) + earning.amountCents);
     }
   }
@@ -123,7 +117,7 @@ export function EarningsListContainer(): JSX.Element {
       >
         {formatMoney(
           earning.amountCents / 100,
-          displayCurrency(earning.currency),
+          earningCurrency(earning.currency),
           locale,
         )}
       </Span>
@@ -192,7 +186,7 @@ export function EarningsListContainer(): JSX.Element {
     <Div className="flex flex-col">
       {earnings.map((earning) => (
         <Span key={earning.id}>
-          {`${formatDocDate(earning.createdAt, locale)}  ${platformWide ? `${earning.earnerName || earning.earnerUserId}  ` : ""}${sourceLabel(earning)}  ${formatMoney(earning.amountCents / 100, displayCurrency(earning.currency), locale)}  [${t(earning.status)}]`}
+          {`${formatDocDate(earning.createdAt, locale)}  ${platformWide ? `${earning.earnerName || earning.earnerUserId}  ` : ""}${sourceLabel(earning)}  ${formatMoney(earning.amountCents / 100, earningCurrency(earning.currency), locale)}  [${t(earning.status)}]`}
         </Span>
       ))}
       {totals.map(({ currency, cents }) => (
@@ -287,6 +281,9 @@ export function EarningsListContainer(): JSX.Element {
               : "earnings.list.get.widget.emptyHint",
           )}
         />
+      )}
+      {data?.dashboardView && !hasError && !embedded && (
+        <SenseDashboardWidget inline filters={<></>} />
       )}
       {data && !hasError && earnings.length > 0 && (
         <Div

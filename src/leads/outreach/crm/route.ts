@@ -14,7 +14,7 @@ import { OutreachCrmRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, logger, t }) =>
-      OutreachCrmRepository.dashboard(data, logger, t),
+    handler: ({ data, user, logger, t, locale }) =>
+      OutreachCrmRepository.open(data, user, logger, t, locale),
   },
 });

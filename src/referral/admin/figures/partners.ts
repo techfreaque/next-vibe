@@ -64,7 +64,9 @@ type PartnerFigures = Pick<
 >;
 
 /** Whether somebody asks for a figure that is not one of the partner figures. */
-export function wantsProgramFigures(asked: readonly string[] | undefined): boolean {
+export function wantsProgramFigures(
+  asked: readonly string[] | undefined,
+): boolean {
   return (
     !asked?.length ||
     asked.some((name) => PARTNER_FIGURES.every((figure) => figure !== name))
@@ -124,7 +126,11 @@ export async function partnerFigures({
   const total = (key: keyof PartnerBalance): number =>
     centsToUsd(balances.reduce((sum, balance) => sum + balance[key], 0));
   const money = (value: number): string =>
-    formatAnalyticsValue(value, { format: "currency", currency: "USD", locale });
+    formatAnalyticsValue(value, {
+      format: "currency",
+      currency: "USD",
+      locale,
+    });
   const payoutQueue: SenseLink = {
     tool: payoutsTool,
     label: t("get.widget.payouts.openAll"),
@@ -288,7 +294,10 @@ function named<TValue extends string>(
   return key ? translate(key) : value;
 }
 
-type RowTone = Extract<SenseResult, { kind: "records" }>["rows"][number]["tone"];
+type RowTone = Extract<
+  SenseResult,
+  { kind: "records" }
+>["rows"][number]["tone"];
 
 function payoutTone(status: string): RowTone {
   if (OPEN_PAYOUT_STATUSES.includes(status)) {

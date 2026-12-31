@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
           replyRateHint: "{{total}} में से {{replied}} ने जवाब दिया",
           deals: "पेड डील्स",
           spent: "ख़र्च हुए",
-          spentHint: "{{committed}} पक्की, अभी पेमेंट बाकी",
+          committed: "पक्का हुआ, पेमेंट बाकी",
         },
         angles: {
           title: "एंगल",

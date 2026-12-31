@@ -14,7 +14,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, user, logger, t }) =>
-      EarningsListRepository.listEarnings(data, user, logger, t),
+    handler: ({ data, user, logger, t, locale }) =>
+      EarningsListRepository.listEarnings(data, user, logger, t, locale),
   },
 });

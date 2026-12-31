@@ -36,23 +36,23 @@ export const translations: typeof enTranslations = {
     exceededHint:
       "I visitatori gratuiti sono bloccati fino al reset giornaliero.",
     resetAt: "Ultimo reset {{time}}",
-    title: "Ottieni il cappuccio pubblico di livello libero",
-    titleShort: "Tappo di livello gratuito",
+    title: "Limite giornaliero dell'uso gratuito",
+    titleShort: "Limite gratuito",
     description:
-      "Visualizzare la spesa e il cap di credito free-tier globale di oggi",
+      "Mostra i crediti gratuiti spesi oggi e il limite per tutti gli utenti",
     container: {
-      title: "Public Free-Tier Daily Cap",
+      title: "Limite giornaliero dell'uso gratuito",
       description:
         "Limite di spesa giornaliero globale per gli utenti non paganti",
     },
     spendToday: {
-      content: "Spettacolo oggi",
+      content: "Speso oggi",
     },
     capAmount: {
-      content: "Tappo giornaliero",
+      content: "Limite giornaliero",
     },
     remainingToday: {
-      content: "Restare oggi",
+      content: "Rimasto oggi",
     },
     percentUsed: {
       content: "Usato",
@@ -61,10 +61,10 @@ export const translations: typeof enTranslations = {
       content: "Ultimo ripristino",
     },
     capExceeded: {
-      content: "Cap Exceeded",
+      content: "Limite superato",
     },
-    perLeadCap: { content: "Per-Lead Cap" },
-    perIpCap: { content: "Per- IP Cap" },
+    perLeadCap: { content: "Limite per visitatore" },
+    perIpCap: { content: "Limite per IP" },
     stage: { content: "Fase di quest'ora" },
     slotHourUtc: { content: "Ora della fascia (UTC)" },
     slotBudget: { content: "Budget orario" },
@@ -109,8 +109,8 @@ export const translations: typeof enTranslations = {
     },
     funnelHint:
       "Visitatori che in quella fase hanno visto un avviso o una scheda. Una conversione conta se il passo è arrivato dopo il primo avviso.",
-    topSpenders: { content: "I migliori trascorsi gratis oggi" },
-    recentEvents: { content: "Recenti Cap Eventi" },
+    topSpenders: { content: "Chi ha speso di più oggi" },
+    recentEvents: { content: "Ultimi blocchi e avvisi" },
     noData: "Ancora oggi niente.",
     success: {
       title: "Cap Status recuperato",

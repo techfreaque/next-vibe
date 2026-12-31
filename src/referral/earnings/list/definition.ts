@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -22,6 +23,7 @@ import { z } from "zod";
 
 import { ReferralEarningStatus, ReferralEarningStatusDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { REFERRAL_EARNINGS_LIST_ALIAS } from "./constants";
 
 const EarningsListContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.EarningsListContainer })),
@@ -41,6 +43,7 @@ export const { GET } = createEndpoint({
   subCategory: "Program" as const,
   icon: "dollar-sign" as const,
   tags: ["tags.referral", "tags.earnings", "tags.list"],
+  aliases: [REFERRAL_EARNINGS_LIST_ALIAS],
   allowedRoles: [
     UserRole.CUSTOMER,
     UserRole.ADMIN,
@@ -52,6 +55,10 @@ export const { GET } = createEndpoint({
     render: EarningsListContainer,
     usage: { request: "data", response: true } as const,
     children: {
+      ...collectionSummaryFields(
+        scopedTranslation,
+        "earnings.list.get.titleShort",
+      ),
       // Admin override: view another user's referral earnings
       targetUserId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -112,6 +119,17 @@ export const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         schema: z.coerce.number(),
       }),
+      totals: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.array(
+          z.object({
+            status: z.enum(ReferralEarningStatusDB),
+            currency: z.string(),
+            count: z.coerce.number(),
+            amountCents: z.coerce.number(),
+          }),
+        ),
+      }),
     },
   }),
 
@@ -141,11 +159,20 @@ export const { GET } = createEndpoint({
         ],
         platformWide: false,
         totalCount: 1,
+        totals: [
+          {
+            status: ReferralEarningStatus.CONFIRMED,
+            currency: "USD",
+            count: 1,
+            amountCents: 200,
+          },
+        ],
       },
       firstPage: {
         earnings: [],
         platformWide: false,
         totalCount: 0,
+        totals: [],
       },
     },
   },
@@ -195,6 +222,7 @@ export const { GET } = createEndpoint({
   },
 });
 
+export type EarningsListGetRequestOutput = typeof GET.types.RequestOutput;
 export type EarningsListGetResponseOutput = typeof GET.types.ResponseOutput;
 
 export default { GET } as const;

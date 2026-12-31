@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
           replyRateHint: "Odpovedali: {{replied}} z {{total}}",
           deals: "Zaplatené dohody",
           spent: "Výdavky",
-          spentHint: "Dohodnutá, zatiaľ nezaplatená suma: {{committed}}",
+          committed: "Dohodnuté, zatiaľ nezaplatené",
         },
         angles: {
           title: "Prístupy",

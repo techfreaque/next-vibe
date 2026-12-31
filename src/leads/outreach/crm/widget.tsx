@@ -8,6 +8,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -22,8 +23,6 @@ import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { Pre } from "next-vibe/ui/components/pre";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -471,21 +470,6 @@ export function OutreachCrmWidget({
   const summary = data?.summary;
   const contacts = data?.contacts ?? [];
   const deals = data?.deals ?? [];
-  const paidTotals = (data?.dealTotals ?? [])
-    .filter((entry) => entry.paidCents > 0)
-    .map((entry) => ({
-      currency: entry.currency,
-      amountCents: entry.paidCents,
-    }));
-  const committedTotals = (data?.dealTotals ?? [])
-    .filter((entry) => entry.committedCents > 0)
-    .map((entry) => ({
-      currency: entry.currency,
-      amountCents: entry.committedCents,
-    }));
-  const paidDeals = deals.filter(
-    (deal) => deal.status === OutreachDealStatus.PAID,
-  ).length;
   const hasFilters = Boolean(
     activeStatus ||
     form.watch("kind") ||
@@ -581,41 +565,9 @@ export function OutreachCrmWidget({
         />
       ) : (
         <>
-          <MetricGrid columns={4}>
-            <MetricCard
-              label={t("crm.get.widget.kpi.contacts")}
-              value={formatNumber(summary.total, locale)}
-            />
-            <MetricCard
-              label={t("crm.get.widget.kpi.replyRate")}
-              value={formatPercent(
-                rateOf(summary.answered, summary.total),
-                locale,
-              )}
-              description={t("crm.get.widget.kpi.replyRateHint", {
-                replied: summary.answered,
-                total: summary.total,
-              })}
-              variant="info"
-            />
-            <MetricCard
-              label={t("crm.get.widget.kpi.deals")}
-              value={formatNumber(paidDeals, locale)}
-              variant="success"
-            />
-            <MetricCard
-              label={t("crm.get.widget.kpi.spent")}
-              value={moneyList(paidTotals, locale)}
-              description={
-                committedTotals.length > 0
-                  ? t("crm.get.widget.kpi.spentHint", {
-                      committed: moneyList(committedTotals, locale),
-                    })
-                  : undefined
-              }
-              variant="warning"
-            />
-          </MetricGrid>
+          {data.dashboardView && (
+            <SenseDashboardWidget inline filters={<></>} />
+          )}
 
           {/* Paid deals first: that is where the money is */}
           <SectionGroup
