@@ -1055,7 +1055,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
           }))
         : [];
     };
-    expect(await difference()).toEqual([{ difference: "0.00", tone: "good" }]);
+    expect(await difference()).toEqual([{ difference: "€0.00", tone: "good" }]);
     await testDb
       .update(accountingProvisions)
       .set({ originalAmountCents: 130_000 })

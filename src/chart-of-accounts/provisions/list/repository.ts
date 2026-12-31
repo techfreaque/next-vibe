@@ -19,6 +19,7 @@ import {
 } from "next-vibe/dataflow/dashboard/figures";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -79,10 +80,7 @@ export class ProvisionsListRepository {
               ...numberColumn("ledger", t("list.glNetCredit")),
               currencyColumn: "currency",
             },
-            {
-              ...statusColumn("difference", t("list.variance")),
-              currencyColumn: "currency",
-            },
+            statusColumn("difference", t("list.variance")),
           ],
           rows: rows.map((row) => ({
             key: row.currency,
@@ -91,7 +89,11 @@ export class ProvisionsListRepository {
               register: formatCents(row.totalRemainingCents),
               currency: row.currency,
               ledger: formatCents(row.glPostedNetCreditCents),
-              difference: formatCents(row.varianceCents),
+              difference: formatMoney(
+                formatCents(row.varianceCents),
+                row.currency,
+                locale,
+              ),
             },
             tone: row.varianceCents === 0 ? "good" : "critical",
           })),
