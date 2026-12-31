@@ -43,6 +43,7 @@ An agent of an admin may also name a subscription model in `model`, by its catal
 
 - `cwd` is the project folder, for every model of an admin: a CLI gets it as its working folder, a credit model through `cortex-exec` in a sandbox and the file tools. The terminal and MCP use the folder of the command for a subscription; a credit model has none until one is named. Credential and system folders are refused.
 - An agent that keeps to a folder passes it on: its child gets the same folder and access, or less.
+- It sees and steers only the agents it started itself, and of those only the ones with its folder and access or less. For any other, message, stop, list, follow and `appendThreadId` are refused.
 - `sandbox` is `read-only`, `workspace-write` or `danger-full-access`. `effort` is checked against the model.
 - A run follows the `AGENTS.md` and `AGENTS.local.md` of its folder. `project-rules.ts` in `native-agent` adds what a CLI does not read itself.
 - Managed OpenCode runs provide inference only. An interactive terminal session belongs to the person. A tracked terminal session reports its result through `complete-task`.

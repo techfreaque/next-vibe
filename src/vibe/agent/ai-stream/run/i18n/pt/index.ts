@@ -102,6 +102,8 @@ export const translations: typeof enTranslations = {
         "Esta execução trabalha em {{folder}}. O agente que ela inicia recebe a mesma pasta e o mesmo acesso, ou menos. Indique só caminhos dentro dela, sem sandbox mais amplo nem terminal.",
       busy: "{{name}} ainda está em execução. Escreva com agent-say, pare-o ou use outro nome.",
       missing: "Não há nenhum agente chamado {{name}}.",
+      outOfReach:
+        "{{name}} não é um agente iniciado por esta execução. Uma execução que trabalha em {{folder}} só alcança os seus próprios agentes, e só os que têm a mesma pasta e acesso ou menos.",
       stopPending: "{{name}} ainda não confirmou a parada. Pare-o de novo.",
       message:
         "Escreva uma mensagem ou indique um arquivo, não os dois. Uma mensagem tem no máximo 16.384 caracteres.",

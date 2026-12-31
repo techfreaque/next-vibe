@@ -105,6 +105,8 @@ export const translations: typeof enTranslations = {
         "Questa esecuzione lavora in {{folder}}. L’agente che avvia riceve la stessa cartella e lo stesso accesso, o meno. Indica solo percorsi al suo interno, senza una sandbox più ampia né un terminale.",
       busy: "{{name}} è ancora in esecuzione. Scrivigli con agent-say, fermalo o usa un altro nome.",
       missing: "Non c’è nessun agente di nome {{name}}.",
+      outOfReach:
+        "{{name}} non è un agente avviato da questa esecuzione. Un'esecuzione che lavora in {{folder}} raggiunge solo i propri agenti, e solo quelli con la stessa cartella e lo stesso accesso, o meno.",
       stopPending:
         "{{name}} non ha ancora confermato lo stop. Fermalo di nuovo.",
       message:

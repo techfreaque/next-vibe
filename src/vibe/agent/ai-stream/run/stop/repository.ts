@@ -26,10 +26,10 @@ export class AgentStopRepository {
     params: AgentVerbParams<AgentStopRequest>,
   ): Promise<ResponseType<AgentStopResponse>> {
     const { data, logger, locale, t } = params;
-    return asAgentOwner<AgentStopResponse>(params, async ({ user }) => {
-      const thread = await findAgentThread(user.id, data.name);
+    return asAgentOwner<AgentStopResponse>(params, async ({ user }, reach) => {
+      const thread = await findAgentThread(user.id, data.name, reach);
       if (!thread) {
-        return noSuchAgent(t, data.name);
+        return noSuchAgent(t, data.name, reach);
       }
       if (thread.streamingState === ThreadStreamingState.IDLE) {
         return success({ interrupted: false });
@@ -51,7 +51,7 @@ export class AgentStopRepository {
         return success({ interrupted: false });
       }
       while (Date.now() < deadline) {
-        const current = await findAgentThread(user.id, thread.id);
+        const current = await findAgentThread(user.id, thread.id, reach);
         if (
           current?.id !== thread.id ||
           current.streamingState === ThreadStreamingState.IDLE ||

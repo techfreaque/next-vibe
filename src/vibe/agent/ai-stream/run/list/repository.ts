@@ -19,9 +19,9 @@ export class AgentListRepository {
     params: AgentVerbParams<AgentListRequest>,
   ): Promise<ResponseType<AgentListResponse>> {
     const { data, logger, t } = params;
-    return asAgentOwner(params, async ({ user }) => {
+    return asAgentOwner(params, async ({ user }, reach) => {
       try {
-        const sessions = await readAgentSessions(user.id, data.name);
+        const sessions = await readAgentSessions(user.id, data.name, reach);
         const agents = sessions.map((session) => ({
           name: session.name,
           title: session.title,
@@ -37,7 +37,7 @@ export class AgentListRepository {
         }
         const [session] = sessions;
         if (!session) {
-          return noSuchAgent(t, data.name);
+          return noSuchAgent(t, data.name, reach);
         }
         return success({
           agents,

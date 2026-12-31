@@ -58,8 +58,8 @@ it("stops the selected turn and returns when its successor starts", async () => 
     runId: thread.streamingRunId,
   });
   expect(lookup.mock.calls).toEqual([
-    [params.user.id, "worker"],
-    [params.user.id, thread.id],
+    [params.user.id, "worker", undefined],
+    [params.user.id, thread.id, undefined],
   ]);
 });
 

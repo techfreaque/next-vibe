@@ -12,7 +12,11 @@ import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { isUuid } from "../../chat/slugify";
 import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { ChatModelId } from "../models";
-import type { NativeRunOptions } from "../providers/native-agent/options/schema";
+import {
+  NATIVE_SANDBOX_MODES,
+  type NativeRunOptions,
+  type ProjectFolder,
+} from "../providers/native-agent/options/schema";
 import { parseNativeToolName } from "../providers/native-agent/tool-name";
 import {
   CUT_OFF_TURNS,
@@ -92,6 +96,39 @@ function isPrompt(message: SQL): SQL {
     AND ${message}.metadata->>'nativeSteerRun' IS NULL`;
 }
 
+/** The caller of a run that keeps to a project folder. */
+export interface AgentReach {
+  threadId: string | undefined;
+  folder: ProjectFolder;
+}
+
+/**
+ * Such a run sees and steers only the agents it started itself, and of those
+ * only the ones with its own folder and access or less: through any other it
+ * would do what it may not do itself. Without a reach nothing is left out.
+ */
+export function isWithinReach(
+  reach: AgentReach | undefined,
+  parentThreadId: SQL,
+  options: SQL,
+): SQL {
+  if (!reach) {
+    return sql`true`;
+  }
+  const { path, sandbox } = reach.folder;
+  const access = NATIVE_SANDBOX_MODES.slice(
+    0,
+    NATIVE_SANDBOX_MODES.indexOf(sandbox) + 1,
+  );
+  const cwd = sql`${options}->>'cwd'`;
+  return sql`(${parentThreadId} = ${reach.threadId ?? null}
+    AND ${options}->>'sandbox' IN (${sql.join(
+      access.map((mode) => sql`${mode}`),
+      sql`, `,
+    )})
+    AND (${cwd} = ${path} OR starts_with(${cwd}, ${`${path}/`})))`;
+}
+
 /**
  * A resolved chat ID, over the aliases `t` (chat) and `n` (name).
  * Without one: named runs, what another chat started in any folder, and the
@@ -109,12 +146,13 @@ export function isAgentChat(threadId: string | undefined): SQL {
 
 export async function readAgentSessions(
   ownerId: string,
-  reference?: string,
+  reference: string | undefined,
+  reach: AgentReach | undefined,
 ): Promise<AgentSession[]> {
   const thread =
     reference === undefined
       ? undefined
-      : await findAgentThread(ownerId, reference);
+      : await findAgentThread(ownerId, reference, reach);
   if (reference !== undefined && !thread) {
     return [];
   }
@@ -126,6 +164,7 @@ export async function readAgentSessions(
       FROM ${chatThreads} t
       LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
       WHERE t.user_id = ${ownerId} AND ${isAgentChat(thread?.id)}
+        AND ${isWithinReach(reach, sql`t.parent_thread_id`, sql`t.native_options`)}
       ORDER BY ${isRunning} DESC, t.updated_at DESC
       LIMIT ${LIST_LIMIT}
     )
@@ -253,10 +292,11 @@ export async function readAgentTail(
     .join("\n");
 }
 
-/** The chat a name or a chat id means, for the account that owns it. */
+/** The chat a name or a chat id means, for the account and the run that ask. */
 export async function findAgentThread(
   ownerId: string,
   reference: string,
+  reach: AgentReach | undefined,
 ): Promise<
   | Pick<
       typeof chatThreads.$inferSelect,
@@ -292,7 +332,17 @@ export async function findAgentThread(
         eq(aiRunNames.ownerId, ownerId),
       ),
     )
-    .where(and(eq(chatThreads.userId, ownerId), id ? or(id, name) : name))
+    .where(
+      and(
+        eq(chatThreads.userId, ownerId),
+        id ? or(id, name) : name,
+        isWithinReach(
+          reach,
+          sql`${chatThreads.parentThreadId}`,
+          sql`${chatThreads.nativeOptions}`,
+        ),
+      ),
+    )
     .orderBy(...(id ? [desc(id)] : []))
     .limit(1);
   return thread;

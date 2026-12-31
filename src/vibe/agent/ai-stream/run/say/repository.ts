@@ -48,7 +48,7 @@ export class AgentSayRepository {
     params: AgentVerbParams<AgentSayRequest>,
   ): Promise<ResponseType<AgentSayResponse>> {
     const { data, t } = params;
-    return asAgentOwner(params, async (owner) => {
+    return asAgentOwner(params, async (owner, reach) => {
       const message = textFrom(
         data.message,
         // The field is hidden from others, a direct call could still send it.
@@ -62,9 +62,9 @@ export class AgentSayRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      const thread = await findAgentThread(owner.user.id, data.name);
+      const thread = await findAgentThread(owner.user.id, data.name, reach);
       if (!thread) {
-        return noSuchAgent(t, data.name);
+        return noSuchAgent(t, data.name, reach);
       }
       return (
         (await AgentSayRepository.sayToRunning(
@@ -180,6 +180,6 @@ export class AgentSayRepository {
           queued: true,
           hint: params.t("say.notRunning", { name: params.data.name }),
         })
-      : noSuchAgent(params.t, params.data.name);
+      : noSuchAgent(params.t, params.data.name, undefined);
   }
 }

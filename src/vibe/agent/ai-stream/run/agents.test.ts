@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, expect, it, mock, spyOn } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   DefaultFolderId,
@@ -799,6 +799,93 @@ it("lets nobody but the owner see or steer an agent", async () => {
       .from(chatMessages)
       .where(eq(chatMessages.threadId, threadId)),
   ).toHaveLength(1);
+});
+
+it("lets a run with a folder see and steer only its own agents within it", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const { AgentFollowRepository } = await import("./follow/repository");
+  const { AgentSayRepository } = await import("./say/repository");
+  const { AgentStopRepository } = await import("./stop/repository");
+  const threadId = crypto.randomUUID();
+  const project = join(root, "reach");
+  const own = { cwd: join(project, "docs"), sandbox: "read-only" } as const;
+  const child = await agent("reach-child", {
+    parentThreadId: threadId,
+    nativeOptions: own,
+  });
+  const others = [
+    await agent("reach-stranger", { nativeOptions: own }),
+    await agent("reach-free-child", { parentThreadId: threadId }),
+    await agent("reach-wider-child", {
+      parentThreadId: threadId,
+      nativeOptions: { cwd: project, sandbox: "danger-full-access" },
+    }),
+    await agent("reach-neighbour-child", {
+      parentThreadId: threadId,
+      nativeOptions: { cwd: `${project}-other`, sandbox: "read-only" },
+    }),
+  ];
+  const call = {
+    ...verb(),
+    toolExecutionContext: {
+      ...toolExecutionContext,
+      threadId,
+      projectFolder: { path: project, sandbox: "workspace-write" as const },
+    },
+  };
+  const say = (name: string) =>
+    AgentSayRepository.say({ ...call, data: { name, message: "Go on" } });
+  const follow = (name?: string) =>
+    AgentFollowRepository.follow({
+      ...call,
+      platform: Platform.MCP,
+      data: { name, since: "0" },
+    });
+  await db
+    .update(chatMessages)
+    .set({ updatedAt: new Date(Date.now() - 60_000) })
+    .where(inArray(chatMessages.threadId, [child, ...others]));
+
+  const refused = {
+    success: false,
+    message: expect.stringContaining(project),
+  };
+  for (const name of others) {
+    expect(await say(name)).toMatchObject(refused);
+    expect(
+      await AgentStopRepository.stop({ ...call, data: { name } }),
+    ).toMatchObject(refused);
+    expect(
+      await AgentListRepository.list({ ...call, data: { name } }),
+    ).toMatchObject(refused);
+    expect(await follow(name)).toMatchObject(refused);
+    expect(
+      await start(
+        { skill: "thea", prompt: "Work", appendThreadId: name },
+        { platform: Platform.AI, context: call.toolExecutionContext },
+      ),
+    ).toMatchObject(refused);
+  }
+  expect(runAndWait).not.toHaveBeenCalled();
+
+  const list = await AgentListRepository.list({ ...call, data: {} });
+  expect(
+    list.success && list.data.agents.map((entry) => entry.threadId),
+  ).toEqual([child]);
+  const events = await follow();
+  expect(
+    events.success && [
+      ...new Set(events.data.events.map((event) => event.threadId)),
+    ],
+  ).toEqual([child]);
+  expect(await say("reach-child")).toMatchObject({ success: true });
+  // The person's own call still reaches all of them.
+  expect(
+    await AgentSayRepository.say({
+      ...verb(),
+      data: { name: "reach-stranger", message: "Go on" },
+    }),
+  ).toMatchObject({ success: true });
 });
 
 it("gives a credit model the effort it knows and refuses what it lacks", async () => {

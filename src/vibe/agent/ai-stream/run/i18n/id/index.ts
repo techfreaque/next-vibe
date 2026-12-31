@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Proses ini bekerja di {{folder}}. Agen yang dimulainya mendapat folder dan akses yang sama atau lebih sedikit. Sebutkan hanya path di dalamnya, tanpa sandbox yang lebih luas dan tanpa terminal.",
       busy: "{{name}} masih berjalan. Kirim pesan lewat agent-say, hentikan, atau pakai nama lain.",
       missing: "Tidak ada agen bernama {{name}}.",
+      outOfReach:
+        "{{name}} bukan agen yang dimulai oleh proses ini. Proses yang bekerja di {{folder}} hanya menjangkau agennya sendiri, dan hanya yang punya folder dan akses yang sama atau lebih sedikit.",
       stopPending:
         "{{name}} belum mengonfirmasi penghentian. Hentikan sekali lagi.",
       message:

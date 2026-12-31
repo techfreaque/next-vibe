@@ -68,7 +68,7 @@ it("reports an unavailable target in live, forward and backward follow", async (
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
-  expect(find).toHaveBeenCalledWith(user.id, "missing-agent");
+  expect(find).toHaveBeenCalledWith(user.id, "missing-agent", undefined);
   expect(events).not.toHaveBeenCalled();
 });
 
@@ -98,7 +98,10 @@ it("reads existing targets and keeps the unnamed feed available", async () => {
       data: { events: [], nextCursor: FOLLOW_START, hasMore: false },
     });
   }
-  expect(find.mock.calls).toEqual([[user.id, name], [user.id, id]]);
+  expect(find.mock.calls).toEqual([
+    [user.id, name, undefined],
+    [user.id, id, undefined],
+  ]);
   const dialect = new PgDialect();
   const eventParams = events.mock.calls.map(([query]) =>
     typeof query === "string" ? [] : dialect.sqlToQuery(query.getSQL()).params,

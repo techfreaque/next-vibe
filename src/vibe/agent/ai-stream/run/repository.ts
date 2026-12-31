@@ -47,8 +47,9 @@ import type { AiStreamRunPostResponseOutput } from "./definition";
 import { HeadlessRun } from "./headless-run";
 import { scopedTranslation as runTranslation } from "./i18n";
 import { readNamedThread } from "./names/repository";
-import { agentOwner } from "./owner";
+import { agentOwner, agentReach, noSuchAgent } from "./owner";
 import { withinParentFolder } from "./parent-folder";
+import { findAgentThread } from "./session";
 import {
   Subscription,
   subscriptionClis,
@@ -80,6 +81,20 @@ export class AiStreamRunRepository {
           .t("agent.errors.confined", { folder: projectFolder?.path ?? "" }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
+    }
+    // A running chat would take the prompt as a message to it.
+    const reach = agentReach(toolExecutionContext);
+    if (
+      reach &&
+      data.appendThreadId &&
+      (user.isPublic ||
+        !(await findAgentThread(user.id, data.appendThreadId, reach)))
+    ) {
+      return noSuchAgent(
+        runTranslation.scopedT(params.locale).t,
+        data.appendThreadId,
+        reach,
+      );
     }
     const denial = checkRunRootAccess(
       user.isPublic,

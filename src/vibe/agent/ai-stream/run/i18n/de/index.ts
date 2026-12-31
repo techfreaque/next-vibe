@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Dieser Lauf arbeitet in {{folder}}. Ein Agent, den er startet, bekommt denselben Ordner und Zugriff oder weniger. Nenne nur Pfade darin, keine weitere Sandbox und kein Terminal.",
       busy: "{{name}} läuft noch. Schreib dem Agenten mit agent-say, stoppe ihn oder nimm einen anderen Namen.",
       missing: "Es gibt keinen Agenten namens {{name}}.",
+      outOfReach:
+        "{{name}} wurde nicht von diesem Lauf gestartet. Ein Lauf, der in {{folder}} arbeitet, erreicht nur seine eigenen Agenten, und davon nur die mit demselben Ordner und Zugriff oder weniger.",
       stopPending:
         "{{name}} hat den Stopp noch nicht bestätigt. Stoppe den Agenten noch einmal.",
       message:

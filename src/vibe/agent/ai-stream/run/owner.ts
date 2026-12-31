@@ -2,7 +2,9 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { confinedFolder } from "next-vibe/core/project-scope";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -18,6 +20,7 @@ import { getCliUser } from "next-vibe/platforms/cli/auth/cli-user";
 
 import { mayUseNamedAiRunSession } from "./constants";
 import type { AiStreamRunT } from "./i18n";
+import type { AgentReach } from "./session";
 
 export interface AgentOwner {
   user: JwtPrivatePayloadType;
@@ -79,14 +82,25 @@ export interface AgentVerbParams<Data> {
   toolExecutionContext: ToolExecutionContext;
 }
 
+/** What a call may address. Undefined: every agent of the account. */
+export function agentReach(
+  context: ToolExecutionContext,
+): AgentReach | undefined {
+  const folder = confinedFolder(context.projectFolder);
+  return folder && { threadId: context.threadId, folder };
+}
+
 /** Message, stop, list and follow act on the agents of one account. */
 export async function asAgentOwner<T>(
   params: Omit<AgentVerbParams<never>, "data">,
-  work: (owner: AgentOwner) => Promise<ResponseType<T>>,
+  work: (
+    owner: AgentOwner,
+    reach: AgentReach | undefined,
+  ) => Promise<ResponseType<T>>,
 ): Promise<ResponseType<T>> {
   const owner = await agentOwner(params);
   return owner
-    ? work(owner)
+    ? work(owner, agentReach(params.toolExecutionContext))
     : fail({
         message: params.t("agent.errors.unauthorized.title"),
         errorType: ErrorResponseTypes.UNAUTHORIZED,
@@ -96,9 +110,12 @@ export async function asAgentOwner<T>(
 export function noSuchAgent(
   t: AiStreamRunT,
   name: string,
-): ResponseType<never> {
+  reach: AgentReach | undefined,
+): ErrorResponseType {
   return fail({
-    message: t("agent.errors.missing", { name }),
+    message: reach
+      ? t("agent.errors.outOfReach", { name, folder: reach.folder.path })
+      : t("agent.errors.missing", { name }),
     errorType: ErrorResponseTypes.NOT_FOUND,
   });
 }
