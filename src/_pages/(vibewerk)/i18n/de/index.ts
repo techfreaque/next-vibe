@@ -43,12 +43,14 @@ export const translations: typeof enTranslations = {
     notes: {
       chat: "Sie fragen, die KI bedient das Werkzeug und zeigt das Ergebnis.",
       schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
-      interface: "Ihre anderen Programme rufen das Werkzeug direkt auf, mit eigener Anmeldung.",
+      interface:
+        "Ihre anderen Programme rufen das Werkzeug direkt auf, mit eigener Anmeldung.",
     },
   },
   sample: {
     question: "Welche Aufträge sind noch offen?",
-    answer: "Drei Aufträge sind offen. Am dringendsten ist die Heizung im Kindergarten: Petra Lang hat sie bis Mittwoch.",
+    answer:
+      "Drei Aufträge sind offen. Am dringendsten ist die Heizung im Kindergarten: Petra Lang hat sie bis Mittwoch.",
     scheduleQuestion: "Was läuft bei uns automatisch?",
     scheduleAnswer:
       "Ein Werkzeug: „Offene Aufträge am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
@@ -58,17 +60,28 @@ export const translations: typeof enTranslations = {
     pick: "Wählen Sie Ihren Bereich",
     say: "Sie sagen:",
     get: "Ihre Leute bekommen:",
-    included: "Beispiel mit Musterdaten. Das Modul {{module}} ist sofort dabei. Was Ihnen fehlt, beschreiben Sie, und die KI baut es.",
+    included:
+      "Beispiel mit Musterdaten. Das Modul {{module}} ist sofort dabei. Was Ihnen fehlt, beschreiben Sie, und die KI baut es.",
     groups: {
       office: {
         name: "Rathaus",
         hook: "Vom Protokoll zur Aufgabenliste",
         module: "Projekte",
-        sentence: "„Zeig mir, welche Aufträge offen sind, wer sie hat und bis wann sie fertig sein müssen.“",
+        sentence:
+          "„Zeig mir, welche Aufträge offen sind, wer sie hat und bis wann sie fertig sein müssen.“",
         tasks: {
-          first: { title: "Heizung im Kindergarten entlüften", project: "Gebäude" },
-          second: { title: "Schlagloch in der Bahnhofstraße füllen", project: "Straßen" },
-          third: { title: "Lampe am Spielplatz tauschen", project: "Grünflächen" },
+          first: {
+            title: "Heizung im Kindergarten entlüften",
+            project: "Gebäude",
+          },
+          second: {
+            title: "Schlagloch in der Bahnhofstraße füllen",
+            project: "Straßen",
+          },
+          third: {
+            title: "Lampe am Spielplatz tauschen",
+            project: "Grünflächen",
+          },
         },
         first: {
           title: "Aus dem Protokoll wird eine Aufgabenliste.",
@@ -83,7 +96,8 @@ export const translations: typeof enTranslations = {
         name: "Handwerk",
         hook: "Angebote direkt von der Baustelle",
         module: "Angebote",
-        sentence: "„Zeig mir alle Angebote: Wer hat zugesagt, und bis wann gelten die anderen?“",
+        sentence:
+          "„Zeig mir alle Angebote: Wer hat zugesagt, und bis wann gelten die anderen?“",
         first: {
           title: "Das Angebot entsteht noch auf der Baustelle.",
           text: "Foto und Sprachnachricht genügen für den Entwurf. Sie prüfen die Preise und schicken ihn ab.",
@@ -97,7 +111,8 @@ export const translations: typeof enTranslations = {
         name: "Kanzlei",
         hook: "Keine Kündigungsfrist verpassen",
         module: "Verträge",
-        sentence: "„Welche unserer Verträge müssen wir bald kündigen, und bis wann genau?“",
+        sentence:
+          "„Welche unserer Verträge müssen wir bald kündigen, und bis wann genau?“",
         contracts: {
           first: "Kopierer, Miete und Wartung",
           second: "Fachdatenbank Steuerrecht",
@@ -116,12 +131,25 @@ export const translations: typeof enTranslations = {
         name: "Sicherheitsteam",
         hook: "Jeder Fund mit Frist und Namen",
         module: "Projekte",
-        sentence: "„Mach aus jedem Fund im Prüfbericht eine Aufgabe mit Frist und Namen.“",
+        sentence:
+          "„Mach aus jedem Fund im Prüfbericht eine Aufgabe mit Frist und Namen.“",
         tasks: {
-          first: { title: "Offenen Port am Mailserver schließen", project: "Prüfbericht Januar" },
-          second: { title: "Alte Administratorkonten sperren", project: "Prüfbericht Januar" },
-          third: { title: "Rücksicherung der Datenbank testen", project: "Notfallplan" },
-          fourth: { title: "Zertifikat am Webserver erneuern", project: "Prüfbericht Dezember" },
+          first: {
+            title: "Offenen Port am Mailserver schließen",
+            project: "Prüfbericht Januar",
+          },
+          second: {
+            title: "Alte Administratorkonten sperren",
+            project: "Prüfbericht Januar",
+          },
+          third: {
+            title: "Rücksicherung der Datenbank testen",
+            project: "Notfallplan",
+          },
+          fourth: {
+            title: "Zertifikat am Webserver erneuern",
+            project: "Prüfbericht Dezember",
+          },
         },
         first: {
           title: "Kein Fund bleibt liegen.",
@@ -222,7 +250,8 @@ export const translations: typeof enTranslations = {
     steps: {
       first: "Wir lesen Ihre Beschreibung persönlich.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
-      third: "Nach Ihrem Ja richten wir alles ein und bauen Ihr erstes Werkzeug.",
+      third:
+        "Nach Ihrem Ja richten wir alles ein und bauen Ihr erstes Werkzeug.",
     },
     direct: "Lieber direkt per E-Mail:",
     hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",

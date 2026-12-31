@@ -17,8 +17,8 @@ import { DeferredVisual } from "@/_pages/story/_components/deferred-visual";
 import { GITHUB_REPO_URL } from "@/env/constants";
 
 import { EnquiryForm } from "./_components/enquiry-form";
-import { CONTACT_ID, CONTAINER, SiteFrame } from "./_components/frame";
 import { FieldPicker } from "./_components/field-picker";
+import { CONTACT_ID, CONTAINER, SiteFrame } from "./_components/frame";
 import { OperatorMail } from "./_components/operator";
 import { ApprovalSample } from "./_components/sample-chat";
 import { SiteSection } from "./_components/section";
@@ -101,13 +101,17 @@ function PriceBlock({
   return (
     <Div className="flex flex-col">
       <H3 className="text-xl font-semibold tracking-tight">{name}</H3>
-      <P className="mt-1 mb-5 text-base text-muted-foreground lg:min-h-24">{text}</P>
+      <P className="mt-1 mb-5 text-base text-muted-foreground lg:min-h-24">
+        {text}
+      </P>
       <Ul>
         {rows.map((row) => (
           <PriceRow key={row.label} {...row} />
         ))}
       </Ul>
-      {action !== undefined && <Div className="mt-3 lg:mt-auto lg:pt-3">{action}</Div>}
+      {action !== undefined && (
+        <Div className="mt-3 lg:mt-auto lg:pt-3">{action}</Div>
+      )}
     </Div>
   );
 }
@@ -144,7 +148,11 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
         </Div>
       </Section>
 
-      <SiteSection id="places" title={t("places.title")} text={t("places.text")}>
+      <SiteSection
+        id="places"
+        title={t("places.title")}
+        text={t("places.text")}
+      >
         <ToolPlaces locale={locale} />
       </SiteSection>
 
@@ -299,7 +307,10 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
           <>
             <Ul className="mt-5 flex flex-col gap-3">
               {(["first", "second", "third"] as const).map((step, index) => (
-                <Li key={step} className="grid grid-cols-[1.75rem_1fr] text-base">
+                <Li
+                  key={step}
+                  className="grid grid-cols-[1.75rem_1fr] text-base"
+                >
                   <Span className="font-semibold text-primary tabular-nums">
                     {index + 1}
                   </Span>

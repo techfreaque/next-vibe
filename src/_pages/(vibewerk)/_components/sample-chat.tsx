@@ -85,9 +85,7 @@ function SampleChat({
         primary: mkAssistantMsg(`${id}-start`, id, id, ""),
         continuations: [
           ...(tool ? [tool] : []),
-          ...(answer
-            ? [mkAssistantMsg(`${id}-answer`, id, id, answer)]
-            : []),
+          ...(answer ? [mkAssistantMsg(`${id}-answer`, id, id, answer)] : []),
         ],
         sequenceId: id,
       },

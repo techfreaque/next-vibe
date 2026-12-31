@@ -7,17 +7,13 @@ import {
 } from "next-vibe/tasks/enum";
 
 import { mkCronTaskRow } from "@/_pages/story/_components/demo-cron-task";
-import {
-  ContractKind,
-  ContractStatus,
-  ExpiryState,
-} from "@/contracts/enum";
+import { ContractKind, ContractStatus, ExpiryState } from "@/contracts/enum";
 import type { ContractsResponse } from "@/contracts/list/definition";
 import { EstimateStatus } from "@/payment/enum";
 import type estimateList from "@/payment/estimate/list/definition";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
-import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskMoveResponseOutput } from "@/projects/task/[taskId]/move/definition";
+import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
 
 import type { scopedTranslation } from "../i18n";
@@ -106,9 +102,33 @@ export function openJobs(t: SiteT): TaskListResponseOutput {
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
   return jobList([
-    job(SAMPLE_TASK_ID, text("first"), "lang", "2027-01-13", [1, 3], IN_PROGRESS, HIGH),
-    job("00000000-0000-4000-8000-000000000212", text("second"), "weber", "2027-01-15", [0, 2], TODO, NORMAL),
-    job("00000000-0000-4000-8000-000000000213", text("third"), "lang", "2027-01-20", [0, 1], TODO, NORMAL),
+    job(
+      SAMPLE_TASK_ID,
+      text("first"),
+      "lang",
+      "2027-01-13",
+      [1, 3],
+      IN_PROGRESS,
+      HIGH,
+    ),
+    job(
+      "00000000-0000-4000-8000-000000000212",
+      text("second"),
+      "weber",
+      "2027-01-15",
+      [0, 2],
+      TODO,
+      NORMAL,
+    ),
+    job(
+      "00000000-0000-4000-8000-000000000213",
+      text("third"),
+      "lang",
+      "2027-01-20",
+      [0, 1],
+      TODO,
+      NORMAL,
+    ),
   ]);
 }
 
@@ -123,10 +143,42 @@ export function findings(t: SiteT): TaskListResponseOutput {
   const { IN_PROGRESS, REVIEW, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL, URGENT } = TaskPriority;
   return jobList([
-    job("00000000-0000-4000-8000-000000000231", text("first"), "kern", "2027-01-12", [2, 2], REVIEW, URGENT),
-    job("00000000-0000-4000-8000-000000000232", text("second"), "aydin", "2027-01-14", [1, 4], IN_PROGRESS, HIGH),
-    job("00000000-0000-4000-8000-000000000233", text("third"), "kern", "2027-01-22", [0, 6], TODO, HIGH),
-    job("00000000-0000-4000-8000-000000000234", text("fourth"), "aydin", "2027-01-29", [0, 1], TODO, NORMAL),
+    job(
+      "00000000-0000-4000-8000-000000000231",
+      text("first"),
+      "kern",
+      "2027-01-12",
+      [2, 2],
+      REVIEW,
+      URGENT,
+    ),
+    job(
+      "00000000-0000-4000-8000-000000000232",
+      text("second"),
+      "aydin",
+      "2027-01-14",
+      [1, 4],
+      IN_PROGRESS,
+      HIGH,
+    ),
+    job(
+      "00000000-0000-4000-8000-000000000233",
+      text("third"),
+      "kern",
+      "2027-01-22",
+      [0, 6],
+      TODO,
+      HIGH,
+    ),
+    job(
+      "00000000-0000-4000-8000-000000000234",
+      text("fourth"),
+      "aydin",
+      "2027-01-29",
+      [0, 1],
+      TODO,
+      NORMAL,
+    ),
   ]);
 }
 
@@ -155,9 +207,30 @@ export function quotes(): QuotesResponse {
     updatedAt: new Date(created),
   });
   const estimates = [
-    quote("AN-2027-014", "Pension Huber", EstimateStatus.SENT, 18650, "2027-01-08", "2027-02-05"),
-    quote("AN-2027-012", "Monika Berger", EstimateStatus.SENT, 2480, "2027-01-07", "2027-01-29"),
-    quote("AN-2027-009", "Autohaus Lindner", EstimateStatus.ACCEPTED, 7320, "2027-01-04", "2027-01-25"),
+    quote(
+      "AN-2027-014",
+      "Pension Huber",
+      EstimateStatus.SENT,
+      18650,
+      "2027-01-08",
+      "2027-02-05",
+    ),
+    quote(
+      "AN-2027-012",
+      "Monika Berger",
+      EstimateStatus.SENT,
+      2480,
+      "2027-01-07",
+      "2027-01-29",
+    ),
+    quote(
+      "AN-2027-009",
+      "Autohaus Lindner",
+      EstimateStatus.ACCEPTED,
+      7320,
+      "2027-01-04",
+      "2027-01-25",
+    ),
   ];
   return {
     total: estimates.length,
@@ -210,9 +283,36 @@ export function contracts(t: SiteT): ContractsResponse {
     actNow: 1,
     kindCounts: { customer: 0, vendor: 3 },
     contracts: [
-      contract("first", "11", "Bürotechnik Lang", "2027-01-31", "2027-04-30", ExpiryState.ACT_NOW, 19, "184.00"),
-      contract("second", "07", "Fachverlag Nord", "2027-03-31", "2027-06-30", ExpiryState.RUNNING, 78, "96.50"),
-      contract("third", "15", "Gebäudeservice Adler", "2027-09-30", "2027-12-31", ExpiryState.RUNNING, 261, "420.00"),
+      contract(
+        "first",
+        "11",
+        "Bürotechnik Lang",
+        "2027-01-31",
+        "2027-04-30",
+        ExpiryState.ACT_NOW,
+        19,
+        "184.00",
+      ),
+      contract(
+        "second",
+        "07",
+        "Fachverlag Nord",
+        "2027-03-31",
+        "2027-06-30",
+        ExpiryState.RUNNING,
+        78,
+        "96.50",
+      ),
+      contract(
+        "third",
+        "15",
+        "Gebäudeservice Adler",
+        "2027-09-30",
+        "2027-12-31",
+        ExpiryState.RUNNING,
+        261,
+        "420.00",
+      ),
     ],
   };
 }

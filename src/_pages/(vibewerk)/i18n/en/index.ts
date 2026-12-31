@@ -41,12 +41,14 @@ export const translations = {
     notes: {
       chat: "You ask, the AI operates the tool and shows the result.",
       schedule: "Every morning at 7, even when nobody thinks of it.",
-      interface: "Your other software calls the tool directly, with its own login.",
+      interface:
+        "Your other software calls the tool directly, with its own login.",
     },
   },
   sample: {
     question: "Which jobs are still open?",
-    answer: "Three jobs are open. The most urgent is the kindergarten heating: Petra Lang has it, due on Wednesday.",
+    answer:
+      "Three jobs are open. The most urgent is the kindergarten heating: Petra Lang has it, due on Wednesday.",
     scheduleQuestion: "What runs automatically here?",
     scheduleAnswer:
       "One tool: “Open jobs in the morning”, every day at 7. Today it ran without an error.",
@@ -56,17 +58,28 @@ export const translations = {
     pick: "Choose your field",
     say: "You say:",
     get: "Your people get:",
-    included: "Example with sample data. The {{module}} module is there from day one. Whatever is missing, you describe, and the AI builds it.",
+    included:
+      "Example with sample data. The {{module}} module is there from day one. Whatever is missing, you describe, and the AI builds it.",
     groups: {
       office: {
         name: "Town hall",
         hook: "From minutes to task list",
         module: "Projects",
-        sentence: "“Show me which jobs are open, who has them and when they are due.”",
+        sentence:
+          "“Show me which jobs are open, who has them and when they are due.”",
         tasks: {
-          first: { title: "Bleed the heating in the kindergarten", project: "Buildings" },
-          second: { title: "Fill the pothole in Station Road", project: "Roads" },
-          third: { title: "Replace the lamp at the playground", project: "Parks" },
+          first: {
+            title: "Bleed the heating in the kindergarten",
+            project: "Buildings",
+          },
+          second: {
+            title: "Fill the pothole in Station Road",
+            project: "Roads",
+          },
+          third: {
+            title: "Replace the lamp at the playground",
+            project: "Parks",
+          },
         },
         first: {
           title: "The minutes become a task list.",
@@ -81,7 +94,8 @@ export const translations = {
         name: "Trades",
         hook: "Quotes straight from the site",
         module: "Quotes",
-        sentence: "“Show me all quotes: who has said yes, and how long are the others valid?”",
+        sentence:
+          "“Show me all quotes: who has said yes, and how long are the others valid?”",
         first: {
           title: "The quote is written on site.",
           text: "A photo and a voice message are enough for the draft. You check the prices and send it.",
@@ -95,7 +109,8 @@ export const translations = {
         name: "Law firm",
         hook: "Never miss a notice period",
         module: "Contracts",
-        sentence: "“Which of our contracts do we have to cancel soon, and by what date?”",
+        sentence:
+          "“Which of our contracts do we have to cancel soon, and by what date?”",
         contracts: {
           first: "Copier, rental and service",
           second: "Tax law database",
@@ -114,12 +129,25 @@ export const translations = {
         name: "Security team",
         hook: "Every finding, a name and a date",
         module: "Projects",
-        sentence: "“Turn every finding in the test report into a task with a deadline and a name.”",
+        sentence:
+          "“Turn every finding in the test report into a task with a deadline and a name.”",
         tasks: {
-          first: { title: "Close the open port on the mail server", project: "January report" },
-          second: { title: "Lock old administrator accounts", project: "January report" },
-          third: { title: "Test restoring the database", project: "Emergency plan" },
-          fourth: { title: "Renew the web server certificate", project: "December report" },
+          first: {
+            title: "Close the open port on the mail server",
+            project: "January report",
+          },
+          second: {
+            title: "Lock old administrator accounts",
+            project: "January report",
+          },
+          third: {
+            title: "Test restoring the database",
+            project: "Emergency plan",
+          },
+          fourth: {
+            title: "Renew the web server certificate",
+            project: "December report",
+          },
         },
         first: {
           title: "No finding is forgotten.",
@@ -209,7 +237,8 @@ export const translations = {
       price: "free",
       cta: "View the source code",
     },
-    usage: "AI usage comes on top: you pay for what you use, within your budgets.",
+    usage:
+      "AI usage comes on top: you pay for what you use, within your budgets.",
     pay: "You pay by bank transfer on invoice, by card or in cryptocurrency.",
     hour: "A simple tool is often built in half an hour. Further hours cost {{price}} each, only if you order them.",
   },
@@ -219,7 +248,8 @@ export const translations = {
     steps: {
       first: "We read your description in person.",
       second: "You get our questions by e-mail, or a quote right away.",
-      third: "Once you say yes, we set everything up and build your first tool.",
+      third:
+        "Once you say yes, we set everything up and build your first tool.",
     },
     direct: "Rather write directly:",
     hint: "Helpful for a quote: how many people will use it, and whether the server should be with you or with us.",
