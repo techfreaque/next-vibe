@@ -2981,7 +2981,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       retryOf === undefined &&
       !signal?.aborted &&
       isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
-    // An empty 200 or a plain-text refusal can come from something in front of
+    // An empty 200 or a plain-text or empty refusal can come from something in front of
     // our edge, which marks every answer it sends (prod RCwcbI_pk47qH5Vm).
     // Vitals are append-only samples, so send the small batch once more even
     // while hidden. The error goes only when our edge answered the resend to a
@@ -3967,7 +3967,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         response.type === "basic" &&
         !response.redirected &&
         nonJsonDetails.responseUrl === "requested-path" &&
-        /^text\/plain(?:;|$)/i.test(contentType ?? "") &&
+        (contentType === null
+          ? nonJsonDetails.bodyReadEvidence.outcome === "empty"
+          : /^text\/plain(?:;|$)/i.test(contentType)) &&
         !body.networkFilter &&
         !hasVibeCors &&
         !haUpstreamObserved &&

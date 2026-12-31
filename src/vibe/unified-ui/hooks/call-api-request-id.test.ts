@@ -5534,13 +5534,16 @@ describe("request id propagation", () => {
   });
 
   it.each([
-    [404, false, false],
-    [404, false, true],
-    [404, true, false],
-    [503, false, false],
-    [503, false, true],
-    [503, true, false],
-  ])("resends a plain-text web vitals %i only without an edge receipt (edge receipt: %s) and drops the error once our edge answered the resend (%s)", async (status, edgeReceipt, resendReachedEdge) => {
+    [404, false, false, "refused"],
+    [404, false, true, "refused"],
+    [404, true, false, "refused"],
+    [503, false, false, "refused"],
+    [503, false, true, "refused"],
+    [503, true, false, "refused"],
+    [503, false, false, null],
+    [503, false, true, null],
+    [503, true, false, null],
+  ])("resends a refused web vitals %i only without an edge receipt (edge receipt: %s) and drops the error once our edge answered the resend (%s, body: %s)", async (status, edgeReceipt, resendReachedEdge, body) => {
     const { callApi } = await import("./call-api");
     const { OperationalOutcome } =
       await import("next-vibe/logger/operational-outcomes");
@@ -5560,10 +5563,10 @@ describe("request id propagation", () => {
     platform.isBrowser = true;
     const rows: LogRow[] = [];
     const before = sentHeaders.length;
-    const response = new Response("refused", {
+    const response = new Response(body, {
       status,
       headers: {
-        "content-type": "text/plain",
+        ...(body !== null && { "content-type": "text/plain" }),
         ...(edgeReceipt && { "server-timing": 'vibe-edge;desc="s2"' }),
       },
     });
