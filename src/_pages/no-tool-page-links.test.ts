@@ -72,6 +72,8 @@ const ADMIN_MAIL_FILES = new Set([
   join("credits", "anti-farming", "signup-waves", "wave-mail.ts"),
   join("leads", "growth", "conversion-mail", "context.ts"),
   join("leads", "growth", "conversion-mail", "layout.ts"),
+  // Every alert case mails the team in this one frame.
+  join("messenger", "alert-cases", "report.ts"),
   join("newsletter", "subscribe", "email.tsx"),
   join("newsletter", "unsubscribe", "email.tsx"),
   join("payment", "risk", "hold-review", "sweep", "mail.ts"),
