@@ -337,10 +337,14 @@ export class FetchUrlSaveRepository {
     }
     // Files (like run_code) are for signed-in accounts: tell a guest why.
     if (user.isPublic) {
-      return fail({
-        message: t("get.errors.saveTo.needsAccount"),
-        errorType: ErrorResponseTypes.UNAUTHORIZED,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.saveTo.needsAccount"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        }),
+        "handler-result",
+        "fetch-save-needs-account",
+      );
     }
     const incognito =
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
