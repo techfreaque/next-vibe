@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { opsErrorTypes } from "../fields";
 import { scopedTranslation } from "../i18n";
+import { OPS_DEPLOY_ALIAS } from "./constants";
 import { releaseReportSchema } from "./schema";
 
 const ReleaseWidget = lazyWidget(() => import("./widget"));
@@ -23,7 +24,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "tooling", "ops", "deploy"],
-  aliases: ["ops-deploy"],
+  aliases: [OPS_DEPLOY_ALIAS],
   title: "release.title",
   titleShort: "release.title",
   description: "release.description",

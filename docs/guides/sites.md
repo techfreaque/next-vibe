@@ -33,7 +33,7 @@ In a fork, add what you do not use to the ignore list in `check.config.ts`, for 
 
 ## Work on two sites at once
 
-`--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`. `vibe check` needs no site. `vibe image-push --site=<id> --push=false` builds its image. `vibe rebuild` and `vibe start` run the site in `.env` only.
+`--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`. `vibe check` needs no site. `vibe rebuild`, `vibe start`, `vibe image-push` and `vibe ops-deploy` work for the site in `.env` only: set `VIBE_SITE=<id>` there.
 
 - Each folder has one Atlas and one Hermes server per site. A new start replaces the running one of the same role and site, also with another `--port`. Where it cannot end that one, for example from a container, it refuses and names its PID.
 - Every site starts on port 3000 (Atlas) or 3002 (Hermes). If another site, folder or program uses it, the server takes 10 more: 3010, then 3020. The first line of its log names the address and what holds the default port.

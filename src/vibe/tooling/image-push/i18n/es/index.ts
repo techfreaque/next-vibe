@@ -183,8 +183,6 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
-        sideSiteNeedsNoPush:
-          "Los servidores de esta instalación usan otro sitio. Crea una imagen de «{{site}}» con --push=false.",
         tanstackRollingDeployUnavailable:
           "El despliegue de alta disponibilidad prepara los archivos de Next.js. Genera la imagen de TanStack en local con --push=false para probarla en S2 de forma aislada.",
         buildStart: "🐳 Compilando {{image}}:{{tag}} ...",

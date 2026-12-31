@@ -12,7 +12,7 @@ const MODULE_LOAD_TIME = Date.now();
 import { config } from "dotenv";
 
 import { recordDerivedEnvKeys } from "../../../env/derived-env";
-import { argvPreviewMode, isStartCommand } from "../../../env/detect";
+import { argvPreviewMode, isHomeSiteCommand } from "../../../env/detect";
 import { findProjectEnvironment } from "../../../env/project-environment";
 import { sideSite } from "../../../env/site";
 import { Platform } from "../../platforms";
@@ -48,10 +48,10 @@ function applySideSite(root: string): void {
   if (site === undefined) {
     return;
   }
-  if (isStartCommand) {
+  if (isHomeSiteCommand) {
     // Next.js builds the one app folder of the project, the home site's.
     process.stderr.write(
-      `A production build or server works for the site in .env only. Set VIBE_SITE=${site} there, or run "vibe dev --site=${site}".\n`,
+      `A production build, image or server works for the site in .env only. Set VIBE_SITE=${site} there, or run "vibe dev --site=${site}".\n`,
     );
     process.exit(1);
   }

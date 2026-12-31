@@ -178,8 +178,6 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
-        sideSiteNeedsNoPush:
-          'इस इंस्टॉलेशन के सर्वर दूसरी साइट चलाते हैं। "{{site}}" की इमेज --push=false के साथ बनाएँ।',
         tanstackRollingDeployUnavailable:
           "HA रोलआउट Next.js की फ़ाइलें तैयार करता है। S2 पर अलग से जाँचने के लिए --push=false के साथ TanStack इमेज स्थानीय रूप से बनाएँ।",
         buildStart: "🐳 {{image}}:{{tag}} बिल्ड हो रही है ...",

@@ -94,9 +94,6 @@ describe("dockerBuildArgs", () => {
     expect(
       productionImageTags(ServerFramework.NEXT, "0123456", "release"),
     ).toEqual(["release", "0123456", "latest"]);
-    expect(
-      productionImageTags(ServerFramework.NEXT, "0123456", undefined, "shop"),
-    ).toEqual(["shop-0123456"]);
     expect(productionImageTags(ServerFramework.TANSTACK, "0123456")).toEqual([
       "tanstack-0123456",
     ]);

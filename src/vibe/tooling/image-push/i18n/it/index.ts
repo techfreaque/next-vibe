@@ -184,8 +184,6 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
-        sideSiteNeedsNoPush:
-          "I server di questa installazione usano un altro sito. Crea un'immagine di «{{site}}» con --push=false.",
         tanstackRollingDeployUnavailable:
           "Il rilascio HA predispone i file di Next.js. Crea l’immagine TanStack in locale con --push=false per la prova isolata su S2.",
         buildStart: "🐳 Compilazione di {{image}}:{{tag}} ...",

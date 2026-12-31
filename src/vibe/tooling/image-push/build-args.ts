@@ -11,18 +11,7 @@ export function productionImageTags(
   framework: ServerFramework,
   revision: string,
   requestedTag?: string,
-  sideSiteId?: string,
 ): string[] {
-  // The plain tags belong to the site the servers run.
-  if (sideSiteId !== undefined) {
-    return [
-      ...new Set(
-        productionImageTags(framework, revision, requestedTag)
-          .filter((tag) => tag !== "latest")
-          .map((tag) => `${sideSiteId}-${tag}`),
-      ),
-    ];
-  }
   if (framework === ServerFramework.TANSTACK) {
     return [
       ...new Set([
