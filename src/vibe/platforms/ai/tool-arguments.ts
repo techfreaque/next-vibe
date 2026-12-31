@@ -871,7 +871,7 @@ export function unknownToolFields(
         Object.hasOwn(properties, "contentLevel")
       ) {
         hints.push(
-          `Omit ${key}. models returns all matching models in one call; narrow with query, modelType, contentLevel, or intelligence`,
+          `Omit ${key}. models returns all matching models in one call; narrow with query, modelType, inputType, contentLevel, or intelligence`,
         );
       } else if (
         key === "loop" &&
@@ -1167,7 +1167,7 @@ export function unknownToolFields(
     )
   ) {
     hints.push(
-      `Put only model filters in ${MODEL_LIST_ALIAS} input: query for search text, modelType for the kind of model, contentLevel for its content policy, and intelligence for its capability tier. When using ${EXECUTE_TOOL_ALIAS}, put toolName beside input`,
+      `Put only model filters in ${MODEL_LIST_ALIAS} input: query for search text, modelType for the kind of model, inputType for what it must take as input, contentLevel for its content policy, and intelligence for its capability tier. When using ${EXECUTE_TOOL_ALIAS}, put toolName beside input`,
     );
   }
   const missing = (schema.required ?? []).filter(

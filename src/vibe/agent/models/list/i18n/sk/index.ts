@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
           "Filtrovať podľa typu modelu: text (čet alebo LLM), image (tvorba obrázkov), video alebo audio (syntéza reči, prepis či hudba). Prázdne pole zobrazí všetky typy.",
         placeholder: "Všetky typy",
       },
+      inputType: {
+        label: "Vstup",
+        description:
+          "Len modely, ktoré prijímajú tento druh vstupu. Typ Obrázok spolu so vstupom Obrázok ukáže modely, ktoré vedia upraviť hotový obrázok.",
+        placeholder: "Akýkoľvek vstup",
+      },
       contentLevel: {
         label: "Úroveň obsahu",
         description:

@@ -4051,7 +4051,7 @@ describe("model tool arguments", () => {
       pageSize: 60,
     });
     expect(invalid.error?.issues[0]?.message).toContain(
-      "Omit pageSize. models returns all matching models in one call; narrow with query, modelType, contentLevel, or intelligence",
+      "Omit pageSize. models returns all matching models in one call; narrow with query, modelType, inputType, contentLevel, or intelligence",
     );
     const [wrappedIssue] = unknownToolFields(
       toolInputToJsonSchema(schema),

@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       unknownModelId:
-        "ID model gambar tidak dikenal. Panggil models dengan modelType=image, lalu salin nilai id model yang dipilih persis ke model. Untuk mengedit gambar, inputs harus memuat image. Jika belum ada model yang cocok, minta pengguna memilihnya sebelum mencoba lagi.",
+        "ID model gambar tidak dikenal. Panggil models dengan modelType=image, lalu salin nilai id model yang dipilih persis ke model. Untuk mengedit gambar, tambahkan inputType=image agar hanya model yang menerima gambar yang muncul. Jika belum ada model yang cocok, minta pengguna memilihnya sebelum mencoba lagi.",
       closestModelIds: "ID yang mirip: {{ids}}.",
       promptTooLong:
         "{{model}} menerima prompt hingga {{limit}} karakter. Prompt kamu berisi {{length}} karakter. Persingkat atau pilih model dengan batas lebih tinggi.",

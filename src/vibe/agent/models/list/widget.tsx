@@ -305,21 +305,20 @@ function ModelsListFilters({
 }): JSX.Element {
   return (
     <Div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-      <Div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
-        <Div className="col-span-2 @lg:col-span-1">
+      <Div className="grid grid-cols-2 gap-3 @4xl:grid-cols-5">
+        <Div className="col-span-2 @4xl:col-span-1">
           <TextFieldWidget fieldName="query" field={children.query} />
         </Div>
         <SelectFieldWidget fieldName="modelType" field={children.modelType} />
+        <SelectFieldWidget fieldName="inputType" field={children.inputType} />
         <SelectFieldWidget
           fieldName="contentLevel"
           field={children.contentLevel}
         />
-        <Div className="col-span-2 @lg:col-span-1">
-          <SelectFieldWidget
-            fieldName="intelligence"
-            field={children.intelligence}
-          />
-        </Div>
+        <SelectFieldWidget
+          fieldName="intelligence"
+          field={children.intelligence}
+        />
       </Div>
       <FormAlertWidget field={{}} />
     </Div>
@@ -355,6 +354,7 @@ export function ModelsListWidget({
   const scheduledFilters = useRef<string | undefined>(undefined);
   const query = form?.watch("query");
   const modelType = form?.watch("modelType");
+  const inputType = form?.watch("inputType");
   const contentLevel = form?.watch("contentLevel");
   const intelligence = form?.watch("intelligence");
 
@@ -362,6 +362,7 @@ export function ModelsListWidget({
     const parsed = endpoint.requestSchema.safeParse({
       query,
       modelType,
+      inputType,
       contentLevel,
       intelligence,
     });
@@ -385,6 +386,7 @@ export function ModelsListWidget({
     canFilter,
     contentLevel,
     endpoint.requestSchema,
+    inputType,
     intelligence,
     modelType,
     query,
@@ -435,7 +437,7 @@ export function ModelsListWidget({
   }, [value, localQuery, activeContent]);
 
   const hasServerFilters = Boolean(
-    query || modelType || contentLevel || intelligence,
+    query || modelType || inputType || contentLevel || intelligence,
   );
   const clearServerFilters = (): void => {
     form?.reset({});

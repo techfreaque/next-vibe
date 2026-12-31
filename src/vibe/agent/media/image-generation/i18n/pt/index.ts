@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       unknownModelId:
-        "O ID do modelo de imagem é desconhecido. Chame models com modelType=image e copie o valor exato do campo id do modelo escolhido para model. Para editar uma imagem, inputs precisa incluir image. Se ainda não houver um modelo compatível escolhido, peça ao usuário que escolha um antes de tentar novamente.",
+        "O ID do modelo de imagem é desconhecido. Chame models com modelType=image e copie o valor exato do campo id do modelo escolhido para model. Para editar uma imagem, adicione inputType=image e veja só os modelos que aceitam uma imagem. Se ainda não houver um modelo compatível escolhido, peça ao usuário que escolha um antes de tentar novamente.",
       closestModelIds: "IDs parecidos: {{ids}}.",
       promptTooLong:
         "{{model}} aceita prompts de até {{limit}} caracteres. O seu tem {{length}}. Encurte o texto ou escolha um modelo com limite maior.",

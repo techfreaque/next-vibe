@@ -233,7 +233,7 @@ function renderListCli(
   const count = data.models.length;
   lines.push(
     chalk.dim(
-      `${String(count)} model${count === 1 ? "" : "s"}. Use --query, --contentLevel, --intelligence to filter.`,
+      `${String(count)} model${count === 1 ? "" : "s"}. Use --query, --inputType, --contentLevel, --intelligence to filter.`,
     ),
   );
 
@@ -260,7 +260,7 @@ function renderListMcp(
 
   lines.push("");
   lines.push(
-    `${String(data.models.length)} models. Use query/contentLevel/intelligence to filter.`,
+    `${String(data.models.length)} models. Use query/inputType/contentLevel/intelligence to filter.`,
   );
 
   return lines.join("\n");

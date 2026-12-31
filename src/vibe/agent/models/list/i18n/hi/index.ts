@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
           "मॉडल टाइप से फ़िल्टर करें: text (चैट/LLM), image (इमेज जनरेशन), video, या audio (TTS/STT/म्यूज़िक)। सभी टाइप के लिए खाली छोड़ें।",
         placeholder: "सभी टाइप",
       },
+      inputType: {
+        label: "इनपुट",
+        description:
+          "सिर्फ़ वे मॉडल जो इस तरह का इनपुट लेते हैं। टाइप और इनपुट, दोनों में इमेज चुनने पर वे मॉडल दिखते हैं जो मौजूदा इमेज को एडिट कर सकते हैं।",
+        placeholder: "कोई भी इनपुट",
+      },
       contentLevel: {
         label: "कंटेंट लेवल",
         description:

@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
           "Filtre por tipo de modelo: texto (chat/LLM), imagem (geração de imagens), vídeo ou áudio (TTS/STT/música). Deixe vazio para todos os tipos.",
         placeholder: "Todos os tipos",
       },
+      inputType: {
+        label: "Entrada",
+        description:
+          "Só os modelos que aceitam este tipo de entrada. Com o tipo Imagem e a entrada Imagem, aparecem os que conseguem editar uma imagem já existente.",
+        placeholder: "Qualquer entrada",
+      },
       contentLevel: {
         label: "Nível de conteúdo",
         description:

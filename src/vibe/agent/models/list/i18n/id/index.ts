@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
           "Filter menurut jenis model: text (obrolan/LLM), image (pembuatan gambar), video, atau audio (TTS/STT/musik). Biarkan kosong untuk semua jenis.",
         placeholder: "Semua jenis",
       },
+      inputType: {
+        label: "Masukan",
+        description:
+          "Hanya model yang menerima jenis masukan ini. Pilih Gambar sebagai jenis dan sebagai masukan untuk melihat model yang bisa mengedit gambar yang sudah ada.",
+        placeholder: "Semua masukan",
+      },
       contentLevel: {
         label: "Tingkat konten",
         description:

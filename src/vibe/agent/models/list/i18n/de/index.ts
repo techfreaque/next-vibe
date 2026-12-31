@@ -44,6 +44,12 @@ export const translations: typeof enTranslations = {
           "Nach Modelltyp filtern: text, image, video oder audio. Leer lassen für alle Typen.",
         placeholder: "Alle Typen",
       },
+      inputType: {
+        label: "Eingabe",
+        description:
+          "Nur Modelle, die diese Art von Eingabe annehmen. Mit dem Typ Bild und der Eingabe Bild erscheinen die Modelle, die ein vorhandenes Bild bearbeiten können.",
+        placeholder: "Jede Eingabe",
+      },
       contentLevel: {
         label: "Inhaltsstufe",
         description:

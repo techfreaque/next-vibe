@@ -43,6 +43,12 @@ export const translations = {
           "Filter by model type: text (chat/LLM), image (image generation), video, or audio (TTS/STT/music). Leave empty for all types.",
         placeholder: "All types",
       },
+      inputType: {
+        label: "Takes as input",
+        description:
+          "Only models that accept this kind of input. Together with type Image, the input Image lists the models that can edit a picture.",
+        placeholder: "Any input",
+      },
       contentLevel: {
         label: "Content level",
         description:

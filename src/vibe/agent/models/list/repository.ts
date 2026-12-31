@@ -29,7 +29,7 @@ import {
 import { IntelligenceLevelDB } from "../../skills/enum";
 import { isModelApproved } from "../access/rules";
 import { allModelDefinitions } from "../all-models";
-import { ModelUtility } from "../enum";
+import { type Modality, ModelUtility } from "../enum";
 import type { AnyModelOption, ModelDefinition } from "../models";
 import { getModelPrice, getModelPriceBasis, modelProviders } from "../models";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
@@ -151,28 +151,16 @@ function keyToLabel(key: string): string {
 
 function mapDefinitionToItem(
   def: ModelDefinition,
-  isAdmin: boolean,
+  /** What `price` and `id` stand for: the option a call of this model runs. */
+  option: AnyModelOption,
   t: ReturnType<typeof agentScopedTranslation.scopedT>["t"],
   listT: ModelListT,
   locale: CountryLanguage,
 ): ModelListItem {
-  const visibleOptions = allModelOptions.filter((opt: AnyModelOption) => {
-    if (opt.name !== def.name) {
-      return false;
-    }
-    if (!isAdmin && opt.adminOnly) {
-      return false;
-    }
-    return true;
-  });
-
-  const priceOption = visibleOptions[0] ?? null;
-  const price = priceOption ? getModelPrice(priceOption) : 0;
-
   const videoCaps = videoCapabilitiesByName.get(def.name);
 
   return {
-    id: visibleOptions[0]?.id ?? def.name,
+    id: option.id,
     name: def.name,
     provider: getProviderDisplayName(def),
     type: getModelType(def),
@@ -181,10 +169,8 @@ function mapDefinitionToItem(
     parameterCount: def.parameterCount ?? null,
     intelligence: keyToLabel(def.intelligence),
     content: keyToLabel(def.content),
-    price,
-    priceUnit: priceOption
-      ? describePriceUnit(priceOption, listT, locale)
-      : listT("get.priceUnit.request"),
+    price: getModelPrice(option),
+    priceUnit: describePriceUnit(option, listT, locale),
     supportsTools: def.supportsTools,
     utilities: def.utilities.map(keyToLabel),
     inputs: def.inputs,
@@ -218,6 +204,7 @@ function applyFilters(
   params: {
     query?: string;
     modelType?: string;
+    inputType?: Modality;
     contentLevel?: string;
     intelligence?: string;
   },
@@ -227,6 +214,10 @@ function applyFilters(
       if (getModelType(def) !== params.modelType) {
         return false;
       }
+    }
+
+    if (params.inputType && !def.inputs.includes(params.inputType)) {
+      return false;
     }
 
     if (params.contentLevel) {
@@ -278,6 +269,7 @@ export const ModelsListRepository = {
     data: {
       query?: string;
       modelType?: string;
+      inputType?: Modality;
       contentLevel?: string;
       intelligence?: string;
     },
@@ -293,8 +285,16 @@ export const ModelsListRepository = {
     // A voice this server cannot serve (no configured route) is not listed:
     // the model reading this list would pick it and the call could only fail.
     const availability = await getEnvAvailability();
+    const optionByName = new Map<string, AnyModelOption>();
+    for (const option of allModelOptions) {
+      if (!optionByName.has(option.name) && (isAdmin || !option.adminOnly)) {
+        optionByName.set(option.name, option);
+      }
+    }
     const catalog = allModelDefinitions.filter((def) => {
       if (
+        // Switched off: it has no id a call could take.
+        !optionByName.has(def.name) ||
         def.utilities.includes(ModelUtility.LEGACY) ||
         (!isAdmin && def.providers.every((provider) => provider.adminOnly)) ||
         !def.providers.some(({ id }) =>
@@ -314,9 +314,10 @@ export const ModelsListRepository = {
 
     const { t } = agentScopedTranslation.scopedT(locale);
     const { t: listT } = scopedTranslation.scopedT(locale);
-    const models = filtered.map((def) =>
-      mapDefinitionToItem(def, isAdmin, t, listT, locale),
-    );
+    const models = filtered.flatMap((def) => {
+      const option = optionByName.get(def.name);
+      return option ? [mapDefinitionToItem(def, option, t, listT, locale)] : [];
+    });
 
     return success({
       models,

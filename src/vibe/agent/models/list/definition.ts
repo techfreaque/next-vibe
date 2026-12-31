@@ -97,6 +97,22 @@ const { GET } = createEndpoint({
         schema: z.enum(["text", "image", "video", "audio"] as const).optional(),
       }),
 
+      inputType: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "get.fields.inputType.label" as const,
+        description: "get.fields.inputType.description" as const,
+        placeholder: "get.fields.inputType.placeholder" as const,
+        options: [
+          { value: "text", label: "enums.modelType.text" as const },
+          { value: "image", label: "enums.modelType.image" as const },
+          { value: "video", label: "enums.modelType.video" as const },
+          { value: "audio", label: "enums.modelType.audio" as const },
+        ],
+        columns: 4,
+        schema: z.enum(["text", "image", "video", "audio"] as const).optional(),
+      }),
+
       contentLevel: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
@@ -341,6 +357,10 @@ const { GET } = createEndpoint({
         contentLevel: ContentLevel.UNCENSORED,
       },
       imageModels: { modelType: "image" as const },
+      imageEditModels: {
+        modelType: "image" as const,
+        inputType: "image" as const,
+      },
       brilliantChat: {
         modelType: "text" as const,
         intelligence: IntelligenceLevel.BRILLIANT,

@@ -246,7 +246,7 @@ async function buildImageReferenceDetail(
   if (!available.some((model) => model.inputs.includes("image"))) {
     return `${intro} No image model available here can edit an existing picture.`;
   }
-  return `${intro} For an edit, look up compatible image models and their prices with the models tool (modelType=image). ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE}`;
+  return `${intro} For an edit, look up compatible image models and their prices with the models tool (modelType=image, inputType=image). ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE}`;
 }
 
 /**
