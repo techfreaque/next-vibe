@@ -1,3 +1,4 @@
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
 import { networkSchema } from "@/leads/geo/asn/network-type";
@@ -88,6 +89,70 @@ export const providerAttemptSchema = z.object({
   providerRiskLevel: providerRiskLevelSchema.nullable(),
   network: networkSchema.optional(),
 });
+
+const attemptCardSchema = z.object({
+  brand: z.string().nullable(),
+  bin: z.string().nullable(),
+  last4: z.string().nullable(),
+  country: z.string().nullable(),
+});
+export type AttemptCard = z.infer<typeof attemptCardSchema>;
+
+const attemptAddressSchema = z.object({
+  line1: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  city: z.string().nullable(),
+  country: z.string().nullable(),
+});
+export type AttemptAddress = z.infer<typeof attemptAddressSchema>;
+
+const accountAttemptSchema = z.object({
+  id: z.string(),
+  paymentId: z.string().nullable(),
+  attemptedAt: z.iso.datetime(),
+  amount: z.number().nullable(),
+  currency: z.enum(CurrenciesArr).nullable(),
+  status: attemptStatusSchema,
+  /** Our own risk policy refused the checkout before any card was charged. */
+  refusedByUs: z.boolean(),
+  declineCode: z.string().nullable(),
+  method: z.string().nullable(),
+  name: z.string().nullable(),
+  /** The account's own name, which our checkout link fills in. */
+  nameFilledIn: z.boolean(),
+  card: attemptCardSchema.nullable(),
+  address: attemptAddressSchema.nullable(),
+  streetAvs: cardCheckSchema.nullable(),
+  zipAvs: cardCheckSchema.nullable(),
+  threeDs: z.boolean().nullable(),
+  buyerCountry: z.string().nullable(),
+  network: networkSchema.nullable(),
+});
+export type AccountAttempt = z.infer<typeof accountAttemptSchema>;
+
+const accountLinkSchema = z.object({
+  userId: z.uuid(),
+  by: z.enum(["card", "profile", "device", "network"]),
+  card: attemptCardSchema.nullable(),
+});
+export type AccountLink = z.infer<typeof accountLinkSchema>;
+
+export const attemptReportSchema = z.object({
+  attempts: z.array(accountAttemptSchema),
+  links: z.array(accountLinkSchema),
+  /** Distinct values in the last hours before the newest attempt. */
+  summary: z.object({
+    cards: z.number().int(),
+    names: z.number().int(),
+    addresses: z.number().int(),
+    countries: z.number().int(),
+    buyerCountries: z.number().int(),
+    foreignAttempts: z.number().int(),
+    fraudDeclines: z.number().int(),
+    sharedCardAccounts: z.number().int(),
+  }),
+});
+export type AttemptReport = z.infer<typeof attemptReportSchema>;
 
 export const assessmentSchema = z.object({
   score: z.number().int(),

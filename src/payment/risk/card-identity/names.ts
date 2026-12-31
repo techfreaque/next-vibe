@@ -7,6 +7,7 @@ import {
   romanizedNameTokens,
   splitCardholderTokenKeys,
 } from "./name-tokens";
+import { cardIdentityKey } from "./whop";
 
 function isSubset(left: readonly string[], right: readonly string[]): boolean {
   return left.every((token) => right.includes(token));
@@ -17,6 +18,28 @@ export interface CardholderNameEvidence {
   rawName?: string | null;
   tokens?: readonly string[];
   key?: string | null;
+}
+
+/**
+ * True when a name is the account's own one. The checkout fills it in for the
+ * buyer (whopPrefilledUrl), so it says nothing about who holds the card.
+ */
+export function isAccountOwnName(
+  { rawName, tokens }: CardholderNameEvidence,
+  accountName: string | null | undefined,
+): boolean {
+  const own = normalizeCardholderNameTokens(accountName?.slice(0, 256));
+  if (!own.length) {
+    return false;
+  }
+  const readable = normalizeCardholderNameTokens(rawName?.slice(0, 256));
+  const [name, account] = readable.length
+    ? [readable, own]
+    : [
+        splitCardholderTokenKeys(tokens ?? []).tokenKeys,
+        own.map((token) => cardIdentityKey("cardholder-token", token)),
+      ];
+  return name.length === account.length && isSubset(name, account);
 }
 
 /** Damerau-Levenshtein distance between two lowercase ASCII/Unicode tokens (early exits > 2). */

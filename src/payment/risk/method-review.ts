@@ -25,7 +25,6 @@ import {
   findWhopAttemptOwner,
   loadAccountWhopMethodAttempts,
   readWhopMethodAttempt,
-  type WhopMethodAttempt,
 } from "./whop-attempts";
 
 export async function reviewWhopPaymentMethods(
@@ -86,32 +85,11 @@ export async function reviewWhopPaymentMethods(
   const networkLabel = (network: ReturnType<typeof lookup>): string =>
     formatIpNetwork(network, geoT(`network.${network.kind}`));
 
-  const attempts = new Map<string, WhopMethodAttempt>();
-  const knownMethods = new Set(
-    recent.filter(({ method }) => method).map(({ paymentId }) => paymentId),
-  );
-  for (const event of [...recent, current]) {
-    if (!event.method && knownMethods.has(event.paymentId)) {
-      continue;
-    }
-    const key = `${event.paymentId}:${event.instrument ?? event.methodToken ?? event.displayKey ?? event.method}`;
-    const saved = attempts.get(key);
-    attempts.set(
-      key,
-      saved
-        ? {
-            ...saved,
-            ip: saved.ip ?? event.ip,
-            streetAvs: saved.streetAvs ?? event.streetAvs,
-            zipAvs: saved.zipAvs ?? event.zipAvs,
-          }
-        : event,
-    );
-  }
   await sendRiskReviewAlert(
     {
       ...owner,
       reason: "methodVelocity",
+      current,
       subject: t("reviewMail.methodsSubject", { id: owner.userId.slice(0, 8) }),
       content: {
         headline: t("reviewMail.methodsIntro", {
@@ -122,34 +100,6 @@ export async function reviewWhopPaymentMethods(
           {
             label: t("reviewMail.earlierPayments"),
             value: String(paid.length),
-          },
-        ],
-        tables: [
-          {
-            title: dossierT("providerAttempts"),
-            columns: [
-              dossierT("attemptTime"),
-              t("reviewMail.method"),
-              dossierT("status"),
-              geoT("network.payment"),
-              dossierT("streetAvs"),
-              dossierT("zipAvs"),
-            ],
-            rows: [...attempts.values()].map((attempt) => [
-              date.format(attempt.attemptedAt),
-              attempt.method ?? dossierT("missing"),
-              `${[dossierT(`state.${attempt.status}`), attempt.failureCode ?? attempt.result].join(" · ")}
-${attempt.paymentId}`,
-              attempt.ip
-                ? networkLabel(lookup(attempt.ip))
-                : dossierT("missing"),
-              attempt.streetAvs
-                ? dossierT(`check.${attempt.streetAvs}`)
-                : dossierT("missing"),
-              attempt.zipAvs
-                ? dossierT(`check.${attempt.zipAvs}`)
-                : dossierT("missing"),
-            ]),
           },
         ],
         sections: [

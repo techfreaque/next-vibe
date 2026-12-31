@@ -52,6 +52,7 @@ import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { RevenueReportRepository } from "@/payment/analytics/revenue/repository";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
+import { loadAttemptReportMail } from "@/payment/risk/attempt-dossier/account-report";
 import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "@/payment/risk/hold-review/sweep/constants";
 import {
   isCustomerExit,
@@ -3111,7 +3112,14 @@ export class FinanceRepository {
         : "skipped: no recipient (non-production instance)";
     } else {
       const mailLocale = getInternalMailLocale();
-      const content = composeFinanceAlertMail(c, mailLocale);
+      const { holdUserId } = c.metadata;
+      const content = composeFinanceAlertMail(
+        c,
+        mailLocale,
+        typeof holdUserId === "string"
+          ? await loadAttemptReportMail(holdUserId, mailLocale, logger)
+          : null,
+      );
       const failures: string[] = [];
       for (const [index, to] of recipients.entries()) {
         const label =

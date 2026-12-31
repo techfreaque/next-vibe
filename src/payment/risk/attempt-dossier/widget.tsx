@@ -1,5 +1,6 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
@@ -7,7 +8,10 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ExternalLink } from "next-vibe/ui/components/link";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -32,6 +36,76 @@ import { scopedTranslation as paymentTranslation } from "../../i18n";
 import { scopedTranslation as holdTranslation } from "../hold-review/i18n";
 import { scopedTranslation as riskTranslation } from "../i18n";
 import type definition from "./definition";
+import type { AttemptReport } from "./evidence";
+import type { DossierT } from "./i18n";
+import {
+  attemptCells,
+  attemptColumnLabel,
+  attemptColumns,
+  linkLabel,
+  reportReason,
+} from "./report";
+
+function AttemptTable({
+  report,
+  locale,
+  t,
+}: {
+  report: AttemptReport;
+  locale: CountryLanguage;
+  t: DossierT;
+}): JSX.Element {
+  const rows = report.attempts.map((attempt) => ({
+    id: attempt.id,
+    cells: attemptCells(attempt, locale),
+  }));
+  return (
+    <SectionGroup title={t("providerAttempts")}>
+      <P className="mb-3 text-sm font-medium">{reportReason(report, t)}</P>
+      <RecordTable
+        label={t("providerAttempts")}
+        empty={{ title: t("noAttempts") }}
+        columns={attemptColumns.map((id) => ({
+          id,
+          label: attemptColumnLabel(id, t),
+          numeric: id === "amount",
+        }))}
+        rows={rows.map(({ id, cells }) => ({
+          id,
+          cells: Object.fromEntries(
+            attemptColumns.map((column) => [
+              column,
+              <Span
+                key={column}
+                className="whitespace-pre-line [overflow-wrap:normal]"
+              >
+                {cells[column]}
+              </Span>,
+            ]),
+          ),
+        }))}
+        compact={
+          <Div className="flex flex-col divide-y rounded-lg border bg-card">
+            {rows.map(({ id, cells }) => (
+              <Div key={id} className="flex flex-col gap-1 p-3 text-sm">
+                {attemptColumns.map((column) => (
+                  <Div key={column} className="flex flex-row gap-3">
+                    <Span className="w-28 shrink-0 text-muted-foreground">
+                      {attemptColumnLabel(column, t)}
+                    </Span>
+                    <Span className="min-w-0 whitespace-pre-line">
+                      {cells[column]}
+                    </Span>
+                  </Div>
+                ))}
+              </Div>
+            ))}
+          </Div>
+        }
+      />
+    </SectionGroup>
+  );
+}
 
 export function PaymentAttemptDossierWidget({
   field,
@@ -74,6 +148,9 @@ export function PaymentAttemptDossierWidget({
       )}
       {data && (
         <>
+          {data.report && (
+            <AttemptTable report={data.report} locale={locale} t={t} />
+          )}
           <DetailGrid>
             <DetailField label={t("userId")} value={data.targetUserId} mono />
             {data.signupNetwork && (
@@ -109,7 +186,14 @@ export function PaymentAttemptDossierWidget({
             )}
             <DetailField
               label={t("related")}
-              value={(data.relatedUserIds ?? []).join(", ") || t("noneRelated")}
+              value={
+                (data.report
+                  ? data.report.links.map(
+                      (link) => `${link.userId} (${linkLabel(link, t)})`,
+                    )
+                  : (data.relatedUserIds ?? [])
+                ).join(", ") || t("noneRelated")
+              }
               mono
             />
           </DetailGrid>

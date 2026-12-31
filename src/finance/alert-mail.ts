@@ -24,12 +24,14 @@ import { spendEvidenceCopy, spendEvidenceSchema } from "./spend-evidence";
 export function composeFinanceAlertMail(
   candidate: AlertCandidate,
   locale: CountryLanguage,
+  attemptReport?: Parameters<typeof buildOverdueHoldMail>[3],
 ): ReturnType<typeof renderInternalMail> & { subject: string } {
   if (candidate.dedupKey.startsWith(OVERDUE_WHOP_HOLD_ALERT_PREFIX)) {
     return buildOverdueHoldMail(
       candidate.metadata,
       locale,
       coreEnv.NEXT_PUBLIC_APP_URL,
+      attemptReport,
     );
   }
   const { t } = scopedTranslation.scopedT(locale);

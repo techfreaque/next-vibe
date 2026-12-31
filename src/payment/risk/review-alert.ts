@@ -22,7 +22,9 @@ import {
 
 import { paymentTransactions } from "../db";
 import { scopedTranslation } from "../i18n";
+import { loadAttemptReportMail } from "./attempt-dossier/account-report";
 import { METHOD_REVIEW_WINDOW_MS } from "./attempt-rules";
+import type { WhopMethodAttempt } from "./whop-attempts";
 
 /** Why a person has to decide on a payment. One alert per payment and reason. */
 export type RiskReviewReason = "clearScore" | "issuerFlag" | "methodVelocity";
@@ -58,12 +60,15 @@ interface RiskReviewAlertInput {
     "headline" | "figures" | "tables" | "sections"
   >;
   action?: string;
+  /** The delivery being handled, which may not be stored yet. */
+  current?: WhopMethodAttempt;
 }
 
 export function composeRiskReviewAlertMail(
   input: RiskReviewAlertInput,
   payment: { amount: string; currency: string },
   locale: CountryLanguage,
+  report: Awaited<ReturnType<typeof loadAttemptReportMail>> = null,
 ): ReturnType<typeof renderInternalMail> & { subject: string } {
   const { t } = scopedTranslation.scopedT(locale);
   return {
@@ -71,7 +76,9 @@ export function composeRiskReviewAlertMail(
     ...renderInternalMail({
       locale,
       ...input.content,
+      tables: [...(report?.tables ?? []), ...(input.content.tables ?? [])],
       figures: [
+        ...(report?.figures ?? []),
         {
           label: t("reviewMail.amount"),
           value: new Intl.NumberFormat(toIntlLocale(locale), {
@@ -168,8 +175,18 @@ export async function sendRiskReviewAlert(
     return false;
   }
   const locale = getInternalMailLocale();
+  const report = await loadAttemptReportMail(
+    input.userId,
+    locale,
+    logger,
+    input.current,
+  );
   const sent = await sendViaPlatformMailer(
-    { to, ccEmail, ...composeRiskReviewAlertMail(input, claimed, locale) },
+    {
+      to,
+      ccEmail,
+      ...composeRiskReviewAlertMail(input, claimed, locale, report),
+    },
     logger,
     locale,
   );

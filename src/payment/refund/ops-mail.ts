@@ -29,6 +29,7 @@ import { PaymentProvider, RefundStatus } from "../enum";
 import { scopedTranslation as paymentTranslation } from "../i18n";
 import { minorToDecimal } from "../money";
 import { whopMoneySchema, whopMoneyToMinor } from "../providers/whop/api";
+import { loadAttemptReportMail } from "../risk/attempt-dossier/account-report";
 import { paymentRiskAssessments } from "../risk/db";
 import { paymentHoldReviews } from "../risk/hold-review/db";
 import { scopedTranslation as holdTranslation } from "../risk/hold-review/i18n";
@@ -390,6 +391,9 @@ export async function sendReversalOpsMail(
       const media = row.payment.userId
         ? await loadCustomerMedia(row.payment.userId, logger)
         : undefined;
+      const report = row.payment.userId
+        ? await loadAttemptReportMail(row.payment.userId, locale, logger)
+        : null;
       for (const entry of entries) {
         const flag = paymentMetadata?.issuerFlag;
         const trigger =
@@ -432,6 +436,7 @@ export async function sendReversalOpsMail(
           locale,
           headline,
           figures: [
+            ...(report?.figures ?? []),
             { label: t("opsMail.amount"), value: amount },
             {
               label: t("widget.originalAmount"),
@@ -441,7 +446,10 @@ export async function sendReversalOpsMail(
             { label: t("opsMail.disputeFees"), value: feeLabel(postSaleFee) },
             { label: t("opsMail.customerMail"), value: t(noticeKeys[notice]) },
           ],
-          tables: customerMediaTables(media, locale),
+          tables: [
+            ...(report?.tables ?? []),
+            ...customerMediaTables(media, locale),
+          ],
           sections: [
             { title: t("opsMail.trigger"), paragraphs: [trigger] },
             { title: t("opsMail.signals"), paragraphs: signals },

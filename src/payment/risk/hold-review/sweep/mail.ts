@@ -7,6 +7,7 @@ import { scopedTranslation as productTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
 import { scopedTranslation as dossierTranslation } from "../../attempt-dossier/i18n";
+import type { attemptReportMail } from "../../attempt-dossier/report";
 import { PaymentRiskSignalCode } from "../../enum";
 import { scopedTranslation as riskTranslation } from "../../i18n";
 import { PAYMENT_RISK_SCORE_MAX } from "../../rules";
@@ -18,6 +19,7 @@ export function buildOverdueHoldMail(
   metadata: Readonly<Record<string, string | number | boolean | null>>,
   locale: CountryLanguage,
   appUrl?: string,
+  report?: ReturnType<typeof attemptReportMail> | null,
 ): ReturnType<typeof renderInternalMail> & { subject: string } {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: holdT } = holdTranslation.scopedT(locale);
@@ -84,7 +86,9 @@ export function buildOverdueHoldMail(
     ...renderInternalMail({
       locale,
       headline,
+      tables: report?.tables,
       figures: [
+        ...(report?.figures ?? []),
         { label: t("mail.age"), value: age },
         {
           label: t("mail.risk"),

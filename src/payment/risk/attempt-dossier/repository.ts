@@ -27,11 +27,11 @@ import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../../checkout/risk-hold";
 import { paymentRefunds, paymentTransactions } from "../../db";
 import { PaymentProvider } from "../../enum";
 import { cardPaymentBlockDecisions } from "../card-block/db";
-import { resolveRelatedCardPaymentAnchors } from "../card-identity/resolver";
 import { paymentRiskAssessments } from "../db";
 import { paymentHoldReviews } from "../hold-review/db";
 import { HoldOutcome, HoldReason } from "../hold-review/enum";
 import { loadSignupNetwork } from "../signup-evidence";
+import { loadAttemptReport } from "./account-report";
 import {
   dossierPageSize,
   type DossierRequest,
@@ -68,7 +68,7 @@ export class PaymentAttemptDossierRepository {
       const block = cardPaymentBlockDecisions;
       const hold = paymentHoldReviews;
       const other = alias(payment, "other_payment");
-      const [rows, [blockRow], related, lookup] = await Promise.all([
+      const [rows, [blockRow], lookup] = await Promise.all([
         db
           .select({
             id: payment.id,
@@ -141,7 +141,6 @@ export class PaymentAttemptDossierRepository {
           .where(eq(block.userId, user.id))
           .orderBy(desc(block.decidedAt), desc(block.blocked), desc(block.id))
           .limit(1),
-        resolveRelatedCardPaymentAnchors(user.id, logger),
         ipNetworkLookup(logger),
       ]);
 
@@ -156,58 +155,47 @@ export class PaymentAttemptDossierRepository {
         ),
       ];
       const refund = paymentRefunds;
-      const [whop, stripe, refunds, relatedUsers, signupNetwork] =
-        await Promise.all([
-          loadWhopAttempts(
-            intents(PaymentProvider.WHOP),
-            lookup,
-            selected.flatMap(({ provider, checkout, intent }) =>
-              provider === PaymentProvider.WHOP && checkout && !intent
-                ? [checkout]
-                : [],
-            ),
+      const [whop, stripe, refunds, signupNetwork, report] = await Promise.all([
+        loadWhopAttempts(
+          intents(PaymentProvider.WHOP),
+          lookup,
+          selected.flatMap(({ provider, checkout, intent }) =>
+            provider === PaymentProvider.WHOP && checkout && !intent
+              ? [checkout]
+              : [],
           ),
-          loadStripeAttempts(intents(PaymentProvider.STRIPE)),
-          selected.length
-            ? db
-                .select({
-                  id: refund.id,
-                  transactionId: refund.transactionId,
-                  status: refund.status,
-                })
-                .from(refund)
-                .where(
-                  and(
-                    eq(refund.userId, user.id),
-                    inArray(
-                      refund.transactionId,
-                      selected.map(({ id }) => id),
-                    ),
+        ),
+        loadStripeAttempts(intents(PaymentProvider.STRIPE)),
+        selected.length
+          ? db
+              .select({
+                id: refund.id,
+                transactionId: refund.transactionId,
+                status: refund.status,
+              })
+              .from(refund)
+              .where(
+                and(
+                  eq(refund.userId, user.id),
+                  inArray(
+                    refund.transactionId,
+                    selected.map(({ id }) => id),
                   ),
-                )
-                .orderBy(desc(refund.createdAt), desc(refund.id))
-            : [],
-          related.userIds.length || related.networkUserIds.length
-            ? db
-                .select({ id: users.id })
-                .from(users)
-                .where(
-                  inArray(users.id, [
-                    ...related.userIds,
-                    ...related.networkUserIds,
-                  ]),
-                )
-                .orderBy(users.id)
-            : [],
-          loadSignupNetwork(user.id, lookup),
-        ]);
+                ),
+              )
+              .orderBy(desc(refund.createdAt), desc(refund.id))
+          : [],
+        loadSignupNetwork(user.id, lookup),
+        loadAttemptReport(user.id, logger),
+      ]);
 
       return success({
         targetUserId: user.id,
         signupNetwork,
+        report,
         currentPage: page,
         hasMore: rows.length > dossierPageSize,
-        relatedUserIds: relatedUsers.map(({ id }) => id),
+        relatedUserIds: report.links.map((link) => link.userId),
         block: blockRow
           ? {
               blocked: blockRow.blocked,

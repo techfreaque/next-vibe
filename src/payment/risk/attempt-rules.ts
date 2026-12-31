@@ -65,6 +65,11 @@ const cardProblemCodes = new Set([
   "payment_intent_authentication_failure",
 ]);
 
+/** The bank or the payment provider declined because it suspects fraud. */
+export function isFraudDecline(code: string | null): boolean {
+  return code !== null && hardFraudCodes.has(code.toLowerCase());
+}
+
 export function isProcessorBlock(code: string | null): boolean {
   return code !== null && processorBlockCodes.has(code.toLowerCase());
 }

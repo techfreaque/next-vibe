@@ -101,6 +101,9 @@ const attemptMailSchema = z.object({
     .regex(/^\d{4}$/u)
     .nullish(),
   country: z.string().nullish(),
+  cardCountry: z.string().nullish(),
+  brand: z.string().nullish(),
+  bin: z.string().nullish(),
 });
 const attemptMailEnvelopeSchema = z.object({
   data: whopPaymentFields.pick({
@@ -133,7 +136,14 @@ export function encryptWhopAttemptMailEvidence(
     const country = card?.issuing_country ?? billing_address?.country;
     return name || last4 || country
       ? encryptEnvValue(
-          JSON.stringify({ name, last4, country }),
+          JSON.stringify({
+            name,
+            last4,
+            country,
+            cardCountry: card?.issuing_country,
+            brand: card?.brand,
+            bin: card?.issuer_identification_number,
+          }),
           attemptMailKey(),
         )
       : undefined;

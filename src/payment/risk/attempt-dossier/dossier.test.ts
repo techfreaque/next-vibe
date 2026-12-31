@@ -47,6 +47,7 @@ const gateDecline = crypto.randomUUID();
 const voidedHold = crypto.randomUUID();
 const capturedBeforeVoid = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
+const ringUser = crypto.randomUUID();
 const actor: JwtPrivatePayloadType = {
   id: crypto.randomUUID(),
   leadId: crypto.randomUUID(),
@@ -56,7 +57,8 @@ const actor: JwtPrivatePayloadType = {
 
 beforeAll(async () => {
   await pg.exec(`
-    create table users (id uuid primary key, created_at timestamp not null);
+    create table users (id uuid primary key, created_at timestamp not null, private_name text);
+    create table subscriptions (user_id uuid, provider text, provider_subscription_id text);
     create table payment_transactions (
       id uuid primary key, user_id uuid, deleted_user_ref text,
       provider text not null, provider_payment_intent_id text,
@@ -92,8 +94,8 @@ beforeAll(async () => {
       lead_id uuid, user_id uuid, link_reason text, linked_at timestamp, created_at timestamp
     );
     create table leads (id uuid, tracking_data jsonb, ip_address text, source text, metadata jsonb, user_agent text);
-    insert into users values ('${target}', '2025-01-01'), ('${peer}', '2025-01-01'), ('${unlinked}', '2025-01-01');
-    insert into users values ('${declinedAccount}', '2025-01-01');
+    insert into users (id, created_at) values ('${target}', '2025-01-01'), ('${peer}', '2025-01-01'), ('${unlinked}', '2025-01-01');
+    insert into users (id, created_at) values ('${declinedAccount}', '2025-01-01');
     insert into payment_transactions values
       ('${whopPayment}', '${target}', null, '${PaymentProvider.WHOP}', 'pay_fixture', '${PaymentStatus.REFUNDED}', '2025-02-05', 'bank_declined'),
       ('${stripePayment}', '${target}', null, '${PaymentProvider.STRIPE}', 'pi_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-04', 'private_sentinel'),
@@ -115,12 +117,13 @@ beforeAll(async () => {
       from generate_series(1, 23) n;
     alter table payment_transactions add column amount numeric not null default 10;
     alter table payment_transactions add column currency text not null default 'EUR';
-    insert into users values ('${cryptoAccount}', '2025-01-01');
+    insert into users (id, created_at) values ('${cryptoAccount}', '2025-01-01');
     insert into payment_transactions values
       ('${paidCrypto}', '${cryptoAccount}', null, '${PaymentProvider.NOWPAYMENTS}', 'pi_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-05', null, 24.50, 'PLN'),
       ('${pendingCrypto}', '${cryptoAccount}', null, '${PaymentProvider.NOWPAYMENTS}', null, '${PaymentStatus.PENDING}', '2025-02-06', null, 24.50, 'PLN');
     alter table payment_transactions add column provider_session_id text;
-    insert into users values ('${achUser}', '2025-01-01');
+    alter table payment_transactions add column metadata jsonb;
+    insert into users (id, created_at) values ('${achUser}', '2025-01-01');
     insert into payment_transactions (id,user_id,provider,status,created_at,provider_session_id)
       values ('${achCheckout}','${achUser}','${PaymentProvider.WHOP}','${PaymentStatus.PENDING}','2025-02-01','ch_debit_fixture');
     insert into payment_webhooks (provider_event_id,event_type,data,created_at)
@@ -198,6 +201,114 @@ it("shows a signed ACH attempt linked only by checkout ID", async () => {
   });
 });
 
+it("reports what was entered at each attempt, also when only the provider knows it", async () => {
+  const card = {
+    brand: "mastercard",
+    issuer_identification_number: "51437726",
+    last4: "8970",
+    issuing_country: "US",
+  };
+  const event = (
+    type: string,
+    id: string,
+    at: string,
+    extra: Record<string, string | number | object>,
+  ): string =>
+    JSON.stringify({
+      type,
+      timestamp: at,
+      data: { id, checkout_configuration_id: "ch_ring_fixture", ...extra },
+    });
+  const address = {
+    line1: "1 Sample Street",
+    postal_code: "10115",
+    city: "Berlin",
+    country: "DE",
+  };
+  const rows = [
+    [
+      "whop.ignored",
+      event("payment.created", "pay_ring_one", "2025-03-01T10:00:00Z", {
+        metadata: { userId: ringUser },
+        payment_instrument: { card },
+        billing_address: { ...address, name: "Sample Buyer" },
+      }),
+    ],
+    [
+      "payment_intent.payment_failed",
+      event("payment.failed", "pay_ring_one", "2025-03-01T10:00:05Z", {
+        decline_code: "withdrawal_count_limit_exceeded",
+        last_payment_attempt_at: "2025-03-01T10:00:04Z",
+      }),
+    ],
+    [
+      "whop.ignored",
+      event("payment.created", "pay_ring_two", "2025-03-01T10:02:00Z", {
+        metadata: { userId: ringUser },
+        payment_instrument: { card: { ...card, last4: "1234" } },
+        billing_address: { ...address, country: "US", name: "Typed Name" },
+      }),
+    ],
+    [
+      "whop.ignored",
+      event("payment.created", "pay_foreign", "2025-03-01T10:03:00Z", {
+        metadata: { userId: peer },
+        billing_address: { ...address, name: "Somebody Else" },
+      }),
+    ],
+  ] as const;
+  await pg.query(
+    `insert into users values ($1, '2025-01-01', 'sample  BUYER')`,
+    [ringUser],
+  );
+  await pg.query(
+    `insert into payment_transactions (id,user_id,provider,status,created_at,provider_session_id,amount)
+     values (gen_random_uuid(),$1,'${PaymentProvider.WHOP}','${PaymentStatus.PENDING}','2025-03-01','ch_ring_fixture',7.56)`,
+    [ringUser],
+  );
+  for (const [index, [kind, body]] of rows.entries()) {
+    await pg.query(
+      `insert into payment_webhooks (provider_event_id,event_type,data,created_at)
+       values ($1,$2,to_jsonb($3::text),'2025-03-01')`,
+      [`whop_ring_${index}`, kind, body],
+    );
+  }
+  const result = await lookup({ userId: ringUser, page: 1 });
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      report: {
+        attempts: [
+          { paymentId: "pay_ring_two", status: "pending", name: "Typed Name", nameFilledIn: false },
+          {
+            paymentId: "pay_ring_one",
+            status: "failed",
+            declineCode: "withdrawal_count_limit_exceeded",
+            amount: 7.56,
+            name: "Sample Buyer",
+            nameFilledIn: true,
+            card: { brand: "mastercard", bin: "51437726", last4: "8970", country: "US" },
+            address: { city: "Berlin", country: "DE" },
+          },
+        ],
+        summary: { cards: 2, names: 1, countries: 2 },
+      },
+    },
+  });
+  expect(result.success && result.data.report?.attempts).toHaveLength(2);
+  if (!result.success || !result.data.report) {
+    return;
+  }
+  const { attemptReportMail } = await import("./report");
+  const mail = JSON.stringify(
+    attemptReportMail(result.data.report, defaultLocale),
+  );
+  expect(mail).toContain("Mastercard 5143 7726 •••• 8970 · US");
+  expect(mail).toContain("Sample Buyer\\n(filled in by us)");
+  expect(mail).not.toContain("Typed Name\\n(filled");
+  expect(mail).not.toContain("Somebody Else");
+});
+
 it("retains chronological retries and separates absent, negative and unchecked results", async () => {
   const result = await lookup({ userId: target, page: 1 });
   expect(result).toMatchObject({
@@ -260,7 +371,10 @@ it("retains chronological retries and separates absent, negative and unchecked r
   });
   expect(ambiguous?.providerAttempts).toEqual([]);
   expect(unobserved?.providerAttempts).toEqual([]);
-  const serialized = JSON.stringify(result);
+  // Name, card and address stand in the admin report and nowhere else.
+  const { report, ...rest } = result.data;
+  expect(report?.links).toEqual([{ userId: peer, by: "network", card: null }]);
+  const serialized = JSON.stringify(rest);
   for (const hidden of [
     "private_sentinel",
     "pay_fixture",

@@ -20,10 +20,13 @@ import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
 import { whopCheckoutIdSql, whopPaymentSchema } from "../providers/whop/api";
 import {
+  decryptWhopAttemptMailEvidence,
   whopAttemptEvidenceSchema,
   whopSavedMethodKey,
 } from "../providers/whop/attempt-evidence";
 import {
+  type AttemptAddress,
+  type AttemptCard,
   cardCheck,
   type providerAttemptSchema,
 } from "./attempt-dossier/evidence";
@@ -46,6 +49,15 @@ export interface WhopMethodAttempt extends PaymentMethodObservation {
   threeDs: boolean | null;
   riskScore: number | null;
   ip: string | null;
+  /** Our account in the checkout metadata; stored declines lack it. */
+  accountId: string | null;
+  card: AttemptCard | null;
+  /** As entered at the checkout: name and billing address. */
+  billing: AttemptBilling | null;
+}
+
+export interface AttemptBilling extends AttemptAddress {
+  name: string | null;
 }
 
 const results = {
@@ -95,6 +107,8 @@ const deliverySchema = z.object({
         .nullish()
         .catch(undefined),
       last_setup_error: z.object({ code: z.string().nullish() }).nullish(),
+      // A stored decline keeps the buyer's details only in encrypted form.
+      cardholderMail: z.string().nullish().catch(null),
     }),
   ),
 });
@@ -127,6 +141,10 @@ export function readWhopMethodAttempt(
   }
   const setup = type.startsWith("setup_intent.");
   const card = data.payment_instrument?.card;
+  const address = data.billing_address;
+  const kept = data.cardholderMail
+    ? decryptWhopAttemptMailEvidence(data.cardholderMail)
+    : undefined;
   const evidence = data.whopAttempt;
   const snapshot = evidence?.preCaptureAttempt;
   const method =
@@ -190,6 +208,27 @@ export function readWhopMethodAttempt(
     threeDs: data.three_ds_verified ?? snapshot?.threeDsVerified ?? null,
     riskScore: data.risk_score ?? evidence?.riskScore ?? null,
     ip: data.ip_address ?? null,
+    accountId:
+      typeof data.metadata?.userId === "string" ? data.metadata.userId : null,
+    card:
+      card || kept?.last4
+        ? {
+            brand: card?.brand ?? kept?.brand ?? null,
+            bin: card?.issuer_identification_number ?? kept?.bin ?? null,
+            last4: card?.last4 ?? kept?.last4 ?? null,
+            country: card?.issuing_country ?? kept?.cardCountry ?? null,
+          }
+        : null,
+    billing:
+      address || kept?.name
+        ? {
+            name: address?.name ?? kept?.name ?? null,
+            line1: address?.line1 ?? null,
+            postalCode: address?.postal_code ?? null,
+            city: address?.city ?? null,
+            country: address?.country ?? null,
+          }
+        : null,
   };
 }
 

@@ -20,6 +20,7 @@ import { networkSchema } from "@/leads/geo/asn/network-type";
 import { PaymentProviderDB, PaymentStatusDB, RefundStatusDB } from "../../enum";
 import {
   assessmentSchema,
+  attemptReportSchema,
   blockReasonSchema,
   failureCodeSchema,
   providerAttemptSchema,
@@ -101,6 +102,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "next",
         schema: z.boolean(),
+      }),
+      report: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "providerAttempts",
+        schema: attemptReportSchema.optional(),
       }),
       payments: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
