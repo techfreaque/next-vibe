@@ -77,6 +77,16 @@ const PYPI_WHEELS: readonly PinnedWheel[] = [
     depends: [],
   },
   {
+    // The last release that takes the Pillow of the Pyodide distribution.
+    name: "reportlab",
+    version: "5.1.0",
+    fileName: "reportlab-5.1.0-py3-none-any.whl",
+    url: "https://files.pythonhosted.org/packages/4a/3c/bf68d44f160b44685fc714f746a954c71d0091b3dc4fd3c8670154b44841/reportlab-5.1.0-py3-none-any.whl",
+    sha256: "59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df",
+    imports: ["reportlab"],
+    depends: ["pillow", "charset-normalizer"],
+  },
+  {
     name: "xlsxwriter",
     version: "3.3.6",
     fileName: "xlsxwriter-3.3.6-py3-none-any.whl",

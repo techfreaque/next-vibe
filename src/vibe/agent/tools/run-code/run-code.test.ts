@@ -124,6 +124,37 @@ describe("run_code sandbox isolation", () => {
     });
   }, 35_000);
 
+  it("writes a PDF with a table and Polish letters through reportlab (prod gQs0aIKW)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: [
+          "import io, os, matplotlib, pypdf",
+          "from reportlab.lib.pagesizes import A4",
+          "from reportlab.lib.styles import ParagraphStyle",
+          "from reportlab.pdfbase import pdfmetrics",
+          "from reportlab.pdfbase.ttfonts import TTFont",
+          "from reportlab.platypus import Paragraph, SimpleDocTemplate, Table",
+          'font = os.path.join(matplotlib.get_data_path(), "fonts/ttf/DejaVuSans.ttf")',
+          'pdfmetrics.registerFont(TTFont("DejaVuSans", font))',
+          "data = io.BytesIO()",
+          "SimpleDocTemplate(data, pagesize=A4).build([",
+          '    Paragraph("Zażółć gęślą jaźń", ParagraphStyle("body", fontName="DejaVuSans")),',
+          '    Table([["Item", "Price"], ["Tea", "4"]]),',
+          "])",
+          "print(pypdf.PdfReader(data).pages[0].extract_text())",
+        ].join("\n"),
+        cwd: "/work",
+        files: [],
+        writableRoots: [],
+      },
+      logger,
+    );
+    expect(outcome).toMatchObject({ ok: true, result: { ok: true } });
+    const text = outcome.ok ? outcome.result.stdout : "";
+    expect(text).toContain("Zażółć gęślą jaźń");
+    expect(text).toContain("Price");
+  }, 35_000);
+
   it("says that a long printout has a gap, not the file (T-285)", async () => {
     const outcome = await runInSandbox(
       {
