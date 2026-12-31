@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       body: "Die großen Namen neben offenen und unzensierten Modellen, in einem Chat. Unzensiert gibt es in zwei Sorten: Mainstream-Modelle ohne Verweigerungen und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Modellwechsel jederzeit.",
     },
     control: {
-      title: "Den Filter stellen sie selbst ein",
-      body: "Keine stillen Ablehnungen, über die andere entscheiden. Jeder Nutzer wählt seine Filterstufe.",
+      title: "Die Grenzen setzen sie selbst",
+      body: "Keine stillen Ablehnungen, über die andere entscheiden. Jeder Nutzer wählt selbst: Mainstream, offen oder unzensiert.",
     },
     free: {
       title: "Kostenloser Einstieg",

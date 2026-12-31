@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       rules: {
         topic: "Quem decide o que é respondido",
         chatgpt: "As políticas de uso e as salvaguardas da OpenAI.",
-        us: "Nenhuma camada de recusa e nenhum filtro extra no nível sem censura.",
+        us: "Nenhuma camada de recusa e nenhuma censura extra no nível sem censura.",
       },
       models: {
         topic: "Modelos para escolher",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       "No {{appName}}, trocar de modelo muda qual modelo responde. As salvaguardas dele continuam valendo.",
     twoKinds:
       "Alguns modelos sem censura usam abliteração ou fine-tuning para reduzir as recusas. O UncensoredLM é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias. Confira as afirmações factuais nas suas fontes.",
-    modelsLink: "Veja todos os modelos por nível de filtro",
+    modelsLink: "Veja todos os modelos por nível de conteúdo",
   },
   switch: {
     title: "Posso trocar de modelo no meio de um chat?",

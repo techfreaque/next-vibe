@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Erwachseneninhalt, weil die KI nicht Nein sagt",
-    p1: "unbottled.ai ist eine KI-Plattform für alles: Chat, Bilder, Video, Musik, Sprache, eine API. Mainstream-Modelle neben unzensierten. Erwachsene stellen ihre Filterstufe selbst ein, und vor den unzensierten Modellen steht eine einmalige 18+-Bestätigung. Mehr haben wir nicht verbrochen.",
+    p1: "unbottled.ai ist eine KI-Plattform für alles: Chat, Bilder, Video, Musik, Sprache, eine API. Mainstream-Modelle neben unzensierten. Erwachsene stellen ihre Inhaltsstufe selbst ein, und vor den unzensierten Modellen steht eine einmalige 18+-Bestätigung. Mehr haben wir nicht verbrochen.",
     p2: "Soweit wir das beurteilen können, geht es nicht um das, was wir veröffentlichen. Es geht darum, was unsere KI nicht verweigert. Ein Modell, das eine unbequeme Frage beantwortet, statt dir eine Predigt zu halten, landet für die Zahlungsbranche in derselben Schublade wie Pornografie. Das muss man sich auf der Zunge zergehen lassen.",
     callout:
       "Ein Chatbot, der dir antwortet, gilt jetzt als Erwachseneninhalt. Das ist kein Jugendschutz. Das ist Meinungskontrolle.",
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     title: "Was man uns angeboten hat",
     p1: "Noch am selben Abend ließ unsere Betriebs-KI einen Recherche-Agenten die öffentlichen Richtlinien von 26 Zahlungsanbietern durcharbeiten. Das Ergebnis war eindeutig. Die meisten großen Anbieter hätten uns genommen, wenn wir unsere expliziten Bildmodelle gelöscht und unsere Seiten auf harmlos getrimmt hätten. Manche schließen KI-Begleiter von vornherein aus. Einer verbietet sogar das Wort unzensiert in der Werbung.",
     p2: "Unzensiert ist bei uns kein Werbespruch. Es ist das Produkt. Die Entscheidung passte also in eine Zeile: unbottled weichspülen, damit die Kartenzahlung zurückkommt, oder einen Anbieter finden, der uns so nimmt, wie wir sind.",
-    p3: "Wir haben uns für Letzteres entschieden. Kein Modell gelöscht, keinen Verweigerungsfilter eingebaut, keinen Satz entschärft. Wir sind zu einem neuen Zahlungsanbieter gewechselt, der uns so akzeptiert, wie wir sind, und halten Alternativen in der Hinterhand, damit uns kein einzelnes Unternehmen so etwas noch einmal antun kann.",
+    p3: "Wir haben uns für Letzteres entschieden. Kein Modell gelöscht, keine Verweigerungsschicht eingebaut, keinen Satz entschärft. Wir sind zu einem neuen Zahlungsanbieter gewechselt, der uns so akzeptiert, wie wir sind, und halten Alternativen in der Hinterhand, damit uns kein einzelnes Unternehmen so etwas noch einmal antun kann.",
   },
   timeline: {
     title: "Eine Nacht im Zeitraffer",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Unzensiert bleibt unzensiert",
-    p1: "Unzensiert heißt bei unbottled: keine eigenen Inhaltsfilter, keine eigenen Verweigerungsfilter. Daran ändert ein Bezahlknopf nichts, heute nicht und beim nächsten Mal auch nicht. Eine Plattform, die ihre Prinzipien über Bord wirft, sobald es ums Geld geht, hatte nie welche. Sie hatte ein Preismodell.",
+    p1: "Unzensiert heißt bei unbottled: keine eigene Zensur, keine eigenen Verweigerungsschichten. Daran ändert ein Bezahlknopf nichts, heute nicht und beim nächsten Mal auch nicht. Eine Plattform, die ihre Prinzipien über Bord wirft, sobald es ums Geld geht, hatte nie welche. Sie hatte ein Preismodell.",
     p2Before: "Vor dem 28. November per Karte abonniert? Auf deiner",
     subscriptionLink: "Abo-Seite",
     p2After:
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Diesen Hahn drehen sie uns nicht zu.",
     subtitle:
-      "Karte oder Krypto, Credits in Sekunden. Unzensierte und Mainstream-Modelle nebeneinander. Dein Filter, deine Entscheidung.",
+      "Karte oder Krypto, Credits in Sekunden. Unzensierte und Mainstream-Modelle nebeneinander. Deine Grenzen, deine Entscheidung.",
     chat: "Stell eine echte Frage",
     plans: "Tarif wählen",
   },

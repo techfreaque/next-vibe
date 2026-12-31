@@ -179,7 +179,7 @@ export const translations: typeof enTranslations = {
       title: "Pergunte em vez de clicar",
       subline:
         "Pergunte do seu jeito e a IA roda a ferramenta certa para você.",
-      body: "Aqui alguém pergunta quais faturas ainda estão em aberto e recebe a lista real de faturas. Escolha modelos populares, abertos ou sem censura, com o filtro que quiser.",
+      body: "Aqui alguém pergunta quais faturas ainda estão em aberto e recebe a lista real de faturas. Escolha modelos populares, abertos ou sem censura, com os limites que quiser.",
       cta: "Ver o chat",
     },
   },

@@ -726,7 +726,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Privacidade por padrão",
-          body: "Você sempre decide como usar seus dados e qual nível de filtragem quer.",
+          body: "Você sempre decide como usar seus dados e qual nível de conteúdo quer.",
         },
       },
       cta: "Entrar ou criar conta",

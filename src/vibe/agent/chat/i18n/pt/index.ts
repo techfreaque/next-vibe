@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       welcome: {
         title: "Boas-vindas ao {{appName}}!",
         description:
-          "Converse com {{modelCount}} modelos de IA e escolha como filtrar o conteúdo. A plataforma prioriza a privacidade e a liberdade de expressão.",
+          "Converse com {{modelCount}} modelos de IA e escolha o nível de conteúdo. A plataforma prioriza a privacidade e a liberdade de expressão.",
         subtitle: "Veja em poucos passos como começar.",
       },
       aiCompanion: {

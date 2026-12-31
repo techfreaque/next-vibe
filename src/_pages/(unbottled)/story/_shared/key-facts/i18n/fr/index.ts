@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   facts: {
     what: "{{appName}} est une plateforme de chat IA sans censure : {{modelCount}} modèles de chat issus de {{labCount}} laboratoires sur un seul compte ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), plus {{mediaCount}} modèles d’image, de vidéo, de musique, de synthèse vocale et de transcription sur les mêmes crédits.",
     filter:
-      "Vous choisissez le niveau de filtre : le modèle par chat, et même par message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part. Les modèles grand public gardent les filtres de leur éditeur.",
+      "Vous choisissez le niveau de contenu : le modèle par chat, et même par message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part. Les modèles grand public gardent les filtres de leur éditeur.",
     kinds:
       "Deux sortes de non-censuré. {{refusalsRemoved}} modèles sont des modèles grand public ou open source dont les refus ont été retirés (ablitérés ou affinés) : même entraînement, ils répondent, c'est tout. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
     kindsRefusalsOnly:

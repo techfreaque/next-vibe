@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       title: "Unzensierte Modelle",
-      body: "Abliterierte und wirklich unzensierte Modelle. Den Filter bestimmst du.",
+      body: "Abliterierte und wirklich unzensierte Modelle. Die Grenzen setzt du.",
     },
     media: {
       title: "Bilder, Video und Stimme",

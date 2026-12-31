@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie: {{catalogChatCount}} modeli czatu ({{modelCount}} aktualnych: {{mainstream}} mainstreamowych, {{open}} otwartych, {{uncensored}} bez cenzury), do zmiany przy każdej wiadomości.",
         filter:
-          "Poziom filtra ustawiasz Ty, nie my. Modele bez cenzury odblokowuje jednorazowe potwierdzenie 18+, bez naszej warstwy odmów na wierzchu.",
+          "Poziom treści ustawiasz Ty, nie my. Modele bez cenzury odblokowuje jednorazowe potwierdzenie 18+, bez naszej warstwy odmów na wierzchu.",
         api: "Te same modele przez API zgodne z OpenAI i Anthropic, odblokowane każdym planem od {{apiSubPrice}} miesięcznie.",
         selfHost:
           "Open source (MIT dla aplikacji, GPL-3.0 dla rdzenia frameworka): całą platformę postawisz na własnym sprzęcie.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "{{imageModels}} modeli obrazu, {{videoModels}} wideo, {{musicModels}} muzyki i {{voiceModels}} głosu na tym samym saldzie kredytów, dostępne z każdego czatu.",
     open: "Cała platforma jest open source na GitHubie. Postaw ją na własnym sprzęcie.",
     forWho:
-      "Dla tych, którzy chcą modeli mainstream, open i bez cenzury oraz mediów w jednym czacie i na jednym saldzie, a filtr chcą ustawiać sami.",
+      "Dla tych, którzy chcą modeli mainstream, open i bez cenzury oraz mediów w jednym czacie i na jednym saldzie, a granice chcą wyznaczać sami.",
   },
   links: {
     hub: "Najlepsze platformy AI bez cenzury: uczciwe porównanie",
@@ -608,7 +608,7 @@ export const translations: typeof enTranslations = {
     us: {
       title: "Do czego {{appName}} się nadaje, a do czego nie",
       intro:
-        "Nie jesteśmy laboratorium modeli. Jesteśmy czatem, który zbiera każdy rodzaj modelu w jednym miejscu i daje Ci wybór filtra.",
+        "Nie jesteśmy laboratorium modeli. Jesteśmy czatem, który zbiera każdy rodzaj modelu w jednym miejscu i pozwala Ci wyznaczać granice.",
       models:
         "{{catalogChatCount}} modeli czatu od {{catalogLabCount}} laboratoriów, w tym {{modelCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury. Model wybierasz przy każdej wiadomości, więc w jednym wątku możesz mieszać Claude i model abliterowany.",
       upstream:
@@ -749,7 +749,7 @@ export const translations: typeof enTranslations = {
       },
       usPros: {
         a: "Modele bez cenzury od Venice plus modele bez cenzury od NanoGPT, uncensored.ai, FreedomGPT i Gab AI w jednym wyborze modeli.",
-        b: "Żadnego Mature Filter do wykupienia: jednorazowe potwierdzenie 18+ odblokowuje każdy model bez cenzury, nawet w darmowym planie.",
+        b: "Bez cenzury i bez kupowania planu: jednorazowe potwierdzenie 18+ odblokowuje każdy model bez cenzury, nawet w darmowym planie.",
         c: "{{guestCredits}} darmowych kredytów miesięcznie bez konta, a cała platforma jest open source.",
       },
       usCons: {

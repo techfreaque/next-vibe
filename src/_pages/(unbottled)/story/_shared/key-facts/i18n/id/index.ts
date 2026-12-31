@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   facts: {
     what: "{{appName}} adalah platform chat AI tanpa sensor: {{modelCount}} model chat dari {{labCount}} lab dalam satu akun ({{currentCount}} terkini: {{mainstream}} mainstream, {{open}} terbuka, {{uncensored}} tanpa sensor), ditambah {{mediaCount}} model untuk gambar, video, musik, sintesis suara, dan transkripsi dengan kredit yang sama.",
     filter:
-      "Anda yang menentukan tingkat filter: pilih model per chat, bahkan per pesan. Model tanpa sensor terbuka setelah konfirmasi 18+ satu kali, tanpa lapisan penolakan tambahan dari kami di atasnya. Model mainstream tetap memakai filter dari vendornya.",
+      "Anda yang menentukan tingkat konten: pilih model per chat, bahkan per pesan. Model tanpa sensor terbuka setelah konfirmasi 18+ satu kali, tanpa lapisan penolakan tambahan dari kami di atasnya. Model mainstream tetap memakai filter dari vendornya.",
     kinds:
       "Ada dua jenis tanpa sensor. {{refusalsRemoved}} model adalah model mainstream atau terbuka yang penolakannya dihapus (abliterated atau fine-tuned): pelatihannya sama, bedanya model ini langsung menjawab. UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
     kindsRefusalsOnly:

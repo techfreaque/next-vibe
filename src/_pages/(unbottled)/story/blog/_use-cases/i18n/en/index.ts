@@ -151,7 +151,7 @@ export const translations = {
       title: "Wan 3.0 Uncensored? Filter Limits & Open Video Models",
       description:
         "Is Alibaba {{model}} uncensored? The standard version is not, {{wan30Uncensored}} is. What each one allows, how long clips run and what they cost.",
-      lead: "Alibaba's {{model}} comes in two versions here. The standard one sits in our Open tier: we add no filter, but its provider can refuse explicit scenes, and a refused job costs nothing. {{wan30Uncensored}} runs through {{wanProvider}} without that filter, on the same balance. {{wanSpecs}}",
+      lead: "Alibaba's {{model}} comes in two versions here. The standard one sits in our Open tier: we add no censorship, but its provider can refuse explicit scenes, and a refused job costs nothing. {{wan30Uncensored}} runs through {{wanProvider}} uncensored, on the same balance. {{wanSpecs}}",
       workflowTitle:
         "Generate on Wan 3.0 and switch to uncensored video cleanly",
       prepare:
@@ -281,7 +281,7 @@ export const translations = {
       title: "Seedream 5.5 Uncensored? NSFW Limits, Pricing & Options",
       description:
         "Is ByteDance Seedream 5.5 uncensored for NSFW images? Compare both Seedream 5.5 Open-tier routes against Lustify v8 and Chroma with live per-image pricing.",
-      lead: "Many users search for an uncensored version of ByteDance Seedream 5.5. Both Seedream 5.5 routes here sit in our Open tier: we add no filter of our own, though ByteDance and the upstream host still moderate explicit requests. Refused images cost zero credits, and for explicit subjects you can switch straight to Lustify v8 or Chroma.",
+      lead: "Many users search for an uncensored version of ByteDance Seedream 5.5. Both Seedream 5.5 routes here sit in our Open tier: we add no censorship of our own, though ByteDance and the upstream host still moderate explicit requests. Refused images cost zero credits, and for explicit subjects you can switch straight to Lustify v8 or Chroma.",
       workflowTitle: "Test Seedream 5.5 and switch tiers cleanly",
       prepare:
         "Open the image studio from the {{model}} card for crisp editorial or photoreal scenes, or confirm 18+ once and pick Lustify v8 or Chroma when your concept requires the Uncensored tier. Keep one concrete shot description ready.",
@@ -371,7 +371,7 @@ export const translations = {
         "Inspect the rendered clip at full resolution for limb stability, lighting continuity and motion smoothness. If a model softens an edge case or blurs motion, switch between {{uncensoredVideos}} using the exact same shot prompt.",
       question: "Which AI video models are actually uncensored here?",
       answer:
-        "{{videoTiers}} {{wan30}} and {{kling}} sit in the Open tier, where we add no filter of our own though upstream moderation still applies. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} and {{kling}} sit in the Open tier, where we add no censorship of our own though upstream moderation still applies. {{videoRefusals}}",
     },
     spicychat: {
       title: "SpicyChat Alternatives (2026): Uncensored Roleplay",

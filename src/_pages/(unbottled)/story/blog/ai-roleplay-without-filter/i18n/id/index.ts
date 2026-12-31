@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Langsung dari katalog model kami. Memori adalah jendela konteks: seberapa banyak cerita yang dibaca model sebelum tiap balasan. 1 kredit = {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Tingkat filter",
+    colFilter: "Tingkat konten",
     colMemory: "Memori",
     colImages: "Baca gambar",
     colPrice: "Harga per balasan",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     deepseekFlash: "Plot cerdas, memori sangat besar",
     glmFlash: "Cepat dan murah, bisa baca gambar",
     venice: "Serbabisa yang murah",
-    minimaxFlash: "Termurah, filter terbuka",
+    minimaxFlash: "Termurah, tier terbuka",
     kimi: "Tokoh kaya, filter ringan",
     sonnet: "Prosa terbaik, filter mainstream",
   },
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     cheap: {
       title: "Murah, untuk volume",
-      body: "Chat harian dengan teman AI, adegan singkat, banyak reroll. {{cheapestName}} adalah balasan termurah di sini, dengan filter terbuka. Dua lainnya tanpa sensor.",
+      body: "Chat harian dengan teman AI, adegan singkat, banyak reroll. {{cheapestName}} adalah balasan termurah di sini, di tier terbuka. Dua lainnya tanpa sensor.",
     },
     filtered: {
       title: "Tokoh kaya, filter tidak masalah",

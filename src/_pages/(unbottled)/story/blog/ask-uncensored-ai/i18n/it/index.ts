@@ -133,9 +133,9 @@ export const translations: typeof enTranslations = {
       "Conosce i suoi dati di addestramento. Per le notizie di questa settimana usa una testata o un modello con ricerca web.",
     worldview:
       "I modelli abliterati mantengono la visione del mondo dell'originale. Per un punto di vista controcorrente, chiedi a {{ownName}}.",
-    law: "Quello che fai con una risposta resta soggetto alla legge. Noi non aggiungiamo filtri; la responsabilità è tua.",
+    law: "Quello che fai con una risposta resta soggetto alla legge. Noi non censuriamo nulla; la responsabilità è tua.",
     callout:
-      "Non aggiungiamo filtri sui contenuti, livelli di sicurezza o passaggi di rifiuto ai modelli senza censura. Quello che chiedi arriva al modello così come l'hai scritto.",
+      "Non aggiungiamo censura, livelli di sicurezza o passaggi di rifiuto ai modelli senza censura. Quello che chiedi arriva al modello così come l'hai scritto.",
     refusalLink: "Chi rifiuta cosa: l'indice dei rifiuti",
   },
   cost: {
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Risponde davvero a tutto?",
-      a: "I modelli senza censura non rifiutano argomenti, e noi non aggiungiamo filtri nostri. La risposta dipende dal modello: gli abliterati rispondono come l'originale ma senza scappatoie, {{ownName}} risponde da un'altra visione del mondo.",
+      a: "I modelli senza censura non rifiutano argomenti, e noi non aggiungiamo alcuna censura nostra. La risposta dipende dal modello: gli abliterati rispondono come l'originale ma senza scappatoie, {{ownName}} risponde da un'altra visione del mondo.",
     },
     correct: {
       q: "Le risposte sono corrette?",

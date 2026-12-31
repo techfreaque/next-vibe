@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     paragraph1:
       "Každá funkcia potrebovala webový formulár, príkaz CLI, nástroj MCP pre agentov AI a niekedy aj mobilnú obrazovku. Overovanie cez Zod, lokalizácia (i18n) a spracovanie chýb pritom zostávali rovnaké. Preto som vytvoril next-vibe. Pre každú funkciu napíšeš jeden definition.ts a ten sa zobrazí vo všetkých rozhraniach.",
     paragraph2:
-      "Na rovnakom kóde beží {{appName}} s {{modelCount}} modelmi AI a filtrami pod kontrolou používateľa. Kód poskytuje web v Next.js, vývojový server TanStack/Vite, mobilnú verziu v React Native (beta), CLI, server MCP, cron aj zbernicu udalostí WebSocket. Stačí jediná definícia koncového bodu.",
+      "Na rovnakom kóde beží {{appName}} s {{modelCount}} modelmi AI a cenzúrou pod kontrolou používateľa. Kód poskytuje web v Next.js, vývojový server TanStack/Vite, mobilnú verziu v React Native (beta), CLI, server MCP, cron aj zbernicu udalostí WebSocket. Stačí jediná definícia koncového bodu.",
   },
   typeRules: {
     title: "Typy musia presne sedieť",

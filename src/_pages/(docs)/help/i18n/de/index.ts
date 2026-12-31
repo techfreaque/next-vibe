@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       notAllowed: {
         title: "Was nicht erlaubt ist",
         intro:
-          "Wir bauen keine eigenen Filter ein. Anstößige, aber legale Inhalte sind erlaubt. Folgendes ist rechtswidrig, egal welches Modell du nutzt, und auf {{appName}} verboten:",
+          "Wir bauen keine eigene Zensur ein. Anstößige, aber legale Inhalte sind erlaubt. Folgendes ist rechtswidrig, egal welches Modell du nutzt, und auf {{appName}} verboten:",
         items: {
           csam: "Sexuelle Darstellungen von Minderjährigen in jeder Form, auch gezeichnet, fiktiv oder KI-generiert.",
           intimate:
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
           q1: {
             question: "Was ist {{appName}}?",
             answer:
-              "{{appName}} ist eine KI-Chat-Plattform mit {{modelCount}} Modellen: Mainstream, offen und unzensiert. Du wählst das Modell und damit, wie viel Filter du willst. Dazu kommen Skills, Ordner, Mediengenerierung und eine API.",
+              "{{appName}} ist eine KI-Chat-Plattform mit {{modelCount}} Modellen: Mainstream, offen und unzensiert. Du wählst das Modell und damit, wie unzensiert es sein soll. Dazu kommen Skills, Ordner, Mediengenerierung und eine API.",
           },
           q2: {
             question: "Welche Zahlungsmethoden gibt es?",

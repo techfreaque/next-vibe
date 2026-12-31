@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "Chat de IA sin censura | unbottled.ai",
     category: "AI Chat Platform",
     description:
-      "Chat de IA sin censura con {{modelCount}} modelos convencionales, abiertos y abliterados en unbottled.ai. Tú eliges el filtro por chat. Créditos gratis al inicio.",
+      "Chat de IA sin censura con {{modelCount}} modelos convencionales, abiertos y abliterados en unbottled.ai. Tú pones los límites en cada chat. Créditos gratis al inicio.",
     imageAlt: "unbottled.ai: Plataforma de Chat de AI sin censura",
     keywords:
       "AI sin censura, AI chat, GPT-4, Claude, Gemini, AI modelos, sin filtros, conversaciones AI honestas, AI",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   structuredData: {
     app: {
       description:
-        "AI chat con modelos {{modelCount}} de laboratorios {{providerCount}}: estándar, abierto y sin censura. Elige el nivel de filtro por chat. Paga por uso con créditos. Fuente abierta y auto-hostable.",
+        "AI chat con modelos {{modelCount}} de laboratorios {{providerCount}}: estándar, abierto y sin censura. Elige el nivel de contenido por chat. Paga por uso con créditos. Fuente abierta y auto-hostable.",
       freeOffer:
         "{{guest}} créditos gratis por mes sin cuenta, {{signedIn}} con una cuenta gratuita, {{max}} con una cuenta gratuita y el boletín informativo. No se necesita tarjeta.",
       yearlyName: "{{plan}} anual",
@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modelos de IA convencionales, abliterados y sin censura en una sola cuenta",
         filter:
-          "Nivel de filtro elegido por el usuario en cada chat; modelos sin censura tras confirmar una vez la mayoría de edad",
+          "Nivel de contenido elegido por el usuario en cada chat; modelos sin censura tras confirmar una vez la mayoría de edad",
         media:
           "Modelos de imagen, vídeo, música, voz y transcripción con los mismos créditos",
         api: "API compatible con OpenAI y Anthropic",

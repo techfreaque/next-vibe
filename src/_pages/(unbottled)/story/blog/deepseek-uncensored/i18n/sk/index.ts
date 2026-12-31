@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     intro: "Stručne, model po modeli.",
     flash:
       "{{flashName}}: áno. Verzie bez cenzúry ({{count}}) nájdeš nižšie so živými cenami. Rovnaké kontextové okno ako originál, bez odmietania.",
-    pro: "{{proName}}: verziu bez cenzúry zatiaľ nemá. Beží v pôvodnej podobe v našej úrovni {{proTier}}: žiadny filter nepridávame, ale odmietanie natrénované v modeli zostáva.",
+    pro: "{{proName}}: verziu bez cenzúry zatiaľ nemá. Beží v pôvodnej podobe v našej úrovni {{proTier}}: žiadnu cenzúru nepridávame, ale odmietanie natrénované v modeli zostáva.",
     proUnlisted:
       "{{proName}}: verziu bez cenzúry zatiaľ nemá. Použi radšej V4.1 Flash bez cenzúry.",
     r1: "DeepSeek R1: dnes už starší model. Jeho prácu s uvažovaním prevzali novšie modely DeepSeek a na nich stoja aj verzie bez cenzúry vyššie.",

@@ -723,7 +723,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Privat sejak awal",
-          body: "Anda selalu memegang kendali atas data dan tingkat penyaringan konten.",
+          body: "Anda selalu memegang kendali atas data Anda dan seberapa bebas sensor AI Anda.",
         },
       },
       cta: "Masuk atau buat akun",

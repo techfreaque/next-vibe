@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Karakter Anda. Filter Anda.",
+    title: "Karakter Anda. Batasan Anda.",
     subtitle:
       "{{guestCredits}} kredit gratis per bulan, tanpa akun. Mulai roleplay dan pilih modelnya.",
     start: "Mulai roleplay",

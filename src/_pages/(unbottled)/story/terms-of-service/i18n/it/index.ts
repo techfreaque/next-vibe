@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Uso illecito e persone reali",
       stance:
-        "Non aggiungiamo filtri sui contenuti né meccanismi di rifiuto propri. Decidi tu cosa chiedere, leggere e creare, nel rispetto delle regole sull'età della sezione Età minima e minori. I contenuti offensivi, provocatori o controversi ma leciti sono consentiti. Sei responsabile di ciò che generi e dell'uso che ne fai, in particolare quando lo pubblichi.",
+        "Non aggiungiamo blocchi sui contenuti né meccanismi di rifiuto propri. Decidi tu cosa chiedere, leggere e creare, nel rispetto delle regole sull'età della sezione Età minima e minori. I contenuti offensivi, provocatori o controversi ma leciti sono consentiti. Sei responsabile di ciò che generi e dell'uso che ne fai, in particolare quando lo pubblichi.",
       intro:
         "Alcuni usi sono illeciti a prescindere dal comportamento di un modello. Su {{appName}} sono vietati:",
       items: {

@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       rules: {
         topic: "Wer entscheidet, was beantwortet wird",
         chatgpt: "Die Nutzungsrichtlinien und Schutzmechanismen von OpenAI.",
-        us: "Keine Verweigerungsschicht und kein Zusatzfilter in der unzensierten Stufe.",
+        us: "Keine Verweigerungsschicht und keine zusätzliche Zensur in der unzensierten Stufe.",
       },
       models: {
         topic: "Modellauswahl",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       "Mit der Modellauswahl auf {{appName}} legst du fest, welches Modell antwortet. Dessen Schutzmechanismen gelten weiterhin.",
     twoKinds:
       "Bei manchen unzensierten Modellen verringert Abliteration oder Feintuning die Zahl der Ablehnungen. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen. Prüfe seine Aussagen anhand deiner Quellen.",
-    modelsLink: "Alle Modelle nach Filterstufe ansehen",
+    modelsLink: "Alle Modelle nach Inhaltsstufe ansehen",
   },
   switch: {
     title: "Kann ich mitten im Chat das Modell wechseln?",

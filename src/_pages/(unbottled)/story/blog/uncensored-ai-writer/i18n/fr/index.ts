@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Comparez les modèles de fiction côte à côte",
     intro:
-      "Contexte, prix et filtre face à face, avant de dépenser un seul crédit.",
+      "Contexte, prix et niveau de contenu face à face, avant de dépenser un seul crédit.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

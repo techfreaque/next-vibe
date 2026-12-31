@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     intro: "Versi singkatnya, model demi model.",
     flash:
       "{{flashName}}: ya. {{count}} build tanpa sensor, tercantum di bawah dengan harga live. Jendela konteks sama dengan aslinya, penolakannya dihapus.",
-    pro: "{{proName}}: belum ada build tanpa sensor. Ia berjalan standar di tier {{proTier}} kami: kami tidak menambahkan filter, tapi penolakan yang dilatihkan ke modelnya tetap ada.",
+    pro: "{{proName}}: belum ada build tanpa sensor. Ia berjalan standar di tier {{proTier}} kami: kami tidak menambahkan sensor, tapi penolakan yang dilatihkan ke modelnya tetap ada.",
     proUnlisted:
       "{{proName}}: belum ada build tanpa sensor. Pakai build V4.1 Flash tanpa sensor sebagai gantinya.",
     r1: "DeepSeek R1: kini model lawas. Model DeepSeek yang lebih baru mengambil alih tugas penalarannya, dan build tanpa sensor di atas dibangun dari model-model itu.",

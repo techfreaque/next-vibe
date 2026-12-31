@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       title: "¿Wan 3.0 sin censura? Límites y modelos de vídeo",
       description:
         "¿Alibaba {{model}} es sin censura? La versión estándar no, {{wan30Uncensored}} sí. Qué permite cada una, cuánto duran los clips y cuánto cuestan.",
-      lead: "Aquí tienes {{model}} de Alibaba en dos versiones. La estándar está en el nivel Abiertos: no añadimos filtro propio, pero su proveedor puede rechazar escenas explícitas, y un rechazo no te cuesta nada. {{wan30Uncensored}} funciona a través de {{wanProvider}} sin ese filtro y con el mismo saldo. {{wanSpecs}}",
+      lead: "Aquí tienes {{model}} de Alibaba en dos versiones. La estándar está en el nivel Abiertos: no añadimos censura propia, pero su proveedor puede rechazar escenas explícitas, y un rechazo no te cuesta nada. {{wan30Uncensored}} funciona a través de {{wanProvider}} sin censura y con el mismo saldo. {{wanSpecs}}",
       workflowTitle: "Prueba Wan 3.0 y cambia a vídeo sin censura en un clic",
       prepare:
         "Abre el estudio de vídeo desde la tarjeta de {{model}}, o confirma una vez que eres mayor de 18 y elige {{wan30Uncensored}}. Empieza con una descripción concreta de cámara y movimiento.",
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
       title: "¿Seedream 5.5 sin censura? Límites NSFW, precio y opciones",
       description:
         "¿Sirve ByteDance Seedream 5.5 para imágenes NSFW sin censura? Compara sus dos rutas de nivel Abierto frente a Lustify v8 y Chroma con precio por imagen.",
-      lead: "Muchos usuarios buscan una versión sin censura de ByteDance Seedream 5.5. Ambas rutas de Seedream 5.5 funcionan aquí en nivel Abierto: no añadimos ningún filtro propio, aunque ByteDance y el proveedor siguen moderando peticiones explícitas. Las imágenes rechazadas no cuestan créditos y, para contenido explícito, puedes pasar al instante a Lustify v8 o Chroma.",
+      lead: "Muchos usuarios buscan una versión sin censura de ByteDance Seedream 5.5. Ambas rutas de Seedream 5.5 funcionan aquí en nivel Abierto: no añadimos ninguna censura propia, aunque ByteDance y el proveedor siguen moderando peticiones explícitas. Las imágenes rechazadas no cuestan créditos y, para contenido explícito, puedes pasar al instante a Lustify v8 o Chroma.",
       workflowTitle: "Prueba Seedream 5.5 y cambia de nivel sin fricciones",
       prepare:
         "Abre el estudio de imagen desde la tarjeta de {{model}} para retratos editoriales o fotorrealismo. Si tu idea exige el nivel Sin censura, confirma una vez la mayoría de edad y elige Lustify v8 o Chroma. Ten lista una descripción concreta de la escena.",
@@ -352,7 +352,7 @@ export const translations: typeof enTranslations = {
       title: "{{kimiUncensored}}: guía de {{kimiContext}} de contexto",
       description:
         "Usa {{kimiUncensored}} online con {{kimiContext}} de tokens de contexto y cero rechazos. Cuándo supera a {{glmUncensored}} y DeepSeek V4.1 Flash.",
-      lead: "{{model}} es la versión abliterada de Kimi K3.1 Pro de Moonshot AI, con una ventana de {{kimiContext}} tokens de contexto. Funciona especialmente bien con repositorios extensos, manuscritos largos o varios documentos a la vez sin que un filtro corte tu análisis a mitad de camino.",
+      lead: "{{model}} es la versión abliterada de Kimi K3.1 Pro de Moonshot AI, con una ventana de {{kimiContext}} tokens de contexto. Funciona especialmente bien con repositorios extensos, manuscritos largos o varios documentos a la vez sin que un rechazo corte tu análisis a mitad de camino.",
       workflowTitle: "Prueba el razonamiento de contexto largo de una vez",
       prepare:
         "Abre un chat con {{model}} y pega dos o tres documentos largos o un módulo completo de código. Confirma +18 una vez para activar el nivel Sin censura y ten a mano {{deepseekUncensored}} para preguntas rápidas.",
@@ -379,7 +379,7 @@ export const translations: typeof enTranslations = {
         "Revisa el clip a pantalla completa para comprobar manos, continuidad de luz y fluidez del movimiento. Si un detalle se suaviza demasiado, repite el mismo prompt en {{uncensoredVideos}}.",
       question: "¿Qué modelos de vídeo son realmente sin censura aquí?",
       answer:
-        "{{videoTiers}} {{wan30}} y {{kling}} están en nivel Abiertos, donde no añadimos filtro propio pero aplica la moderación del proveedor. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} y {{kling}} están en nivel Abiertos, donde no añadimos censura propia, pero aplica la moderación del proveedor. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternativas a SpicyChat (2026): rol IA sin censura",

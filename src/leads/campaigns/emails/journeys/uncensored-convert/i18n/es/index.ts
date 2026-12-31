@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     recap:
       "Hace unas semanas te escribí sobre unbottled.ai. Por si sigues teniendo curiosidad, aquí tienes algunas cosas reales que he hecho con ella desde entonces:",
     useCases:
-      "Redacté una landing page completa para un cliente en unos 20 minutos. Preparé el borrador de un aviso legal (que luego revisó un abogado, claro). Simulé una «entrevista» con el producto de un competidor para detectar puntos débiles. Generé 40 variantes de asunto para una prueba de correo. En ninguno de estos casos tuve que dar explicaciones ni reformular las cosas cinco veces para sortear un filtro.",
+      "Redacté una landing page completa para un cliente en unos 20 minutos. Preparé el borrador de un aviso legal (que luego revisó un abogado, claro). Simulé una «entrevista» con el producto de un competidor para detectar puntos débiles. Generé 40 variantes de asunto para una prueba de correo. En ninguno de estos casos tuve que dar explicaciones ni reformular las cosas cinco veces para sortear un rechazo.",
     differentFromOthers:
       "La diferencia frente a otras IA no es la velocidad ni una función rara. Es que te trata como a un adulto que sabe lo que hace. Parece poca cosa. No lo es.",
     ctaText: "Échale un vistazo",

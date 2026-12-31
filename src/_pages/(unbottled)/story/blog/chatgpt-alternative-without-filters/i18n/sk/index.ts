@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       rules: {
         topic: "Kto rozhoduje, na čo model odpovie",
         chatgpt: "Pravidlá používania a ochranné opatrenia OpenAI.",
-        us: "V úrovni bez cenzúry žiadna vrstva odmietania ani filter navyše.",
+        us: "V úrovni bez cenzúry žiadna vrstva odmietania ani cenzúra navyše.",
       },
       models: {
         topic: "Výber modelov",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
   },
   tiers: {
     title: "Čo v skutočnosti znamená „bez cenzúry“?",
-    intro: "Každý model má jednu z troch úrovní filtrov.",
+    intro: "Každý model má jednu z troch úrovní obsahu.",
     mainstream:
       "Bežné modely ({{count}}). Platia ochranné opatrenia poskytovateľa.",
     open: "Otvorené modely ({{count}}). Odmietanie závisí od modelu.",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       "Keď na {{appName}} prepneš model, odpovie iný model. Jeho vlastné ochranné opatrenia stále platia.",
     twoKinds:
       "Niektoré modely bez cenzúry odmietajú menej vďaka abliterácii alebo doladeniu. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory. Jeho faktické tvrdenia porovnaj so svojimi zdrojmi.",
-    modelsLink: "Prehliadať modely podľa úrovne filtrov",
+    modelsLink: "Prehliadať modely podľa úrovne obsahu",
   },
   switch: {
     title: "Môžem zmeniť model uprostred četu?",

@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       a: "Modele czatu bez cenzury dostępne teraz ({{count}}), od najtańszego: {{models}}. Na stronie każdego modelu znajdziesz cenę za wiadomość, okno kontekstu i informację, jakiego rodzaju to model bez cenzury.",
     },
     ownFilter: {
-      q: "Czy {{appName}} filtruje modele bez cenzury?",
-      a: "Nie. Na modele bez cenzury nie nakładamy żadnej własnej warstwy odmów ani filtra treści. Popularne modele, takie jak GPT i Claude, zachowują filtry swojego producenta. Usunąć je może tylko producent.",
+      q: "Czy {{appName}} cenzuruje modele bez cenzury?",
+      a: "Nie. Na modele bez cenzury nie nakładamy żadnej własnej warstwy odmów ani cenzury. Popularne modele, takie jak GPT i Claude, zachowują filtry swojego producenta. Usunąć je może tylko producent.",
     },
     consent: {
       q: "Jak działa potwierdzenie 18+?",

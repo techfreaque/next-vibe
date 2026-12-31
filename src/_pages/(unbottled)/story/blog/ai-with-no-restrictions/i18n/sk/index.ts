@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "Stručne",
     exists:
-      "Žiadne zakázané témy: vyber model bez cenzúry, napríklad {{fastName}} alebo {{deepName}}. Žiadny vlastný filter obsahu nepridávame.",
+      "Žiadne zakázané témy: vyber model bez cenzúry, napríklad {{fastName}} alebo {{deepName}}. Žiadnu vlastnú cenzúru nepridávame.",
     mainstream:
       "ChatGPT, Gemini a Claude si pravidlá svojich firiem nesú všade: v ich aplikáciách, cez API aj v každom inom čete, ktorý ich ponúka.",
     where:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         uncensored: "Priama odpoveď. Výhrady si vypýtaš, ak ich chceš.",
       },
       platform: {
-        limit: "Filter platformy navyše",
+        limit: "Cenzúra platformy navyše",
         mainstream: "Moderačné vrstvy nad modelom.",
         uncensored:
           "Žiadny. Tvoj prompt dorazí k modelu tak, ako si ho napísal.",
@@ -116,14 +116,14 @@ export const translations: typeof enTranslations = {
     cost: "Nie je neobmedzená. Bezplatné kredity pokryjú desiatky správ na {{fastName}} mesačne, na intenzívne používanie potrebuješ plán.",
     law: "Zákon nemení. Výstupy necenzurujeme, zodpovednosť za ich použitie nesieš ty.",
     callout:
-      "Nad modely bez cenzúry nepridávame žiadny filter obsahu, bezpečnostnú vrstvu ani krok odmietania.",
+      "Nad modely bez cenzúry nepridávame žiadnu cenzúru, bezpečnostnú vrstvu ani krok odmietania.",
     refusalLink: "Index odmietnutí: ktorá AI na čo odpovie",
   },
   faq: {
     title: "Časté otázky",
     exists: {
       q: "Existuje AI bez obmedzení?",
-      a: "Áno. Modely bez cenzúry odpovedajú na témy, ktoré bežné četboty odmietajú. {{appName}} ich prevádzkuje {{uncensored}} a žiadny filter obsahu navyše nepridáva.",
+      a: "Áno. Modely bez cenzúry odpovedajú na témy, ktoré bežné četboty odmietajú. {{appName}} ich prevádzkuje {{uncensored}} a žiadnu cenzúru navyše nepridáva.",
     },
     free: {
       q: "Existuje AI bez obmedzení zadarmo?",

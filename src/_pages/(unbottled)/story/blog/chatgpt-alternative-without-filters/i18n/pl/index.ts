@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       rules: {
         topic: "Kto decyduje, na co dostaniesz odpowiedź",
         chatgpt: "Zasady korzystania i zabezpieczenia OpenAI.",
-        us: "Na poziomie bez cenzury nie ma warstwy odmów ani dodatkowego filtra.",
+        us: "Na poziomie bez cenzury nie ma warstwy odmów ani dodatkowej cenzury.",
       },
       models: {
         topic: "Wybór modeli",
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       "Gdy zmieniasz model w {{appName}}, wybierasz, który model odpowie. Nadal obowiązują zabezpieczenia wybranego modelu.",
     twoKinds:
       "W niektórych modelach bez cenzury abliteracja lub dostrajanie ogranicza liczbę odmów. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w głównym nurcie internetu, dlatego ma przeciwne poglądy polityczne. Sprawdzaj jego twierdzenia w źródłach.",
-    modelsLink: "Zobacz wszystkie modele według poziomu filtra",
+    modelsLink: "Zobacz wszystkie modele według poziomu treści",
   },
   switch: {
     title: "Czy mogę zmienić model w trakcie rozmowy?",

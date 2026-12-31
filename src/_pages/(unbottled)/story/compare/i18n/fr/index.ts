@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modèles grand public, ablitérés et vraiment non censurés sur un seul compte : {{catalogChatCount}} modèles de chat ({{modelCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), à changer à chaque message.",
         filter:
-          "Le niveau de filtre, c'est vous qui le fixez, pas nous. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part.",
+          "Le niveau de contenu, c'est vous qui le fixez, pas nous. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part.",
         api: "Les mêmes modèles via une API compatible OpenAI et Anthropic, débloquée par toute formule dès {{apiSubPrice}} par mois.",
         selfHost:
           "Open source (MIT pour l'application, GPL-3.0 pour le cœur du framework) : hébergez toute la plateforme sur votre propre matériel.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "{{imageModels}} modèles d'image, {{videoModels}} de vidéo, {{musicModels}} de musique et {{voiceModels}} de voix sur le même solde de crédits, utilisables depuis n'importe quel chat.",
     open: "Toute la plateforme est open source sur GitHub. Hébergez-la sur votre propre matériel.",
     forWho:
-      "Ceux qui veulent des modèles grand public, open source et non censurés, plus les médias, dans un seul chat et sur un seul solde, et qui veulent régler le filtre eux-mêmes.",
+      "Ceux qui veulent des modèles grand public, open source et non censurés, plus les médias, dans un seul chat et sur un seul solde, et qui veulent fixer les limites eux-mêmes.",
   },
   links: {
     hub: "Meilleures IA sans censure : le comparatif honnête",
@@ -612,7 +612,7 @@ export const translations: typeof enTranslations = {
     us: {
       title: "La place de {{appName}}, honnêtement",
       intro:
-        "Nous ne sommes pas un labo de modèles. Nous sommes le chat qui réunit tous les types de modèles au même endroit et vous laisse choisir le filtre.",
+        "Nous ne sommes pas un labo de modèles. Nous sommes le chat qui réunit tous les types de modèles au même endroit et vous laisse fixer les limites.",
       models:
         "{{catalogChatCount}} modèles de chat issus de {{catalogLabCount}} labos, dont {{modelCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés. Vous choisissez le modèle à chaque message : un même fil peut mêler Claude et un modèle ablitéré.",
       upstream:
@@ -753,7 +753,7 @@ export const translations: typeof enTranslations = {
       },
       usPros: {
         a: "Les modèles non censurés de Venice, plus ceux de NanoGPT, uncensored.ai, FreedomGPT et Gab AI, dans un seul sélecteur de modèles.",
-        b: "Pas de filtre adulte à racheter : une confirmation unique de majorité (18+) débloque tous les modèles non censurés, même sur l'offre gratuite.",
+        b: "Pas d'abonnement à payer pour lever la censure : une confirmation unique de majorité (18+) débloque tous les modèles non censurés, même sur l'offre gratuite.",
         c: "{{guestCredits}} crédits gratuits par mois sans compte, et toute la plateforme est open source.",
       },
       usCons: {

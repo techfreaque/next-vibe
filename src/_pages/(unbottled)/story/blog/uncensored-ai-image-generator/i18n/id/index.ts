@@ -18,12 +18,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "{{appName}} menjalankan {{uncensoredCount}} model gambar AI tanpa sensor di samping {{openCount}} model terbuka dan {{mainstreamCount}} model mainstream, mulai {{uncensoredPrice}} per gambar tanpa sensor. Tanpa blur. Coba di browser dengan {{guestCredits}} kredit tamu gratis per bulan tanpa daftar, atau panggil model yang sama lewat API gambar /v1 dengan paket apa pun mulai {{subPrice}} per bulan. Untuk chat, saldo yang sama menjalankan model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
-    p2: "Mana yang sebaiknya dipakai? Chroma untuk gambar tanpa sensor dengan gaya seni apa pun, Lustify untuk tubuh fotorealistis, Qwen Edit Uncensored untuk mengubah foto yang sudah Anda punya. Di bawah ini: semua model aktif berdampingan dengan tingkat filter dan harga nyata per gambar, pilihan untuk tiap tugas, dan cara membuat atau mengedit gambar dari chat atau halaman generator gambar.",
+    p2: "Mana yang sebaiknya dipakai? Chroma untuk gambar tanpa sensor dengan gaya seni apa pun, Lustify untuk tubuh fotorealistis, Qwen Edit Uncensored untuk mengubah foto yang sudah Anda punya. Di bawah ini: semua model aktif berdampingan dengan tingkat konten dan harga nyata per gambar, pilihan untuk tiap tugas, dan cara membuat atau mengedit gambar dari chat atau halaman generator gambar.",
   },
   exists: {
     title: "Adakah generator gambar AI tanpa sensor?",
     intro:
-      "Ada. {{uncensoredCount}} model gambar tanpa sensor berjalan di sini, tercantum di halaman model aktif kami tanpa blur dari kami. Dua membuat gambar dari teks, dua mengedit gambar yang Anda berikan. Anda memilih tingkat filter per gambar; model mainstream tetap memakai filter penyedianya.",
+      "Ada. {{uncensoredCount}} model gambar tanpa sensor berjalan di sini, tercantum di halaman model aktif kami tanpa blur dari kami. Dua membuat gambar dari teks, dua mengedit gambar yang Anda berikan. Anda memilih tingkat konten per gambar; model mainstream tetap memakai filter penyedianya.",
     models: {
       lustify:
         "Gambar dewasa fotorealistis. Dibuat untuk tubuh dan kulit. Lemah untuk teks di gambar dan adegan rumit.",
@@ -40,13 +40,13 @@ export const translations: typeof enTranslations = {
       "Model tanpa sensor untuk orang dewasa. Saat pertama memakainya, Anda mengonfirmasi bahwa Anda berusia 18 tahun ke atas. Sekali saja. Setelah itu Anda yang menentukan apa yang dibuat, bukan korporasi.",
   },
   levels: {
-    title: "Arti tingkat filter untuk gambar",
+    title: "Arti tingkat konten untuk gambar",
     intro: "Setiap model gambar punya salah satu dari tiga tingkat.",
     mainstream:
       "Mainstream ({{mainstreamCount}} model): OpenAI dan Recraft. Filter ketat. Hebat untuk teks dan desain, tak berguna untuk apa pun yang akan ditandai tim brand safety.",
     open: "Terbuka ({{openCount}} model): FLUX, Seedream, Qwen, Grok Imagine, Wan, dan lainnya. Filter lebih ringan, cocok untuk seni gelap dan tema dewasa, tetapi tidak eksplisit.",
     uncensored:
-      "Tanpa sensor ({{uncensoredCount}} model): tanpa lapisan sensor dari kami. Model gambar khusus tanpa sensor yang tercantum di halaman model aktif kami, dibuat untuk output eksplisit saat Anda memilih tingkat filter ini.",
+      "Tanpa sensor ({{uncensoredCount}} model): tanpa lapisan sensor dari kami. Model gambar khusus tanpa sensor yang tercantum di halaman model aktif kami, dibuat untuk output eksplisit saat Anda memilih tingkat konten ini.",
     p1: "Pilih tingkatnya per gambar, bukan per akun. Butuh foto produk yang bersih? Pakai model terbuka. Butuh adegan yang memang dituntut cerita Anda? Pakai model tanpa sensor. Saldo sama, chat sama.",
   },
   table: {
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Tanpa sensor dulu, lalu terbuka, lalu mainstream. Termurah di atas dalam tiap tingkat. Harga sudah termasuk markup {{markup}}% kami. 1 kredit = {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Tingkat filter",
+    colFilter: "Tingkat konten",
     colInput: "Input",
     colCredits: "Kredit / gambar",
     colPrice: "Harga / gambar",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Adakah generator gambar AI tanpa batasan?",
-      a: "Ada. {{appName}} menjalankan {{uncensoredCount}} model gambar tanpa sensor di halaman model aktif kami: Chroma dan Lustify membuat gambar dari teks, Qwen Edit Uncensored dan FireRed mengedit gambar Anda sendiri. Anda memilih tingkat filter per gambar; model mainstream tetap memakai filternya sendiri. Konfirmasi 18+ sekali saja membuka kategori tanpa sensor.",
+      a: "Ada. {{appName}} menjalankan {{uncensoredCount}} model gambar tanpa sensor di halaman model aktif kami: Chroma dan Lustify membuat gambar dari teks, Qwen Edit Uncensored dan FireRed mengedit gambar Anda sendiri. Anda memilih tingkat konten per gambar; model mainstream tetap memakai filternya sendiri. Konfirmasi 18+ sekali saja membuka kategori tanpa sensor.",
     },
     best: {
       q: "Model gambar tanpa sensor apa yang terbaik?",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "Bei {{appName}} stehen {{modelCountClaim}} Chat-Modelle von {{providerCount}} Entwicklerteams zur Wahl: Mainstream, offen oder unzensiert. Die Filterstufe legst du für jeden Chat fest. Du zahlst mit Credits nach Verbrauch. Der Quellcode ist offen, und du kannst die Plattform selbst betreiben.",
+    "Bei {{appName}} stehen {{modelCountClaim}} Chat-Modelle von {{providerCount}} Entwicklerteams zur Wahl: Mainstream, offen oder unzensiert. Die Inhaltsstufe legst du für jeden Chat fest. Du zahlst mit Credits nach Verbrauch. Der Quellcode ist offen, und du kannst die Plattform selbst betreiben.",
   intro:
     "Chat-, Bild-, Video-, Musik-, Stimm- und Transkriptionsmodelle auf einem Credit-Guthaben. Nutzbar im Browser, über die Kommandozeile, als MCP-Server oder über eine OpenAI- und Anthropic-kompatible API. Gebaut auf next-vibe, einem Open-Source-TypeScript-Framework: Eine Endpoint-Definition wird zur Web-Oberfläche, zum CLI-Befehl, zum KI-Tool und zum MCP-Tool.",
   facts: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Unzensierte Stufe: zwei Arten von Modellen. Abliterierte Modelle sind Mainstream-Modelle, deren Verweigerungen aus den Gewichten herausgeschnitten wurden: Sie antworten, statt auszuweichen. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen. Die unzensierte Stufe erfordert eine einmalige 18+-Bestätigung.",
     consent:
-      "18+-Bestätigung und Filter: Beim ersten unzensierten Modell fragt {{appName}} einmal, ob die Person mindestens 18 ist und akzeptiert, dass diese Modelle anstößige oder falsche Inhalte schreiben können. Die Antwort wird im Konto gespeichert (als Gast in der Sitzung bis zur Registrierung) und gilt für Chat, Bildgenerierung und die API. Gängige und offene Modelle brauchen keine Bestätigung. {{appName}} legt über die unzensierten Modelle weder eine eigene Ablehnungsschicht noch einen Inhaltsfilter.",
+      "18+-Bestätigung und Zensur: Beim ersten unzensierten Modell fragt {{appName}} einmal, ob die Person mindestens 18 ist und akzeptiert, dass diese Modelle anstößige oder falsche Inhalte schreiben können. Die Antwort wird im Konto gespeichert (als Gast in der Sitzung bis zur Registrierung) und gilt für Chat, Bildgenerierung und die API. Gängige und offene Modelle brauchen keine Bestätigung. {{appName}} legt über die unzensierten Modelle weder eine eigene Ablehnungsschicht noch eine Zensur.",
     uncensoredLineup:
       "Unzensierte Modelle, gerade live ({{count}}, günstigste zuerst): {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",

@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     affiliateHonesty:
       "Áno, môžem na tom zarobiť. Zároveň ho každý týždeň používam na platené zákazky. Keby mi prestal pomáhať, prestal by som ho odporúčať. Zatiaľ mi funguje.",
     proof:
-      "Tento týždeň som napísal tri produktové popisy pre e-shop, pripravil oslovovací e-mail pre vlastné zákazky a zhrnul 40-stranové PDF na jednu stranu. Pri žiadnej z týchto úloh som nemusel opakovane meniť prompt kvôli filtrom.",
+      "Tento týždeň som napísal tri produktové popisy pre e-shop, pripravil oslovovací e-mail pre vlastné zákazky a zhrnul 40-stranové PDF na jednu stranu. Pri žiadnej z týchto úloh som nemusel opakovane meniť prompt kvôli odmietnutiam.",
     ctaText: "Vyskúšať unbottled.ai (partnerský odkaz)",
     signature: "Jordan",
     postScript:

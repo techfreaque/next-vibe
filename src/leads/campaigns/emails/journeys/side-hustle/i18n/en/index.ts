@@ -10,7 +10,7 @@ export const translations = {
     affiliateHonesty:
       "So yes - there's money in this for me. But I also genuinely use it every week for actual paid work. If it stopped being good, I'd stop recommending it. It hasn't stopped being good.",
     proof:
-      "I used it this week to: write 3 product descriptions for an e-commerce client, draft a pitch email for my own outreach (meta, I know), summarize a 40-page PDF into a 1-page brief. All without fighting filters or rewording prompts.",
+      "I used it this week to: write 3 product descriptions for an e-commerce client, draft a pitch email for my own outreach (meta, I know), summarize a 40-page PDF into a 1-page brief. All without fighting refusals or rewording prompts.",
     ctaText: "Try unbottled.ai (affiliate link)",
     signature: " -  Jordan",
     postScript: "P.S. Free trial available. No credit card needed to start.",

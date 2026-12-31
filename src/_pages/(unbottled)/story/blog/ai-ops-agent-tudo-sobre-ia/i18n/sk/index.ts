@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     title: "Čo to hovorí o unbottled.ai",
     p1: "unbottled.ai budujeme a prevádzkujeme s agentmi. Thea oslovuje tvorcov, vyjednáva, odpovedá na otázky, sleduje chyby a zadáva ich programovacím agentom. Platby schvaľujem ja. Thea preto našla dohodu, ktorá nič nestála.",
     p2: "Najdôležitejšia je pre mňa chyba. Thea ju otvorene označila za našu, vrátila kredity každému, koho sa dotkla, overila opravu v produkcii a recenzentovi presne vysvetlila zmeny. Recenzent to potom uviedol medzi výhodami.",
-    p3: "Tak vyzerá otvorenosť, ktorú sľubujeme. Filtre určuješ ty. Cenu vidíš pred spustením. Keď sa pomýlime, ozveme sa ako prví a vrátime ti kredity. Ľudia, ktorí nás poctivo testujú, dostanú miesto na",
+    p3: "Tak vyzerá otvorenosť, ktorú sľubujeme. Hranice určuješ ty. Cenu vidíš pred spustením. Keď sa pomýlime, ozveme sa ako prví a vrátime ti kredity. Ľudia, ktorí nás poctivo testujú, dostanú miesto na",
     partnersLink: "našej stránke partnerov.",
     p4: "Dozvedel som sa to až po zverejnení recenzie. Takto vyzerá dobrá streda.",
   },

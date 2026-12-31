@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: todo tipo de modelo, um saldo",
     intro:
-      "{{modelCount}} modelos de chat num só chat. Você escolhe o nível de filtro a cada mensagem.",
+      "{{modelCount}} modelos de chat num só chat. Você escolhe o nível de conteúdo a cada mensagem.",
     models:
       "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
     fit: "NanoGPT por dentro: {{nanoGptModels}} dos nossos modelos rodam pelo NanoGPT, incluindo {{nanoGptExamples}}. Mais {{imageModels}} modelos de imagem, {{videoModels}} de vídeo e {{musicModels}} de música no mesmo saldo.",

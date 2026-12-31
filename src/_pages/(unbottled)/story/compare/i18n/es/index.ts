@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modelos convencionales, abliterados y realmente sin censura en una sola cuenta: {{catalogChatCount}} modelos de chat ({{modelCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura), y cambias de modelo en cada mensaje.",
         filter:
-          "El nivel de filtro lo decides tú, no nosotros. Los modelos sin censura se desbloquean tras confirmar una sola vez que eres mayor de 18 años, sin ninguna capa de negativas nuestra encima.",
+          "El nivel de contenido lo decides tú, no nosotros. Los modelos sin censura se desbloquean tras confirmar una sola vez que eres mayor de 18 años, sin ninguna capa de negativas nuestra encima.",
         api: "Los mismos modelos por una API compatible con OpenAI y Anthropic, desbloqueada con cualquier plan desde {{apiSubPrice}} al mes.",
         selfHost:
           "Código abierto (MIT para la app, GPL-3.0 para el núcleo del framework): puedes alojar toda la plataforma en tu propio hardware.",
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     free: "Sí. {{guestCredits}} créditos al mes sin cuenta y {{freeCredits}} con cuenta, {{maxCredits}} con el boletín.",
     paid: "Desde {{subPrice}} al mes",
     filterShort:
-      "Tú eliges el filtro en cada chat. Para usar los modelos sin censura, confirma una sola vez que tienes 18 años o más.",
+      "Tú eliges el nivel en cada chat. Para usar los modelos sin censura, confirma una sola vez que tienes 18 años o más.",
     privacyShort:
       "Los chats en incógnito se quedan en el navegador. Los privados se guardan en tu cuenta.",
     apiShort: "API compatible con OpenAI y Anthropic tras una compra",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     models:
       "{{catalogChatCount}} modelos de chat de {{catalogLabCount}} laboratorios ({{modelCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
     filter:
-      "Elige un modelo convencional, abierto o sin censura en cada mensaje. Para desbloquear los modelos sin censura, confirma una sola vez que tienes 18 años o más. No añadimos filtros. Los modelos convencionales conservan los de sus proveedores.",
+      "Elige un modelo convencional, abierto o sin censura en cada mensaje. Para desbloquear los modelos sin censura, confirma una sola vez que tienes 18 años o más. No añadimos censura. Los modelos convencionales conservan los de sus proveedores.",
     privacy:
       "Los chats en incógnito se guardan en el navegador y funcionan sin cuenta. Los privados se guardan en tu cuenta. Los archivos generados se guardan en nuestros servidores. Enviamos cada mensaje al proveedor que lo responde.",
     api: "API /v1 compatible con OpenAI y Anthropic para chat, imágenes, video y voz. Se activa al contratar un plan (desde {{apiSubPrice}} al mes) o al comprar créditos. Las cuentas gratis reciben HTTP 402.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "Usa {{imageModels}} modelos de imagen, {{videoModels}} de video, {{musicModels}} de música y {{voiceModels}} de voz desde cualquier chat, con el mismo saldo.",
     open: "Todo el código está en GitHub. Puedes alojar la plataforma en tu propio equipo.",
     forWho:
-      "Para quien quiere elegir el filtro y usar modelos convencionales, abiertos y sin censura, con imágenes, video y voz en el mismo chat y con el mismo saldo.",
+      "Para quien quiere poner sus propios límites y usar modelos convencionales, abiertos y sin censura, con imágenes, video y voz en el mismo chat y con el mismo saldo.",
   },
   links: {
     hub: "Las mejores plataformas de IA sin censura, comparadas",
@@ -613,13 +613,13 @@ export const translations: typeof enTranslations = {
     us: {
       title: "Qué ofrece {{appName}}",
       intro:
-        "Reunimos modelos de distintos proveedores en un solo chat. Tú eliges qué modelo y qué filtros usar.",
+        "Reunimos modelos de distintos proveedores en un solo chat. Tú eliges el modelo y pones los límites.",
       models:
         "{{catalogChatCount}} modelos de chat de {{catalogLabCount}} laboratorios, {{modelCount}} de ellos actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura. En un mismo chat puedes pasar de Claude a un modelo con los rechazos eliminados.",
       upstream:
         "Estos proveedores nos sirven modelos: Venice.ai ({{veniceModels}}), NanoGPT ({{nanoGptModels}}), uncensored.ai ({{uncensoredAiModels}}), FreedomGPT ({{freedomGptModels}}) y Gab AI ({{gabAiModels}}).",
       consent:
-        "Para activar los modelos sin censura, confirma una vez que tienes 18 años o más. No les añadimos filtros.",
+        "Para activar los modelos sin censura, confirma una vez que tienes 18 años o más. No les añadimos ninguna censura.",
       privacy:
         "Los chats en incógnito se guardan en el navegador y funcionan sin cuenta. Los privados se sincronizan con tu cuenta. Enviamos cada mensaje al proveedor que lo responde.",
       pricing:

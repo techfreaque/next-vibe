@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       "Model NanoGPT mendapat pemanggilan tool native. Venice Uncensored mengabaikan tool native dalam pengujian kami, jadi tetap memakai jalur tool lewat prompt yang memang berfungsi.",
   },
   cta: {
-    title: "Pilih model. Atur filter Anda.",
+    title: "Pilih model. Tentukan batas Anda.",
     subtitle:
       "Semua model di atas sudah aktif di chat. Bandingkan berdampingan, atau langsung mulai bicara.",
     chat: "Mulai chat",

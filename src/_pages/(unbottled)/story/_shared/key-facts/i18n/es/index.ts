@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   facts: {
     what: "{{appName}} es una plataforma de chat con IA sin censura: {{modelCount}} modelos de chat de {{labCount}} laboratorios en una sola cuenta ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura), además de {{mediaCount}} modelos de imagen, vídeo, música, síntesis de voz y transcripción con los mismos créditos.",
     filter:
-      "Tú eliges el nivel de filtro: el modelo por chat, incluso por mensaje. Los modelos sin censura se desbloquean tras confirmar una sola vez que eres mayor de 18 años, sin ninguna capa de negativas nuestra encima. Los modelos convencionales mantienen los filtros de su fabricante.",
+      "Tú eliges el nivel de contenido: el modelo por chat, incluso por mensaje. Los modelos sin censura se desbloquean tras confirmar una sola vez que eres mayor de 18 años, sin ninguna capa de negativas nuestra encima. Los modelos convencionales mantienen los filtros de su fabricante.",
     kinds:
       "Dos tipos de sin censura. {{refusalsRemoved}} modelos son modelos convencionales o abiertos sin negativas (abliterados o ajustados): mismo entrenamiento, simplemente responden. UncensoredLM está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias.",
     kindsRefusalsOnly:

@@ -1,6 +1,6 @@
 export const translations = {
   summary:
-    "{{appName}} brings together {{modelCountClaim}} chat models from {{providerCount}} labs, including mainstream, open and uncensored options. Pick the filter level per chat and pay for what you use in credits. The code is open and you can host it yourself.",
+    "{{appName}} brings together {{modelCountClaim}} chat models from {{providerCount}} labs, including mainstream, open and uncensored options. Pick the content level per chat and pay for what you use in credits. The code is open and you can host it yourself.",
   intro:
     "Chat, image, video, music, voice and transcription models on one credit balance. Use them in the browser, from the command line, as an MCP server or through an OpenAI and Anthropic compatible API. Built on next-vibe, an open source TypeScript framework where one endpoint definition becomes the web UI, the CLI command, the AI tool and the MCP tool.",
   facts: {
@@ -24,7 +24,7 @@ export const translations = {
     uncensored:
       "Uncensored tier: two kinds of models. Abliterated models are mainstream models with the refusals cut out of their weights, so they answer instead of dodging. UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. The uncensored tier needs a one-time 18+ confirmation.",
     consent:
-      "18+ confirmation and filters: the first time a person picks an uncensored model, {{appName}} asks once whether they are 18 or older and accept that these models can write offensive or false content. The answer is saved to the account (or the guest session until sign-up) and covers chat, image generation and the API. Mainstream and open models need no confirmation. {{appName}} adds no refusal layer or content filter of its own on top of uncensored models.",
+      "18+ confirmation and censorship: the first time a person picks an uncensored model, {{appName}} asks once whether they are 18 or older and accept that these models can write offensive or false content. The answer is saved to the account (or the guest session until sign-up) and covers chat, image generation and the API. Mainstream and open models need no confirmation. {{appName}} adds no refusal layer or censorship of its own on top of uncensored models.",
     uncensoredLineup:
       "Uncensored models live right now ({{count}}, cheapest first): {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",

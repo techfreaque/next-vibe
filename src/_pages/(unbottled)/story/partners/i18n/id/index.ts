@@ -124,8 +124,8 @@ export const translations: typeof enTranslations = {
       body: "Model ternama di samping model terbuka dan tanpa sensor, dalam satu chat. Model tanpa sensor ada dua jenis: model arus utama yang penolakannya dipangkas, dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet arus utama. Pengguna bebas berganti kapan saja.",
     },
     control: {
-      title: "Mereka yang mengatur tingkat filter",
-      body: "Tidak ada penolakan diam-diam yang diputuskan untuk mereka. Setiap pengguna memilih seberapa banyak filter yang mereka mau.",
+      title: "Mereka yang menentukan batasnya",
+      body: "Tidak ada penolakan diam-diam yang diputuskan untuk mereka. Setiap pengguna memilih model mainstream, terbuka, atau tanpa sensor.",
     },
     free: {
       title: "Gratis untuk mulai",

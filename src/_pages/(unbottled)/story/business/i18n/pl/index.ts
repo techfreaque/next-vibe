@@ -177,7 +177,7 @@ export const translations: typeof enTranslations = {
       title: "Zapytaj zamiast klikać",
       subline:
         "Zapytaj zwykłymi słowami, a AI uruchomi za Ciebie odpowiednie narzędzie.",
-      body: "Tu ktoś pyta, które faktury są jeszcze otwarte, i dostaje prawdziwą listę faktur. Wybierasz popularne, otwarte lub nieocenzurowane modele i tyle filtrowania, ile chcesz.",
+      body: "Tu ktoś pyta, które faktury są jeszcze otwarte, i dostaje prawdziwą listę faktur. Wybierasz popularne, otwarte lub nieocenzurowane modele i sam wyznaczasz granice.",
       cta: "Zobacz czat",
     },
   },

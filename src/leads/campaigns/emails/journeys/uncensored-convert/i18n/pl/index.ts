@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     recap:
       "Kilka tygodni temu wysłałem ci coś o unbottled.ai. Na wypadek gdybyś nadal był ciekaw, oto kilka rzeczy, które od tamtej pory z nim zrobiłem:",
     useCases:
-      'Napisałem pełną stronę lądowania dla klienta w około 20 minut. Opracowałem oświadczenie prawne (oczywiście zostało sprawdzone). Przeprowadziłem fikcyjny "wywiad" z produktem konkurencji, żeby znaleźć słabości. Wygenerowałem 40 wariantów tematów dla testu emaili. Żadna z tych rzeczy nie wymagała tłumaczenia się ani pięciokrotnego parafrazowania, żeby ominąć filtr.',
+      'Napisałem pełną stronę lądowania dla klienta w około 20 minut. Opracowałem oświadczenie prawne (oczywiście zostało sprawdzone). Przeprowadziłem fikcyjny "wywiad" z produktem konkurencji, żeby znaleźć słabości. Wygenerowałem 40 wariantów tematów dla testu emaili. Żadna z tych rzeczy nie wymagała tłumaczenia się ani pięciokrotnego parafrazowania, żeby ominąć odmowę.',
     differentFromOthers:
       "Różnica w stosunku do innych narzędzi AI to nie szybkość ani jakaś specjalna funkcja. To to, że traktuje cię jak dorosłego, który wie co robi. Brzmi mało. Nie jest.",
     ctaText: "Sprawdź",

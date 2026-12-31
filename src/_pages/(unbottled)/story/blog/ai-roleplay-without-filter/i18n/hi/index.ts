@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro:
       "सीधे हमारी मॉडल रजिस्ट्री से लाइव। मेमोरी यानी कॉन्टेक्स्ट विंडो: हर जवाब से पहले मॉडल कहानी का कितना हिस्सा पढ़ता है। 1 क्रेडिट = {{creditValue}}।",
     colModel: "मॉडल",
-    colFilter: "फ़िल्टर लेवल",
+    colFilter: "कंटेंट लेवल",
     colMemory: "मेमोरी",
     colImages: "इमेज पढ़ता है",
     colPrice: "हर जवाब की कीमत",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     deepseekFlash: "स्मार्ट प्लॉट, बहुत बड़ी मेमोरी",
     glmFlash: "तेज़ और सस्ता, इमेज पढ़ता है",
     venice: "सस्ता ऑल-राउंडर",
-    minimaxFlash: "सबसे सस्ता, ओपन फ़िल्टर",
+    minimaxFlash: "सबसे सस्ता, ओपन टियर",
     kimi: "गहरे किरदार, हल्का फ़िल्टर",
     sonnet: "बेहतरीन लेखन, मुख्यधारा फ़िल्टर",
   },
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     cheap: {
       title: "सस्ता, ज़्यादा इस्तेमाल के लिए",
-      body: "कंपैनियन के साथ रोज़ की चैट, छोटे सीन, ढेर सारे री-रोल। {{cheapestName}} यहाँ सबसे सस्ता जवाब देता है, ओपन फ़िल्टर पर। बाकी दो अनसेंसर्ड हैं।",
+      body: "कंपैनियन के साथ रोज़ की चैट, छोटे सीन, ढेर सारे री-रोल। {{cheapestName}} यहाँ सबसे सस्ता जवाब देता है, ओपन टियर में। बाकी दो अनसेंसर्ड हैं।",
     },
     filtered: {
       title: "गहरे किरदार, फ़िल्टर से दिक्कत नहीं",

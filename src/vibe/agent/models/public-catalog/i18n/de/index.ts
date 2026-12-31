@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "KI-Modelle vergleichen",
     description:
-      "Vergleiche Mainstream-, offene und unzensierte KI-Modelle direkt nebeneinander: Preise pro Nachricht, Kontextfenster, Funktionen und Filter.",
+      "Vergleiche Mainstream-, offene und unzensierte KI-Modelle direkt nebeneinander: Preise pro Nachricht, Kontextfenster, Funktionen und Inhaltsstufen.",
   },
   meta: {
     category: "KI-Modelle",
@@ -400,7 +400,7 @@ export const translations: typeof enTranslations = {
       consent:
         "Für unzensierte Chatmodelle musst du einmalig bestätigen, dass du mindestens 18 Jahre alt bist.",
       ownFilter:
-        "{{appName}} legt weder eine eigene Ablehnungsschicht noch einen eigenen Inhaltsfilter darüber.",
+        "{{appName}} legt weder eine eigene Ablehnungsschicht noch eine eigene Zensur darüber.",
     },
     api: {
       q: "Kann ich {{model}} per API nutzen?",
@@ -543,7 +543,7 @@ export const translations: typeof enTranslations = {
       "{{chat}} Chat-Modelle, dazu {{image}} Bild-, {{video}} Video-, {{music}} Musik- und {{voice}} Sprachmodelle",
     title: "Unzensierte & gängige KI-Modelle auf {{appName}}",
     subtitle:
-      "Mainstream, offen und unzensiert. Echte Preise pro Nachricht, echte Kontextgrößen. Den Filter bestimmst du. Nicht wir.",
+      "Mainstream, offen und unzensiert. Echte Preise pro Nachricht, echte Kontextgrößen. Die Grenzen setzt du. Nicht wir.",
     searchLabel: "Modelle durchsuchen",
     searchPlaceholder: "Nach Name oder Lab suchen: Claude, DeepSeek, Venice…",
     tierCount: "{{count}} Modelle",

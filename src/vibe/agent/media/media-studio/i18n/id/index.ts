@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     faqTitle: "Pertanyaan yang sering diajukan",
     table: {
       colModel: "Model",
-      colTier: "Tingkat filter",
+      colTier: "Tingkat konten",
       colInput: "Input",
       colCost: "Harga",
       imageRequired: "Wajib gambar",

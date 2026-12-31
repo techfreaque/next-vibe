@@ -122,8 +122,8 @@ export const translations: typeof enTranslations = {
       body: "Známe modely vedľa otvorených a necenzurovaných v jednom čete. Medzi modelmi bez cenzúry nájdeš bežné modely s odstráneným odmietaním aj UncensoredLM trénovaný na knihách a dokumentoch vylúčených z hlavného prúdu internetu. Používatelia môžu model kedykoľvek zmeniť.",
     },
     control: {
-      title: "Úroveň filtrov si vyberá používateľ",
-      body: "O odmietnutí sa nerozhoduje potichu za používateľa. Každý si vyberie, akú úroveň filtrov chce.",
+      title: "Hranice si určuje používateľ",
+      body: "O odmietnutí sa nerozhoduje potichu za používateľa. Každý si vyberie, či chce bežné, otvorené alebo necenzurované modely.",
     },
     free: {
       title: "Začni zdarma",

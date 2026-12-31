@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Žiadne obsahové obmedzenia zo strany modelu. Tieto modely sú trénované alebo vyladené na tvorbu pre dospelých a po jednorazovom potvrdení veku 18+ berú explicitné prompty tak, ako ich napíšeš.",
     callout:
-      "Nikdy nepridávame obsahový filter ani vrstvu odmietania. Keď model z úrovne Otvorené odmietne, je to poskytovateľ modelu alebo hostiteľ, nie my. Namiesto prepisovania promptu prepni na model bez cenzúry.",
+      "Nikdy nepridávame cenzúru ani vrstvu odmietania. Keď model z úrovne Otvorené odmietne, je to poskytovateľ modelu alebo hostiteľ, nie my. Namiesto prepisovania promptu prepni na model bez cenzúry.",
   },
   workflow: {
     title: "Postup, ktorý využije oba",
@@ -102,8 +102,8 @@ export const translations: typeof enTranslations = {
       a: "Spoľahlivo nie. {{oldName}} a {{newName}} vedieme v úrovni Otvorené: mierne filtre a poskytovateľ modelu aj hostiteľ majú vlastné pravidlá obsahu. Na explicitné obrázky použi {{lustifyName}} alebo {{chromaName}}.",
     },
     filter: {
-      q: "Pridáva {{appName}} k Seedream filter?",
-      a: "Nie. K žiadnemu modelu nepridávame obsahový filter. Odmietnutia pri Seedream pochádzajú od modelu alebo hostiteľa za ním.",
+      q: "Cenzuruje {{appName}} Seedream?",
+      a: "Nie. Žiadny model necenzurujeme. Odmietnutia pri Seedream pochádzajú od modelu alebo hostiteľa za ním.",
     },
     which: {
       q: "Ktorý obrazový model je bez cenzúry?",

@@ -16,12 +16,12 @@ export const translations = {
   },
   intro: {
     lead: "{{appName}} runs {{uncensoredCount}} uncensored AI image models next to {{openCount}} open and {{mainstreamCount}} mainstream ones, from {{uncensoredPrice}} per uncensored image. No blur. Try them in your browser with {{guestCredits}} free guest credits a month and no sign-up, or call the same models over the /v1 image API with any plan from {{subPrice}} a month. For chat, the same balance runs abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
-    p2: "Which one should you use? Chroma for uncensored images in any art style, Lustify for photoreal bodies, Qwen Edit Uncensored to change a photo you already have. Below: every live model side by side with its filter level and real price per image, the picks per job, and how to make or edit an image from a chat or the image generator page.",
+    p2: "Which one should you use? Chroma for uncensored images in any art style, Lustify for photoreal bodies, Qwen Edit Uncensored to change a photo you already have. Below: every live model side by side with its content level and real price per image, the picks per job, and how to make or edit an image from a chat or the image generator page.",
   },
   exists: {
     title: "Is there an uncensored AI image generator?",
     intro:
-      "Yes. {{uncensoredCount}} uncensored image models run here, listed on our live models page with no blur from us. Two make images from text, two edit an image you give them. You choose the filter level per image; mainstream models keep their own provider filters.",
+      "Yes. {{uncensoredCount}} uncensored image models run here, listed on our live models page with no blur from us. Two make images from text, two edit an image you give them. You choose the content level per image; mainstream models keep their own provider filters.",
     models: {
       lustify:
         "Photoreal adult imagery. Built for bodies and skin. Weak at text in images and complex scenes.",
@@ -38,13 +38,13 @@ export const translations = {
       "Uncensored models are for adults. The first time you use one, you confirm you are 18 or older. Once. After that, you decide what you make, not a corporation.",
   },
   levels: {
-    title: "What the filter levels mean for images",
+    title: "What the content levels mean for images",
     intro: "Every image model carries one of three levels.",
     mainstream:
       "Mainstream ({{mainstreamCount}} models): OpenAI and Recraft. Strict filters. Great at text and design, useless for anything a brand safety team would flag.",
     open: "Open ({{openCount}} models): FLUX, Seedream, Qwen, Grok Imagine, Wan and more. Lighter filters, fine for dark art and mature themes, but not explicit.",
     uncensored:
-      "Uncensored ({{uncensoredCount}} models): no censorship layer from us. Dedicated uncensored image models listed on our live models page, built for explicit output when you choose this filter level.",
+      "Uncensored ({{uncensoredCount}} models): no censorship layer from us. Dedicated uncensored image models listed on our live models page, built for explicit output when you choose this content level.",
     p1: "Pick the level per image, not per account. Need a clean product shot? Use an open model. Need the scene your story actually calls for? Use an uncensored one. Same balance, same chat.",
   },
   table: {
@@ -52,7 +52,7 @@ export const translations = {
     intro:
       "Uncensored first, then open, then mainstream. Cheapest first inside each level. Prices include our {{markup}}% markup. 1 credit = {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Filter level",
+    colFilter: "Content level",
     colInput: "Input",
     colCredits: "Credits / image",
     colPrice: "Price / image",
@@ -154,7 +154,7 @@ export const translations = {
     title: "FAQ",
     exists: {
       q: "Is there an AI image generator without restrictions?",
-      a: "Yes. {{appName}} runs {{uncensoredCount}} uncensored image models on our live models page: Chroma and Lustify make images from text, Qwen Edit Uncensored and FireRed edit your own pictures. You choose the filter level per image; mainstream models keep their own filters. A one-time 18+ confirmation unlocks the uncensored tier.",
+      a: "Yes. {{appName}} runs {{uncensoredCount}} uncensored image models on our live models page: Chroma and Lustify make images from text, Qwen Edit Uncensored and FireRed edit your own pictures. You choose the content level per image; mainstream models keep their own filters. A one-time 18+ confirmation unlocks the uncensored tier.",
     },
     best: {
       q: "What is the best uncensored image model?",

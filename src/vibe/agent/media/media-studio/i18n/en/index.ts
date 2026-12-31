@@ -195,7 +195,7 @@ export const translations = {
     faqTitle: "Frequently asked questions",
     table: {
       colModel: "Model",
-      colTier: "Filter level",
+      colTier: "Content level",
       colInput: "Input",
       colCost: "Price",
       imageRequired: "Image required",

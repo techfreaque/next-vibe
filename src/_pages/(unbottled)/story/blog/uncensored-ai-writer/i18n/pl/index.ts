@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Porównaj modele do fikcji obok siebie",
     intro:
-      "Kontekst, cena i filtr obok siebie, zanim wydasz choćby jeden kredyt.",
+      "Kontekst, cena i poziom treści obok siebie, zanim wydasz choćby jeden kredyt.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

@@ -133,7 +133,7 @@ export const translations = {
       "Abliterated models keep the worldview of the original. For a contrary take, ask {{ownName}}.",
     law: "The law still applies to what you do with an answer. We do not censor outputs; the responsibility is yours.",
     callout:
-      "We add no content filter, no safety layer and no refusal step on top of the uncensored models. What you ask goes to the model as you wrote it.",
+      "We add no censorship, no safety layer and no refusal step on top of the uncensored models. What you ask goes to the model as you wrote it.",
     refusalLink: "See which models refuse what: the refusal index",
   },
   cost: {

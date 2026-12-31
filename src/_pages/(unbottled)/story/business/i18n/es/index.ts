@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       title: "Pregunta en vez de hacer clic",
       subline:
         "Pregunta con tus palabras y la IA ejecuta la herramienta adecuada por ti.",
-      body: "Aquí alguien pregunta qué facturas siguen pendientes y recibe la lista real de facturas. Elige modelos convencionales, abiertos o sin censura, con el filtro que quieras.",
+      body: "Aquí alguien pregunta qué facturas siguen pendientes y recibe la lista real de facturas. Elige modelos convencionales, abiertos o sin censura, con los límites que quieras.",
       cta: "Ver el chat",
     },
   },

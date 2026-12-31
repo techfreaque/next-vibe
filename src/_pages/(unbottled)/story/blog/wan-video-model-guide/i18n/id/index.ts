@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     title: "Apakah Wan 3.0 tanpa sensor? Tergantung penyedianya",
     intro:
       "Bobot model adalah satu hal. Aturan layanan yang menjalankannya adalah hal lain. Dicek pada 3 Desember 2026:",
-    ours: "Di {{appName}}: Wan 3.0 berjalan lewat {{provider}} dan masuk tingkat Terbuka kami. Kami tidak menambahkan filter sendiri, tapi moderasi penyedia tetap berlaku. Job yang ditolak tidak dikenai biaya.",
+    ours: "Di {{appName}}: Wan 3.0 berjalan lewat {{provider}} dan masuk tingkat Terbuka kami. Kami tidak menambahkan sensor sendiri, tapi moderasi penyedia tetap berlaku. Job yang ditolak tidak dikenai biaya.",
     openrouter:
       "OpenRouter: syaratnya mewajibkan Anda mengikuti syarat model dan penyedia yang Anda pakai, dan mengizinkan OpenRouter menyaring input. Untuk Wan 3.0, OpenRouter mencantumkan Alibaba sebagai penyedia.",
     venice:

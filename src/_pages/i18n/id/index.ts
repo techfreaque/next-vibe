@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
       title: "Tentang kami: {{appName}}",
       category: "Tentang",
       description:
-        "Kenali misi {{appName}}: chat AI tanpa sensor dengan model populer, open source, dan tanpa sensor, plus filter yang Anda pilih sendiri.",
+        "Kenali misi {{appName}}: chat AI tanpa sensor dengan model populer, open source, dan tanpa sensor, dan Anda sendiri yang menentukan batasnya.",
       imageAlt: "Tentang {{appName}}",
       keywords: "tentang {{appName}}, AI tanpa sensor, misi AI, nilai AI",
       ogTitle: "Tentang {{appName}}: platform AI tanpa sensor",

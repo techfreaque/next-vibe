@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     colSpec: "स्पेक",
     rows: {
       provider: "किसके ज़रिए चलता है",
-      tier: "यहां फ़िल्टर टियर",
+      tier: "यहां कंटेंट टियर",
       input: "इनपुट",
       frames: "फ़्रेम कंट्रोल",
       length: "लंबाई",

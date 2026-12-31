@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   facts: {
     what: "{{appName}} to platforma czatu z AI bez cenzury: {{modelCount}} modeli czatu od {{labCount}} laboratoriów na jednym koncie ({{currentCount}} aktualnych: {{mainstream}} mainstreamowych, {{open}} otwartych, {{uncensored}} bez cenzury), plus {{mediaCount}} modeli do tworzenia obrazów, wideo i muzyki, syntezy mowy oraz transkrypcji na tych samych kredytach.",
     filter:
-      "Ty wybierasz poziom filtra: model na czat, a nawet na wiadomość. Modele bez cenzury odblokowuje jednorazowe potwierdzenie 18+, bez naszej warstwy odmów na wierzchu. Modele mainstreamowe zachowują filtry swojego producenta.",
+      "Ty wybierasz poziom treści: model na czat, a nawet na wiadomość. Modele bez cenzury odblokowuje jednorazowe potwierdzenie 18+, bez naszej warstwy odmów na wierzchu. Modele mainstreamowe zachowują filtry swojego producenta.",
     kinds:
       "Dwa rodzaje braku cenzury. {{refusalsRemoved}} modeli to modele mainstreamowe lub otwarte z usuniętymi odmowami (abliterowane lub dostrojone): ten sam trening, po prostu odpowiadają. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego ma przeciwne poglądy polityczne.",
     kindsRefusalsOnly:

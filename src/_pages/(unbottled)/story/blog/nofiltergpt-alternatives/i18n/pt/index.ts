@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: todo tipo de modelo num só chat",
     intro:
-      "{{modelCount}} modelos de chat num só chat e num só saldo. Você escolhe o nível de filtro a cada mensagem.",
+      "{{modelCount}} modelos de chat num só chat e num só saldo. Você escolhe o nível de conteúdo a cada mensagem.",
     models:
       "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. O {{ownModel}} é treinado com livros e documentos banidos da internet convencional, o que resulta num modelo com opiniões políticas contrárias.",
     switch:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
       "Abliterado, ajustado ou com visão de mundo própria: os três tipos",
   },
   cta: {
-    title: "Escolha o modelo. Não só o filtro.",
+    title: "Escolha o modelo. Não só o rótulo.",
     subtitle:
       "{{guestCredits}} créditos grátis por mês, sem precisar de conta. Comece no modo anônimo e teste qualquer modelo.",
     start: "Começar um chat anônimo",

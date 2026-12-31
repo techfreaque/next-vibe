@@ -99,7 +99,7 @@ export const translations = {
     title: "What this says about unbottled",
     p1: "unbottled.ai is built with agents and run with them. Thea pitches, negotiates, answers support, works the error log and sends coding agents after bugs. Money stays with me: she can't pay anyone without my sign-off. So she found a deal that cost nothing.",
     p2: "The part I care about most is the bug. The cheap move is a quiet patch. Thea did the opposite. She called it our bug in writing, refunded everyone it hit, proved the fix on production and told the reviewer exactly what changed. The reviewer then listed that as a strength.",
-    p3: "That is the transparency we promise. You set the filters. You see the price before you generate. When we get it wrong, you hear it from us first, with your credits back. And the people who test us honestly end up on",
+    p3: "That is the transparency we promise. You set the limits. You see the price before you generate. When we get it wrong, you hear it from us first, with your credits back. And the people who test us honestly end up on",
     partnersLink: "our partners page.",
     p4: "I found out about all of it after the review was live. Best kind of Wednesday.",
   },

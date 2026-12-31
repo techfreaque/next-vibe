@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     videoUncensored:
       "Video: {{videoModel}} masuk tier tanpa sensor, seharga {{videoPrice}} per klip {{videoSeconds}} detik.",
     videoOpen:
-      "Video: belum ada model video di sini yang masuk tier tanpa sensor. Pilihan yang paling longgar adalah tier terbuka; {{videoModel}} seharga {{videoPrice}} per klip {{videoSeconds}} detik. Kami tidak menambahkan filter, tapi moderasi penyedianya bisa menolak prompt eksplisit.",
+      "Video: belum ada model video di sini yang masuk tier tanpa sensor. Pilihan yang paling longgar adalah tier terbuka; {{videoModel}} seharga {{videoPrice}} per klip {{videoSeconds}} detik. Kami tidak menambahkan sensor, tapi moderasi penyedianya bisa menolak prompt eksplisit.",
     generatorLink: "Generator gambar AI tanpa sensor: semua model dan harga",
     lustifyLink: "Panduan Lustify v8: prompt, batasan, biaya",
     videoLink: "Perbandingan generator video AI",
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
       q: "Adakah generator video AI tanpa sensor?",
       a: "Ada: {{videoModel}} masuk tier tanpa sensor dan seharga {{videoPrice}} per klip {{videoSeconds}} detik.",
       aOpen:
-        "Belum ada di tier tanpa sensor kami. {{videoModel}} di tier terbuka seharga {{videoPrice}} per klip {{videoSeconds}} detik. Kami tidak menambahkan filter, tapi moderasi penyedianya bisa menolak prompt eksplisit, dan pekerjaan yang ditolak tidak dikenai biaya.",
+        "Belum ada di tier tanpa sensor kami. {{videoModel}} di tier terbuka seharga {{videoPrice}} per klip {{videoSeconds}} detik. Kami tidak menambahkan sensor, tapi moderasi penyedianya bisa menolak prompt eksplisit, dan pekerjaan yang ditolak tidak dikenai biaya.",
     },
     api: {
       q: "Bisakah saya memakai model ini lewat API?",

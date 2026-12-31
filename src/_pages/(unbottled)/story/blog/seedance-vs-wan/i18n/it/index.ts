@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     colSpec: "Dato",
     rows: {
       provider: "Gira tramite",
-      tier: "Livello di filtro qui",
+      tier: "Livello di contenuto qui",
       input: "Input",
       frames: "Controllo dei fotogrammi",
       length: "Durata",

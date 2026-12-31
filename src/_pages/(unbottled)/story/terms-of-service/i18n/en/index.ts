@@ -142,7 +142,7 @@ export const translations = {
     illegalUse: {
       title: "Illegal Use and Real People",
       stance:
-        "We add no content filters or refusal layers of our own. You decide what you ask, read and create, within the age rules in the section Minimum Age and Minors. Content that is offensive, provocative or controversial but legal is allowed. You are responsible for what you generate and for what you do with it, in particular when you publish it.",
+        "We add no content blocking or refusal layers of our own. You decide what you ask, read and create, within the age rules in the section Minimum Age and Minors. Content that is offensive, provocative or controversial but legal is allowed. You are responsible for what you generate and for what you do with it, in particular when you publish it.",
       intro:
         "Some uses are illegal no matter how a model behaves. They are forbidden on {{appName}}:",
       items: {

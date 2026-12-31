@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun: {{catalogChatCount}} model chat ({{modelCount}} terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor), bisa diganti di setiap pesan.",
         filter:
-          "Anda yang menentukan tingkat filter, bukan kami. Model tanpa sensor terbuka setelah konfirmasi 18+ satu kali, tanpa lapisan penolakan tambahan dari kami.",
+          "Anda yang menentukan tingkat konten, bukan kami. Model tanpa sensor terbuka setelah konfirmasi 18+ satu kali, tanpa lapisan penolakan tambahan dari kami.",
         api: "Model yang sama lewat API yang kompatibel dengan OpenAI dan Anthropic, terbuka dengan paket apa pun mulai {{apiSubPrice}} per bulan.",
         selfHost:
           "Open source (MIT untuk aplikasi, GPL-3.0 untuk inti framework): jalankan seluruh platform di perangkat Anda sendiri.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "{{imageModels}} model gambar, {{videoModels}} video, {{musicModels}} musik, dan {{voiceModels}} suara dengan saldo kredit yang sama, bisa dipanggil dari chat mana pun.",
     open: "Seluruh platform open source di GitHub. Jalankan di perangkat Anda sendiri.",
     forWho:
-      "Orang yang ingin model mainstream, open, dan tanpa sensor plus media dalam satu chat dan satu saldo, dan ingin mengatur filter sendiri.",
+      "Orang yang ingin model mainstream, open, dan tanpa sensor plus media dalam satu chat dan satu saldo, dan ingin menentukan batasnya sendiri.",
   },
   links: {
     hub: "Platform AI tanpa sensor terbaik: perbandingan jujur",
@@ -609,7 +609,7 @@ export const translations: typeof enTranslations = {
     us: {
       title: "Posisi {{appName}}, apa adanya",
       intro:
-        "Kami bukan lab model. Kami chat yang menyatukan semua jenis model di satu tempat dan membiarkan Anda memilih filternya.",
+        "Kami bukan lab model. Kami chat yang menyatukan semua jenis model di satu tempat dan membiarkan Anda menentukan batasnya.",
       models:
         "{{catalogChatCount}} model chat dari {{catalogLabCount}} lab, {{modelCount}} di antaranya terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor. Anda memilih model di setiap pesan, jadi satu thread bisa mencampur Claude dan model abliterated.",
       upstream:
@@ -750,7 +750,7 @@ export const translations: typeof enTranslations = {
       },
       usPros: {
         a: "Model tanpa sensor Venice plus model tanpa sensor dari NanoGPT, uncensored.ai, FreedomGPT, dan Gab AI dalam satu pemilih model.",
-        b: "Tidak ada filter dewasa yang harus ditebus: konfirmasi 18+ satu kali membuka semua model tanpa sensor, bahkan di paket gratis.",
+        b: "Tidak perlu membeli paket untuk bebas sensor: konfirmasi 18+ satu kali membuka semua model tanpa sensor, bahkan di paket gratis.",
         c: "{{guestCredits}} kredit gratis per bulan tanpa akun, dan seluruh platform open source.",
       },
       usCons: {

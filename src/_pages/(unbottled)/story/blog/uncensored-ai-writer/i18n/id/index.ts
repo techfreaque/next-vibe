@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Bandingkan model fiksi berdampingan",
     intro:
-      "Konteks, harga, dan filter berdampingan, sebelum Anda memakai satu kredit pun.",
+      "Konteks, harga, dan tingkat konten berdampingan, sebelum Anda memakai satu kredit pun.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

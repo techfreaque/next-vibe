@@ -375,7 +375,7 @@ export const translations = {
     },
     group: {
       none: "None",
-      content: "Filter level",
+      content: "Content level",
       provider: "Provider",
       license: "License",
       priceTier: "Price tier",

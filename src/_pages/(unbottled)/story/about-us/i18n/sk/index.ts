@@ -10,10 +10,10 @@ export const translations: typeof enTranslations = {
     keywords: "o {{appName}}, AI bez cenzúry, poslanie AI, hodnoty AI",
     ogTitle: "AI bez cenzúry a open source: o {{appName}}",
     ogDescription:
-      "Spoznaj tím za {{appName}}: open-source AI chat bez cenzúry, kde si filter nastavuješ sám.",
+      "Spoznaj tím za {{appName}}: open-source AI chat bez cenzúry, kde si hranice určuješ sám.",
     twitterTitle: "AI bez cenzúry a open source: o {{appName}}",
     twitterDescription:
-      "Open-source AI chat bez cenzúry s filtrom pod tvojou kontrolou. Spoznaj {{appName}}.",
+      "Open-source AI chat bez cenzúry, kde hranice určuješ ty. Spoznaj {{appName}}.",
   },
   hero: {
     eyebrow: "O službe {{appName}}",
@@ -33,14 +33,14 @@ export const translations: typeof enTranslations = {
   title: "O službe {{appName}}",
   subtitle: "Rozhovory s AI bez cenzúry",
   description:
-    "Služba {{appName}} vznikla v roku {{foundedYear}}. Ponúka bežné, otvorené aj modely bez cenzúry a nikto ti neurčuje, na čo sa smieš opýtať. Model aj filter si vyberáš ty.",
+    "Služba {{appName}} vznikla v roku {{foundedYear}}. Ponúka bežné, otvorené aj modely bez cenzúry a nikto ti neurčuje, na čo sa smieš opýtať. Model aj hranice si určuješ ty.",
   values: {
     title: "Z čoho nepoľavíme",
     description: "Štyri pravidlá pre každú funkciu v {{appName}}.",
     excellence: {
-      title: "Filter vyberáš ty",
+      title: "Hranice určuješ ty",
       description:
-        "Bežné, otvorené aj necenzurované modely. Úroveň filtrov si zvolíš pre každý rozhovor.",
+        "Bežné, otvorené aj necenzurované modely. Úroveň obsahu si zvolíš pre každý rozhovor.",
     },
     innovation: {
       title: "Celý zdrojový kód je otvorený",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "Tvoja AI. Tvoje pravidlá.",
     subtitle: "Prečo to robíme",
     description:
-      "Veľkí poskytovatelia AI filtrujú otázky podľa pravidiel, ktoré nevidíš. Veríme, že dospelí sa dokážu rozhodnúť sami. Preto v službe {{appName}} nájdeš rôzne modely na jednom mieste a filter si vyberáš ty.",
+      "Veľkí poskytovatelia AI filtrujú otázky podľa pravidiel, ktoré nevidíš. Veríme, že dospelí sa dokážu rozhodnúť sami. Preto v službe {{appName}} nájdeš modely od bežných po necenzurované na jednom mieste a vyberáš si ty.",
     vision: {
       title: "Kam smerujeme",
       description:

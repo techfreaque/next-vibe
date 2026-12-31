@@ -62,7 +62,7 @@ export const translations = {
     uncensored:
       "No content restrictions from the model side. These models are trained or tuned for adult work and take explicit prompts as written, after a one-time 18+ confirmation.",
     callout:
-      "We never add a content filter or a refusal layer. If an Open model refuses, that is the upstream model or host, not us. Switch to an Uncensored model instead of rewording.",
+      "We never add censorship or a refusal layer. If an Open model refuses, that is the upstream model or host, not us. Switch to an Uncensored model instead of rewording.",
   },
   workflow: {
     title: "A workflow that uses both",
@@ -101,8 +101,8 @@ export const translations = {
       a: "Not reliably. We list {{oldName}} and {{newName}} in the Open tier: light filters, and the upstream model and host keep their own content rules. For explicit images use {{lustifyName}} or {{chromaName}}.",
     },
     filter: {
-      q: "Does {{appName}} add a filter to Seedream?",
-      a: "No. We add no content filter to any model. Refusals on Seedream come from the model or the host behind it.",
+      q: "Does {{appName}} censor Seedream?",
+      a: "No. We do not censor any model. Refusals on Seedream come from the model or the host behind it.",
     },
     which: {
       q: "Which image model is uncensored?",

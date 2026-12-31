@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     affiliateHonesty:
       "Więc tak - są w tym pieniądze dla mnie. Ale naprawdę używam go co tydzień do faktycznej płatnej pracy. Gdyby przestał być dobry, przestałbym go polecać. Nie przestał być dobry.",
     proof:
-      "Użyłem go w tym tygodniu do: napisania 3 opisów produktów dla klienta e-commerce, opracowania maila ofertowego do własnej akwizycji (meta, wiem), skondensowania 40-stronicowego PDF do 1-stronicowego briefu. Wszystko bez walki z filtrami czy przepisywania promptów.",
+      "Użyłem go w tym tygodniu do: napisania 3 opisów produktów dla klienta e-commerce, opracowania maila ofertowego do własnej akwizycji (meta, wiem), skondensowania 40-stronicowego PDF do 1-stronicowego briefu. Wszystko bez walki z odmowami czy przepisywania promptów.",
     ctaText: "Wypróbuj unbottled.ai (link afiliacyjny)",
     signature: " -  Jordan",
     postScript:

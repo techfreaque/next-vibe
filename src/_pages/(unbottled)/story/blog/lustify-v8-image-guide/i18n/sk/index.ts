@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       fireRed: "Presné zmeny, zvyšok ostane nedotknutý",
       other: "Pozrite stránku modelu",
     },
-    allLink: "Všetky obrazové modely s úrovňou filtra a cenou",
+    allLink: "Všetky obrazové modely s úrovňou obsahu a cenou",
   },
   limits: {
     title: "Obmedzenia na rovinu",
@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
       "Komerčné použitie: náš katalóg ho označuje ako obmedzené komunitnou licenciou a stránka na Civitai uvádza licenčné podmienky autora. Prečítajte si oboje, kým niečo z neho predáte.",
     law: "Bez cenzúry znamená, že za dodržanie zákona zodpovedáte vy. Sexuálne zobrazenia maloletých sú nezákonné všade. V mnohých krajinách aj sexuálne obrázky skutočnej osoby bez jej súhlasu.",
     callout:
-      "Necenzurovaný znamená, že nepridávame filter. Neznamená, že model zvládne všetko. Používajte ho tam, kde je silný.",
+      "Necenzurovaný znamená, že necenzurujeme tvoje zadania ani výsledky. Neznamená, že model zvládne všetko. Používajte ho tam, kde je silný.",
   },
   faq: {
     title: "Časté otázky",

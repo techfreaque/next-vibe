@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
   },
   levels: {
     title: "Čo znamená hranie rolí bez cenzúry",
-    intro: "Každý model patrí do jednej z troch kategórií filtrovania.",
+    intro: "Každý model patrí do jednej z troch kategórií obsahu.",
     mainstream:
       "Bežné modely ako Claude, GPT a Gemini píšu dobre, ale majú prísne filtre. Násilie zmiernia, intímnu scénu preskočia a pri temných témach pridajú upozornenie.",
     open: "Otvorené modely ako Kimi, MiniMax, DeepSeek a GLM majú miernejšie filtre. Väčšinu scén pre dospelých zvládnu a tie najtemnejšie zjemnia.",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Údaje sa načítavajú z nášho katalógu modelov. Pamäťou sa tu myslí kontextové okno, teda časť príbehu, ktorú model číta pred každou odpoveďou. Jeden kredit má hodnotu {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Úroveň filtrovania",
+    colFilter: "Úroveň obsahu",
     colMemory: "Pamäť",
     colImages: "Rozumie obrázkom",
     colPrice: "Cena za odpoveď",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     deepseekFlash: "Premyslené zápletky a veľká pamäť",
     glmFlash: "Rýchly, lacný a rozumie obrázkom",
     venice: "Cenovo dostupný všestranný model",
-    minimaxFlash: "Najnižšia cena a mierny filter",
+    minimaxFlash: "Najnižšia cena, otvorená úroveň",
     kimi: "Prepracované postavy a mierny filter",
     sonnet: "Výborná próza a prísnejší filter",
   },
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     cheap: {
       title: "Keď píšeš často a chceš ušetriť",
-      body: "Každodenný čet s postavou, krátke scény či veľa nových verzií odpovede. {{cheapestName}} tu ponúka najlacnejšiu odpoveď a mierny filter. Ďalšie dva modely sú necenzurované.",
+      body: "Každodenný čet s postavou, krátke scény či veľa nových verzií odpovede. {{cheapestName}} tu ponúka najlacnejšiu odpoveď v otvorenej úrovni. Ďalšie dva modely sú necenzurované.",
     },
     filtered: {
       title: "Prepracované postavy, keď filter neprekáža",

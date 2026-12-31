@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: všetky typy modelov v jednom čete",
     intro:
-      "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom. Úroveň filtrovania vyberáš pre každú správu.",
+      "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom. Úroveň obsahu vyberáš pre každú správu.",
     models:
       "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
     switch:
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
     kindsLink: "Abliterácia, doladenie a vlastný svetonázor: tri druhy modelov",
   },
   cta: {
-    title: "Vyber si model aj filter",
+    title: "Vyber si model, nie iba nálepku",
     subtitle:
       "{{guestCredits}} kred. zadarmo mesačne bez účtu. Otvor anonymný čet a vyskúšaj ľubovoľný model.",
     start: "Spustiť anonymný čet",

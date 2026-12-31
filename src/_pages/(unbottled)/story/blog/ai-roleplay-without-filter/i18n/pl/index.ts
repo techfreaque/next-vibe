@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Na żywo z naszego rejestru modeli. Pamięć to okno kontekstu: ile historii model czyta przed każdą odpowiedzią. 1 kredyt = {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Poziom filtra",
+    colFilter: "Poziom treści",
     colMemory: "Pamięć",
     colImages: "Czyta obrazy",
     colPrice: "Cena za odpowiedź",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     deepseekFlash: "Sprytne fabuły, ogromna pamięć",
     glmFlash: "Szybki i tani, czyta obrazy",
     venice: "Tani model do wszystkiego",
-    minimaxFlash: "Najtańszy, otwarty filtr",
+    minimaxFlash: "Najtańszy, poziom otwarty",
     kimi: "Bogate postacie, lekki filtr",
     sonnet: "Najlepsza proza, filtr mainstream",
   },
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     cheap: {
       title: "Tanio, na dużą skalę",
-      body: "Codzienne rozmowy z towarzyszem, szybkie sceny, dużo ponownych prób. {{cheapestName}} daje tu najtańszą odpowiedź, z otwartym filtrem. Dwa pozostałe są bez cenzury.",
+      body: "Codzienne rozmowy z towarzyszem, szybkie sceny, dużo ponownych prób. {{cheapestName}} daje tu najtańszą odpowiedź, na poziomie otwartym. Dwa pozostałe są bez cenzury.",
     },
     filtered: {
       title: "Bogate postacie, filtr nie przeszkadza",

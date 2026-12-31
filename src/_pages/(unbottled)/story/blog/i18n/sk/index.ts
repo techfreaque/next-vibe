@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     imageGenerators: {
       title: "Generátor obrázkov AI bez cenzúry: modely a ceny naživo",
       excerpt:
-        "Ktoré obrazové modely sú skutočne bez cenzúry? Porovnaj úroveň filtrovania aj reálnu cenu za obrázok a zisti, ako obrázok vytvoriť alebo upraviť priamo z četu.",
+        "Ktoré obrazové modely sú skutočne bez cenzúry? Porovnaj úroveň obsahu aj reálnu cenu za obrázok a zisti, ako obrázok vytvoriť alebo upraviť priamo z četu.",
       readTime: "8 min čítania",
     },
     roleplayWithoutFilter: {

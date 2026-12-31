@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Model bazowy obok swojej nieocenzurowanej wersji",
     intro:
-      "To samo laboratorium, ten sam rozmiar, bez odmów. Porównaj kontekst, cenę i filtr obok siebie.",
+      "To samo laboratorium, ten sam rozmiar, bez odmów. Porównaj kontekst, cenę i poziom treści obok siebie.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

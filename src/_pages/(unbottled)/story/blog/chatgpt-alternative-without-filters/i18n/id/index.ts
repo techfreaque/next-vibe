@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       rules: {
         topic: "Siapa yang menentukan apa yang dijawab",
         chatgpt: "Kebijakan penggunaan dan pengaman OpenAI.",
-        us: "Tanpa lapisan penolakan dan tanpa filter tambahan di tier tanpa sensor.",
+        us: "Tanpa lapisan penolakan dan tanpa sensor tambahan di tier tanpa sensor.",
       },
       models: {
         topic: "Pilihan model",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       "Di {{appName}}, mengganti model berarti mengganti siapa yang menjawab. Pengaman bawaan model itu tetap berlaku.",
     twoKinds:
       "Sebagian model tanpa sensor memakai abliteration atau fine-tuning untuk mengurangi penolakan. UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan pandangan politik yang berseberangan. Cocokkan klaim faktanya dengan sumber Anda.",
-    modelsLink: "Jelajahi semua model menurut tingkat filter",
+    modelsLink: "Jelajahi semua model menurut tingkat konten",
   },
   switch: {
     title: "Bisakah saya ganti model di tengah chat?",

@@ -18,12 +18,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "{{appName}} ma {{uncensoredCount}} modeli obrazów AI bez cenzury obok {{openCount}} otwartych i {{mainstreamCount}} mainstreamowych, od {{uncensoredPrice}} za obraz bez cenzury. Bez rozmycia. Wypróbuj je w przeglądarce z {{guestCredits}} darmowymi kredytami gościa miesięcznie, bez rejestracji, albo korzystaj z tych samych modeli przez API obrazów /v1 w dowolnym planie od {{subPrice}} miesięcznie. Na czacie to samo saldo obsługuje modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
-    p2: "Który wybrać? Chroma do obrazów bez cenzury w dowolnym stylu, Lustify do fotorealistycznych ciał, Qwen Edit Uncensored do zmian w zdjęciu, które już masz. Poniżej: wszystkie modele obok siebie z poziomem filtra i realną ceną za obraz, wybór do każdego zadania oraz jak stworzyć lub edytować obraz w czacie albo na stronie generatora obrazów.",
+    p2: "Który wybrać? Chroma do obrazów bez cenzury w dowolnym stylu, Lustify do fotorealistycznych ciał, Qwen Edit Uncensored do zmian w zdjęciu, które już masz. Poniżej: wszystkie modele obok siebie z poziomem treści i realną ceną za obraz, wybór do każdego zadania oraz jak stworzyć lub edytować obraz w czacie albo na stronie generatora obrazów.",
   },
   exists: {
     title: "Czy istnieje generator obrazów AI bez cenzury?",
     intro:
-      "Tak. Działają tu modele obrazu bez cenzury ({{uncensoredCount}}), widoczne na naszej stronie z listą modeli na żywo, bez naszego rozmywania. Dwa tworzą obrazy z tekstu, dwa edytują obraz, który im dasz. Poziom filtrowania wybierasz dla każdego obrazu; modele mainstreamowe zachowują własne filtry dostawców.",
+      "Tak. Działają tu modele obrazu bez cenzury ({{uncensoredCount}}), widoczne na naszej stronie z listą modeli na żywo, bez naszego rozmywania. Dwa tworzą obrazy z tekstu, dwa edytują obraz, który im dasz. Poziom treści wybierasz dla każdego obrazu; modele mainstreamowe zachowują własne filtry dostawców.",
     models: {
       lustify:
         "Fotorealistyczne obrazy dla dorosłych. Stworzony do ciał i skóry. Słaby w tekście na obrazie i złożonych scenach.",
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
       "Modele bez cenzury są dla dorosłych. Za pierwszym razem potwierdzasz, że masz ukończone 18 lat. Raz. Potem to ty decydujesz, co tworzysz, a nie korporacja.",
   },
   levels: {
-    title: "Co oznaczają poziomy filtra przy obrazach",
+    title: "Co oznaczają poziomy treści przy obrazach",
     intro: "Każdy model obrazu ma jeden z trzech poziomów.",
     mainstream:
       "Mainstream (modele: {{mainstreamCount}}): OpenAI i Recraft. Ostre filtry. Świetne do tekstu i projektowania, bezużyteczne przy wszystkim, co zatrzymałby dział zgodności.",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Najpierw bez cenzury, potem otwarte, potem mainstream. W każdym poziomie od najtańszego. Ceny zawierają naszą marżę {{markup}}%. 1 kredyt = {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Poziom filtra",
+    colFilter: "Poziom treści",
     colInput: "Wejście",
     colCredits: "Kredyty / obraz",
     colPrice: "Cena / obraz",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Czy jest generator obrazów AI bez ograniczeń?",
-      a: "Tak. {{appName}} udostępnia modele obrazu bez cenzury (obecnie: {{uncensoredCount}}) na naszej stronie z listą modeli na żywo: Chroma i Lustify tworzą z tekstu, a Qwen Edit Uncensored i FireRed edytują twoje własne obrazy. Poziom filtrowania wybierasz dla każdego obrazu; modele mainstreamowe zachowują własne filtry. Poziom bez cenzury odblokowuje jednorazowe potwierdzenie pełnoletności.",
+      a: "Tak. {{appName}} udostępnia modele obrazu bez cenzury (obecnie: {{uncensoredCount}}) na naszej stronie z listą modeli na żywo: Chroma i Lustify tworzą z tekstu, a Qwen Edit Uncensored i FireRed edytują twoje własne obrazy. Poziom treści wybierasz dla każdego obrazu; modele mainstreamowe zachowują własne filtry. Poziom bez cenzury odblokowuje jednorazowe potwierdzenie pełnoletności.",
     },
     best: {
       q: "Jaki jest najlepszy model obrazów bez cenzury?",

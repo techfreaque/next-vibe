@@ -705,7 +705,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Prywatność od początku",
-          body: "Ty decydujesz o swoich danych i poziomie filtrowania. Zawsze.",
+          body: "Ty decydujesz o swoich danych i poziomie treści. Zawsze.",
         },
       },
       cta: "Zaloguj się lub załóż konto",

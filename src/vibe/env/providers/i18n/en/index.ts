@@ -6,7 +6,7 @@ export const translations = {
     },
     uncensored: {
       title: "Uncensored models",
-      body: "Abliterated and truly uncensored models. You choose the filter.",
+      body: "Abliterated and truly uncensored models. You set the limits.",
     },
     media: {
       title: "Images, video and voice",

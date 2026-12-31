@@ -156,7 +156,7 @@ export const translations = {
       fireRed: "Precise edits, rest of the image untouched",
       other: "See the model page",
     },
-    allLink: "Every image model with filter level and price",
+    allLink: "Every image model with content level and price",
   },
   limits: {
     title: "The limits, straight",

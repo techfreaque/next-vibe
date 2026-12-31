@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "Chat AI Tanpa Sensor | unbottled.ai",
     category: "Platform chat AI",
     description:
-      "Chat AI tanpa sensor dengan {{modelCount}} model populer, open source, dan abliterated di unbottled.ai. Anda atur level filter tiap chat. Kredit gratis di awal.",
+      "Chat AI tanpa sensor dengan {{modelCount}} model populer, open source, dan abliterated di unbottled.ai. Anda atur level konten tiap chat. Kredit gratis di awal.",
     imageAlt: "unbottled.ai: platform chat AI tanpa sensor",
     keywords:
       "AI tanpa sensor, chat AI, chat AI bahasa Indonesia, uncensored AI, GPT-4, Claude, Gemini, model AI, AI jujur, percakapan AI",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   structuredData: {
     app: {
       description:
-        "Chat AI dengan {{modelCount}} model dari {{providerCount}} lab: populer, open source, dan tanpa sensor. Anda pilih level filter di setiap chat. Bayar sesuai pemakaian dengan kredit. Open source dan bisa di-host sendiri.",
+        "Chat AI dengan {{modelCount}} model dari {{providerCount}} lab: populer, open source, dan tanpa sensor. Anda pilih level konten di setiap chat. Bayar sesuai pemakaian dengan kredit. Open source dan bisa di-host sendiri.",
       freeOffer:
         "{{guest}} kredit gratis per bulan tanpa akun, {{signedIn}} dengan akun gratis, {{max}} dengan akun gratis dan newsletter. Tanpa kartu.",
       yearlyName: "{{plan}} tahunan",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
         models:
           "Model AI populer, abliterated, dan tanpa sensor dalam satu akun",
         filter:
-          "Level filter dipilih pengguna di setiap chat; model tanpa sensor setelah konfirmasi 18+ satu kali",
+          "Level konten dipilih pengguna di setiap chat; model tanpa sensor setelah konfirmasi 18+ satu kali",
         media:
           "Model gambar, video, musik, suara, dan transkripsi dengan kredit yang sama",
         api: "API yang kompatibel dengan OpenAI dan Anthropic",

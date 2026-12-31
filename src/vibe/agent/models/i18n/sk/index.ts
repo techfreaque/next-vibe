@@ -219,8 +219,8 @@ export const translations: typeof enTranslations = {
       maxLabel: "Maximálna cena",
     },
     contentRange: {
-      minLabel: "Minimálna úroveň filtrovania obsahu",
-      maxLabel: "Maximálna úroveň filtrovania obsahu",
+      minLabel: "Minimálna úroveň obsahu",
+      maxLabel: "Maximálna úroveň obsahu",
     },
   },
   credits: {
@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
     },
     group: {
       none: "Bez skupín",
-      content: "Úroveň filtrov",
+      content: "Úroveň obsahu",
       provider: "Poskytovateľ",
       license: "Licencia",
       priceTier: "Cenová hladina",

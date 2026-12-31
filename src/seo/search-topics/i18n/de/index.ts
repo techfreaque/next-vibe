@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Ist Wan 3.0 unzensiert? Grenzen und Preis pro Clip",
       description:
-        "Wan 3.0 von Alibaba macht aus Text oder einem Bild ein Video mit Ton, bis zu {{seconds}} Sekunden. Welche Filter bei {{appName}} greifen und was ein Clip kostet.",
+        "Wan 3.0 von Alibaba macht aus Text oder einem Bild ein Video mit Ton, bis zu {{seconds}} Sekunden. Was die Anbieter bei {{appName}} ablehnen und was ein Clip kostet.",
       heading: "Ist Wan 3.0 unzensiert?",
       answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: Filter und Preis pro Clip",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     seedance25: {
       title: "Seedance 2.5 Flash unzensiert? Filter und Grenzen im Test",
       description:
-        "Seedance 2.5 Flash erstellt Videos mit Ton bis {{seconds}} Sekunden. In welcher Filterstufe es bei {{appName}} läuft und welche Videomodelle unzensiert sind.",
+        "Seedance 2.5 Flash erstellt Videos mit Ton bis {{seconds}} Sekunden. In welcher Inhaltsstufe es bei {{appName}} läuft und welche Videomodelle unzensiert sind.",
       heading: "Ist Seedance 2.5 Flash unzensiert?",
       answer:
         "Das normale Seedance 2.5 Flash läuft in der Stufe Offen: Die Moderation des Anbieters greift weiter, abgelehnte Aufträge kosten nichts. {{videoTiers}}",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "Seedream 4.5 von ByteDance erzeugt und bearbeitet Bilder aus Text und Referenzfotos. Sieh dir die NSFW-Grenzen, den Bildpreis und unzensierte Optionen an.",
       heading: "Kann Seedream 4.5 NSFW-Bilder erzeugen?",
       answer:
-        "Nicht verlässlich. Seedream 4.5 steht in unserer Stufe Offen: leichte Filter, und ByteDance wie auch der Hoster behalten ihre eigenen Inhaltsregeln, explizite Prompts können also schon dort abgelehnt werden. Wir legen keinen Filter obendrauf. Für explizite Bilder wechselst du zu Lustify v8 oder Chroma in der Stufe Unzensiert. Seedream 5.5 ist die neuere Version dieses Modells.",
+        "Nicht verlässlich. Seedream 4.5 steht in unserer Stufe Offen: leichte Filter, und ByteDance wie auch der Hoster behalten ihre eigenen Inhaltsregeln, explizite Prompts können also schon dort abgelehnt werden. Wir legen keine Zensur obendrauf. Für explizite Bilder wechselst du zu Lustify v8 oder Chroma in der Stufe Unzensiert. Seedream 5.5 ist die neuere Version dieses Modells.",
       link: "Seedream 4.5: NSFW-Grenzen und Preis",
     },
     liberty: {

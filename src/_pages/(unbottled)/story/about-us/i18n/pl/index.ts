@@ -10,10 +10,10 @@ export const translations: typeof enTranslations = {
     keywords: "o {{appName}}, niecenzurowana AI, misja AI, wartości AI",
     ogTitle: "AI bez cenzury i open source: o {{appName}}",
     ogDescription:
-      "Poznaj zespół {{appName}}: otwarty czat AI bez cenzury, w którym sam ustawiasz filtr i sprawdzasz kod.",
+      "Poznaj zespół {{appName}}: otwarty czat AI bez cenzury, w którym sam wybierasz model i sprawdzasz kod.",
     twitterTitle: "AI bez cenzury i open source: o {{appName}}",
     twitterDescription:
-      "Otwarty czat AI bez cenzury z filtrem pod twoją kontrolą. Poznaj zespół {{appName}}.",
+      "Otwarty czat AI bez cenzury, w którym to ty wyznaczasz granice. Poznaj zespół {{appName}}.",
   },
   hero: {
     eyebrow: "O {{appName}}",
@@ -33,12 +33,12 @@ export const translations: typeof enTranslations = {
   title: "O {{appName}}",
   subtitle: "Pionierzy nieocenzurowanych rozmów z AI",
   description:
-    "Od {{foundedYear}} roku {{appName}} daje Ci modele AI z głównego nurtu, otwarte i bez cenzury, bez działu polityk, który decyduje, o co wolno Ci zapytać. Ty wybierasz model. Ty ustawiasz filtr.",
+    "Od {{foundedYear}} roku {{appName}} daje Ci modele AI z głównego nurtu, otwarte i bez cenzury, bez działu polityk, który decyduje, o co wolno Ci zapytać. Ty wybierasz model. Ty wyznaczasz granice.",
   values: {
     title: "Tu nie idziemy na kompromisy",
     description: "Cztery zasady, które musi spełnić każda funkcja {{appName}}.",
     excellence: {
-      title: "Ty wybierasz filtr",
+      title: "Ty wyznaczasz granice",
       description:
         "Modele mainstreamowe, otwarte albo bez cenzury. Poziom ustawiasz dla każdej rozmowy. Nikt nie decyduje za Ciebie.",
     },
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "Twoje AI. Twoje zasady.",
     subtitle: "Po co to robimy",
     description:
-      "Każdy duży dostawca AI filtruje, o co możesz zapytać: a zasad nigdy nie widzisz. Uważamy, że dorośli potrafią decydować sami. Dlatego {{appName}} zbiera każdy model i każdy poziom filtra w jednym miejscu i oddaje Ci przełącznik.",
+      "Każdy duży dostawca AI filtruje, o co możesz zapytać: a zasad nigdy nie widzisz. Uważamy, że dorośli potrafią decydować sami. Dlatego {{appName}} zbiera każdy model, od mainstreamu po modele bez cenzury, w jednym miejscu i oddaje Ci przełącznik.",
     vision: {
       title: "Wizja",
       description:

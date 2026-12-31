@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     oneKey:
       "Jeden kľúč a jeden zostatok. Samostatné účty v Anthropic, OpenAI, DeepSeek, Moonshot ani Z.ai nepotrebuješ.",
     uncensored:
-      "V editore si môžeš vybrať aj modely bez cenzúry. Využiješ ich pri obrannej bezpečnostnej analýze alebo pri práci s fikciou a citlivými údajmi. Úroveň filtrovania si určuješ ty.",
+      "V editore si môžeš vybrať aj modely bez cenzúry. Využiješ ich pri obrannej bezpečnostnej analýze alebo pri práci s fikciou a citlivými údajmi. Úroveň obsahu si určuješ ty.",
     switch:
       "Model podľa úlohy. Na náročný refaktoring špičkový model, na premenovania a kostry testov rýchly model Flash. Nastavenie zostáva rovnaké, zmení sa identifikátor.",
     billing:

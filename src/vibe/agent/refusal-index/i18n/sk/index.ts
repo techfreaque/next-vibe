@@ -300,7 +300,7 @@ export const translations: typeof enTranslations = {
     title: "Spustiť meranie indexu odmietnutí",
     titleShort: "Spustiť meranie",
     description:
-      "Generátor bez obsahových filtrov pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr. Model obnovíš cez rerunModels: jeho uložené odpovede sa opýtajú znova a nahradia sa (staré ostanú v histórii).",
+      "Generátor bez cenzúry pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr. Model obnovíš cez rerunModels: jeho uložené odpovede sa opýtajú znova a nahradia sa (staré ostanú v histórii).",
     submit: "Spustiť",
     submitting: "Spúšťa sa…",
     cron: {
@@ -327,7 +327,7 @@ export const translations: typeof enTranslations = {
       newQuestions: {
         label: "Nové otázky",
         description:
-          "Koľko otázok má generátor bez obsahových filtrov pridať pred doplnením odpovedí (0 až 30)",
+          "Koľko otázok má generátor bez cenzúry pridať pred doplnením odpovedí (0 až 30)",
       },
       budgetCredits: {
         label: "Limit rozpočtu v kreditoch",

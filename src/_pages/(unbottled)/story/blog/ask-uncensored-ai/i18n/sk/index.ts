@@ -132,9 +132,9 @@ export const translations: typeof enTranslations = {
       "Pozná svoje tréningové dáta. Na správy z tohto týždňa použi spravodajský zdroj alebo model s vyhľadávaním na webe.",
     worldview:
       "Abliterované modely si nechávajú pohľad na svet pôvodného modelu. Opačný pohľad ti dá {{ownName}}.",
-    law: "Na to, čo s odpoveďou urobíš, sa zákony vzťahujú aj naďalej. Nepridávame žiadny filter, zodpovednosť nesieš ty.",
+    law: "Na to, čo s odpoveďou urobíš, sa zákony vzťahujú aj naďalej. Nič necenzurujeme, zodpovednosť nesieš ty.",
     callout:
-      "Nad modely bez cenzúry nepridávame žiadny obsahový filter, bezpečnostnú vrstvu ani krok odmietania. Čo napíšeš, ide do modelu presne tak.",
+      "Nad modely bez cenzúry nepridávame žiadnu cenzúru, bezpečnostnú vrstvu ani krok odmietania. Čo napíšeš, ide do modelu presne tak.",
     refusalLink: "Ktoré modely čo odmietajú: index odmietnutí",
   },
   cost: {
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Naozaj odpovie na všetko?",
-      a: "Modely bez cenzúry témy neodmietajú a my nepridávame vlastný filter. Čo dostaneš, závisí od modelu: abliterované modely odpovedajú ako originál, len bez vykrúcania, {{ownName}} odpovedá z iného pohľadu na svet.",
+      a: "Modely bez cenzúry témy neodmietajú a my nepridávame vlastnú cenzúru. Čo dostaneš, závisí od modelu: abliterované modely odpovedajú ako originál, len bez vykrúcania, {{ownName}} odpovedá z iného pohľadu na svet.",
     },
     correct: {
       q: "Sú odpovede správne?",

@@ -177,7 +177,7 @@ export const translations: typeof enTranslations = {
       title: "Chiedi invece di cliccare",
       subline:
         "Chiedi con parole tue e l’IA avvia lo strumento giusto al posto tuo.",
-      body: "Qui qualcuno chiede quali fatture sono ancora aperte e riceve il vero elenco delle fatture. Scegli modelli tradizionali, aperti o senza censura, con il filtro che vuoi.",
+      body: "Qui qualcuno chiede quali fatture sono ancora aperte e riceve il vero elenco delle fatture. Scegli modelli tradizionali, aperti o senza censura, con i limiti che vuoi.",
       cta: "Vedi la chat",
     },
   },

@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Das Basismodell neben seiner unzensierten Version",
     intro:
-      "Gleiches Labor, gleiche Größe, ohne Verweigerungen. Kontext, Preis und Filter im direkten Vergleich.",
+      "Gleiches Labor, gleiche Größe, ohne Verweigerungen. Kontext, Preis und Inhaltsstufe im direkten Vergleich.",
     link: "{{a}} vs. {{b}}",
   },
   faq: {

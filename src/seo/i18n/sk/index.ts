@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "AI chat bez cenzúry | unbottled.ai",
     category: "Platforma na čet s AI",
     description:
-      "AI chat bez cenzúry s {{modelCount}} bežnými, otvorenými aj abliterovanými modelmi na unbottled.ai. Filter si nastavuješ pre každý čet. Kredity zadarmo na štart.",
+      "AI chat bez cenzúry s {{modelCount}} bežnými, otvorenými aj abliterovanými modelmi na unbottled.ai. Hranice si určuješ pre každý čet. Kredity zadarmo na štart.",
     imageAlt: "unbottled.ai: Platforma na necenzurovaný čet s AI",
     keywords:
       "necenzurovaná AI, čet s AI, GPT-4, Claude, Gemini, modely AI, bez filtrov, priame odpovede AI, rozhovory s AI",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   structuredData: {
     app: {
       description:
-        "V čete nájdeš {{modelCount}} modelov od {{providerCount}} tímov. Vybrať si môžeš aj otvorené a necenzurované modely. Úroveň filtrovania si vyberáš pre každý čet zvlášť. Kreditmi platíš podľa spotreby. Kód je otvorený a platformu môžeš prevádzkovať aj u seba.",
+        "V čete nájdeš {{modelCount}} modelov od {{providerCount}} tímov. Vybrať si môžeš aj otvorené a necenzurované modely. Úroveň obsahu si vyberáš pre každý čet zvlášť. Kreditmi platíš podľa spotreby. Kód je otvorený a platformu môžeš prevádzkovať aj u seba.",
       freeOffer:
         "Každý mesiac dostaneš kredity zadarmo: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} s bezplatným účtom a odberom noviniek. Kartu nepotrebuješ.",
       yearlyName: "{{plan}} s ročnou platbou",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       features: {
         models: "Bežné, abliterované a necenzurované modely AI v jednom účte",
         filter:
-          "Úroveň filtra si používateľ volí pri každom čete; modely bez cenzúry po jednorazovom potvrdení veku 18+",
+          "Úroveň obsahu si používateľ volí pri každom čete; modely bez cenzúry po jednorazovom potvrdení veku 18+",
         media:
           "Modely na obrázky, video, hudbu, reč a prepis na tých istých kreditoch",
         api: "API kompatibilné s OpenAI a Anthropic",

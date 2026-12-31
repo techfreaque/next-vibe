@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
       title: "Wan 3.0 bez cenzúry? Limity filtrov a otvorené video",
       description:
         "Je Alibaba {{model}} bez cenzúry? Bežná verzia nie, {{wan30Uncensored}} áno. Čo ktorá dovolí, aké dlhé sú klipy a koľko stoja.",
-      lead: "{{model}} od Alibaby je tu v dvoch verziách. Bežná patrí do úrovne Otvorené: nepridávame vlastný filter, no jej poskytovateľ môže explicitné scény zamietnuť a zamietnutá úloha nič nestojí. {{wan30Uncensored}} beží cez {{wanProvider}} bez tohto filtra, z rovnakého zostatku. {{wanSpecs}}",
+      lead: "{{model}} od Alibaby je tu v dvoch verziách. Bežná patrí do úrovne Otvorené: nepridávame vlastnú cenzúru, no jej poskytovateľ môže explicitné scény zamietnuť a zamietnutá úloha nič nestojí. {{wan30Uncensored}} beží cez {{wanProvider}} bez cenzúry, z rovnakého zostatku. {{wanSpecs}}",
       workflowTitle: "Vyskúšaj Wan 3.0 a čisto prepni na necenzurované video",
       prepare:
         "Otvor video štúdio z karty {{model}}, alebo raz potvrď vek 18+ a vyber {{wan30Uncensored}}. Začni konkrétnym opisom kamery a pohybu.",
@@ -282,7 +282,7 @@ export const translations: typeof enTranslations = {
       title: "Seedream 5.5 bez cenzúry? NSFW limity, cena a možnosti",
       description:
         "Je ByteDance Seedream 5.5 bez cenzúry na NSFW obrázky? Porovnajte obe otvorené trasy Seedream 5.5 s Lustify v8 a Chroma vrátane ceny za obrázok.",
-      lead: "Mnohí hľadajú necenzurovanú verziu ByteDance Seedream 5.5. Obe trasy Seedream 5.5 tu bežia v úrovni Otvorená: nepridávame vlastný filter, no ByteDance aj prevádzkovateľ naďalej moderujú explicitné požiadavky. Odmietnuté obrázky nestoja žiadne kredity a pre explicitné témy prepnete rovno na Lustify v8 alebo Chroma.",
+      lead: "Mnohí hľadajú necenzurovanú verziu ByteDance Seedream 5.5. Obe trasy Seedream 5.5 tu bežia v úrovni Otvorená: nepridávame vlastnú cenzúru, no ByteDance aj prevádzkovateľ naďalej moderujú explicitné požiadavky. Odmietnuté obrázky nestoja žiadne kredity a pre explicitné témy prepnete rovno na Lustify v8 alebo Chroma.",
       workflowTitle:
         "Vyskúšajte Seedream 5.5 a prepnite úroveň jedným kliknutím",
       prepare:
@@ -348,7 +348,7 @@ export const translations: typeof enTranslations = {
       title: "{{kimiUncensored}}: {{kimiContext}} kontext a ceny (2026)",
       description:
         "Vyskúšaj {{kimiUncensored}} online s {{kimiContext}} tokenov kontextu bez odmietaní. Kedy prekoná {{glmUncensored}} a DeepSeek V4.1 Flash.",
-      lead: "{{model}} je abliterovaná verzia Kimi K3.1 Pro od Moonshot AI s kontextovým oknom milión tokenov. Hodí sa na veľké repozitáre, dlhé rukopisy aj rozbor viacerých dokumentov bez toho, aby bezpečnostný filter rozbil tvoju prácu.",
+      lead: "{{model}} je abliterovaná verzia Kimi K3.1 Pro od Moonshot AI s kontextovým oknom milión tokenov. Hodí sa na veľké repozitáre, dlhé rukopisy aj rozbor viacerých dokumentov bez toho, aby odmietnutie rozbilo tvoju prácu.",
       workflowTitle: "Otestuj dlhý kontext v jedinom kroku",
       prepare:
         "Otvor čet s {{model}} a vlož dva či tri dlhé dokumenty alebo celý zdrojový modul. Potvrď raz 18+ pre úroveň Bez cenzúry a na rýchle doplňujúce otázky maj pripravený {{deepseekUncensored}}.",
@@ -374,7 +374,7 @@ export const translations: typeof enTranslations = {
         "Pozri si klip v plnej veľkosti a skontroluj ruky, svetlo aj plynulosť pohybu. Ak niektorý model detail zjemní, vyskúšaj rovnaký prompt na {{uncensoredVideos}}.",
       question: "Ktoré AI videomodely sú tu naozaj bez cenzúry?",
       answer:
-        "{{videoTiers}} {{wan30}} a {{kling}} sú v úrovni Otvorené: nepridávame vlastný filter, ale platí moderovanie poskytovateľa. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} a {{kling}} sú v úrovni Otvorené: nepridávame vlastnú cenzúru, ale platí moderovanie poskytovateľa. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatívy k SpicyChat (2026): roleplay bez čakania",

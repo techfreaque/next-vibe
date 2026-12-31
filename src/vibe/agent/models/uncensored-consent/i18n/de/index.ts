@@ -134,12 +134,12 @@ export const translations: typeof enTranslations = {
     eyebrow: "Unzensierte Modelle",
     title: "Nur für Erwachsene. Unzensiert.",
     stance:
-      "Was Menschen lesen, entscheiden Menschen. Kein Konzern. Darum fragen wir einmal, statt jede Antwort zu filtern.",
+      "Was Menschen lesen, entscheiden Menschen. Kein Konzern. Darum fragen wir einmal, statt jede Antwort zu zensieren.",
     modelLine: "Dieser Chat läuft auf {{model}}.",
     pointAge: "Ich bin mindestens 18 Jahre alt.",
     pointContent:
       "Unzensierte Modelle können beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen.",
-    pointNoFilter: "Nichts filtert das. Weder das Modell noch wir.",
+    pointNoFilter: "Nichts davon wird zensiert. Weder das Modell noch wir.",
     pointResponsible:
       "Für den Umgang mit den Antworten trage ich selbst die Verantwortung.",
     agree: "Ich bin 18+ und stimme zu",

@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Deine Figuren. Dein Filter.",
+    title: "Deine Figuren. Deine Grenzen.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Rollenspiel starten und das Modell wählen.",
     start: "Rollenspiel starten",

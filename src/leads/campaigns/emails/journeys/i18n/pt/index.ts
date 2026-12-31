@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
         newsletterNov2026: {
           name: "Newsletter de novembro de 2026",
           description:
-            "Edição especial para trazer usuários de volta. Uma IA do seu lado, filtros que você controla e um modelo padrão mais barato.",
+            "Edição especial para trazer usuários de volta. Uma IA do seu lado, limites que você define e um modelo padrão mais barato.",
           longDescription:
             "Edição de novembro de 2026 para converter quem aceitou receber a newsletter. O foco é ter uma IA do seu lado e um modelo padrão mais barato.",
         },

@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   facts: {
     what: "{{appName}} ist eine Plattform für unzensierten KI-Chat: {{modelCount}} Chat-Modelle von {{labCount}} Laboren in einem Konto ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert), dazu {{mediaCount}} Modelle für Bild, Video, Musik, Sprachsynthese und Transkription auf denselben Credits.",
     filter:
-      "Du bestimmst den Filter: Modell pro Chat wählen, sogar pro Nachricht. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne eigene Verweigerungsschicht von uns obendrauf. Mainstream-Modelle behalten die Filter ihres Herstellers.",
+      "Du bestimmst die Inhaltsstufe: Modell pro Chat wählen, sogar pro Nachricht. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne eigene Verweigerungsschicht von uns obendrauf. Mainstream-Modelle behalten die Filter ihres Herstellers.",
     kinds:
       "Zwei Arten von unzensiert. {{refusalsRemoved}} Modelle sind Mainstream- oder offene Modelle ohne Verweigerungen (abliteriert oder feinjustiert): gleiches Training, sie antworten einfach. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen.",
     kindsRefusalsOnly:

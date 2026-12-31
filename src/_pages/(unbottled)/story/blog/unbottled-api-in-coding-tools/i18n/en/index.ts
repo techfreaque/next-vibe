@@ -26,7 +26,7 @@ export const translations = {
     oneKey:
       "One key, one balance. No separate accounts at Anthropic, OpenAI, DeepSeek, Moonshot and Z.ai.",
     uncensored:
-      "Uncensored models in your editor. Security research, red-team prompts, fiction tooling, data that trips mainstream filters. You pick the filter level, not the vendor.",
+      "Uncensored models in your editor. Security research, red-team prompts, fiction tooling, data that trips mainstream filters. You pick the content level, not the vendor.",
     switch:
       "Right model per task. A frontier model for the hard refactor, a flash model for renames and test scaffolding. Same config, different id.",
     billing:

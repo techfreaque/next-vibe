@@ -128,12 +128,12 @@ export const translations = {
     eyebrow: "Uncensored models",
     title: "Adults only. Uncensored.",
     stance:
-      "Humans decide what they read. Not a corporation. So we ask you once instead of filtering every answer.",
+      "Humans decide what they read. Not a corporation. So we ask you once instead of censoring every answer.",
     modelLine: "This chat runs on {{model}}.",
     pointAge: "I am 18 or older.",
     pointContent:
       "Uncensored models can produce offensive, false, dangerous, illegal or malicious content.",
-    pointNoFilter: "Nothing filters it. Not the model, not us.",
+    pointNoFilter: "Nothing censors it. Not the model, not us.",
     pointResponsible: "I am responsible for how I use what it writes.",
     agree: "I'm 18+ and I agree",
     agreeing: "Saving…",

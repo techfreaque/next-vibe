@@ -115,7 +115,7 @@ export const translations = {
     },
   },
   cta: {
-    title: "Your characters. Your filter.",
+    title: "Your characters. Your limits.",
     subtitle:
       "{{guestCredits}} free credits a month, no account needed. Start a roleplay and pick the model.",
     start: "Start a roleplay",

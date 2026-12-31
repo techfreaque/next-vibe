@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: una chat, ogni tipo di modello",
     intro:
-      "{{modelCount}} modelli di chat in una chat e un solo saldo. Il livello di filtro lo scegli messaggio per messaggio.",
+      "{{modelCount}} modelli di chat in una chat e un solo saldo. Il livello di contenuto lo scegli messaggio per messaggio.",
     models:
       "Il catalogo attuale conta {{totalModels}} modelli: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} per immagini, video, musica, sintesi vocale e trascrizione. Cambi a metà chat. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
     venice:

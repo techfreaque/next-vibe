@@ -4,7 +4,7 @@ export const translations = {
     defaultTitle: "Uncensored AI Chat | unbottled.ai",
     category: "AI Chat Platform",
     description:
-      "Uncensored AI chat with {{modelCount}} mainstream, open and abliterated models on unbottled.ai. You pick the filter level per chat. Free credits to start.",
+      "Uncensored AI chat with {{modelCount}} mainstream, open and abliterated models on unbottled.ai. You pick the content level per chat. Free credits to start.",
     imageAlt: "unbottled.ai: Uncensored AI Chat Platform",
     keywords:
       "uncensored AI, AI chat, GPT-4, Claude, Gemini, AI models, no filters, honest AI, AI conversations",
@@ -12,7 +12,7 @@ export const translations = {
   structuredData: {
     app: {
       description:
-        "AI chat with {{modelCount}} models from {{providerCount}} labs: mainstream, open and uncensored. You pick the filter level per chat. Pay per use with credits. Open source and self-hostable.",
+        "AI chat with {{modelCount}} models from {{providerCount}} labs: mainstream, open and uncensored. You pick the content level per chat. Pay per use with credits. Open source and self-hostable.",
       freeOffer:
         "{{guest}} free credits a month without an account, {{signedIn}} with a free account, {{max}} with a free account and the newsletter. No card needed.",
       yearlyName: "{{plan}}, billed yearly",
@@ -21,7 +21,7 @@ export const translations = {
         models:
           "Mainstream, abliterated and uncensored AI models in one account",
         filter:
-          "Filter level chosen by the user per chat; uncensored models after a one-time 18+ confirmation",
+          "Content level chosen by the user per chat; uncensored models after a one-time 18+ confirmation",
         media:
           "Image, video, music, speech and transcription models on the same credits",
         api: "OpenAI and Anthropic compatible API",

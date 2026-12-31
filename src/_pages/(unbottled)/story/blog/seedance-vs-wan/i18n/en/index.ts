@@ -27,7 +27,7 @@ export const translations = {
     colSpec: "Spec",
     rows: {
       provider: "Served through",
-      tier: "Filter tier here",
+      tier: "Content level here",
       input: "Input",
       frames: "Frame control",
       length: "Length",

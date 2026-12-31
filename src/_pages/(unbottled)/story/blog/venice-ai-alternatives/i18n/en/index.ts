@@ -39,7 +39,7 @@ export const translations = {
   us: {
     title: "{{appName}}: one chat, every kind of model",
     intro:
-      "Choose from {{modelCount}} chat models in the same conversation and one balance. You pick the filter level per message.",
+      "Choose from {{modelCount}} chat models in the same conversation and one balance. You pick the content level per message.",
     models:
       "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. Switch mid-chat. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     venice:

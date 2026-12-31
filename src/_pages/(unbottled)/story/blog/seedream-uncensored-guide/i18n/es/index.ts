@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Sin restricciones de contenido por parte del modelo. Están entrenados o ajustados para contenido adulto y aceptan prompts explícitos tal cual, tras confirmar una sola vez que eres mayor de 18.",
     callout:
-      "Nunca añadimos un filtro de contenido ni una capa de rechazo. Si un modelo Abierto se niega, es cosa del modelo o del proveedor de origen, no nuestra. Cambia a un modelo Sin censura en lugar de reformular.",
+      "Nunca añadimos censura ni una capa de rechazo. Si un modelo Abierto se niega, es cosa del modelo o del proveedor de origen, no nuestra. Cambia a un modelo Sin censura en lugar de reformular.",
   },
   workflow: {
     title: "Un flujo de trabajo que usa los dos",
@@ -104,8 +104,8 @@ export const translations: typeof enTranslations = {
       a: "No de forma fiable. Clasificamos {{oldName}} y {{newName}} en el nivel Abierto: filtros ligeros, y el modelo y el proveedor de origen mantienen sus propias normas de contenido. Para imágenes explícitas usa {{lustifyName}} o {{chromaName}}.",
     },
     filter: {
-      q: "¿{{appName}} añade un filtro a Seedream?",
-      a: "No. No añadimos filtro de contenido a ningún modelo. Los rechazos de Seedream vienen del modelo o del proveedor que hay detrás.",
+      q: "¿{{appName}} censura Seedream?",
+      a: "No. No censuramos ningún modelo. Los rechazos de Seedream vienen del modelo o del proveedor que hay detrás.",
     },
     which: {
       q: "¿Qué modelo de imagen no tiene censura?",

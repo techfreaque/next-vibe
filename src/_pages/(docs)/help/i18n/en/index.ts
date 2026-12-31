@@ -44,7 +44,7 @@ export const translations = {
       notAllowed: {
         title: "What's not allowed",
         intro:
-          "We add no filters of our own, and offensive but legal content is fine. These uses are illegal whichever model you pick, and banned on {{appName}}:",
+          "We add no censorship of our own, and offensive but legal content is fine. These uses are illegal whichever model you pick, and banned on {{appName}}:",
         items: {
           csam: "Sexual content involving minors, in any form. Drawings, fiction and AI images included.",
           intimate:
@@ -70,7 +70,7 @@ export const translations = {
           q1: {
             question: "What is {{appName}}?",
             answer:
-              "{{appName}} is an AI chat platform with {{modelCount}} models: mainstream, open and uncensored. You pick the model and with it how much filtering you want. Skills, folders, media generation and an API come on top.",
+              "{{appName}} is an AI chat platform with {{modelCount}} models: mainstream, open and uncensored. You pick the model and with it how uncensored it gets. Skills, folders, media generation and an API come on top.",
           },
           q2: {
             question: "What payment methods do you accept?",

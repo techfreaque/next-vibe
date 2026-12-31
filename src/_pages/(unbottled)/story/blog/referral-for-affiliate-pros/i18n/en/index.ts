@@ -51,7 +51,7 @@ export const translations = {
   audience: {
     title: "Who converts for this platform",
     intro:
-      "{{appName}}'s core pitch: uncensored AI with {{modelCount}} models, user-controlled content filtering, open source, privacy-first. That resonates specifically with:",
+      "{{appName}}'s core pitch: uncensored AI with {{modelCount}} models, user-controlled content levels, open source, privacy-first. That resonates specifically with:",
     group1Title: "Developers and technical users",
     group1Body:
       "Already paying for multiple AI tools. Want fewer restrictions. High ARPU, high retention, refer others in their communities. Best target.",

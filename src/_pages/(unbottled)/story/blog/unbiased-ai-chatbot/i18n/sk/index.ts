@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} v porovnaní s bežnými modelmi",
     intro:
-      "Porovnaj kontext, cenu a filtre modelu s odlišnými názormi a jeho známych alternatív.",
+      "Porovnaj kontext, cenu a úroveň obsahu modelu s odlišnými názormi a jeho známych alternatív.",
     link: "{{a}} a {{b}}",
   },
   faq: {

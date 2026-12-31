@@ -134,9 +134,9 @@ export const translations: typeof enTranslations = {
       "Sabe lo que había en sus datos de entrenamiento. Para noticias de esta semana, usa un medio o un modelo con búsqueda web.",
     worldview:
       "Los modelos abliterados mantienen la visión del mundo del original. Para una perspectiva contraria, pregunta a {{ownName}}.",
-    law: "Lo que hagas con una respuesta sigue sujeto a la ley. Nosotros no añadimos filtros; la responsabilidad es tuya.",
+    law: "Lo que hagas con una respuesta sigue sujeto a la ley. Nosotros no censuramos nada; la responsabilidad es tuya.",
     callout:
-      "No añadimos filtro de contenido, capa de seguridad ni paso de rechazo sobre los modelos sin censura. Lo que preguntas llega al modelo tal como lo escribiste.",
+      "No añadimos censura, capa de seguridad ni paso de rechazo sobre los modelos sin censura. Lo que preguntas llega al modelo tal como lo escribiste.",
     refusalLink: "Qué rechaza cada modelo: el índice de rechazos",
   },
   cost: {

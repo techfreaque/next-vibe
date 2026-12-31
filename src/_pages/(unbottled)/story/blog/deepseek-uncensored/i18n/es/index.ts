@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     intro: "En resumen, modelo a modelo.",
     flash:
       "{{flashName}}: sí. {{count}} versiones sin censura, abajo con precios en vivo. La misma ventana de contexto que el original, sin los rechazos.",
-    pro: "{{proName}}: todavía no hay versión sin censura. Funciona tal cual en nuestro nivel {{proTier}}: no añadimos ningún filtro, pero los rechazos aprendidos en el entrenamiento siguen ahí.",
+    pro: "{{proName}}: todavía no hay versión sin censura. Funciona tal cual en nuestro nivel {{proTier}}: no añadimos ninguna censura, pero los rechazos aprendidos en el entrenamiento siguen ahí.",
     proUnlisted:
       "{{proName}}: todavía no hay versión sin censura. Usa en su lugar una versión sin censura de V4.1 Flash.",
     r1: "DeepSeek R1: ya es un modelo antiguo. Los modelos DeepSeek más nuevos han tomado el relevo en el razonamiento, y las versiones sin censura de arriba se basan en ellos.",

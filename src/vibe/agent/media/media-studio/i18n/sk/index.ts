@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
     faqTitle: "Časté otázky",
     table: {
       colModel: "Model",
-      colTier: "Úroveň filtra",
+      colTier: "Úroveň obsahu",
       colInput: "Vstup",
       colCost: "Cena",
       imageRequired: "Vyžaduje obrázok",

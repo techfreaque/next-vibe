@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Scrittore Storie IA Senza Censura (2026): Romanzi & Fiction",
     description:
-      "Scrivi romanzi, dark fiction e scene adulte senza filtri moralistici. Confronta GLM 5.3, Kimi K3.1 Pro e DeepSeek da 1M di contesto con crediti gratis.",
+      "Scrivi romanzi, dark fiction e scene adulte con un'IA senza censura. Confronta GLM 5.3, Kimi K3.1 Pro e DeepSeek da 1M di contesto con crediti gratis.",
     imageAlt: "Un'IA senza censura scrive una scena di narrativa dark",
     keywords:
       "IA senza censura per scrivere, scrivere racconti con l'IA senza censura, generatore di storie IA senza censura, IA per scrivere racconti senza limiti, scrittore IA senza restrizioni, IA storie NSFW, IA per narrativa dark, scrivere un romanzo con l'IA senza censura, IA per scrittura creativa senza censura, IA narrativa per adulti, {{appName}}",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Confronta i modelli per la narrativa fianco a fianco",
     intro:
-      "Contesto, prezzo e filtro uno accanto all'altro, prima di spendere un credito.",
+      "Contesto, prezzo e livello di contenuto uno accanto all'altro, prima di spendere un credito.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

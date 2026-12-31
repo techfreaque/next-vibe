@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     oneKey:
       "Satu key, satu saldo. Tanpa akun terpisah di Anthropic, OpenAI, DeepSeek, Moonshot, dan Z.ai.",
     uncensored:
-      "Model tanpa sensor di editor Anda. Riset keamanan, prompt red-team, tool untuk fiksi, data yang memicu filter mainstream. Anda yang memilih tingkat filter, bukan vendornya.",
+      "Model tanpa sensor di editor Anda. Riset keamanan, prompt red-team, tool untuk fiksi, data yang memicu filter mainstream. Anda yang memilih tingkat konten, bukan vendornya.",
     switch:
       "Model yang tepat untuk tiap tugas. Model frontier untuk refactor berat, model flash untuk rename dan kerangka tes. Konfigurasi sama, id berbeda.",
     billing:

@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Tanpa batasan konten dari sisi model. Model ini dilatih atau disetel untuk konten dewasa dan menerima prompt eksplisit apa adanya, setelah konfirmasi usia 18+ satu kali.",
     callout:
-      "Kami tidak pernah menambahkan filter konten atau lapisan penolakan. Kalau model Open menolak, itu dari model atau host di hulu, bukan dari kami. Ganti ke model Tanpa sensor, jangan menulis ulang prompt.",
+      "Kami tidak pernah menambahkan sensor atau lapisan penolakan. Kalau model Open menolak, itu dari model atau host di hulu, bukan dari kami. Ganti ke model Tanpa sensor, jangan menulis ulang prompt.",
   },
   workflow: {
     title: "Alur kerja yang memakai keduanya",
@@ -102,8 +102,8 @@ export const translations: typeof enTranslations = {
       a: "Tidak bisa diandalkan. Kami mencantumkan {{oldName}} dan {{newName}} di tingkat Open: filter ringan, dan model serta host di hulu punya aturan konten sendiri. Untuk gambar eksplisit pakai {{lustifyName}} atau {{chromaName}}.",
     },
     filter: {
-      q: "Apakah {{appName}} menambahkan filter ke Seedream?",
-      a: "Tidak. Kami tidak menambahkan filter konten ke model mana pun. Penolakan di Seedream datang dari model atau host di belakangnya.",
+      q: "Apakah {{appName}} menyensor Seedream?",
+      a: "Tidak. Kami tidak menyensor model mana pun. Penolakan di Seedream datang dari model atau host di belakangnya.",
     },
     which: {
       q: "Model gambar mana yang tanpa sensor?",

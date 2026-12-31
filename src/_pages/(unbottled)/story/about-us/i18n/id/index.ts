@@ -10,10 +10,10 @@ export const translations: typeof enTranslations = {
     keywords: "tentang {{appName}}, AI tanpa sensor, misi AI, nilai AI",
     ogTitle: "AI Tanpa Sensor & Open Source: Tentang {{appName}}",
     ogDescription:
-      "Kenali tim {{appName}}: chat AI tanpa sensor open source di mana Anda menentukan level filter sendiri.",
+      "Kenali tim {{appName}}: chat AI tanpa sensor open source di mana Anda menentukan batasnya sendiri.",
     twitterTitle: "AI Tanpa Sensor & Open Source: Tentang {{appName}}",
     twitterDescription:
-      "Chat AI tanpa sensor open source dengan filter di tangan Anda. Tentang {{appName}}.",
+      "Chat AI tanpa sensor open source dengan batas yang Anda tentukan. Tentang {{appName}}.",
   },
   hero: {
     eyebrow: "Tentang {{appName}}",
@@ -33,12 +33,12 @@ export const translations: typeof enTranslations = {
   title: "Tentang {{appName}}",
   subtitle: "Pelopor percakapan AI tanpa sensor",
   description:
-    "Berdiri sejak {{foundedYear}}, {{appName}} memberi Anda model AI mainstream, open, dan tanpa sensor tanpa tim kebijakan yang menentukan apa yang boleh Anda tanyakan. Anda pilih modelnya. Anda atur filternya.",
+    "Berdiri sejak {{foundedYear}}, {{appName}} memberi Anda model AI mainstream, open, dan tanpa sensor tanpa tim kebijakan yang menentukan apa yang boleh Anda tanyakan. Anda pilih modelnya. Anda tentukan batasnya.",
   values: {
     title: "Yang tidak bisa ditawar",
     description: "Empat aturan yang wajib dipenuhi setiap fitur {{appName}}.",
     excellence: {
-      title: "Anda yang pilih filter",
+      title: "Anda yang tentukan batasnya",
       description:
         "Model mainstream, open, atau tanpa sensor. Pilih tingkatnya per percakapan. Tidak ada yang memutuskan untuk Anda.",
     },
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "AI Anda. Aturan Anda.",
     subtitle: "Kenapa kami membuatnya",
     description:
-      "Setiap penyedia AI besar menyaring apa yang boleh Anda tanyakan, dan Anda tidak pernah melihat aturannya. Kami percaya orang dewasa bisa memutuskan sendiri. Karena itu {{appName}} mengumpulkan semua model dan semua tingkat filter di satu tempat, lalu menyerahkan kendalinya kepada Anda.",
+      "Setiap penyedia AI besar menyaring apa yang boleh Anda tanyakan, dan Anda tidak pernah melihat aturannya. Kami percaya orang dewasa bisa memutuskan sendiri. Karena itu {{appName}} mengumpulkan semua model, dari mainstream sampai tanpa sensor, di satu tempat, lalu menyerahkan kendalinya kepada Anda.",
     vision: {
       title: "Visi",
       description:

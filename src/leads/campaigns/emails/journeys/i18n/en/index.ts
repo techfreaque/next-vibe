@@ -82,7 +82,7 @@ export const translations = {
         newsletterNov2026: {
           name: "Newsletter November 2026",
           description:
-            "One-off re-activation newsletter: a companion on your side, your filter, and a cheaper default",
+            "One-off re-activation newsletter: a companion on your side, your limits, and a cheaper default",
           longDescription:
             "November 2026 conversion newsletter to consented newsletter opt-ins, led by the companion ethos and the cheaper default model",
         },

@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     singleProvider: "Chat hospedado de um só provedor",
   },
   us: {
-    title: "{{appName}}. Chat hospedado em que você escolhe os filtros",
+    title: "{{appName}}. Chat hospedado, de modelos populares a sem censura",
     intro:
       "Troque de modelo na mesma conversa sem configurar chave de provedor. O catálogo tem {{modelCount}} modelos de chat, entre eles {{mainstream}} mainstream, {{open}} abertos e {{uncensored}} sem censura. O acesso sem censura exige confirmar que você tem 18 anos ou mais.",
     price:

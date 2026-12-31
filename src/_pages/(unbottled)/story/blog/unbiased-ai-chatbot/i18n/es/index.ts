@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} frente a los convencionales",
     intro:
-      "Comparativas cara a cara: contexto, precio y filtro del modelo de opiniones contrarias frente a los grandes nombres.",
+      "Comparativas cara a cara: contexto, precio y nivel de contenido del modelo de opiniones contrarias frente a los grandes nombres.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

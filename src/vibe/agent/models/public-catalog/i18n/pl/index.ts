@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Porównaj modele AI",
     description:
-      "Porównaj mainstreamowe, otwarte i niecenzurowane modele AI obok siebie. Zobacz realne ceny za wiadomość, kontekst, możliwości oraz filtry.",
+      "Porównaj mainstreamowe, otwarte i niecenzurowane modele AI obok siebie. Zobacz realne ceny za wiadomość, kontekst, możliwości oraz poziom treści.",
   },
   meta: {
     category: "Modele AI",
@@ -398,8 +398,7 @@ export const translations: typeof enTranslations = {
       yes: "Tak.",
       consent:
         "Modele czatu bez cenzury wymagają jednorazowego potwierdzenia pełnoletności.",
-      ownFilter:
-        "{{appName}} nie dokłada własnej warstwy odmów ani filtra treści.",
+      ownFilter: "{{appName}} nie dokłada własnej warstwy odmów ani cenzury.",
     },
     api: {
       q: "Czy mogę używać {{model}} przez API?",
@@ -543,7 +542,7 @@ export const translations: typeof enTranslations = {
       "{{chat}} modeli czatu, do tego modele obrazu: {{image}}, wideo: {{video}}, muzyki: {{music}}, głosu: {{voice}}",
     title: "Modele AI bez cenzury i główne w {{appName}}",
     subtitle:
-      "Mainstream, otwarte i bez cenzury. Prawdziwe ceny za wiadomość, prawdziwe rozmiary kontekstu. Filtr wybierasz ty. Nie my.",
+      "Mainstream, otwarte i bez cenzury. Prawdziwe ceny za wiadomość, prawdziwe rozmiary kontekstu. Granice wyznaczasz ty. Nie my.",
     searchLabel: "Szukaj modeli",
     searchPlaceholder: "Szukaj po nazwie lub twórcy: Claude, DeepSeek, Venice…",
     tierCount: "{{count}} modeli",

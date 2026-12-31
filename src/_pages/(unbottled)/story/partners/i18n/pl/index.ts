@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       body: "Najgłośniejsze modele obok otwartych i niecenzurowanych, w jednym czacie. Niecenzurowane są dwojakie: modele z głównego nurtu z wyciętymi odmowami i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Model zmieniasz, kiedy chcesz.",
     },
     control: {
-      title: "Poziom filtrów ustawiają sami",
-      body: "Żadnych cichych odmów, o których decyduje ktoś inny. Każdy wybiera, ile filtrowania chce.",
+      title: "Granice wyznaczają sami",
+      body: "Żadnych cichych odmów, o których decyduje ktoś inny. Każdy sam wybiera: modele mainstreamowe, otwarte albo bez cenzury.",
     },
     free: {
       title: "Start za darmo",

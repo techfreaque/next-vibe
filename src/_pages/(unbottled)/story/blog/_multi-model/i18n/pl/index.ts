@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     singleProvider: "Czat w chmurze od jednego dostawcy",
   },
   us: {
-    title: "{{appName}}. Czat z wyborem poziomu filtrowania",
+    title: "{{appName}}. Czat od mainstreamu po modele bez cenzury",
     intro:
       "Zmieniasz model w trakcie rozmowy bez konfigurowania własnego klucza API. W katalogu jest {{modelCount}} modeli do czatu, w tym {{mainstream}} modeli głównego nurtu, {{open}} otwartych i {{uncensored}} bez cenzury. Dostęp do modeli bez cenzury wymaga potwierdzenia pełnoletności.",
     price:

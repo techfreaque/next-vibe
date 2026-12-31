@@ -3359,7 +3359,7 @@ export const translations = {
     contentLevel: {
       label: "Content Level",
       description:
-        "Content filtering level for the model (mainstream, open, or uncensored)",
+        "Content level for the model (mainstream, open, or uncensored)",
     },
     contentRange: {
       label: "Content Range",

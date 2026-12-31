@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "Die Kurzfassung",
     exists:
-      "Keine Themenverbote: Wähl ein unzensiertes Modell wie {{fastName}} oder {{deepName}}. Wir legen keinen Inhaltsfilter darüber.",
+      "Keine Themenverbote: Wähl ein unzensiertes Modell wie {{fastName}} oder {{deepName}}. Wir legen keine Zensur darüber.",
     mainstream:
       "ChatGPT, Gemini und Claude behalten überall die Regeln ihrer Anbieter: in den eigenen Apps, über die API und in jedem anderen Chat, der sie anbietet.",
     where:
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         uncensored: "Direkte Antwort. Warnhinweise gibt es nur auf Wunsch.",
       },
       platform: {
-        limit: "Zusätzlicher Plattformfilter",
+        limit: "Zusätzliche Zensur durch die Plattform",
         mainstream: "Moderationsschichten über dem Modell.",
         uncensored:
           "Keiner. Dein Prompt erreicht das Modell genau so, wie du ihn geschrieben hast.",
@@ -120,14 +120,14 @@ export const translations: typeof enTranslations = {
     cost: "Es ist nicht unbegrenzt. Die Gratis-Credits reichen im Monat für Dutzende Nachrichten mit {{fastName}}. Wer viel chattet, braucht ein Abo.",
     law: "Es ändert nichts am Gesetz. Wir zensieren keine Ausgaben, die Verantwortung für ihre Nutzung liegt bei dir.",
     callout:
-      "Wir legen keinen Inhaltsfilter, keine Sicherheitsschicht und keinen Verweigerungsschritt über die unzensierten Modelle.",
+      "Wir legen keine Zensur, keine Sicherheitsschicht und keinen Verweigerungsschritt über die unzensierten Modelle.",
     refusalLink: "Der Verweigerungsindex: welche KI was beantwortet",
   },
   faq: {
     title: "FAQ",
     exists: {
       q: "Gibt es eine KI ohne Einschränkungen?",
-      a: "Ja. Unzensierte Modelle beantworten Themen, die Mainstream-Chatbots ablehnen. {{appName}} betreibt {{uncensored}} davon, ohne zusätzlichen Inhaltsfilter.",
+      a: "Ja. Unzensierte Modelle beantworten Themen, die Mainstream-Chatbots ablehnen. {{appName}} betreibt {{uncensored}} davon, ohne zusätzliche Zensur.",
     },
     free: {
       q: "Gibt es eine kostenlose KI ohne Einschränkungen?",

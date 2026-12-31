@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     intro: "Die Kurzfassung, Modell für Modell.",
     flash:
       "{{flashName}}: ja. {{count}} unzensierte Builds, unten mit Live-Preisen. Gleiches Kontextfenster wie das Original, ohne Verweigerungen.",
-    pro: "{{proName}}: noch kein unzensierter Build. Es läuft im Original in unserer Stufe {{proTier}}: Wir setzen keinen Filter darauf, aber die antrainierten Verweigerungen bleiben.",
+    pro: "{{proName}}: noch kein unzensierter Build. Es läuft im Original in unserer Stufe {{proTier}}: Wir legen keine eigene Zensur darauf, aber die antrainierten Verweigerungen bleiben.",
     proUnlisted:
       "{{proName}}: noch kein unzensierter Build. Nimm stattdessen einen unzensierten V4.1-Flash-Build.",
     r1: "DeepSeek R1: inzwischen ein Altmodell. Neuere DeepSeek-Modelle haben seine Reasoning-Arbeit übernommen, und auf ihnen basieren die unzensierten Builds oben.",

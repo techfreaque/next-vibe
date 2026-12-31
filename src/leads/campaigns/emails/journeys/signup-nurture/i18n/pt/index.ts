@@ -25,13 +25,13 @@ export const translations: typeof enTranslations = {
     signature: "Equipe unbottled.ai",
   },
   followup2: {
-    subject: "Ajuste os filtros de censura",
+    subject: "Quanta censura você aceita",
     previewText: "Você decide com quais assuntos a IA pode lidar",
     greeting: "Oi!",
     preferences:
       "Você pode ajustar os controles de censura. É você quem decide quais conteúdos a IA pode abordar.",
     filterControl:
-      "Em Configurações → Filtros, escolha as categorias de conteúdo que você quer permitir ou restringir.",
+      "Escolha o modelo no chat: popular, aberto ou sem censura. Você pode trocar a cada mensagem.",
     signature: "Equipe unbottled.ai",
   },
   followup3: {

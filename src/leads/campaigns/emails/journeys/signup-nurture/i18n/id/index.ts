@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     preferences:
       "Anda bisa mengatur sensor sendiri. Pilih topik yang boleh atau tidak boleh ditanggapi AI.",
     filterControl:
-      "Buka Pengaturan → Filter. Izinkan atau batasi kategori konten sesuai kebutuhan.",
+      "Pilih model di chat: mainstream, terbuka, atau tanpa sensor. Anda bisa menggantinya di setiap pesan.",
     signature: "Tim unbottled.ai",
   },
   followup3: {

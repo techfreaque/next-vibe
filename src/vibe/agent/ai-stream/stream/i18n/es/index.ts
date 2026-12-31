@@ -729,7 +729,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Privado por defecto",
-          body: "Tú controlas tus datos y tu nivel de filtrado. Siempre.",
+          body: "Tú controlas tus datos y tu nivel de contenido. Siempre.",
         },
       },
       cta: "Inicia sesión o crea una cuenta",

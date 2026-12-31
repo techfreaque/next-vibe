@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Contenido adulto, porque no se niega",
-    p1: "unbottled.ai es una plataforma de IA general. Chat, imágenes, vídeo, música, voz y una API. Modelos convencionales junto a modelos sin censura. Cada adulto elige su propio nivel de filtro, y los modelos sin censura están detrás de una única confirmación de mayoría de edad. Ese es todo nuestro crimen.",
+    p1: "unbottled.ai es una plataforma de IA general. Chat, imágenes, vídeo, música, voz y una API. Modelos convencionales junto a modelos sin censura. Cada adulto elige su propio nivel de contenido, y los modelos sin censura están detrás de una única confirmación de mayoría de edad. Ese es todo nuestro crimen.",
     p2: "Por lo que vemos, lo que nos marcó no es lo que publicamos. Es que nuestra IA no se niega a responder. Un modelo que contesta una pregunta difícil en vez de sermonearte acaba, a ojos de la industria de pagos, en el mismo saco que el porno. Piénsalo un momento.",
     callout:
       "Un chatbot que te responde ya es contenido adulto. Eso no es una norma de seguridad. Es una norma sobre lo que se puede decir.",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Sin censura sigue siendo sin censura",
-    p1: "Sin censura en unbottled significa que no añadimos filtros de contenido ni capas de rechazo propias. Eso no cambió por un botón de pago y no cambiará por el siguiente. Una plataforma que abandona sus principios en cuanto peligra su dinero nunca tuvo principios. Tenía una estrategia de precios.",
+    p1: "Sin censura en unbottled significa que no añadimos bloqueos de contenido ni capas de rechazo propias. Eso no cambió por un botón de pago y no cambiará por el siguiente. Una plataforma que abandona sus principios en cuanto peligra su dinero nunca tuvo principios. Tenía una estrategia de precios.",
     p2Before: "¿Te suscribiste con tarjeta antes del 28 de noviembre? Tu",
     subscriptionLink: "página de suscripción",
     p2After: "tiene el cambio en un clic. Tus días pagados vienen contigo.",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Esto no lo pueden apagar.",
     subtitle:
-      "Tarjeta o criptomonedas, créditos en segundos. Modelos sin censura y convencionales lado a lado. Tu filtro, tu decisión.",
+      "Tarjeta o criptomonedas, créditos en segundos. Modelos sin censura y convencionales lado a lado. Tus límites, tu decisión.",
     chat: "Pregunta algo de verdad",
     plans: "Elige un plan",
   },

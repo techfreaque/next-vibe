@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Bežné, abliterované aj skutočne necenzurované modely v jednom účte: {{catalogChatCount}} četových modelov (aktuálne: {{modelCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}), prepínateľné pri každej správe.",
         filter:
-          "Úroveň filtra určuješ ty, nie my. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu.",
+          "Úroveň obsahu určuješ ty, nie my. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu.",
         api: "Tie isté modely cez API kompatibilné s OpenAI a Anthropic, ktoré odomkne akýkoľvek program od {{apiSubPrice}} mesačne.",
         selfHost:
           "Otvorený kód (MIT pre aplikáciu, GPL-3.0 pre jadro frameworku): celú platformu si spustíš na vlastnom hardvéri.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "Modely podľa typu: obrázky {{imageModels}}, video {{videoModels}}, hudba {{musicModels}} a hlas {{voiceModels}}. Používaš ich z ľubovoľného četu a čerpajú z rovnakého zostatku kreditov.",
     open: "Celá platforma má otvorený zdrojový kód na GitHube. Môžeš ju spustiť na vlastnom zariadení.",
     forWho:
-      "Pre ľudí, ktorí chcú bežné, otvorené a necenzurované modely aj médiá v jednom čete, s jedným zostatkom kreditov a vlastnou voľbou filtrov.",
+      "Pre ľudí, ktorí chcú bežné, otvorené a necenzurované modely aj médiá v jednom čete, s jedným zostatkom kreditov a hranice si chcú určovať sami.",
   },
   links: {
     hub: "Najlepšie platformy AI bez cenzúry v porovnaní",
@@ -609,7 +609,7 @@ export const translations: typeof enTranslations = {
     us: {
       title: "Čo ponúka {{appName}}",
       intro:
-        "V čete spájame rôzne typy modelov na jednom mieste a voľbu filtrov nechávame na tebe. Modelové laboratórium nemáme.",
+        "V čete spájame rôzne typy modelov na jednom mieste a hranice nechávame na tebe. Modelové laboratórium nemáme.",
       models:
         "Počet četovacích modelov: {{catalogChatCount}}. Počet laboratórií: {{catalogLabCount}}. Aktuálne: {{modelCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}. Model si vyberáš pri každej správe, takže v jednom čete môžeš striedať Claude a abliterovaný model.",
       upstream:
@@ -751,7 +751,7 @@ export const translations: typeof enTranslations = {
       },
       usPros: {
         a: "Modely bez cenzúry od Venice, NanoGPT, uncensored.ai, FreedomGPT a Gab AI v jednom výbere.",
-        b: "Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov aj v bezplatnom pláne. Za vypnutie filtra neplatíš.",
+        b: "Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov aj v bezplatnom pláne. Za prístup bez cenzúry neplatíš.",
         c: "Mesačne {{guestCredits}} kr. zdarma bez účtu a celá platforma má otvorený zdrojový kód.",
       },
       usCons: {

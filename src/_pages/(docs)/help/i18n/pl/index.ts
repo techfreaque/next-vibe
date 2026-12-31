@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       notAllowed: {
         title: "Czego nie wolno",
         intro:
-          "Nie dodajemy własnych filtrów. Treści obraźliwe, ale legalne są w porządku. Poniższe rzeczy są nielegalne bez względu na model i zakazane w {{appName}}:",
+          "Nie dodajemy własnej cenzury. Treści obraźliwe, ale legalne są w porządku. Poniższe rzeczy są nielegalne bez względu na model i zakazane w {{appName}}:",
         items: {
           csam: "Treści seksualne z udziałem nieletnich w każdej formie, także rysunki, fikcja i obrazy z AI.",
           intimate:
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
           q1: {
             question: "Czym jest {{appName}}?",
             answer:
-              "{{appName}} to platforma czatu AI z {{modelCount}} modelami: popularnymi, otwartymi i bez cenzury. Ty wybierasz model, a z nim poziom filtrowania. Do tego umiejętności, foldery, generowanie mediów i API.",
+              "{{appName}} to platforma czatu AI z {{modelCount}} modelami: popularnymi, otwartymi i bez cenzury. Ty wybierasz model, a z nim poziom treści. Do tego umiejętności, foldery, generowanie mediów i API.",
           },
           q2: {
             question: "Jakie metody płatności akceptujecie?",

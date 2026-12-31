@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Contenu adulte, parce qu'elle ne refuse pas",
-    p1: "unbottled.ai est une plateforme d'IA généraliste. Chat, images, vidéo, musique, voix, une API. Des modèles grand public à côté de modèles non censurés. Les adultes choisissent eux-mêmes leur niveau de filtrage, et les modèles non censurés sont derrière une confirmation unique +18. Voilà tout notre crime.",
+    p1: "unbottled.ai est une plateforme d'IA généraliste. Chat, images, vidéo, musique, voix, une API. Des modèles grand public à côté de modèles non censurés. Les adultes choisissent eux-mêmes leur niveau de contenu, et les modèles non censurés sont derrière une confirmation unique +18. Voilà tout notre crime.",
     p2: "D'après ce qu'on comprend, ce qui nous a valu ce signalement, ce n'est pas ce qu'on publie. C'est ce que notre IA refuse de refuser. Un modèle qui répond à une question difficile au lieu de vous faire la morale finit, aux yeux de l'industrie du paiement, dans le même sac que le porno. Prenez le temps de digérer ça.",
     callout:
       "Un chatbot qui vous répond, c'est désormais du contenu adulte. Ce n'est pas une règle de sécurité. C'est une règle sur la parole.",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Non censuré, ça reste non censuré",
-    p1: "Non censuré, sur unbottled, ça veut dire qu'on n'ajoute aucun filtre de contenu ni aucune couche de refus de notre cru. Ça n'a pas changé pour un bouton de paiement, et ça ne changera pas pour le prochain. Une plateforme qui lâche ses principes dès que son argent est menacé n'a jamais eu de principes. Elle avait une stratégie tarifaire.",
+    p1: "Non censuré, sur unbottled, ça veut dire qu'on n'ajoute aucun blocage de contenu ni aucune couche de refus de notre cru. Ça n'a pas changé pour un bouton de paiement, et ça ne changera pas pour le prochain. Une plateforme qui lâche ses principes dès que son argent est menacé n'a jamais eu de principes. Elle avait une stratégie tarifaire.",
     p2Before: "Abonné par carte avant le 28 novembre ? Votre",
     subscriptionLink: "page d'abonnement",
     p2After: "propose le transfert en un clic. Vos jours payés vous suivent.",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Ça, ils ne peuvent pas le couper.",
     subtitle:
-      "Carte ou crypto, crédits en quelques secondes. Modèles non censurés et grand public côte à côte. Votre filtre, votre choix.",
+      "Carte ou crypto, crédits en quelques secondes. Modèles non censurés et grand public côte à côte. Vos limites, votre choix.",
     chat: "Posez une vraie question",
     plans: "Choisir une formule",
   },

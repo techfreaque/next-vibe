@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Keine Inhaltsbeschränkungen auf Modellseite. Diese Modelle sind für Inhalte für Erwachsene trainiert oder abgestimmt und nehmen explizite Prompts so, wie sie geschrieben sind, nach einer einmaligen 18+-Bestätigung.",
     callout:
-      "Wir legen nie einen Inhaltsfilter oder eine Ablehnungsschicht darüber. Wenn ein Modell der Stufe Offen ablehnt, liegt das am Modell oder am Host, nicht an uns. Wechsle auf ein unzensiertes Modell, statt umzuformulieren.",
+      "Wir legen nie eine eigene Zensur oder eine Ablehnungsschicht darüber. Wenn ein Modell der Stufe Offen ablehnt, liegt das am Modell oder am Host, nicht an uns. Wechsle auf ein unzensiertes Modell, statt umzuformulieren.",
   },
   workflow: {
     title: "Ein Workflow mit beiden",
@@ -102,8 +102,8 @@ export const translations: typeof enTranslations = {
       a: "Nicht zuverlässig. Wir führen {{oldName}} und {{newName}} in der Stufe Offen: leichte Filter, und Modell und Host behalten ihre eigenen Inhaltsregeln. Für explizite Bilder nimm {{lustifyName}} oder {{chromaName}}.",
     },
     filter: {
-      q: "Legt {{appName}} einen Filter über Seedream?",
-      a: "Nein. Wir legen über kein Modell einen Inhaltsfilter. Ablehnungen bei Seedream kommen vom Modell oder vom Host dahinter.",
+      q: "Zensiert {{appName}} Seedream?",
+      a: "Nein. Wir zensieren kein Modell. Ablehnungen bei Seedream kommen vom Modell oder vom Host dahinter.",
     },
     which: {
       q: "Welches Bildmodell ist unzensiert?",

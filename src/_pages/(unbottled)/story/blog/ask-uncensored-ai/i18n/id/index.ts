@@ -133,9 +133,9 @@ export const translations: typeof enTranslations = {
       "Ia hanya tahu data latihnya. Untuk berita minggu ini, pakai sumber berita atau model dengan pencarian web.",
     worldview:
       "Model abliterated mempertahankan pandangan dunia model aslinya. Untuk sudut pandang sebaliknya, tanya {{ownName}}.",
-    law: "Hukum tetap berlaku untuk apa yang Anda lakukan dengan jawabannya. Kami tidak menambahkan filter; tanggung jawabnya ada pada Anda.",
+    law: "Hukum tetap berlaku untuk apa yang Anda lakukan dengan jawabannya. Kami tidak menyensor jawaban; tanggung jawabnya ada pada Anda.",
     callout:
-      "Kami tidak menambahkan filter konten, lapisan keamanan, atau tahap penolakan di atas model tanpa sensor. Pertanyaan Anda sampai ke model persis seperti yang Anda tulis.",
+      "Kami tidak menambahkan sensor, lapisan keamanan, atau tahap penolakan di atas model tanpa sensor. Pertanyaan Anda sampai ke model persis seperti yang Anda tulis.",
     refusalLink: "Lihat model mana menolak apa: indeks penolakan",
   },
   cost: {
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Apakah ia benar-benar menjawab apa saja?",
-      a: "Model tanpa sensor tidak menolak topik, dan kami tidak menambahkan filter sendiri. Jawaban yang Anda dapat tergantung modelnya: model abliterated menjawab seperti aslinya tanpa mengelak, {{ownName}} menjawab dari pandangan dunia yang berbeda.",
+      a: "Model tanpa sensor tidak menolak topik, dan kami tidak menambahkan sensor sendiri. Jawaban yang Anda dapat tergantung modelnya: model abliterated menjawab seperti aslinya tanpa mengelak, {{ownName}} menjawab dari pandangan dunia yang berbeda.",
     },
     correct: {
       q: "Apakah jawabannya benar?",

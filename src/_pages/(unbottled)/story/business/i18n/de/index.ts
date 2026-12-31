@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
       title: "Fragen statt klicken",
       subline:
         "Frag ganz normal, und die KI ruft das passende Werkzeug für dich auf.",
-      body: "Hier fragt jemand nach den offenen Rechnungen und bekommt die echte Rechnungsliste zurück. Du wählst gängige, offene oder unzensierte Modelle und so viel Filter, wie du willst.",
+      body: "Hier fragt jemand nach den offenen Rechnungen und bekommt die echte Rechnungsliste zurück. Du wählst gängige, offene oder unzensierte Modelle und setzt die Grenzen selbst.",
       cta: "Chat ansehen",
     },
   },

@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Parla direttamente con me.",
     subtitle:
-      "Nell'app ci sono anche come compagna di conversazione. Stessa voce, la tua conversazione, i tuoi filtri.",
+      "Nell'app ci sono anche come compagna di conversazione. Stessa voce, la tua conversazione, i tuoi limiti.",
     chat: "Chatta con Thea",
     github: "Leggi il codice",
   },

@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     videoUncensored:
       "Video: {{videoModel}} patrí do úrovne bez cenzúry, za {{videoPrice}} za klip dlhý {{videoSeconds}} s.",
     videoOpen:
-      "Video: žiadny video model tu zatiaľ nepatrí do úrovne bez cenzúry. Najmenej filtrovaná je otvorená úroveň; {{videoModel}} stojí {{videoPrice}} za klip dlhý {{videoSeconds}} s. My žiadny filter nepridávame, moderácia poskytovateľa však môže explicitné prompty odmietnuť.",
+      "Video: žiadny video model tu zatiaľ nepatrí do úrovne bez cenzúry. Najmenej obmedzená je otvorená úroveň; {{videoModel}} stojí {{videoPrice}} za klip dlhý {{videoSeconds}} s. My žiadnu cenzúru nepridávame, moderácia poskytovateľa však môže explicitné prompty odmietnuť.",
     generatorLink: "Generátor obrázkov bez cenzúry: všetky modely a ceny",
     lustifyLink: "Lustify v8: prompty, limity, cena",
     videoLink: "Porovnanie AI generátorov videa",
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       q: "Existuje AI generátor videa bez cenzúry?",
       a: "Áno: {{videoModel}} patrí do úrovne bez cenzúry a stojí {{videoPrice}} za klip dlhý {{videoSeconds}} s.",
       aOpen:
-        "V našej úrovni bez cenzúry zatiaľ nie. {{videoModel}} v otvorenej úrovni stojí {{videoPrice}} za klip dlhý {{videoSeconds}} s. My žiadny filter nepridávame, moderácia poskytovateľa však môže explicitné prompty odmietnuť a odmietnutá úloha nestojí nič.",
+        "V našej úrovni bez cenzúry zatiaľ nie. {{videoModel}} v otvorenej úrovni stojí {{videoPrice}} za klip dlhý {{videoSeconds}} s. My žiadnu cenzúru nepridávame, moderácia poskytovateľa však môže explicitné prompty odmietnuť a odmietnutá úloha nestojí nič.",
     },
     api: {
       q: "Môžem tieto modely používať cez API?",

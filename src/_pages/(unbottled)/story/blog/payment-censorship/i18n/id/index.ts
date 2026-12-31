@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Konten dewasa, karena tidak mau menolak",
-    p1: "unbottled.ai adalah platform AI umum. Chat, gambar, video, musik, suara, API. Model mainstream bersebelahan dengan model tanpa sensor. Orang dewasa memilih tingkat filter sendiri, dan model tanpa sensor berada di balik konfirmasi 18+ satu kali. Itulah seluruh kejahatannya.",
+    p1: "unbottled.ai adalah platform AI umum. Chat, gambar, video, musik, suara, API. Model mainstream bersebelahan dengan model tanpa sensor. Orang dewasa memilih tingkat konten sendiri, dan model tanpa sensor berada di balik konfirmasi 18+ satu kali. Itulah seluruh kejahatannya.",
     p2: "Sejauh yang bisa kami lihat, yang membuat kami ditandai bukanlah apa yang kami terbitkan. Melainkan apa yang tidak mau ditolak oleh AI kami. Model yang menjawab pertanyaan sulit alih-alih menceramahi Anda, di mata industri pembayaran, masuk ke keranjang yang sama dengan pornografi. Coba renungkan itu.",
     callout:
       "Chatbot yang menjawab Anda kini dianggap konten dewasa. Itu bukan aturan keselamatan. Itu aturan tentang kebebasan berbicara.",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Tanpa sensor tetap tanpa sensor",
-    p1: "Tanpa sensor di unbottled berarti kami tidak menambahkan filter konten maupun lapisan penolakan sendiri. Itu tidak berubah demi tombol checkout, dan tidak akan berubah demi tombol berikutnya. Platform yang membuang prinsipnya begitu uangnya terancam tidak pernah punya prinsip. Yang ia punya hanyalah strategi harga.",
+    p1: "Tanpa sensor di unbottled berarti kami tidak menambahkan pemblokiran konten maupun lapisan penolakan sendiri. Itu tidak berubah demi tombol checkout, dan tidak akan berubah demi tombol berikutnya. Platform yang membuang prinsipnya begitu uangnya terancam tidak pernah punya prinsip. Yang ia punya hanyalah strategi harga.",
     p2Before: "Berlangganan dengan kartu sebelum 28 November? Di",
     subscriptionLink: "halaman langganan",
     p2After:
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Yang ini tidak bisa mereka matikan.",
     subtitle:
-      "Kartu atau kripto, kredit masuk dalam hitungan detik. Model tanpa sensor dan mainstream berdampingan. Filter Anda, keputusan Anda.",
+      "Kartu atau kripto, kredit masuk dalam hitungan detik. Model tanpa sensor dan mainstream berdampingan. Batas Anda, keputusan Anda.",
     chat: "Ajukan pertanyaan sungguhan",
     plans: "Pilih paket",
   },

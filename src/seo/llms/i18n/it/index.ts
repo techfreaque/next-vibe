@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "Su {{appName}} puoi chattare con {{modelCountClaim}} modelli di {{providerCount}} laboratori, tra modelli di uso comune, aperti e senza censura. Decidi tu il filtro per ogni conversazione e paghi a consumo con i crediti. Il codice è aperto e puoi ospitare la piattaforma sul tuo server.",
+    "Su {{appName}} puoi chattare con {{modelCountClaim}} modelli di {{providerCount}} laboratori, tra modelli di uso comune, aperti e senza censura. Decidi tu il livello di contenuto per ogni conversazione e paghi a consumo con i crediti. Il codice è aperto e puoi ospitare la piattaforma sul tuo server.",
   intro:
     "Modelli di chat, immagini, video, musica, voce e trascrizione con un unico saldo di crediti. Usali nel browser, da riga di comando, come server MCP o tramite un'API compatibile con OpenAI e Anthropic. Costruito su next-vibe, un framework TypeScript open source in cui una sola definizione di endpoint diventa interfaccia web, comando CLI, strumento AI e strumento MCP.",
   facts: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Livello senza censura: due tipi di modelli. I modelli abliterati sono modelli mainstream a cui sono stati tolti i rifiuti dai pesi, quindi rispondono invece di eludere. UncensoredLM è addestrato su libri e documenti banditi dall'internet mainstream, e il risultato è un modello con opinioni politiche controcorrente. Il livello senza censura richiede una conferma una tantum di maggiore età (18+).",
     consent:
-      "Conferma 18+ e filtri: al primo modello senza censura, {{appName}} chiede una sola volta se la persona ha almeno 18 anni e accetta che questi modelli possano scrivere contenuti offensivi o falsi. La risposta resta salvata nell’account (o nella sessione ospite fino alla registrazione) e vale per chat, generazione di immagini e API. I modelli mainstream e aperti non la richiedono. {{appName}} non aggiunge livelli di rifiuto né filtri sui contenuti ai modelli senza censura.",
+      "Conferma 18+ e censura: al primo modello senza censura, {{appName}} chiede una sola volta se la persona ha almeno 18 anni e accetta che questi modelli possano scrivere contenuti offensivi o falsi. La risposta resta salvata nell’account (o nella sessione ospite fino alla registrazione) e vale per chat, generazione di immagini e API. I modelli mainstream e aperti non la richiedono. {{appName}} non aggiunge livelli di rifiuto né censura ai modelli senza censura.",
     uncensoredLineup:
       "Modelli senza censura disponibili ora ({{count}}, dal più economico): {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",

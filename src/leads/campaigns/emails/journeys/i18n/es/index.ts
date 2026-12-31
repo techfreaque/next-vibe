@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
         newsletterNov2026: {
           name: "Newsletter noviembre 2026",
           description:
-            "Boletín puntual de reactivación: un compañero de tu lado, tus filtros y un modelo base más barato",
+            "Boletín puntual de reactivación: un compañero de tu lado, tus límites y un modelo base más barato",
           longDescription:
             "Boletín de conversión de noviembre de 2026 para suscriptores confirmados, centrado en la idea de compañero y el nuevo modelo base más económico",
         },

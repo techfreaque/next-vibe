@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
       title: "Pýtajte sa namiesto klikania",
       subline:
         "Spýtajte sa vlastnými slovami a AI spustí vhodný nástroj za vás.",
-      body: "Tu sa niekto pýta, ktoré faktúry sú ešte otvorené, a dostane skutočný zoznam faktúr. Vyberiete si bežné, otvorené aj necenzurované modely a toľko filtrovania, koľko chcete.",
+      body: "Tu sa niekto pýta, ktoré faktúry sú ešte otvorené, a dostane skutočný zoznam faktúr. Vyberiete si bežné, otvorené aj necenzurované modely a hranice si určíte sami.",
       cta: "Pozrieť chat",
     },
   },

@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       welcome: {
         title: "Selamat datang di {{appName}}!",
         description:
-          "Privasi jadi prioritas. Pilih dari {{modelCount}} model AI dan atur sendiri penyaringan konten. Kami menjunjung kebebasan berbicara.",
+          "Privasi jadi prioritas. Pilih dari {{modelCount}} model AI dan atur sendiri tingkat kontennya. Kami menjunjung kebebasan berbicara.",
         subtitle: "Kenali cara pakainya lewat tur singkat ini.",
       },
       aiCompanion: {

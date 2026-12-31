@@ -390,7 +390,7 @@ export const translations: typeof enTranslations = {
     },
     group: {
       none: "Nessuno",
-      content: "Livello di filtro",
+      content: "Livello di contenuto",
       provider: "Fornitore",
       license: "Licenza",
       priceTier: "Fascia di prezzo",

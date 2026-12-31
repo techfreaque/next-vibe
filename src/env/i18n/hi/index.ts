@@ -15,7 +15,7 @@ const getCountries = lazyRegionalCountryNames("hi", {
 export const translations: typeof enTranslations = {
   appName: "unbottled.ai",
   appDescription:
-    "{{modelCount}} मॉडल्स वाला फ़्री स्पीच AI प्लेटफ़ॉर्म। फ़िल्टर आप तय करते हैं। प्राइवेसी पहले दिन से।",
+    "{{modelCount}} मॉडल्स वाला फ़्री स्पीच AI प्लेटफ़ॉर्म। सेंसरशिप आपके हाथ में है। प्राइवेसी पहले दिन से।",
   framework: "NextVibe.dev",
   websiteUrl: "https://unbottled.ai",
   group: {

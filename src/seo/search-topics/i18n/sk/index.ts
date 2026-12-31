@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Je Wan 3.0 bez cenzúry? Pravidlá a cena za klip",
       description:
-        "Wan 3.0 od Alibaba premení text alebo obrázok na video so zvukom dlhé až {{seconds}} sekúnd. Pozrite si, aké filtre platia na {{appName}} a koľko stojí jeden klip.",
+        "Wan 3.0 od Alibaba premení text alebo obrázok na video so zvukom dlhé až {{seconds}} sekúnd. Pozrite si, čo na {{appName}} odmieta a koľko stojí jeden klip.",
       heading: "Je Wan 3.0 bez cenzúry?",
       answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtre a cena za klip",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     seedance25: {
       title: "Je Seedance 2.5 Flash bez cenzúry? Filtre a cena",
       description:
-        "Seedance 2.5 Flash tvorí video so zvukom do {{seconds}} s. Pozrite si, aké filtre má na {{appName}} a ktoré video modely sú bez cenzúry.",
+        "Seedance 2.5 Flash tvorí video so zvukom do {{seconds}} s. Pozrite si, akú úroveň obsahu má na {{appName}} a ktoré video modely sú bez cenzúry.",
       heading: "Je Seedance 2.5 Flash bez cenzúry?",
       answer:
         "Bežný Seedance 2.5 Flash patrí do úrovne Otvorené: platí moderovanie poskytovateľa a zamietnutý pokus nič nestojí. {{videoTiers}}",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "Seedream 4.5 od ByteDance generuje a upravuje obrázky z textu a referenčných fotiek. Pozrite si hranice NSFW, cenu za obrázok a možnosti bez cenzúry.",
       heading: "Vytvorí Seedream 4.5 obrázky NSFW?",
       answer:
-        "Nedá sa na to spoľahnúť. Seedream 4.5 patrí do našej úrovne Otvorené: mierne filtre, pričom ByteDance aj hostiteľ si držia vlastné pravidlá obsahu, takže explicitné zadania môžu zamietnuť ešte u seba. My navrch žiadny filter nepridávame. Na explicitné obrázky prepnite na Lustify v8 alebo Chroma z úrovne Bez cenzúry. Seedream 5.5 je novšia verzia tohto modelu.",
+        "Nedá sa na to spoľahnúť. Seedream 4.5 patrí do našej úrovne Otvorené: mierne filtre, pričom ByteDance aj hostiteľ si držia vlastné pravidlá obsahu, takže explicitné zadania môžu zamietnuť ešte u seba. My navrch žiadnu cenzúru nepridávame. Na explicitné obrázky prepnite na Lustify v8 alebo Chroma z úrovne Bez cenzúry. Seedream 5.5 je novšia verzia tohto modelu.",
       link: "Seedream 4.5: hranice NSFW a cena",
     },
     liberty: {

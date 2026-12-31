@@ -74,7 +74,7 @@ export const translations = {
         veniceUncensoredRoleplay:
           "Venice's 24B model tuned for roleplay, with refusals trained out. Characters hold their voice across long campaigns, with no moral break mid-story. Reads images, 128K context. Refusals removed, base worldview kept, so for the darkest and most taboo material UncensoredLM goes further; this one wins on long campaigns and image input. A storyteller, not an assistant, so skip it for analysis or code.",
         gemma4Uncensored:
-          "Google's Gemma 4 26B mixture-of-experts with the filter stripped, served by Venice. Fast, cheap, reads images, calls tools, 256K context. Refusals cut out, Google's training and worldview kept: on hot topics it answers, in Google's framing. For harder reasoning without refusals, GLM 5.3 Flash Uncensored costs a little more and goes further.",
+          "Google's Gemma 4 26B mixture-of-experts, uncensored, served by Venice. Fast, cheap, reads images, calls tools, 256K context. Refusals cut out, Google's training and worldview kept: on hot topics it answers, in Google's framing. For harder reasoning without refusals, GLM 5.3 Flash Uncensored costs a little more and goes further.",
         qwen36PlusUncensored:
           "Alibaba's Qwen 3.6 Plus reasoning model with the refusals removed, served by Venice. One of the strongest coders and analysts in the uncensored set. Reads images, calls tools, 256K context. It no longer refuses, but Qwen's training and worldview stay; for a different take on politics, UncensoredLM has its own. Costs more than the flash models. GLM 5.3 Uncensored is the other heavy hitter, with 1M context but text only.",
         glm47FlashHeretic:
@@ -639,11 +639,11 @@ export const translations = {
         seedance25Flash:
           "ByteDance's Seedance 2.5 Flash, the fast Seedance 2.5. Text or image to video, 4 to 30 seconds, native audio, at 480p or 720p. A little cheaper than full Seedance 2.5 at both resolutions. Long takes for less. Runs on Venice.ai, anonymized. Open tier, not explicit.",
         seedance25Uncensored:
-          "ByteDance's Seedance 2.5 without the mainstream filter, served by AI/ML API. Text or a start image to video, 4 to 30 seconds, 480p or 720p, no sound. Renders nudity and sensual scenes that regular Seedance 2.5 refuses. Explicit sex acts come out softened, and ByteDance's own output check still stops some clips; a stopped clip costs nothing. Uncensored tier, 18+ only.",
+          "ByteDance's Seedance 2.5, uncensored, served by AI/ML API. Text or a start image to video, 4 to 30 seconds, 480p or 720p, no sound. Renders nudity and sensual scenes that regular Seedance 2.5 refuses. Explicit sex acts come out softened, and ByteDance's own output check still stops some clips; a stopped clip costs nothing. Uncensored tier, 18+ only.",
         seedance25FlashUncensored:
-          "The fast Seedance 2.5 Flash without the mainstream filter, served by AI/ML API. Text to video, 4 to 30 seconds at 480p, no sound. The same nudity and sensual scenes as Seedance 2.5 Uncensored, with slightly weaker motion and anatomy, for about a quarter less. Explicit sex acts come out softened. Uncensored tier, 18+ only.",
+          "The fast Seedance 2.5 Flash, uncensored, served by AI/ML API. Text to video, 4 to 30 seconds at 480p, no sound. The same nudity and sensual scenes as Seedance 2.5 Uncensored, with slightly weaker motion and anatomy, for about a quarter less. Explicit sex acts come out softened. Uncensored tier, 18+ only.",
         wan30Uncensored:
-          "Alibaba's Wan 3.0 as Venice.ai serves it, without the mainstream filter. Text or a start image to video, 2 to 30 seconds, 480p to 1080p, native audio. Your start image stays frame one, so a character looks the same from clip to clip, explicit scenes included. Uncensored tier, 18+ only.",
+          "Alibaba's Wan 3.0 as Venice.ai serves it, uncensored. Text or a start image to video, 2 to 30 seconds, 480p to 1080p, native audio. Your start image stays frame one, so a character looks the same from clip to clip, explicit scenes included. Uncensored tier, 18+ only.",
         wan22EnhancedUncensored:
           "Venice.ai's open Wan 2.2 build for unrestricted image-to-video. Needs a start image, keeps it as frame one and animates it into a 5 or 8 second clip at 480p or 720p, no sound. Explicit scenes allowed. Costs less per second than Wan 3.0 Uncensored. Uncensored tier, 18+ only.",
         seedream55Uncensored:

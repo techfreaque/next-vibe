@@ -133,9 +133,9 @@ export const translations: typeof enTranslations = {
       "Es kennt seine Trainingsdaten. Für Nachrichten dieser Woche nimm eine Nachrichtenquelle oder ein Modell mit Websuche.",
     worldview:
       "Abliterierte Modelle behalten das Weltbild des Originals. Für eine Gegenposition frag {{ownName}}.",
-    law: "Für das, was du mit einer Antwort machst, gilt weiter das Gesetz. Wir filtern nichts; die Verantwortung liegt bei dir.",
+    law: "Für das, was du mit einer Antwort machst, gilt weiter das Gesetz. Wir zensieren nichts; die Verantwortung liegt bei dir.",
     callout:
-      "Wir legen keinen Inhaltsfilter, keine Sicherheitsschicht und keinen Ablehnungsschritt über die unzensierten Modelle. Deine Frage geht so ans Modell, wie du sie geschrieben hast.",
+      "Wir legen keine Zensur, keine Sicherheitsschicht und keinen Ablehnungsschritt über die unzensierten Modelle. Deine Frage geht so ans Modell, wie du sie geschrieben hast.",
     refusalLink: "Welches Modell was ablehnt: der Verweigerungsindex",
   },
   cost: {
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Beantwortet sie wirklich alles?",
-      a: "Die unzensierten Modelle blocken keine Themen ab, und wir legen keinen eigenen Filter darüber. Was zurückkommt, hängt vom Modell ab: Abliterierte Modelle antworten wie das Original, nur ohne Ausweichen; {{ownName}} antwortet aus einem anderen Weltbild.",
+      a: "Die unzensierten Modelle blocken keine Themen ab, und wir legen keine eigene Zensur darüber. Was zurückkommt, hängt vom Modell ab: Abliterierte Modelle antworten wie das Original, nur ohne Ausweichen; {{ownName}} antwortet aus einem anderen Weltbild.",
     },
     correct: {
       q: "Stimmen die Antworten?",

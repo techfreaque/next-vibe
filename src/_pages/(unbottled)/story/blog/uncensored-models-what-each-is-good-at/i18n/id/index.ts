@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     gemma: {
       maker: "Google (lewat Venice)",
       basis:
-        "Gemma 4 26B MoE, filter dicopot. Konteks {{context}}, bisa membaca gambar.",
+        "Gemma 4 26B MoE, penolakan dihapus. Konteks {{context}}, bisa membaca gambar.",
       good: "Cepat, murah, multimodal. Context window besar untuk model tanpa sensor di kelas harga ini.",
       weak: "Penalaran mendalam. Ia penjawab cepat, bukan pemikir. Pelatihan Google masih membentuk caranya membingkai topik panas.",
     },
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API AI tanpa sensor: kompatibel dengan OpenAI dan Anthropic",
   },
   cta: {
-    title: "Pilih model. Atur filter Anda.",
+    title: "Pilih model. Tentukan batas Anda.",
     subtitle:
       "Semua model tanpa sensor di sini aktif di chat. Bandingkan dengan pertanyaan Anda sendiri, atau langsung mulai bicara.",
     chat: "Mulai chat",

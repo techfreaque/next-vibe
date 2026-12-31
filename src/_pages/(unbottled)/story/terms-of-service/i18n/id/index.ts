@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Penggunaan Ilegal dan Orang Nyata",
       stance:
-        "Kami tidak menambahkan filter konten atau lapisan penolakan kami sendiri. Anda yang memutuskan apa yang Anda tanyakan, baca, dan buat, dalam batas aturan usia di bagian Usia Minimum dan Anak di Bawah Umur. Konten yang menyinggung, provokatif, atau kontroversial tetapi legal diperbolehkan. Anda bertanggung jawab atas apa yang Anda hasilkan dan apa yang Anda lakukan dengannya, terutama saat Anda memublikasikannya.",
+        "Kami tidak menambahkan pemblokiran konten atau lapisan penolakan kami sendiri. Anda yang memutuskan apa yang Anda tanyakan, baca, dan buat, dalam batas aturan usia di bagian Usia Minimum dan Anak di Bawah Umur. Konten yang menyinggung, provokatif, atau kontroversial tetapi legal diperbolehkan. Anda bertanggung jawab atas apa yang Anda hasilkan dan apa yang Anda lakukan dengannya, terutama saat Anda memublikasikannya.",
       intro:
         "Beberapa penggunaan tetap ilegal, apa pun perilaku modelnya. Penggunaan berikut dilarang di {{appName}}:",
       items: {

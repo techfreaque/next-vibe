@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     videoUncensored:
       "Video: {{videoModel}} gehört zur unzensierten Stufe und kostet {{videoPrice}} pro {{videoSeconds}}-Sekunden-Clip.",
     videoOpen:
-      "Video: Noch gehört hier kein Videomodell zur unzensierten Stufe. Am wenigsten gefiltert ist die offene Stufe: {{videoModel}} kostet {{videoPrice}} pro {{videoSeconds}}-Sekunden-Clip. Wir setzen keinen Filter darauf, aber die Moderation des Anbieters kann explizite Prompts ablehnen.",
+      "Video: Noch gehört hier kein Videomodell zur unzensierten Stufe. Am wenigsten eingeschränkt ist die offene Stufe: {{videoModel}} kostet {{videoPrice}} pro {{videoSeconds}}-Sekunden-Clip. Wir legen keine eigene Zensur darauf, aber die Moderation des Anbieters kann explizite Prompts ablehnen.",
     generatorLink: "Unzensierter KI-Bildgenerator: alle Modelle und Preise",
     lustifyLink: "Lustify v8 im Überblick: Prompts, Grenzen, Kosten",
     videoLink: "KI-Videogeneratoren im Vergleich",
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
       q: "Gibt es einen unzensierten KI-Videogenerator?",
       a: "Ja: {{videoModel}} gehört zur unzensierten Stufe und kostet {{videoPrice}} pro {{videoSeconds}}-Sekunden-Clip.",
       aOpen:
-        "Noch nicht in unserer unzensierten Stufe. {{videoModel}} aus der offenen Stufe kostet {{videoPrice}} pro {{videoSeconds}}-Sekunden-Clip. Wir setzen keinen Filter darauf, aber die Moderation des Anbieters kann explizite Prompts ablehnen. Ein abgelehnter Auftrag kostet nichts.",
+        "Noch nicht in unserer unzensierten Stufe. {{videoModel}} aus der offenen Stufe kostet {{videoPrice}} pro {{videoSeconds}}-Sekunden-Clip. Wir legen keine eigene Zensur darauf, aber die Moderation des Anbieters kann explizite Prompts ablehnen. Ein abgelehnter Auftrag kostet nichts.",
     },
     api: {
       q: "Kann ich diese Modelle per API nutzen?",

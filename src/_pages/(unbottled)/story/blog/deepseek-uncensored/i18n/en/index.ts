@@ -26,7 +26,7 @@ export const translations = {
     intro: "The short version, model by model.",
     flash:
       "{{flashName}}: yes. {{count}} uncensored builds, listed below with live prices. Same context window as the original, refusals removed.",
-    pro: "{{proName}}: no uncensored build yet. It runs stock in our {{proTier}} tier: we add no filter, but the refusals trained into the model stay.",
+    pro: "{{proName}}: no uncensored build yet. It runs stock in our {{proTier}} tier: we add no censorship, but the refusals trained into the model stay.",
     proUnlisted:
       "{{proName}}: no uncensored build yet. Use an uncensored V4.1 Flash build instead.",
     r1: "DeepSeek R1: a legacy model now. Newer DeepSeek models took over its reasoning work, and the uncensored builds above are based on them.",

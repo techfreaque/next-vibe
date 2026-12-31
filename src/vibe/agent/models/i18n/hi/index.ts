@@ -371,7 +371,7 @@ export const translations: typeof enTranslations = {
     },
     group: {
       none: "कोई नहीं",
-      content: "फ़िल्टर लेवल",
+      content: "कंटेंट लेवल",
       provider: "प्रोवाइडर",
       license: "लाइसेंस",
       priceTier: "कीमत की श्रेणी",

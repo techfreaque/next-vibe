@@ -109,7 +109,7 @@ export const translations = {
     gemma: {
       maker: "Google (via Venice)",
       basis:
-        "Gemma 4 26B MoE, filter stripped. {{context}} context, reads images.",
+        "Gemma 4 26B MoE, refusals cut out. {{context}} context, reads images.",
       good: "Fast, cheap, multimodal. A big context window for an uncensored model of this price.",
       weak: "Deep reasoning. It is a quick responder, not a thinker. Google's training still shapes how it frames hot topics.",
     },
@@ -180,7 +180,7 @@ export const translations = {
     apiLink: "Uncensored AI API: OpenAI and Anthropic compatible",
   },
   cta: {
-    title: "Pick a model. Set your filter.",
+    title: "Pick a model. Set your limits.",
     subtitle:
       "Every uncensored model here is live in the chat. Compare them on your own question, or just start talking.",
     chat: "Start a chat",

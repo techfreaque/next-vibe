@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     keywords: "über {{appName}}, unzensierte KI, KI-Mission, KI-Werte",
     ogTitle: "Unzensierte KI, Open Source: Über {{appName}}",
     ogDescription:
-      "Das Team hinter {{appName}}: Open-Source-KI-Chat ohne Zensur, mit frei wählbarem Filter und öffentlichem Code.",
+      "Das Team hinter {{appName}}: Open-Source-KI-Chat ohne Zensur, mit freier Modellwahl und öffentlichem Code.",
     twitterTitle: "Unzensierte KI, Open Source: Über {{appName}}",
     twitterDescription:
       "Open-Source-KI-Chat ohne Zensur: Wer hinter {{appName}} steckt und wie deine Privatsphäre geschützt bleibt.",
@@ -33,15 +33,15 @@ export const translations: typeof enTranslations = {
   title: "Über {{appName}}",
   subtitle: "Pioniere unzensierter KI-Gespräche",
   description:
-    "Seit {{foundedYear}} bringt {{appName}} Mainstream-, Open-Source- und unzensierte KI-Modelle zusammen, ohne Richtlinien-Team, das entscheidet, was du fragen darfst. Du wählst das Modell. Du setzt den Filter.",
+    "Seit {{foundedYear}} bringt {{appName}} Mainstream-, Open-Source- und unzensierte KI-Modelle zusammen, ohne Richtlinien-Team, das entscheidet, was du fragen darfst. Du wählst das Modell. Du setzt die Grenzen.",
   values: {
     title: "Wo wir keine Kompromisse machen",
     description:
       "Vier Regeln, die jedes Feature von {{appName}} bestehen muss.",
     excellence: {
-      title: "Du bestimmst den Filter",
+      title: "Du setzt die Grenzen",
       description:
-        "Mainstream-, offene oder unzensierte Modelle. Filterstufe pro Gespräch wählbar. Niemand entscheidet für dich.",
+        "Mainstream-, offene oder unzensierte Modelle. Inhaltsstufe pro Gespräch wählbar. Niemand entscheidet für dich.",
     },
     innovation: {
       title: "Komplett Open Source",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     title: "Deine KI. Deine Regeln.",
     subtitle: "Warum es uns gibt",
     description:
-      "Jeder große KI-Anbieter filtert, was du fragen darfst und die Regeln bekommst du nie zu sehen. Wir halten Erwachsene für mündig. Darum bündelt {{appName}} jedes Modell und jede Filterstufe an einem Ort und gibt dir den Schalter in die Hand.",
+      "Jeder große KI-Anbieter filtert, was du fragen darfst und die Regeln bekommst du nie zu sehen. Wir halten Erwachsene für mündig. Darum bündelt {{appName}} jedes Modell, von Mainstream bis unzensiert, an einem Ort und gibt dir den Schalter in die Hand.",
     vision: {
       title: "Die Vision",
       description:

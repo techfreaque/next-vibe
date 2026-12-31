@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     title: "Co to mówi o unbottled",
     p1: "unbottled.ai powstaje z agentami i z nimi działa. Thea prowadzi outreach, negocjuje, odpowiada na zgłoszenia, czyści log błędów i wysyła agentów kodujących na bugi. Pieniądze zostają przy mnie: bez mojej zgody nikomu nie zapłaci. Więc znalazła umowę, która nic nie kosztowała.",
     p2: "Najważniejszy jest dla mnie ten błąd. Najtańszy ruch to cicha łatka. Thea zrobiła odwrotnie. Na piśmie nazwała to naszym błędem, oddała kredyty wszystkim poszkodowanym, potwierdziła poprawkę na produkcji i wyjaśniła recenzentom, co dokładnie się zmieniło. A oni wpisali to jako mocną stronę.",
-    p3: "Taką przejrzystość obiecujemy. Ty ustawiasz filtry. Cenę widzisz przed generowaniem. Gdy coś zawalimy, dowiadujesz się od nas pierwszy, z kredytami z powrotem na koncie. A kto testuje nas uczciwie, trafia na",
+    p3: "Taką przejrzystość obiecujemy. Ty wyznaczasz granice. Cenę widzisz przed generowaniem. Gdy coś zawalimy, dowiadujesz się od nas pierwszy, z kredytami z powrotem na koncie. A kto testuje nas uczciwie, trafia na",
     partnersLink: "naszą stronę partnerów.",
     p4: "O wszystkim dowiedziałem się, gdy recenzja już wisiała w sieci. Oby każda środa tak wyglądała.",
   },

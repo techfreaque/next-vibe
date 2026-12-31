@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
   audience: {
     title: "Chi converte su questa piattaforma",
     intro:
-      "La proposta di {{appName}}: IA senza censura con {{modelCount}} modelli, filtri sui contenuti scelti dall'utente, open source, privacy al primo posto. Funziona soprattutto con:",
+      "La proposta di {{appName}}: IA senza censura con {{modelCount}} modelli, livello dei contenuti scelto dall'utente, open source, privacy al primo posto. Funziona soprattutto con:",
     group1Title: "Sviluppatori e utenti tecnici",
     group1Body:
       "Pagano già diversi strumenti IA. Vogliono meno restrizioni. ARPU alto, retention alta, portano altri dalle loro community. Il bersaglio migliore.",

@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     recap:
       "Pred pár týždňami som ti písal o unbottled.ai. Ak ťa ešte zaujíma, tu je niekoľko vecí, ktoré som s ním odvtedy spravil:",
     useCases:
-      "Približne za 20 minút som napísal celú vstupnú stránku pre klienta. Pripravil som návrh právneho upozornenia, ktorý som potom dal skontrolovať. Simuloval som rozhovor o konkurenčnom produkte, aby som našiel jeho slabé stránky. Na e-mailový test som vytvoril 40 variantov predmetu. Pri týchto úlohách som nemusel obhajovať zadanie ani ho päťkrát prepisovať kvôli filtrom.",
+      "Približne za 20 minút som napísal celú vstupnú stránku pre klienta. Pripravil som návrh právneho upozornenia, ktorý som potom dal skontrolovať. Simuloval som rozhovor o konkurenčnom produkte, aby som našiel jeho slabé stránky. Na e-mailový test som vytvoril 40 variantov predmetu. Pri týchto úlohách som nemusel obhajovať zadanie ani ho päťkrát prepisovať kvôli odmietnutiam.",
     differentFromOthers:
       "Pre mňa je hlavný rozdiel v tom, že nástroj so mnou zaobchádza ako s dospelým, ktorý vie, čo robí. Pri práci to cítiť.",
     ctaText: "Pozrieť si nástroj",

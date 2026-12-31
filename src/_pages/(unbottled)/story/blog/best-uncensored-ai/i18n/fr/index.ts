@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     videoUncensored:
       "Vidéo : {{videoModel}} fait partie du niveau sans censure, à {{videoPrice}} le clip de {{videoSeconds}} secondes.",
     videoOpen:
-      "Vidéo : aucun modèle vidéo n'est encore dans le niveau sans censure. L'option la moins filtrée est le niveau ouvert ; {{videoModel}} coûte {{videoPrice}} le clip de {{videoSeconds}} secondes. Nous n'ajoutons aucun filtre, mais la modération de son fournisseur peut refuser les prompts explicites.",
+      "Vidéo : aucun modèle vidéo n'est encore dans le niveau sans censure. L'option la moins restreinte est le niveau ouvert ; {{videoModel}} coûte {{videoPrice}} le clip de {{videoSeconds}} secondes. Nous n'ajoutons aucune censure, mais la modération de son fournisseur peut refuser les prompts explicites.",
     generatorLink: "Générateur d'images IA sans censure : modèles et prix",
     lustifyLink: "Guide Lustify v8 : prompts, limites, coût",
     videoLink: "Générateurs de vidéo IA comparés",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
       q: "Existe-t-il un générateur de vidéo IA sans censure ?",
       a: "Oui : {{videoModel}} fait partie du niveau sans censure et coûte {{videoPrice}} le clip de {{videoSeconds}} secondes.",
       aOpen:
-        "Pas encore dans notre niveau sans censure. {{videoModel}}, dans le niveau ouvert, coûte {{videoPrice}} le clip de {{videoSeconds}} secondes. Nous n'ajoutons aucun filtre, mais la modération de son fournisseur peut refuser les prompts explicites, et une génération refusée ne coûte rien.",
+        "Pas encore dans notre niveau sans censure. {{videoModel}}, dans le niveau ouvert, coûte {{videoPrice}} le clip de {{videoSeconds}} secondes. Nous n'ajoutons aucune censure, mais la modération de son fournisseur peut refuser les prompts explicites, et une génération refusée ne coûte rien.",
     },
     api: {
       q: "Puis-je utiliser ces modèles via une API ?",

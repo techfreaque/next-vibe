@@ -1182,7 +1182,7 @@ export const translations: typeof enTranslations = {
           description: "Grok 4.7 má uvoľnenejší tón než Claude alebo ChatGPT.",
           strength: "Hovorí viac na rovinu a má ostrejší humor",
           weakness:
-            "Stále odmieta veľa požiadaviek. Na rozhovor bez filtrov si vyberte „Bez cenzúry“.",
+            "Stále odmieta veľa požiadaviek. Na rozhovor bez cenzúry si vyberte „Bez cenzúry“.",
         },
         vision: {
           description:
@@ -1260,7 +1260,7 @@ export const translations: typeof enTranslations = {
           description: "Grok 4.7 má uvoľnenejší tón než Claude alebo ChatGPT.",
           strength: "Hovorí viac na rovinu a má ostrejší humor",
           weakness:
-            "Stále odmieta veľa požiadaviek. Na rozhovor bez filtrov si vyberte „Bez cenzúry“.",
+            "Stále odmieta veľa požiadaviek. Na rozhovor bez cenzúry si vyberte „Bez cenzúry“.",
         },
         vision: {
           description:
@@ -3436,8 +3436,7 @@ export const translations: typeof enTranslations = {
     },
     contentLevel: {
       label: "Úroveň moderácie obsahu",
-      description:
-        "Úroveň filtrovania obsahu modelu (mainstream, open alebo uncensored)",
+      description: "Úroveň obsahu modelu (mainstream, open alebo uncensored)",
     },
     contentRange: {
       label: "Rozsah moderácie obsahu",

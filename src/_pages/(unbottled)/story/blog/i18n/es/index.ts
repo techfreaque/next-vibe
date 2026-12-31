@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     noFilterGptAlternatives: {
       title: "Alternativas a NoFilterGPT. Más modelos, la misma libertad.",
       excerpt:
-        "Venice, uncensored.ai, FreedomGPT, NanoGPT, Gab AI, LM Studio y nosotros, comparados según sus propias páginas de precios, privacidad y filtros. Elige el modelo, no solo el filtro.",
+        "Venice, uncensored.ai, FreedomGPT, NanoGPT, Gab AI, LM Studio y nosotros, comparados según sus propias páginas de precios, privacidad y filtros. Elige el modelo, no solo la etiqueta.",
       readTime: "8 min de lectura",
     },
     veniceAlternatives: {
@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
     imageGenerators: {
       title: "Generador de imágenes IA sin censura: modelos y precios",
       excerpt:
-        "Qué modelos de imagen son realmente sin censura, cada modelo con su nivel de filtro y precio real por imagen, y cómo crear o editar una imagen desde el chat.",
+        "Qué modelos de imagen son realmente sin censura, cada modelo con su nivel de contenido y precio real por imagen, y cómo crear o editar una imagen desde el chat.",
       readTime: "8 min de lectura",
     },
     roleplayWithoutFilter: {

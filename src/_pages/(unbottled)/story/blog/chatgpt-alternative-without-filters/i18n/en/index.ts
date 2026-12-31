@@ -34,7 +34,7 @@ export const translations = {
       rules: {
         topic: "Who decides what gets answered",
         chatgpt: "OpenAI's usage policies and safeguards.",
-        us: "No refusal layer and no extra filter on the uncensored tier.",
+        us: "No refusal layer and no extra censorship on the uncensored tier.",
       },
       models: {
         topic: "Models to choose from",
@@ -70,7 +70,7 @@ export const translations = {
       "On {{appName}}, changing models changes which model answers. Its own safeguards still apply.",
     twoKinds:
       "Some uncensored models use abliteration or fine-tuning to reduce refusals. UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. Check factual claims against your sources.",
-    modelsLink: "Browse every model by filter level",
+    modelsLink: "Browse every model by content level",
   },
   switch: {
     title: "Can I switch models in the middle of a chat?",

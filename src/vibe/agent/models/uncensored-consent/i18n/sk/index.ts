@@ -132,12 +132,12 @@ export const translations: typeof enTranslations = {
     eyebrow: "Necenzurované modely",
     title: "Iba pre dospelých. Bez cenzúry.",
     stance:
-      "O tom, čo čítate, rozhodujete vy. Preto si vypýtame jednorazový súhlas a jednotlivé odpovede už filtrovať nebudeme.",
+      "O tom, čo čítate, rozhodujete vy. Preto si vypýtame jednorazový súhlas a jednotlivé odpovede už cenzurovať nebudeme.",
     modelLine: "Tento chat používa model {{model}}.",
     pointAge: "Mám aspoň 18 rokov.",
     pointContent:
       "Modely bez cenzúry môžu vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah.",
-    pointNoFilter: "Odpovede nefiltruje model ani naša platforma.",
+    pointNoFilter: "Odpovede necenzuruje model ani naša platforma.",
     pointResponsible: "Beriem zodpovednosť za to, ako odpovede použijem.",
     agree: "Mám aspoň 18 rokov a súhlasím",
     agreeing: "Ukladá sa…",

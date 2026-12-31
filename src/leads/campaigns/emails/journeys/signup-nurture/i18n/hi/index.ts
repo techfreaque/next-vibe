@@ -25,13 +25,13 @@ export const translations: typeof enTranslations = {
     signature: "unbottled.ai टीम",
   },
   followup2: {
-    subject: "आपकी सेंसरशिप फ़िल्टर सेटिंग्स",
+    subject: "आपको कितनी सेंसरशिप चाहिए",
     previewText: "AI क्या कर सकता है और क्या नहीं, यह आप तय करते हैं",
     greeting: "नमस्ते,",
     preferences:
       "एक फ़ीचर जिसकी आपको जानकारी होनी चाहिए: सेंसरशिप कंट्रोल। AI किस पर बात करेगा और किस पर नहीं, यह आप तय करते हैं।",
     filterControl:
-      "अपना अनुभव बदलने के लिए Settings → Filters खोलिए। अपनी ज़रूरत के हिसाब से कंटेंट श्रेणियाँ चालू या बंद कर सकते हैं।",
+      "चैट में मॉडल चुनिए: मेनस्ट्रीम, ओपन या अनसेंसर्ड। हर मैसेज पर इसे बदला जा सकता है।",
     signature: "unbottled.ai टीम",
   },
   followup3: {

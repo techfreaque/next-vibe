@@ -124,7 +124,7 @@ export const translations = {
       welcome: {
         title: "Welcome to {{appName}}!",
         description:
-          "Your privacy-first AI platform with {{modelCount}} models, user-controlled content filtering, and free speech principles.",
+          "Your privacy-first AI platform with {{modelCount}} models, user-controlled content levels, and free speech principles.",
         subtitle: "Let's take a quick tour to get you started.",
       },
       aiCompanion: {

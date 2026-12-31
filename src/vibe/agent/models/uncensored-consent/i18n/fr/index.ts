@@ -136,12 +136,12 @@ export const translations: typeof enTranslations = {
     eyebrow: "Modèles non censurés",
     title: "Réservé aux adultes. Sans censure.",
     stance:
-      "Ce que vous lisez, c'est à vous d'en décider. Pas à une entreprise. Alors on vous pose la question une fois, au lieu de filtrer chaque réponse.",
+      "Ce que vous lisez, c'est à vous d'en décider. Pas à une entreprise. Alors on vous pose la question une fois, au lieu de censurer chaque réponse.",
     modelLine: "Cette discussion tourne sur {{model}}.",
     pointAge: "J'ai 18 ans ou plus.",
     pointContent:
       "Les modèles non censurés peuvent produire des contenus offensants, faux, dangereux, illégaux ou malveillants.",
-    pointNoFilter: "Rien ne les filtre. Ni le modèle, ni nous.",
+    pointNoFilter: "Rien ne les censure. Ni le modèle, ni nous.",
     pointResponsible:
       "Je suis responsable de l'usage que je fais de ce qu'il écrit.",
     agree: "J'ai 18 ans ou plus et j'accepte",

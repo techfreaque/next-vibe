@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Nielegalne użycie i prawdziwe osoby",
       stance:
-        "Nie dodajemy własnych filtrów treści ani warstw odmów. Sam decydujesz, o co pytasz, co czytasz i co tworzysz, z zachowaniem zasad dotyczących wieku z sekcji Minimalny wiek i osoby niepełnoletnie. Treści obraźliwe, prowokacyjne lub kontrowersyjne, ale legalne, są dozwolone. Odpowiadasz za to, co generujesz, i za to, co z tym robisz, w szczególności gdy to publikujesz.",
+        "Nie dodajemy własnych blokad treści ani warstw odmów. Sam decydujesz, o co pytasz, co czytasz i co tworzysz, z zachowaniem zasad dotyczących wieku z sekcji Minimalny wiek i osoby niepełnoletnie. Treści obraźliwe, prowokacyjne lub kontrowersyjne, ale legalne, są dozwolone. Odpowiadasz za to, co generujesz, i za to, co z tym robisz, w szczególności gdy to publikujesz.",
       intro:
         "Niektóre sposoby użycia są nielegalne bez względu na to, jak zachowuje się model. W {{appName}} są zabronione:",
       items: {

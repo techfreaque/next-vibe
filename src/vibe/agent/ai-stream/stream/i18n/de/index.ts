@@ -717,7 +717,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Standardmäßig privat",
-          body: "Du bestimmst über deine Daten und dein Filterlevel. Immer.",
+          body: "Du bestimmst über deine Daten und darüber, wie unzensiert deine KI ist. Immer.",
         },
       },
       cta: "Anmelden oder Konto erstellen",

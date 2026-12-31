@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     oneKey:
       "Jeden klucz, jedno saldo. Bez osobnych kont w Anthropic, OpenAI, DeepSeek, Moonshot i Z.ai.",
     uncensored:
-      "Modele niecenzurowane w edytorze. Badania bezpieczeństwa, prompty red-teamowe, narzędzia do fikcji, dane, na których wykładają się filtry głównego nurtu. Poziom filtrowania wybierasz ty, nie dostawca.",
+      "Modele niecenzurowane w edytorze. Badania bezpieczeństwa, prompty red-teamowe, narzędzia do fikcji, dane, na których wykładają się filtry głównego nurtu. Poziom treści wybierasz ty, nie dostawca.",
     switch:
       "Właściwy model do zadania. Model z górnej półki do trudnego refaktoru, model flash do zmiany nazw i szkieletów testów. Ta sama konfiguracja, inne ID.",
     billing:

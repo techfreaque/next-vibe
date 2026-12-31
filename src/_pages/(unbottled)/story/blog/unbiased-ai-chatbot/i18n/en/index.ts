@@ -92,7 +92,7 @@ export const translations = {
   pairs: {
     title: "{{ownModel}} against the mainstream",
     intro:
-      "Side-by-side pages: context, price and filter for the contrary model against the big names.",
+      "Side-by-side pages: context, price and content level for the contrary model against the big names.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

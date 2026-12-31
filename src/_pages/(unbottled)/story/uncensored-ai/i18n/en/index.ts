@@ -42,8 +42,8 @@ export const translations = {
       a: "Uncensored chat models live right now ({{count}}), cheapest first: {{models}}. Each model page shows its price per message, its context window and which kind of uncensored model it is.",
     },
     ownFilter: {
-      q: "Does {{appName}} filter uncensored models?",
-      a: "No. We put no refusal layer and no content filter of our own on top of the uncensored tier. Mainstream models such as GPT and Claude keep their vendor's filters. Only the vendor can remove those.",
+      q: "Does {{appName}} censor uncensored models?",
+      a: "No. We put no refusal layer and no censorship of our own on top of the uncensored tier. Mainstream models such as GPT and Claude keep their vendor's filters. Only the vendor can remove those.",
     },
     consent: {
       q: "How does the 18+ confirmation work?",

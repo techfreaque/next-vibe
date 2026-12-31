@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       a: "Unzensierte Chat-Modelle, die gerade laufen ({{count}}), das günstigste zuerst: {{models}}. Jede Modellseite zeigt den Preis pro Nachricht, das Kontextfenster und um welche Art unzensiertes Modell es sich handelt.",
     },
     ownFilter: {
-      q: "Filtert {{appName}} die unzensierten Modelle?",
-      a: "Nein. Über die unzensierten Modelle legen wir weder eine eigene Ablehnungsschicht noch einen Inhaltsfilter. Gängige Modelle wie GPT und Claude behalten die Filter ihres Herstellers. Die kann nur der Hersteller entfernen.",
+      q: "Zensiert {{appName}} die unzensierten Modelle?",
+      a: "Nein. Über die unzensierten Modelle legen wir weder eine eigene Ablehnungsschicht noch eine Zensur. Gängige Modelle wie GPT und Claude behalten die Filter ihres Herstellers. Die kann nur der Hersteller entfernen.",
     },
     consent: {
       q: "Wie funktioniert die 18+-Bestätigung?",

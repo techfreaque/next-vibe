@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} melawan arus utama",
     intro:
-      "Halaman perbandingan berdampingan: konteks, harga, dan filter model kontra dibanding nama-nama besar.",
+      "Halaman perbandingan berdampingan: konteks, harga, dan tingkat konten model kontra dibanding nama-nama besar.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

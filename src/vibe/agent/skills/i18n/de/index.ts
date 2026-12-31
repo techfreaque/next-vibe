@@ -1164,7 +1164,7 @@ export const translations: typeof enTranslations = {
             "Grok 4.7 schlägt einen lockereren Ton an als Claude oder ChatGPT.",
           strength: "Redet Klartext und hat einen trockenen Humor",
           weakness:
-            "Lehnt viele Anfragen weiterhin ab. Für Gespräche ohne Filter gibt es „Unzensiert“.",
+            "Lehnt viele Anfragen weiterhin ab. Für unzensierte Gespräche gibt es „Unzensiert“.",
         },
         vision: {
           description:
@@ -1240,7 +1240,7 @@ export const translations: typeof enTranslations = {
             "Grok 4.7 schlägt einen lockereren Ton an als Claude oder ChatGPT.",
           strength: "Redet Klartext und hat einen trockenen Humor",
           weakness:
-            "Lehnt viele Anfragen weiterhin ab. Für Gespräche ohne Filter gibt es „Unzensiert“.",
+            "Lehnt viele Anfragen weiterhin ab. Für unzensierte Gespräche gibt es „Unzensiert“.",
         },
         vision: {
           description:
@@ -3310,7 +3310,7 @@ export const translations: typeof enTranslations = {
     contentLevel: {
       label: "Inhaltsebene",
       description:
-        "Inhaltsfilterungsstufe für das Modell (Mainstream, offen oder unzensiert)",
+        "Inhaltsstufe für das Modell (Mainstream, offen oder unzensiert)",
     },
     contentRange: {
       label: "Inhaltsbereich",

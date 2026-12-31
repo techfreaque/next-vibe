@@ -29,7 +29,8 @@ export const translations: typeof enTranslations = {
     singleProvider: "Chat online di un solo fornitore",
   },
   us: {
-    title: "{{appName}}. Una chat online con filtri a scelta",
+    title:
+      "{{appName}}. Una chat online, dai modelli mainstream a quelli senza censura",
     intro:
       "Cambia modello durante la conversazione senza configurare chiavi API. Il catalogo contiene {{modelCount}} modelli per la chat, tra cui {{mainstream}} di largo uso, {{open}} aperti e {{uncensored}} senza censura. Per accedere a quelli senza censura, conferma di avere almeno 18 anni.",
     price:

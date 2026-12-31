@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       title: "Wan 3.0 bez cenzury? Limity filtrów i otwarte wideo",
       description:
         "Czy Alibaba {{model}} jest bez cenzury? Zwykła wersja nie, {{wan30Uncensored}} tak. Co wolno w każdej, jak długie są klipy i ile kosztują.",
-      lead: "{{model}} od Alibaby jest tu w dwóch wersjach. Zwykła działa na poziomie Otwarte: nie dokładamy własnego filtra, ale jej dostawca może odrzucić dosłowne sceny, a odrzucone zlecenie nic nie kosztuje. {{wan30Uncensored}} działa przez {{wanProvider}} bez tego filtra, na tym samym saldzie. {{wanSpecs}}",
+      lead: "{{model}} od Alibaby jest tu w dwóch wersjach. Zwykła działa na poziomie Otwarte: nie dokładamy własnej cenzury, ale jej dostawca może odrzucić dosłowne sceny, a odrzucone zlecenie nic nie kosztuje. {{wan30Uncensored}} działa przez {{wanProvider}} bez cenzury, na tym samym saldzie. {{wanSpecs}}",
       workflowTitle: "Wygeneruj klip w Wan 3.0 i przełącz na wideo bez cenzury",
       prepare:
         "Otwórz studio wideo z karty {{model}} albo potwierdź raz, że masz 18 lat, i wybierz {{wan30Uncensored}}. Zacznij od konkretnego opisu kamery i ruchu.",
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
       title: "Seedream 5.5 bez cenzury? Limity NSFW, cena i opcje",
       description:
         "Czy ByteDance Seedream 5.5 generuje obrazy NSFW bez cenzury? Porównaj dwie trasy Seedream 5.5 z Lustify v8 i Chroma oraz sprawdź cenę za obraz.",
-      lead: "Wielu użytkowników szuka wersji ByteDance Seedream 5.5 bez cenzury. Obie trasy Seedream 5.5 działają tu w poziomie Otwartym: nie dokładamy własnego filtra, ale ByteDance i host nadal moderują wyraźnie erotyczne prompty. Odrzucone zlecenia kosztują zero kredytów, a do treści bez cenzury przełączasz się od razu na Lustify v8 lub Chroma.",
+      lead: "Wielu użytkowników szuka wersji ByteDance Seedream 5.5 bez cenzury. Obie trasy Seedream 5.5 działają tu w poziomie Otwartym: nie dokładamy własnej cenzury, ale ByteDance i host nadal moderują wyraźnie erotyczne prompty. Odrzucone zlecenia kosztują zero kredytów, a do treści bez cenzury przełączasz się od razu na Lustify v8 lub Chroma.",
       workflowTitle:
         "Przetestuj Seedream 5.5 i zmień poziom jednym kliknięciem",
       prepare:
@@ -379,7 +379,7 @@ export const translations: typeof enTranslations = {
         "Obejrzyj klip w pełnym rozmiarze: sprawdź dłonie, spójność światła i płynność ruchu. Jeśli model złagodzi detal lub rozmyje akcję, uruchom ten sam prompt na {{uncensoredVideos}}.",
       question: "Które modele wideo są tu naprawdę bez cenzury?",
       answer:
-        "{{videoTiers}} {{wan30}} i {{kling}} są na poziomie Otwarte: nie dokładamy własnego filtra, ale dostawca zachowuje swoją moderację. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} i {{kling}} są na poziomie Otwarte: nie dokładamy własnej cenzury, ale dostawca zachowuje swoją moderację. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatywy dla SpicyChat (2026): roleplay bez kolejek",

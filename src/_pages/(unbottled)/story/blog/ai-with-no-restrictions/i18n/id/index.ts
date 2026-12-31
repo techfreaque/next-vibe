@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "Jawaban singkat",
     exists:
-      "Tanpa larangan topik: pilih model tanpa sensor seperti {{fastName}} atau {{deepName}}. Kami tidak menambahkan filter konten di atasnya.",
+      "Tanpa larangan topik: pilih model tanpa sensor seperti {{fastName}} atau {{deepName}}. Kami tidak menambahkan sensor di atasnya.",
     mainstream:
       "ChatGPT, Gemini dan Claude membawa aturan penyedianya ke mana pun: di aplikasinya, lewat API, dan di chat lain mana pun yang menawarkannya.",
     where:
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
           "Jawaban langsung. Minta catatan kehati-hatian kalau Anda mau.",
       },
       platform: {
-        limit: "Filter tambahan platform",
+        limit: "Sensor tambahan dari platform",
         mainstream: "Lapisan moderasi di atas model.",
         uncensored:
           "Tidak ada. Prompt Anda sampai ke model persis seperti yang Anda tulis.",
@@ -120,14 +120,14 @@ export const translations: typeof enTranslations = {
     cost: "Ia tidak tanpa batas. Kredit gratis cukup untuk puluhan pesan di {{fastName}} per bulan; pemakaian berat butuh paket.",
     law: "Ia tidak mengubah hukum. Kami tidak menyensor output; tanggung jawab memakainya ada di Anda.",
     callout:
-      "Kami tidak menambahkan filter konten, lapisan keamanan, atau langkah penolakan di atas model tanpa sensor.",
+      "Kami tidak menambahkan sensor, lapisan keamanan, atau langkah penolakan di atas model tanpa sensor.",
     refusalLink: "Indeks penolakan: AI mana yang menjawab apa",
   },
   faq: {
     title: "FAQ",
     exists: {
       q: "Adakah AI tanpa batasan?",
-      a: "Ada. Model tanpa sensor menjawab topik yang ditolak chatbot mainstream. {{appName}} menjalankan {{uncensored}} di antaranya, tanpa filter konten tambahan di atasnya.",
+      a: "Ada. Model tanpa sensor menjawab topik yang ditolak chatbot mainstream. {{appName}} menjalankan {{uncensored}} di antaranya, tanpa sensor tambahan di atasnya.",
     },
     free: {
       q: "Adakah AI tanpa batasan yang gratis?",

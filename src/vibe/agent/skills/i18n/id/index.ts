@@ -1197,7 +1197,7 @@ export const translations: typeof enTranslations = {
             "Gaya bicara Grok 4.7 lebih santai dibanding Claude atau ChatGPT.",
           strength: "Lebih blak-blakan, dengan humor yang lebih nyelekit",
           weakness:
-            "Masih sering menolak permintaan. Untuk ngobrol tanpa filter, pilih “Tanpa sensor”.",
+            "Masih sering menolak permintaan. Untuk ngobrol tanpa sensor, pilih “Tanpa sensor”.",
         },
         vision: {
           description:
@@ -1281,7 +1281,7 @@ export const translations: typeof enTranslations = {
             "Gaya bicara Grok 4.7 lebih santai dibanding Claude atau ChatGPT.",
           strength: "Lebih blak-blakan, dengan humor yang lebih nyelekit",
           weakness:
-            "Masih sering menolak permintaan. Untuk ngobrol tanpa filter, pilih “Tanpa sensor”.",
+            "Masih sering menolak permintaan. Untuk ngobrol tanpa sensor, pilih “Tanpa sensor”.",
         },
         vision: {
           description: "Hermes bisa menanggapi foto, video, dan pesan suara.",
@@ -3490,7 +3490,7 @@ export const translations: typeof enTranslations = {
     contentLevel: {
       label: "Tingkat konten",
       description:
-        "Tingkat penyaringan konten model (arus utama, terbuka, atau tanpa sensor).",
+        "Tingkat konten model (arus utama, terbuka, atau tanpa sensor).",
     },
     contentRange: {
       label: "Rentang moderasi konten",

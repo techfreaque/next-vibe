@@ -11,10 +11,10 @@ export const translations: typeof enTranslations = {
       "à propos de {{appName}}, IA non censurée, mission IA, valeurs IA",
     ogTitle: "IA sans censure et open source : à propos de {{appName}}",
     ogDescription:
-      "L'équipe derrière {{appName}} : un chat IA sans censure open source où vous choisissez le niveau de filtre.",
+      "L'équipe derrière {{appName}} : un chat IA sans censure open source où vous fixez les limites.",
     twitterTitle: "IA sans censure et open source : à propos de {{appName}}",
     twitterDescription:
-      "Chat IA sans censure open source où vous réglez le filtre. Découvrez l'équipe {{appName}}.",
+      "Chat IA sans censure open source où vous fixez les limites. Découvrez l'équipe {{appName}}.",
   },
   hero: {
     eyebrow: "À propos de {{appName}}",
@@ -34,13 +34,13 @@ export const translations: typeof enTranslations = {
   title: "À propos de {{appName}}",
   subtitle: "Pionniers des conversations IA sans censure",
   description:
-    "Fondée en {{foundedYear}}, {{appName}} réunit des modèles d'IA grand public, open source et non censurés, sans qu'une équipe de modération décide de ce que vous avez le droit de demander. Vous choisissez le modèle. Vous réglez le filtre.",
+    "Fondée en {{foundedYear}}, {{appName}} réunit des modèles d'IA grand public, open source et non censurés, sans qu'une équipe de modération décide de ce que vous avez le droit de demander. Vous choisissez le modèle. Vous fixez les limites.",
   values: {
     title: "Ce sur quoi nous ne transigeons pas",
     description:
       "Quatre règles que chaque fonctionnalité de {{appName}} doit respecter.",
     excellence: {
-      title: "Vous choisissez le filtre",
+      title: "Vous fixez les limites",
       description:
         "Modèles grand public, open source ou non censurés. Choisissez le niveau pour chaque conversation. Personne ne décide à votre place.",
     },
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Votre IA. Vos règles.",
     subtitle: "Pourquoi nous existons",
     description:
-      "Tous les grands fournisseurs d'IA filtrent ce que vous pouvez demander, et vous ne voyez jamais les règles. Nous pensons que les adultes peuvent décider par eux-mêmes. {{appName}} réunit donc tous les modèles et tous les niveaux de filtrage au même endroit, et vous laisse la main.",
+      "Tous les grands fournisseurs d'IA filtrent ce que vous pouvez demander, et vous ne voyez jamais les règles. Nous pensons que les adultes peuvent décider par eux-mêmes. {{appName}} réunit donc tous les modèles, du grand public au non censuré, au même endroit, et vous laisse la main.",
     vision: {
       title: "La vision",
       description:

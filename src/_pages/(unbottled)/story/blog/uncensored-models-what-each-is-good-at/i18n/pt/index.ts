@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     gemma: {
       maker: "Google (via Venice)",
       basis:
-        "Gemma 4 26B MoE, filtro removido. {{context}} de contexto, lê imagens.",
+        "Gemma 4 26B MoE, recusas removidas. {{context}} de contexto, lê imagens.",
       good: "Rápido, barato, multimodal. Uma janela de contexto grande para um modelo sem censura desse preço.",
       weak: "Raciocínio profundo. Ele responde rápido, não pensa a fundo. O treino do Google ainda molda como ele enquadra temas quentes.",
     },
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API de IA sem censura: compatível com OpenAI e Anthropic",
   },
   cta: {
-    title: "Escolha um modelo. Defina seu filtro.",
+    title: "Escolha um modelo. Defina seus limites.",
     subtitle:
       "Todos os modelos sem censura daqui estão no ar no chat. Compare com a sua própria pergunta ou simplesmente comece a conversar.",
     chat: "Começar um chat",

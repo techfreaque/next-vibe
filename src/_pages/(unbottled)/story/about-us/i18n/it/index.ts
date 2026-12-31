@@ -10,10 +10,10 @@ export const translations: typeof enTranslations = {
     keywords: "chi siamo {{appName}}, AI senza censura, missione AI, valori AI",
     ogTitle: "IA senza censura e open source: chi è {{appName}}",
     ogDescription:
-      "Il team dietro {{appName}}: chat IA senza censura open source dove scegli il filtro e verifichi il codice.",
+      "Il team dietro {{appName}}: chat IA senza censura open source dove scegli il modello e verifichi il codice.",
     twitterTitle: "IA senza censura e open source: chi è {{appName}}",
     twitterDescription:
-      "Chat IA senza censura open source con filtri scelti da te. Scopri il team di {{appName}}.",
+      "Chat IA senza censura open source dove i limiti li decidi tu. Scopri il team di {{appName}}.",
   },
   hero: {
     eyebrow: "Chi è {{appName}}",
@@ -33,14 +33,14 @@ export const translations: typeof enTranslations = {
   title: "Chi siamo: {{appName}}",
   subtitle: "Pionieri delle conversazioni AI senza censura",
   description:
-    "Dal {{foundedYear}} {{appName}} riunisce modelli IA mainstream, open source e senza censura, senza un team di policy che decida cosa puoi chiedere. Scegli tu il modello. Decidi tu il filtro.",
+    "Dal {{foundedYear}} {{appName}} riunisce modelli IA mainstream, open source e senza censura, senza un team di policy che decida cosa puoi chiedere. Scegli tu il modello. I limiti li decidi tu.",
   values: {
     title: "I nostri principi",
     description: "Quattro regole per ogni funzionalità di {{appName}}.",
     excellence: {
-      title: "Scegli il filtro",
+      title: "I limiti li decidi tu",
       description:
-        "Modelli tradizionali, aperti o senza censura. Scegli il livello di filtro per ogni conversazione.",
+        "Modelli tradizionali, aperti o senza censura. Scegli il livello di contenuto per ogni conversazione.",
     },
     innovation: {
       title: "Tutto open source",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "La tua AI. Le tue regole.",
     subtitle: "Perché esistiamo",
     description:
-      "I grandi fornitori di IA filtrano le domande e tengono nascoste le regole. Crediamo che gli adulti sappiano scegliere. Per questo {{appName}} riunisce modelli e livelli di filtro e lascia a te la scelta.",
+      "I grandi fornitori di IA filtrano le domande e tengono nascoste le regole. Crediamo che gli adulti sappiano scegliere. Per questo {{appName}} riunisce modelli tradizionali, aperti e senza censura e lascia a te la scelta.",
     vision: {
       title: "La visione",
       description:

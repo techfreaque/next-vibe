@@ -76,7 +76,7 @@ export const translations = {
     wan30: {
       title: "Wan 3.0 Uncensored? What It Allows, Price per Clip",
       description:
-        "Wan 3.0 by Alibaba turns text or an image into video with native audio, up to {{seconds}} seconds. See which filters apply on {{appName}} and what a clip costs.",
+        "Wan 3.0 by Alibaba turns text or an image into video with native audio, up to {{seconds}} seconds. See what its providers refuse on {{appName}} and what a clip costs.",
       heading: "Is Wan 3.0 uncensored?",
       answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filters and price per clip",
@@ -84,7 +84,7 @@ export const translations = {
     seedance25: {
       title: "Seedance 2.5 Flash Uncensored? Filters & Video Tier",
       description:
-        "Seedance 2.5 Flash by ByteDance makes video with audio up to {{seconds}}s. See its filter tier on {{appName}} and which video models are uncensored.",
+        "Seedance 2.5 Flash by ByteDance makes video with audio up to {{seconds}}s. See its content level on {{appName}} and which video models are uncensored.",
       heading: "Is Seedance 2.5 Flash uncensored?",
       answer:
         "Standard Seedance 2.5 Flash sits in our Open tier: provider moderation still applies, and a refused job costs nothing. {{videoTiers}}",
@@ -96,7 +96,7 @@ export const translations = {
         "Seedream 4.5 by ByteDance generates and edits images from text and reference photos. See its NSFW limits, the price per image and the uncensored options.",
       heading: "Can Seedream 4.5 make NSFW images?",
       answer:
-        "Not reliably. Seedream 4.5 sits in our Open tier: light filters, and ByteDance and the host keep their own content rules, so explicit prompts can be refused upstream. We add no filter on top. For explicit images, switch to Lustify v8 or Chroma in the Uncensored tier. Seedream 5.5 is the newer version of this model.",
+        "Not reliably. Seedream 4.5 sits in our Open tier: light filters, and ByteDance and the host keep their own content rules, so explicit prompts can be refused upstream. We add no censorship on top. For explicit images, switch to Lustify v8 or Chroma in the Uncensored tier. Seedream 5.5 is the newer version of this model.",
       link: "Seedream 4.5: NSFW limits and price",
     },
     liberty: {

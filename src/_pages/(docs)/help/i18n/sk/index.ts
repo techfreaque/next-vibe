@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       notAllowed: {
         title: "Čo nie je dovolené",
         intro:
-          "Nepridávame žiadne vlastné filtre a urážlivý, ale legálny obsah je v poriadku. Toto je nezákonné bez ohľadu na model a na {{appName}} zakázané:",
+          "Nepridávame žiadnu vlastnú cenzúru a urážlivý, ale legálny obsah je v poriadku. Toto je nezákonné bez ohľadu na model a na {{appName}} zakázané:",
         items: {
           csam: "Sexuálny obsah s maloletými v akejkoľvek podobe, aj kreslený, fiktívny či vytvorený AI.",
           intimate:
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
           q1: {
             question: "Čo je {{appName}}?",
             answer:
-              "{{appName}} je platforma na čet s AI. Ponúka {{modelCount}} bežných, otvorených a necenzurovaných modelov. Výberom modelu si určíš aj úroveň filtrovania. K dispozícii máš aj zručnosti, priečinky, tvorbu médií a API.",
+              "{{appName}} je platforma na čet s AI. Ponúka {{modelCount}} bežných, otvorených a necenzurovaných modelov. Výberom modelu si určíš aj úroveň obsahu. K dispozícii máš aj zručnosti, priečinky, tvorbu médií a API.",
           },
           q2: {
             question: "Ako môžem zaplatiť?",

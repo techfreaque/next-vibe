@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       fireRed: "Edit presisi, sisa gambar tidak tersentuh",
       other: "Lihat halaman model",
     },
-    allLink: "Semua model gambar dengan tingkat filter dan harga",
+    allLink: "Semua model gambar dengan tingkat konten dan harga",
   },
   limits: {
     title: "Batasannya, apa adanya",
@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       "Penggunaan komersial: katalog kami menandainya terbatas karena lisensi komunitas, dan halaman Civitai memuat syarat lisensi dari pembuatnya sendiri. Baca keduanya sebelum menjual apa pun yang dibuat dengannya.",
     law: "Tanpa sensor berarti tanggung jawab hukum ada pada Anda. Gambar seksual anak di bawah umur ilegal di mana pun. Di banyak negara, gambar seksual orang sungguhan yang dibuat tanpa persetujuan juga ilegal.",
     callout:
-      "Tanpa sensor berarti kami tidak menambahkan filter. Bukan berarti modelnya jago dalam segala hal. Pakai untuk hal yang paling dikuasainya.",
+      "Tanpa sensor berarti kami tidak menyensor prompt maupun hasil Anda. Bukan berarti modelnya jago dalam segala hal. Pakai untuk hal yang paling dikuasainya.",
   },
   faq: {
     title: "FAQ",

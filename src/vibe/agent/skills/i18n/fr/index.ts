@@ -1182,7 +1182,7 @@ export const translations: typeof enTranslations = {
             "Grok 4.7 adopte un ton plus libre que Claude ou ChatGPT.",
           strength: "Parle plus franchement, avec un humour plus mordant",
           weakness:
-            "Refuse encore beaucoup de demandes. Pour discuter sans filtre, choisissez « Uncensored ».",
+            "Refuse encore beaucoup de demandes. Pour discuter sans censure, choisissez « Uncensored ».",
         },
         vision: {
           description:
@@ -1260,7 +1260,7 @@ export const translations: typeof enTranslations = {
             "Grok 4.7 adopte un ton plus libre que Claude ou ChatGPT.",
           strength: "Parle plus franchement, avec un humour plus mordant",
           weakness:
-            "Refuse encore beaucoup de demandes. Pour discuter sans filtre, choisissez « Uncensored ».",
+            "Refuse encore beaucoup de demandes. Pour discuter sans censure, choisissez « Uncensored ».",
         },
         vision: {
           description:
@@ -3434,7 +3434,7 @@ export const translations: typeof enTranslations = {
     contentLevel: {
       label: "Niveau de contenu",
       description:
-        "Niveau de filtrage du contenu pour le modèle (grand public, ouvert ou non censuré)",
+        "Niveau de contenu pour le modèle (grand public, ouvert ou non censuré)",
     },
     contentRange: {
       label: "Plage de contenu",

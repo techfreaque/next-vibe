@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       fireRed: "Precyzyjne zmiany, reszta obrazu bez zmian",
       other: "Zobacz stronę modelu",
     },
-    allLink: "Wszystkie modele obrazów z poziomem filtra i ceną",
+    allLink: "Wszystkie modele obrazów z poziomem treści i ceną",
   },
   limits: {
     title: "Ograniczenia bez owijania w bawełnę",
@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
       "Użycie komercyjne: nasz katalog oznacza je jako ograniczone licencją społecznościową, a strona w Civitai podaje własne warunki licencji autora. Przeczytaj oba, zanim sprzedasz cokolwiek, co z nim zrobisz.",
     law: "Brak cenzury oznacza, że za zgodność z prawem odpowiadasz Ty. Seksualne wizerunki nieletnich są wszędzie nielegalne. W wielu krajach także seksualne obrazy prawdziwej osoby bez jej zgody.",
     callout:
-      "Bez cenzury znaczy, że nie dodajemy filtra. Nie znaczy, że model umie wszystko. Używaj go tam, gdzie jest mocny.",
+      "Bez cenzury znaczy, że nie cenzurujemy twoich promptów ani wyników. Nie znaczy, że model umie wszystko. Używaj go tam, gdzie jest mocny.",
   },
   faq: {
     title: "FAQ",

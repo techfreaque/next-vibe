@@ -2,7 +2,7 @@ export const translations = {
   compareHub: {
     title: "Compare AI models",
     description:
-      "Compare mainstream, open and uncensored AI models side by side. Real per-message prices, context windows, capabilities and filter levels.",
+      "Compare mainstream, open and uncensored AI models side by side. Real per-message prices, context windows, capabilities and content levels.",
   },
   meta: {
     category: "AI Models",
@@ -388,8 +388,7 @@ export const translations = {
       open: "{{model}} is in the Open tier. Its responses can still be filtered.",
       yes: "Yes.",
       consent: "Uncensored chat models require a one-time 18+ confirmation.",
-      ownFilter:
-        "{{appName}} adds no refusal layer or content filter of its own.",
+      ownFilter: "{{appName}} adds no refusal layer or censorship of its own.",
     },
     api: {
       q: "Can I use {{model}} via API?",
@@ -530,7 +529,7 @@ export const translations = {
       "{{chat}} chat models, plus {{image}} image, {{video}} video, {{music}} music and {{voice}} voice models",
     title: "Uncensored & mainstream AI models on {{appName}}",
     subtitle:
-      "Mainstream, open and uncensored. Real prices per message, real context sizes. You choose the filter. Not us.",
+      "Mainstream, open and uncensored. Real prices per message, real context sizes. You set the limits. Not us.",
     searchLabel: "Search models",
     searchPlaceholder: "Search by name or lab: Claude, DeepSeek, Venice…",
     tierCount: "{{count}} models",

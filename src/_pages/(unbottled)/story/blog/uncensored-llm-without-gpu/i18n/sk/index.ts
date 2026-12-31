@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Základný model a jeho verzia bez cenzúry",
     intro:
-      "Rovnaký vývojár, rovnaká veľkosť, odstránené mechanizmy odmietania. Porovnaj kontext, cenu aj filtre.",
+      "Rovnaký vývojár, rovnaká veľkosť, odstránené mechanizmy odmietania. Porovnaj kontext, cenu aj úroveň obsahu.",
     link: "{{a}} a {{b}}",
   },
   faq: {

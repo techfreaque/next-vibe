@@ -23,7 +23,7 @@ export const translations = {
     recap:
       "I sent you something a few weeks back about unbottled.ai. In case you're still curious, here are some actual things I've done with it since:",
     useCases:
-      'Wrote a full landing page for a client in about 20 minutes. Drafted a legal-ish disclaimer (obviously got it reviewed). Ran a fake "interview" with a competitor\'s product to find weaknesses. Generated 40 subject line variations for an email test. None of these required me to explain myself or rephrase things five times to get past a filter.',
+      'Wrote a full landing page for a client in about 20 minutes. Drafted a legal-ish disclaimer (obviously got it reviewed). Ran a fake "interview" with a competitor\'s product to find weaknesses. Generated 40 subject line variations for an email test. None of these required me to explain myself or rephrase things five times to get past a refusal.',
     differentFromOthers:
       "The difference from other AI tools isn't speed or some special feature. It's that it treats you like an adult who knows what they're doing. Sounds small. It's not.",
     ctaText: "Check it out",

@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
       title: "Demandez au lieu de cliquer",
       subline:
         "Posez votre question avec vos mots, l’IA lance le bon outil pour vous.",
-      body: "Ici, quelqu’un demande quelles factures sont encore impayées et reçoit la vraie liste des factures. Choisissez des modèles grand public, ouverts ou non censurés, avec le filtrage que vous voulez.",
+      body: "Ici, quelqu’un demande quelles factures sont encore impayées et reçoit la vraie liste des factures. Choisissez des modèles grand public, ouverts ou non censurés, avec les limites que vous voulez.",
       cta: "Voir le chat",
     },
   },

@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     recap:
       "Faz umas semanas que te mandei um e-mail sobre a unbottled.ai. Se você ficou com curiosidade, aqui vai o que fiz com ela desde então:",
     useCases:
-      "Escrevi uma landing page inteira pra um cliente em uns 20 minutos. Rascunhei um aviso com implicações jurídicas (pedi pra revisarem, claro). Fiz uma “entrevista” fictícia com o produto de um concorrente pra achar pontos fracos. Criei 40 versões de assunto pra um teste de e-mail. Em nenhum desses casos precisei me justificar ou reescrever o pedido cinco vezes pra contornar um filtro.",
+      "Escrevi uma landing page inteira pra um cliente em uns 20 minutos. Rascunhei um aviso com implicações jurídicas (pedi pra revisarem, claro). Fiz uma “entrevista” fictícia com o produto de um concorrente pra achar pontos fracos. Criei 40 versões de assunto pra um teste de e-mail. Em nenhum desses casos precisei me justificar ou reescrever o pedido cinco vezes pra contornar uma recusa.",
     differentFromOthers:
       "Velocidade e recursos especiais ficam em segundo plano. O que faz diferença é que ela trata você como adulto, que sabe o que tá fazendo. Parece pouco. Na prática, muda bastante.",
     ctaText: "Veja o que dá pra fazer",

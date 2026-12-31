@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Perguntar ao {{model}} ({{price}} por mensagem)",
     indexLink: "Qual modelo recusa o quê: o índice de recusas",
     callout:
-      "Não adicionamos filtro por cima dos modelos sem censura. Os modelos sem censura pedem uma confirmação única de 18+.",
+      "Não adicionamos bloqueios por cima dos modelos sem censura. Os modelos sem censura pedem uma confirmação única de 18+.",
   },
   price: {
     title: "Quanto custa no {{appName}}",

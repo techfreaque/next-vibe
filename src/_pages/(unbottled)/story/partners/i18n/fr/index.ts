@@ -124,8 +124,8 @@ export const translations: typeof enTranslations = {
       body: "Les grands modèles connus à côté des modèles open source et non censurés, dans un seul chat. Le non censuré existe en deux versions : des modèles grand public débarrassés de leurs refus, et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public. Les utilisateurs changent quand ils veulent.",
     },
     control: {
-      title: "Ils règlent le niveau de filtrage",
-      body: "Pas de refus silencieux décidés à leur place. Chaque utilisateur choisit le niveau de filtrage qu'il veut.",
+      title: "Ils fixent les limites",
+      body: "Pas de refus silencieux décidés à leur place. Chaque utilisateur choisit ses modèles : grand public, ouverts ou non censurés.",
     },
     free: {
       title: "Gratuit pour commencer",

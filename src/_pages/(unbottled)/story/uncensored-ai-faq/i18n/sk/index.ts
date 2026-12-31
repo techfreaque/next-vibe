@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Čím je {{appName}} iný?",
-    a: "Bežné, abliterované aj skutočne necenzurované modely v jednom účte a úroveň filtra si vyberáš pri každom čete. {{modelCount}} aktuálnych četových modelov od {{labCount}} tímov, tie isté modely cez API kompatibilné s OpenAI a Anthropic a celá platforma má otvorený kód, takže si ju spustíš aj sám.",
+    a: "Bežné, abliterované aj skutočne necenzurované modely v jednom účte a úroveň obsahu si vyberáš pri každom čete. {{modelCount}} aktuálnych četových modelov od {{labCount}} tímov, tie isté modely cez API kompatibilné s OpenAI a Anthropic a celá platforma má otvorený kód, takže si ju spustíš aj sám.",
     link: "{{appName}} v porovnaní s {{platformCount}} ďalšími platformami",
   },
   chatgpt: {

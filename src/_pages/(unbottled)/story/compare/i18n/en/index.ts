@@ -132,7 +132,7 @@ export const translations = {
         models:
           "Mainstream, abliterated and truly uncensored models in one account: {{catalogChatCount}} chat models ({{modelCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored), switchable per message.",
         filter:
-          "You set the filter level, not us. Uncensored models unlock after a one-time 18+ confirmation, with no refusal layer of ours on top.",
+          "You set the content level, not us. Uncensored models unlock after a one-time 18+ confirmation, with no refusal layer of ours on top.",
         api: "The same models over an OpenAI and Anthropic compatible API, unlocked by any plan from {{apiSubPrice}} a month.",
         selfHost:
           "Open source (MIT for the app, GPL-3.0 for the framework core): self-host the whole platform on your own hardware.",
@@ -163,7 +163,7 @@ export const translations = {
       "{{imageModels}} image, {{videoModels}} video, {{musicModels}} music and {{voiceModels}} voice models on the same credit balance, callable from any chat.",
     open: "The whole platform is open source on GitHub. Self-host it on your own hardware.",
     forWho:
-      "People who want mainstream, open and uncensored models plus media in one chat and one balance, and want to set the filter themselves.",
+      "People who want mainstream, open and uncensored models plus media in one chat and one balance, and want to set the limits themselves.",
   },
   links: {
     hub: "Best uncensored AI platforms: honest comparison",
@@ -602,7 +602,7 @@ export const translations = {
     us: {
       title: "Where {{appName}} fits, honestly",
       intro:
-        "We are not a model lab. We are the chat that puts every kind of model in one place and lets you choose the filter.",
+        "We are not a model lab. We are the chat that puts every kind of model in one place and lets you set the limits.",
       models:
         "{{catalogChatCount}} chat models from {{catalogLabCount}} labs, {{modelCount}} of them current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored. You pick the model per message, so one thread can mix Claude and an abliterated model.",
       upstream:
@@ -743,7 +743,7 @@ export const translations = {
       },
       usPros: {
         a: "Venice's uncensored models plus uncensored models from NanoGPT, uncensored.ai, FreedomGPT and Gab AI in one model picker.",
-        b: "No mature filter to buy your way out of: a one-time 18+ confirmation unlocks every uncensored model, even on the free tier.",
+        b: "No plan to buy before it goes uncensored: a one-time 18+ confirmation unlocks every uncensored model, even on the free tier.",
         c: "{{guestCredits}} free credits a month without an account, and the whole platform is open source.",
       },
       usCons: {

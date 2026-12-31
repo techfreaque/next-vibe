@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "Chat de IA sem censura | unbottled.ai",
     category: "Plataforma de chat com IA",
     description:
-      "Chat de IA sem censura com {{modelCount}} modelos populares, abertos e abliterados no unbottled.ai. Você define o filtro em cada chat. Créditos grátis no início.",
+      "Chat de IA sem censura com {{modelCount}} modelos populares, abertos e abliterados no unbottled.ai. Você define os limites em cada chat. Créditos grátis no início.",
     imageAlt: "unbottled.ai: plataforma de chat com IA sem censura",
     keywords:
       "IA sem censura, chat de IA, GPT-4, Claude, Gemini, modelos de IA, sem censura, IA honesta, conversas com IA",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   structuredData: {
     app: {
       description:
-        "Chat de IA com {{modelCount}} modelos de {{providerCount}} laboratórios: populares, abertos e sem censura. Você escolhe o nível de filtro em cada chat. Pague pelo uso com créditos. Código aberto e pronto para hospedar no seu servidor.",
+        "Chat de IA com {{modelCount}} modelos de {{providerCount}} laboratórios: populares, abertos e sem censura. Você escolhe o nível de conteúdo em cada chat. Pague pelo uso com créditos. Código aberto e pronto para hospedar no seu servidor.",
       freeOffer:
         "{{guest}} créditos grátis por mês sem conta, {{signedIn}} com uma conta gratuita, {{max}} com conta gratuita e newsletter. Sem cartão.",
       yearlyName: "{{plan}} anual",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modelos de IA populares, abliterados e sem censura em uma só conta",
         filter:
-          "O usuário escolhe o nível de filtro em cada chat; modelos sem censura após uma confirmação única de 18+",
+          "O usuário escolhe o nível de conteúdo em cada chat; modelos sem censura após uma confirmação única de 18+",
         media:
           "Modelos de imagem, vídeo, música, voz e transcrição com os mesmos créditos",
         api: "API compatível com OpenAI e Anthropic",

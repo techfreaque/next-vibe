@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modelos mainstream, abliterados e realmente sem censura numa conta só: {{catalogChatCount}} modelos de chat ({{modelCount}} atuais: {{mainstream}} mainstream, {{open}} abertos, {{uncensored}} sem censura), trocáveis a cada mensagem.",
         filter:
-          "Quem define o nível de filtro é você, não a gente. Os modelos sem censura liberam depois de uma confirmação única de 18+, sem nenhuma camada de recusa nossa por cima.",
+          "Quem define o nível de conteúdo é você, não a gente. Os modelos sem censura liberam depois de uma confirmação única de 18+, sem nenhuma camada de recusa nossa por cima.",
         api: "Os mesmos modelos numa API compatível com OpenAI e Anthropic, liberada por qualquer plano a partir de {{apiSubPrice}} por mês.",
         selfHost:
           "Código aberto (MIT para o app, GPL-3.0 para o núcleo do framework): hospede a plataforma inteira no seu próprio hardware.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "{{imageModels}} modelos de imagem, {{videoModels}} de vídeo, {{musicModels}} de música e {{voiceModels}} de voz no mesmo saldo de créditos, acessíveis de qualquer chat.",
     open: "A plataforma inteira é código aberto no GitHub. Hospede no seu próprio hardware.",
     forWho:
-      "Quem quer modelos mainstream, abertos e sem censura, mais mídia, num chat só e num saldo só, e quer definir o filtro por conta própria.",
+      "Quem quer modelos mainstream, abertos e sem censura, mais mídia, num chat só e num saldo só, e quer definir os limites por conta própria.",
   },
   links: {
     hub: "Melhores plataformas de IA sem censura: comparação honesta",
@@ -608,7 +608,7 @@ export const translations: typeof enTranslations = {
     us: {
       title: "Onde o {{appName}} se encaixa, com sinceridade",
       intro:
-        "Não somos um laboratório de modelos. Somos o chat que junta todo tipo de modelo num lugar só e deixa você escolher o filtro.",
+        "Não somos um laboratório de modelos. Somos o chat que junta todo tipo de modelo num lugar só e deixa você definir os limites.",
       models:
         "{{catalogChatCount}} modelos de chat de {{catalogLabCount}} laboratórios, {{modelCount}} deles atuais: {{mainstream}} mainstream, {{open}} abertos, {{uncensored}} sem censura. Você escolhe o modelo a cada mensagem, então uma conversa pode misturar Claude e um modelo abliterado.",
       upstream:
@@ -749,7 +749,7 @@ export const translations: typeof enTranslations = {
       },
       usPros: {
         a: "Os modelos sem censura do Venice mais modelos sem censura da NanoGPT, uncensored.ai, FreedomGPT e Gab AI num só seletor de modelos.",
-        b: "Nenhum filtro adulto para você pagar para tirar: uma confirmação única de 18+ libera todos os modelos sem censura, até no plano grátis.",
+        b: "Nenhum plano para pagar antes de usar sem censura: uma confirmação única de 18+ libera todos os modelos sem censura, até no plano grátis.",
         c: "{{guestCredits}} créditos grátis por mês sem conta, e a plataforma inteira é código aberto.",
       },
       usCons: {

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     oneKey:
       "Ein Key, ein Guthaben. Keine Einzelkonten bei Anthropic, OpenAI, DeepSeek, Moonshot und Z.ai.",
     uncensored:
-      "Unzensierte Modelle im Editor. Sicherheitsforschung, Red-Team-Prompts, Fiction-Tooling, Daten, an denen Mainstream-Filter hängen bleiben. Den Filtergrad bestimmst du, nicht der Anbieter.",
+      "Unzensierte Modelle im Editor. Sicherheitsforschung, Red-Team-Prompts, Fiction-Tooling, Daten, an denen Mainstream-Filter hängen bleiben. Die Inhaltsstufe bestimmst du, nicht der Anbieter.",
     switch:
       "Das richtige Modell pro Aufgabe. Ein Spitzenmodell fürs harte Refactoring, ein Flash-Modell für Umbenennungen und Testgerüste. Gleiche Config, andere ID.",
     billing:

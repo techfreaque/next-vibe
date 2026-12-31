@@ -382,7 +382,7 @@ export const translations: typeof enTranslations = {
     },
     group: {
       none: "Tanpa grup",
-      content: "Level filter",
+      content: "Level konten",
       provider: "Penyedia",
       license: "Lisensi",
       priceTier: "Kelas harga",

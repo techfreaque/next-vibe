@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Twoje postacie. Twój filtr.",
+    title: "Twoje postacie. Twoje granice.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta. Zacznij roleplay i wybierz model.",
     start: "Zacznij roleplay",

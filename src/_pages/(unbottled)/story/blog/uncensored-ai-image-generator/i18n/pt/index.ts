@@ -18,12 +18,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "O {{appName}} roda {{uncensoredCount}} modelos de imagem com IA sem censura ao lado de {{openCount}} abertos e {{mainstreamCount}} mainstream, a partir de {{uncensoredPrice}} por imagem sem censura. Sem borrão. Teste no navegador com {{guestCredits}} créditos grátis de visitante por mês e sem criar conta, ou chame os mesmos modelos pela API de imagem /v1 com qualquer plano a partir de {{subPrice}} por mês. Para chat, o mesmo saldo roda modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
-    p2: "Qual usar? Chroma para imagens sem censura em qualquer estilo, Lustify para corpos fotorrealistas e Qwen Edit Uncensored para mudar uma foto que você já tem. A seguir: todos os modelos ativos lado a lado com nível de filtro e preço real por imagem, as escolhas para cada trabalho e como criar ou editar uma imagem pelo chat ou pela página do gerador de imagens.",
+    p2: "Qual usar? Chroma para imagens sem censura em qualquer estilo, Lustify para corpos fotorrealistas e Qwen Edit Uncensored para mudar uma foto que você já tem. A seguir: todos os modelos ativos lado a lado com nível de conteúdo e preço real por imagem, as escolhas para cada trabalho e como criar ou editar uma imagem pelo chat ou pela página do gerador de imagens.",
   },
   exists: {
     title: "Existe gerador de imagens com IA sem censura?",
     intro:
-      "Sim. {{uncensoredCount}} modelos de imagem sem censura rodam aqui, listados na nossa página de modelos ao vivo, sem nenhum borrão nosso. Dois criam imagens a partir de texto, dois editam uma imagem que você envia. Você escolhe o nível de filtro por imagem; os modelos mainstream mantêm os filtros dos próprios provedores.",
+      "Sim. {{uncensoredCount}} modelos de imagem sem censura rodam aqui, listados na nossa página de modelos ao vivo, sem nenhum borrão nosso. Dois criam imagens a partir de texto, dois editam uma imagem que você envia. Você escolhe o nível de conteúdo por imagem; os modelos mainstream mantêm os filtros dos próprios provedores.",
     models: {
       lustify:
         "Imagens adultas fotorrealistas. Feito para corpos e pele. Fraco com texto nas imagens e cenas complexas.",
@@ -40,13 +40,13 @@ export const translations: typeof enTranslations = {
       "Modelos sem censura são para adultos. Na primeira vez que usar um, você confirma que tem 18 anos ou mais. Uma vez só. Depois disso, quem decide o que você cria é você, não uma empresa.",
   },
   levels: {
-    title: "O que os níveis de filtro significam para imagens",
+    title: "O que os níveis de conteúdo significam para imagens",
     intro: "Todo modelo de imagem tem um de três níveis.",
     mainstream:
       "Mainstream ({{mainstreamCount}} modelos): OpenAI e Recraft. Filtros rígidos. Ótimos com texto e design, inúteis para qualquer coisa que um time de brand safety marcaria.",
     open: "Aberto ({{openCount}} modelos): FLUX, Seedream, Qwen, Grok Imagine, Wan e outros. Filtros mais leves, bons para arte sombria e temas adultos, mas não explícitos.",
     uncensored:
-      "Sem censura ({{uncensoredCount}} modelos): nenhuma camada de censura nossa. Modelos de imagem dedicados e sem censura, listados na nossa página de modelos ao vivo, feitos para resultados explícitos quando você escolhe esse nível de filtro.",
+      "Sem censura ({{uncensoredCount}} modelos): nenhuma camada de censura nossa. Modelos de imagem dedicados e sem censura, listados na nossa página de modelos ao vivo, feitos para resultados explícitos quando você escolhe esse nível de conteúdo.",
     p1: "Escolha o nível por imagem, não por conta. Precisa de uma foto de produto limpa? Use um modelo aberto. Precisa da cena que sua história realmente pede? Use um sem censura. Mesmo saldo, mesmo chat.",
   },
   table: {
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Primeiro os sem censura, depois os abertos, depois os mainstream. Do mais barato ao mais caro dentro de cada nível. Os preços incluem nossa margem de {{markup}}%. 1 crédito = {{creditValue}}.",
     colModel: "Modelo",
-    colFilter: "Nível de filtro",
+    colFilter: "Nível de conteúdo",
     colInput: "Entrada",
     colCredits: "Créditos / imagem",
     colPrice: "Preço / imagem",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     title: "Perguntas frequentes",
     exists: {
       q: "Existe gerador de imagens com IA sem restrições?",
-      a: "Sim. O {{appName}} roda {{uncensoredCount}} modelos de imagem sem censura na nossa página de modelos ao vivo: Chroma e Lustify criam imagens a partir de texto, Qwen Edit Uncensored e FireRed editam suas próprias imagens. Você escolhe o nível de filtro por imagem; os modelos mainstream mantêm seus próprios filtros. Uma confirmação única de 18+ libera o nível sem censura.",
+      a: "Sim. O {{appName}} roda {{uncensoredCount}} modelos de imagem sem censura na nossa página de modelos ao vivo: Chroma e Lustify criam imagens a partir de texto, Qwen Edit Uncensored e FireRed editam suas próprias imagens. Você escolhe o nível de conteúdo por imagem; os modelos mainstream mantêm seus próprios filtros. Uma confirmação única de 18+ libera o nível sem censura.",
     },
     best: {
       q: "Qual é o melhor modelo de imagem sem censura?",

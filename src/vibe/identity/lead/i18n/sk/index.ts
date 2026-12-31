@@ -1183,7 +1183,7 @@ export const translations: typeof enTranslations = {
               newsletterNov2026: {
                 name: "Newsletter november 2026",
                 description:
-                  "Jednorazový newsletter na obnovenie aktivity. Spoločník, ktorý stojí pri používateľovi, vlastné filtre a lacnejší predvolený model.",
+                  "Jednorazový newsletter na obnovenie aktivity. Spoločník, ktorý stojí pri používateľovi, vlastné hranice a lacnejší predvolený model.",
                 longDescription:
                   "Konverzný newsletter z novembra 2026 pre odberateľov s potvrdeným súhlasom. Hlavnou témou je AI spoločník a lacnejší predvolený model.",
               },

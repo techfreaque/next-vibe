@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       a: "Saat ini ada {{count}} model chat tanpa sensor yang aktif, dari yang termurah: {{models}}. Setiap halaman model menampilkan harga per pesan, jendela konteks, dan jenis model tanpa sensornya.",
     },
     ownFilter: {
-      q: "Apakah {{appName}} memfilter model tanpa sensor?",
-      a: "Tidak. Kami tidak menambahkan lapisan penolakan atau filter konten sendiri di atas model tanpa sensor. Model mainstream seperti GPT dan Claude tetap memakai filter dari pembuatnya, dan hanya pembuatnya yang bisa menghapusnya.",
+      q: "Apakah {{appName}} menyensor model tanpa sensor?",
+      a: "Tidak. Kami tidak menambahkan lapisan penolakan atau sensor sendiri di atas model tanpa sensor. Model mainstream seperti GPT dan Claude tetap memakai filter dari pembuatnya, dan hanya pembuatnya yang bisa menghapusnya.",
     },
     consent: {
       q: "Bagaimana cara kerja konfirmasi 18+?",

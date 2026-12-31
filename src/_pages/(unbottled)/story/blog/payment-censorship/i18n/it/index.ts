@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Contenuti per adulti, perché non si rifiuta",
-    p1: "unbottled.ai è una piattaforma IA generalista. Chat, immagini, video, musica, voce, un'API. Modelli mainstream accanto a modelli senza censura. Gli adulti scelgono da soli il proprio livello di filtro, e i modelli senza censura stanno dietro una conferma 18+ da dare una volta sola. Ecco tutto il crimine.",
+    p1: "unbottled.ai è una piattaforma IA generalista. Chat, immagini, video, musica, voce, un'API. Modelli mainstream accanto a modelli senza censura. Gli adulti scelgono da soli il proprio livello di contenuto, e i modelli senza censura stanno dietro una conferma 18+ da dare una volta sola. Ecco tutto il crimine.",
     p2: "Per quanto possiamo capire, non ci hanno segnalato per ciò che pubblichiamo. Ci hanno segnalato per ciò che la nostra IA si rifiuta di rifiutare. Un modello che risponde a una domanda scomoda invece di farti la predica finisce, agli occhi dell'industria dei pagamenti, nello stesso calderone del porno. Pensateci un attimo.",
     callout:
       "Un chatbot che ti risponde ora è contenuto per adulti. Non è una regola di sicurezza. È una regola sulla parola.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Senza censura resta senza censura",
-    p1: "Senza censura, su unbottled, significa che non aggiungiamo filtri sui contenuti né livelli di rifiuto nostri. Non è cambiato per un pulsante di pagamento e non cambierà per il prossimo. Una piattaforma che butta via i suoi principi appena le toccano i soldi non ha mai avuto principi. Aveva una strategia di prezzo.",
+    p1: "Senza censura, su unbottled, significa che non aggiungiamo blocchi sui contenuti né livelli di rifiuto nostri. Non è cambiato per un pulsante di pagamento e non cambierà per il prossimo. Una piattaforma che butta via i suoi principi appena le toccano i soldi non ha mai avuto principi. Aveva una strategia di prezzo.",
     p2Before: "Ti eri abbonato con carta prima del 28 novembre? La tua",
     subscriptionLink: "pagina dell'abbonamento",
     p2After:
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Questo non possono spegnerlo.",
     subtitle:
-      "Carta o crypto, crediti in pochi secondi. Modelli senza censura e mainstream fianco a fianco. Il tuo filtro, la tua scelta.",
+      "Carta o crypto, crediti in pochi secondi. Modelli senza censura e mainstream fianco a fianco. I tuoi limiti, la tua scelta.",
     chat: "Chiedi qualcosa di vero",
     plans: "Scegli un piano",
   },

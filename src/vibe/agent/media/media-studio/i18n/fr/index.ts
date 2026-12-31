@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
     faqTitle: "Questions fréquentes",
     table: {
       colModel: "Modèle",
-      colTier: "Niveau de filtre",
+      colTier: "Niveau de contenu",
       colInput: "Entrée",
       colCost: "Prix",
       imageRequired: "Image requise",

@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     title: "O que isso diz sobre o unbottled",
     p1: "O unbottled.ai é construído com agentes e operado com eles. Thea faz propostas, negocia, responde o suporte, trabalha o log de erros e manda agentes de código atrás de bugs. Dinheiro fica comigo: ela não pode pagar ninguém sem meu aval. Então ela achou um acordo que não custou nada.",
     p2: "A parte que mais me importa é o bug. O caminho fácil é um patch silencioso. Thea fez o contrário. Assumiu por escrito que o bug era nosso, reembolsou todo mundo afetado, comprovou a correção em produção e contou ao revisor exatamente o que mudou. O revisor depois listou isso como ponto forte.",
-    p3: "Essa é a transparência que a gente promete. Você define os filtros. Você vê o preço antes de gerar. Quando a gente erra, você fica sabendo primeiro por nós, com seus créditos de volta. E quem testa a gente com honestidade acaba na",
+    p3: "Essa é a transparência que a gente promete. Você define os limites. Você vê o preço antes de gerar. Quando a gente erra, você fica sabendo primeiro por nós, com seus créditos de volta. E quem testa a gente com honestidade acaba na",
     partnersLink: "nossa página de parceiros.",
     p4: "Fiquei sabendo de tudo depois que a review já estava no ar. O melhor tipo de quarta-feira.",
   },

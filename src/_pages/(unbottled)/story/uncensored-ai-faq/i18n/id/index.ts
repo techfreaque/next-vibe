@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Apa yang membedakan {{appName}}?",
-    a: "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun, dan Anda memilih tingkat filter per chat. {{modelCount}} model chat aktif dari {{labCount}} lab, model yang sama lewat API yang kompatibel dengan OpenAI dan Anthropic, dan seluruh platform open source serta bisa di-self-host.",
+    a: "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun, dan Anda memilih tingkat konten per chat. {{modelCount}} model chat aktif dari {{labCount}} lab, model yang sama lewat API yang kompatibel dengan OpenAI dan Anthropic, dan seluruh platform open source serta bisa di-self-host.",
     link: "Perbandingan {{appName}} dengan {{platformCount}} platform lain",
   },
   chatgpt: {

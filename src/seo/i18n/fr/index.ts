@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "Chat IA sans censure | unbottled.ai",
     category: "Plateforme de chat IA",
     description:
-      "Chat IA sans censure avec {{modelCount}} modèles grand public, ouverts et ablitérés sur unbottled.ai. Vous réglez le filtre par chat. Crédits gratuits au départ.",
+      "Chat IA sans censure avec {{modelCount}} modèles grand public, ouverts et ablitérés sur unbottled.ai. Vous fixez les limites par chat. Crédits gratuits au départ.",
     imageAlt: "unbottled.ai, la plateforme de chat IA non censurée",
     keywords:
       "IA non censurée, chat IA, GPT-4, Claude, Gemini, modèles d'IA, sans filtre, IA honnête, conversations IA",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   structuredData: {
     app: {
       description:
-        "Chat IA avec {{modelCount}} modèles issus de {{providerCount}} labos : grand public, open source et non censurés. Vous choisissez le niveau de filtrage pour chaque discussion. Paiement à l'usage avec des crédits. Open source et auto-hébergeable.",
+        "Chat IA avec {{modelCount}} modèles issus de {{providerCount}} labos : grand public, open source et non censurés. Vous choisissez le niveau de contenu pour chaque discussion. Paiement à l'usage avec des crédits. Open source et auto-hébergeable.",
       freeOffer:
         "{{guest}} crédits gratuits par mois sans compte, {{signedIn}} avec un compte gratuit, {{max}} avec un compte gratuit et la newsletter. Aucune carte bancaire requise.",
       yearlyName: "{{plan}} annuel",
@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modèles d'IA grand public, ablitérés et non censurés sur un seul compte",
         filter:
-          "Niveau de filtre choisi par l'utilisateur à chaque chat ; modèles non censurés après une confirmation unique de majorité (18+)",
+          "Niveau de contenu choisi par l'utilisateur à chaque chat ; modèles non censurés après une confirmation unique de majorité (18+)",
         media:
           "Modèles d'image, de vidéo, de musique, de voix et de transcription sur les mêmes crédits",
         api: "API compatible OpenAI et Anthropic",

@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Dati in tempo reale dal nostro registro modelli. La memoria è la finestra di contesto: quanta parte della storia il modello rilegge prima di ogni risposta. 1 credito = {{creditValue}}.",
     colModel: "Modello",
-    colFilter: "Livello di filtro",
+    colFilter: "Livello di contenuto",
     colMemory: "Memoria",
     colImages: "Legge immagini",
     colPrice: "Prezzo per risposta",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     deepseekFlash: "Trame intelligenti, memoria enorme",
     glmFlash: "Veloce ed economico, legge le immagini",
     venice: "Tuttofare economico",
-    minimaxFlash: "Il più economico, filtro aperto",
+    minimaxFlash: "Il più economico, livello aperto",
     kimi: "Personaggi ricchi, filtro leggero",
     sonnet: "Prosa di prima classe, filtro mainstream",
   },
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     cheap: {
       title: "Economici, per i grandi volumi",
-      body: "Chat quotidiane con un companion, scene rapide, tante rigenerazioni. {{cheapestName}} è la risposta più economica della lista, con filtro aperto. Gli altri due sono senza censura.",
+      body: "Chat quotidiane con un companion, scene rapide, tante rigenerazioni. {{cheapestName}} è la risposta più economica della lista, nel livello aperto. Gli altri due sono senza censura.",
     },
     filtered: {
       title: "Personaggi ricchi, il filtro va bene",

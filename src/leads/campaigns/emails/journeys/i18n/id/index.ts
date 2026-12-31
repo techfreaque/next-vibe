@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
         newsletterNov2026: {
           name: "Buletin November 2026",
           description:
-            "Buletin sekali kirim untuk mengajak pengguna kembali, dengan tema AI yang berpihak pada Anda, pilihan tingkat penyaringan, dan model bawaan yang lebih murah.",
+            "Buletin sekali kirim untuk mengajak pengguna kembali, dengan tema AI yang berpihak pada Anda, batasan pilihan Anda, dan model bawaan yang lebih murah.",
           longDescription:
             "Buletin November 2026 untuk mengajak pembaca yang telah setuju menerima buletin mulai berlangganan. Fokusnya AI yang berpihak pada pengguna dan model bawaan yang lebih murah.",
         },

@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Live aus unserem Modellregister. Gedächtnis ist das Kontextfenster: wie viel der Geschichte das Modell vor jeder Antwort liest. 1 Credit = {{creditValue}}.",
     colModel: "Modell",
-    colFilter: "Filterstufe",
+    colFilter: "Inhaltsstufe",
     colMemory: "Gedächtnis",
     colImages: "Liest Bilder",
     colPrice: "Preis pro Antwort",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     deepseekFlash: "Kluge Plots, riesiges Gedächtnis",
     glmFlash: "Schnell und günstig, liest Bilder",
     venice: "Günstiger Allrounder",
-    minimaxFlash: "Am günstigsten, offener Filter",
+    minimaxFlash: "Am günstigsten, offene Stufe",
     kimi: "Vielschichtige Figuren, leichter Filter",
     sonnet: "Beste Prosa, Mainstream-Filter",
   },
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     cheap: {
       title: "Günstig, für viel Text",
-      body: "Tägliche Gespräche mit einer Begleitfigur, schnelle Szenen, viele Neuversuche. {{cheapestName}} liefert hier die günstigste Antwort, mit offenem Filter. Die anderen beiden sind unzensiert.",
+      body: "Tägliche Gespräche mit einer Begleitfigur, schnelle Szenen, viele Neuversuche. {{cheapestName}} liefert hier die günstigste Antwort, in der offenen Stufe. Die anderen beiden sind unzensiert.",
     },
     filtered: {
       title: "Vielschichtige Figuren, Filter stört nicht",

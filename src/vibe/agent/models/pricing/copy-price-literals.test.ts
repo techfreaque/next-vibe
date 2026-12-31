@@ -19,6 +19,9 @@
  * The allowlist holds copy whose numbers are not ours to update: third-party
  * facts researched on a stated date (competitor comparisons and alternatives
  * posts) and dated founder stories that quote what happened on a given day.
+ *
+ * The same scan keeps "filter" out of what we say about ourselves: the word is
+ * uncensored. Search terms, other vendors' own filters and list filters stay.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -162,6 +165,60 @@ function firstPartyNumberOffenders(files: readonly string[]): string[] {
   });
 }
 
+/** "filter" in every site language, Hindi with and without its nukta. */
+const FILTER_WORD = String.raw`(?:\p{L}*filt|saring|penyaring|फ\u093c?िल्टर)`;
+const SAME_CLAUSE = String.raw`[^.!?:;।"]*`;
+
+/**
+ * The ways a text describes us, in every site language: our tiers as levels of
+ * a filter, the reader choosing or owning it, and us adding none.
+ */
+const OWN_FILTER_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
+  {
+    name: "our tiers are content levels",
+    pattern:
+      /filter(?:ing)? (?:level|tier)|filter-?(?:stufe|grad|level)|(?:poziom|nivel|niveau|livell|úrov|tingkat|level|n[íi]ve)\p{L}* (?:de |di )?(?:filt|penyaring)|फ\u093c?िल्टर\p{M}* (?:का )?(?:लेवल|स्तर|टियर)/iu,
+  },
+  {
+    name: "the reader sets the limits",
+    pattern: new RegExp(
+      String.raw`(?<!\p{L})(?:you (?:choose|set|pick|control)|lets you choose|set your|du (?:bestimmst|setzt|wählst|legst)|(?:filter|filtr|filtre|filtro|filtri) (?:setzen|bestimmst|wybierasz|určuješ|si vyberáš|lo scegli|li scegli)|ty (?:wybierasz|ustawiasz)|ustaw|tú (?:eliges|pones|decides)|vous (?:choisissez|réglez)|réglez|scegli tu|decidi tu|imposta il|você (?:escolhe|define)|defina seu|atur|anda (?:yang )?(?:pilih|atur|mengatur))(?!\p{L})${SAME_CLAUSE}${FILTER_WORD}|(?<!\p{L})(?:filter|filtr|filtre|filtro|filtri) (?:setzen|bestimmst|wybierasz|určuješ|si vyberáš|lo scegli|li scegli)|फ\u093c?िल्टर आप `,
+      "iu",
+    ),
+  },
+  {
+    name: "your limits",
+    pattern:
+      /(?:["'.,!?]\s*|^\s*)(?:your|dein|deine|twój|twoje|tu|tus|votre|vos|il tuo|i tuoi|tvoj|tvoje|váš|seu|seus|आपका|आपके) (?:filt\p{L}*|फ\u093c?िल्टर)\s*[.,!"]/iu,
+  },
+  {
+    name: "we add no censorship",
+    pattern: new RegExp(
+      String.raw`(?<!\p{L})(?:we (?:never )?(?:add|put|apply)|wir (?:legen|setzen|bauen|filtern)|nie (?:dodajemy|dokładamy)|no (?:les )?añadimos|nous n['’]ajoutons|(?:aggiungiamo|applichiamo)|nepridávame|kami tidak (?:menambah|menambahkan|pernah menambahkan)|não (?:adicionamos|colocamos|aplicamos))(?!\p{L})${SAME_CLAUSE}${FILTER_WORD}|हम ${SAME_CLAUSE}फ\u093c?िल्टर ${SAME_CLAUSE}(?:जोड़ते|जोड़ते|लगाते)|\{\{appName\}\} (?:adds|filters)${SAME_CLAUSE}${FILTER_WORD}`,
+      "iu",
+    ),
+  },
+  {
+    name: "uncensored, not a filter taken away",
+    pattern:
+      /without the mainstream filter|filter stripped|ohne den üblichen filter|bez typowego filtra|sin el filtro habitual|sans le filtre habituel|senza il filtro abituale|bez bežného filtra|tanpa filter yang biasa|sem o filtro de sempre/iu,
+  },
+];
+
+const NOT_ABOUT_US: ReadonlyArray<{ path: RegExp; reason: string }> = [
+  {
+    path: /^src\/_pages\/\(unbottled\)\/story\/_components\//u,
+    reason: "the story home keeps its wording until the owner changes it",
+  },
+  {
+    path: /^src\/(?:users|leads\/(?:list|export|stats|batch)|vibe\/(?:identity\/lead|tasks|help-tool))\//u,
+    reason: "list filters of admin screens and tools",
+  },
+];
+
+/** The clause names the other company whose filter it is. */
+const OTHER_VENDOR = /Bedrock (?:non aggiunge|senza Guardrail)/u;
+
 /** Pages must price through the catalog, never with their own math. */
 const PAGE_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   {
@@ -297,6 +354,23 @@ describe("user-facing copy reads prices and counts from the catalog", () => {
           [{ name: "provider markup", pattern: markup }],
           ({ path }) =>
             !path.startsWith("src/_pages/") && !path.startsWith("src/leads/"),
+        ),
+      ).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
+
+  it(
+    "never calls what we offer a filter, in any language",
+    () => {
+      const files = walk(SRC, isTranslationFile);
+      expect(
+        offenders(
+          files,
+          OWN_FILTER_RULES,
+          ({ path, line }) =>
+            NOT_ABOUT_US.some((entry) => entry.path.test(path)) ||
+            OTHER_VENDOR.test(line),
         ),
       ).toEqual([]);
     },

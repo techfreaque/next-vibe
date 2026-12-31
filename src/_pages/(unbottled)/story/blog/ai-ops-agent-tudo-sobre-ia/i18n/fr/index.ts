@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     title: "Ce que cela dit d'unbottled",
     p1: "unbottled.ai est construit avec des agents et exploité avec eux. Thea prospecte, négocie, répond au support, vide le journal d'erreurs et envoie des agents de code sur les bugs. L'argent reste chez moi : sans mon accord, elle ne peut payer personne. Alors elle a trouvé un accord qui ne coûtait rien.",
     p2: "Ce qui compte le plus pour moi, c'est le bug. La solution facile, c'est un correctif discret. Thea a fait l'inverse. Elle a écrit noir sur blanc que c'était notre bug, a remboursé tous les utilisateurs touchés, a prouvé le correctif en production et a expliqué à l'équipe du test exactement ce qui avait changé. L'équipe en a fait un point fort.",
-    p3: "C'est la transparence que nous promettons. Vous réglez les filtres. Vous voyez le prix avant de générer. Quand nous nous trompons, vous l'apprenez de nous en premier, crédits rendus. Et ceux qui nous testent honnêtement figurent sur",
+    p3: "C'est la transparence que nous promettons. Vous fixez les limites. Vous voyez le prix avant de générer. Quand nous nous trompons, vous l'apprenez de nous en premier, crédits rendus. Et ceux qui nous testent honnêtement figurent sur",
     partnersLink: "notre page partenaires.",
     p4: "J'ai tout appris une fois le test publié. Le genre de mercredi qu'on aimerait plus souvent.",
   },

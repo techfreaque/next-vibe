@@ -342,7 +342,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     noFilterGptAlternatives: {
       title: "Alternatif NoFilterGPT. Lebih banyak model, kebebasan yang sama.",
       excerpt:
-        "Venice, uncensored.ai, FreedomGPT, NanoGPT, Gab AI, LM Studio, dan kami, dicek dari halaman harga, privasi, dan filter masing-masing. Pilih modelnya, bukan cuma filternya.",
+        "Venice, uncensored.ai, FreedomGPT, NanoGPT, Gab AI, LM Studio, dan kami, dicek dari halaman harga, privasi, dan filter masing-masing. Pilih modelnya, bukan cuma labelnya.",
       readTime: "8 menit baca",
     },
     veniceAlternatives: {
@@ -366,7 +366,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     imageGenerators: {
       title: "Generator gambar AI tanpa sensor: model dan harga terkini",
       excerpt:
-        "Model gambar mana yang benar-benar tanpa sensor, setiap model berdampingan dengan tingkat filter dan harga nyata per gambar, dan cara membuat atau mengedit gambar langsung dari chat.",
+        "Model gambar mana yang benar-benar tanpa sensor, setiap model berdampingan dengan tingkat konten dan harga nyata per gambar, dan cara membuat atau mengedit gambar langsung dari chat.",
       readTime: "8 menit baca",
     },
     roleplayWithoutFilter: {

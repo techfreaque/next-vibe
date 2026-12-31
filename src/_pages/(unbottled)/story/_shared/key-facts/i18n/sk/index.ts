@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   facts: {
     what: "{{appName}} je platforma na čet s AI bez cenzúry: {{modelCount}} četových modelov od {{labCount}} tímov v jednom účte (aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}) a k tomu {{mediaCount}} modelov na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku na tých istých kreditoch.",
     filter:
-      "Úroveň filtra si vyberáš ty: model pre každý čet, dokonca pre každú správu. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu. Bežné modely si nechávajú filtre svojho výrobcu.",
+      "Úroveň obsahu si vyberáš ty: model pre každý čet, dokonca pre každú správu. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu. Bežné modely si nechávajú filtre svojho výrobcu.",
     kinds:
       "Dva druhy bez cenzúry. {{refusalsRemoved}} modelov sú bežné alebo otvorené modely bez odmietania (abliterované alebo doladené): rovnaký tréning, jednoducho odpovedajú. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory.",
     kindsRefusalsOnly:

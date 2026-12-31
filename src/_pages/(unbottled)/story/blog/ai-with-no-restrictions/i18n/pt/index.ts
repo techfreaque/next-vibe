@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "A resposta curta",
     exists:
-      "Sem restrição de tema: escolha um modelo sem censura, como o {{fastName}} ou o {{deepName}}. Não colocamos filtro de conteúdo por cima.",
+      "Sem restrição de tema: escolha um modelo sem censura, como o {{fastName}} ou o {{deepName}}. Não colocamos censura por cima.",
     mainstream:
       "ChatGPT, Gemini e Claude seguem as regras dos seus provedores em todo lugar: nos próprios apps, na API e em qualquer outro chat que os ofereça.",
     where:
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         uncensored: "Resposta direta. Quer ressalvas? É só pedir.",
       },
       platform: {
-        limit: "Filtro extra da plataforma",
+        limit: "Censura extra da plataforma",
         mainstream: "Camadas de moderação por cima do modelo.",
         uncensored:
           "Nenhum. Seu prompt chega ao modelo do jeito que você escreveu.",
@@ -119,14 +119,14 @@ export const translations: typeof enTranslations = {
     cost: "Não é ilimitado. Os créditos grátis cobrem dezenas de mensagens por mês no {{fastName}}; uso pesado pede um plano.",
     law: "Não muda a lei. Não censuramos as respostas; a responsabilidade pelo uso é sua.",
     callout:
-      "Não colocamos filtro de conteúdo, camada de segurança nem etapa de recusa por cima dos modelos sem censura.",
+      "Não colocamos censura, camada de segurança nem etapa de recusa por cima dos modelos sem censura.",
     refusalLink: "O índice de recusas: qual IA responde o quê",
   },
   faq: {
     title: "Perguntas frequentes",
     exists: {
       q: "Existe uma IA sem restrições?",
-      a: "Sim. Modelos sem censura respondem sobre temas que os chatbots mainstream recusam. O {{appName}} roda {{uncensored}} deles, sem filtro de conteúdo extra por cima.",
+      a: "Sim. Modelos sem censura respondem sobre temas que os chatbots mainstream recusam. O {{appName}} roda {{uncensored}} deles, sem censura extra por cima.",
     },
     free: {
       q: "Existe IA sem restrições grátis?",

@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Aucune restriction de contenu côté modèle. Ces modèles sont entraînés ou réglés pour le contenu adulte et prennent les prompts explicites tels quels, après une confirmation unique de majorité.",
     callout:
-      "Nous n'ajoutons jamais de filtre de contenu ni de couche de refus. Si un modèle Ouvert refuse, cela vient du modèle ou de l'hébergeur en amont, pas de nous. Passez à un modèle Non censuré plutôt que de reformuler.",
+      "Nous n'ajoutons jamais de censure ni de couche de refus. Si un modèle Ouvert refuse, cela vient du modèle ou de l'hébergeur en amont, pas de nous. Passez à un modèle Non censuré plutôt que de reformuler.",
   },
   workflow: {
     title: "Un flux de travail qui combine les deux",
@@ -104,8 +104,8 @@ export const translations: typeof enTranslations = {
       a: "Pas de façon fiable. Nous classons {{oldName}} et {{newName}} dans le niveau Ouvert : filtres légers, et le modèle comme l'hébergeur en amont gardent leurs propres règles de contenu. Pour les images explicites, prenez {{lustifyName}} ou {{chromaName}}.",
     },
     filter: {
-      q: "{{appName}} ajoute-t-il un filtre à Seedream ?",
-      a: "Non. Nous n'ajoutons de filtre de contenu à aucun modèle. Les refus de Seedream viennent du modèle ou de l'hébergeur qui le fait tourner.",
+      q: "{{appName}} censure-t-il Seedream ?",
+      a: "Non. Nous ne censurons aucun modèle. Les refus de Seedream viennent du modèle ou de l'hébergeur qui le fait tourner.",
     },
     which: {
       q: "Quel modèle d'image est non censuré ?",

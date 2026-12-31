@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "W katalogu {{appName}} jest {{modelCountClaim}} modeli do czatu od {{providerCount}} zespołów: popularne, otwarte i bez cenzury. Poziom filtrowania ustawiasz osobno w każdej rozmowie. Za użycie płacisz kredytami. Kod jest otwarty, więc możesz uruchomić platformę na własnym serwerze.",
+    "W katalogu {{appName}} jest {{modelCountClaim}} modeli do czatu od {{providerCount}} zespołów: popularne, otwarte i bez cenzury. Poziom treści ustawiasz osobno w każdej rozmowie. Za użycie płacisz kredytami. Kod jest otwarty, więc możesz uruchomić platformę na własnym serwerze.",
   intro:
     "Modele czatu, obrazu, wideo, muzyki, głosu i transkrypcji na jednym saldzie kredytów. Działają w przeglądarce, w wierszu poleceń, jako serwer MCP i przez API zgodne z OpenAI i Anthropic. Zbudowane na next-vibe, otwartym frameworku TypeScript: jedna definicja endpointu staje się interfejsem webowym, komendą CLI, narzędziem AI i narzędziem MCP.",
   facts: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Poziom bez cenzury: dwa rodzaje modeli. Modele abliterowane to modele mainstreamowe z odmowami wyciętymi z wag, więc odpowiadają zamiast się wykręcać. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego ma przeciwne poglądy polityczne. Poziom bez cenzury wymaga jednorazowego potwierdzenia 18+.",
     consent:
-      "Potwierdzenie 18+ i filtry: przy pierwszym modelu bez cenzury {{appName}} pyta raz, czy użytkownik ma ukończone 18 lat i akceptuje, że te modele mogą pisać treści obraźliwe lub nieprawdziwe. Odpowiedź trafia na konto (u gościa do sesji, dopóki nie założy konta) i obowiązuje w czacie, przy generowaniu obrazów i w API. Popularne i otwarte modele nie wymagają potwierdzenia. {{appName}} nie nakłada na modele bez cenzury własnej warstwy odmów ani filtra treści.",
+      "Potwierdzenie 18+ i cenzura: przy pierwszym modelu bez cenzury {{appName}} pyta raz, czy użytkownik ma ukończone 18 lat i akceptuje, że te modele mogą pisać treści obraźliwe lub nieprawdziwe. Odpowiedź trafia na konto (u gościa do sesji, dopóki nie założy konta) i obowiązuje w czacie, przy generowaniu obrazów i w API. Popularne i otwarte modele nie wymagają potwierdzenia. {{appName}} nie nakłada na modele bez cenzury własnej warstwy odmów ani cenzury.",
     uncensoredLineup:
       "Modele bez cenzury dostępne teraz ({{count}}, od najtańszego): {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",

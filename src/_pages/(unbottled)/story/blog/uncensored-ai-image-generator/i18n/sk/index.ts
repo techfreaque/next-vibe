@@ -19,12 +19,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "{{appName}} má obrazové modely AI bez cenzúry ({{uncensoredCount}}) popri otvorených ({{openCount}}) a bežných ({{mainstreamCount}}), od {{uncensoredPrice}} za obrázok bez cenzúry. Bez rozmazania. Vyskúšaj ich v prehliadači s {{guestCredits}} kreditmi zadarmo mesačne, bez registrácie, alebo používaj tie isté modely cez obrázkové API /v1 s akýmkoľvek plánom od {{subPrice}} mesačne. V čete ten istý zostatok pokrýva abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
-    p2: "Ktorý si vybrať? Chroma na obrázky bez cenzúry v akomkoľvek štýle, Lustify na fotorealistické telá, Qwen Edit Uncensored na úpravu fotky, ktorú už máš. Nižšie: všetky obrazové modely vedľa seba s úrovňou filtra a skutočnou cenou za obrázok, výber podľa úlohy a ako vytvoríš alebo upravíš obrázok v čete či na stránke generátora obrázkov.",
+    p2: "Ktorý si vybrať? Chroma na obrázky bez cenzúry v akomkoľvek štýle, Lustify na fotorealistické telá, Qwen Edit Uncensored na úpravu fotky, ktorú už máš. Nižšie: všetky obrazové modely vedľa seba s úrovňou obsahu a skutočnou cenou za obrázok, výber podľa úlohy a ako vytvoríš alebo upravíš obrázok v čete či na stránke generátora obrázkov.",
   },
   exists: {
     title: "Existuje necenzurovaný generátor obrázkov s AI?",
     intro:
-      "Áno. Beží tu {{uncensoredCount}} necenzurovaných obrazových modelov, ktoré nájdeš na našej živej stránke modelov, bez dodatočného rozmazávania z našej strany. Dva vytvárajú obrázky podľa textu a dva upravujú obrázok, ktorý im dáš. Úroveň filtrovania si vyberáš pre každý obrázok; bežné modely si ponechávajú filtre svojich poskytovateľov.",
+      "Áno. Beží tu {{uncensoredCount}} necenzurovaných obrazových modelov, ktoré nájdeš na našej živej stránke modelov, bez dodatočného rozmazávania z našej strany. Dva vytvárajú obrázky podľa textu a dva upravujú obrázok, ktorý im dáš. Úroveň obsahu si vyberáš pre každý obrázok; bežné modely si ponechávajú filtre svojich poskytovateľov.",
     models: {
       lustify:
         "Fotorealistická tvorba pre dospelých. Model je určený na zobrazenie ľudského tela a pokožky. Horšie zvláda nápisy a zložité scény.",
@@ -41,21 +41,21 @@ export const translations: typeof enTranslations = {
       "Necenzurované modely sú určené dospelým. Pri prvom použití raz potvrdíš, že máš aspoň 18 rokov. Potom rozhoduješ o svojej tvorbe ty.",
   },
   levels: {
-    title: "Čo pri obrázkoch znamenajú úrovne filtrovania",
+    title: "Čo pri obrázkoch znamenajú úrovne obsahu",
     intro: "Každý obrazový model patrí do jednej z troch kategórií.",
     mainstream:
       "Bežné modely ({{mainstreamCount}}): OpenAI a Recraft. Majú prísne filtre. Výborne zvládajú text a dizajn, pri témach citlivých pre značky však často narazia na obmedzenia.",
     open: "Otvorené modely ({{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan a ďalšie. S miernejšími filtrami zvládajú ponurú výtvarnú tvorbu a témy pre dospelých, explicitný obsah však nepovoľujú.",
     uncensored:
       "Necenzurované modely ({{uncensoredCount}}): bez cenzúrnej vrstvy z našej strany. Špecializované necenzurované obrazové modely z našej živej stránky modelov, určené na explicitný výstup, keď si vyberieš túto úroveň.",
-    p1: "Filter si vyberáš pri každom obrázku. Na čistý produktový záber sa hodí otvorený model. Na scénu, ktorá si žiada podanie bez cenzúry, môžeš zvoliť necenzurovaný. V tom istom čete a za rovnaké kredity.",
+    p1: "Úroveň si vyberáš pri každom obrázku. Na čistý produktový záber sa hodí otvorený model. Na scénu, ktorá si žiada podanie bez cenzúry, môžeš zvoliť necenzurovaný. V tom istom čete a za rovnaké kredity.",
   },
   table: {
     title: "Porovnanie všetkých obrazových modelov ({{modelCount}})",
     intro:
       "Najprv sú necenzurované, potom otvorené a nakoniec bežné modely. V každej skupine sú zoradené od najlacnejšieho. Ceny zahŕňajú našu prirážku {{markup}} %. Jeden kredit má hodnotu {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Úroveň filtrovania",
+    colFilter: "Úroveň obsahu",
     colInput: "Vstup",
     colCredits: "Kredity za obrázok",
     colPrice: "Cena za obrázok",
@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     specialists:
       "Necenzurované modely sú špecializované. Na typografiu, logá a čisté produktové snímky sa lepšie hodia bežné a otvorené modely.",
     upstream:
-      "Otvorené aj bežné modely používajú filtre svojich poskytovateľov. Za odmietnuté zadanie neplatíš. Ak potrebuješ tvoriť bez obsahového filtra, môžeš si zvoliť necenzurovaný model.",
+      "Otvorené aj bežné modely používajú filtre svojich poskytovateľov. Za odmietnuté zadanie neplatíš. Ak potrebuješ tvoriť bez cenzúry, môžeš si zvoliť necenzurovaný model.",
     video: "Video má vlastné modely bez cenzúry. {{videoTiers}}",
     law: "Bez cenzúry zodpovedáš za to, čo vytvoríš a zverejníš. Platia zákony krajiny, v ktorej žiješ. Sexuálne zobrazenia maloletých sú nezákonné. V mnohých krajinách je nezákonný aj sexuálny obraz skutočnej osoby vytvorený bez jej súhlasu.",
     callout:
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     title: "Časté otázky",
     exists: {
       q: "Existuje generátor obrázkov s AI bez obmedzení obsahu?",
-      a: "Áno. {{appName}} ponúka {{uncensoredCount}} necenzurovaných obrazových modelov na našej živej stránke modelov. Chroma a Lustify tvoria podľa textu, Qwen Edit Uncensored a FireRed upravujú tvoje obrázky. Úroveň filtrovania si vyberáš pre každý obrázok; bežné modely si ponechávajú vlastné filtre. Necenzurovanú úroveň odomkne jednorazové potvrdenie veku 18+.",
+      a: "Áno. {{appName}} ponúka {{uncensoredCount}} necenzurovaných obrazových modelov na našej živej stránke modelov. Chroma a Lustify tvoria podľa textu, Qwen Edit Uncensored a FireRed upravujú tvoje obrázky. Úroveň obsahu si vyberáš pre každý obrázok; bežné modely si ponechávajú vlastné filtre. Necenzurovanú úroveň odomkne jednorazové potvrdenie veku 18+.",
     },
     best: {
       q: "Ktorý obrazový model bez cenzúry je najlepší?",

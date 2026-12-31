@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       fireRed: "Retouches précises, le reste intact",
       other: "Voir la page du modèle",
     },
-    allLink: "Tous les modèles d'image avec niveau de filtre et prix",
+    allLink: "Tous les modèles d'image avec niveau de contenu et prix",
   },
   limits: {
     title: "Les limites, sans détour",

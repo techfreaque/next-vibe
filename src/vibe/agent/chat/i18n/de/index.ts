@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       welcome: {
         title: "Willkommen bei {{appName}}!",
         description:
-          "Ihre datenschutzorientierte KI-Plattform mit {{modelCount}} Modellen, benutzergesteuerter Inhaltsfilterung und freier Meinungsfreiheit.",
+          "Ihre datenschutzorientierte KI-Plattform mit {{modelCount}} Modellen, frei wählbaren Inhaltsstufen und freier Meinungsfreiheit.",
         subtitle: "Machen Sie eine kurze Tour, um loszulegen.",
       },
       aiCompanion: {

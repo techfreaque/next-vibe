@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "La risposta breve",
     exists:
-      "Nessun limite sugli argomenti: scegli un modello senza censura come {{fastName}} o {{deepName}}. Noi non aggiungiamo filtri di contenuto.",
+      "Nessun limite sugli argomenti: scegli un modello senza censura come {{fastName}} o {{deepName}}. Noi non aggiungiamo alcuna censura.",
     mainstream:
       "ChatGPT, Gemini e Claude seguono ovunque le regole dei loro fornitori: nelle loro app, via API e in qualsiasi altra chat che li offra.",
     where:
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
         uncensored: "Risposta diretta. Se vuoi le avvertenze, chiedile.",
       },
       platform: {
-        limit: "Filtro extra della piattaforma",
+        limit: "Censura extra della piattaforma",
         mainstream: "Livelli di moderazione sopra il modello.",
         uncensored:
           "Nessuno. Il tuo prompt arriva al modello così come l'hai scritto.",
@@ -121,14 +121,14 @@ export const translations: typeof enTranslations = {
     cost: "Non è illimitata. I crediti gratis bastano per decine di messaggi al mese su {{fastName}}; per un uso intenso serve un piano.",
     law: "Non cambia la legge. Non censuriamo le risposte; la responsabilità di come le usi è tua.",
     callout:
-      "Sopra i modelli senza censura non aggiungiamo filtri di contenuto, livelli di sicurezza né passaggi di rifiuto.",
+      "Sopra i modelli senza censura non aggiungiamo censura, livelli di sicurezza né passaggi di rifiuto.",
     refusalLink: "L'indice dei rifiuti: quale IA risponde a cosa",
   },
   faq: {
     title: "Domande frequenti",
     exists: {
       q: "Esiste un'IA senza restrizioni?",
-      a: "Sì. I modelli senza censura rispondono su argomenti che i chatbot mainstream rifiutano. {{appName}} ne offre {{uncensored}}, senza filtri di contenuto aggiuntivi.",
+      a: "Sì. I modelli senza censura rispondono su argomenti che i chatbot mainstream rifiutano. {{appName}} ne offre {{uncensored}}, senza censure aggiuntive.",
     },
     free: {
       q: "Esiste un'IA senza restrizioni gratis?",

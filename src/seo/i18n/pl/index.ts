@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "Czat AI bez cenzury | unbottled.ai",
     category: "Platforma czatu AI",
     description:
-      "Czat AI bez cenzury z {{modelCount}} modelami mainstreamowymi, otwartymi i abliterowanymi na unbottled.ai. Poziom filtru wybierasz sam. Darmowe kredyty na start.",
+      "Czat AI bez cenzury z {{modelCount}} modelami mainstreamowymi, otwartymi i abliterowanymi na unbottled.ai. Poziom treści wybierasz sam. Darmowe kredyty na start.",
     imageAlt: "unbottled.ai: Niecenzurowana platforma czatu AI",
     keywords:
       "niecenzurowana AI, czat AI, GPT-4, Claude, Gemini, modele AI, bez filtrów, szczera AI, rozmowy AI",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   structuredData: {
     app: {
       description:
-        "Czat AI z {{modelCount}} modelami od {{providerCount}} laboratoriów: mainstreamowymi, otwartymi i bez cenzury. Ty wybierasz poziom filtrów w każdym czacie. Płacisz za użycie, kredytami. Open source, możesz hostować sam.",
+        "Czat AI z {{modelCount}} modelami od {{providerCount}} laboratoriów: mainstreamowymi, otwartymi i bez cenzury. Ty wybierasz poziom treści w każdym czacie. Płacisz za użycie, kredytami. Open source, możesz hostować sam.",
       freeOffer:
         "{{guest}} darmowych kredytów miesięcznie bez konta, {{signedIn}} z darmowym kontem, {{max}} z darmowym kontem i newsletterem. Karta niepotrzebna.",
       yearlyName: "{{plan}} (płatność roczna)",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
         models:
           "Modele AI mainstreamowe, abliterowane i bez cenzury na jednym koncie",
         filter:
-          "Poziom filtra wybiera użytkownik w każdym czacie; modele bez cenzury po jednorazowym potwierdzeniu 18+",
+          "Poziom treści wybiera użytkownik w każdym czacie; modele bez cenzury po jednorazowym potwierdzeniu 18+",
         media:
           "Modele obrazu, wideo, muzyki, mowy i transkrypcji na tych samych kredytach",
         api: "API zgodne z OpenAI i Anthropic",

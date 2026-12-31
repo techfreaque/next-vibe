@@ -119,7 +119,7 @@ export const translations = {
   pairs: {
     title: "Compare the fiction models side by side",
     intro:
-      "Context, price and filter next to each other, before you spend a credit.",
+      "Context, price and content level next to each other, before you spend a credit.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

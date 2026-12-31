@@ -78,7 +78,7 @@ export const translations = {
     videoUncensored:
       "Video: {{videoModel}} sits in the uncensored tier, at {{videoPrice}} per {{videoSeconds}}-second clip.",
     videoOpen:
-      "Video: no video model here sits in the uncensored tier yet. The least filtered option is the open tier; {{videoModel}} costs {{videoPrice}} per {{videoSeconds}}-second clip. We add no filter, but its provider's moderation can refuse explicit prompts.",
+      "Video: no video model here sits in the uncensored tier yet. The least restricted option is the open tier; {{videoModel}} costs {{videoPrice}} per {{videoSeconds}}-second clip. We add no censorship, but its provider's moderation can refuse explicit prompts.",
     generatorLink: "Uncensored AI image generator: every model and price",
     lustifyLink: "Lustify v8 guide: prompts, limits, cost",
     videoLink: "AI video generators compared",
@@ -114,7 +114,7 @@ export const translations = {
       q: "Is there an uncensored AI video generator?",
       a: "Yes: {{videoModel}} sits in the uncensored tier and costs {{videoPrice}} per {{videoSeconds}}-second clip.",
       aOpen:
-        "Not in our uncensored tier yet. {{videoModel}} in the open tier costs {{videoPrice}} per {{videoSeconds}}-second clip. We add no filter, but its provider's moderation can refuse explicit prompts, and a refused job costs nothing.",
+        "Not in our uncensored tier yet. {{videoModel}} in the open tier costs {{videoPrice}} per {{videoSeconds}}-second clip. We add no censorship, but its provider's moderation can refuse explicit prompts, and a refused job costs nothing.",
     },
     api: {
       q: "Can I use these models over an API?",

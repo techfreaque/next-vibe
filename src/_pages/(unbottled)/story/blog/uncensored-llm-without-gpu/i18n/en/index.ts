@@ -117,7 +117,7 @@ export const translations = {
   pairs: {
     title: "The base model next to its uncensored build",
     intro:
-      "Same lab, same size, refusals cut. Compare context, price and filter side by side.",
+      "Same lab, same size, refusals cut. Compare context, price and content level side by side.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

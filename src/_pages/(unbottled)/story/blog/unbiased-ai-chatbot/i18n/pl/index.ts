@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} kontra główny nurt",
     intro:
-      "Porównania obok siebie: kontekst, cena i filtr modelu z przeciwnymi poglądami na tle wielkich nazw.",
+      "Porównania obok siebie: kontekst, cena i poziom treści modelu z przeciwnymi poglądami na tle wielkich nazw.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

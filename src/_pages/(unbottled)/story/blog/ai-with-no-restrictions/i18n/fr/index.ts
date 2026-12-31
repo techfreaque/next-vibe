@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "La réponse courte",
     exists:
-      "Aucune restriction de sujet : choisissez un modèle sans censure comme {{fastName}} ou {{deepName}}. Nous n'ajoutons aucun filtre de contenu par-dessus.",
+      "Aucune restriction de sujet : choisissez un modèle sans censure comme {{fastName}} ou {{deepName}}. Nous n'ajoutons aucune censure par-dessus.",
     mainstream:
       "ChatGPT, Gemini et Claude gardent les règles de leur éditeur partout : dans leurs applis, via l'API et dans tout autre chat qui les propose.",
     where:
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
           "Une réponse directe. Demandez des mises en garde si vous en voulez.",
       },
       platform: {
-        limit: "Filtre ajouté par la plateforme",
+        limit: "Censure ajoutée par la plateforme",
         mainstream: "Des couches de modération par-dessus le modèle.",
         uncensored:
           "Aucun. Votre prompt arrive au modèle tel que vous l'avez écrit.",
@@ -121,14 +121,14 @@ export const translations: typeof enTranslations = {
     cost: "Ce n'est pas illimité. Les crédits offerts couvrent des dizaines de messages par mois sur {{fastName}} ; un usage intensif demande un abonnement.",
     law: "La loi ne change pas. Nous ne censurons pas les réponses ; ce que vous en faites relève de votre responsabilité.",
     callout:
-      "Nous n'ajoutons ni filtre de contenu, ni couche de sécurité, ni étape de refus aux modèles sans censure.",
+      "Nous n'ajoutons ni censure, ni couche de sécurité, ni étape de refus aux modèles sans censure.",
     refusalLink: "L'indice de refus : quelle IA répond à quoi",
   },
   faq: {
     title: "FAQ",
     exists: {
       q: "Existe-t-il une IA sans restrictions ?",
-      a: "Oui. Les modèles sans censure répondent sur les sujets que les chatbots grand public refusent. {{appName}} en propose {{uncensored}}, sans filtre de contenu supplémentaire.",
+      a: "Oui. Les modèles sans censure répondent sur les sujets que les chatbots grand public refusent. {{appName}} en propose {{uncensored}}, sans censure supplémentaire.",
     },
     free: {
       q: "Existe-t-il une IA sans restrictions gratuite ?",

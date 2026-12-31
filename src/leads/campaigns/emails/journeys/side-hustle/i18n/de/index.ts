@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     affiliateHonesty:
       "Also ja - es steckt Geld dahinter. Aber ich benutze es auch wirklich jede Woche für echte bezahlte Arbeit. Wenn es aufhören würde, gut zu sein, würde ich aufhören, es zu empfehlen. Es hat aufgehört, nicht gut zu sein.",
     proof:
-      "Ich hab es diese Woche benutzt für: 3 Produktbeschreibungen für einen E-Commerce-Kunden schreiben, eine Pitch-Mail für meine eigene Akquise entwerfen (meta, ich weiß), eine 40-seitige PDF in eine 1-seitige Zusammenfassung verdichten. Alles ohne Kämpfe mit Filtern oder Umformulierungen.",
+      "Ich hab es diese Woche benutzt für: 3 Produktbeschreibungen für einen E-Commerce-Kunden schreiben, eine Pitch-Mail für meine eigene Akquise entwerfen (meta, ich weiß), eine 40-seitige PDF in eine 1-seitige Zusammenfassung verdichten. Alles ohne Kämpfe mit Verweigerungen oder Umformulierungen.",
     ctaText: "unbottled.ai ausprobieren (Affiliate-Link)",
     signature: " -  Jordan",
     postScript:

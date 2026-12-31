@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Czym wyróżnia się {{appName}}?",
-    a: "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie, a poziom filtra wybierasz przy każdym czacie. {{modelCount}} aktualnych modeli czatu od {{labCount}} laboratoriów, te same modele przez API zgodne z OpenAI i Anthropic, a cała platforma jest open source i do postawienia u siebie.",
+    a: "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie, a poziom treści wybierasz przy każdym czacie. {{modelCount}} aktualnych modeli czatu od {{labCount}} laboratoriów, te same modele przez API zgodne z OpenAI i Anthropic, a cała platforma jest open source i do postawienia u siebie.",
     link: "{{appName}} na tle {{platformCount}} innych platform",
   },
   chatgpt: {

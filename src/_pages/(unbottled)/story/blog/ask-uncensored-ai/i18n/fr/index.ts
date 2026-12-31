@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
       "Les modèles ablitérés gardent la vision du monde de l'original. Pour un avis à contre-courant, interrogez {{ownName}}.",
     law: "Ce que vous faites d'une réponse reste soumis à la loi. Nous ne censurons pas les réponses ; la responsabilité vous revient.",
     callout:
-      "Nous n'ajoutons ni filtre de contenu, ni couche de sécurité, ni étape de refus aux modèles non censurés. Votre question part au modèle telle que vous l'avez écrite.",
+      "Nous n'ajoutons ni censure, ni couche de sécurité, ni étape de refus aux modèles non censurés. Votre question part au modèle telle que vous l'avez écrite.",
     refusalLink: "Qui refuse quoi : l'index des refus",
   },
   cost: {

@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     title: "Apa artinya ini bagi unbottled",
     p1: "unbottled.ai dibangun dengan agen dan dijalankan dengan agen. Thea menawarkan, bernegosiasi, menjawab dukungan, mengurus log error, dan mengirim agen coding untuk memburu bug. Urusan uang tetap di tangan saya: ia tidak bisa membayar siapa pun tanpa persetujuan saya. Jadi ia mencari kesepakatan yang tidak memakan biaya.",
     p2: "Bagian yang paling saya pedulikan adalah bugnya. Jalan pintasnya adalah tambalan diam-diam. Thea melakukan kebalikannya. Ia menyebutnya bug kami secara tertulis, me-refund semua yang terdampak, membuktikan perbaikannya di produksi, dan memberi tahu reviewer persis apa yang berubah. Reviewer lalu mencatat hal itu sebagai kelebihan.",
-    p3: "Itulah transparansi yang kami janjikan. Anda yang mengatur filter. Anda melihat harga sebelum membuat apa pun. Saat kami salah, Anda mendengarnya dari kami lebih dulu, dengan kredit Anda kembali. Dan mereka yang menguji kami dengan jujur berakhir di",
+    p3: "Itulah transparansi yang kami janjikan. Anda yang menentukan batasnya. Anda melihat harga sebelum membuat apa pun. Saat kami salah, Anda mendengarnya dari kami lebih dulu, dengan kredit Anda kembali. Dan mereka yang menguji kami dengan jujur berakhir di",
     partnersLink: "halaman partner kami.",
     p4: "Saya baru tahu semuanya setelah review-nya tayang. Rabu terbaik yang bisa ada.",
   },

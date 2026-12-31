@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       title: "Wan 3.0 sem censura? Limites e opções de vídeo aberto",
       description:
         "O Alibaba {{model}} é sem censura? A versão padrão não, o {{wan30Uncensored}} sim. O que cada um permite, duração dos clipes e quanto custam.",
-      lead: "Aqui o {{model}} da Alibaba vem em duas versões. A padrão fica no nível Abertos: não colocamos filtro próprio, mas o provedor pode recusar cenas explícitas, e a recusa não custa nada. O {{wan30Uncensored}} roda pelo {{wanProvider}} sem esse filtro, com o mesmo saldo. {{wanSpecs}}",
+      lead: "Aqui o {{model}} da Alibaba vem em duas versões. A padrão fica no nível Abertos: não colocamos censura própria, mas o provedor pode recusar cenas explícitas, e a recusa não custa nada. O {{wan30Uncensored}} roda pelo {{wanProvider}} sem censura, com o mesmo saldo. {{wanSpecs}}",
       workflowTitle:
         "Gere no Wan 3.0 e mude para vídeo sem censura sem perder tempo",
       prepare:
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
       title: "Seedream 5.5 sem censura? Limites NSFW, preço e opções",
       description:
         "O ByteDance Seedream 5.5 é sem censura para imagens NSFW? Compare as duas rotas Abertas do Seedream 5.5 com Lustify v8 e Chroma e preço por imagem.",
-      lead: "Muita gente procura uma versão sem censura do ByteDance Seedream 5.5. As duas rotas do Seedream 5.5 rodam aqui no nível Aberto: não colocamos filtro próprio, mas a ByteDance e o provedor seguem moderando pedidos explícitos. Imagens recusadas custam zero créditos e, para temas explícitos, basta trocar para Lustify v8 ou Chroma.",
+      lead: "Muita gente procura uma versão sem censura do ByteDance Seedream 5.5. As duas rotas do Seedream 5.5 rodam aqui no nível Aberto: não colocamos censura própria, mas a ByteDance e o provedor seguem moderando pedidos explícitos. Imagens recusadas custam zero créditos e, para temas explícitos, basta trocar para Lustify v8 ou Chroma.",
       workflowTitle: "Teste o Seedream 5.5 e troque de nível sem atrito",
       prepare:
         "Abra o estúdio de imagem pelo cartão de {{model}} para retratos editoriais ou fotorrealismo. Se a sua cena pede o nível Sem censura, confirme 18+ uma vez e escolha Lustify v8 ou Chroma. Tenha uma descrição objetiva da cena.",
@@ -376,7 +376,7 @@ export const translations: typeof enTranslations = {
         "Assista ao clipe em tela cheia conferindo mãos, coerência da luz e fluidez do movimento. Se algum detalhe ficar suavizado demais, rode o mesmo prompt no {{uncensoredVideos}}.",
       question: "Quais modelos de vídeo são realmente sem censura aqui?",
       answer:
-        "{{videoTiers}} {{wan30}} e {{kling}} ficam no nível Abertos: não colocamos filtro próprio, mas a moderação do provedor continua ativa. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} e {{kling}} ficam no nível Abertos: não colocamos censura própria, mas a moderação do provedor continua ativa. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternativas ao SpicyChat (2026): roleplay sem fila",

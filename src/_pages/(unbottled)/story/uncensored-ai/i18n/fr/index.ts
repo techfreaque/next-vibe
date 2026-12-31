@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       a: "Modèles de chat sans censure disponibles en ce moment ({{count}}), du moins cher au plus cher : {{models}}. Chaque page de modèle indique le prix par message, la fenêtre de contexte et le type de modèle sans censure.",
     },
     ownFilter: {
-      q: "{{appName}} filtre-t-il les modèles sans censure ?",
-      a: "Non. Nous n’ajoutons ni couche de refus ni filtre de contenu par-dessus les modèles sans censure. Les modèles grand public comme GPT et Claude gardent les filtres de leur éditeur, et seul l’éditeur peut les retirer.",
+      q: "{{appName}} censure-t-il les modèles sans censure ?",
+      a: "Non. Nous n’ajoutons ni couche de refus ni censure par-dessus les modèles sans censure. Les modèles grand public comme GPT et Claude gardent les filtres de leur éditeur, et seul l’éditeur peut les retirer.",
     },
     consent: {
       q: "Comment fonctionne la confirmation 18+ ?",

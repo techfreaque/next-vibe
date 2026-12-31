@@ -715,7 +715,7 @@ export const translations = {
         },
         private: {
           title: "Private by default",
-          body: "You control your data and your filtering level. Always.",
+          body: "You control your data and how uncensored your AI is. Always.",
         },
       },
       cta: "Sign in or create account",

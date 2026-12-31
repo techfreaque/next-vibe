@@ -43,7 +43,7 @@ export const translations = {
     intro:
       "Live from our model registry. Memory is the context window: how much of the story the model reads before each reply. 1 credit = {{creditValue}}.",
     colModel: "Model",
-    colFilter: "Filter level",
+    colFilter: "Content level",
     colMemory: "Memory",
     colImages: "Reads images",
     colPrice: "Price per reply",
@@ -61,7 +61,7 @@ export const translations = {
     deepseekFlash: "Smart plots, huge memory",
     glmFlash: "Fast and cheap, reads images",
     venice: "Cheap all-rounder",
-    minimaxFlash: "Cheapest, open filter",
+    minimaxFlash: "Cheapest, open tier",
     kimi: "Rich characters, light filter",
     sonnet: "Top prose, mainstream filter",
   },
@@ -78,7 +78,7 @@ export const translations = {
     },
     cheap: {
       title: "Cheap, for volume",
-      body: "Daily chats with a companion, quick scenes, lots of rerolls. {{cheapestName}} is the cheapest reply here, on an open filter. The other two are uncensored.",
+      body: "Daily chats with a companion, quick scenes, lots of rerolls. {{cheapestName}} is the cheapest reply here, in the open tier. The other two are uncensored.",
     },
     filtered: {
       title: "Rich characters, filter is fine",

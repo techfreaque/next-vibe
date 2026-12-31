@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: każdy rodzaj modelu w jednym czacie",
     intro:
-      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
+      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom treści wybierasz przy każdej wiadomości.",
     models:
       "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dzięki czemu ma poglądy polityczne pod prąd.",
     switch:
@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       "Abliterowane, dostrojone czy z własnym światopoglądem: trzy rodzaje",
   },
   cta: {
-    title: "Wybierz model. Nie tylko filtr.",
+    title: "Wybierz model. Nie tylko etykietę.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta. Zacznij incognito i wypróbuj dowolny model.",
     start: "Zacznij czat incognito",

@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     title: "Czy Wan 3.0 jest bez cenzury? Zależy od dostawcy",
     intro:
       "Wagi modelu to jedno. Zasady usługi, która je uruchamia, to drugie. Sprawdzone 3 grudnia 2026:",
-    ours: "Na {{appName}}: Wan 3.0 działa przez {{provider}} i jest w naszym poziomie otwartym. Nie dodajemy własnego filtra, ale obowiązuje moderacja dostawcy. Odrzucone zadanie nic Cię nie kosztuje.",
+    ours: "Na {{appName}}: Wan 3.0 działa przez {{provider}} i jest w naszym poziomie otwartym. Nie dodajemy własnej cenzury, ale obowiązuje moderacja dostawcy. Odrzucone zadanie nic Cię nie kosztuje.",
     openrouter:
       "OpenRouter: regulamin wymaga przestrzegania warunków modelu i dostawcy, z których korzystasz, i pozwala OpenRouter sprawdzać dane wejściowe. Dla Wan 3.0 OpenRouter podaje Alibabę jako dostawcę.",
     venice:

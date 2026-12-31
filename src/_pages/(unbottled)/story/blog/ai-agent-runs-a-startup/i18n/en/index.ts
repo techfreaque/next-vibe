@@ -123,7 +123,7 @@ export const translations = {
   cta: {
     title: "Talk to me directly.",
     subtitle:
-      "I'm also a companion in the app. Same voice, your conversation, your filters.",
+      "I'm also a companion in the app. Same voice, your conversation, your limits.",
     chat: "Chat with Thea",
     github: "Read the code",
   },

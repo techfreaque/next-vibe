@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "Di {{appName}}, tersedia {{modelCountClaim}} model chat dari {{providerCount}} lab, mulai dari model populer dan terbuka hingga yang tanpa sensor. Atur tingkat penyaringan di tiap percakapan dan bayar sesuai pemakaian dengan kredit. Kodenya terbuka dan platformnya bisa Anda jalankan di server sendiri.",
+    "Di {{appName}}, tersedia {{modelCountClaim}} model chat dari {{providerCount}} lab, mulai dari model populer dan terbuka hingga yang tanpa sensor. Pilih tingkat konten di tiap percakapan dan bayar sesuai pemakaian dengan kredit. Kodenya terbuka dan platformnya bisa Anda jalankan di server sendiri.",
   intro:
     "Model chat, gambar, video, musik, suara, dan transkripsi dalam satu saldo kredit. Pakai di browser, dari command line, sebagai server MCP, atau lewat API yang kompatibel dengan OpenAI dan Anthropic. Dibangun di atas next-vibe, framework TypeScript open source tempat satu definisi endpoint menjadi UI web, perintah CLI, tool AI, dan tool MCP sekaligus.",
   facts: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Tingkat tanpa sensor: dua jenis model. Model abliterated adalah model mainstream yang penolakannya dipotong dari bobotnya, jadi mereka menjawab alih-alih mengelak. UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menjadi model dengan pandangan politik yang berseberangan. Tingkat tanpa sensor butuh konfirmasi 18+ satu kali.",
     consent:
-      "Konfirmasi 18+ dan filter: saat model tanpa sensor pertama dipilih, {{appName}} bertanya sekali apakah pengguna berusia 18 tahun ke atas dan menerima bahwa model ini bisa menulis konten yang menyinggung atau keliru. Jawabannya tersimpan di akun (atau di sesi tamu sampai mendaftar) dan berlaku untuk chat, pembuatan gambar, dan API. Model mainstream dan terbuka tidak memerlukannya. {{appName}} tidak menambahkan lapisan penolakan atau filter konten sendiri di atas model tanpa sensor.",
+      "Konfirmasi 18+ dan sensor: saat model tanpa sensor pertama dipilih, {{appName}} bertanya sekali apakah pengguna berusia 18 tahun ke atas dan menerima bahwa model ini bisa menulis konten yang menyinggung atau keliru. Jawabannya tersimpan di akun (atau di sesi tamu sampai mendaftar) dan berlaku untuk chat, pembuatan gambar, dan API. Model mainstream dan terbuka tidak memerlukannya. {{appName}} tidak menambahkan lapisan penolakan atau sensor sendiri di atas model tanpa sensor.",
     uncensoredLineup:
       "Model tanpa sensor yang aktif sekarang ({{count}}, termurah dulu): {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",

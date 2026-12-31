@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   answer: {
     title: "W skrócie",
     exists:
-      "Bez zakazanych tematów: wybierz model bez cenzury, np. {{fastName}} albo {{deepName}}. Nie dokładamy żadnego filtra treści.",
+      "Bez zakazanych tematów: wybierz model bez cenzury, np. {{fastName}} albo {{deepName}}. Nie dokładamy żadnej cenzury.",
     mainstream:
       "ChatGPT, Gemini i Claude wszędzie trzymają się zasad swoich dostawców: w swoich aplikacjach, w API i w każdym innym czacie, który je oferuje.",
     where:
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
           "Prosta odpowiedź. Zastrzeżenia dostaniesz, jeśli poprosisz.",
       },
       platform: {
-        limit: "Dodatkowy filtr platformy",
+        limit: "Dodatkowa cenzura platformy",
         mainstream: "Warstwy moderacji nad modelem.",
         uncensored:
           "Brak. Twój prompt trafia do modelu dokładnie tak, jak go napisałeś.",
@@ -119,14 +119,14 @@ export const translations: typeof enTranslations = {
     cost: "Nie jest bez limitu. Darmowe kredyty starczą na dziesiątki wiadomości z {{fastName}} miesięcznie. Przy intensywnym użyciu potrzebny jest plan.",
     law: "Nie zmienia prawa. Nie cenzurujemy odpowiedzi, a odpowiedzialność za ich użycie spoczywa na tobie.",
     callout:
-      "Nad modelami bez cenzury nie dokładamy żadnego filtra treści, warstwy bezpieczeństwa ani kroku odmowy.",
+      "Nad modelami bez cenzury nie dokładamy żadnej cenzury, warstwy bezpieczeństwa ani kroku odmowy.",
     refusalLink: "Indeks odmów: która AI na co odpowiada",
   },
   faq: {
     title: "FAQ",
     exists: {
       q: "Czy istnieje AI bez ograniczeń?",
-      a: "Tak. Modele bez cenzury odpowiadają na tematy, których popularne chatboty unikają. {{appName}} udostępnia {{uncensored}} takich modeli, bez dodatkowego filtra treści.",
+      a: "Tak. Modele bez cenzury odpowiadają na tematy, których popularne chatboty unikają. {{appName}} udostępnia {{uncensored}} takich modeli, bez dodatkowej cenzury.",
     },
     free: {
       q: "Czy istnieje darmowa AI bez ograniczeń?",

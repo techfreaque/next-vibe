@@ -8,10 +8,10 @@ export const translations = {
     keywords: "about {{appName}}, uncensored AI, AI mission, AI values",
     ogTitle: "Uncensored AI, Open Source: About {{appName}}",
     ogDescription:
-      "Meet the team behind {{appName}}: open-source uncensored AI chat where you control the filter and inspect the code.",
+      "Meet the team behind {{appName}}: open-source uncensored AI chat where you pick the model and inspect the code.",
     twitterTitle: "Uncensored AI, Open Source: About {{appName}}",
     twitterDescription:
-      "Open-source uncensored AI chat where you set the filter. Meet the team behind {{appName}}.",
+      "Open-source uncensored AI chat where you set the limits. Meet the team behind {{appName}}.",
   },
   hero: {
     eyebrow: "About {{appName}}",
@@ -31,12 +31,12 @@ export const translations = {
   title: "About {{appName}}",
   subtitle: "Pioneering Uncensored AI Conversations",
   description:
-    "Founded in {{foundedYear}}, {{appName}} gives you mainstream, open and uncensored AI models without a policy team deciding what you may ask. You pick the model. You set the filter.",
+    "Founded in {{foundedYear}}, {{appName}} gives you mainstream, open and uncensored AI models without a policy team deciding what you may ask. You pick the model. You set the limits.",
   values: {
     title: "What we won't compromise on",
     description: "Four rules every feature of {{appName}} has to pass.",
     excellence: {
-      title: "You choose the filter",
+      title: "You set the limits",
       description:
         "Mainstream, open or uncensored models. Pick the level per conversation. No one decides for you.",
     },
@@ -60,7 +60,7 @@ export const translations = {
     title: "Your AI. Your rules.",
     subtitle: "Why we built it",
     description:
-      "Every big AI provider filters what you can ask and you never see the rules. We think adults can decide for themselves. So {{appName}} puts every model and every filter level in one place, and hands you the switch.",
+      "Every big AI provider filters what you can ask and you never see the rules. We think adults can decide for themselves. So {{appName}} puts every model, mainstream to uncensored, in one place, and hands you the switch.",
     vision: {
       title: "The vision",
       description:

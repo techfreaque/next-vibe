@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Model dasar di samping build tanpa sensornya",
     intro:
-      "Lab sama, ukuran sama, penolakan dipangkas. Bandingkan konteks, harga, dan filter berdampingan.",
+      "Lab sama, ukuran sama, penolakan dipangkas. Bandingkan konteks, harga, dan tingkat konten berdampingan.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

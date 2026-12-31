@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Porovnajte modely AI",
     description:
-      "Porovnajte bežné, otvorené a necenzurované modely AI vedľa seba: reálna cena za správu, kontextové okno, možnosti a úroveň filtrov.",
+      "Porovnajte bežné, otvorené a necenzurované modely AI vedľa seba: reálna cena za správu, kontextové okno, možnosti a úroveň obsahu.",
   },
   meta: {
     category: "Modely AI",
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     heading: "Parametre",
     type: "Typ modelu",
     lab: "Vývojár",
-    tier: "Kategória filtrovania",
+    tier: "Kategória obsahu",
     intelligence: "Inteligencia",
     price: "Odhad ceny za správu",
     priceValue: "Približne {{credits}} kred. ({{money}})",
@@ -399,7 +399,7 @@ export const translations: typeof enTranslations = {
       consent:
         "Modely na chat bez cenzúry vyžadujú jednorazové potvrdenie veku 18+.",
       ownFilter:
-        "{{appName}} nepridáva žiadnu vlastnú vrstvu odmietania ani filter obsahu.",
+        "{{appName}} nepridáva žiadnu vlastnú vrstvu odmietania ani cenzúru.",
     },
     api: {
       q: "Môžem používať {{model}} cez API?",
@@ -544,7 +544,7 @@ export const translations: typeof enTranslations = {
       "Modely podľa použitia: chat {{chat}}, obrázky {{image}}, video {{video}}, hudba {{music}}, hlas {{voice}}",
     title: "Modely AI bez cenzúry a bežné na {{appName}}",
     subtitle:
-      "Bežné, otvorené aj bez cenzúry. Skutočné ceny za správu a veľkosti kontextového okna. Filtre si vyberáš ty.",
+      "Bežné, otvorené aj bez cenzúry. Skutočné ceny za správu a veľkosti kontextového okna. Hranice určuješ ty.",
     searchLabel: "Vyhľadať modely",
     searchPlaceholder:
       "Hľadaj podľa názvu alebo vývojára: Claude, DeepSeek, Venice…",

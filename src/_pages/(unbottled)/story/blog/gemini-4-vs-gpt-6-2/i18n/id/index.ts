@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Tanya {{model}} ({{price}} per pesan)",
     indexLink: "Model mana menolak apa: indeks penolakan",
     callout:
-      "Kami tidak menambahkan filter di atas model tanpa sensor. Model tanpa sensor meminta konfirmasi usia 18+ satu kali.",
+      "Kami tidak menambahkan pembatasan di atas model tanpa sensor. Model tanpa sensor meminta konfirmasi usia 18+ satu kali.",
   },
   price: {
     title: "Biayanya di {{appName}}",

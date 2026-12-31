@@ -18,12 +18,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben {{openCount}} offenen und {{mainstreamCount}} Mainstream-Modellen, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Teste sie im Browser mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Abo ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
-    p2: "Welchen solltest du nehmen? Chroma für unzensierte Bilder in jedem Kunststil, Lustify für fotorealistische Körper, Qwen Edit Uncensored, um ein vorhandenes Foto zu ändern. Weiter unten: alle Live-Modelle im direkten Vergleich mit Filterstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du ein Bild im Chat oder auf der Seite des Bildgenerators erzeugst oder bearbeitest.",
+    p2: "Welchen solltest du nehmen? Chroma für unzensierte Bilder in jedem Kunststil, Lustify für fotorealistische Körper, Qwen Edit Uncensored, um ein vorhandenes Foto zu ändern. Weiter unten: alle Live-Modelle im direkten Vergleich mit Inhaltsstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du ein Bild im Chat oder auf der Seite des Bildgenerators erzeugst oder bearbeitest.",
   },
   exists: {
     title: "Gibt es einen KI-Bildgenerator ohne Zensur?",
     intro:
-      "Ja. Hier laufen {{uncensoredCount}} unzensierte Bildmodelle, die du live auf unserer Modellseite siehst, ohne zusätzlichen Weichzeichner von uns. Zwei erzeugen Bilder aus Text, zwei bearbeiten ein Bild, das du hochlädst. Die Filterstufe wählst du pro Bild; Mainstream-Modelle behalten die Filter ihrer Anbieter.",
+      "Ja. Hier laufen {{uncensoredCount}} unzensierte Bildmodelle, die du live auf unserer Modellseite siehst, ohne zusätzlichen Weichzeichner von uns. Zwei erzeugen Bilder aus Text, zwei bearbeiten ein Bild, das du hochlädst. Die Inhaltsstufe wählst du pro Bild; Mainstream-Modelle behalten die Filter ihrer Anbieter.",
     models: {
       lustify:
         "Fotorealistische Erwachsenenbilder. Gebaut für Körper und Haut. Schwach bei Schrift im Bild und komplexen Szenen.",
@@ -40,13 +40,13 @@ export const translations: typeof enTranslations = {
       "Unzensierte Modelle sind für Erwachsene. Beim ersten Mal bestätigst du, dass du mindestens 18 bist. Einmal. Danach entscheidest du, was du erstellst, kein Konzern.",
   },
   levels: {
-    title: "Was die Filterstufen bei Bildern bedeuten",
+    title: "Was die Inhaltsstufen bei Bildern bedeuten",
     intro: "Jedes Bildmodell hat eine von drei Stufen.",
     mainstream:
       "Mainstream ({{mainstreamCount}} Modelle): OpenAI und Recraft. Strenge Filter. Stark bei Schrift und Design, unbrauchbar für alles, was eine Markensicherheitsabteilung beanstanden würde.",
     open: "Offen ({{openCount}} Modelle): FLUX, Seedream, Qwen, Grok Imagine, Wan und mehr. Lockerere Filter, gut für düstere Kunst und erwachsene Themen, aber nicht explizit.",
     uncensored:
-      "Unzensiert ({{uncensoredCount}} Modelle): keine Zensurschicht von uns. Spezialisierte unzensierte Bildmodelle auf unserer Live-Modellseite, gebaut für explizite Bilder, wenn du diese Filterstufe wählst.",
+      "Unzensiert ({{uncensoredCount}} Modelle): keine Zensurschicht von uns. Spezialisierte unzensierte Bildmodelle auf unserer Live-Modellseite, gebaut für explizite Bilder, wenn du diese Inhaltsstufe wählst.",
     p1: "Die Stufe wählst du pro Bild, nicht pro Konto. Sauberes Produktfoto? Offenes Modell. Die Szene, die deine Geschichte wirklich braucht? Unzensiertes Modell. Gleiches Guthaben, gleicher Chat.",
   },
   table: {
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Erst unzensiert, dann offen, dann Mainstream. Innerhalb jeder Stufe das günstigste zuerst. Preise inklusive unserer {{markup}} % Aufschlag. 1 Credit = {{creditValue}}.",
     colModel: "Modell",
-    colFilter: "Filterstufe",
+    colFilter: "Inhaltsstufe",
     colInput: "Eingabe",
     colCredits: "Credits / Bild",
     colPrice: "Preis / Bild",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Gibt es einen KI-Bildgenerator ohne Einschränkungen?",
-      a: "Ja. {{appName}} betreibt {{uncensoredCount}} unzensierte Bildmodelle auf unserer Live-Modellseite: Chroma und Lustify erzeugen Bilder aus Text, Qwen Edit Uncensored und FireRed bearbeiten deine eigenen Bilder. Du wählst die Filterstufe pro Bild; Mainstream-Modelle behalten ihre eigenen Filter. Eine einmalige 18+-Bestätigung schaltet die unzensierte Stufe frei.",
+      a: "Ja. {{appName}} betreibt {{uncensoredCount}} unzensierte Bildmodelle auf unserer Live-Modellseite: Chroma und Lustify erzeugen Bilder aus Text, Qwen Edit Uncensored und FireRed bearbeiten deine eigenen Bilder. Du wählst die Inhaltsstufe pro Bild; Mainstream-Modelle behalten ihre eigenen Filter. Eine einmalige 18+-Bestätigung schaltet die unzensierte Stufe frei.",
     },
     best: {
       q: "Welches unzensierte Bildmodell ist das beste?",

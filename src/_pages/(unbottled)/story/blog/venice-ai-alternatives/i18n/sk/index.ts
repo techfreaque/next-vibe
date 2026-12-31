@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jeden čet pre všetky typy modelov",
     intro:
-      "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom kreditov. Úroveň filtrovania si vyberáš pre každú správu.",
+      "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom kreditov. Úroveň obsahu si vyberáš pre každú správu.",
     models:
       "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. Model môžeš zmeniť aj uprostred četu. {{ownModel}} sme trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Preto vyjadruje aj odlišné politické názory.",
     venice:

@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 senza censura? Cosa permette e costo per clip",
       description:
-        "Wan 3.0 di Alibaba trasforma testo o un’immagine in video con audio nativo, fino a {{seconds}} secondi. Scopri i filtri su {{appName}} e quanto costa una clip.",
+        "Wan 3.0 di Alibaba trasforma testo o un’immagine in video con audio nativo, fino a {{seconds}} secondi. Scopri cosa rifiuta su {{appName}} e quanto costa una clip.",
       heading: "Wan 3.0 è davvero senza censura?",
       answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtri e costo per clip",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     seedance25: {
       title: "Seedance 2.5 Flash senza censura? Filtri e prezzo",
       description:
-        "Seedance 2.5 Flash genera video con audio fino a {{seconds}} s. Scopri che filtri ha su {{appName}} e quali modelli video sono senza censura.",
+        "Seedance 2.5 Flash genera video con audio fino a {{seconds}} s. Scopri che livello di contenuto ha su {{appName}} e quali modelli video sono senza censura.",
       heading: "Seedance 2.5 Flash è senza censura?",
       answer:
         "Seedance 2.5 Flash standard è nel livello Aperti: vale la moderazione del provider e un tentativo rifiutato è gratuito. {{videoTiers}}",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "Seedream 4.5 di ByteDance genera e modifica immagini da testo e foto di riferimento. Scopri i limiti NSFW, il costo per immagine e le alternative senza censura.",
       heading: "Seedream 4.5 può creare immagini NSFW?",
       answer:
-        "Non in modo affidabile. Seedream 4.5 rientra nella nostra fascia Aperti: filtri leggeri, e sia ByteDance sia l’host applicano le proprie regole sui contenuti, quindi i prompt espliciti possono essere rifiutati a monte. Noi non aggiungiamo altri filtri. Per immagini esplicite, passa a Lustify v8 o Chroma nella fascia Senza censura. Seedream 5.5 è la versione più recente di questo modello.",
+        "Non in modo affidabile. Seedream 4.5 rientra nella nostra fascia Aperti: filtri leggeri, e sia ByteDance sia l’host applicano le proprie regole sui contenuti, quindi i prompt espliciti possono essere rifiutati a monte. Noi non aggiungiamo alcuna censura. Per immagini esplicite, passa a Lustify v8 o Chroma nella fascia Senza censura. Seedream 5.5 è la versione più recente di questo modello.",
       link: "Seedream 4.5: limiti NSFW e prezzo",
     },
     liberty: {

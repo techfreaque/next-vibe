@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       notAllowed: {
         title: "Yang tidak diperbolehkan",
         intro:
-          "Kami tidak menambahkan filter sendiri, dan konten yang menyinggung tetapi legal tetap boleh. Hal-hal berikut ilegal dengan model apa pun dan dilarang di {{appName}}:",
+          "Kami tidak menambahkan sensor sendiri, dan konten yang menyinggung tetapi legal tetap boleh. Hal-hal berikut ilegal dengan model apa pun dan dilarang di {{appName}}:",
         items: {
           csam: "Konten seksual yang melibatkan anak di bawah umur dalam bentuk apa pun, termasuk gambar, fiksi, atau gambar AI.",
           intimate:
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
           q1: {
             question: "Apa itu {{appName}}?",
             answer:
-              "{{appName}} adalah platform chat AI dengan {{modelCount}} model: arus utama, terbuka, dan tanpa sensor. Anda memilih modelnya, dan dengan itu seberapa ketat filternya. Masih ada skill, folder, pembuatan media, dan API.",
+              "{{appName}} adalah platform chat AI dengan {{modelCount}} model: arus utama, terbuka, dan tanpa sensor. Anda memilih modelnya, dan dengan itu seberapa bebas jawabannya. Masih ada skill, folder, pembuatan media, dan API.",
           },
           q2: {
             question: "Metode pembayaran apa saja yang diterima?",

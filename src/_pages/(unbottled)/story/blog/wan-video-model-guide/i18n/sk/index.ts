@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     title: "Je Wan 3.0 necenzurovaný? Závisí od poskytovateľa",
     intro:
       "Váhy modelu sú jedna vec. Pravidlá služby, ktorá ich spúšťa, druhá. Overené 3. decembra 2026:",
-    ours: "Na {{appName}}: Wan 3.0 beží cez {{provider}} a patrí do našej otvorenej úrovne. Nepridávame vlastný filter, ale platí moderácia poskytovateľa. Odmietnutá úloha vás nič nestojí.",
+    ours: "Na {{appName}}: Wan 3.0 beží cez {{provider}} a patrí do našej otvorenej úrovne. Nepridávame vlastnú cenzúru, ale platí moderácia poskytovateľa. Odmietnutá úloha vás nič nestojí.",
     openrouter:
       "OpenRouter: jeho podmienky vyžadujú dodržiavať podmienky modelu a poskytovateľa, ktorého používate, a dovoľujú mu kontrolovať vstupy. Pre Wan 3.0 uvádza OpenRouter ako poskytovateľa Alibabu.",
     venice:

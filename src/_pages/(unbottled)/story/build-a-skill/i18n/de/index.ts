@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     item2Name: "Uncensored Writer",
     item2Category: "Kreativ",
     item2Desc:
-      "Fiktion, Roleplay, Debatte ohne Plattform-Filterung. Uncensored-Modelle.",
+      "Fiktion, Roleplay, Debatte ohne Einschränkungen durch die Plattform. Uncensored-Modelle.",
     item3Name: "Persönlicher Mentor",
     item3Category: "Companion",
     item3Desc:

@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     title: "O Wan 3.0 é sem censura? Depende do provedor",
     intro:
       "Os pesos de um modelo são uma coisa. As regras do serviço que o roda são outra. Conferido em 3 de dezembro de 2026:",
-    ours: "No {{appName}}: o Wan 3.0 roda pelo {{provider}} e fica no nosso nível Aberto. Não adicionamos filtro próprio, mas a moderação do provedor vale. Um job recusado não custa nada.",
+    ours: "No {{appName}}: o Wan 3.0 roda pelo {{provider}} e fica no nosso nível Aberto. Não adicionamos censura própria, mas a moderação do provedor vale. Um job recusado não custa nada.",
     openrouter:
       "OpenRouter: os termos exigem que você siga os termos do modelo e do provedor que usa, e permitem que ele faça triagem das entradas. Para o Wan 3.0, o OpenRouter lista a Alibaba como provedora.",
     venice:

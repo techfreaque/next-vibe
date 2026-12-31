@@ -1194,7 +1194,7 @@ export const translations: typeof enTranslations = {
             "Grok 4.7 tem um jeito mais descontraído de falar que Claude ou ChatGPT.",
           strength: "Vai direto ao ponto e tem um humor mais ácido",
           weakness:
-            "Ainda recusa muitos pedidos. Para conversar sem filtros, escolha “Sem censura”.",
+            "Ainda recusa muitos pedidos. Para conversar sem censura, escolha “Sem censura”.",
         },
         vision: {
           description:
@@ -1276,7 +1276,7 @@ export const translations: typeof enTranslations = {
             "Grok 4.7 tem um jeito mais descontraído de falar que Claude ou ChatGPT.",
           strength: "Vai direto ao ponto e tem um humor mais ácido",
           weakness:
-            "Ainda recusa muitos pedidos. Para conversar sem filtros, escolha “Sem censura”.",
+            "Ainda recusa muitos pedidos. Para conversar sem censura, escolha “Sem censura”.",
         },
         vision: {
           description:

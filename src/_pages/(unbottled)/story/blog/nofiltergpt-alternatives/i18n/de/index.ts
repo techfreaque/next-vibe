@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jede Art Modell in einem Chat",
     intro:
-      "{{modelCount}} Chatmodelle in einem Chat und mit einem Guthaben. Die Filterstufe wählst du pro Nachricht.",
+      "{{modelCount}} Chatmodelle in einem Chat und mit einem Guthaben. Die Inhaltsstufe wählst du pro Nachricht.",
     models:
       "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
     switch:
@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
       "Abliteriert, feinjustiert oder eigenes Weltbild: die drei Arten",
   },
   cta: {
-    title: "Wähl das Modell. Nicht nur den Filter.",
+    title: "Wähl das Modell. Nicht nur das Etikett.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Inkognito starten und jedes Modell testen.",
     start: "Inkognito-Chat starten",

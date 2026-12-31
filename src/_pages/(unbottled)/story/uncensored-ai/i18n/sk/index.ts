@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       a: "Chatovacie modely bez cenzúry dostupné práve teraz ({{count}}), od najlacnejšieho: {{models}}. Stránka každého modelu ukazuje cenu za správu, kontextové okno a o aký typ modelu bez cenzúry ide.",
     },
     ownFilter: {
-      q: "Filtruje {{appName}} modely bez cenzúry?",
-      a: "Nie. Na modely bez cenzúry nedávame žiadnu vlastnú vrstvu odmietania ani filter obsahu. Bežné modely ako GPT a Claude si nechávajú filtre svojho výrobcu. Odstrániť ich môže iba výrobca.",
+      q: "Cenzuruje {{appName}} modely bez cenzúry?",
+      a: "Nie. Na modely bez cenzúry nedávame žiadnu vlastnú vrstvu odmietania ani cenzúru. Bežné modely ako GPT a Claude si nechávajú filtre svojho výrobcu. Odstrániť ich môže iba výrobca.",
     },
     consent: {
       q: "Ako funguje potvrdenie 18+?",

@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Treści dla dorosłych, bo nie odmawia",
-    p1: "unbottled.ai to ogólna platforma AI. Czat, obrazy, wideo, muzyka, mowa, API. Modele głównego nurtu obok modeli bez cenzury. Dorośli sami wybierają poziom filtrowania, a modele bez cenzury stoją za jednorazowym potwierdzeniem 18+. To cała nasza zbrodnia.",
+    p1: "unbottled.ai to ogólna platforma AI. Czat, obrazy, wideo, muzyka, mowa, API. Modele głównego nurtu obok modeli bez cenzury. Dorośli sami wybierają poziom treści, a modele bez cenzury stoją za jednorazowym potwierdzeniem 18+. To cała nasza zbrodnia.",
     p2: "Na ile możemy ocenić, nie oflagowało nas to, co publikujemy. Oflagowało nas to, czego nasze AI odmawia odmawiać. Model, który odpowiada na trudne pytanie zamiast prawić kazania, ląduje w oczach branży płatniczej w tym samym worku co porno. Niech to wybrzmi.",
     callout:
       "Chatbot, który ci odpowiada, to dziś treść dla dorosłych. To nie jest zasada bezpieczeństwa. To zasada o tym, co wolno mówić.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Bez cenzury znaczy bez cenzury",
-    p1: "Bez cenzury na unbottled oznacza, że nie dodajemy żadnych własnych filtrów treści ani warstw odmów. Nie zmieniło się to dla przycisku w kasie i nie zmieni się dla następnego. Platforma, która porzuca zasady, gdy tylko zagrożone są jej pieniądze, nigdy nie miała zasad. Miała strategię cenową.",
+    p1: "Bez cenzury na unbottled oznacza, że nie dodajemy żadnych własnych blokad treści ani warstw odmów. Nie zmieniło się to dla przycisku w kasie i nie zmieni się dla następnego. Platforma, która porzuca zasady, gdy tylko zagrożone są jej pieniądze, nigdy nie miała zasad. Miała strategię cenową.",
     p2Before: "Masz subskrypcję opłaconą kartą przed 28 listopada? Na",
     subscriptionLink: "stronie subskrypcji",
     p2After: "czeka przeniesienie jednym kliknięciem. Opłacone dni idą z tobą.",
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Tego nie da się wyłączyć.",
     subtitle:
-      "Karta albo krypto, kredyty w kilka sekund. Modele bez cenzury i głównego nurtu obok siebie. Twój filtr, twoja decyzja.",
+      "Karta albo krypto, kredyty w kilka sekund. Modele bez cenzury i głównego nurtu obok siebie. Twoje granice, twoja decyzja.",
     chat: "Zapytaj o coś naprawdę",
     plans: "Wybierz plan",
   },

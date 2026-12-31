@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Le modèle de base à côté de sa version non censurée",
     intro:
-      "Même labo, même taille, sans les refus. Comparez contexte, prix et filtre côte à côte.",
+      "Même labo, même taille, sans les refus. Comparez contexte, prix et niveau de contenu côte à côte.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

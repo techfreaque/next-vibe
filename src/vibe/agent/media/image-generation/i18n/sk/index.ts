@@ -271,8 +271,8 @@ export const translations: typeof enTranslations = {
       },
       priceRange: { minLabel: "Minimálna cena", maxLabel: "Maximálna cena" },
       contentRange: {
-        minLabel: "Minimálna úroveň filtrovania obsahu",
-        maxLabel: "Maximálna úroveň filtrovania obsahu",
+        minLabel: "Minimálna úroveň obsahu",
+        maxLabel: "Maximálna úroveň obsahu",
       },
     },
     credits: { credit: "{{count}} kredit", credits: "Kredity: {{count}}" },

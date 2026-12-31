@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   audience: {
     title: "Siapa yang paling cepat jadi pelanggan",
     intro:
-      "Inti tawaran {{appName}}: AI tanpa sensor dengan {{modelCount}} model, filter konten yang diatur pengguna, open source, privasi nomor satu. Itu paling mengena pada:",
+      "Inti tawaran {{appName}}: AI tanpa sensor dengan {{modelCount}} model, tingkat konten yang diatur pengguna, open source, privasi nomor satu. Itu paling mengena pada:",
     group1Title: "Developer dan pengguna teknis",
     group1Body:
       "Sudah membayar beberapa tool AI. Ingin lebih sedikit batasan. ARPU tinggi, retensi tinggi, mereferensikan orang lain di komunitasnya. Target terbaik.",

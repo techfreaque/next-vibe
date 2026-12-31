@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       "Modele z NanoGPT dostają natywne wywołania narzędzi. Venice Uncensored w naszych testach ignorował natywne narzędzia, więc zostaje przy ścieżce opartej na prompcie, która działa.",
   },
   cta: {
-    title: "Wybierz model. Ustaw filtr.",
+    title: "Wybierz model. Wyznacz granice.",
     subtitle:
       "Każdy model powyżej działa w czacie. Porównaj je obok siebie albo po prostu zacznij pisać.",
     chat: "Zacznij czat",

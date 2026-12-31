@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     title: "Ist Wan 3.0 unzensiert? Kommt auf den Anbieter an",
     intro:
       "Die Gewichte eines Modells sind das eine. Die Regeln des Dienstes, der sie ausführt, das andere. Geprüft am 3. Dezember 2026:",
-    ours: "Auf {{appName}}: Wan 3.0 läuft über {{provider}} und liegt in unserer offenen Stufe. Wir setzen keinen eigenen Filter, aber die Moderation des Anbieters greift. Ein abgelehnter Auftrag kostet dich nichts.",
+    ours: "Auf {{appName}}: Wan 3.0 läuft über {{provider}} und liegt in unserer offenen Stufe. Wir zensieren nichts zusätzlich, aber die Moderation des Anbieters greift. Ein abgelehnter Auftrag kostet dich nichts.",
     openrouter:
       "OpenRouter: Die Nutzungsbedingungen verlangen, dass du die Bedingungen des jeweiligen Modells und Anbieters einhältst, und erlauben OpenRouter, Eingaben zu prüfen. Für Wan 3.0 nennt OpenRouter Alibaba als Anbieter.",
     venice:

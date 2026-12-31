@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "Na {{appName}} si môžeš vybrať z {{modelCountClaim}} četových modelov od {{providerCount}} vývojárskych tímov. V ponuke sú bežné, otvorené aj necenzurované modely. Filter nastavuješ pre každý čet zvlášť a kreditmi platíš podľa spotreby. Kód je otvorený a platformu si môžeš spustiť na vlastnom serveri.",
+    "Na {{appName}} si môžeš vybrať z {{modelCountClaim}} četových modelov od {{providerCount}} vývojárskych tímov. V ponuke sú bežné, otvorené aj necenzurované modely. Úroveň obsahu nastavuješ pre každý čet zvlášť a kreditmi platíš podľa spotreby. Kód je otvorený a platformu si môžeš spustiť na vlastnom serveri.",
   intro:
     "Na čet, obrázky, video, hudbu, hlas aj prepis reči používaš tie isté kredity. K modelom sa dostaneš cez prehliadač, príkazový riadok, server MCP alebo API kompatibilné s OpenAI aj Anthropic. Platforma beží na otvorenom frameworku next-vibe v jazyku TypeScript. Z jednej definície koncového bodu vznikne webové rozhranie, príkaz CLI aj nástroj pre AI a MCP.",
   facts: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Úroveň bez cenzúry zahŕňa dva druhy modelov. Abliterované modely sú bežné modely, ktorým odmietanie vystrihli priamo z váh, takže odpovedajú namiesto vykrúcania. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory. Na vstup do tejto úrovne stačí raz potvrdiť vek 18+.",
     consent:
-      "Potvrdenie 18+ a filtre: pri prvom modeli bez cenzúry sa {{appName}} raz opýta, či má používateľ aspoň 18 rokov a súhlasí s tým, že tieto modely môžu písať urážlivý alebo nepravdivý obsah. Odpoveď sa uloží do účtu (u hosťa do relácie, kým sa nezaregistruje) a platí pre chat, generovanie obrázkov aj API. Bežné a otvorené modely potvrdenie nepotrebujú. {{appName}} na modely bez cenzúry nedáva žiadnu vlastnú vrstvu odmietania ani filter obsahu.",
+      "Potvrdenie 18+ a cenzúra: pri prvom modeli bez cenzúry sa {{appName}} raz opýta, či má používateľ aspoň 18 rokov a súhlasí s tým, že tieto modely môžu písať urážlivý alebo nepravdivý obsah. Odpoveď sa uloží do účtu (u hosťa do relácie, kým sa nezaregistruje) a platí pre chat, generovanie obrázkov aj API. Bežné a otvorené modely potvrdenie nepotrebujú. {{appName}} na modely bez cenzúry nedáva žiadnu vlastnú vrstvu odmietania ani cenzúru.",
     uncensoredLineup:
       "Modely bez cenzúry dostupné práve teraz ({{count}}, od najlacnejšieho): {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       "čet s AI bez cenzúry: bežné, otvorené aj necenzurované modely v jednom kreditovom účte",
     models: "Modely",
     modelsDesc:
-      "pri každom modeli nájdeš cenu za správu, veľkosť kontextu, úroveň filtrovania aj priame porovnania",
+      "pri každom modeli nájdeš cenu za správu, veľkosť kontextu, úroveň obsahu aj priame porovnania",
     modelsCompare: "Porovnania modelov",
     modelsCompareDesc:
       "priame porovnanie ceny, kontextu a úrovne obsahu medzi dvoma četovými modelmi",

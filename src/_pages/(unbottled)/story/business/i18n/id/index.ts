@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       title: "Tanya, tidak perlu klik",
       subline:
         "Tanyakan dengan kata-kata Anda dan AI menjalankan alat yang tepat untuk Anda.",
-      body: "Di sini seseorang bertanya faktur mana yang belum dibayar dan mendapat daftar faktur yang asli. Pilih model populer, terbuka, atau tanpa sensor, dengan filter sesuai keinginan.",
+      body: "Di sini seseorang bertanya faktur mana yang belum dibayar dan mendapat daftar faktur yang asli. Pilih model populer, terbuka, atau tanpa sensor, dengan batas sesuai keinginan.",
       cta: "Lihat chat",
     },
   },

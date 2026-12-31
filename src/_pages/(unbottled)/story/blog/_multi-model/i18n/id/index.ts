@@ -29,7 +29,8 @@ export const translations: typeof enTranslations = {
     singleProvider: "Chat yang di-host oleh satu penyedia",
   },
   us: {
-    title: "{{appName}}. Chat yang di-host dengan filter pilihan Anda",
+    title:
+      "{{appName}}. Chat yang di-host, dari mainstream sampai tanpa sensor",
     intro:
       "Ganti model di percakapan yang sama tanpa mengatur kunci penyedia. Katalognya berisi {{modelCount}} model chat, termasuk {{mainstream}} model mainstream, {{open}} model open, dan {{uncensored}} model tanpa sensor. Akses tanpa sensor butuh konfirmasi bahwa Anda berusia 18 tahun ke atas.",
     price:

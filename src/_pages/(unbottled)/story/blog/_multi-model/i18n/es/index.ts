@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     singleProvider: "Chat alojado de un solo proveedor",
   },
   us: {
-    title: "{{appName}}. Chat alojado con distintos niveles de filtrado",
+    title: "{{appName}}. Chat alojado, de convencional a sin censura",
     intro:
       "Cambia de modelo en la misma conversación sin configurar claves API. El catálogo reúne {{modelCount}} modelos de chat, entre ellos {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura. Para usar los modelos sin censura, confirma que tienes al menos 18 años.",
     price:

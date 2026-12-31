@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       title: "Wan 3.0 unzensiert? Filtergrenzen & offene Videomodelle",
       description:
         "Ist Alibaba {{model}} unzensiert? Die normale Version nicht, {{wan30Uncensored}} schon. Was beide erlauben, wie lang Clips werden und was sie kosten.",
-      lead: "{{model}} von Alibaba gibt es hier in zwei Versionen. Die normale läuft in der Stufe Offen: Wir legen keinen eigenen Filter drauf, ihr Anbieter kann explizite Szenen aber ablehnen, und das kostet dich nichts. {{wan30Uncensored}} läuft über {{wanProvider}} ohne diesen Filter, auf demselben Guthaben. {{wanSpecs}}",
+      lead: "{{model}} von Alibaba gibt es hier in zwei Versionen. Die normale läuft in der Stufe Offen: Wir zensieren nichts zusätzlich, ihr Anbieter kann explizite Szenen aber ablehnen, und das kostet dich nichts. {{wan30Uncensored}} läuft über {{wanProvider}} ohne Zensur, auf demselben Guthaben. {{wanSpecs}}",
       workflowTitle:
         "Mit Wan 3.0 starten und sauber auf unzensiertes Video wechseln",
       prepare:
@@ -293,7 +293,7 @@ export const translations: typeof enTranslations = {
       title: "Seedream 5.5 unzensiert? NSFW-Grenzen, Preis & Optionen",
       description:
         "Ist ByteDance Seedream 5.5 unzensiert für NSFW-Bilder? Vergleiche beide Seedream-5.5-Routen mit Lustify v8 und Chroma, samt echtem Preis pro Bild.",
-      lead: "Viele suchen nach einer unzensierten Version von ByteDance Seedream 5.5. Beide Seedream-5.5-Routen laufen hier in der Stufe Offen: Wir legen keinen eigenen Filter drauf, aber ByteDance und der Hoster lehnen explizite Prompts weiterhin ab. Abgelehnte Bilder kosten nichts, und für unzensierte Motive wechselst du direkt zu Lustify v8 oder Chroma.",
+      lead: "Viele suchen nach einer unzensierten Version von ByteDance Seedream 5.5. Beide Seedream-5.5-Routen laufen hier in der Stufe Offen: Wir zensieren nichts zusätzlich, aber ByteDance und der Hoster lehnen explizite Prompts weiterhin ab. Abgelehnte Bilder kosten nichts, und für unzensierte Motive wechselst du direkt zu Lustify v8 oder Chroma.",
       workflowTitle: "Seedream 5.5 testen und sauber die Stufe wechseln",
       prepare:
         "Öffne das Bildstudio über die Karte für {{model}} für fotorealistische oder redaktionelle Motive. Braucht dein Konzept die Stufe Unzensiert, bestätige einmal 18+ und wähle Lustify v8 oder Chroma. Halte eine klare Szenenbeschreibung bereit.",
@@ -358,7 +358,7 @@ export const translations: typeof enTranslations = {
       title: "{{kimiUncensored}}: {{kimiContext}} Kontext & Preis im Test",
       description:
         "Nutze {{kimiUncensored}} online mit {{kimiContext}} Tokens Kontext ohne Verweigerungen. Wann es {{glmUncensored}} und DeepSeek V4.1 Flash schlägt.",
-      lead: "{{model}} ist die abliterierte Fassung von Moonshot AIs Kimi K3.1 Pro mit einer Million Tokens Kontext. Ideal, wenn lange Codebasen, Buchmanuskripte oder mehrteilige Dokumente sauber ausgewertet werden sollen, ohne dass ein Sicherheitsfilter die Analyse abbricht.",
+      lead: "{{model}} ist die abliterierte Fassung von Moonshot AIs Kimi K3.1 Pro mit einer Million Tokens Kontext. Ideal, wenn lange Codebasen, Buchmanuskripte oder mehrteilige Dokumente sauber ausgewertet werden sollen, ohne dass eine Verweigerung die Analyse abbricht.",
       workflowTitle: "Langen Kontext in einem Durchgang prüfen",
       prepare:
         "Öffne einen Chat mit {{model}} und füge zwei bis drei lange Dokumente oder eine komplette Moduldatei ein. Bestätige einmalig 18+ für die Stufe Unzensiert und halte für kurze Rückfragen ein günstigeres Modell wie {{deepseekUncensored}} bereit.",
@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
         "Prüfe den fertigen Clip in voller Größe auf stabile Hände, saubere Beleuchtung und flüssige Bewegung. Wenn ein Modell ein Detail weichzeichnet, teste exakt denselben Prompt mit {{uncensoredVideos}}.",
       question: "Welche KI-Videomodelle sind hier tatsächlich unzensiert?",
       answer:
-        "{{videoTiers}} {{wan30}} und {{kling}} gehören zur Stufe Offen: Wir legen keinen eigenen Filter drauf, die Moderation des Anbieters gilt aber weiter. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} und {{kling}} gehören zur Stufe Offen: Wir zensieren nichts zusätzlich, die Moderation des Anbieters gilt aber weiter. {{videoRefusals}}",
     },
     spicychat: {
       title: "SpicyChat Alternativen (2026): Unzensiertes Rollenspiel",

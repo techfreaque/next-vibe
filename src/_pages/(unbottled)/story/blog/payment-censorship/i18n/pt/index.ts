@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Conteúdo adulto, porque não recusa",
-    p1: "O unbottled.ai é uma plataforma de IA geral. Chat, imagens, vídeo, música, voz, uma API. Modelos populares ao lado de modelos sem censura. Adultos escolhem o próprio nível de filtro, e os modelos sem censura ficam atrás de uma confirmação única de 18+. Esse é todo o crime.",
+    p1: "O unbottled.ai é uma plataforma de IA geral. Chat, imagens, vídeo, música, voz, uma API. Modelos populares ao lado de modelos sem censura. Adultos escolhem o próprio nível de conteúdo, e os modelos sem censura ficam atrás de uma confirmação única de 18+. Esse é todo o crime.",
     p2: "Pelo que conseguimos ver, o que nos marcou não é o que publicamos. É o que nossa IA se recusa a recusar. Um modelo que responde uma pergunta difícil em vez de dar sermão cai, aos olhos da indústria de pagamentos, no mesmo balaio que pornografia. Pense nisso.",
     callout:
       "Um chatbot que responde você agora é conteúdo adulto. Isso não é regra de segurança. É regra sobre o que pode ser dito.",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Sem censura continua sem censura",
-    p1: "Sem censura no unbottled significa que não adicionamos filtros de conteúdo nem camadas de recusa nossas. Isso não mudou por um botão de checkout e não vai mudar pelo próximo. Uma plataforma que larga seus princípios no momento em que o dinheiro é ameaçado nunca teve princípios. Tinha uma estratégia de preço.",
+    p1: "Sem censura no unbottled significa que não adicionamos bloqueios de conteúdo nem camadas de recusa nossas. Isso não mudou por um botão de checkout e não vai mudar pelo próximo. Uma plataforma que larga seus princípios no momento em que o dinheiro é ameaçado nunca teve princípios. Tinha uma estratégia de preço.",
     p2Before: "Assinou com cartão antes de 28 de novembro? Sua",
     subscriptionLink: "página de assinatura",
     p2After: "tem a migração com um clique. Seus dias pagos vão junto.",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Isso eles não conseguem desligar.",
     subtitle:
-      "Cartão ou cripto, créditos em segundos. Modelos sem censura e populares lado a lado. Seu filtro, sua decisão.",
+      "Cartão ou cripto, créditos em segundos. Modelos sem censura e populares lado a lado. Seus limites, sua decisão.",
     chat: "Pergunte algo de verdade",
     plans: "Escolher um plano",
   },

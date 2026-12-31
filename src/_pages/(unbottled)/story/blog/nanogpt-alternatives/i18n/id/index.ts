@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: semua jenis model, satu saldo",
     intro:
-      "{{modelCount}} model chat dalam satu chat. Anda pilih tingkat filter per pesan.",
+      "{{modelCount}} model chat dalam satu chat. Anda pilih tingkat konten per pesan.",
     models:
       "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     fit: "NanoGPT di dalamnya: {{nanoGptModels}} model kami berjalan lewat NanoGPT, termasuk {{nanoGptExamples}}. Plus {{imageModels}} model gambar, {{videoModels}} video dan {{musicModels}} musik dengan saldo yang sama.",

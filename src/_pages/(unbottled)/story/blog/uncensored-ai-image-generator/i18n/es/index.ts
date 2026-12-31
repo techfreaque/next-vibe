@@ -18,12 +18,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "{{appName}} ofrece {{uncensoredCount}} modelos de imagen IA sin censura junto a {{openCount}} abiertos y {{mainstreamCount}} convencionales, desde {{uncensoredPrice}} por imagen sin censura. Sin desenfoque. Pruébalos en tu navegador con {{guestCredits}} créditos gratis de invitado al mes y sin registro, o usa los mismos modelos por la API de imágenes /v1 con cualquier plan desde {{subPrice}} al mes. Para el chat, el mismo saldo da acceso a modelos abliterados y a UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
-    p2: "¿Cuál usar? Chroma para imágenes sin censura en cualquier estilo, Lustify para cuerpos fotorrealistas y Qwen Edit Uncensored para cambiar una foto que ya tienes. Abajo: todos los modelos disponibles lado a lado con su nivel de filtro y su precio real por imagen, la mejor opción para cada tarea y cómo crear o editar una imagen desde un chat o desde la página del generador de imágenes.",
+    p2: "¿Cuál usar? Chroma para imágenes sin censura en cualquier estilo, Lustify para cuerpos fotorrealistas y Qwen Edit Uncensored para cambiar una foto que ya tienes. Abajo: todos los modelos disponibles lado a lado con su nivel de contenido y su precio real por imagen, la mejor opción para cada tarea y cómo crear o editar una imagen desde un chat o desde la página del generador de imágenes.",
   },
   exists: {
     title: "¿Existe un generador de imágenes IA sin censura?",
     intro:
-      "Sí. Aquí funcionan {{uncensoredCount}} modelos de imagen sin censura, visibles en nuestra página de modelos en vivo y sin desenfoque añadido por nuestra parte. Dos crean imágenes a partir de texto y dos editan una imagen que tú les das. Tú eliges el nivel de filtro en cada imagen; los modelos convencionales mantienen los filtros de su proveedor.",
+      "Sí. Aquí funcionan {{uncensoredCount}} modelos de imagen sin censura, visibles en nuestra página de modelos en vivo y sin desenfoque añadido por nuestra parte. Dos crean imágenes a partir de texto y dos editan una imagen que tú les das. Tú eliges el nivel de contenido en cada imagen; los modelos convencionales mantienen los filtros de su proveedor.",
     models: {
       lustify:
         "Imágenes fotorrealistas para adultos. Hecho para cuerpos y piel. Flojo con el texto dentro de la imagen y con escenas complejas.",
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
       "Los modelos sin censura son para adultos. La primera vez que uses uno, confirmas que tienes 18 años o más. Una sola vez. A partir de ahí decides tú lo que creas, no una corporación.",
   },
   levels: {
-    title: "Qué significan los niveles de filtro en imágenes",
+    title: "Qué significan los niveles de contenido en imágenes",
     intro: "Cada modelo de imagen tiene uno de estos tres niveles.",
     mainstream:
       "Convencionales ({{mainstreamCount}} modelos): OpenAI y Recraft. Filtros estrictos. Muy buenos con texto y diseño, inútiles para todo lo que marcaría un equipo de seguridad de marca.",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Primero los sin censura, luego los abiertos y al final los convencionales. Dentro de cada nivel, del más barato al más caro. Los precios incluyen nuestro margen del {{markup}} %. 1 crédito = {{creditValue}}.",
     colModel: "Modelo",
-    colFilter: "Nivel de filtro",
+    colFilter: "Nivel de contenido",
     colInput: "Entrada",
     colCredits: "Créditos / imagen",
     colPrice: "Precio / imagen",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     title: "Preguntas frecuentes",
     exists: {
       q: "¿Existe un generador de imágenes IA sin restricciones?",
-      a: "Sí. {{appName}} ofrece {{uncensoredCount}} modelos de imagen sin censura en nuestra página de modelos en vivo: Chroma y Lustify crean imágenes a partir de texto, y Qwen Edit Uncensored y FireRed editan tus propias imágenes. Tú eliges el nivel de filtro en cada imagen; los modelos convencionales mantienen sus propios filtros. Una confirmación única de mayoría de edad desbloquea el nivel sin censura.",
+      a: "Sí. {{appName}} ofrece {{uncensoredCount}} modelos de imagen sin censura en nuestra página de modelos en vivo: Chroma y Lustify crean imágenes a partir de texto, y Qwen Edit Uncensored y FireRed editan tus propias imágenes. Tú eliges el nivel de contenido en cada imagen; los modelos convencionales mantienen sus propios filtros. Una confirmación única de mayoría de edad desbloquea el nivel sin censura.",
     },
     best: {
       q: "¿Cuál es el mejor modelo de imagen sin censura?",

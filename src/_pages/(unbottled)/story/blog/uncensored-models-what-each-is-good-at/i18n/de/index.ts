@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     gemma: {
       maker: "Google (über Venice)",
       basis:
-        "Gemma 4 26B MoE, Filter entfernt. {{context}} Kontext, liest Bilder.",
+        "Gemma 4 26B MoE, Verweigerungen entfernt. {{context}} Kontext, liest Bilder.",
       good: "Schnell, günstig, multimodal. Für den Preis ein großes Kontextfenster.",
       weak: "Tiefes Reasoning. Schneller Antworter, kein Grübler. Googles Training prägt weiter, wie es heikle Themen einordnet.",
     },
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
     apiLink: "Unzensierte KI per API: kompatibel mit OpenAI und Anthropic",
   },
   cta: {
-    title: "Modell wählen. Filter setzen.",
+    title: "Modell wählen. Grenzen setzen.",
     subtitle:
       "Jedes unzensierte Modell hier ist im Chat verfügbar. Vergleich sie an deiner eigenen Frage, oder leg einfach los.",
     chat: "Chat starten",

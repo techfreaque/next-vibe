@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Comparer les modèles IA",
     description:
-      "Comparez les modèles IA disponibles selon leur prix, leur fenêtre de contexte, leurs capacités et leurs filtres de contenu.",
+      "Comparez les modèles IA disponibles selon leur prix, leur fenêtre de contexte, leurs capacités et leur niveau de contenu.",
   },
   meta: {
     category: "Modèles d'IA",
@@ -399,8 +399,7 @@ export const translations: typeof enTranslations = {
       yes: "Oui.",
       consent:
         "Pour utiliser un modèle de chat non censuré, confirmez une fois que vous avez au moins 18 ans.",
-      ownFilter:
-        "{{appName}} n’ajoute ni couche de refus ni filtre de contenu.",
+      ownFilter: "{{appName}} n’ajoute ni couche de refus ni censure.",
     },
     api: {
       q: "Puis-je utiliser {{model}} via API ?",
@@ -545,7 +544,7 @@ export const translations: typeof enTranslations = {
       "{{chat}} modèles de chat, plus {{image}} modèles d'image, {{video}} de vidéo, {{music}} de musique et {{voice}} de voix",
     title: "Modèles d’IA sans censure et classiques sur {{appName}}",
     subtitle:
-      "Grand public, ouverts et non censurés. Prix réels par message, tailles de contexte réelles. Le filtre, c'est vous qui le choisissez. Pas nous.",
+      "Grand public, ouverts et non censurés. Prix réels par message, tailles de contexte réelles. Les limites, c'est vous qui les fixez. Pas nous.",
     searchLabel: "Rechercher des modèles",
     searchPlaceholder: "Nom ou labo : Claude, DeepSeek, Venice…",
     tierCount: "{{count}} modèles",

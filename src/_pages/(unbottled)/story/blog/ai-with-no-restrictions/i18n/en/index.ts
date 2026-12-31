@@ -21,7 +21,7 @@ export const translations = {
   answer: {
     title: "The short answer",
     exists:
-      "No topic restrictions: pick an uncensored model such as {{fastName}} or {{deepName}}. We add no content filter on top.",
+      "No topic restrictions: pick an uncensored model such as {{fastName}} or {{deepName}}. We add no censorship on top.",
     mainstream:
       "ChatGPT, Gemini and Claude keep their providers' rules everywhere: in their apps, over the API and in any other chat that offers them.",
     where:
@@ -46,7 +46,7 @@ export const translations = {
         uncensored: "Straight answer. Ask for caveats if you want them.",
       },
       platform: {
-        limit: "Extra platform filter",
+        limit: "Extra platform censorship",
         mainstream: "Moderation layers on top of the model.",
         uncensored: "None. Your prompt reaches the model as you wrote it.",
       },
@@ -113,14 +113,14 @@ export const translations = {
     cost: "It is not unlimited. Free credits cover dozens of messages on {{fastName}} a month; heavy use needs a plan.",
     law: "It does not change the law. We do not censor outputs; the responsibility for using them is yours.",
     callout:
-      "We add no content filter, no safety layer and no refusal step on top of the uncensored models.",
+      "We add no censorship, no safety layer and no refusal step on top of the uncensored models.",
     refusalLink: "The refusal index: which AI answers what",
   },
   faq: {
     title: "FAQ",
     exists: {
       q: "Is there an AI with no restrictions?",
-      a: "Yes. Uncensored models answer topics mainstream chatbots refuse. {{appName}} runs {{uncensored}} of them, with no extra content filter on top.",
+      a: "Yes. Uncensored models answer topics mainstream chatbots refuse. {{appName}} runs {{uncensored}} of them, with no extra censorship on top.",
     },
     free: {
       q: "Is there a free AI with no restrictions?",

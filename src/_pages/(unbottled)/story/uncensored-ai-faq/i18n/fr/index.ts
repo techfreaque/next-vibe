@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Qu'est-ce qui distingue {{appName}} ?",
-    a: "Des modèles grand public, ablitérés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de filtre à chaque chat. {{modelCount}} modèles de chat actuels issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
+    a: "Des modèles grand public, ablitérés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de contenu à chaque chat. {{modelCount}} modèles de chat actuels issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
     link: "{{appName}} face à {{platformCount}} autres plateformes",
   },
   chatgpt: {

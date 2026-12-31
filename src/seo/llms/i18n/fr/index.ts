@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "Sur {{appName}}, vous avez le choix entre {{modelCountClaim}} modèles de chat de {{providerCount}} laboratoires, des modèles grand public aux modèles ouverts ou sans censure. Vous réglez le filtre pour chaque conversation et payez à l’usage, en crédits. Le code est libre et vous pouvez héberger la plateforme vous-même.",
+    "Sur {{appName}}, vous avez le choix entre {{modelCountClaim}} modèles de chat de {{providerCount}} laboratoires, des modèles grand public aux modèles ouverts ou sans censure. Vous choisissez le niveau de contenu pour chaque conversation et payez à l’usage, en crédits. Le code est libre et vous pouvez héberger la plateforme vous-même.",
   intro:
     "Modèles de chat, d'image, de vidéo, de musique, de voix et de transcription sur un seul solde de crédits. Utilisez-les dans le navigateur, en ligne de commande, comme serveur MCP ou via une API compatible OpenAI et Anthropic. Construit sur next-vibe, un framework TypeScript open source où une seule définition d'endpoint devient l'interface web, la commande CLI, l'outil IA et l'outil MCP.",
   facts: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Niveau sans censure : deux types de modèles. Les modèles ablitérés sont des modèles grand public dont les refus ont été retirés des poids, ils répondent donc au lieu d'esquiver. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant. Le niveau sans censure demande une confirmation unique de majorité (18+).",
     consent:
-      "Confirmation 18+ et filtres : au premier modèle sans censure, {{appName}} demande une seule fois si la personne a 18 ans ou plus et accepte que ces modèles puissent écrire des contenus choquants ou faux. La réponse est enregistrée sur le compte (ou dans la session invité jusqu’à l’inscription) et vaut pour le chat, la génération d’images et l’API. Les modèles grand public et ouverts n’en ont pas besoin. {{appName}} n’ajoute ni couche de refus ni filtre de contenu par-dessus les modèles sans censure.",
+      "Confirmation 18+ et censure : au premier modèle sans censure, {{appName}} demande une seule fois si la personne a 18 ans ou plus et accepte que ces modèles puissent écrire des contenus choquants ou faux. La réponse est enregistrée sur le compte (ou dans la session invité jusqu’à l’inscription) et vaut pour le chat, la génération d’images et l’API. Les modèles grand public et ouverts n’en ont pas besoin. {{appName}} n’ajoute ni couche de refus ni censure par-dessus les modèles sans censure.",
     uncensoredLineup:
       "Modèles sans censure disponibles maintenant ({{count}}, du moins cher au plus cher) : {{models}}.",
     lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",

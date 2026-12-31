@@ -173,7 +173,7 @@ export const translations = {
     chat: {
       title: "Ask instead of clicking",
       subline: "Ask in plain words and the AI runs the matching tool for you.",
-      body: "Here someone asks which invoices are still open and gets the real invoice list back. Pick mainstream, open or uncensored models, with as much filtering as you want.",
+      body: "Here someone asks which invoices are still open and gets the real invoice list back. Pick mainstream, open or uncensored models. You set the limits.",
       cta: "See the chat",
     },
   },

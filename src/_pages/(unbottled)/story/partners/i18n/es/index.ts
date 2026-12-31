@@ -122,8 +122,8 @@ export const translations: typeof enTranslations = {
       body: "Los modelos más conocidos junto a modelos abiertos y sin censura, en un solo chat. Lo sin censura viene en dos tipos: modelos convencionales a los que se les han quitado las negativas, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional. Cada usuario cambia cuando quiere.",
     },
     control: {
-      title: "Ellos fijan el nivel de filtro",
-      body: "Nada de negativas silenciosas decididas por otros. Cada usuario elige cuánto filtro quiere.",
+      title: "Ellos ponen los límites",
+      body: "Nada de negativas silenciosas decididas por otros. Cada usuario elige modelos convencionales, abiertos o sin censura.",
     },
     free: {
       title: "Gratis para empezar",

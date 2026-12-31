@@ -120,8 +120,8 @@ export const translations = {
       body: "The big-name models next to open and uncensored ones, in one chat. Uncensored comes in two kinds: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet. Users switch whenever they want.",
     },
     control: {
-      title: "They set the filter level",
-      body: "No silent refusals decided for them. Each user picks how much filtering they want.",
+      title: "They set the limits",
+      body: "No silent refusals decided for them. Each user picks mainstream, open or uncensored models.",
     },
     free: {
       title: "Free to start",

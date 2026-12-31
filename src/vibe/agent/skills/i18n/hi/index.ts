@@ -3282,7 +3282,7 @@ export const translations: typeof enTranslations = {
     },
     contentLevel: {
       label: "कंटेंट लेवल",
-      description: "मॉडल के लिए कंटेंट फ़िल्टरिंग लेवल (मेनस्ट्रीम, ओपन या अनसेंसर्ड)",
+      description: "मॉडल के लिए कंटेंट लेवल (मेनस्ट्रीम, ओपन या अनसेंसर्ड)",
     },
     contentRange: {
       label: "कंटेंट रेंज",

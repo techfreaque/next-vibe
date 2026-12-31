@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   audience: {
     title: "Komu sa platforma hodí",
     intro:
-      "{{appName}} spája AI bez cenzúry, {{modelCount}} modelov, výber filtrov, otvorený kód a dôraz na súkromie. Najviac to oceňujú tieto skupiny:",
+      "{{appName}} spája AI bez cenzúry, {{modelCount}} modelov, voľbu úrovne obsahu, otvorený kód a dôraz na súkromie. Najviac to oceňujú tieto skupiny:",
     group1Title: "Vývojári a technickí používatelia",
     group1Body:
       "Už platia za viaceré nástroje AI a chcú menej obmedzení. Zvyknú zostať dlhšie, míňajú viac a odporúčajú službu ďalej vo svojich komunitách. Tu sa oslovovanie oplatí najviac.",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     title: "Obsah, ktorý vedie k registráciám",
     angle1Title: "„Porovnal som 10 nástrojov AI. Tento som si nechal.“",
     angle1Body:
-      "V tejto kategórii privádzajú najviac odporúčaní porovnania. Začni výberom modelov, cenou a kontrolou nad filtrami. Ukáž rozdiel oproti službám s jediným modelom.",
+      "V tejto kategórii privádzajú najviac odporúčaní porovnania. Začni výberom modelov, cenou a slobodou slova. Ukáž rozdiel oproti službám s jediným modelom.",
     angle2Title: "Vývojárske komunity",
     angle2Body:
       "README na GitHube, vývojárske Discordy, r/LocalLLaMA a Hacker News. Technickí používatelia zvyknú míňať viac a odporúčať ďalej vo svojich komunitách. Zverejni aj zručnosť. Zarábaš, keď ju zdieľajú iní.",

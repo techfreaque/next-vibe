@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       fireRed: "सटीक बदलाव, बाकी इमेज जस की तस",
       other: "मॉडल पेज देखें",
     },
-    allLink: "हर इमेज मॉडल, फ़िल्टर लेवल और कीमत के साथ",
+    allLink: "हर इमेज मॉडल, कंटेंट लेवल और कीमत के साथ",
   },
   limits: {
     title: "सीमाएं, साफ़-साफ़",

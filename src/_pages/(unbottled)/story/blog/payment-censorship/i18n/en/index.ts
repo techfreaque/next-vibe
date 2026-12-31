@@ -21,7 +21,7 @@ export const translations = {
   },
   verdict: {
     title: "Adult content, because it won't refuse",
-    p1: "unbottled.ai is a general AI platform. Chat, images, video, music, speech, an API. Mainstream models next to uncensored ones. Adults pick their own filter level, and the uncensored models sit behind a one-time 18+ confirmation. That is the whole crime.",
+    p1: "unbottled.ai is a general AI platform. Chat, images, video, music, speech, an API. Mainstream models next to uncensored ones. Adults pick their own content level, and the uncensored models sit behind a one-time 18+ confirmation. That is the whole crime.",
     p2: "As far as we can tell, what got us flagged is not what we publish. It is what our AI refuses to refuse. A model that answers a hard question instead of lecturing you lands, in the eyes of the payment industry, in the same bucket as porn. Let that sink in.",
     callout:
       "A chatbot that answers you is now adult content. That is not a safety rule. That is a speech rule.",
@@ -86,7 +86,7 @@ export const translations = {
   },
   refuse: {
     title: "Uncensored stays uncensored",
-    p1: "Uncensored on unbottled means we add no content filters and no refusal layers of our own. That did not change for a checkout button, and it will not change for the next one. A platform that drops its principles the moment its money is threatened never had principles. It had a pricing strategy.",
+    p1: "Uncensored on unbottled means we add no censorship and no refusal layers of our own. That did not change for a checkout button, and it will not change for the next one. A platform that drops its principles the moment its money is threatened never had principles. It had a pricing strategy.",
     p2Before: "Subscribed by card before 28 November? Your",
     subscriptionLink: "subscription page",
     p2After: "has the one-click move. Your paid days come with you.",
@@ -97,7 +97,7 @@ export const translations = {
   cta: {
     title: "They can't switch this off.",
     subtitle:
-      "Card or crypto, credits in seconds. Uncensored and mainstream models side by side. Your filter, your call.",
+      "Card or crypto, credits in seconds. Uncensored and mainstream models side by side. Your limits, your call.",
     chat: "Ask something real",
     plans: "Pick a plan",
   },

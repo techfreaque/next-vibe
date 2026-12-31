@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       fireRed: "Edições precisas, o resto da imagem intacto",
       other: "Veja a página do modelo",
     },
-    allLink: "Todos os modelos de imagem com nível de filtro e preço",
+    allLink: "Todos os modelos de imagem com nível de conteúdo e preço",
   },
   limits: {
     title: "Os limites, sem rodeios",
@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       "Uso comercial: nosso catálogo o marca como restrito por uma licença comunitária, e a página no Civitai traz os termos de licença do próprio criador. Leia os dois antes de vender qualquer coisa feita com ele.",
     law: "Sem censura, a responsabilidade legal é sua. Imagens sexuais de menores são crime em qualquer lugar. Em muitos países, imagens sexuais de uma pessoa real feitas sem consentimento também são.",
     callout:
-      "Sem censura significa que não adicionamos filtro. Não significa que o modelo é bom em tudo. Use-o naquilo em que ele é melhor.",
+      "Sem censura significa que não censuramos seus prompts nem os resultados. Não significa que o modelo é bom em tudo. Use-o naquilo em que ele é melhor.",
   },
   faq: {
     title: "Perguntas frequentes",

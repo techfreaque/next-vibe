@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     singleProvider: "Gehosteter Chat eines Anbieters",
   },
   us: {
-    title: "{{appName}}. KI-Chat mit wählbarer Filterstufe",
+    title: "{{appName}}. KI-Chat von Mainstream bis unzensiert",
     intro:
       "Wechsle mitten im Gespräch das Modell, ganz ohne eigene API-Schlüssel. Im Katalog stehen {{modelCount}} Chatmodelle, darunter {{mainstream}} Mainstream-Modelle, {{open}} offene und {{uncensored}} unzensierte Modelle. Für unzensierte Modelle bestätigst du, dass du mindestens 18 bist.",
     price:

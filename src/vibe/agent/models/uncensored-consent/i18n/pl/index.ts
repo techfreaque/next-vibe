@@ -131,12 +131,12 @@ export const translations: typeof enTranslations = {
     eyebrow: "Modele bez cenzury",
     title: "Tylko dla dorosłych. Bez cenzury.",
     stance:
-      "To ludzie decydują, co czytają. Nie korporacja. Dlatego pytamy raz, zamiast filtrować każdą odpowiedź.",
+      "To ludzie decydują, co czytają. Nie korporacja. Dlatego pytamy raz, zamiast cenzurować każdą odpowiedź.",
     modelLine: "Ten czat działa na modelu {{model}}.",
     pointAge: "Mam ukończone 18 lat.",
     pointContent:
       "Modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści.",
-    pointNoFilter: "Nic tego nie filtruje. Ani model, ani my.",
+    pointNoFilter: "Nikt tego nie cenzuruje. Ani model, ani my.",
     pointResponsible:
       "Biorę odpowiedzialność za to, jak wykorzystam to, co napisze.",
     agree: "Mam 18+ i się zgadzam",

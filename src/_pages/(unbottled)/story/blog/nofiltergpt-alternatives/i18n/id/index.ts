@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: semua jenis model dalam satu chat",
     intro:
-      "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih tingkat filter per pesan.",
+      "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih tingkat konten per pesan.",
     models:
       "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     switch:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
       "Abliterated, fine-tuned, atau punya pandangan dunia sendiri: tiga jenisnya",
   },
   cta: {
-    title: "Pilih modelnya. Bukan cuma filternya.",
+    title: "Pilih modelnya. Bukan cuma labelnya.",
     subtitle:
       "{{guestCredits}} kredit gratis per bulan, tanpa akun. Mulai incognito dan coba model apa pun.",
     start: "Mulai chat incognito",

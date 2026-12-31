@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     singleProvider: "Chat hébergé d’un seul fournisseur",
   },
   us: {
-    title: "{{appName}}. Un chat hébergé avec le choix du filtrage",
+    title: "{{appName}}. Un chat hébergé, du grand public au non censuré",
     intro:
       "Changez de modèle au fil d’une conversation, sans configurer de clé API. Le catalogue compte {{modelCount}} modèles de chat, dont {{mainstream}} généralistes, {{open}} ouverts et {{uncensored}} sans censure. Pour accéder aux modèles sans censure, vous devez confirmer que vous avez au moins 18 ans.",
     price:

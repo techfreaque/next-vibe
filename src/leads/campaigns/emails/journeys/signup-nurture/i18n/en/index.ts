@@ -23,13 +23,13 @@ export const translations = {
     signature: "The unbottled.ai team",
   },
   followup2: {
-    subject: "your censorship filter settings",
+    subject: "how uncensored you want it",
     previewText: "you control what the AI can and can't do",
     greeting: "Hey,",
     preferences:
       "One feature we want to make sure you know about: censorship controls. You decide what the AI will and won't engage with.",
     filterControl:
-      "Head to Settings → Filters to customize your experience. You can allow or restrict specific content categories based on your needs.",
+      "Pick the model in the chat: mainstream, open or uncensored. You can switch for every message.",
     signature: "The unbottled.ai team",
   },
   followup3: {

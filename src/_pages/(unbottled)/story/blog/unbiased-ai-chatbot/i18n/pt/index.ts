@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} contra os populares",
     intro:
-      "Páginas lado a lado: contexto, preço e filtro do modelo contrário frente aos grandes nomes.",
+      "Páginas lado a lado: contexto, preço e nível de conteúdo do modelo contrário frente aos grandes nomes.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

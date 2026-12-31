@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Opýtať sa {{model}} ({{price}} za správu)",
     indexLink: "Ktoré modely čo odmietajú: index odmietnutí",
     callout:
-      "Nad modely bez cenzúry nepridávame žiadny filter. Modely bez cenzúry si raz vypýtajú potvrdenie veku 18+.",
+      "Nad modely bez cenzúry nepridávame žiadne obmedzenia. Modely bez cenzúry si raz vypýtajú potvrdenie veku 18+.",
   },
   price: {
     title: "Koľko to stojí na {{appName}}",

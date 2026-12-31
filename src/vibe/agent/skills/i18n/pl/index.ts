@@ -1154,7 +1154,7 @@ export const translations: typeof enTranslations = {
           description: "Grok 4.7 rozmawia swobodniej niż Claude i ChatGPT.",
           strength: "Mówi prosto z mostu i ma cięty dowcip",
           weakness:
-            "Wciąż często odmawia. Do rozmów bez filtrów wybierz „Bez cenzury”.",
+            "Wciąż często odmawia. Do rozmów bez cenzury wybierz „Bez cenzury”.",
         },
         vision: {
           description:
@@ -1228,7 +1228,7 @@ export const translations: typeof enTranslations = {
           description: "Grok 4.7 rozmawia swobodniej niż Claude i ChatGPT.",
           strength: "Mówi prosto z mostu i ma cięty dowcip",
           weakness:
-            "Wciąż często odmawia. Do rozmów bez filtrów wybierz „Bez cenzury”.",
+            "Wciąż często odmawia. Do rozmów bez cenzury wybierz „Bez cenzury”.",
         },
         vision: {
           description:
@@ -3286,7 +3286,7 @@ export const translations: typeof enTranslations = {
     contentLevel: {
       label: "Poziom treści",
       description:
-        "Poziom filtrowania treści dla modelu (główny nurt, otwarty lub bez cenzury)",
+        "Poziom treści dla modelu (główny nurt, otwarty lub bez cenzury)",
     },
     minContent: {
       label: "Minimalny poziom treści",

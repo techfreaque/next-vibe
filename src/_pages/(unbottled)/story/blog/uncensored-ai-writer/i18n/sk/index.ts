@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   },
   pairs: {
     title: "Porovnaj modely na beletriu",
-    intro: "Porovnaj kontext, cenu a filter, kým minieš prvý kredit.",
+    intro: "Porovnaj kontext, cenu a úroveň obsahu, kým minieš prvý kredit.",
     link: "{{a}} a {{b}}",
   },
   faq: {

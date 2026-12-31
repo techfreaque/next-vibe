@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "आपके कैरेक्टर। आपका फ़िल्टर।",
+    title: "आपके कैरेक्टर। आपकी सीमाएँ।",
     subtitle:
       "महीने के {{guestCredits}} फ़्री क्रेडिट, अकाउंट नहीं चाहिए। रोलप्ले शुरू कीजिए और मॉडल चुनिए।",
     start: "रोलप्ले शुरू करें",

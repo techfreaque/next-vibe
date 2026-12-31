@@ -1,6 +1,6 @@
 # next-vibe
 
-next-vibe is an open-source SaaS framework that turns one TypeScript endpoint definition into a web page, CLI command, MCP tool, AI tool, native screen, and cron job. Its flagship app, [unbottled.ai](https://unbottled.ai), lets users choose their filtering level by switching between mainstream, open, and uncensored chat models.
+next-vibe is an open-source SaaS framework that turns one TypeScript endpoint definition into a web page, CLI command, MCP tool, AI tool, native screen, and cron job. Its flagship app, [unbottled.ai](https://unbottled.ai), lets users set their own limits by switching between mainstream, open, and uncensored chat models.
 
 ## Why next-vibe
 

@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Rechtswidrige Nutzung und reale Personen",
       stance:
-        "Wir setzen keine eigenen Inhaltsfilter oder Verweigerungsmechanismen ein. Sie entscheiden selbst, was Sie fragen, lesen und erstellen; dabei gelten die Altersregeln im Abschnitt Mindestalter und Minderjährige. Inhalte, die anstößig, provokant oder umstritten, aber rechtmäßig sind, sind erlaubt. Sie sind für das verantwortlich, was Sie erzeugen, und für das, was Sie damit tun, insbesondere wenn Sie es veröffentlichen.",
+        "Wir setzen keine eigenen Inhaltssperren oder Verweigerungsmechanismen ein. Sie entscheiden selbst, was Sie fragen, lesen und erstellen; dabei gelten die Altersregeln im Abschnitt Mindestalter und Minderjährige. Inhalte, die anstößig, provokant oder umstritten, aber rechtmäßig sind, sind erlaubt. Sie sind für das verantwortlich, was Sie erzeugen, und für das, was Sie damit tun, insbesondere wenn Sie es veröffentlichen.",
       intro:
         "Manche Nutzungen sind rechtswidrig, unabhängig davon, wie sich ein Modell verhält. Auf {{appName}} sind sie verboten:",
       items: {

@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} contro il mainstream",
     intro:
-      "Confronti diretti: contesto, prezzo e filtro del modello controcorrente contro i grandi nomi.",
+      "Confronti diretti: contesto, prezzo e livello di contenuto del modello controcorrente contro i grandi nomi.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

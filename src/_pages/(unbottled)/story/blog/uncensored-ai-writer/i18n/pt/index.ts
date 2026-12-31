@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   hero: {
     backToBlog: "Voltar ao blog",
     readTime: "8 min de leitura",
-    title: "Escritor de histórias IA sem censura: suas cenas sem filtro.",
+    title: "Escritor de histórias IA sem censura: suas cenas sem suavizar.",
     subtitle:
       "Compare {{count}} modelos sem censura para ficção. Veja quantas páginas do seu manuscrito cabem em cada um e quanto custa uma mensagem com resposta.",
   },
@@ -125,7 +125,8 @@ export const translations: typeof enTranslations = {
   },
   pairs: {
     title: "Compare os modelos de ficção lado a lado",
-    intro: "Contexto, preço e filtro lado a lado, antes de gastar um crédito.",
+    intro:
+      "Contexto, preço e nível de conteúdo lado a lado, antes de gastar um crédito.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

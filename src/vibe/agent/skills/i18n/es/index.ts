@@ -3444,7 +3444,7 @@ export const translations: typeof enTranslations = {
     contentLevel: {
       label: "Nivel de contenido",
       description:
-        "Nivel de filtrado de contenido del modelo (convencional, abierto o sin censura)",
+        "Nivel de contenido del modelo (convencional, abierto o sin censura)",
     },
     contentRange: {
       label: "Rango de contenido",

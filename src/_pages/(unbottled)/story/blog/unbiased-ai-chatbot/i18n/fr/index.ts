@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} face au grand public",
     intro:
-      "Des pages de comparaison directe : contexte, prix et filtre du modèle à contre-courant face aux grands noms.",
+      "Des pages de comparaison directe : contexte, prix et niveau de contenu du modèle à contre-courant face aux grands noms.",
     link: "{{a}} vs {{b}}",
   },
   faq: {

@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 sem censura? O que ele permite e preço por clipe",
       description:
-        "O Wan 3.0, da Alibaba, transforma texto ou imagem em vídeo com áudio nativo, de até {{seconds}} segundos. Veja os filtros no {{appName}} e quanto custa um clipe.",
+        "O Wan 3.0, da Alibaba, transforma texto ou imagem em vídeo com áudio nativo, de até {{seconds}} segundos. Veja o que ele recusa no {{appName}} e quanto custa um clipe.",
       heading: "O Wan 3.0 é sem censura?",
       answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtros e preço por clipe",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     seedance25: {
       title: "Seedance 2.5 Flash sem censura? Filtros e preço",
       description:
-        "O Seedance 2.5 Flash da ByteDance cria vídeos com áudio de até {{seconds}} s. Veja os filtros dele no {{appName}} e quais modelos de vídeo são sem censura.",
+        "O Seedance 2.5 Flash da ByteDance cria vídeos com áudio de até {{seconds}} s. Veja o nível de conteúdo dele no {{appName}} e quais modelos de vídeo são sem censura.",
       heading: "O Seedance 2.5 Flash é sem censura?",
       answer:
         "O Seedance 2.5 Flash padrão fica no nível Abertos: a moderação do provedor continua valendo e gerações recusadas não custam nada. {{videoTiers}}",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
         "O Seedream 4.5, da ByteDance, gera e edita imagens a partir de texto e fotos de referência. Veja os limites de NSFW, o preço por imagem e as opções sem censura.",
       heading: "O Seedream 4.5 gera imagens NSFW?",
       answer:
-        "Não de forma confiável. O Seedream 4.5 fica no nosso nível Abertos: filtros leves, e tanto a ByteDance quanto o host mantêm as próprias regras de conteúdo, então prompts explícitos podem ser recusados na origem. Não colocamos nenhum filtro por cima. Para imagens explícitas, troque para o Lustify v8 ou o Chroma no nível Sem censura. O Seedream 5.5 é a versão mais nova deste modelo.",
+        "Não de forma confiável. O Seedream 4.5 fica no nosso nível Abertos: filtros leves, e tanto a ByteDance quanto o host mantêm as próprias regras de conteúdo, então prompts explícitos podem ser recusados na origem. Não colocamos nenhuma censura por cima. Para imagens explícitas, troque para o Lustify v8 ou o Chroma no nível Sem censura. O Seedream 5.5 é a versão mais nova deste modelo.",
       link: "Seedream 4.5: limites de NSFW e preço",
     },
     liberty: {

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
   },
   whatItMeans: {
     title: "Čo u nás znamená „bez cenzúry“",
-    p1: "Každý model na platforme má jednu z troch úrovní filtrovania obsahu: bežnú, otvorenú alebo bez cenzúry. Modely bez cenzúry odpovedajú priamo, bez odmietania a poučovania. Väčšina vznikla úpravou bežného modelu. Pri abliterácii sa z váh odstráni smer súvisiaci s odmietaním. Podobný účinok má aj dodatočné doladenie modelu. Schopnosti, tréningové dáta aj pohľad na svet vychádzajú z pôvodného modelu. UncensoredLM od uncensored.ai trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Pri politike tak ponúka pohľady, ku ktorým sa bežné modely nedostanú ani po odstránení odmietania.",
+    p1: "Každý model na platforme má jednu z troch úrovní obsahu: bežnú, otvorenú alebo bez cenzúry. Modely bez cenzúry odpovedajú priamo, bez odmietania a poučovania. Väčšina vznikla úpravou bežného modelu. Pri abliterácii sa z váh odstráni smer súvisiaci s odmietaním. Podobný účinok má aj dodatočné doladenie modelu. Schopnosti, tréningové dáta aj pohľad na svet vychádzajú z pôvodného modelu. UncensoredLM od uncensored.ai trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Pri politike tak ponúka pohľady, ku ktorým sa bežné modely nedostanú ani po odstránení odmietania.",
     callout:
       "Abliterovaný model na politické otázky odpovedá priamo, no spôsob uvažovania si nesie z pôvodného tréningu. UncensoredLM ponúka aj politické názory mimo hlavného prúdu. Siahni po abliterovanom modeli, keď chceš schopnosti pôvodného modelu bez odmietania. Ak chceš preskúmať aj druhú stranu sporu, skús UncensoredLM.",
     p2: "Úroveň si vyberáš ty. Keď zvolíš model bez cenzúry, zodpovedá tomu aj jeho spôsob odpovedania. K bežnému modelu môžeš prepnúť v tom istom čete na tom istom účte.",
@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     gemma: {
       maker: "Google cez Venice",
       basis:
-        "Gemma 4 26B MoE s odstráneným filtrom. Kontext {{context}}, spracúva obrázky.",
+        "Gemma 4 26B MoE s odstráneným odmietaním. Kontext {{context}}, spracúva obrázky.",
       good: "Rýchly, lacný a multimodálny. Na model bez cenzúry v tejto cenovej kategórii má dlhý kontext.",
       weak: "Je silnejší v rýchlych odpovediach než v dôkladnom uvažovaní. Pri citlivých témach sa stále prejavuje tréning od Googlu.",
     },
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     p1: "Čo jeden model odmietne, druhý zodpovie. Platí to pri medicínskej otázke, hraničnom právnom prípade, próze, správe o bezpečnosti aj pri názore mimo hlavného prúdu. Keď máš na výber viac modelov, o tom, čo sa chceš spýtať, rozhoduješ ty.",
     p2: "UncensoredLM sa hodí na temné hranie rolí, tabuizované príbehy a politické pohľady mimo hlavného prúdu. Venice Role Play zvláda dlhé kampane. Qwen si poradí aj s kódom, pri ktorom iné modely namietajú. GLM 5.3 vyniká v uvažovaní. Modely Flash zvládnu veľa úloh za málo kreditov. Gab Arya si vyber, ak chceš zámerne pravicový pohľad. Na tom istom účte máš aj bežné modely na úlohy, pri ktorých sa filter hodí.",
     callout:
-      "Za vytvorený obsah zodpovedáš ty a stále platia zákony. Na platforme si úroveň filtrovania určuješ sám.",
+      "Za vytvorený obsah zodpovedáš ty a stále platia zákony. Na platforme si úroveň obsahu určuješ sám.",
   },
   howToPick: {
     title: "Ako si vybrať v praxi",
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API AI bez cenzúry: kompatibilné s OpenAI a Anthropic",
   },
   cta: {
-    title: "Vyber si model a nastav filter",
+    title: "Vyber si model a urči hranice",
     subtitle:
       "Všetky tieto modely bez cenzúry sú dostupné priamo v čete. Porovnaj ich na vlastnej otázke alebo rovno začni rozhovor.",
     chat: "Začať čet",

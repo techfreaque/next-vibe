@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jeden czat, każdy rodzaj modelu",
     intro:
-      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
+      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom treści wybierasz przy każdej wiadomości.",
     models:
       "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. Zmiana w trakcie rozmowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     venice:

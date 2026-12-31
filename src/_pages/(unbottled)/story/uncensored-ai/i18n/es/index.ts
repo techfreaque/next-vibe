@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       a: "Modelos de chat sin censura disponibles ahora ({{count}}), del más barato al más caro: {{models}}. La página de cada modelo muestra su precio por mensaje, su ventana de contexto y qué tipo de modelo sin censura es.",
     },
     ownFilter: {
-      q: "¿{{appName}} filtra los modelos sin censura?",
-      a: "No. Sobre los modelos sin censura no ponemos ninguna capa de rechazos ni filtro de contenido propio. Los modelos convencionales como GPT y Claude mantienen los filtros de su fabricante, y solo el fabricante puede quitarlos.",
+      q: "¿{{appName}} censura los modelos sin censura?",
+      a: "No. Sobre los modelos sin censura no ponemos ninguna capa de rechazos ni censura propia. Los modelos convencionales como GPT y Claude mantienen los filtros de su fabricante, y solo el fabricante puede quitarlos.",
     },
     consent: {
       q: "¿Cómo funciona la confirmación de +18?",

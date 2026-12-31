@@ -719,7 +719,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Súkromné už od začiatku",
-          body: "O svojich údajoch a úrovni filtrovania rozhoduješ ty. Vždy.",
+          body: "O svojich údajoch a úrovni obsahu rozhoduješ ty. Vždy.",
         },
       },
       cta: "Prihlásiť sa alebo vytvoriť účet",

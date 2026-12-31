@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       welcome: {
         title: "¡Bienvenido a {{appName}}!",
         description:
-          "Su primera plataforma AI con modelos {{modelCount}}, filtración de contenido controlada por el usuario y principios de habla libre.",
+          "Su primera plataforma AI con modelos {{modelCount}}, nivel de contenido controlado por el usuario y principios de habla libre.",
         subtitle: "Hagamos un recorrido rápido para empezar.",
       },
       aiCompanion: {

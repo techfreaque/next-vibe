@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     videoUncensored:
       "Vídeo: o {{videoModel}} está no nível sem censura, a {{videoPrice}} por clipe de {{videoSeconds}} segundos.",
     videoOpen:
-      "Vídeo: nenhum modelo de vídeo daqui está no nível sem censura ainda. A opção menos filtrada é o nível aberto; o {{videoModel}} custa {{videoPrice}} por clipe de {{videoSeconds}} segundos. Não colocamos filtro, mas a moderação do provedor dele pode recusar prompts explícitos.",
+      "Vídeo: nenhum modelo de vídeo daqui está no nível sem censura ainda. A opção menos restrita é o nível aberto; o {{videoModel}} custa {{videoPrice}} por clipe de {{videoSeconds}} segundos. Não colocamos censura, mas a moderação do provedor dele pode recusar prompts explícitos.",
     generatorLink:
       "Gerador de imagens com IA sem censura: todos os modelos e preços",
     lustifyLink: "Guia do Lustify v8: prompts, limites, custo",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
       q: "Existe gerador de vídeo com IA sem censura?",
       a: "Sim: o {{videoModel}} está no nível sem censura e custa {{videoPrice}} por clipe de {{videoSeconds}} segundos.",
       aOpen:
-        "Ainda não no nosso nível sem censura. O {{videoModel}}, no nível aberto, custa {{videoPrice}} por clipe de {{videoSeconds}} segundos. Não colocamos filtro, mas a moderação do provedor dele pode recusar prompts explícitos, e uma geração recusada não custa nada.",
+        "Ainda não no nosso nível sem censura. O {{videoModel}}, no nível aberto, custa {{videoPrice}} por clipe de {{videoSeconds}} segundos. Não colocamos censura, mas a moderação do provedor dele pode recusar prompts explícitos, e uma geração recusada não custa nada.",
     },
     api: {
       q: "Posso usar esses modelos por API?",

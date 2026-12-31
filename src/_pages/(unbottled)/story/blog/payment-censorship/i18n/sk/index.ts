@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   },
   verdict: {
     title: "Obsah pre dospelých, lebo neodmieta",
-    p1: "unbottled.ai je všeobecná AI platforma. Chat, obrázky, video, hudba, reč, API. Mainstreamové modely vedľa necenzurovaných. Dospelí si sami volia úroveň filtrovania a necenzurované modely sú za jednorazovým potvrdením 18+. To je celý zločin.",
+    p1: "unbottled.ai je všeobecná AI platforma. Chat, obrázky, video, hudba, reč, API. Mainstreamové modely vedľa necenzurovaných. Dospelí si sami volia úroveň obsahu a necenzurované modely sú za jednorazovým potvrdením 18+. To je celý zločin.",
     p2: "Pokiaľ vieme, označili nás nie pre to, čo publikujeme. Ale pre to, čo naša AI odmieta odmietnuť. Model, ktorý na ťažkú otázku odpovie namiesto kázania, skončí v očiach platobného priemyslu v tom istom vreci ako porno. Nechajte to doznieť.",
     callout:
       "Chatbot, ktorý vám odpovie, je dnes obsah pre dospelých. To nie je bezpečnostné pravidlo. To je pravidlo o slobode prejavu.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Necenzurovaný zostáva necenzurovaný",
-    p1: "Necenzurovaný znamená na unbottled, že nepridávame žiadne vlastné obsahové filtre ani vrstvy odmietania. Kvôli tlačidlu v pokladni sa to nezmenilo a nezmení sa to ani kvôli ďalšiemu. Platforma, ktorá zahodí princípy vo chvíli, keď jej ide o peniaze, nikdy princípy nemala. Mala cenovú stratégiu.",
+    p1: "Necenzurovaný znamená na unbottled, že nepridávame žiadne vlastné blokovanie obsahu ani vrstvy odmietania. Kvôli tlačidlu v pokladni sa to nezmenilo a nezmení sa to ani kvôli ďalšiemu. Platforma, ktorá zahodí princípy vo chvíli, keď jej ide o peniaze, nikdy princípy nemala. Mala cenovú stratégiu.",
     p2Before: "Predplatili ste si kartou pred 28. novembrom? Na vašej",
     subscriptionLink: "stránke predplatného",
     p2After: "nájdete presun na jedno kliknutie. Zaplatené dni idú s vami.",
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Toto nám nevypnú.",
     subtitle:
-      "Karta alebo kryptomeny, kredity za pár sekúnd. Necenzurované a mainstreamové modely vedľa seba. Váš filter, vaša voľba.",
+      "Karta alebo kryptomeny, kredity za pár sekúnd. Necenzurované a mainstreamové modely vedľa seba. Vaše hranice, vaša voľba.",
     chat: "Opýtajte sa niečo naozaj",
     plans: "Vyberte si plán",
   },

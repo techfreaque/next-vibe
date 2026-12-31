@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   audience: {
     title: "Kto konwertuje na tej platformie",
     intro:
-      "Główny pitch {{appName}}: niecenzurowana AI z {{modelCount}} modelami, filtrowanie treści kontrolowane przez użytkownika, open source, privacy-first. To przemawia szczególnie do:",
+      "Główny pitch {{appName}}: niecenzurowana AI z {{modelCount}} modelami, poziom treści kontrolowany przez użytkownika, open source, privacy-first. To przemawia szczególnie do:",
     group1Title: "Deweloperów i użytkowników technicznych",
     group1Body:
       "Już płacą za wiele narzędzi AI. Chcą mniej ograniczeń. Wysoki ARPU, wysoka retencja, polecają innym w swoich społecznościach. Najlepsza grupa docelowa.",

@@ -121,8 +121,8 @@ export const translations: typeof enTranslations = {
       body: "Os modelos das grandes marcas ao lado de modelos abertos e sem censura, num só chat. Sem censura vem em dois tipos: modelos populares com as recusas cortadas e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream. Os usuários trocam quando quiserem.",
     },
     control: {
-      title: "Eles definem o nível de filtro",
-      body: "Nada de recusas silenciosas decididas por eles. Cada usuário escolhe quanto filtro quer.",
+      title: "Eles definem os limites",
+      body: "Nada de recusas silenciosas decididas por eles. Cada usuário escolhe modelos populares, abertos ou sem censura.",
     },
     free: {
       title: "Grátis para começar",

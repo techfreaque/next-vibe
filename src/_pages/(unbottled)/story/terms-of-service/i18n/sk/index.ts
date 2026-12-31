@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Nezákonné použitie a skutočné osoby",
       stance:
-        "Nepridávame žiadne vlastné obsahové filtre ani vrstvy odmietania. Sami rozhodujete, na čo sa pýtate, čo čítate a čo vytvárate, v rámci vekových pravidiel z časti Minimálny vek a maloletí. Obsah, ktorý je urážlivý, provokatívny alebo kontroverzný, no zákonný, je povolený. Za to, čo vygenerujete a čo s tým urobíte, zodpovedáte vy, najmä ak to zverejníte.",
+        "Nepridávame žiadne vlastné blokovanie obsahu ani vrstvy odmietania. Sami rozhodujete, na čo sa pýtate, čo čítate a čo vytvárate, v rámci vekových pravidiel z časti Minimálny vek a maloletí. Obsah, ktorý je urážlivý, provokatívny alebo kontroverzný, no zákonný, je povolený. Za to, čo vygenerujete a čo s tým urobíte, zodpovedáte vy, najmä ak to zverejníte.",
       intro:
         "Niektoré spôsoby použitia sú nezákonné bez ohľadu na to, ako sa model správa. V službe {{appName}} sú zakázané:",
       items: {

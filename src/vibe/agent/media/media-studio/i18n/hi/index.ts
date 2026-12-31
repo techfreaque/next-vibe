@@ -196,7 +196,7 @@ export const translations: typeof enTranslations = {
     faqTitle: "अक्सर पूछे जाने वाले सवाल",
     table: {
       colModel: "मॉडल",
-      colTier: "फ़िल्टर स्तर",
+      colTier: "कंटेंट स्तर",
       colInput: "इनपुट",
       colCost: "कीमत",
       imageRequired: "इमेज ज़रूरी",

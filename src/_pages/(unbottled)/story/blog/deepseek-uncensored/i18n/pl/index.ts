@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     intro: "Krótko, model po modelu.",
     flash:
       "{{flashName}}: tak. {{count}} buildy bez cenzury, niżej z cenami na żywo. To samo okno kontekstu co oryginał, tylko bez odmów.",
-    pro: "{{proName}}: na razie brak wersji bez cenzury. U nas działa w oryginale na poziomie {{proTier}}: nie dodajemy filtra, ale odmowy wytrenowane w modelu zostają.",
+    pro: "{{proName}}: na razie brak wersji bez cenzury. U nas działa w oryginale na poziomie {{proTier}}: nie dodajemy cenzury, ale odmowy wytrenowane w modelu zostają.",
     proUnlisted:
       "{{proName}}: na razie brak wersji bez cenzury. Weź zamiast niego build V4.1 Flash bez cenzury.",
     r1: "DeepSeek R1: dziś to już starszy model. Jego zadania w rozumowaniu przejęły nowsze modele DeepSeek i to na nich bazują buildy bez cenzury opisane wyżej.",

@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: satu chat, semua jenis model",
     intro:
-      "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih tingkat filter per pesan.",
+      "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih tingkat konten per pesan.",
     models:
       "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. Ganti di tengah chat. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
     venice:

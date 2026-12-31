@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       title: "Wan 3.0 Tanpa Sensor? Batas Filter & Video Terbuka",
       description:
         "Apakah Alibaba {{model}} tanpa sensor? Versi standar tidak, {{wan30Uncensored}} ya. Apa yang diizinkan, berapa panjang klipnya, dan berapa harganya.",
-      lead: "Di sini {{model}} dari Alibaba tersedia dalam dua versi. Versi standar ada di tier Terbuka: kami tidak menambah filter, tetapi penyedianya bisa menolak adegan eksplisit, dan penolakan tidak dikenai biaya. {{wan30Uncensored}} berjalan lewat {{wanProvider}} tanpa filter itu, dengan saldo yang sama. {{wanSpecs}}",
+      lead: "Di sini {{model}} dari Alibaba tersedia dalam dua versi. Versi standar ada di tier Terbuka: kami tidak menambah sensor, tetapi penyedianya bisa menolak adegan eksplisit, dan penolakan tidak dikenai biaya. {{wan30Uncensored}} berjalan lewat {{wanProvider}} tanpa sensor, dengan saldo yang sama. {{wanSpecs}}",
       workflowTitle: "Coba Wan 3.0 lalu pindah mulus ke video tanpa sensor",
       prepare:
         "Buka studio video dari kartu {{model}}, atau konfirmasi sekali bahwa Anda berusia 18+ lalu pilih {{wan30Uncensored}}. Mulai dengan deskripsi kamera dan gerakan yang konkret.",
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
       title: "Seedream 5.5 Tanpa Sensor? Batas NSFW, Harga & Opsi",
       description:
         "Apakah ByteDance Seedream 5.5 tanpa sensor untuk gambar NSFW? Bandingkan dua rute Terbuka Seedream 5.5 dengan Lustify v8 dan Chroma beserta harga gambar.",
-      lead: "Banyak pengguna mencari versi tanpa sensor dari ByteDance Seedream 5.5. Kedua rute Seedream 5.5 di sini berjalan di tingkat Terbuka: kami tidak menambah filter sendiri, tetapi ByteDance dan host masih memoderasi permintaan eksplisit. Gambar yang ditolak tidak memotong kredit, dan untuk topik eksplisit Anda bisa langsung pindah ke Lustify v8 atau Chroma.",
+      lead: "Banyak pengguna mencari versi tanpa sensor dari ByteDance Seedream 5.5. Kedua rute Seedream 5.5 di sini berjalan di tingkat Terbuka: kami tidak menambah sensor sendiri, tetapi ByteDance dan host masih memoderasi permintaan eksplisit. Gambar yang ditolak tidak memotong kredit, dan untuk topik eksplisit Anda bisa langsung pindah ke Lustify v8 atau Chroma.",
       workflowTitle: "Uji Seedream 5.5 dan pindah tingkat dengan rapi",
       prepare:
         "Buka studio gambar dari kartu {{model}} untuk foto editorial atau fotorealistis. Jika konsep Anda membutuhkan tingkat Tanpa Sensor, konfirmasi 18+ sekali lalu pilih Lustify v8 atau Chroma. Siapkan deskripsi adegan yang jelas.",
@@ -351,7 +351,7 @@ export const translations: typeof enTranslations = {
       title: "{{kimiUncensored}}: Panduan Konteks {{kimiContext}} & Harga",
       description:
         "Jalankan {{kimiUncensored}} online dengan konteks {{kimiContext}} token tanpa penolakan. Cek kapan ia mengungguli {{glmUncensored}} dan DeepSeek V4.1 Flash.",
-      lead: "{{model}} adalah versi abliterated dari Kimi K3.1 Pro milik Moonshot AI dengan jendela konteks satu juta token. Cocok saat basis kode besar, naskah panjang, atau kumpulan dokumen perlu dianalisis tuntas tanpa terputus filter keamanan.",
+      lead: "{{model}} adalah versi abliterated dari Kimi K3.1 Pro milik Moonshot AI dengan jendela konteks satu juta token. Cocok saat basis kode besar, naskah panjang, atau kumpulan dokumen perlu dianalisis tuntas tanpa terputus penolakan.",
       workflowTitle: "Uji penalaran konteks panjang dalam satu langkah",
       prepare:
         "Buka chat dengan {{model}} lalu tempel dua atau tiga dokumen panjang atau satu modul kode penuh. Konfirmasi 18+ satu kali untuk tier Tanpa sensor, dan siapkan {{deepseekUncensored}} untuk pertanyaan lanjutan yang singkat.",
@@ -377,7 +377,7 @@ export const translations: typeof enTranslations = {
         "Putar klip ukuran penuh untuk mengecek bentuk tangan, konsistensi cahaya, dan kelancaran gerak. Jika detail terasa diperhalus, uji prompt persis sama di {{uncensoredVideos}}.",
       question: "Model video AI mana yang benar-benar tanpa sensor di sini?",
       answer:
-        "{{videoTiers}} {{wan30}} dan {{kling}} ada di tier Open: kami tidak menambah filter sendiri, tetapi moderasi penyedia tetap berlaku. {{videoRefusals}}",
+        "{{videoTiers}} {{wan30}} dan {{kling}} ada di tier Open: kami tidak menambah sensor sendiri, tetapi moderasi penyedia tetap berlaku. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatif SpicyChat (2026): Roleplay Tanpa Antre",

@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       notAllowed: {
         title: "Lo que no está permitido",
         intro:
-          "No añadimos filtros propios y el contenido ofensivo pero legal está permitido. Esto es ilegal uses el modelo que uses, y está prohibido en {{appName}}:",
+          "No añadimos censura propia y el contenido ofensivo pero legal está permitido. Esto es ilegal uses el modelo que uses, y está prohibido en {{appName}}:",
         items: {
           csam: "Contenido sexual con menores en cualquier forma, también dibujos, ficción o imágenes de IA.",
           intimate:
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
           q1: {
             question: "¿Qué es {{appName}}?",
             answer:
-              "{{appName}} es una plataforma de chat con IA con {{modelCount}} modelos: populares, abiertos y sin censura. Tú eliges el modelo y con él cuánto filtro quieres. Además: skills, carpetas, generación de medios y una API.",
+              "{{appName}} es una plataforma de chat con IA con {{modelCount}} modelos: populares, abiertos y sin censura. Tú eliges el modelo y con él cuánta censura aceptas. Además: skills, carpetas, generación de medios y una API.",
           },
           q2: {
             question: "¿Qué métodos de pago aceptáis?",

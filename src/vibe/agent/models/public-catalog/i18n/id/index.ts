@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Bandingkan model AI",
     description:
-      "Bandingkan model AI populer, open source, dan tanpa sensor berdampingan. Harga asli per pesan, context window, kemampuan, dan level filter.",
+      "Bandingkan model AI populer, open source, dan tanpa sensor berdampingan. Harga asli per pesan, context window, kemampuan, dan level konten.",
   },
   meta: {
     category: "Model AI",
@@ -393,7 +393,7 @@ export const translations: typeof enTranslations = {
       yes: "Ya.",
       consent: "Model chat tanpa sensor perlu konfirmasi 18+ satu kali.",
       ownFilter:
-        "{{appName}} tidak menambahkan lapisan penolakan atau filter konten sendiri.",
+        "{{appName}} tidak menambahkan lapisan penolakan atau sensor sendiri.",
     },
     api: {
       q: "Bisakah saya memakai {{model}} lewat API?",
@@ -537,7 +537,7 @@ export const translations: typeof enTranslations = {
       "{{chat}} model chat, plus {{image}} model gambar, {{video}} video, {{music}} musik, dan {{voice}} suara",
     title: "Model AI tanpa sensor dan umum di {{appName}}",
     subtitle:
-      "Populer, open source, dan tanpa sensor. Harga asli per pesan, ukuran context asli. Filternya Anda yang pilih. Bukan kami.",
+      "Populer, open source, dan tanpa sensor. Harga asli per pesan, ukuran context asli. Batasnya Anda yang tentukan. Bukan kami.",
     searchLabel: "Cari model",
     searchPlaceholder: "Cari nama atau lab: Claude, DeepSeek, Venice…",
     tierCount: "{{count}} model",

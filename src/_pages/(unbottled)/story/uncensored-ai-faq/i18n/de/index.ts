@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Was macht {{appName}} anders?",
-    a: "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto, und du bestimmst den Filter pro Chat. {{modelCount}} aktuelle Chat-Modelle von {{labCount}} Laboren, dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, und die ganze Plattform ist Open Source und selbst hostbar.",
+    a: "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto, und du bestimmst die Inhaltsstufe pro Chat. {{modelCount}} aktuelle Chat-Modelle von {{labCount}} Laboren, dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, und die ganze Plattform ist Open Source und selbst hostbar.",
     link: "So schlägt sich {{appName}} gegen {{platformCount}} andere Plattformen",
   },
   chatgpt: {

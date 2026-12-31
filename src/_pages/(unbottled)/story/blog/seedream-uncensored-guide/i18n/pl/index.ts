@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Brak ograniczeń treści po stronie modelu. Te modele są trenowane lub dostrojone do treści dla dorosłych i przyjmują dosadne prompty tak, jak je napiszesz, po jednorazowym potwierdzeniu 18+.",
     callout:
-      "Nigdy nie dodajemy filtra treści ani warstwy odmów. Jeśli model z poziomu Otwarte odmawia, to robi to model lub host, nie my. Zamiast przeredagowywać, przejdź na model bez cenzury.",
+      "Nigdy nie dodajemy cenzury ani warstwy odmów. Jeśli model z poziomu Otwarte odmawia, to robi to model lub host, nie my. Zamiast przeredagowywać, przejdź na model bez cenzury.",
   },
   workflow: {
     title: "Workflow, który łączy oba",
@@ -103,8 +103,8 @@ export const translations: typeof enTranslations = {
       a: "Nie w sposób niezawodny. {{oldName}} i {{newName}} mają u nas poziom Otwarte: lekkie filtry, a model i host trzymają się własnych zasad treści. Do dosadnych obrazów użyj {{lustifyName}} albo {{chromaName}}.",
     },
     filter: {
-      q: "Czy {{appName}} dodaje filtr do Seedream?",
-      a: "Nie. Nie dodajemy filtra treści do żadnego modelu. Odmowy w Seedream pochodzą od modelu albo hosta, który za nim stoi.",
+      q: "Czy {{appName}} cenzuruje Seedream?",
+      a: "Nie. Nie cenzurujemy żadnego modelu. Odmowy w Seedream pochodzą od modelu albo hosta, który za nim stoi.",
     },
     which: {
       q: "Który model obrazów jest bez cenzury?",

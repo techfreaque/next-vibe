@@ -11,10 +11,10 @@ export const translations: typeof enTranslations = {
       "sobre o {{appName}}, IA sem censura, missão de IA, valores de IA",
     ogTitle: "IA sem censura e código aberto: sobre o {{appName}}",
     ogDescription:
-      "Conheça o time do {{appName}}: chat de IA sem censura open source onde você escolhe o filtro.",
+      "Conheça o time do {{appName}}: chat de IA sem censura open source onde você define os limites.",
     twitterTitle: "IA sem censura e código aberto: sobre o {{appName}}",
     twitterDescription:
-      "Chat de IA sem censura open source com filtro sob seu controle. Conheça o {{appName}}.",
+      "Chat de IA sem censura open source com limites definidos por você. Conheça o {{appName}}.",
   },
   hero: {
     eyebrow: "Sobre o {{appName}}",
@@ -34,13 +34,13 @@ export const translations: typeof enTranslations = {
   title: "Sobre o {{appName}}",
   subtitle: "Pioneiros em conversas de IA sem censura",
   description:
-    "Fundado em {{foundedYear}}, o {{appName}} oferece modelos de IA mainstream, abertos e sem censura, sem um time de políticas decidindo o que você pode perguntar. Você escolhe o modelo. Você define o filtro.",
+    "Fundado em {{foundedYear}}, o {{appName}} oferece modelos de IA mainstream, abertos e sem censura, sem um time de políticas decidindo o que você pode perguntar. Você escolhe o modelo. Você define os limites.",
   values: {
     title: "O que não negociamos",
     description:
       "Quatro regras que todo recurso do {{appName}} precisa cumprir.",
     excellence: {
-      title: "Você escolhe o filtro",
+      title: "Você define os limites",
       description:
         "Modelos mainstream, abertos ou sem censura. Escolha o nível em cada conversa. Ninguém decide por você.",
     },
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Sua IA. Suas regras.",
     subtitle: "Por que criamos isso",
     description:
-      "Todo grande provedor de IA filtra o que você pode perguntar, e você nunca vê as regras. Achamos que adultos decidem por si mesmos. Por isso o {{appName}} reúne todos os modelos e todos os níveis de filtro em um só lugar, e coloca o controle na sua mão.",
+      "Todo grande provedor de IA filtra o que você pode perguntar, e você nunca vê as regras. Achamos que adultos decidem por si mesmos. Por isso o {{appName}} reúne todos os modelos, dos populares aos sem censura, em um só lugar, e coloca o controle na sua mão.",
     vision: {
       title: "A visão",
       description:

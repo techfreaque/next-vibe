@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : tous les types de modèles dans un seul chat",
     intro:
-      "{{modelCount}} modèles de chat dans un seul chat, avec un seul solde. Vous choisissez le niveau de filtre à chaque message.",
+      "{{modelCount}} modèles de chat dans un seul chat, avec un seul solde. Vous choisissez le niveau de contenu à chaque message.",
     models:
       "Le catalogue actuel compte {{totalModels}} modèles : {{modelCount}} pour le chat ({{uncensored}} non censurés, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} pour les images, la vidéo, la musique, la synthèse vocale et la transcription. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
     switch:
@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     kindsLink: "Ablitéré, affiné ou sa propre vision : les trois types",
   },
   cta: {
-    title: "Choisissez le modèle. Pas seulement le filtre.",
+    title: "Choisissez le modèle. Pas seulement l'étiquette.",
     subtitle:
       "{{guestCredits}} crédits gratuits par mois, sans compte. Lancez-vous en navigation privée et essayez n'importe quel modèle.",
     start: "Lancer un chat privé",

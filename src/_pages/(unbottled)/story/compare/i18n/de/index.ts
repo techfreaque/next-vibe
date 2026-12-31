@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         models:
           "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto: {{catalogChatCount}} Chat-Modelle ({{modelCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert), wechselbar pro Nachricht.",
         filter:
-          "Den Filter bestimmst du, nicht wir. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne eigene Verweigerungsschicht von uns obendrauf.",
+          "Die Inhaltsstufe bestimmst du, nicht wir. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne eigene Verweigerungsschicht von uns obendrauf.",
         api: "Dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, freigeschaltet mit jedem Tarif ab {{apiSubPrice}} im Monat.",
         selfHost:
           "Open Source (MIT für die App, GPL-3.0 für den Framework-Kern): Die ganze Plattform läuft auch auf deiner eigenen Hardware.",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       "{{imageModels}} Bild-, {{videoModels}} Video-, {{musicModels}} Musik- und {{voiceModels}} Sprachmodelle auf demselben Credit-Guthaben, aus jedem Chat aufrufbar.",
     open: "Die gesamte Plattform ist Open Source auf GitHub. Hoste sie auf deiner eigenen Hardware.",
     forWho:
-      "Für alle, die Mainstream-, offene und unzensierte Modelle plus Medien in einem Chat und einem Guthaben wollen und den Filter selbst bestimmen.",
+      "Für alle, die Mainstream-, offene und unzensierte Modelle plus Medien in einem Chat und einem Guthaben wollen und die Grenzen selbst bestimmen.",
   },
   links: {
     hub: "Die besten unzensierten KI-Plattformen: ehrlicher Vergleich",
@@ -609,7 +609,7 @@ export const translations: typeof enTranslations = {
     us: {
       title: "Wofür {{appName}} taugt und wofür nicht",
       intro:
-        "Wir sind kein Modell-Labor. Wir sind der Chat, der jede Art von Modell an einen Ort bringt und dich den Filter wählen lässt.",
+        "Wir sind kein Modell-Labor. Wir sind der Chat, der jede Art von Modell an einen Ort bringt und dich die Grenzen setzen lässt.",
       models:
         "{{catalogChatCount}} Chatmodelle von {{catalogLabCount}} Laboren, davon {{modelCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert. Du wählst das Modell pro Nachricht, ein Thread kann also Claude und ein abliteriertes Modell mischen.",
       upstream:
@@ -750,7 +750,7 @@ export const translations: typeof enTranslations = {
       },
       usPros: {
         a: "Die unzensierten Modelle von Venice plus unzensierte Modelle von NanoGPT, uncensored.ai, FreedomGPT und Gab AI in einer Modellauswahl.",
-        b: "Kein Mature Filter, von dem du dich freikaufen musst: Eine einmalige 18+-Bestätigung schaltet jedes unzensierte Modell frei, auch im Gratis-Tarif.",
+        b: "Unzensiert, ohne vorher einen Tarif zu kaufen: Eine einmalige 18+-Bestätigung schaltet jedes unzensierte Modell frei, auch im Gratis-Tarif.",
         c: "{{guestCredits}} Gratis-Credits pro Monat ohne Konto, und die gesamte Plattform ist Open Source.",
       },
       usCons: {

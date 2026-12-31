@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
     },
     group: {
       none: "Bez grup",
-      content: "Poziom filtrów",
+      content: "Poziom treści",
       provider: "Dostawca",
       license: "Licencja",
       priceTier: "Przedział cen",

@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     majorUpdate:
       "Od skončenia tvojho predplatného uplynul nejaký čas. Pridali sme modely, zrýchlili odpovede, prepracovali rozhranie a sprístupnili API pre náročnejšiu prácu.",
     gentleInvite:
-      "Ak hľadáš schopnú AI s možnosťou voľby filtrov, radi ťa opäť privítame. Bezplatná skúška je stále k dispozícii.",
+      "Ak hľadáš schopnú AI bez obmedzení, radi ťa opäť privítame. Bezplatná skúška je stále k dispozícii.",
     signature: "Tím unbottled.ai",
   },
   reactivation: {

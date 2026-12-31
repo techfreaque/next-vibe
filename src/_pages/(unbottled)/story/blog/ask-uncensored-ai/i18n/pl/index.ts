@@ -133,9 +133,9 @@ export const translations: typeof enTranslations = {
       "Zna swoje dane treningowe. Po wiadomości z tego tygodnia sięgnij do serwisu informacyjnego albo modelu z wyszukiwaniem w sieci.",
     worldview:
       "Modele abliterowane zachowują światopogląd oryginału. Po przeciwne zdanie zapytaj {{ownName}}.",
-    law: "Prawo nadal obowiązuje w tym, co robisz z odpowiedzią. Nie dodajemy filtra; odpowiedzialność jest po twojej stronie.",
+    law: "Prawo nadal obowiązuje w tym, co robisz z odpowiedzią. Nie cenzurujemy odpowiedzi; odpowiedzialność jest po twojej stronie.",
     callout:
-      "Nie dokładamy filtra treści, warstwy bezpieczeństwa ani kroku odmowy do modeli bez cenzury. Twoje pytanie trafia do modelu dokładnie tak, jak je napisałeś.",
+      "Nie dokładamy cenzury, warstwy bezpieczeństwa ani kroku odmowy do modeli bez cenzury. Twoje pytanie trafia do modelu dokładnie tak, jak je napisałeś.",
     refusalLink: "Który model czego odmawia: indeks odmów",
   },
   cost: {
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Czy naprawdę odpowie na wszystko?",
-      a: "Modele bez cenzury nie odmawiają tematów, a my nie dokładamy własnego filtra. To, co dostaniesz, zależy od modelu: abliterowane odpowiadają jak oryginał, tylko bez wykrętów, a {{ownName}} odpowiada z innego światopoglądu.",
+      a: "Modele bez cenzury nie odmawiają tematów, a my nie dokładamy własnej cenzury. To, co dostaniesz, zależy od modelu: abliterowane odpowiadają jak oryginał, tylko bez wykrętów, a {{ownName}} odpowiada z innego światopoglądu.",
     },
     correct: {
       q: "Czy odpowiedzi są poprawne?",

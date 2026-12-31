@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "{{ownModel}} gegen den Mainstream",
     intro:
-      "Direktvergleiche: Kontext, Preis und Filter des Modells mit Gegenpositionen gegen die großen Namen.",
+      "Direktvergleiche: Kontext, Preis und Inhaltsstufe des Modells mit Gegenpositionen gegen die großen Namen.",
     link: "{{a}} vs. {{b}}",
   },
   faq: {

@@ -27,7 +27,7 @@ export const translations = {
     singleProvider: "Single-provider hosted chat",
   },
   us: {
-    title: "{{appName}}. Hosted chat with a choice of filters",
+    title: "{{appName}}. Hosted chat, mainstream to uncensored",
     intro:
       "Switch models in the same conversation without setting up a provider key. The catalog has {{modelCount}} chat models, including {{mainstream}} mainstream, {{open}} open and {{uncensored}} uncensored models. Uncensored access requires confirming you are 18 or older.",
     price:

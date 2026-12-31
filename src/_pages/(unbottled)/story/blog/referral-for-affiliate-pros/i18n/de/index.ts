@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
   audience: {
     title: "Wer konvertiert auf dieser Plattform",
     intro:
-      "Der Kern-Pitch von {{appName}}: unzensierte KI mit {{modelCount}} Modellen, nutzergesteuerter Inhaltsfilterung, Open Source, Privacy-First. Das spricht besonders an:",
+      "Der Kern-Pitch von {{appName}}: unzensierte KI mit {{modelCount}} Modellen, frei wählbaren Inhaltsstufen, Open Source, Privacy-First. Das spricht besonders an:",
     group1Title: "Entwickler und technische Nutzer",
     group1Body:
       "Zahlen bereits für mehrere KI-Tools. Wollen weniger Einschränkungen. Hoher ARPU, hohe Retention, empfehlen weiter in ihren Communities. Beste Zielgruppe.",

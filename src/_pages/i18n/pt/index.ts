@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       title: "Sobre nós: {{appName}}",
       category: "Sobre",
       description:
-        "Por que o {{appName}} existe: um chat de IA com modelos populares, abertos e sem censura, em que você decide quanto filtro quer.",
+        "Por que o {{appName}} existe: um chat de IA com modelos populares, abertos e sem censura, em que você define os limites.",
       imageAlt: "Sobre o {{appName}}",
       keywords:
         "sobre o {{appName}}, IA sem censura, missão de IA, valores de IA",

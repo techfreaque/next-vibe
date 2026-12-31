@@ -722,7 +722,7 @@ export const translations: typeof enTranslations = {
         },
         private: {
           title: "Privé par défaut",
-          body: "Vous contrôlez vos données et votre niveau de filtrage. Toujours.",
+          body: "Vous contrôlez vos données et votre niveau de contenu. Toujours.",
         },
       },
       cta: "Se connecter ou créer un compte",

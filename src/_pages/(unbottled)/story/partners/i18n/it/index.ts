@@ -124,8 +124,8 @@ export const translations: typeof enTranslations = {
       body: "I modelli più noti accanto a quelli aperti e senza censura, in un'unica chat. I senza censura sono di due tipi: modelli mainstream a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream. Gli utenti cambiano modello quando vogliono.",
     },
     control: {
-      title: "Il livello di filtro lo scelgono loro",
-      body: "Nessun rifiuto silenzioso deciso al posto loro. Ogni utente sceglie quanto filtro vuole.",
+      title: "I limiti li decidono loro",
+      body: "Nessun rifiuto silenzioso deciso al posto loro. Ogni utente sceglie modelli tradizionali, aperti o senza censura.",
     },
     free: {
       title: "Gratis per iniziare",

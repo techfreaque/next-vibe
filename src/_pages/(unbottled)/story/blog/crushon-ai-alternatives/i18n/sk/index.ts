@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Tvoje postavy a tvoj filter",
+    title: "Tvoje postavy a tvoje hranice",
     subtitle:
       "{{guestCredits}} kred. zadarmo mesačne bez účtu. Začni hrať rolu a vyber model.",
     start: "Začať hrať rolu",

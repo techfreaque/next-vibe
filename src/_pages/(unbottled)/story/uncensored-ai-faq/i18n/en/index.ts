@@ -35,7 +35,7 @@ export const translations = {
   },
   different: {
     q: "What makes {{appName}} different?",
-    a: "Mainstream, abliterated and truly uncensored models in one account, and you choose the filter level per chat. {{modelCount}} current chat models from {{labCount}} labs, the same models over an OpenAI and Anthropic compatible API, and the whole platform is open source and self-hostable.",
+    a: "Mainstream, abliterated and truly uncensored models in one account, and you choose the content level per chat. {{modelCount}} current chat models from {{labCount}} labs, the same models over an OpenAI and Anthropic compatible API, and the whole platform is open source and self-hostable.",
     link: "How {{appName}} compares with {{platformCount}} other platforms",
   },
   chatgpt: {

@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     colSpec: "Parameter",
     rows: {
       provider: "Beží cez",
-      tier: "Úroveň filtra tu",
+      tier: "Úroveň obsahu tu",
       input: "Vstup",
       frames: "Ovládanie snímok",
       length: "Dĺžka",

@@ -25,13 +25,13 @@ export const translations: typeof enTranslations = {
     signature: "Tím unbottled.ai",
   },
   followup2: {
-    subject: "Nastavenia filtrov obsahu",
+    subject: "Koľko cenzúry chceš",
     previewText: "Ty rozhoduješ, na ktoré témy má AI odpovedať",
     greeting: "Ahoj,",
     preferences:
-      "Na platforme si môžeš nastaviť filtre obsahu. Sám si vyberieš, do ktorých tém sa má AI púšťať.",
+      "Na platforme si môžeš zvoliť úroveň cenzúry. Sám si vyberieš, do ktorých tém sa má AI púšťať.",
     filterControl:
-      "Otvor Nastavenia → Filtre. Podľa potreby môžeš povoliť alebo obmedziť konkrétne kategórie obsahu.",
+      "Vyber si model priamo v čete: bežný, otvorený alebo bez cenzúry. Zmeniť ho môžeš pri každej správe.",
     signature: "Tím unbottled.ai",
   },
   followup3: {
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     previewText: "Čo sa zmenilo od tvojej poslednej návštevy",
     greeting: "Ahoj,",
     stillHere:
-      "Na unbottled.ai si už chvíľu nebol. Keď budeš potrebovať schopnú AI s možnosťou zvoliť si filtre, stále sme tu.",
+      "Na unbottled.ai si už chvíľu nebol. Keď budeš potrebovať schopnú AI bez obmedzení, stále sme tu.",
     whatChanged:
       "Od poslednej návštevy máme rýchlejšie odpovede, viac modelov a lepšie výstupy pri dlhých textoch. Môžeš sa kedykoľvek vrátiť a vyskúšať zmeny.",
     signature: "Tím unbottled.ai",

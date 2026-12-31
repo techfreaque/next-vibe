@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Die Fiktionsmodelle im direkten Vergleich",
     intro:
-      "Kontext, Preis und Filter nebeneinander, bevor du einen Credit ausgibst.",
+      "Kontext, Preis und Inhaltsstufe nebeneinander, bevor du einen Credit ausgibst.",
     link: "{{a}} vs. {{b}}",
   },
   faq: {

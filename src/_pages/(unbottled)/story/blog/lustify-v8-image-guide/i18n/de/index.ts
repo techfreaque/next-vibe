@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       fireRed: "Präzise Änderungen, der Rest bleibt unberührt",
       other: "Siehe Modellseite",
     },
-    allLink: "Alle Bildmodelle mit Filterstufe und Preis",
+    allLink: "Alle Bildmodelle mit Inhaltsstufe und Preis",
   },
   limits: {
     title: "Die Grenzen, ohne Umschweife",
