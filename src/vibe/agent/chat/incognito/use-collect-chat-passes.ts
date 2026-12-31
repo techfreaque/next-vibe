@@ -80,6 +80,27 @@ function startCollecting(
   };
 }
 
+/**
+ * Collect now and again after each change of address: a chat started on this
+ * page gets its own. Without another run it has no pass until it is opened
+ * again, and a guest id that changes before that (sign-up, sign-in, sign-out)
+ * closes its media for good. Returns how to stop.
+ */
+function collectOnEachAddress(
+  leadId: string | undefined,
+  current: () => Caller,
+): () => void {
+  let stop = startCollecting(leadId, current);
+  const unsubscribe = subscribeToBrowserHistory(() => {
+    stop();
+    stop = startCollecting(leadId, current);
+  });
+  return (): void => {
+    unsubscribe();
+    stop();
+  };
+}
+
 export function useCollectChatPasses(
   user: JwtPayloadType,
   logger: EndpointLogger,
@@ -90,18 +111,8 @@ export function useCollectChatPasses(
     latest.current = { user, logger, locale };
   });
   const { leadId } = user;
-  useEffect(() => {
-    let stop = startCollecting(leadId, () => latest.current);
-    // A chat started on this page gets its own address. Without another run it
-    // has no pass until it is opened again, and a guest id that changes before
-    // that (sign-up, sign-in, sign-out) closes its media for good.
-    const unsubscribe = subscribeToBrowserHistory(() => {
-      stop();
-      stop = startCollecting(leadId, () => latest.current);
-    });
-    return (): void => {
-      unsubscribe();
-      stop();
-    };
-  }, [leadId]);
+  useEffect(
+    () => collectOnEachAddress(leadId, () => latest.current),
+    [leadId],
+  );
 }
