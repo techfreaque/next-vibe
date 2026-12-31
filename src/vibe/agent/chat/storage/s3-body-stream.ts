@@ -1,18 +1,39 @@
 import { Readable } from "node:stream";
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import { z } from "zod";
 
+import { BYTES_PER_TURN } from "../../media/shared/join-in-turns";
+
 const webByteChunkSchema = z.instanceof(Uint8Array);
 
+/** The same memory where the type allows it: a copy fills fresh pages. */
+function asArrayBufferView(chunk: Uint8Array): Uint8Array<ArrayBuffer> {
+  const { buffer, byteOffset, byteLength } = chunk;
+  return buffer instanceof ArrayBuffer
+    ? new Uint8Array(buffer, byteOffset, byteLength)
+    : new Uint8Array(chunk);
+}
+
+/**
+ * The storage is on the same host and answers faster than a timer gets its
+ * turn, so a large file held the renderer for a second (prod 2026-12-31 16:54).
+ * Other work runs after every {@link BYTES_PER_TURN}.
+ */
 export function streamS3NodeBody(
   source: Readable,
 ): ReadableStream<Uint8Array<ArrayBuffer>> {
   const chunks: AsyncIterator<Uint8Array | string, undefined> =
     source[Symbol.asyncIterator]();
   let cancelled = false;
+  let bytesThisTurn = 0;
 
   return new ReadableStream({
     async pull(controller): Promise<void> {
+      if (bytesThisTurn >= BYTES_PER_TURN) {
+        bytesThisTurn = 0;
+        await yieldToEventLoop();
+      }
       const chunk = await chunks.next();
       // Node's event-driven adapter can enqueue a late ChecksumStream chunk
       // after cancellation. Recheck before touching the Web stream.
@@ -22,7 +43,8 @@ export function streamS3NodeBody(
       if (chunk.done) {
         controller.close();
       } else if (chunk.value instanceof Uint8Array) {
-        controller.enqueue(new Uint8Array(chunk.value));
+        bytesThisTurn += chunk.value.byteLength;
+        controller.enqueue(asArrayBufferView(chunk.value));
       } else {
         source.destroy();
         controller.error(new TypeError("S3 body emitted a non-byte chunk"));
@@ -50,12 +72,7 @@ export function streamS3WebBody(
           controller.error(new TypeError("S3 body emitted a non-byte chunk"));
           return;
         }
-        const { buffer, byteOffset, byteLength } = parsed.data;
-        controller.enqueue(
-          buffer instanceof ArrayBuffer
-            ? new Uint8Array(buffer, byteOffset, byteLength)
-            : new Uint8Array(parsed.data),
-        );
+        controller.enqueue(asArrayBufferView(parsed.data));
       },
     }),
   );

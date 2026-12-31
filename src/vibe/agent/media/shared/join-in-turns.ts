@@ -1,7 +1,7 @@
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 /** The event loop gets a turn after this many copied bytes. */
-const BYTES_PER_TURN = 1024 * 1024;
+export const BYTES_PER_TURN = 1024 * 1024;
 
 /**
  * `Buffer.concat` for bodies that can be large: a file read from storage or
