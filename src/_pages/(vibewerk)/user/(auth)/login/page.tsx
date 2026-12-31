@@ -7,7 +7,7 @@ import type { JSX } from "react";
 import {
   type LoginPageData,
   TanstackPage as SharedLoginPage,
-} from "@/_pages/user/(auth)/login/page";
+} from "@/_pages/(account)/user/(auth)/login/page";
 
 import { accountMetadata } from "../../../_components/account-metadata";
 import { withStartPage } from "../../../_components/after-sign-in";
@@ -26,7 +26,7 @@ export async function tanstackLoader({
   searchParams,
 }: Props): Promise<LoginPageData> {
   // Loaded here: the browser build of a page has no loaders to import.
-  const shared = await import("@/_pages/user/(auth)/login/page");
+  const shared = await import("@/_pages/(account)/user/(auth)/login/page");
   return shared.tanstackLoader({
     params,
     searchParams: withStartPage(params, searchParams),

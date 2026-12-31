@@ -5,8 +5,8 @@ import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { DeferredVisual } from "@/_pages/story/_components/deferred-visual";
-import { DemoContext } from "@/_pages/story/_components/demo-context";
+import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-visual";
+import { DemoContext } from "@/_pages/(unbottled)/story/_components/demo-context";
 import contractList from "@/contracts/list/definition";
 import { ContractsWidget } from "@/contracts/list/widget";
 import estimateList from "@/payment/estimate/list/definition";

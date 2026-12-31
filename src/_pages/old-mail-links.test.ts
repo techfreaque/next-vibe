@@ -170,7 +170,7 @@ for (const { name, id, email } of cases) {
     it(`${name}: the unsubscribe page opens and unsubscribes (${new URL(link).search.split("=")[0]})`, async () => {
       const visitor = await openLink(link);
       const { tanstackLoader } =
-        await import("@/_pages/story/newsletter/unsubscribe/[email]/page");
+        await import("@/_pages/(newsletter)/story/newsletter/unsubscribe/[email]/page");
       const data = await tanstackLoader({
         params: Promise.resolve({
           locale: L,
@@ -223,7 +223,7 @@ for (const { name, id, email } of cases) {
   });
 
   it(`${name}: click links, also to a login page, lead to their target`, async () => {
-    const { tanstackLoader } = await import("@/_pages/track/page");
+    const { tanstackLoader } = await import("@/_pages/(tools)/track/page");
     for (const target of [
       `${APP}/${L}/story`,
       `${APP}/${L}/user/reset-password/example-token`,
@@ -252,7 +252,7 @@ for (const { name, id, email } of cases) {
 it("a posted referral link still leads to signup with its code", async () => {
   const link = new URL(`${APP}/${L}/track?ref=example-code&url=%2Fstory`);
   const visitor = await openLink(link.href);
-  const { tanstackLoader } = await import("@/_pages/track/page");
+  const { tanstackLoader } = await import("@/_pages/(tools)/track/page");
   const { user } = await tanstackLoader({
     params: Promise.resolve({ locale: L }),
     searchParams: Promise.resolve(Object.fromEntries(link.searchParams)),

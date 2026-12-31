@@ -1,4 +1,4 @@
 import { createLayoutWrapperWithImport } from "next-vibe/platforms/react-native/nextjs-compat-wrapper";
 export default createLayoutWrapperWithImport(
-  () => import("@/_pages/models/layout"),
+  () => import("@/_pages/(unbottled)/models/layout"),
 );

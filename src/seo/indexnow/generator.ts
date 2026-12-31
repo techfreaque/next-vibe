@@ -238,6 +238,10 @@ function extraSharedDirsForRoute(
   return extra;
 }
 
+/** The folder a page is sorted into, in its path and in imports of it. */
+const PAGE_FOLDER = /(\b_pages\/)\([^/()]+\)\//g;
+
+/** Sorting a page into another folder is no new content for search engines. */
 function hashFiles(root: string, files: readonly string[]): string {
   const unique = [...new Set(files)].toSorted();
   const hash = createHash("sha256");
@@ -245,9 +249,9 @@ function hashFiles(root: string, files: readonly string[]): string {
     if (!existsSync(file) || !statSync(file).isFile()) {
       continue;
     }
-    hash.update(toPosixPath(relative(root, file)));
+    hash.update(toPosixPath(relative(root, file)).replace(PAGE_FOLDER, "$1"));
     hash.update("\0");
-    hash.update(readFileSync(file));
+    hash.update(readFileSync(file, "utf8").replace(PAGE_FOLDER, "$1"));
     hash.update("\0");
   }
   return hash.digest("hex").slice(0, HASH_LENGTH);

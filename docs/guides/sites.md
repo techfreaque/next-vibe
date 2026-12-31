@@ -4,6 +4,7 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
 
 - **The config lists what the site is made of.** `pages` names folders in `src/_pages/`, `api` names modules from `src/vibe/core/installation-modules/catalog.ts`. The core is always in. What is not listed has no address, endpoint, tool or task.
 - **A route is a file.** `src/_pages/(<id>)/pricing/page.tsx` is `/pricing`. Addresses never show the folder in brackets. The site's own folder wins over a module folder with the same address. Two module folders with one address are an error.
+- **What lies in no brackets is the shell of every site:** root layout, error and not-found page. A site replaces one with a file of the same name in its own folder. A page there would open on every site.
 - **Only the generators read the config.** Everything else reads their output. `vibe check`, `vibe deps` and the tests read the whole repository, whatever site is active.
 - **An image holds one site.** All sites have the same database tables.
 
@@ -22,14 +23,8 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
    });
    ```
 
-2. Make `src/_pages/(<id>)/` with `layout.tsx`, `page.tsx`, `not-found.tsx` and `error.tsx`. Own pages, their parts (`_components/`) and texts (`i18n/`, every supported locale) go there too. A site never imports another site, and shared code never imports a site.
-3. A page outside the listed folders gets an address when the site passes it on, in the same folder structure:
-
-   ```tsx
-   // src/_pages/(<id>)/help/page.tsx
-   export { default } from "@/_pages/help/page";
-   export * from "@/_pages/help/page";
-   ```
+2. Make `src/_pages/(<id>)/` with `page.tsx`, the start page. Own pages, their parts (`_components/`) and texts (`i18n/`, every supported locale) go there too. A site never imports another site, and shared code never imports a site.
+3. A layout in a listed folder comes with its pages. For your own header and footer around the account pages, add `src/_pages/(<id>)/user/(account)/layout.tsx`.
 
 4. Set `VIBE_SITE=<id>` and `NEXT_PUBLIC_APP_URL` in `.env`. Shared pages take the app name from `src/env/i18n/`.
 5. Run `vibe gen`. It names every module or page folder the config still needs. Then run `vibe check 'src/_pages/(<id>)'` (shells need the quotes) and open every page.

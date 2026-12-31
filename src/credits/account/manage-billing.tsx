@@ -12,7 +12,7 @@ import { assignUrl, getCurrentOrigin } from "next-vibe/ui/lib/location";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { scopedTranslation as pageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { PaymentProvider } from "@/payment/enum";
 import { useCustomerPortal } from "@/payment/portal/hooks";
 import { PageError } from "@/subscription/create/plans-page/page-error";

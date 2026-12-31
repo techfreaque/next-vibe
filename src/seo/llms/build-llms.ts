@@ -33,32 +33,32 @@ import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { scopedTranslation as keyFactsTranslation } from "@/_pages/story/_shared/key-facts/i18n";
-import type { KeyFactId } from "@/_pages/story/_shared/key-facts/key-facts";
-import { buildKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
-import { scopedTranslation as abliteratedChatTranslation } from "@/_pages/story/abliterated-ai-chat/i18n";
-import { skillCards } from "@/_pages/story/blog/guide-cards";
-import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
-import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
+import { scopedTranslation as keyFactsTranslation } from "@/_pages/(unbottled)/story/_shared/key-facts/i18n";
+import type { KeyFactId } from "@/_pages/(unbottled)/story/_shared/key-facts/key-facts";
+import { buildKeyFacts } from "@/_pages/(unbottled)/story/_shared/key-facts/key-facts-loader";
+import { scopedTranslation as abliteratedChatTranslation } from "@/_pages/(unbottled)/story/abliterated-ai-chat/i18n";
+import { skillCards } from "@/_pages/(unbottled)/story/blog/guide-cards";
+import { listBlogPostCards } from "@/_pages/(unbottled)/story/blog/posts-cards";
+import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/(unbottled)/story/blog/topics";
 import {
   COMPARE_HUB_PATH,
   PLATFORMS,
   VERSUS_KEYS,
   versusPath,
-} from "@/_pages/story/compare/_shared/platforms";
-import { buildUsFacts } from "@/_pages/story/compare/_shared/us-facts";
-import { scopedTranslation as compareScopedTranslation } from "@/_pages/story/compare/i18n";
-import { scopedTranslation as securityTranslation } from "@/_pages/story/security/i18n";
-import { scopedTranslation as selfHostTranslation } from "@/_pages/story/self-host/i18n";
-import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
-import { scopedTranslation as uncensoredChatTranslation } from "@/_pages/story/uncensored-ai/i18n";
+} from "@/_pages/(unbottled)/story/compare/_shared/platforms";
+import { buildUsFacts } from "@/_pages/(unbottled)/story/compare/_shared/us-facts";
+import { scopedTranslation as compareScopedTranslation } from "@/_pages/(unbottled)/story/compare/i18n";
+import { scopedTranslation as securityTranslation } from "@/_pages/(unbottled)/story/security/i18n";
+import { scopedTranslation as selfHostTranslation } from "@/_pages/(unbottled)/story/self-host/i18n";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/(unbottled)/story/self-host/subscription-path";
+import { scopedTranslation as uncensoredChatTranslation } from "@/_pages/(unbottled)/story/uncensored-ai/i18n";
 import {
   FAQ_ANCHORS,
   listFaqAnswers,
   type QuestionId,
-} from "@/_pages/story/uncensored-ai-faq/faq-data";
-import { buildUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
-import { scopedTranslation as faqTranslation } from "@/_pages/story/uncensored-ai-faq/i18n";
+} from "@/_pages/(unbottled)/story/uncensored-ai-faq/faq-data";
+import { buildUncensoredFaqData } from "@/_pages/(unbottled)/story/uncensored-ai-faq/faq-loader";
+import { scopedTranslation as faqTranslation } from "@/_pages/(unbottled)/story/uncensored-ai-faq/i18n";
 import { buildPublicApiBaseUrl } from "@/api-keys/coding-tools";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { readAnswerAverages } from "@/credits/answer-averages-repository";

@@ -1,16 +1,16 @@
-// AUTO-GENERATED from src/_pages/user/(auth)/signup/layout.tsx. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/_pages/(account)/user/(auth)/signup/layout.tsx. Add "use custom" to this file to preserve customizations.
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type { JSX } from "react";
 
-import { TanstackPage as Layout } from "@/_pages/user/(auth)/signup/layout";
+import { TanstackPage as Layout } from "@/_pages/(account)/user/(auth)/signup/layout";
 
 import { runPageLoader } from "../nextjs-compat-wrapper";
 
 const loadData = createServerFn({ method: "GET" }).handler(async () =>
   runPageLoader(async () => {
     const { tanstackLoader } =
-      await import("@/_pages/user/(auth)/signup/layout");
+      await import("@/_pages/(account)/user/(auth)/signup/layout");
     return tanstackLoader();
   }),
 );

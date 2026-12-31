@@ -175,7 +175,7 @@ Key files:
 
 - `src/vibe/platforms/vibe-frame/types.ts` - `FrameMountConfig`, bridge message types
 - `src/vibe/platforms/vibe-frame/bridge.ts` - `createParentBridge()`, `createFrameBridge()`
-- `src/_pages/frame/[...path]/` - iframe mount route (Next.js shim generated under `src/app/[locale]/frame/[...path]/`)
+- `src/_pages/(tools)/frame/[...path]/` - iframe mount route (Next.js shim generated under `src/app/[locale]/frame/[...path]/`)
 
 ### WebSocket Events
 

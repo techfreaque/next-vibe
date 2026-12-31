@@ -1,3 +1,3 @@
-// AUTO-GENERATED from src/_pages/status/[ai]/page.tsx. Add "use custom" to this file to preserve customizations.
-export { default } from "../../../../_pages/status/[ai]/page";
-export * from "../../../../_pages/status/[ai]/page";
+// AUTO-GENERATED from src/_pages/(unbottled)/status/[ai]/page.tsx. Add "use custom" to this file to preserve customizations.
+export { default } from "../../../../_pages/(unbottled)/status/[ai]/page";
+export * from "../../../../_pages/(unbottled)/status/[ai]/page";

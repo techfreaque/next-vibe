@@ -281,7 +281,7 @@ export function classifyFile(filename: string): FileClass | null {
 // ---------------------------------------------------------------------------
 
 function siteFiles(name: "page.tsx" | "layout.tsx"): Set<string> {
-  return new Set(siteRouteFiles(name).files.map(({ siteFile }) => siteFile));
+  return new Set(siteRouteFiles(name).files.map(({ file }) => file));
 }
 
 /**
@@ -557,7 +557,12 @@ export function updateLiveIndex(
 
   if (base === "page.tsx" || base === "layout.tsx") {
     const folder = toPosixPath(relative(getUiDir(), normalized)).split("/")[0];
-    if (folder !== undefined && sitePageFolders().includes(folder)) {
+    // What lies in no group is the shell of every site.
+    if (
+      folder !== undefined &&
+      !folder.startsWith("..") &&
+      (!folder.startsWith("(") || sitePageFolders().includes(folder))
+    ) {
       const files = base === "page.tsx" ? index.pageFiles : index.layoutFiles;
       if (files.has(normalized) !== fileExists) {
         index.dirty.pageRouteMembership = true;
@@ -567,9 +572,6 @@ export function updateLiveIndex(
       } else {
         files.delete(normalized);
       }
-      index.dirty.platformRoutes = true;
-    } else if (normalized.startsWith(`${toPosixPath(getUiDir())}/`)) {
-      // The generated route is built from what a shared page exports.
       index.dirty.platformRoutes = true;
     }
   }

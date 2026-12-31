@@ -31,7 +31,7 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 const paymentT = paymentScopedTranslation.scopedT(defaultLocale).t;
 
 /**
- * Customers land on /invoice/[invoiceId]?token=… (src/_pages/invoice), which
+ * Customers land on /invoice/[invoiceId]?token=… (src/_pages/(invoices)/invoice), which
  * mounts this endpoint via EndpointsPage. That page is the audience's door:
  * /tools is the signed-in admin shell and refuses guests at every tool path.
  */

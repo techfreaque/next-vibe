@@ -21,7 +21,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { describe, expect } from "vitest";
 
-import { scopedTranslation as pageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { scopedTranslation as accountTranslation } from "@/credits/account/i18n";
 import { scopedTranslation as checkoutTranslation } from "@/payment/checkout/i18n";
 import { PaymentProvider } from "@/payment/enum";

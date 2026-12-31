@@ -1,4 +1,5 @@
 import { createPageWrapperWithImport } from "next-vibe/platforms/react-native/nextjs-compat-wrapper";
 export default createPageWrapperWithImport(
-  () => import("@/_pages/story/blog/unbottled-api-in-coding-tools/page"),
+  () =>
+    import("@/_pages/(unbottled)/story/blog/unbottled-api-in-coding-tools/page"),
 );

@@ -12,7 +12,7 @@ import {
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
-import { scopedTranslation as subscriptionPageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as subscriptionPageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {

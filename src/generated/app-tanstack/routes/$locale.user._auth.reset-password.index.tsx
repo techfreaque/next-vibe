@@ -1,10 +1,10 @@
-// AUTO-GENERATED from src/_pages/user/(auth)/reset-password/page.tsx. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/_pages/(account)/user/(auth)/reset-password/page.tsx. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { resolvePageHead } from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
 import type { JSX } from "react";
 
-import { TanstackPage as Page } from "@/_pages/user/(auth)/reset-password/page";
+import { TanstackPage as Page } from "@/_pages/(account)/user/(auth)/reset-password/page";
 
 import { runPageLoader, toNextParams } from "../nextjs-compat-wrapper";
 
@@ -12,7 +12,7 @@ const loadData = createServerFn({ method: "GET" })
   .validator((data: Record<string, string>) => data)
   .handler(async ({ data }) =>
     runPageLoader(async () => {
-      const page = await import("@/_pages/user/(auth)/reset-password/page");
+      const page = await import("@/_pages/(account)/user/(auth)/reset-password/page");
       const layout0 = await import("@/_pages/layout");
       const [pageData, head] = await Promise.all([
         page.tanstackLoader({

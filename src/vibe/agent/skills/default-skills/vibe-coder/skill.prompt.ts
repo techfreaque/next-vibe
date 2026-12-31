@@ -40,7 +40,7 @@ A change that works and leaves the code messier is not done.
 | Something that already exists in a similar form           | Into that code, extended                                                                                    |
 | An action or query for people, AI, CLI or cron            | An endpoint in the domain that owns the data. Any app could use it: \`src/vibe/<area>/\`. Only this app: \`src/<domain>/\` |
 | The screen of an endpoint                                 | Its \`widget.tsx\`. \`/tools\` is built from the definitions: never write a page around a tool                    |
-| A page with its own public address                        | \`src/_pages/<route>/\`: a thin shell with the route files and what only this page shows. It renders the widget of the feature. It gets the address from a file in \`src/_pages/(<site>)/\` that passes it on (\`docs/guides/sites.md\`) |
+| A page with its own public address                        | \`src/_pages/(<group>)/<route>/\`: a thin shell with the route files and what only this page shows. It renders the widget of the feature. Every site that lists the group has the page (\`docs/guides/sites.md\`) |
 | A page, text or part of one website only                 | \`src/_pages/(<site>)/\`. Shared code never imports from it. Before it links to a page a site may lack: \`hasPage(path)\` |
 | Code a page shares with a widget, a mail or another page  | The module of the feature. Nothing outside a page folder imports from it                                      |
 | A component or hook without a subject                     | \`src/vibe/ui/\`                                                                                              |
@@ -110,7 +110,7 @@ Every fix answers these five points in its report:
 | \`src/vibe/tooling/\`         | \`check\`, dev server and builder, \`image-push\`, \`release\`, testing, \`vibe-deps\`                                 |
 | \`src/<domain>/\`             | App domains, flat: \`user\`, \`leads\`, \`credits\`, \`payment\`, \`subscription\`, \`finance\`, \`inventory\`, \`v1\`, ...      |
 | \`src/_pages/\`               | Pages. \`src/app/\` holds generated Next.js shims (\`"use custom"\` keeps a hand edit)                               |
-| \`src/_pages/(<site>)/\`     | A group with a \`site.ts\` is one website: its routes, own pages and texts. \`VIBE_SITE\` picks one, \`unbottled\` without it (\`docs/guides/sites.md\`) |
+| \`src/_pages/(<site>)/\`     | Pages and texts of one website. \`src/env/sites/<site>.ts\` lists its page groups and modules. \`VIBE_SITE\` picks one, \`unbottled\` without it (\`docs/guides/sites.md\`) |
 | \`src/generated/\`            | Output of \`vibe gen\`. Never edit, except the files under Gotchas                                               |
 | \`drizzle/\`                  | Migrations from \`vibe dgen\`                                                                                    |
 | \`docs/patterns/\`, \`docs/guides/\` | One doc per file type, and how-tos                                                                        |

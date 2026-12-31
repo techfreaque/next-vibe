@@ -5,7 +5,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { scopedTranslation as pageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";

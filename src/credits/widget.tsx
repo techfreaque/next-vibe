@@ -17,7 +17,7 @@ import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context
 import type { JSX, ReactNode } from "react";
 import { useState } from "react";
 
-import { scopedTranslation as subscriptionT } from "@/_pages/subscription/i18n";
+import { scopedTranslation as subscriptionT } from "@/_pages/(shop)/subscription/i18n";
 import { usePriceLocale } from "@/products/account-currency";
 import {
   FREE_CREDIT_ALLOWANCE,

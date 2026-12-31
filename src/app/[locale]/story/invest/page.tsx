@@ -1,3 +1,3 @@
-// AUTO-GENERATED from src/_pages/story/invest/page.tsx. Add "use custom" to this file to preserve customizations.
-export { default } from "../../../../_pages/story/invest/page";
-export * from "../../../../_pages/story/invest/page";
+// AUTO-GENERATED from src/_pages/(unbottled)/story/invest/page.tsx. Add "use custom" to this file to preserve customizations.
+export { default } from "../../../../_pages/(unbottled)/story/invest/page";
+export * from "../../../../_pages/(unbottled)/story/invest/page";

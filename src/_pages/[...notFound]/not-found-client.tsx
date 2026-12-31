@@ -13,7 +13,7 @@ import { historyBackOr } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { SITE_CONTAINER } from "@/_pages/story/constants";
+import { SITE_CONTAINER } from "@/_pages/(unbottled)/story/constants";
 
 import { scopedTranslation as pageT } from "./i18n";
 

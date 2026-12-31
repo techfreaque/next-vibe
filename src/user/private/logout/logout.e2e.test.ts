@@ -30,7 +30,7 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import type { BrowserContext } from "playwright";
 import { describe, expect } from "vitest";
 
-import { scopedTranslation as navScopedTranslation } from "@/_pages/story/_components/i18n";
+import { scopedTranslation as navScopedTranslation } from "@/_pages/(unbottled)/story/_components/i18n";
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
 import loginEndpoints from "../../public/login/definition";

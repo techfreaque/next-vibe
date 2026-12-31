@@ -67,47 +67,47 @@ const COPY_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
 /** Translation dirs (repo-relative, "/" separated) whose numbers are not ours. */
 const COPY_ALLOWLIST: ReadonlyArray<{ path: string; reason: string }> = [
   {
-    path: "src/_pages/story/compare/",
+    path: "src/_pages/(unbottled)/story/compare/",
     reason: "competitor plans, credits and catalog sizes, dated per page",
   },
   {
-    path: "src/_pages/story/blog/_alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/_alternatives/",
     reason: "competitor facts shared by the alternatives posts, dated",
   },
   {
-    path: "src/_pages/story/blog/_cloud-alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/_cloud-alternatives/",
     reason: "cloud gateway catalog sizes and fees, dated",
   },
   {
-    path: "src/_pages/story/blog/openrouter-alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/openrouter-alternatives/",
     reason: "OpenRouter and router catalog sizes, dated",
   },
   {
-    path: "src/_pages/story/blog/freedomgpt-alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/freedomgpt-alternatives/",
     reason: "FreedomGPT's own plan credits and model claim, dated",
   },
   {
-    path: "src/_pages/story/blog/janitor-ai-alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/janitor-ai-alternatives/",
     reason: "Janitor AI's plan credits, dated",
   },
   {
-    path: "src/_pages/story/blog/character-ai-alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/character-ai-alternatives/",
     reason: "competitor plan credits, dated",
   },
   {
-    path: "src/_pages/story/blog/uncensored-ai-alternatives/",
+    path: "src/_pages/(unbottled)/story/blog/uncensored-ai-alternatives/",
     reason: "uncensored.ai's API credit rate, dated",
   },
   {
-    path: "src/_pages/story/blog/venice-vs-nanogpt/",
+    path: "src/_pages/(unbottled)/story/blog/venice-vs-nanogpt/",
     reason: "NanoGPT's catalog size, dated",
   },
   {
-    path: "src/_pages/story/blog/uncensored-llm-api/",
+    path: "src/_pages/(unbottled)/story/blog/uncensored-llm-api/",
     reason: "third-party catalog sizes and prices, dated",
   },
   {
-    path: "src/_pages/story/blog/ai-ops-agent-tudo-sobre-ia/",
+    path: "src/_pages/(unbottled)/story/blog/ai-ops-agent-tudo-sobre-ia/",
     reason:
       "dated founder story: the credits granted, refunded and billed on given days",
   },
@@ -142,7 +142,7 @@ const FIRST_PARTY_NUMBER_RULES: ReadonlyArray<{
 ];
 
 const FIRST_PARTY_RATE_FILES =
-  /(?:\/story\/(?:careers|blog\/(?:referral-for-[^/]+|skill-sharing-economy))|\/_pages\/skills|\/user\/public\/signup)\/i18n\//u;
+  /(?:\/story\/(?:careers|blog\/(?:referral-for-[^/]+|skill-sharing-economy))|\/_pages\/\(ai\)\/skills|\/user\/public\/signup)\/i18n\//u;
 
 function firstPartyNumberOffenders(files: readonly string[]): string[] {
   return offenders(files, FIRST_PARTY_NUMBER_RULES, ({ path, line }) => {
@@ -255,7 +255,7 @@ describe("user-facing copy reads prices and counts from the catalog", () => {
         SRC,
         (file) =>
           isTranslationFile(file) &&
-          repoPath(file).startsWith("src/_pages/story/blog/"),
+          repoPath(file).startsWith("src/_pages/(unbottled)/story/blog/"),
       );
       const found = files.flatMap((file) => {
         const section = /^  us: \{\n([\s\S]*?)^  \},/mu.exec(

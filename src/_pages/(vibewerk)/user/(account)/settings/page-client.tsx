@@ -8,7 +8,7 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
-import type { SettingsPageData } from "@/_pages/user/(account)/settings/page";
+import type { SettingsPageData } from "@/_pages/(account)/user/(account)/settings/page";
 import { useLogout } from "@/user/private/logout/hooks";
 import passwordDefinition from "@/user/private/me/password/definition";
 

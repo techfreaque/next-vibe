@@ -24,13 +24,13 @@ import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 import {
   KEY_FACT_IDS,
   type KeyFactId,
-} from "@/_pages/story/_shared/key-facts/key-facts";
-import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
-import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
-import { buildBlogPostStructuredData } from "@/_pages/story/blog/structured-data";
-import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
-import { listFaqAnswers } from "@/_pages/story/uncensored-ai-faq/faq-data";
-import { loadUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
+} from "@/_pages/(unbottled)/story/_shared/key-facts/key-facts";
+import { loadKeyFacts } from "@/_pages/(unbottled)/story/_shared/key-facts/key-facts-loader";
+import { listBlogPostCards } from "@/_pages/(unbottled)/story/blog/posts-cards";
+import { buildBlogPostStructuredData } from "@/_pages/(unbottled)/story/blog/structured-data";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/(unbottled)/story/self-host/subscription-path";
+import { listFaqAnswers } from "@/_pages/(unbottled)/story/uncensored-ai-faq/faq-data";
+import { loadUncensoredFaqData } from "@/_pages/(unbottled)/story/uncensored-ai-faq/faq-loader";
 import { configScopedTranslation } from "@/env/i18n";
 import { getUiDir } from "@/env/paths";
 import {
@@ -221,7 +221,7 @@ describe("llms.txt", () => {
     const sitemap = new Set(
       listSitemapUrls(availability).map(({ url }) => url),
     );
-    const apiPage = readFileSync(join(getUiDir(), "docs/api/page.tsx"), "utf8");
+    const apiPage = readFileSync(join(getUiDir(), "(docs)/docs/api/page.tsx"), "utf8");
     const apiAnchors = new Set(
       Array.from(
         apiPage.matchAll(/<DocSection\s+id="([^"]+)"/g),

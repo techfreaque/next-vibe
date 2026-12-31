@@ -22,7 +22,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
-import { scopedTranslation as pageSubscriptionScopedTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageSubscriptionScopedTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
 import type { PaymentProviderValue } from "@/payment/enum";
 import { PaymentProvider } from "@/payment/enum";

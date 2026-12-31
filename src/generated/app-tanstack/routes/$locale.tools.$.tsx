@@ -1,11 +1,11 @@
-// AUTO-GENERATED from src/_pages/tools/[...toolPath]/page.tsx. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/_pages/(tools)/tools/[...toolPath]/page.tsx. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type { CountryLanguage } from "../../../vibe/core/i18n/core/config";
 import { resolvePageHead } from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
 import type { JSX } from "react";
 
-import { TanstackPage as Page } from "@/_pages/tools/[...toolPath]/page";
+import { TanstackPage as Page } from "@/_pages/(tools)/tools/[...toolPath]/page";
 
 import { runPageLoader, toNextParams } from "../nextjs-compat-wrapper";
 
@@ -18,7 +18,7 @@ const loadData = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) =>
     runPageLoader(async () => {
-      const page = await import("@/_pages/tools/[...toolPath]/page");
+      const page = await import("@/_pages/(tools)/tools/[...toolPath]/page");
       const layout0 = await import("@/_pages/layout");
       const [pageData, head] = await Promise.all([
         page.tanstackLoader({

@@ -10,6 +10,7 @@ export const site = defineSite({
     "(account)",
     "(shop)",
     "(invoices)",
+    "(newsletter)",
     "(docs)",
   ],
   api: [

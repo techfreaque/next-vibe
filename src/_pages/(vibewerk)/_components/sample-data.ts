@@ -6,7 +6,7 @@ import {
   TaskCategory,
 } from "next-vibe/tasks/enum";
 
-import { mkCronTaskRow } from "@/_pages/story/_components/demo-cron-task";
+import { mkCronTaskRow } from "@/_pages/(unbottled)/story/_components/demo-cron-task";
 import { ContractKind, ContractStatus, ExpiryState } from "@/contracts/enum";
 import type { ContractsResponse } from "@/contracts/list/definition";
 import { EstimateStatus } from "@/payment/enum";

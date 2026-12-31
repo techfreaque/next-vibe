@@ -1,3 +1,3 @@
-// AUTO-GENERATED from src/_pages/threads/page.tsx. Add "use custom" to this file to preserve customizations.
-export { default } from "../../../_pages/threads/page";
-export * from "../../../_pages/threads/page";
+// AUTO-GENERATED from src/_pages/(ai)/threads/page.tsx. Add "use custom" to this file to preserve customizations.
+export { default } from "../../../_pages/(ai)/threads/page";
+export * from "../../../_pages/(ai)/threads/page";

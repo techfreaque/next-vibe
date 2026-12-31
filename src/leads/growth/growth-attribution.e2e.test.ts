@@ -9,7 +9,7 @@ import {
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
-import { scopedTranslation } from "@/_pages/story/privacy-policy/i18n";
+import { scopedTranslation } from "@/_pages/(unbottled)/story/privacy-policy/i18n";
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { growthJourneys, growthVisits } from "./db";

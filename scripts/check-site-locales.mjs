@@ -29,12 +29,14 @@ const locales = requestedLocale === undefined ? siteLocales : [requestedLocale];
 const pending = [];
 const pendingGuideCards = new Set(GUIDES_PENDING_PT_ID.map(([, key]) => key));
 const pendingGuideScopes = new Set(
-  GUIDES_PENDING_PT_ID.map(([slug]) => `src/_pages/story/blog/${slug}/i18n`),
+  GUIDES_PENDING_PT_ID.map(
+    ([slug]) => `src/_pages/(unbottled)/story/blog/${slug}/i18n`,
+  ),
 );
 // Hindi copy keeps Western digits (0-9), never Devanagari numerals.
 const devanagariDigits = /[\u0966-\u096F]/;
 const protectedScope =
-  /^src\/(?:_pages\/skill\/\[skillId\]\/|vibe\/agent\/(?:chat\/folder[^/]*\/|ai-stream\/stream\/widget\/chat-ui\/))/;
+  /^src\/(?:_pages\/\(ai\)\/skill\/\[skillId\]\/|vibe\/agent\/(?:chat\/folder[^/]*\/|ai-stream\/stream\/widget\/chat-ui\/))/;
 const root = resolve(import.meta.dirname, "..");
 const errors = [];
 const deferred = [];
@@ -129,7 +131,8 @@ for (const english of [
     try {
       const dictionary = (await import(pathToFileURL(path).href)).translations;
       const expected =
-        ["pt", "id"].includes(lang) && scope === "src/_pages/story/blog/i18n"
+        ["pt", "id"].includes(lang) &&
+        scope === "src/_pages/(unbottled)/story/blog/i18n"
           ? {
               ...source,
               posts: Object.fromEntries(

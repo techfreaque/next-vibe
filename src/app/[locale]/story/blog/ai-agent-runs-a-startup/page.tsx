@@ -1,3 +1,3 @@
-// AUTO-GENERATED from src/_pages/story/blog/ai-agent-runs-a-startup/page.tsx. Add "use custom" to this file to preserve customizations.
-export { default } from "../../../../../_pages/story/blog/ai-agent-runs-a-startup/page";
-export * from "../../../../../_pages/story/blog/ai-agent-runs-a-startup/page";
+// AUTO-GENERATED from src/_pages/(unbottled)/story/blog/ai-agent-runs-a-startup/page.tsx. Add "use custom" to this file to preserve customizations.
+export { default } from "../../../../../_pages/(unbottled)/story/blog/ai-agent-runs-a-startup/page";
+export * from "../../../../../_pages/(unbottled)/story/blog/ai-agent-runs-a-startup/page";

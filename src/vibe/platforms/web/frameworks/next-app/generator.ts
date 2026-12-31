@@ -300,9 +300,9 @@ interface ShellSource {
 
 /** The shell of a route sits where the site has the file. */
 function pageShells(files: readonly SiteRouteFile[]): ShellSource[] {
-  return files.map(({ dir, siteFile, file }) => ({
+  return files.map(({ dir, file }) => ({
     srcFile: file,
-    outPath: join(OUT_UI, dir, basename(siteFile)),
+    outPath: join(OUT_UI, dir, basename(file)),
   }));
 }
 

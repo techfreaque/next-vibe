@@ -150,7 +150,7 @@ test("the same boundary rejects application imports into another route folder", 
 
 test("route-area deferrals never exempt framework imports", () => {
   const rule = plugin.rules["vibe-internal-boundary"];
-  const source = { type: "Literal", value: "@/_pages/story/page" };
+  const source = { type: "Literal", value: "@/_pages/(unbottled)/story/page" };
   const options = [{ deferredPageFolders: ["story"] }];
   const reports: string[] = [];
   for (const filename of [
@@ -184,11 +184,16 @@ test("route-area deferrals never exempt framework imports", () => {
 
 test("a site passes on shared pages, and only generated code imports a site", () => {
   const rule = plugin.rules["vibe-internal-boundary"];
-  const refused = (filename: string, specifier: string): boolean => {
+  const refused = (
+    filename: string,
+    specifier: string,
+    deferredPageFolders: string[] = [],
+  ): boolean => {
     let reports = 0;
     rule
       .create({
         filename,
+        options: [{ deferredPageFolders }],
         report: () => {
           reports += 1;
         },
@@ -208,7 +213,7 @@ test("a site passes on shared pages, and only generated code imports a site", ()
   }
   process.chdir(project);
   const site = "src/_pages/(one)/pricing/page.tsx";
-  expect(refused(site, "@/_pages/pricing/page")).toBe(false);
+  expect(refused(site, "@/_pages/(shop)/pricing/page")).toBe(false);
   expect(refused(site, "@/_pages/(one)/texts")).toBe(false);
   expect(refused("src/generated/site/index.ts", "@/_pages/(one)/site")).toBe(
     false,
@@ -220,6 +225,10 @@ test("a site passes on shared pages, and only generated code imports a site", ()
   );
   expect(refused("src/credits/widget.tsx", "@/_pages/(one)/texts")).toBe(true);
   expect(refused("src/vibe/example.ts", "@/_pages/(one)/texts")).toBe(true);
+  const story = "@/_pages/(one)/story/texts";
+  expect(refused("src/credits/widget.tsx", story)).toBe(true);
+  expect(refused("src/credits/widget.tsx", story, ["story"])).toBe(false);
+  expect(refused("src/vibe/example.ts", story, ["story"])).toBe(true);
   // A group no site is named after holds shared pages: the page folder in it counts.
   expect(
     refused(

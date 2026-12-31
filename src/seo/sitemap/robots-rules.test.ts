@@ -23,8 +23,8 @@ import {
   isIndexableComparison,
   listModelFacts,
 } from "next-vibe/agent/models/public-catalog/model-facts";
-import { generateMetadata as compareMetadata } from "@/_pages/models/compare/[a]/[b]/page";
-import { generateMetadata as threadsMetadata } from "@/_pages/threads/[...path]/page";
+import { generateMetadata as compareMetadata } from "@/_pages/(unbottled)/models/compare/[a]/[b]/page";
+import { generateMetadata as threadsMetadata } from "@/_pages/(ai)/threads/[...path]/page";
 import { listSitemapUrls } from "./build-sitemap";
 
 const ALL: AgentEnvAvailability = {

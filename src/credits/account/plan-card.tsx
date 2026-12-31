@@ -16,7 +16,7 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
-import { scopedTranslation as pageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { PaymentProvider } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { usePriceLocale } from "@/products/account-currency";

@@ -13,10 +13,10 @@ import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
 import { scopedTranslation as createT } from "next-vibe/agent/media/media-studio/i18n";
 import { searchTopicCopy } from "@/seo/search-topics/copy";
-import { getUseCaseSummary } from "@/_pages/story/blog/_use-cases/copy";
-import { scopedTranslation as videoGenT } from "@/_pages/story/blog/ai-video-generators-compared/i18n";
-import { scopedTranslation as grokT } from "@/_pages/story/blog/grok-video-alternatives/i18n";
-import { scopedTranslation as wanT } from "@/_pages/story/blog/wan-video-model-guide/i18n";
+import { getUseCaseSummary } from "@/_pages/(unbottled)/story/blog/_use-cases/copy";
+import { scopedTranslation as videoGenT } from "@/_pages/(unbottled)/story/blog/ai-video-generators-compared/i18n";
+import { scopedTranslation as grokT } from "@/_pages/(unbottled)/story/blog/grok-video-alternatives/i18n";
+import { scopedTranslation as wanT } from "@/_pages/(unbottled)/story/blog/wan-video-model-guide/i18n";
 
 import {
   modelCopy,

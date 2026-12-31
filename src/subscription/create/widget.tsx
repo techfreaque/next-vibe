@@ -39,7 +39,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 import { useContext, useEffect, useRef, useState } from "react";
 
-import { scopedTranslation as pageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { PlanAttention } from "@/credits/account/plan-attention";
 import { PlanNextDate } from "@/credits/account/plan-next-date";
 import { AdminCreditsSection } from "@/credits/admin-credits-section";

@@ -1,4 +1,5 @@
 import { createPageWrapperWithImport } from "next-vibe/platforms/react-native/nextjs-compat-wrapper";
 export default createPageWrapperWithImport(
-  () => import("@/_pages/story/blog/qwen-uncensored-model-guide/page"),
+  () =>
+    import("@/_pages/(unbottled)/story/blog/qwen-uncensored-model-guide/page"),
 );

@@ -79,7 +79,7 @@ it("puts the Whop auto-renew switch next to the next billing date", async () => 
   const { scopedTranslation } = await import("@/subscription/i18n");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const { scopedTranslation: pageTranslation } =
-    await import("@/_pages/subscription/i18n");
+    await import("@/_pages/(shop)/subscription/i18n");
   const { t: pageT } = pageTranslation.scopedT(defaultLocale);
   const recurring = {
     currentPeriodEnd: new Date(2027, 0, 17, 12),
@@ -259,7 +259,7 @@ it("shows the move prompt when the status card still has an older subscription s
   const { scopedTranslation } = await import("@/subscription/i18n");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const { scopedTranslation: pageTranslation } =
-    await import("@/_pages/subscription/i18n");
+    await import("@/_pages/(shop)/subscription/i18n");
   const { t: pageT } = pageTranslation.scopedT(defaultLocale);
   const expiredGrace = new Date(Date.now() - 86400000);
   switchOfferLive = true;

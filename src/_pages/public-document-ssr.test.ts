@@ -65,20 +65,20 @@ it("renders marked public documents without a lead or optional database reads", 
   const { getEnvAvailability } =
     await import("next-vibe/agent/availability/env-availability");
   const { tanstackLoader: loadIndex } =
-    await import("@/_pages/story/refusal-index/page");
+    await import("@/_pages/(unbottled)/story/refusal-index/page");
   const { RootProviders } = await import("@/_pages/layout-shared");
   const { tanstackLoader: loadRoot } = await import("@/_pages/layout");
-  const { tanstackLoader: loadLayout } = await import("@/_pages/story/layout");
+  const { tanstackLoader: loadLayout } = await import("@/_pages/(unbottled)/story/layout");
   const { generateMetadata: storyMetadata, tanstackLoader: loadStory } =
-    await import("@/_pages/story/page");
+    await import("@/_pages/(unbottled)/story/page");
   const { tanstackLoader: loadModel, TanstackPage: renderModel } =
-    await import("@/_pages/models/[modelId]/page");
+    await import("@/_pages/(unbottled)/models/[modelId]/page");
   const { tanstackLoader: loadSkillLandingPage } =
-    await import("@/_pages/skill/[skillId]/page");
+    await import("@/_pages/(ai)/skill/[skillId]/page");
   const { tanstackLoader: loadStudioHub } =
-    await import("@/_pages/media-studio/page");
+    await import("@/_pages/(ai)/media-studio/page");
   const { tanstackLoader: loadGenerator } =
-    await import("@/_pages/media-studio/[kind]/page");
+    await import("@/_pages/(ai)/media-studio/[kind]/page");
   const locale = defaultLocale;
   const logger = createEndpointLogger(false, locale);
   const page = { platform: Platform.NEXT_PAGE, locale };
@@ -426,9 +426,9 @@ it("loads reset-password pages for verified crawlers as public users without aut
   const { PasswordRepository } =
     await import("@/user/public/reset-password/repository");
   const { tanstackLoader: loadResetPassword } =
-    await import("@/_pages/user/(auth)/reset-password/page");
+    await import("@/_pages/(account)/user/(auth)/reset-password/page");
   const { tanstackLoader: loadResetPasswordConfirm } =
-    await import("@/_pages/user/(auth)/reset-password/[token]/page");
+    await import("@/_pages/(account)/user/(auth)/reset-password/[token]/page");
 
   const getUserByAuthSpy = spyOn(UserRepository, "getUserByAuth");
   const verifyTokenSpy = spyOn(

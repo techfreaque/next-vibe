@@ -5,7 +5,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { DeferredVisual } from "@/_pages/story/_components/deferred-visual";
+import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-visual";
 import taskList from "@/projects/task/list/definition";
 
 import { scopedTranslation } from "../i18n";

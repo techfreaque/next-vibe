@@ -1,13 +1,12 @@
 /**
  * The route files of the active site: the ones in the page folders its config
- * lists. A file that only passes on another page is followed to that page, so
- * generators always get the file that holds the code.
+ * lists, and the shell that lies directly in the pages folder.
  */
 
 import "server-only";
 
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 
 import { siteDefinitionFile } from "../../env/site";
 import { findFilesByName } from "../generators/shared/scanner";
@@ -42,57 +41,12 @@ export type SiteRouteFileName = (typeof SITE_ROUTE_FILES)[number];
 export interface SiteRouteFile {
   /** Route folder inside its page folder, "." for the start page. */
   dir: string;
-  /** Absolute path of the file that gives the address. */
-  siteFile: string;
-  /** Absolute path of the file that holds the code. */
+  /** Absolute path. */
   file: string;
 }
 
-const REEXPORT =
-  /export\s+(?:\*|\{\s*default\s*\})\s+from\s+["']([^"']+)["']\s*;?/g;
-
-/** The one module a file passes on unchanged, undefined for an own file. */
-function reexportedModule(source: string): string | undefined {
-  const targets = new Set(
-    [...source.matchAll(REEXPORT)].map((match) => match[1]),
-  );
-  const [target] = targets;
-  const rest = source
-    .replace(REEXPORT, "")
-    .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")
-    .trim();
-  return targets.size === 1 && rest === "" ? target : undefined;
-}
-
-function resolveModule(
-  specifier: string,
-  fromFile: string,
-): string | undefined {
-  const base =
-    APP_IMPORT_ROOT && specifier.startsWith(`${APP_IMPORT_ROOT.alias}/`)
-      ? join(
-          getProjectRoot(),
-          APP_IMPORT_ROOT.dir,
-          specifier.slice(APP_IMPORT_ROOT.alias.length + 1),
-        )
-      : resolve(dirname(fromFile), specifier);
-  return [`${base}.tsx`, `${base}.ts`].find((file) => existsSync(file));
-}
-
-/** Follows re-exports to the file with the code. Undefined: a link is broken. */
-export function followReexport(file: string): string | undefined {
-  const seen = new Set<string>();
-  let current: string | undefined = file;
-  while (current !== undefined && !seen.has(current)) {
-    seen.add(current);
-    const next = reexportedModule(readFileSync(current, "utf8"));
-    if (next === undefined) {
-      return toPosixPath(current);
-    }
-    current = resolveModule(next, current);
-  }
-  return undefined;
-}
+/** What lies in no group: root layout, error and not-found page of every site. */
+const SHELL = "";
 
 /** The address a route folder stands for. Groups such as `(auth)` are no part. */
 export function routeAddress(dir: string): string {
@@ -103,9 +57,9 @@ export function routeAddress(dir: string): string {
 }
 
 /**
- * The site's own folder wins where a module folder has the same address. Two
- * module folders with one address are an error: nobody could tell which one
- * opens.
+ * The site's own folder wins where a module folder has the same address, and
+ * the shell stands back behind both. Two module folders with one address are an
+ * error: nobody could tell which one opens.
  */
 export function siteRouteFiles(name: SiteRouteFileName): {
   files: SiteRouteFile[];
@@ -115,36 +69,35 @@ export function siteRouteFiles(name: SiteRouteFileName): {
   const files = new Map<string, SiteRouteFile & { folder: string }>();
   const errors: string[] = [];
   const [ownFolder] = sitePageFolders();
-  for (const folder of sitePageFolders()) {
+  for (const folder of [...sitePageFolders(), SHELL]) {
     const folderDir = join(getUiDir(), folder);
     if (!existsSync(folderDir)) {
       continue;
     }
     for (const { fullPath } of findFilesByName(folderDir, name)) {
-      const siteFile = toPosixPath(fullPath);
-      const file = followReexport(fullPath);
-      if (file === undefined) {
-        errors.push(
-          `${toPosixPath(relative(root, fullPath))}: the page it passes on does not exist`,
-        );
+      const file = toPosixPath(fullPath);
+      const dir = toPosixPath(relative(folderDir, dirname(fullPath))) || ".";
+      if (folder === SHELL && dir.startsWith("(")) {
         continue;
       }
-      const dir = toPosixPath(relative(folderDir, dirname(fullPath))) || ".";
       // A layout belongs to its folder, a page to its address.
       const key = name === "page.tsx" ? routeAddress(dir) : dir;
       const other = files.get(key);
       if (other === undefined) {
-        files.set(key, { dir, siteFile, file, folder });
-      } else if (other.folder !== ownFolder || folder === ownFolder) {
+        files.set(key, { dir, file, folder });
+      } else if (
+        folder !== SHELL &&
+        (other.folder !== ownFolder || folder === ownFolder)
+      ) {
         errors.push(
-          `${key} is both in ${toPosixPath(relative(root, other.siteFile))} and in ${toPosixPath(relative(root, siteFile))}`,
+          `${key} is both in ${toPosixPath(relative(root, other.file))} and in ${toPosixPath(relative(root, file))}`,
         );
       }
     }
   }
   return {
     files: [...files.values()]
-      .map(({ dir, siteFile, file }) => ({ dir, siteFile, file }))
+      .map(({ dir, file }) => ({ dir, file }))
       .toSorted((a, b) => a.dir.localeCompare(b.dir)),
     errors,
   };
@@ -165,15 +118,12 @@ export function activeConfigFile(): string {
   return join(getProjectRoot(), siteDefinitionFile(getSiteId()));
 }
 
-/** Everything that decides about routes: the config, the files, their targets. */
+/** Everything that decides about routes: the config and the files. */
 export function siteRouteInputs(): string[] {
   const inputs = SITE_ROUTE_FILES.flatMap((name) =>
-    siteRouteFiles(name).files.flatMap(({ siteFile, file }) => [
-      siteFile,
-      file,
-    ]),
+    siteRouteFiles(name).files.map(({ file }) => file),
   );
-  return [...new Set([activeConfigFile(), ...inputs])].toSorted();
+  return [activeConfigFile(), ...inputs].toSorted();
 }
 
 /** The generated import of a module below `src`, without its extension. */

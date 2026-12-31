@@ -15,7 +15,7 @@ import {
   PUBLIC_CHAT_MODEL_IDS,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { resolveComparePair } from "next-vibe/agent/models/public-catalog/model-page-loaders";
-import { generateMetadata } from "@/_pages/models/compare/[a]/[b]/page";
+import { generateMetadata } from "@/_pages/(unbottled)/models/compare/[a]/[b]/page";
 import { configScopedTranslation } from "@/env/i18n";
 
 

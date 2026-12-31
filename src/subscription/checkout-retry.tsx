@@ -29,7 +29,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
-import { scopedTranslation as pageTranslation } from "@/_pages/subscription/i18n";
+import { scopedTranslation as pageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { scopedTranslation as accountTranslation } from "@/credits/account/i18n";
 import purchaseDefinitions from "@/credits/purchase/definition";
 import {

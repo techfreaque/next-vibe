@@ -44,7 +44,7 @@ export const generator: GeneratorDefinition = {
     return [
       import.meta.path,
       activeConfigFile(),
-      ...siteRouteFiles("page.tsx").files.map(({ siteFile }) => siteFile),
+      ...siteRouteFiles("page.tsx").files.map(({ file }) => file),
     ];
   },
   async generate(): Promise<GeneratorResult> {

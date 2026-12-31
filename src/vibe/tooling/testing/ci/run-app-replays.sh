@@ -177,7 +177,7 @@ release_files=(
   src/vibe/agent/skills/favorites/sync-browser.test.ts
   src/vibe/agent/cortex/tests/cortex-sync.test.ts
   src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts
-  src/_pages/story/story-pages.e2e.test.ts
+  src/_pages/(unbottled)/story/story-pages.e2e.test.ts
   src/_pages/seo-route-contract.e2e.test.ts
   src/vibe/agent/media/media-studio/history/lost-response.e2e.test.ts
 )

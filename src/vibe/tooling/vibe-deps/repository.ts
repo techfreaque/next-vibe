@@ -1917,7 +1917,7 @@ function buildConsumerCoupling(
 // the repository, widget, or page-client.
 // Graph keys are relative paths like:
 //   "src/user/repository.ts"
-//   "src/_pages/creator/[userId]/page-client.tsx"
+//   "src/_pages/(unbottled)/creator/[userId]/page-client.tsx"
 //   "src/config/env.ts"
 // The patterns below match against these resolved keys.
 const PAGE_ALLOWED_PATTERNS: ReadonlyArray<RegExp> = [

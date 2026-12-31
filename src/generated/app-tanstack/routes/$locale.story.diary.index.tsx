@@ -1,10 +1,10 @@
-// AUTO-GENERATED from src/_pages/story/diary/page.tsx. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/_pages/(unbottled)/story/diary/page.tsx. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { resolvePageHead } from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
 import type { JSX } from "react";
 
-import { TanstackPage as Page } from "@/_pages/story/diary/page";
+import { TanstackPage as Page } from "@/_pages/(unbottled)/story/diary/page";
 
 import { runPageLoader, toNextParams } from "../nextjs-compat-wrapper";
 
@@ -17,7 +17,7 @@ const loadData = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) =>
     runPageLoader(async () => {
-      const page = await import("@/_pages/story/diary/page");
+      const page = await import("@/_pages/(unbottled)/story/diary/page");
       const layout0 = await import("@/_pages/layout");
       const [pageData, head] = await Promise.all([
         page.tanstackLoader({

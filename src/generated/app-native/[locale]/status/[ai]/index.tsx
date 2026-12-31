@@ -1,4 +1,4 @@
 import { createPageWrapperWithImport } from "next-vibe/platforms/react-native/nextjs-compat-wrapper";
 export default createPageWrapperWithImport(
-  () => import("@/_pages/status/[ai]/page"),
+  () => import("@/_pages/(unbottled)/status/[ai]/page"),
 );

@@ -32,7 +32,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { lazy, Suspense, useContext } from "react";
 
-import { scopedTranslation as subscriptionScopedT } from "@/_pages/subscription/i18n";
+import { scopedTranslation as subscriptionScopedT } from "@/_pages/(shop)/subscription/i18n";
 import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import { usePriceLocale } from "@/products/account-currency";

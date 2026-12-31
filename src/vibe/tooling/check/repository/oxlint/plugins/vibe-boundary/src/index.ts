@@ -322,9 +322,15 @@ const vibeBoundaryRule = {
         return;
       }
       const targetSite = siteOf(resolved);
+      const targetFolder = pageFolder(resolved);
       if (targetSite !== null) {
+        const deferred =
+          !inFramework &&
+          targetFolder !== null &&
+          deferredPageFolders.has(targetFolder);
         if (
           !mayImportSites &&
+          !deferred &&
           targetSite !== importingSite &&
           !hasDisableComment(context, node)
         ) {
@@ -332,7 +338,6 @@ const vibeBoundaryRule = {
         }
         return;
       }
-      const targetFolder = pageFolder(resolved);
       // Imports can name a top-level directory without its index module.
       const targetArea =
         targetFolder === ""

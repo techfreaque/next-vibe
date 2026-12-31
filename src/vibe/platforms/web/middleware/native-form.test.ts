@@ -146,5 +146,5 @@ it("knows every form that is sent without the page's own code", async () => {
       }
     }
   }
-  expect(found).toEqual(["_pages/story/privacy-policy/page.tsx"]);
+  expect(found).toEqual(["_pages/(unbottled)/story/privacy-policy/page.tsx"]);
 });

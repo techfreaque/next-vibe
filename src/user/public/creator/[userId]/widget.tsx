@@ -30,7 +30,7 @@ import {
   ProfileHero,
   ProfileSocialPills,
 } from "@/user/public/creator/[userId]/profile/profile-content";
-import { SITE_CONTAINER } from "@/_pages/story/constants";
+import { SITE_CONTAINER } from "@/_pages/(unbottled)/story/constants";
 import { LeadCaptureForm } from "@/lead-magnet/capture/widget";
 
 import type { GET } from "./definition";

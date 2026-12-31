@@ -7,7 +7,7 @@ import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import {
   itemsOnSite,
   type NavItemType,
-} from "@/_pages/story/_components/nav/nav-constants";
+} from "@/_pages/(unbottled)/story/_components/nav/nav-constants";
 
 export const accountNavItems: NavItemType[] = itemsOnSite([
   {

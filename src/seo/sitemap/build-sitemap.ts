@@ -40,10 +40,10 @@ import {
 } from "next-vibe/core/i18n/core/seo-locales";
 import { hasPage } from "next-vibe/core/site/has-page";
 
-import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
-import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
-import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
-import { FAQ_UPDATED_DATE } from "@/_pages/story/uncensored-ai-faq/faq-data";
+import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/(unbottled)/story/blog/topics";
+import { listCompareEntries } from "@/_pages/(unbottled)/story/compare/_shared/platforms";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/(unbottled)/story/self-host/subscription-path";
+import { FAQ_UPDATED_DATE } from "@/_pages/(unbottled)/story/uncensored-ai-faq/faq-data";
 import { listDiaryEntries } from "@/diary/entries";
 import { DIARY_PATH, diaryEntryPath } from "@/diary/paths";
 import { configScopedTranslation } from "@/env/i18n";

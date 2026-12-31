@@ -21,9 +21,9 @@ import {
   mkDemoApprovalMsg,
   mkDemoToolMsg,
   mkUserMsg,
-} from "@/_pages/story/_components/demo-messages";
-import { STORY_DEMO_VISITOR } from "@/_pages/story/_components/demo-visitor";
-import { MockChatProvider } from "@/_pages/story/_components/mock-chat-provider";
+} from "@/_pages/(unbottled)/story/_components/demo-messages";
+import { STORY_DEMO_VISITOR } from "@/_pages/(unbottled)/story/_components/demo-visitor";
+import { MockChatProvider } from "@/_pages/(unbottled)/story/_components/mock-chat-provider";
 import { ProjectsScope, ProjectTaskStatus } from "@/projects/enum";
 import type taskMove from "@/projects/task/[taskId]/move/definition";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";

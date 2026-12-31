@@ -99,7 +99,13 @@ export function siteConfigProblem(): string | undefined {
   if (missing.length > 0) {
     return `${file}: ${missing.join(", ")}. Add it to \`api\`.`;
   }
-  return existsSync(join(getUiDir(), `(${id})`, "page.tsx"))
-    ? undefined
-    : `The site ${id} has no start page: src/_pages/(${id})/page.tsx`;
+  if (!existsSync(join(getUiDir(), `(${id})`, "page.tsx"))) {
+    return `The site ${id} has no start page: src/_pages/(${id})/page.tsx`;
+  }
+  const gone = config.pages.filter(
+    (folder) => !existsSync(join(getUiDir(), folder)),
+  );
+  return gone.length > 0
+    ? `${file} lists page folders that do not exist: ${gone.join(", ")}`
+    : undefined;
 }

@@ -20,7 +20,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { scopedTranslation as subscriptionT } from "@/_pages/subscription/i18n";
+import { scopedTranslation as subscriptionT } from "@/_pages/(shop)/subscription/i18n";
 import { formatCreditColumn } from "@/products/credit-money";
 import { FEATURE_COSTS } from "@/products/repository-client";
 

@@ -1,10 +1,10 @@
-// AUTO-GENERATED from src/_pages/story/self-host/use-your-ai-subscription/page.tsx. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/_pages/(unbottled)/story/self-host/use-your-ai-subscription/page.tsx. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { resolvePageHead } from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
 import type { JSX } from "react";
 
-import { TanstackPage as Page } from "@/_pages/story/self-host/use-your-ai-subscription/page";
+import { TanstackPage as Page } from "@/_pages/(unbottled)/story/self-host/use-your-ai-subscription/page";
 
 import { runPageLoader, toNextParams } from "../nextjs-compat-wrapper";
 
@@ -12,7 +12,7 @@ const loadData = createServerFn({ method: "GET" })
   .validator((data: Record<string, string>) => data)
   .handler(async ({ data }) =>
     runPageLoader(async () => {
-      const page = await import("@/_pages/story/self-host/use-your-ai-subscription/page");
+      const page = await import("@/_pages/(unbottled)/story/self-host/use-your-ai-subscription/page");
       const layout0 = await import("@/_pages/layout");
       const [pageData, head] = await Promise.all([
         page.tanstackLoader({

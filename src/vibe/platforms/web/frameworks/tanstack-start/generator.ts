@@ -1025,16 +1025,16 @@ export const generator: GeneratorDefinition = {
       files: readonly SiteRouteFile[],
       emitFile: (dir: string, file: string) => void,
     ): void => {
-      for (const { dir, siteFile, file } of files) {
+      for (const { dir, file } of files) {
         if (hasCustomDirective(file)) {
-          result.skipped.push(siteFile);
+          result.skipped.push(file);
           continue;
         }
         try {
           emitFile(dir, file);
         } catch (error) {
           result.errors.push({
-            file: siteFile,
+            file,
             error: parseError(error).message,
           });
         }

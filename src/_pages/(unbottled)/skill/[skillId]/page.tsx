@@ -1,2 +1,0 @@
-export { default } from "@/_pages/skill/[skillId]/page";
-export * from "@/_pages/skill/[skillId]/page";

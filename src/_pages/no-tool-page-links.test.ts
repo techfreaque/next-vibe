@@ -10,7 +10,7 @@ const SRC_ROOT = join(import.meta.dir, "..");
 const SKIPPED_DIRS: readonly string[] = [
   "generated",
   "app", // auto-generated Next.js shells
-  join("_pages", "tools"),
+  join("_pages", "(tools)", "tools"),
   join("vibe", "help-tool"),
   join("vibe", "tooling"),
 ];
@@ -18,10 +18,10 @@ const SKIPPED_DIRS: readonly string[] = [
 /** Files allowed to point at /tools, each with the reason. */
 const ALLOWED_FILES: Record<string, string> = {
   // Admin-only redirect to system settings after the first admin login.
-  [join("_pages", "user", "(auth)", "login", "_components", "login-form.tsx")]:
+  [join("_pages", "(account)", "user", "(auth)", "login", "_components", "login-form.tsx")]:
     "admin-only",
   // Framework story page: shows the URL scheme of a tool as code, not a link.
-  [join("_pages", "story", "_shared", "surface-snippets.ts")]:
+  [join("_pages", "(unbottled)", "story", "_shared", "surface-snippets.ts")]:
     "framework code sample",
   // Enable Banking OAuth return: redirects the admin who started the consent
   // back to the admin-only bank-connections tool.

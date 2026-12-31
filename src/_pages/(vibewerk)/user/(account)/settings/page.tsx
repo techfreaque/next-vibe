@@ -5,10 +5,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import type { SettingsPageData } from "@/_pages/user/(account)/settings/page";
+import type { SettingsPageData } from "@/_pages/(account)/user/(account)/settings/page";
 
 import { accountMetadata } from "../../../_components/account-metadata";
-import { AccountPage } from "../../../_components/account-page";
+import { AccountContent } from "../../../_components/account-page";
 import { scopedTranslation } from "../../../cloud/i18n";
 import { ProfilePageClient } from "./page-client";
 
@@ -24,7 +24,8 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<SettingsPageData> {
   // Loaded here: the browser build of a page has no loaders to import.
-  const shared = await import("@/_pages/user/(account)/settings/page");
+  const shared =
+    await import("@/_pages/(account)/user/(account)/settings/page");
   const data = await shared.tanstackLoader({ params });
   if (data.user.isPublic) {
     redirect(`/${data.locale}/user/login`);
@@ -35,9 +36,9 @@ export async function tanstackLoader({
 export function TanstackPage(data: SettingsPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(data.locale);
   return (
-    <AccountPage locale={data.locale} title={t("account.settings")}>
+    <AccountContent title={t("account.settings")}>
       <ProfilePageClient {...data} />
-    </AccountPage>
+    </AccountContent>
   );
 }
 
