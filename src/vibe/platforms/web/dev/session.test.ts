@@ -1,5 +1,3 @@
-import type { Subprocess } from "bun";
-import { afterEach, describe, expect, it } from "bun:test";
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,6 +8,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import type { Subprocess } from "bun";
+import { afterEach, describe, expect, it } from "bun:test";
 import { z } from "zod";
 
 import { siteDefinitionFile } from "../../../env/site";
@@ -36,7 +36,10 @@ function checkout(base: string, name: string): string {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, "");
   }
-  writeFileSync(join(folder, ".env"), "DATABASE_URL=file:./chat-data/data.db\n");
+  writeFileSync(
+    join(folder, ".env"),
+    "DATABASE_URL=file:./chat-data/data.db\n",
+  );
   writeFileSync(
     join(folder, "vibe-runtime.ts"),
     `
@@ -147,7 +150,9 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
     expect(beside.output).toContain(
       `http://localhost:${wanted + 10}. Not ${wanted}: `,
     );
-    expect(beside.output).toContain(`${first} (PID ${atlas.child.pid}) uses it`);
+    expect(beside.output).toContain(
+      `${first} (PID ${atlas.child.pid}) uses it`,
+    );
     expect(await answer(atlas.port)).toBe(`${first}:atlas`);
     expect(await answer(beside.port)).toBe(`${second}:atlas`);
     expect(readFileSync(join(second, ".tmp/.atlas.pid"), "utf8")).toBe(
@@ -229,7 +234,10 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
     const folder = checkout(mkdtempSync(join(tmpdir(), "dev-foreign-")), "app");
     const wanted = wantedPort();
     // The inner port alone is reason enough.
-    const foreign = Bun.serve({ port: wanted + 100, fetch: () => new Response() });
+    const foreign = Bun.serve({
+      port: wanted + 100,
+      fetch: () => new Response(),
+    });
     try {
       const atlas = await start(folder, "atlas", wanted);
       expect(atlas.port).toBe(wanted + 10);
@@ -241,25 +249,31 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
     }
   }, 30_000);
 
-  it.skipIf(!hasBoxes)("sees a server through the walls of a box", async () => {
-    const folder = checkout(mkdtempSync(join(tmpdir(), "dev-box-")), "app");
-    const wanted = wantedPort();
-    const outside = await start(folder, "atlas", wanted);
-    // The box cannot end it, and does not start beside it.
-    const refused = await start(folder, "atlas", wanted, undefined, { box: true });
-    expect(refused.port).toBe(0);
-    expect(refused.output).toContain(
-      `Atlas of the site unbottled already runs in this folder (PID ${outside.child.pid}, port ${wanted})`,
-    );
-    expect(await answer(wanted)).toBe(`${folder}:atlas`);
-    // Another site may run in there, and a start outside replaces that one.
-    const inside = await start(folder, "atlas", wanted, "one", { box: true });
-    expect(inside.port).toBe(wanted);
-    const replacement = await start(folder, "atlas", wanted, "one");
-    await inside.child.exited;
-    expect(replacement.port).toBe(wanted + 10);
-    expect(await answer(replacement.port)).toBe(`${folder}:atlas:one`);
-  }, 40_000);
+  it.skipIf(!hasBoxes)(
+    "sees a server through the walls of a box",
+    async () => {
+      const folder = checkout(mkdtempSync(join(tmpdir(), "dev-box-")), "app");
+      const wanted = wantedPort();
+      const outside = await start(folder, "atlas", wanted);
+      // The box cannot end it, and does not start beside it.
+      const refused = await start(folder, "atlas", wanted, undefined, {
+        box: true,
+      });
+      expect(refused.port).toBe(0);
+      expect(refused.output).toContain(
+        `Atlas of the site unbottled already runs in this folder (PID ${outside.child.pid}, port ${wanted})`,
+      );
+      expect(await answer(wanted)).toBe(`${folder}:atlas`);
+      // Another site may run in there, and a start outside replaces that one.
+      const inside = await start(folder, "atlas", wanted, "one", { box: true });
+      expect(inside.port).toBe(wanted);
+      const replacement = await start(folder, "atlas", wanted, "one");
+      await inside.child.exited;
+      expect(replacement.port).toBe(wanted + 10);
+      expect(await answer(replacement.port)).toBe(`${folder}:atlas:one`);
+    },
+    40_000,
+  );
 
   it("lets one server do the shared database work, and another take over", async () => {
     const folder = checkout(mkdtempSync(join(tmpdir(), "dev-main-")), "app");
@@ -284,20 +298,23 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
   }, 30_000);
 });
 
+/** A module of this checkout as the import text of a written script. */
+function importText(path: string): string {
+  return JSON.stringify(import.meta.resolve(path));
+}
+
 it("gives a side site its own files and server, and the shared database, from the first import on", () => {
   const folder = checkout(mkdtempSync(join(tmpdir(), "dev-paths-")), "app");
-  const module = (path: string): string =>
-    JSON.stringify(import.meta.resolve(path));
   writeFileSync(
     join(folder, "vibe-runtime.ts"),
     `
-      import ${module("../../cli/runtime/cli-bootstrap.ts")};
-      import * as paths from ${module("../../../working-paths.ts")};
-      import * as pids from ${module("../pid.ts")};
-      import { resolveEffectiveDatabaseUrl } from ${module("../../../database/effective-url.ts")};
-      import { loggerEnv } from ${module("../../../logger/env.ts")};
-      import { DRAIN_DIR } from ${module("../drain.ts")};
-      import { getNextAppDir, getSiteGeneratedDir } from ${module("../../../../env/paths.ts")};
+      import ${importText("../../cli/runtime/cli-bootstrap.ts")};
+      import * as paths from ${importText("../../../working-paths.ts")};
+      import * as pids from ${importText("../pid.ts")};
+      import { resolveEffectiveDatabaseUrl } from ${importText("../../../database/effective-url.ts")};
+      import { loggerEnv } from ${importText("../../../logger/env.ts")};
+      import { DRAIN_DIR } from ${importText("../drain.ts")};
+      import { getNextAppDir, getSiteGeneratedDir } from ${importText("../../../../env/paths.ts")};
       const pathValues = { ...paths, IS_IMAGE_LAYOUT: "", LEGACY_CLI_SESSION_PATH: "", LEGACY_ATLAS_DB: "", LEGACY_HERMES_DB: "" };
       const files = [
         ...Object.values(pathValues),
@@ -321,16 +338,16 @@ it("gives a side site its own files and server, and the shared database, from th
     });
     return z
       .array(z.string())
-      .parse(JSON.parse(child.stdout.toString().trim().split("\n").at(-1) ?? ""));
+      .parse(
+        JSON.parse(child.stdout.toString().trim().split("\n").at(-1) ?? ""),
+      );
   };
   const home = files();
   const side = files("--site=two");
   expect(home).toContain(".tmp/.atlas.pid");
   expect(home.filter((file) => file.includes("sites/"))).toEqual([]);
   expect(side).toContain(".tmp/sites/two/.atlas.pid");
-  expect(
-    new Set(side.filter((file) => !file.includes("/sites/two"))),
-  ).toEqual(
+  expect(new Set(side.filter((file) => !file.includes("/sites/two")))).toEqual(
     new Set(home.filter((file) => /chat-data|^\.tmp$|pglite$/.test(file))),
   );
   expect(side).toHaveLength(home.length);

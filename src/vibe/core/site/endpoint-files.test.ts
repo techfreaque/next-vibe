@@ -1,11 +1,15 @@
-import { afterEach, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { afterEach, expect, test } from "bun:test";
+
 import { SITE_ENV_KEY } from "../../env/site";
 import { findFilesRecursively } from "../generators/shared/utils";
-
-import { endpointModuleProblem, findSiteFiles, isOnSite } from "./endpoint-files";
+import {
+  endpointModuleProblem,
+  findSiteFiles,
+  isOnSite,
+} from "./endpoint-files";
 import { siteConfigProblem, siteIds } from "./site-config";
 
 const root = process.cwd();
@@ -31,9 +35,9 @@ test("a site builds the endpoints of the core and of the modules it lists", () =
 test("every endpoint belongs to a module or the core", () => {
   process.env[SITE_ENV_KEY] = "unbottled";
   expect(endpointModuleProblem(findSiteFiles("definition.ts"))).toBeUndefined();
-  expect(endpointModuleProblem([join(root, "src/unknown-area/list/definition.ts")])).toContain(
-    "src/unknown-area/list/definition.ts",
-  );
+  expect(
+    endpointModuleProblem([join(root, "src/unknown-area/list/definition.ts")]),
+  ).toContain("src/unknown-area/list/definition.ts");
 });
 
 test("every site of this checkout can be built", () => {
@@ -44,9 +48,17 @@ test("every site of this checkout can be built", () => {
 });
 
 test("only the generators and checks read a site config, running code uses what they wrote", () => {
-  const readers = findFilesRecursively(join(root, "src"), (name) => /\.tsx?$/.test(name))
-    .filter((file) => /from\s+["'](?:@\/env\/sites\/|[./]+env\/sites\/)/.test(readFileSync(file, "utf8")))
+  const readers = findFilesRecursively(join(root, "src"), (name) =>
+    /\.tsx?$/.test(name),
+  )
+    .filter((file) =>
+      /from\s+["'](?:@\/env\/sites\/|[./]+env\/sites\/)/.test(
+        readFileSync(file, "utf8"),
+      ),
+    )
     .map((file) => file.slice(root.length + 1));
   expect(readers).toEqual([]);
-  expect(readdirSync(join(root, "src/env/sites")).length).toBe(siteIds().length);
+  expect(readdirSync(join(root, "src/env/sites")).length).toBe(
+    siteIds().length,
+  );
 });

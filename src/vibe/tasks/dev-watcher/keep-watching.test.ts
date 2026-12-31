@@ -1,7 +1,8 @@
-import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+import { expect, test } from "bun:test";
 
 /** As in a watch callback: nobody above it catches an error. */
 test("a failing step is logged with its reason and the process goes on", async () => {
@@ -18,7 +19,10 @@ setTimeout(() => onChange(() => { console.log("third works"); }), 40);
 `,
   );
   try {
-    const run = Bun.spawn([process.execPath, script], { stdout: "pipe", stderr: "pipe" });
+    const run = Bun.spawn([process.execPath, script], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     const output = await new Response(run.stdout).text();
     expect(await run.exited).toBe(0);
     expect(output).toContain("relativ is not defined");

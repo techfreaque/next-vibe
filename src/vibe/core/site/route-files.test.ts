@@ -1,15 +1,11 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { SITE_ENV_KEY } from "../../env/site";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 
-import {
-  appImportPath,
-  followReexport,
-  siteRouteFiles,
-} from "./route-files";
+import { SITE_ENV_KEY } from "../../env/site";
+import { appImportPath, followReexport, siteRouteFiles } from "./route-files";
 import { siteConfigProblem } from "./site-config";
 
 const cwd = process.cwd();
@@ -28,20 +24,35 @@ function passOn(target: string): string {
 }
 
 function configure(id: string, pages: string[], api: string[] = []): void {
-  write(`src/env/sites/${id}.ts`, `export const site = ${JSON.stringify({ name: id, domain: id, pages, api })};\n`);
+  write(
+    `src/env/sites/${id}.ts`,
+    `export const site = ${JSON.stringify({ name: id, domain: id, pages, api })};\n`,
+  );
 }
 
 function page(path: string): void {
-  write(`src/_pages/${path}/page.tsx`, "export default function Page() { return null; }\n");
+  write(
+    `src/_pages/${path}/page.tsx`,
+    "export default function Page() { return null; }\n",
+  );
 }
 
 beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), "vibe-site-"));
   process.chdir(project);
   process.env[SITE_ENV_KEY] = "one";
-  write("src/_pages/help/page.tsx", "export default function Help() { return null; }\n");
-  write("src/_pages/new/page.tsx", "export default function New() { return null; }\n");
-  write("src/_pages/(one)/page.tsx", "export default function Home() { return null; }\n");
+  write(
+    "src/_pages/help/page.tsx",
+    "export default function Help() { return null; }\n",
+  );
+  write(
+    "src/_pages/new/page.tsx",
+    "export default function New() { return null; }\n",
+  );
+  write(
+    "src/_pages/(one)/page.tsx",
+    "export default function Home() { return null; }\n",
+  );
   write("src/_pages/(one)/help/page.tsx", passOn("@/_pages/help/page"));
   write("src/_pages/(two)/page.tsx", passOn("../(one)/page"));
   configure("one", ["(one)"]);
@@ -59,7 +70,10 @@ afterEach(() => {
 });
 
 function routes(): string[][] {
-  return siteRouteFiles("page.tsx").files.map(({ dir, file }) => [dir, appImportPath(file)]);
+  return siteRouteFiles("page.tsx").files.map(({ dir, file }) => [
+    dir,
+    appImportPath(file),
+  ]);
 }
 
 test("a site has its own files and the shared pages it passes on, nothing else", () => {
@@ -77,8 +91,13 @@ test("a file with anything of its own is not followed", () => {
     `${passOn("@/_pages/help/page")}export const dynamic = "force-static";\n`,
   );
   expect(followReexport(own)).toBe(own);
-  const commented = write("src/_pages/(one)/c/page.tsx", `// Why it is here.\n${passOn("@/_pages/help/page")}`);
-  expect(followReexport(commented)).toBe(join(process.cwd(), "src/_pages/help/page.tsx"));
+  const commented = write(
+    "src/_pages/(one)/c/page.tsx",
+    `// Why it is here.\n${passOn("@/_pages/help/page")}`,
+  );
+  expect(followReexport(commented)).toBe(
+    join(process.cwd(), "src/_pages/help/page.tsx"),
+  );
 });
 
 test("a page that is gone is an error and no missing route", () => {
@@ -108,7 +127,12 @@ test("a site has the pages of the folders it lists, and its own one wins", () =>
   page("(docs)/manual");
   expect(routes().map(([dir]) => dir)).toEqual([".", "help"]);
   configure("one", ["(shop)", "(one)"]);
-  expect(routes().map(([dir]) => dir)).toEqual([".", "help", "plans", "user/(account)/orders"]);
+  expect(routes().map(([dir]) => dir)).toEqual([
+    ".",
+    "help",
+    "plans",
+    "user/(account)/orders",
+  ]);
   page("(one)/plans");
   page("(one)/user/orders");
   expect(siteRouteFiles("page.tsx").errors).toEqual([]);

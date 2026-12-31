@@ -3,7 +3,11 @@ import { describe, expect, it } from "bun:test";
 import { chooseSite, leavesSideSite } from "./side-site";
 import { SIDE_SITE_ENV_KEY, SITE_ENV_KEY, siteFolder } from "./site";
 
-const vibe = (...args: string[]): string[] => ["bun", "vibe-runtime.ts", ...args];
+const vibe = (...args: string[]): string[] => [
+  "bun",
+  "vibe-runtime.ts",
+  ...args,
+];
 
 describe("the site of a command", () => {
   it("takes --site, then the environment, then .env, then unbottled", () => {
@@ -44,7 +48,11 @@ describe("the site of a command", () => {
 
   it("refuses an id that is no folder name", () => {
     expect(
-      chooseSite({ argv: vibe("dev", "--site=../x"), env: {}, home: undefined }),
+      chooseSite({
+        argv: vibe("dev", "--site=../x"),
+        env: {},
+        home: undefined,
+      }),
     ).toHaveProperty("problem");
   });
 });

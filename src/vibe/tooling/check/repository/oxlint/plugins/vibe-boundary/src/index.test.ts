@@ -1,39 +1,42 @@
-import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+import { expect, test } from "bun:test";
 
 import plugin from "./index";
 
 test.each(["@/_pages/example/page", "@/seo/faq-structured-data"])(
   "the framework boundary rejects %s in every import syntax",
   (specifier) => {
-  const messages: string[] = [];
-  const rule = plugin.rules["vibe-internal-boundary"];
-  const visiting = rule.create({
-    filename: "src/vibe/example.ts",
-    report: ({ message }) => messages.push(message),
-  });
-  const page = { type: "Literal", value: specifier };
-  visiting.ImportDeclaration?.({ type: "ImportDeclaration", source: page });
-  visiting.ExportNamedDeclaration?.({
-    type: "ExportNamedDeclaration",
-    source: page,
-  });
-  visiting.ExportAllDeclaration?.({ type: "ExportAllDeclaration", source: page });
-  visiting.ImportExpression?.({ type: "ImportExpression", source: page });
-  visiting.TSImportType?.({ type: "TSImportType", argument: page });
-  visiting.TSExternalModuleReference?.({
-    type: "TSExternalModuleReference",
-    expression: page,
-  });
-  visiting.CallExpression?.({
-    type: "CallExpression",
-    callee: { type: "Identifier", name: "require" },
-    arguments: [page],
-  });
-  expect(messages).toHaveLength(7);
-
+    const messages: string[] = [];
+    const rule = plugin.rules["vibe-internal-boundary"];
+    const visiting = rule.create({
+      filename: "src/vibe/example.ts",
+      report: ({ message }) => messages.push(message),
+    });
+    const page = { type: "Literal", value: specifier };
+    visiting.ImportDeclaration?.({ type: "ImportDeclaration", source: page });
+    visiting.ExportNamedDeclaration?.({
+      type: "ExportNamedDeclaration",
+      source: page,
+    });
+    visiting.ExportAllDeclaration?.({
+      type: "ExportAllDeclaration",
+      source: page,
+    });
+    visiting.ImportExpression?.({ type: "ImportExpression", source: page });
+    visiting.TSImportType?.({ type: "TSImportType", argument: page });
+    visiting.TSExternalModuleReference?.({
+      type: "TSExternalModuleReference",
+      expression: page,
+    });
+    visiting.CallExpression?.({
+      type: "CallExpression",
+      callee: { type: "Identifier", name: "require" },
+      arguments: [page],
+    });
+    expect(messages).toHaveLength(7);
   },
 );
 
@@ -53,8 +56,16 @@ function checkAliasBaseline(baselineFile: string): void {
   const options = [{ frameworkAliasBaselineFile: baselineFile }];
   const messages: string[] = [];
   const visit = (filename: string, value: string): void => {
-    rule.create({ filename, options, report: ({ message }) => messages.push(message) })
-      .ImportDeclaration?.({ type: "ImportDeclaration", source: { type: "Literal", value } });
+    rule
+      .create({
+        filename,
+        options,
+        report: ({ message }) => messages.push(message),
+      })
+      .ImportDeclaration?.({
+        type: "ImportDeclaration",
+        source: { type: "Literal", value },
+      });
   };
   const currentFile = rule.create({
     filename: "/workspace/src/vibe/example.ts",
@@ -62,9 +73,15 @@ function checkAliasBaseline(baselineFile: string): void {
     report: ({ message }) => messages.push(message),
   });
   const legacyImport = { type: "Literal", value: "@/seo/metadata" };
-  currentFile.ImportDeclaration?.({ type: "ImportDeclaration", source: legacyImport });
+  currentFile.ImportDeclaration?.({
+    type: "ImportDeclaration",
+    source: legacyImport,
+  });
   expect(messages).toEqual([]);
-  currentFile.ImportExpression?.({ type: "ImportExpression", source: legacyImport });
+  currentFile.ImportExpression?.({
+    type: "ImportExpression",
+    source: legacyImport,
+  });
   visit("src/vibe/other.ts", "@/seo/metadata");
   visit("src/vibe/example.ts", "@/seo/structured-data");
   expect(messages).toHaveLength(3);
@@ -90,7 +107,10 @@ test("framework and generated aliases stay valid alongside package imports", () 
     });
   }
   expect(messages).toEqual([]);
-  for (const value of ["../credits/repository", "@/vibe/../credits/repository"]) {
+  for (const value of [
+    "../credits/repository",
+    "@/vibe/../credits/repository",
+  ]) {
     visiting.ImportDeclaration?.({
       type: "ImportDeclaration",
       source: { type: "Literal", value },
@@ -140,21 +160,25 @@ test("route-area deferrals never exempt framework imports", () => {
     "src/_pages/models/page.test.ts",
     "src/generated/app-native/story/index.tsx",
   ]) {
-    rule.create({
-      filename,
-      options,
-      report: () => reports.push(filename),
-    }).ImportDeclaration?.({ type: "ImportDeclaration", source });
+    rule
+      .create({
+        filename,
+        options,
+        report: () => reports.push(filename),
+      })
+      .ImportDeclaration?.({ type: "ImportDeclaration", source });
   }
   expect(reports).toEqual(["src/vibe/example.ts"]);
-  rule.create({
-    filename: "src/credits/widget.tsx",
-    options: [{ deferredPageFolders: ["i18n"] }],
-    report: () => reports.push("root scope"),
-  }).ImportDeclaration?.({
-    type: "ImportDeclaration",
-    source: { type: "Literal", value: "@/_pages/i18n" },
-  });
+  rule
+    .create({
+      filename: "src/credits/widget.tsx",
+      options: [{ deferredPageFolders: ["i18n"] }],
+      report: () => reports.push("root scope"),
+    })
+    .ImportDeclaration?.({
+      type: "ImportDeclaration",
+      source: { type: "Literal", value: "@/_pages/i18n" },
+    });
   expect(reports).toEqual(["src/vibe/example.ts"]);
 });
 
@@ -162,15 +186,17 @@ test("a site passes on shared pages, and only generated code imports a site", ()
   const rule = plugin.rules["vibe-internal-boundary"];
   const refused = (filename: string, specifier: string): boolean => {
     let reports = 0;
-    rule.create({
-      filename,
-      report: () => {
-        reports += 1;
-      },
-    }).ExportAllDeclaration?.({
-      type: "ExportAllDeclaration",
-      source: { type: "Literal", value: specifier },
-    });
+    rule
+      .create({
+        filename,
+        report: () => {
+          reports += 1;
+        },
+      })
+      .ExportAllDeclaration?.({
+        type: "ExportAllDeclaration",
+        source: { type: "Literal", value: specifier },
+      });
     return reports > 0;
   };
   const cwd = process.cwd();
@@ -184,15 +210,29 @@ test("a site passes on shared pages, and only generated code imports a site", ()
   const site = "src/_pages/(one)/pricing/page.tsx";
   expect(refused(site, "@/_pages/pricing/page")).toBe(false);
   expect(refused(site, "@/_pages/(one)/texts")).toBe(false);
-  expect(refused("src/generated/site/index.ts", "@/_pages/(one)/site")).toBe(false);
+  expect(refused("src/generated/site/index.ts", "@/_pages/(one)/site")).toBe(
+    false,
+  );
   expect(refused(site, "@/_pages/(two)/texts")).toBe(true);
   expect(refused(site, "../../(two)/texts")).toBe(true);
-  expect(refused("src/_pages/help/page.tsx", "@/_pages/(one)/texts")).toBe(true);
+  expect(refused("src/_pages/help/page.tsx", "@/_pages/(one)/texts")).toBe(
+    true,
+  );
   expect(refused("src/credits/widget.tsx", "@/_pages/(one)/texts")).toBe(true);
   expect(refused("src/vibe/example.ts", "@/_pages/(one)/texts")).toBe(true);
   // A group no site is named after holds shared pages: the page folder in it counts.
-  expect(refused("src/_pages/(shop)/plans/page.tsx", "@/_pages/(shop)/plans/_shared/a")).toBe(false);
-  expect(refused("src/_pages/(shop)/plans/page.tsx", "@/_pages/(shop)/cart/_shared/a")).toBe(true);
+  expect(
+    refused(
+      "src/_pages/(shop)/plans/page.tsx",
+      "@/_pages/(shop)/plans/_shared/a",
+    ),
+  ).toBe(false);
+  expect(
+    refused(
+      "src/_pages/(shop)/plans/page.tsx",
+      "@/_pages/(shop)/cart/_shared/a",
+    ),
+  ).toBe(true);
   expect(refused(site, "@/_pages/(shop)/plans/page")).toBe(false);
   process.chdir(cwd);
   rmSync(project, { recursive: true, force: true });

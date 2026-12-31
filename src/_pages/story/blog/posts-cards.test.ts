@@ -1,16 +1,17 @@
 import { expect, test } from "bun:test";
+import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { SEO_DEFAULT_LOCALE } from "next-vibe/core/i18n/core/seo-locales";
 
-import { pageUrl } from "@/seo/page-structured-data";
+import { BLOG_POSTS, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import { buildLlmsTxt } from "@/seo/llms/build-llms";
-import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
+import { pageUrl } from "@/seo/page-structured-data";
+
 import { guideCards, skillCards } from "./guide-cards";
 import { getBlogPostCard, listBlogPostCards } from "./posts-cards";
 import { buildBlogPostStructuredData } from "./structured-data";
-import { BLOG_POSTS, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import {
   BUSINESS_HUB_SKILLS,
   CURATED_SKILLS,
@@ -93,7 +94,10 @@ test.each(locales)(
           { "@type": "BreadcrumbList" },
         ],
       });
-      const address = locale === SEO_DEFAULT_LOCALE ? publicLink(url, { origin: new URL(url).origin }) : url;
+      const address =
+        locale === SEO_DEFAULT_LOCALE
+          ? publicLink(url, { origin: new URL(url).origin })
+          : url;
       return `- [${card.title}](${address}): ${card.excerpt}`;
     });
     for (const variant of ["short", "full"] as const) {

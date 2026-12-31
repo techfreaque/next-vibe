@@ -13,25 +13,26 @@ import {
   getCurrentChatModelCountsByContentLevel,
   getModelCatalogCounts,
 } from "next-vibe/agent/models/all-models";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-docs/model-count-claim";
-import { configScopedTranslation } from "@/env/i18n";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { publicLink, withLocale } from "next-vibe/core/i18n/core/public-link";
 import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
-import { getUiDir } from "@/env/paths";
-
-import { buildFaqStructuredData } from "@/seo/faq-structured-data";
-import { buildBlogPostStructuredData } from "@/_pages/story/blog/structured-data";
 import {
-  buildBusinessStructuredData,
-  buildPlanOffers,
-  buildPricingStructuredData,
-  buildSiteStructuredData,
-  VERIFIED_PROFILE_URLS,
-} from "@/seo/page-structured-data";
-import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+  KEY_FACT_IDS,
+  type KeyFactId,
+} from "@/_pages/story/_shared/key-facts/key-facts";
+import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
+import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
+import { buildBlogPostStructuredData } from "@/_pages/story/blog/structured-data";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
+import { listFaqAnswers } from "@/_pages/story/uncensored-ai-faq/faq-data";
+import { loadUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
+import { configScopedTranslation } from "@/env/i18n";
+import { getUiDir } from "@/env/paths";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
@@ -43,19 +44,17 @@ import {
   ProductIds,
   productsRepository,
 } from "@/products/platform-products";
-
-import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
-import {
-  KEY_FACT_IDS,
-  type KeyFactId,
-} from "@/_pages/story/_shared/key-facts/key-facts";
-import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
-import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
 import { BLOG_POSTS, type BlogPostSlug } from "@/seo/blog-posts";
-import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
-import { listFaqAnswers } from "@/_pages/story/uncensored-ai-faq/faq-data";
-import { loadUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import {
+  buildBusinessStructuredData,
+  buildPlanOffers,
+  buildPricingStructuredData,
+  buildSiteStructuredData,
+  VERIFIED_PROFILE_URLS,
+} from "@/seo/page-structured-data";
 import { listSitemapUrls, sitemapLocales } from "@/seo/sitemap/build-sitemap";
+
 import {
   buildLlmsTxt,
   readLlmsDocument,
@@ -273,11 +272,15 @@ describe("llms.txt", () => {
           expect(
             sourceLinks.map((url) => `${url.pathname}${url.hash}`),
           ).toEqual(
-            expectedSources[fact.id].map((source) => `${prefixOf(locale)}${source}`),
+            expectedSources[fact.id].map(
+              (source) => `${prefixOf(locale)}${source}`,
+            ),
           );
           for (const url of sourceLinks) {
             expect(
-              sitemap.has(withLocale(`${url.origin}${url.pathname}`, locale, url.origin)),
+              sitemap.has(
+                withLocale(`${url.origin}${url.pathname}`, locale, url.origin),
+              ),
               url.href,
             ).toBe(true);
             expect(url.search).toBe("");
@@ -289,8 +292,12 @@ describe("llms.txt", () => {
             }
           }
         }
-        expect(text).toContain(`${prefixOf(locale)}/story/abliterated-ai-chat)`);
-        expect(text).toContain(`${prefixOf(locale)}${AI_SUBSCRIPTION_GUIDE_PATH})`);
+        expect(text).toContain(
+          `${prefixOf(locale)}/story/abliterated-ai-chat)`,
+        );
+        expect(text).toContain(
+          `${prefixOf(locale)}${AI_SUBSCRIPTION_GUIDE_PATH})`,
+        );
         expect(text).not.toContain("{{");
         expect(text).not.toContain(EM_DASH);
         expect(text.toLowerCase()).not.toContain("unfiltered");
@@ -401,7 +408,7 @@ describe("JSON-LD", () => {
   });
 
   it("emits consistent Organization, WebSite, SoftwareApplication and licenses without fake ratings or X profiles", () => {
-    const site = buildSiteStructuredData({
+    const website = buildSiteStructuredData({
       locale: "en-US",
       modelCount: 1,
       providerCount: 1,
@@ -411,7 +418,7 @@ describe("JSON-LD", () => {
       description: "Self-hosted business suite.",
     });
     const json = JSON.stringify([
-      site,
+      website,
       business,
       buildPricingStructuredData({ locale: "en-US", modelCount: 1 }),
     ]);
