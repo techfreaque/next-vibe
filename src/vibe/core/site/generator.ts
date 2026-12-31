@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type {
@@ -20,8 +21,13 @@ import {
   getSiteGeneratedDir,
   getSiteId,
 } from "../project-paths";
+import type { SiteIdentity } from "./define-site";
 import { activeConfigFile, routeAddress, siteRouteFiles } from "./route-files";
-import { activeSiteConfig, siteConfigProblem } from "./site-config";
+import {
+  activeSiteConfig,
+  siteConfigProblem,
+  siteLogoFiles,
+} from "./site-config";
 
 const OUTPUT_FILE = `${getSiteGeneratedDir()}/site/pages.ts`;
 
@@ -31,6 +37,32 @@ export function sitePagePatterns(): string[] {
     .files.map(({ dir }) => routeAddress(dir))
     .filter((pattern) => pattern !== "/[...notFound]")
     .toSorted((a, b) => (a < b ? -1 : 1));
+}
+
+function logoImage(src: string): { src: string; inline: string } {
+  const file = join(getProjectRoot(), "public", src);
+  return {
+    src,
+    inline: `data:${Bun.file(file).type};base64,${readFileSync(file).toString("base64")}`,
+  };
+}
+
+/** Undefined when the site has no config. */
+export function siteIdentity(): SiteIdentity | undefined {
+  const config = activeSiteConfig();
+  return (
+    config && {
+      id: getSiteId(),
+      name: config.name,
+      domain: config.domain,
+      ...(config.logo && {
+        logo: {
+          light: logoImage(config.logo.light),
+          dark: logoImage(config.logo.dark),
+        },
+      }),
+    }
+  );
 }
 
 export const generator: GeneratorDefinition = {
@@ -44,6 +76,7 @@ export const generator: GeneratorDefinition = {
     return [
       import.meta.path,
       activeConfigFile(),
+      ...siteLogoFiles(),
       ...siteRouteFiles("page.tsx").files.map(({ file }) => file),
     ];
   },
@@ -65,8 +98,9 @@ export const generator: GeneratorDefinition = {
         }),
         "",
         'import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";',
+        'import type { SiteIdentity } from "next-vibe/core/site/define-site";',
         "",
-        `export const SITE = ${JSON.stringify({ id: getSiteId(), name: config?.name, domain: config?.domain })} as const;`,
+        `export const SITE: SiteIdentity = ${JSON.stringify(siteIdentity())};`,
         "",
         "/** Every page of the active site, without its locale. */",
         "export const SITE_PAGES: readonly string[] = [",

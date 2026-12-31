@@ -7,6 +7,7 @@ import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import {
   enableModuleRequirements,
   type InstallationModuleId,
+  isTemplateModule,
 } from "../../../../core/installation-modules/catalog";
 import { template as developer } from "./developer";
 import { template as empty } from "./empty";
@@ -44,9 +45,9 @@ export function templateModules(
   templates: readonly SetupTemplate[],
   available: readonly InstallationModuleId[],
 ): InstallationModuleId[] {
-  const chosen = templates.flatMap(({ modules }) =>
-    modules === "all" ? available : modules,
-  );
+  const chosen = templates
+    .flatMap(({ modules }) => (modules === "all" ? available : modules))
+    .filter(isTemplateModule);
   return enableModuleRequirements(chosen).filter((id) =>
     available.includes(id),
   );

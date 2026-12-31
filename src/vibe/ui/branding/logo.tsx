@@ -14,10 +14,15 @@ import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 
-import { DARK_HEADER_LOGO, LIGHT_HEADER_LOGO } from "./logo-images";
+function logoSource({ src, inline }: { src: string; inline: string }): string {
+  return platform.isReactNative
+    ? `${envClient.NEXT_PUBLIC_APP_URL}${src}`
+    : inline;
+}
 
+/** Mark and name of the active site, both from its config. */
 export function Logo({
   locale,
   pathName = "",
@@ -33,7 +38,6 @@ export function Logo({
   size?: string;
   disabled?: boolean;
 }): JSX.Element {
-  const { t: configT } = configScopedTranslation.scopedT(locale);
   const isLocalMode = envClient.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT;
   const innerClassName = cn(
     "inline-flex items-center gap-1.5 no-underline! hover:no-underline!",
@@ -41,45 +45,39 @@ export function Logo({
   );
   const inner = (
     <>
-      <Div className={cn("shrink-0", size)}>
-        <Image
-          src={
-            platform.isReactNative
-              ? `${envClient.NEXT_PUBLIC_APP_URL}/images/unbottled-icon-white.png`
-              : DARK_HEADER_LOGO
-          }
-          alt={configT("appName")}
-          className={cn(
-            "hidden dark:block h-full w-auto object-contain",
-            className,
-          )}
-          width={32}
-          height={32}
-          unoptimized
-        />
-        <Image
-          src={
-            platform.isReactNative
-              ? `${envClient.NEXT_PUBLIC_APP_URL}/images/unbottled-icon.png`
-              : LIGHT_HEADER_LOGO
-          }
-          alt={configT("appName")}
-          className={cn(
-            "hidden light:block h-full w-auto object-contain",
-            className,
-          )}
-          width={32}
-          height={32}
-          unoptimized
-        />
-      </Div>
+      {SITE.logo && (
+        <Div className={cn("shrink-0", size)}>
+          <Image
+            src={logoSource(SITE.logo.dark)}
+            alt={SITE.name}
+            className={cn(
+              "hidden dark:block h-full w-auto object-contain",
+              className,
+            )}
+            width={32}
+            height={32}
+            unoptimized
+          />
+          <Image
+            src={logoSource(SITE.logo.light)}
+            alt={SITE.name}
+            className={cn(
+              "hidden light:block h-full w-auto object-contain",
+              className,
+            )}
+            width={32}
+            height={32}
+            unoptimized
+          />
+        </Div>
+      )}
       <Span
         className={cn(
           "font-sans text-base font-bold tracking-tight whitespace-nowrap",
           "text-gray-900 dark:text-white",
         )}
       >
-        {configT("appName")}
+        {SITE.name}
       </Span>
     </>
   );

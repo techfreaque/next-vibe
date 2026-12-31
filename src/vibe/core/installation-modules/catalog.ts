@@ -8,6 +8,8 @@ interface ModuleDefinition {
   enabledAtSetup?: boolean;
   /** Reaches past the app. Screens show `modules.<id>.danger` before it is on. */
   dangerous?: boolean;
+  /** What the makers of a site sell themselves. No setup template ticks it. */
+  ownBusiness?: boolean;
   /** Its pages, each with everything below it. Without a locale. */
   pages?: readonly string[];
   /** Where its pages lead while it is off. Without one they do not exist. */
@@ -73,6 +75,7 @@ export const installationModules = {
     ],
     pages: ["/pricing", "/subscription", "/tools/credits", "/user/referral"],
     pagesOffTo: "/user/limits",
+    ownBusiness: true,
     requires: [],
     enabledAtSetup: true,
   },
@@ -239,6 +242,7 @@ export const installationModules = {
   vibewerkCloud: {
     icon: "cloud",
     pathPrefixes: ["vibewerk/cloud"],
+    ownBusiness: true,
     requires: ["invoicing"],
   },
 } satisfies Record<string, ModuleDefinition>;
@@ -269,6 +273,11 @@ export function isDangerousModule(
   id: InstallationModuleId,
 ): id is DangerousModuleId {
   return catalog[id].dangerous === true;
+}
+
+/** A template never ticks what reaches past the app or sells our own services. */
+export function isTemplateModule(id: InstallationModuleId): boolean {
+  return !catalog[id].dangerous && !catalog[id].ownBusiness;
 }
 
 export const setupModuleIds = installationModuleIds.filter(

@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import { SITE_ENV_KEY } from "../../env/site";
+import { siteIdentity } from "./generator";
 import { appImportPath, siteRouteFiles } from "./route-files";
 import { siteConfigProblem } from "./site-config";
 
@@ -125,4 +126,32 @@ test("one address in two module folders names both files", () => {
   expect(siteRouteFiles("page.tsx").errors).toEqual([
     "/plans is both in src/_pages/(shop)/plans/page.tsx and in src/_pages/(docs)/(guides)/plans/page.tsx",
   ]);
+});
+
+test("a logo must exist, and its files feed the generator", () => {
+  write(
+    "src/env/sites/one.ts",
+    `export const site = ${JSON.stringify({ name: "One", domain: "one", logo: { light: "/a.svg", dark: "/b.svg" }, pages: ["(one)"], api: [] })};\n`,
+  );
+  write("public/a.svg", "<svg/>");
+  expect(siteConfigProblem()).toContain("public/b.svg");
+  write("public/b.svg", "<svg/>");
+  expect(siteConfigProblem()).toBeUndefined();
+  expect(siteIdentity()).toEqual({
+    id: "one",
+    name: "One",
+    domain: "one",
+    logo: {
+      light: { src: "/a.svg", inline: "data:image/svg+xml;base64,PHN2Zy8+" },
+      dark: { src: "/b.svg", inline: "data:image/svg+xml;base64,PHN2Zy8+" },
+    },
+  });
+  process.env[SITE_ENV_KEY] = "two";
+  expect(siteIdentity()).toEqual({ id: "two", name: "two", domain: "two" });
+});
+
+test("only the site that sells it offers our cloud", async () => {
+  process.chdir(cwd);
+  const { site } = await import("../../../env/sites/unbottled");
+  expect(site.api).not.toContain("vibewerkCloud");
 });

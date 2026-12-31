@@ -47,6 +47,19 @@ describe("setup templates", () => {
     ]);
   });
 
+  test("no template ticks admin tools or what we sell ourselves", () => {
+    const ticked = templateModules(setupTemplates, installationModuleIds);
+    for (const id of [
+      "browser",
+      "desktop",
+      "creditSales",
+      "vibewerkCloud",
+    ] as const) {
+      expect(ticked).not.toContain(id);
+    }
+    expect(ticked).toHaveLength(installationModuleIds.length - 4);
+  });
+
   test("templates add up, but empty stands alone", () => {
     expect(toggleTemplate(["shop"], "privateAi")).toEqual([
       "shop",

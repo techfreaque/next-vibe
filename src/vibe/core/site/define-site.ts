@@ -1,8 +1,16 @@
 import type { InstallationModuleId } from "../installation-modules/catalog";
 
+type LogoTheme = "light" | "dark";
+
 export interface SiteConfig {
   name: string;
   domain: string;
+  /**
+   * The mark beside the name: addresses of two files in `public/`, one
+   * per theme. Small ones, every page carries them. Without it only the
+   * name shows.
+   */
+  logo?: Readonly<Record<LogoTheme, string>>;
   /**
    * Folders in `src/_pages` whose pages get an address. The folder named after
    * the site wins where a module folder has the same address.
@@ -13,6 +21,13 @@ export interface SiteConfig {
    * tasks and menu entries are built. The core is always in.
    */
   api: readonly InstallationModuleId[];
+}
+
+/** What shared code may know about the active site. */
+export interface SiteIdentity extends Pick<SiteConfig, "name" | "domain"> {
+  id: string;
+  /** `inline` keeps the mark visible when the browser loses its connection. */
+  logo?: Readonly<Record<LogoTheme, { src: string; inline: string }>>;
 }
 
 /** What a site is made of. Safe for the browser: no secrets in here. */

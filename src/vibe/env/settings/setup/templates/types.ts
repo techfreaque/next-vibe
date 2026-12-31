@@ -10,7 +10,8 @@ export interface SetupTemplate {
       ? Id
       : never
     : never;
-  /** Ticked in advance, nothing more. "all": every harmless module there is. */
+  /** Ticked in advance, nothing more. "all": every module of the
+   * site that a template may tick, see `isTemplateModule`. */
   modules: readonly InstallationModuleId[] | "all";
   /** The tool that opens after the setup. Without one the chat opens. */
   firstTool?: string;

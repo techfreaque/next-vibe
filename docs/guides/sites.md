@@ -18,6 +18,8 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
    export const site = defineSite({
      name: "Example",
      domain: "example.com",
+     // Optional, small files in public/. Without them only the name shows.
+     logo: { light: "/images/logo.webp", dark: "/images/logo-dark.webp" },
      pages: ["(example)", "(account)", "(tools)"],
      api: ["website", "support"],
    });
@@ -26,7 +28,7 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
 2. Make `src/_pages/(<id>)/` with `page.tsx`, the start page. Own pages, their parts (`_components/`) and texts (`i18n/`, every supported locale) go there too. A site never imports another site, and shared code never imports a site.
 3. A layout in a listed folder comes with its pages. For your own header and footer around the account pages, add `src/_pages/(<id>)/user/(account)/layout.tsx`.
 
-4. Set `VIBE_SITE=<id>` and `NEXT_PUBLIC_APP_URL` in `.env`. Shared pages take the app name from `src/env/i18n/`.
+4. Set `VIBE_SITE=<id>` and `NEXT_PUBLIC_APP_URL` in `.env`. The logo shows the name from the config. Texts of shared pages take the app name from `src/env/i18n/`.
 5. Run `vibe gen`. It names every module or page folder the config still needs. Then run `vibe check 'src/_pages/(<id>)'` (shells need the quotes) and open every page.
 
 In a fork, add what you do not use to the ignore list in `check.config.ts`, for example `src/_pages/(vibewerk)/**`. Lint and types follow that list. A file that a checked file imports is still read for its types.
@@ -37,7 +39,7 @@ In a fork, add what you do not use to the ignore list in `check.config.ts`, for 
 
 - Each folder has one Atlas and one Hermes server per site. A new start replaces the running one of the same role and site, also with another `--port`. Where it cannot end that one, for example from a container, it refuses and names its PID.
 - Every site starts on port 3000 (Atlas) or 3002 (Hermes). If another site, folder or program uses it, the server takes 10 more: 3010, then 3020. The first line of its log names the address and what holds the default port.
-- Everything generated for the second site lies in `src/generated/<id>/`, which Git ignores. Its PID file, log and caches lie in `.tmp/sites/<id>/`. Starting or generating it changes no file of the first site.
+- Everything generated for the second site lies in `src/generated/sites/<id>/`, which Git ignores. Its PID file, log and caches lie in `.tmp/sites/<id>/`. Starting or generating it changes no file of the first site.
 - All sites of a role use the same database. The server of the site in `.env` does migrations, seeds and scheduled tasks. A server beside it skips them, and takes over tasks that stay overdue when the first one stops.
 
 ## Links to pages a site may not have

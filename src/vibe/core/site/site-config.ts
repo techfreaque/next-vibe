@@ -63,6 +63,13 @@ export function sitePageFolders(): string[] {
   );
 }
 
+/** Project-relative files of the logo. */
+export function siteLogoFiles(): string[] {
+  return Object.values(activeSiteConfig()?.logo ?? {}).map((src) =>
+    join("public", src),
+  );
+}
+
 /** Whether the build has this module. */
 export function siteHasModule(id: InstallationModuleId): boolean {
   return activeSiteConfig()?.api.includes(id) ?? false;
@@ -75,6 +82,12 @@ export function siteConfigProblem(): string | undefined {
   const config = activeSiteConfig();
   if (config === undefined) {
     return `There is no ${file}. Set ${SITE_ENV_KEY} to one of: ${siteIds().join(", ")}`;
+  }
+  const noLogo = siteLogoFiles().filter(
+    (logo) => !existsSync(join(getProjectRoot(), logo)),
+  );
+  if (noLogo.length > 0) {
+    return `${file} names a logo that does not exist: ${noLogo.join(", ")}`;
   }
   const unknown = config.api.filter(
     (module) => !isInstallationModuleId(module),
