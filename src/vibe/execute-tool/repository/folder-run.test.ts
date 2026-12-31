@@ -31,7 +31,7 @@ import { Platform } from "../../platforms/platforms";
 import { cronTasks } from "../../tasks/cron/db";
 import cronListEndpoints from "../../tasks/cron/tasks/definition";
 import { CronTasksListRepository } from "../../tasks/cron/tasks/repository";
-import { TaskCategory } from "../../tasks/enum";
+import { CronTaskPriority, TaskCategory } from "../../tasks/enum";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
 import {
   createTestUser,
@@ -219,6 +219,7 @@ describe("a run in a project folder", () => {
         schedule: "0 0 1 1 *",
         enabled: false,
         category: TaskCategory.SYSTEM,
+        priority: CronTaskPriority.LOW,
         userId: user.id,
       });
       const enable = { ids: [id], action: "enable" };
