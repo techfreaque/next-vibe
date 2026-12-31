@@ -24,6 +24,9 @@ import {
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
+import { DESCRIBE_AUDIO_ALIAS } from "../../../media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../../media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../../media/describe-video/constants";
 import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "../../../media/music-generation/constants";
 import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
@@ -124,6 +127,18 @@ describe("default skill media tools", () => {
       );
     });
   }
+
+  // A chat that moved to it from another skill was refused describe_video.
+  it("uncensored-agent can look at the media it makes", () => {
+    const skill = DEFAULT_SKILLS.find((item) => item.id === "uncensored-agent");
+    for (const alias of [
+      DESCRIBE_IMAGE_ALIAS,
+      DESCRIBE_VIDEO_ALIAS,
+      DESCRIBE_AUDIO_ALIAS,
+    ]) {
+      expect(skillListAllowsTool(skill?.availableTools, alias)).toBe(true);
+    }
+  });
 
   it("uncensored-agent can run the video and music models it picks", () => {
     const skill = DEFAULT_SKILLS.find((item) => item.id === "uncensored-agent");

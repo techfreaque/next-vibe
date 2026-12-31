@@ -1,6 +1,9 @@
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
+import { DESCRIBE_AUDIO_ALIAS } from "../../../media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../../media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../../media/describe-video/constants";
 import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "../../../media/music-generation/constants";
 import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
@@ -43,6 +46,10 @@ export const uncensoredAgentSkill: Skill = {
     // call (generate_video, prod 2026-12-20).
     tool(VIDEO_GEN_ALIAS),
     tool(MUSIC_GEN_ALIAS),
+    // It makes all three, so it can also look at what it made or was sent.
+    tool(DESCRIBE_IMAGE_ALIAS),
+    tool(DESCRIBE_VIDEO_ALIAS),
+    tool(DESCRIBE_AUDIO_ALIAS),
     tool(MODEL_LIST_ALIAS),
     tool(TOOL_HELP_ALIAS),
   ],

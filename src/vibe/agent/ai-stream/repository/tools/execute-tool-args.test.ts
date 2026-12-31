@@ -902,6 +902,29 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("reads fields of a neighbouring tool that mean one thing or nothing", () => {
+    for (const [toolName, input, expected] of [
+      ["cortex-delete", { source: "/documents/a.md" }, { path: "/documents/a.md" }],
+      ["fetch-url", { url: "https://a.test/", maxResults: "5" }, { url: "https://a.test/" }],
+      ["cortex-revision", { path: "/documents/a.md", revisionId: "r1" }, { revisionId: "r1" }],
+    ] as const) {
+      expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+        toolName,
+        input: expected,
+      });
+    }
+    // Two different files, or a file without its version, stay for the check.
+    for (const kept of [
+      {
+        toolName: "cortex-delete",
+        input: { source: "/documents/a.md", path: "/documents/b.md" },
+      },
+      { toolName: "cortex-revision", input: { path: "/documents/a.md" } },
+    ]) {
+      expect(normalizeExecuteToolArgs(kept)).toEqual(kept);
+    }
+  });
+
   it("reads a record's own name for its id (prod nc9R26PC)", () => {
     for (const [toolName, name] of [
       ["skill-get", "skillId"],

@@ -50,9 +50,11 @@ import {
   THREAD_RENAME_ALIAS,
 } from "next-vibe/agent/chat/threads/rename/constants";
 import {
+  CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_MOVE_ALIAS,
   CORTEX_READ_ALIAS,
+  CORTEX_REVISION_ALIAS,
   CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "next-vibe/agent/cortex/constants";
@@ -1638,6 +1640,8 @@ const TOOL_FIELD_ALIASES: Readonly<
 > = {
   [CORTEX_WRITE_ALIAS]: FILE_TEXT_ALIASES,
   "folder-project-add-file": FILE_TEXT_ALIASES,
+  // The one file or folder it removes (glm-5.3-flash, prod pxKwWb-6).
+  [CORTEX_DELETE_ALIAS]: { source: "path" },
   // The script is the one text run_code takes (prod 1priIil4).
   [RUN_CODE_ALIAS]: { content: "code" },
   [RUN_CODE_KEBAB_ALIAS]: { content: "code" },
@@ -2353,6 +2357,20 @@ export function renameToolFieldAliases(
     // (prod 2026-12-22 LMnxsNR_uNfRB3F-). fetch-url only performs GET, so
     // drop redundant GET while preserving non-GET methods for validation.
     result = without(result, "method");
+  }
+  if (isFetchUrlTool(toolName) && !schemaFields?.includes("maxResults")) {
+    // One address gives one page: a number of results, copied from web-search,
+    // limits nothing (glm-5.3, prod 2026-12-29 kJ-zMM7d).
+    result = without(result, "maxResults");
+  }
+  if (
+    toolName === CORTEX_REVISION_ALIAS &&
+    !schemaFields?.includes("path") &&
+    typeof result["revisionId"] === "string"
+  ) {
+    // The id names one version of one file, and the answer names the file
+    // (glm-5.3-flash, prod 2026-12-29 Fzq79Ayp).
+    result = without(result, "path");
   }
   if (
     toolName === SUPPORT_TICKETS_ALIAS &&
