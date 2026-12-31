@@ -215,7 +215,7 @@ const pool: PoolState = globalThis.__vibeRunCodeSandboxes;
  * to `node` on PATH, so every candidate is probed.
  */
 export function resolveNodeBinary(): Promise<string | null> {
-  // A probe that timed out on a busy host is asked again by the next run.
+  // A search that found nothing, say without memory for a probe, runs again.
   return (pool.nodeBinary ??= findNodeBinary().then((binary) => {
     if (binary === null) {
       pool.nodeBinary = undefined;
@@ -244,7 +244,8 @@ async function findNodeBinary(): Promise<string | null> {
 /**
  * Asks the binary itself, off the serving loop: the synchronous probe held
  * every request of the node for its whole start (prod DEMDnNvSKtj3DE7q
- * 2026-12-26: 114 ms on the first run after a deploy).
+ * 2026-12-26: 114 ms on the first run after a deploy). No time limit: on a
+ * busy host a slow start read as "no Node.js here".
  */
 function isSandboxNode(candidate: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -254,7 +255,7 @@ function isSandboxNode(candidate: string): Promise<boolean> {
         "-e",
         "process.stdout.write(typeof Bun + ':' + process.versions.node + ':' + process.allowedNodeEnvironmentFlags.has('--permission'))",
       ],
-      { encoding: "utf8", timeout: 10_000, env: SANDBOX_ENV },
+      { encoding: "utf8", env: SANDBOX_ENV },
       (error, stdout) => {
         const [runtime, version, permission] = stdout.split(":");
         const major = Number(version?.split(".")[0]);
