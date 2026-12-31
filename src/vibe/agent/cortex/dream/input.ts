@@ -126,11 +126,14 @@ function inOrder(a: DreamProgress, b: DreamProgress): number {
   );
 }
 
-const RUN_CHANNELS = [
+/** A turn paid through one of these was ordered by a run. */
+export const RUN_CHANNELS = [
   CreditUsageChannel.AI_TOOL,
   CreditUsageChannel.TASK,
   CreditUsageChannel.API,
 ];
+/** Says as little about who wrote a message as no channel at all. */
+export const UNKNOWN_CHANNEL = CreditUsageChannel.UNKNOWN;
 
 /**
  * Typed by the person. Not by somebody else in a chat of theirs, nor by a run.
