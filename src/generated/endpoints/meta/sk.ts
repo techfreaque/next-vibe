@@ -7781,8 +7781,8 @@ const chunk0: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Údaje o firme",
-    titleShort: "Firma",
+    title: "Profil firmy",
+    titleShort: "Profil firmy",
     description: "Zobrazte si údaje o firme.",
     icon: "building",
     category: "companies",
@@ -7974,6 +7974,7 @@ const chunk0: EndpointMeta[] = [
         rows: "members",
         identity: "id",
         title: "name",
+        presentation: { priority: ["role", "isActive", "email", "joinedAt"] },
         columns: ["name", "email", "role", "joinedAt", "isActive"],
         filters: ["search"],
         paging: {
@@ -8017,8 +8018,6 @@ const chunk0: EndpointMeta[] = [
               "remove",
             ],
             bind: { urlPathParams: { companyId: "companyId", memberId: "id" } },
-            placement: "button",
-            showOnPhone: true,
             openForm: true,
           },
         ],
@@ -9634,6 +9633,7 @@ const chunk0: EndpointMeta[] = [
       responses: {
         default: {
           savedPhone: "+49 30 555 0102",
+          savedAddress: "Musterweg 18, 10115 Berlin",
           partner: {
             id: "00000000-0000-4000-8000-000000000010",
             companyId: "00000000-0000-4000-8000-000000000001",
@@ -9803,16 +9803,18 @@ const chunk0: EndpointMeta[] = [
         identity: "id",
         title: "name",
         presentation: {
+          reference: "parentName",
           priority: ["phone", "email", "openBalance", "toBill", "city", "kind"],
+          defaultHidden: ["country", "vatNumber", "kind", "subscription"],
         },
         columns: [
           "name",
-          "openBalance",
-          "toBill",
           "parentName",
           "email",
           "phone",
           "city",
+          "openBalance",
+          "toBill",
           "country",
           "vatNumber",
           "kind",
@@ -13160,6 +13162,7 @@ const chunk1: EndpointMeta[] = [
             taperRequestPercent: 1,
             taperMinCredits: 0.5,
           },
+          newcomersFirst: null,
           alerts: {
             dailyThresholds: [80, 100],
             hourlyAlertEnabled: true,
@@ -33310,6 +33313,7 @@ const chunk3: EndpointMeta[] = [
           "dateTo",
           "unpaid",
           "needsReview",
+          "overdue",
           "dueInSevenDays",
         ],
         paging: {
@@ -33349,6 +33353,11 @@ const chunk3: EndpointMeta[] = [
             request: { status: "enums.billStatus.AWAITING_BANK" },
           },
           {
+            id: "overdue",
+            title: "widget.overdue",
+            request: { overdue: true },
+          },
+          {
             id: "due-week",
             title: "collection.dueWeek",
             request: { dueInSevenDays: true },
@@ -33386,6 +33395,12 @@ const chunk3: EndpointMeta[] = [
       scope: "company",
       savedViews: [
         { id: "all", title: "status.placeholder", filters: [] },
+        {
+          id: "overdue",
+          title: "widget.overdue",
+          filters: [{ column: "overdue", operator: "equals", value: true }],
+          sort: { column: "due", direction: "asc" },
+        },
         {
           id: "due-week",
           title: "collection.dueWeek",
@@ -33684,6 +33699,7 @@ const chunk3: EndpointMeta[] = [
           canApprove: true,
           isMakerSelfApprovalBlocked: false,
           canExport: false,
+          canCreateAgain: false,
           items: [
             {
               id: "33333333-3333-4333-8333-333333333333",
@@ -34054,6 +34070,7 @@ const chunk3: EndpointMeta[] = [
               holdReason: null,
               note: null,
               manualAmount: false,
+              batchId: null,
               batchNumber: null,
               hasIban: true,
               canChange: true,
@@ -34151,6 +34168,7 @@ const chunk3: EndpointMeta[] = [
             holdReason: null,
             note: null,
             manualAmount: false,
+            batchId: null,
             batchNumber: null,
             hasIban: true,
           },
@@ -67251,7 +67269,7 @@ const chunk6: EndpointMeta[] = [
     title: "Spustiť Python",
     titleShort: "Python",
     description:
-      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography. Bez shellu, podprocesov a vlákien. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24). Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie nevráti žiadny výstup: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
+      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Bez shellu, podprocesov a vlákien. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24) a v reportlab zaregistruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pre slovenské, poľské, grécke písmená alebo cyriliku. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie nevráti žiadny výstup: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",

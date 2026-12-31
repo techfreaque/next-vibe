@@ -7789,8 +7789,8 @@ const chunk0: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Información de la empresa",
-    titleShort: "Empresa",
+    title: "Perfil de la empresa",
+    titleShort: "Perfil de la empresa",
     description: "Ver información de la empresa",
     icon: "building",
     category: "companies",
@@ -7982,6 +7982,7 @@ const chunk0: EndpointMeta[] = [
         rows: "members",
         identity: "id",
         title: "name",
+        presentation: { priority: ["role", "isActive", "email", "joinedAt"] },
         columns: ["name", "email", "role", "joinedAt", "isActive"],
         filters: ["search"],
         paging: {
@@ -8025,8 +8026,6 @@ const chunk0: EndpointMeta[] = [
               "remove",
             ],
             bind: { urlPathParams: { companyId: "companyId", memberId: "id" } },
-            placement: "button",
-            showOnPhone: true,
             openForm: true,
           },
         ],
@@ -9650,6 +9649,7 @@ const chunk0: EndpointMeta[] = [
       responses: {
         default: {
           savedPhone: "+49 30 555 0102",
+          savedAddress: "Musterweg 18, 10115 Berlin",
           partner: {
             id: "00000000-0000-4000-8000-000000000010",
             companyId: "00000000-0000-4000-8000-000000000001",
@@ -9819,16 +9819,18 @@ const chunk0: EndpointMeta[] = [
         identity: "id",
         title: "name",
         presentation: {
+          reference: "parentName",
           priority: ["phone", "email", "openBalance", "toBill", "city", "kind"],
+          defaultHidden: ["country", "vatNumber", "kind", "subscription"],
         },
         columns: [
           "name",
-          "openBalance",
-          "toBill",
           "parentName",
           "email",
           "phone",
           "city",
+          "openBalance",
+          "toBill",
           "country",
           "vatNumber",
           "kind",
@@ -13178,6 +13180,7 @@ const chunk1: EndpointMeta[] = [
             taperRequestPercent: 1,
             taperMinCredits: 0.5,
           },
+          newcomersFirst: null,
           alerts: {
             dailyThresholds: [80, 100],
             hourlyAlertEnabled: true,
@@ -33371,6 +33374,7 @@ const chunk3: EndpointMeta[] = [
           "dateTo",
           "unpaid",
           "needsReview",
+          "overdue",
           "dueInSevenDays",
         ],
         paging: {
@@ -33410,6 +33414,11 @@ const chunk3: EndpointMeta[] = [
             request: { status: "enums.billStatus.AWAITING_BANK" },
           },
           {
+            id: "overdue",
+            title: "widget.overdue",
+            request: { overdue: true },
+          },
+          {
             id: "due-week",
             title: "collection.dueWeek",
             request: { dueInSevenDays: true },
@@ -33447,6 +33456,12 @@ const chunk3: EndpointMeta[] = [
       scope: "company",
       savedViews: [
         { id: "all", title: "status.placeholder", filters: [] },
+        {
+          id: "overdue",
+          title: "widget.overdue",
+          filters: [{ column: "overdue", operator: "equals", value: true }],
+          sort: { column: "due", direction: "asc" },
+        },
         {
           id: "due-week",
           title: "collection.dueWeek",
@@ -33745,6 +33760,7 @@ const chunk3: EndpointMeta[] = [
           canApprove: true,
           isMakerSelfApprovalBlocked: false,
           canExport: false,
+          canCreateAgain: false,
           items: [
             {
               id: "33333333-3333-4333-8333-333333333333",
@@ -34115,6 +34131,7 @@ const chunk3: EndpointMeta[] = [
               holdReason: null,
               note: null,
               manualAmount: false,
+              batchId: null,
               batchNumber: null,
               hasIban: true,
               canChange: true,
@@ -34212,6 +34229,7 @@ const chunk3: EndpointMeta[] = [
             holdReason: null,
             note: null,
             manualAmount: false,
+            batchId: null,
             batchNumber: null,
             hasIban: true,
           },
@@ -67374,7 +67392,7 @@ const chunk6: EndpointMeta[] = [
     title: "Ejecutar Python",
     titleShort: "Python",
     description:
-      'Ejecuta Python 3 en un sandbox sobre los archivos del Cortex del usuario. Sirve para crear o convertir archivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos en PNG) y para limpiar, filtrar, combinar, ordenar o resumir datos. Listos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography. Sin shell, subprocesos ni hilos. No hay fuentes del sistema: en Pillow usa ImageFont.load_default(size=24). Sin red y sin pip: descarga primero los datos con fetch-url (saveTo) y luego léelos aquí. Archivos: el Cortex aparece en sus rutas habituales. Todos los archivos de texto de /documents y /memories están ahí. Los archivos almacenados (xlsx, pdf...) y las rutas /uploads/... y /gens/... se cargan cuando tu código los nombra como literal de cadena o los indicas en files (una carpeta trae sus archivos). Guarda los resultados en /documents/ (p. ej. /documents/exports/report.xlsx): los archivos nuevos o modificados ahí se guardan en el Cortex y vuelven con un enlace de descarga. Todo lo que se escriba en otro sitio (directorio de trabajo /work, /tmp) se descarta. Crea primero una carpeta nueva: os.makedirs("/documents/exports", exist_ok=True). En los chats de incógnito el Cortex está desactivado: pasa tus propias URL de archivos en files (aparecen en /inputs/) y escribe los resultados en /outputs/. Cada llamada usa un intérprete nuevo (sin estado entre llamadas). Las llamadas se ejecutan una tras otra, también las que envías a la vez: reúne en un solo script los pasos que no dependen de ver un resultado anterior. Límites por ejecución: 120 segundos de CPU, 1,5 GB de memoria, 5 minutos, 50 archivos de salida de hasta 50 MB cada uno. Las esperas y sleep cuentan para los 5 minutos. Una ejecución detenida no devuelve salida: reparte el trabajo que pueda superar un límite en varias llamadas que guarden cada una un resultado intermedio en /documents/. stdout y stderr se devuelven (una salida larga se recorta por el medio; para leer el texto de un archivo usa cortex-read, que lo devuelve por páginas), un error de Python vuelve como error con el traceback. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.',
+      'Ejecuta Python 3 en un sandbox sobre los archivos del Cortex del usuario. Sirve para crear o convertir archivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos en PNG) y para limpiar, filtrar, combinar, ordenar o resumir datos. Listos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Sin shell, subprocesos ni hilos. No hay fuentes del sistema: en Pillow usa ImageFont.load_default(size=24), y en reportlab registra matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf para letras polacas, eslovacas, griegas o cirílicas. Sin red y sin pip: descarga primero los datos con fetch-url (saveTo) y luego léelos aquí. Archivos: el Cortex aparece en sus rutas habituales. Todos los archivos de texto de /documents y /memories están ahí. Los archivos almacenados (xlsx, pdf...) y las rutas /uploads/... y /gens/... se cargan cuando tu código los nombra como literal de cadena o los indicas en files (una carpeta trae sus archivos). Guarda los resultados en /documents/ (p. ej. /documents/exports/report.xlsx): los archivos nuevos o modificados ahí se guardan en el Cortex y vuelven con un enlace de descarga. Todo lo que se escriba en otro sitio (directorio de trabajo /work, /tmp) se descarta. Crea primero una carpeta nueva: os.makedirs("/documents/exports", exist_ok=True). En los chats de incógnito el Cortex está desactivado: pasa tus propias URL de archivos en files (aparecen en /inputs/) y escribe los resultados en /outputs/. Cada llamada usa un intérprete nuevo (sin estado entre llamadas). Las llamadas se ejecutan una tras otra, también las que envías a la vez: reúne en un solo script los pasos que no dependen de ver un resultado anterior. Límites por ejecución: 120 segundos de CPU, 1,5 GB de memoria, 5 minutos, 50 archivos de salida de hasta 50 MB cada uno. Las esperas y sleep cuentan para los 5 minutos. Una ejecución detenida no devuelve salida: reparte el trabajo que pueda superar un límite en varias llamadas que guarden cada una un resultado intermedio en /documents/. stdout y stderr se devuelven (una salida larga se recorta por el medio; para leer el texto de un archivo usa cortex-read, que lo devuelve por páginas), un error de Python vuelve como error con el traceback. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",

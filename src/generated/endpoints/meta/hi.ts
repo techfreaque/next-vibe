@@ -7776,8 +7776,8 @@ const chunk0: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "कंपनी का ब्योरा",
-    titleShort: "कंपनी",
+    title: "कंपनी प्रोफ़ाइल",
+    titleShort: "कंपनी प्रोफ़ाइल",
     description: "कंपनी की जानकारी देखें",
     icon: "building",
     category: "companies",
@@ -7967,6 +7967,7 @@ const chunk0: EndpointMeta[] = [
         rows: "members",
         identity: "id",
         title: "name",
+        presentation: { priority: ["role", "isActive", "email", "joinedAt"] },
         columns: ["name", "email", "role", "joinedAt", "isActive"],
         filters: ["search"],
         paging: {
@@ -8010,8 +8011,6 @@ const chunk0: EndpointMeta[] = [
               "remove",
             ],
             bind: { urlPathParams: { companyId: "companyId", memberId: "id" } },
-            placement: "button",
-            showOnPhone: true,
             openForm: true,
           },
         ],
@@ -9624,6 +9623,7 @@ const chunk0: EndpointMeta[] = [
       responses: {
         default: {
           savedPhone: "+49 30 555 0102",
+          savedAddress: "Musterweg 18, 10115 Berlin",
           partner: {
             id: "00000000-0000-4000-8000-000000000010",
             companyId: "00000000-0000-4000-8000-000000000001",
@@ -9793,16 +9793,18 @@ const chunk0: EndpointMeta[] = [
         identity: "id",
         title: "name",
         presentation: {
+          reference: "parentName",
           priority: ["phone", "email", "openBalance", "toBill", "city", "kind"],
+          defaultHidden: ["country", "vatNumber", "kind", "subscription"],
         },
         columns: [
           "name",
-          "openBalance",
-          "toBill",
           "parentName",
           "email",
           "phone",
           "city",
+          "openBalance",
+          "toBill",
           "country",
           "vatNumber",
           "kind",
@@ -13145,6 +13147,7 @@ const chunk1: EndpointMeta[] = [
             taperRequestPercent: 1,
             taperMinCredits: 0.5,
           },
+          newcomersFirst: null,
           alerts: {
             dailyThresholds: [80, 100],
             hourlyAlertEnabled: true,
@@ -33279,6 +33282,7 @@ const chunk3: EndpointMeta[] = [
           "dateTo",
           "unpaid",
           "needsReview",
+          "overdue",
           "dueInSevenDays",
         ],
         paging: {
@@ -33318,6 +33322,11 @@ const chunk3: EndpointMeta[] = [
             request: { status: "enums.billStatus.AWAITING_BANK" },
           },
           {
+            id: "overdue",
+            title: "widget.overdue",
+            request: { overdue: true },
+          },
+          {
             id: "due-week",
             title: "collection.dueWeek",
             request: { dueInSevenDays: true },
@@ -33355,6 +33364,12 @@ const chunk3: EndpointMeta[] = [
       scope: "company",
       savedViews: [
         { id: "all", title: "status.placeholder", filters: [] },
+        {
+          id: "overdue",
+          title: "widget.overdue",
+          filters: [{ column: "overdue", operator: "equals", value: true }],
+          sort: { column: "due", direction: "asc" },
+        },
         {
           id: "due-week",
           title: "collection.dueWeek",
@@ -33647,6 +33662,7 @@ const chunk3: EndpointMeta[] = [
           canApprove: true,
           isMakerSelfApprovalBlocked: false,
           canExport: false,
+          canCreateAgain: false,
           items: [
             {
               id: "33333333-3333-4333-8333-333333333333",
@@ -34011,6 +34027,7 @@ const chunk3: EndpointMeta[] = [
               holdReason: null,
               note: null,
               manualAmount: false,
+              batchId: null,
               batchNumber: null,
               hasIban: true,
               canChange: true,
@@ -34108,6 +34125,7 @@ const chunk3: EndpointMeta[] = [
             holdReason: null,
             note: null,
             manualAmount: false,
+            batchId: null,
             batchNumber: null,
             hasIban: true,
           },
@@ -67191,7 +67209,7 @@ const chunk6: EndpointMeta[] = [
     title: "Python चलाएँ",
     titleShort: "Python",
     description:
-      'यूज़र की Cortex फ़ाइलों पर एक सैंडबॉक्स में Python 3 चलाता है। इससे फ़ाइलें बनाएँ या बदलें (Excel .xlsx, Word .docx, PDF, CSV, JSON, PNG में चार्ट) और डेटा को साफ़ करें, फ़िल्टर करें, जोड़ें, सॉर्ट करें या उसका सार निकालें। सीधे import के लिए तैयार: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography। शेल, सबप्रोसेस और थ्रेड नहीं चलते। सिस्टम फ़ॉन्ट नहीं हैं: Pillow में ImageFont.load_default(size=24) इस्तेमाल करें। नेटवर्क नहीं और pip नहीं: पहले fetch-url (saveTo) से डेटा डाउनलोड करें, फिर उसे यहाँ पढ़ें। फ़ाइलें: Cortex अपने सामान्य पाथ पर मिलता है। /documents और /memories के नीचे हर टेक्स्ट फ़ाइल मौजूद है। सेव की गई फ़ाइलें (xlsx, pdf...) और /uploads/... व /gens/... पाथ तब लोड होते हैं जब आपका कोड उन्हें string literal के रूप में लिखता है या आप उन्हें files में देते हैं (फ़ोल्डर देने पर उसकी सारी फ़ाइलें आती हैं)। नतीजे /documents/ के नीचे सेव करें (जैसे /documents/exports/report.xlsx): वहाँ नई या बदली हुई फ़ाइलें Cortex में सेव होती हैं और डाउनलोड लिंक के साथ लौटती हैं। कहीं और लिखा गया सब कुछ (वर्किंग डायरेक्टरी /work, /tmp) हटा दिया जाता है। नया फ़ोल्डर पहले बनाएं: os.makedirs("/documents/exports", exist_ok=True). इनकॉग्निटो चैट में Cortex बंद रहता है: अपनी फ़ाइलों के URL files में दें (वे /inputs/ के नीचे दिखते हैं) और नतीजे /outputs/ में लिखें। हर कॉल नए interpreter में चलती है (कॉल के बीच कोई स्टेट नहीं रहती)। कॉल एक के बाद एक चलती हैं, एक साथ भेजी गई कॉल भी: जिन चरणों के लिए पिछला नतीजा देखना ज़रूरी नहीं, उन्हें एक ही स्क्रिप्ट में रखें। हर रन की सीमा: 120 CPU सेकंड, 1.5 GB मेमोरी, 5 मिनट, 50 आउटपुट फ़ाइलें, हर एक अधिकतम 50 MB। इंतज़ार और sleep भी 5 मिनट में गिने जाते हैं। रोका गया रन कोई आउटपुट नहीं लौटाता: जो काम किसी सीमा से आगे जा सकता है, उसे कई कॉल में बाँटें, और हर कॉल अपना बीच का नतीजा /documents/ में सेव करे। stdout और stderr वापस आते हैं (लंबा आउटपुट बीच से काटा जाता है; किसी फ़ाइल का टेक्स्ट पढ़ने के लिए cortex-read का इस्तेमाल करें, वह उसे पेज-दर-पेज देता है), Python error traceback के साथ error में लौटता है। डाउनलोड लिंक: हर लिंक हमेशा markdown लिंक [फ़ाइल नाम](url) के रूप में दिखाओ, कभी backticks या कोड ब्लॉक में नहीं। लिंक उपयोगकर्ता के साइन-इन ब्राउज़र (cookie लॉगिन) में क्लिक करने या नए टैब में खोलने पर काम करता है; यह fetch टूल या दूसरे सत्रों के लिए नहीं है।',
+      'यूज़र की Cortex फ़ाइलों पर एक सैंडबॉक्स में Python 3 चलाता है। इससे फ़ाइलें बनाएँ या बदलें (Excel .xlsx, Word .docx, PDF, CSV, JSON, PNG में चार्ट) और डेटा को साफ़ करें, फ़िल्टर करें, जोड़ें, सॉर्ट करें या उसका सार निकालें। सीधे import के लिए तैयार: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF)। शेल, सबप्रोसेस और थ्रेड नहीं चलते। सिस्टम फ़ॉन्ट नहीं हैं: Pillow में ImageFont.load_default(size=24) इस्तेमाल करें, और reportlab में पोलिश, स्लोवाक, ग्रीक या सिरिलिक अक्षरों के लिए matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf रजिस्टर करें। नेटवर्क नहीं और pip नहीं: पहले fetch-url (saveTo) से डेटा डाउनलोड करें, फिर उसे यहाँ पढ़ें। फ़ाइलें: Cortex अपने सामान्य पाथ पर मिलता है। /documents और /memories के नीचे हर टेक्स्ट फ़ाइल मौजूद है। सेव की गई फ़ाइलें (xlsx, pdf...) और /uploads/... व /gens/... पाथ तब लोड होते हैं जब आपका कोड उन्हें string literal के रूप में लिखता है या आप उन्हें files में देते हैं (फ़ोल्डर देने पर उसकी सारी फ़ाइलें आती हैं)। नतीजे /documents/ के नीचे सेव करें (जैसे /documents/exports/report.xlsx): वहाँ नई या बदली हुई फ़ाइलें Cortex में सेव होती हैं और डाउनलोड लिंक के साथ लौटती हैं। कहीं और लिखा गया सब कुछ (वर्किंग डायरेक्टरी /work, /tmp) हटा दिया जाता है। नया फ़ोल्डर पहले बनाएं: os.makedirs("/documents/exports", exist_ok=True). इनकॉग्निटो चैट में Cortex बंद रहता है: अपनी फ़ाइलों के URL files में दें (वे /inputs/ के नीचे दिखते हैं) और नतीजे /outputs/ में लिखें। हर कॉल नए interpreter में चलती है (कॉल के बीच कोई स्टेट नहीं रहती)। कॉल एक के बाद एक चलती हैं, एक साथ भेजी गई कॉल भी: जिन चरणों के लिए पिछला नतीजा देखना ज़रूरी नहीं, उन्हें एक ही स्क्रिप्ट में रखें। हर रन की सीमा: 120 CPU सेकंड, 1.5 GB मेमोरी, 5 मिनट, 50 आउटपुट फ़ाइलें, हर एक अधिकतम 50 MB। इंतज़ार और sleep भी 5 मिनट में गिने जाते हैं। रोका गया रन कोई आउटपुट नहीं लौटाता: जो काम किसी सीमा से आगे जा सकता है, उसे कई कॉल में बाँटें, और हर कॉल अपना बीच का नतीजा /documents/ में सेव करे। stdout और stderr वापस आते हैं (लंबा आउटपुट बीच से काटा जाता है; किसी फ़ाइल का टेक्स्ट पढ़ने के लिए cortex-read का इस्तेमाल करें, वह उसे पेज-दर-पेज देता है), Python error traceback के साथ error में लौटता है। डाउनलोड लिंक: हर लिंक हमेशा markdown लिंक [फ़ाइल नाम](url) के रूप में दिखाओ, कभी backticks या कोड ब्लॉक में नहीं। लिंक उपयोगकर्ता के साइन-इन ब्राउज़र (cookie लॉगिन) में क्लिक करने या नए टैब में खोलने पर काम करता है; यह fetch टूल या दूसरे सत्रों के लिए नहीं है।',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
