@@ -21,7 +21,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { chatMessages, chatThreads } from "../../chat/db";
+import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import type { CodingAgentPreference } from "../../chat/settings/coding-agent-preference";
 import { chatSettings } from "../../chat/settings/db";
@@ -529,6 +529,61 @@ it("lists and follows agents without a name by their chat", async () => {
   expect(followed.success && followed.data.events).toContainEqual(
     expect.objectContaining({ name: unnamed.id, text: "Compare them" }),
   );
+});
+
+it("lists and follows a child in any folder, only for its owner", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const { AgentFollowRepository } = await import("./follow/repository");
+  const [folder] = await db
+    .insert(chatFolders)
+    .values({
+      userId: admin.id,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      name: "Research",
+    })
+    .returning({ id: chatFolders.id });
+  const values = {
+    rootFolderId: DefaultFolderId.PRIVATE,
+    parentThreadId: crypto.randomUUID(),
+  };
+  const [child, normal, foreign] = await db
+    .insert(chatThreads)
+    .values([
+      { ...values, userId: admin.id, title: "Child", folderId: folder.id },
+      {
+        ...values,
+        userId: admin.id,
+        title: "Normal chat",
+        folderId: folder.id,
+        parentThreadId: null,
+      },
+      { ...values, userId: customer.id, title: "Child of another person" },
+    ])
+    .returning({ id: chatThreads.id });
+  await db.insert(chatMessages).values(
+    [child, normal, foreign].map(({ id }) => ({
+      threadId: id,
+      role: ChatMessageRole.USER,
+      content: "Look it up",
+      updatedAt: new Date(Date.now() - 60_000),
+    })),
+  );
+  const list = await AgentListRepository.list({ ...verb(), data: {} });
+  const listed = list.success ? list.data.agents : [];
+  const followed = await AgentFollowRepository.follow({
+    ...verb(),
+    platform: Platform.MCP,
+    data: { since: "0" },
+  });
+  const events = followed.success ? followed.data.events : [];
+  for (const ids of [
+    listed.map(({ threadId }) => threadId),
+    events.map(({ threadId }) => threadId),
+  ]) {
+    expect(ids).toContain(child.id);
+    expect(ids).not.toContain(normal.id);
+    expect(ids).not.toContain(foreign.id);
+  }
 });
 
 it("reads events backwards from the newest, across a long pause", async () => {

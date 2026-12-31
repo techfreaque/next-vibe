@@ -94,12 +94,12 @@ function isPrompt(message: SQL): SQL {
 
 /**
  * A resolved chat ID, over the aliases `t` (chat) and `n` (name).
- * Without one: everything a person's agents started, named or not. Chats of a
- * schedule have their own folders and are no agents.
+ * Without one: named runs, what another chat started in any folder, and the
+ * Subagents folder. Chats of a schedule have none of these and are no agents.
  */
 export function isAgentChat(threadId: string | undefined): SQL {
   if (threadId === undefined) {
-    return sql`(n.name IS NOT NULL OR EXISTS (
+    return sql`(n.name IS NOT NULL OR t.parent_thread_id IS NOT NULL OR EXISTS (
       SELECT 1 FROM ${chatFolders} f
       WHERE f.id = t.folder_id AND f.standard_kind = 'subagents'
     ))`;

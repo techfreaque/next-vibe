@@ -33,7 +33,7 @@ The loop itself is in `../repository/`, the CLIs in `../providers/native-agent/`
 
 Rerunning a name continues its chat with the saved subscription, model, folder, access and effort. `--fresh` starts a new chat and leaves the old one readable by its ID. If you omit the model, skill, favorite and provider, the new chat uses the saved model. A name that is running refuses a second start. Use `agent-say` to send it a message.
 
-The four controls accept a name or chat ID. If both match, the chat ID takes precedence. Without a target, list and follow show named chats and chats in the Subagents folder. Use a chat ID to control an unnamed run in another folder.
+The four controls accept a name or chat ID. If both match, the chat ID takes precedence. Without a target, list and follow show named chats, chats that another chat started in any folder, and chats in the Subagents folder. An unnamed run that you start yourself in another folder is an ordinary chat: use its chat ID.
 
 ## Own subscriptions
 
