@@ -356,7 +356,65 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
       expect(unloads()).toBe(leftWith + 1);
-      expect(errors).toHaveLength(readLost ? 0 : 1);
+      expect(errors.splice(0)).toHaveLength(readLost ? 0 : 1);
+    }
+
+    const openStream = async (): Promise<FakeEventStreamSocket | undefined> => {
+      const stream = await reopen();
+      stream?.open();
+      stream?.frame(
+        JSON.stringify({
+          type: "subscribed",
+          channel: "thread",
+          cursor: 1,
+          complete: true,
+        }),
+      );
+      jest.advanceTimersByTime(20_000);
+      return stream;
+    };
+    const leave = (afterMs: number): void => {
+      offsetMs += afterMs;
+      fakeWindow.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+    };
+
+    // The POST with our frames, or the body of a poll, is cut by the unload
+    // as well (prod kXONhPNt51L5C9e4: 3 ms before pagehide).
+    for (const reason of [
+      "long-poll-post-network",
+      "event-stream-post-network",
+      "long-poll-network:response-body",
+    ]) {
+      const before = unloads();
+      (await openStream())?.drop(1006, reason, false);
+      leave(3);
+      expect(errors).toEqual([]);
+      expect(unloads()).toBe(before + 1);
+    }
+
+    // The account was deleted: our server closed the socket, the page went on
+    // (prod wRemtjZ4yil4NG22). A reconnect that failed as well is an outage.
+    for (const reconnectFailed of [false, true]) {
+      const loginEnds = infos.filter(
+        (info) => info === OperationalOutcome.WS_LOGIN_ENDED,
+      ).length;
+      (await openStream())?.drop(1008, "Account access revoked", true);
+      const opened = FakeEventStreamSocket.instances.length;
+      jest.advanceTimersByTime(600);
+      expect(FakeEventStreamSocket.instances.length).toBe(opened + 1);
+      if (reconnectFailed) {
+        FakeEventStreamSocket.instances
+          .at(-1)
+          ?.drop(1006, "event-stream-http-502", false);
+      }
+      leave(20);
+      expect(errors.splice(0)).toHaveLength(reconnectFailed ? 1 : 0);
+      expect(
+        infos.filter((info) => info === OperationalOutcome.WS_LOGIN_ENDED)
+          .length,
+      ).toBe(loginEnds + (reconnectFailed ? 0 : 1));
     }
     unregister();
   } finally {

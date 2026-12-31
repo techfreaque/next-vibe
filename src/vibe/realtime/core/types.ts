@@ -128,6 +128,9 @@ export const WS_BROWSER_HEARTBEAT_FRAME = '{"type":"heartbeat"}';
  */
 export const WS_CONNECTOR_PEER_USER_PARAM = "connectorPeerUserId";
 
+/** Our server closes the socket of a login that ended or was deleted. */
+export const WS_LOGIN_ENDED_CODE = 1008;
+
 /** Browser document revision, distinct from the revision serving the upgrade. */
 export const WS_DOCUMENT_BUILD_PARAM = "pageBuild";
 

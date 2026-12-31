@@ -88,6 +88,7 @@ import {
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
   WS_DOCUMENT_BUILD_PARAM,
+  WS_LOGIN_ENDED_CODE,
 } from "../core/types";
 import {
   classifyWsDrop,
@@ -1860,11 +1861,12 @@ function streamEndedWithPageRequests(drop: DropInfo): boolean {
 
 /**
  * The browser rejected the event stream itself, opening or already open, or
- * the first request of its long-poll form (prod eF-H84X84MPhjLs4 12-27: cut
- * 9 ms before pagehide, 98 ms after it was sent).
+ * a request of its long-poll form (prod eF-H84X84MPhjLs4 12-27: cut 9 ms
+ * before pagehide, 98 ms after it was sent), or the POST that carries our
+ * frames in either form (prod kXONhPNt51L5C9e4: 3 ms before pagehide).
  */
 const BROWSER_CUT_STREAM =
-  /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:before-headers)$/;
+  /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:(?:before-headers|response-body)|(?:event-stream|long-poll)-post-network)$/;
 
 /**
  * Every retry since the drop was cut by the browser as well. WebKit refuses
@@ -2005,6 +2007,19 @@ function reportDrop(
       ...evidence,
       leftDuringWakeHandshakeMs: reportedAt - wakeHandshake.startedAt,
     });
+    return;
+  }
+  if (
+    dropReportTrigger === "pagehide" &&
+    pendingDrop?.code === WS_LOGIN_ENDED_CODE &&
+    pendingDrop.wasClean &&
+    failedHandshakesDuringDrop === 0
+  ) {
+    // The person deleted the account or signed out: our server closed the
+    // socket on purpose and the page went on to the next one (prod
+    // wRemtjZ4yil4NG22: DELETE user/private/me answered 200, closed 1.4 s
+    // later, page left after 627 ms). A reconnect that failed stays an error.
+    logger.info(OperationalOutcome.WS_LOGIN_ENDED, evidence);
     return;
   }
   if (

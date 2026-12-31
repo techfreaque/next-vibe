@@ -89,6 +89,8 @@ export const OperationalOutcome = {
   WS_DELTA_FOR_UNKNOWN_ITEM:
     "[WS Client] Delta for an uncached item read again",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
+  WS_LOGIN_ENDED:
+    "[WS Client] Socket closed with the login, page left before the next one",
   WS_SESSION_COOKIES_CLEARED:
     "[WS Client] Reconnect paused after session cookies were cleared",
   WS_BACKGROUND_OUTAGE_HELD:
@@ -735,6 +737,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
+  OperationalOutcome.WS_LOGIN_ENDED,
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.GUEST_IDENTITY_RENEWED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,

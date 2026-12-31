@@ -120,6 +120,7 @@ import {
   WS_BROWSER_HEARTBEAT_PARAM,
   WS_CONNECTOR_PEER_USER_PARAM,
   WS_DOCUMENT_BUILD_PARAM,
+  WS_LOGIN_ENDED_CODE,
   WS_SELF_HUB_PARAM,
 } from "../core/types";
 import {
@@ -2981,9 +2982,9 @@ export function startWebSocketServer(
             for (const ws of signedSockets) {
               const { user, sessionId } = ws.data;
               if (!user.isPublic && !active.has(user.id)) {
-                ws.close(1008, "Account access revoked");
+                ws.close(WS_LOGIN_ENDED_CODE, "Account access revoked");
               } else if (sessionId && !liveSessions.has(sessionId)) {
-                ws.close(1008, "Session ended");
+                ws.close(WS_LOGIN_ENDED_CODE, "Session ended");
               }
             }
           } catch (error) {

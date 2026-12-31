@@ -29,6 +29,11 @@ describe("classifyWsDrop", () => {
     ).toBe("server-restart");
   });
 
+  it("names a login our server ended, not an unclean close with its code", () => {
+    expect(classifyWsDrop({ ...base, code: 1008, wasClean: true })).toBe("login-ended");
+    expect(classifyWsDrop({ ...base, code: 1008 })).toBe("silent-drop");
+  });
+
   it("separates post-park wake handshake failures from cold handshake failures", () => {
     expect(
       classifyWsDrop({

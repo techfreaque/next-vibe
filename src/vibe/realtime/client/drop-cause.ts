@@ -6,6 +6,7 @@
  */
 
 import type { LifecycleReason } from "../../logger/page-lifecycle";
+import { WS_LOGIN_ENDED_CODE } from "../core/types";
 
 /** Close code our server sends when it drains for a deploy or restart. */
 export const WS_SERVICE_RESTART_CODE = 1012;
@@ -25,6 +26,7 @@ const RESUME_WINDOW_MS = 3_000;
 
 export type WsDropCause =
   | "server-restart"
+  | "login-ended"
   | "heartbeat-timeout"
   | "heartbeat-silent"
   | "resume-handshake-timeout"
@@ -66,6 +68,9 @@ export interface WsDropEvidence {
 export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
   if (drop.code === WS_SERVICE_RESTART_CODE || drop.plannedRestart) {
     return "server-restart";
+  }
+  if (drop.code === WS_LOGIN_ENDED_CODE && drop.wasClean) {
+    return "login-ended";
   }
   // The hub sends 4002 when its inbound heartbeat deadline expires. The
   // browser can receive that frame even if the closing handshake fails.
