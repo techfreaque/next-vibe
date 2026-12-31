@@ -6,6 +6,7 @@ import "server-only";
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { db } from "next-vibe/database";
 
 import {
@@ -135,11 +136,7 @@ function decodeUrlEscapes(path: string): string {
   if (!path.includes("%") || path.startsWith("/ssh/")) {
     return path;
   }
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
+  return decodeSegment(path);
 }
 
 /**

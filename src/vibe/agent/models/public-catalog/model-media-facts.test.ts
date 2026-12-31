@@ -10,7 +10,11 @@ import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-avai
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 
 import { listCatalogEntries } from "./model-catalog-entries";
-import { listMediaFacts, type MediaType } from "./model-media-facts";
+import {
+  findMediaFacts,
+  listMediaFacts,
+  type MediaType,
+} from "./model-media-facts";
 import { mediaModelMeta } from "./model-seo";
 
 /** Every provider key configured, AI/ML API included. */
@@ -65,6 +69,10 @@ describe("media model pages", () => {
         );
       }
     }
+  });
+
+  it("find nothing for an address that does not decode", () => {
+    expect(findMediaFacts("hy4-uncensored%'", ALL)).toBeNull();
   });
 
   it("show a price per use for every image, video and music model", () => {

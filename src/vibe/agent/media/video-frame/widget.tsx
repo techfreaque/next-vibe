@@ -4,6 +4,7 @@ import {
   StoredFileLink,
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -40,11 +41,7 @@ import { useVideoFrameSourceName } from "./source-context";
 function videoDisplayName(videoUrl: string): string {
   const path = videoUrl.split(/[?#]/)[0] ?? "";
   const last = path.split("/").filter(Boolean).pop() ?? "";
-  try {
-    return decodeURIComponent(last);
-  } catch {
-    return last;
-  }
+  return decodeSegment(last);
 }
 
 interface CustomWidgetProps {

@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -60,7 +61,7 @@ export async function tanstackLoader({
 
   return {
     locale,
-    token: decodeURIComponent(token),
+    token: decodeSegment(token),
     authUser,
     platform: Platform.NEXT_PAGE,
   };

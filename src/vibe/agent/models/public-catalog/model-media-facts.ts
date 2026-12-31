@@ -32,6 +32,7 @@ import type {
   ContentLevelValue,
   IntelligenceLevelValue,
 } from "next-vibe/agent/skills/enum";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import {
@@ -195,7 +196,7 @@ export function findMediaFacts(
   segment: string,
   availability: AgentEnvAvailability,
 ): MediaModelFacts | null {
-  const decoded = decodeURIComponent(segment).toLowerCase();
+  const decoded = decodeSegment(segment).toLowerCase();
   const normalized = decoded.replaceAll(/[._]+/g, "-");
   return (
     listMediaFacts(availability).find(

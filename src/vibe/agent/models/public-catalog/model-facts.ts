@@ -47,6 +47,7 @@ import {
   type ContentLevelValue,
   type IntelligenceLevelValue,
 } from "next-vibe/agent/skills/enum";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import { roundPrice } from "@/credits/precision";
@@ -190,12 +191,8 @@ const aliasBySlug = new Map<string, string>(
   ]),
 );
 
-function normalizeSegment(segment: string): string | null {
-  try {
-    return toModelSlug(decodeURIComponent(segment));
-  } catch {
-    return null;
-  }
+function normalizeSegment(segment: string): string {
+  return toModelSlug(decodeSegment(segment));
 }
 
 function findAliasBySlug(slug: string): ChatModelId | null {
@@ -211,8 +208,7 @@ function findAliasBySlug(slug: string): ChatModelId | null {
  * Pages use it to redirect old duplicate URLs to the one canonical page.
  */
 export function findModelPageAlias(segment: string): ChatModelId | null {
-  const normalized = normalizeSegment(segment);
-  return normalized === null ? null : findAliasBySlug(normalized);
+  return findAliasBySlug(normalizeSegment(segment));
 }
 
 /**
@@ -231,16 +227,13 @@ const retiredIdBySlug = new Map<string, ChatModelId>(
 
 /** The delisted model a URL segment names, or null. */
 export function findRetiredModelId(segment: string): ChatModelId | null {
-  const normalized = normalizeSegment(segment);
-  return normalized === null ? null : (retiredIdBySlug.get(normalized) ?? null);
+  return retiredIdBySlug.get(normalizeSegment(segment)) ?? null;
 }
 
 /** Resolve a URL segment (slug, or the raw model id) to a public model. */
 export function findPublicModelId(segment: string): ChatModelId | null {
   const normalized = normalizeSegment(segment);
-  return normalized === null
-    ? null
-    : (idBySlug.get(normalized) ?? findAliasBySlug(normalized));
+  return idBySlug.get(normalized) ?? findAliasBySlug(normalized);
 }
 
 /**

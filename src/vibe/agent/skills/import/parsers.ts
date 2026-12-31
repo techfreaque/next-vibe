@@ -6,6 +6,7 @@
  * page data: no API calls, no login, nothing a logged-out visitor cannot see.
  */
 
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { z } from "zod";
 
 import type { SkillImportPlatformValue } from "./enum";
@@ -131,7 +132,7 @@ function detectTalkie(url: URL): DetectedCharacterLink | null {
   if (first !== "chat" || !slug) {
     return null;
   }
-  const match = TALKIE_SLUG.exec(safeDecode(slug));
+  const match = TALKIE_SLUG.exec(decodeSegment(slug));
   if (!match?.[1]) {
     return null;
   }
@@ -140,14 +141,6 @@ function detectTalkie(url: URL): DetectedCharacterLink | null {
     fetchUrl: `https://www.talkie-ai.com/chat/${slug}`,
     sourceIdHint: match[1],
   };
-}
-
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
 }
 
 /**

@@ -17,6 +17,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -199,7 +200,7 @@ function runMeta(snapshot: Snapshot): {
 
 /** URL segment (id or slug) to a registry model id. */
 function resolveModelId(segment: string): string {
-  const decoded = decodeURIComponent(segment).toLowerCase();
+  const decoded = decodeSegment(segment).toLowerCase();
   const flat = decoded.replaceAll(/[._]+/g, "-");
   const match = Object.values(ChatModelId).find(
     (id) =>

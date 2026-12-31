@@ -24,6 +24,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import {
   PRIVATE_ADDRESS_REFUSAL,
   UNKNOWN_HOST_REFUSAL,
@@ -170,11 +171,7 @@ function urlFileName(url: string): string | null {
   if (!last) {
     return null;
   }
-  try {
-    return decodeURIComponent(last);
-  } catch {
-    return last;
-  }
+  return decodeSegment(last);
 }
 
 function safeName(name: string): string {

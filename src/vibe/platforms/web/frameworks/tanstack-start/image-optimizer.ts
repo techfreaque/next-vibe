@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { z } from "zod";
 
 import {
@@ -108,7 +109,7 @@ function badRequest(message: string): Response {
 }
 
 async function readLocalSource(path: string): Promise<ImageBytes | null> {
-  const relative = normalize(decodeURIComponent(path)).replace(/^[/\\]+/, "");
+  const relative = normalize(decodeSegment(path)).replace(/^[/\\]+/, "");
   if (relative.startsWith("..") || relative.includes(`${sep}..${sep}`)) {
     return null;
   }

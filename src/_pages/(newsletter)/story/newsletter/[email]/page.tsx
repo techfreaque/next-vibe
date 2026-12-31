@@ -6,6 +6,7 @@ import {
   canonicalPageUrl,
   NOINDEX_FOLLOW_ROBOTS,
 } from "next-vibe/core/i18n/core/metadata";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -27,7 +28,7 @@ interface PageProps {
 // Simple email validation function
 function isValidEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(decodeURIComponent(email));
+  return emailRegex.test(decodeSegment(email));
 }
 
 export async function generateMetadata({
@@ -83,7 +84,7 @@ export async function tanstackLoader({
   );
 
   // Decode the email parameter
-  const decodedEmail = decodeURIComponent(email);
+  const decodedEmail = decodeSegment(email);
 
   // Validate email parameter
   if (!isValidEmail(decodedEmail)) {

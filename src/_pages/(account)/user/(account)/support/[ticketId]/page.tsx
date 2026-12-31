@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -34,7 +35,7 @@ export async function generateMetadata({
 }: SupportTicketPageProps): Promise<Metadata> {
   const { locale, ticketId } = await params;
   const { t } = pageT.scopedT(locale);
-  const ticketRef = decodeURIComponent(ticketId);
+  const ticketRef = decodeSegment(ticketId);
   return {
     title: t("ticketMetaTitle", {
       ticketRef,
@@ -65,7 +66,7 @@ export async function tanstackLoader({
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
   return {
     locale,
-    ticketId: decodeURIComponent(ticketId),
+    ticketId: decodeSegment(ticketId),
     token: typeof query["token"] === "string" ? query["token"] : "",
     user,
     isAdmin,

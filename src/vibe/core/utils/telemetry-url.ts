@@ -1,3 +1,5 @@
+import { decodeSegment } from "./decode-segment";
+
 /** A storage format for request URLs, never a destination for navigation. */
 const BASE = "https://telemetry.invalid";
 const ATTRIBUTION_KEY = /^(?:utm_[a-z0-9_]{1,32}|ref|locale)$/;
@@ -7,14 +9,6 @@ const OPAQUE_VALUE = /^(?=.*[A-Z0-9])[A-Za-z0-9_~-]{24,}$/;
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const SECRET_ROUTE =
   /^(?:verify-email|magic-links?|(?:login|sign-in)-link|token|access-token|refresh-token)$/;
-
-function decodedSegment(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-}
 
 /** Keep campaign labels and referral/locale identifiers, including Unicode labels. */
 export function sanitizeAttributionValue(value: string | null): string | null {
@@ -34,9 +28,9 @@ function redactPath(
 ): { path: string; sensitive: boolean } {
   const segments = pathname.split("/");
   for (const [index, segment] of segments.entries()) {
-    const decoded = decodedSegment(segment);
+    const decoded = decodeSegment(segment);
     const [name = ""] = decoded.toLowerCase().split(/[;=/?#\\]/, 1);
-    const next = decodedSegment(segments[index + 1] ?? "").toLowerCase();
+    const next = decodeSegment(segments[index + 1] ?? "").toLowerCase();
     const routePart = [name];
     if (name === "reset-password" && (api || next === "confirm")) {
       if (next === "confirm" || next === "validate" || next === "request") {

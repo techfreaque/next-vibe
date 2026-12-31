@@ -16,6 +16,7 @@
  * components read the setting without prop threading.
  */
 
+import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { type Context, createContext, useContext } from "react";
 
@@ -237,11 +238,7 @@ function downloadFileName(url: string, path: string | null): string {
   const [base, query = ""] = url.split("#", 1)[0].split("?", 2);
   const queryPath = new URLSearchParams(query).get("path");
   const candidate = (queryPath ?? base).split("/").filter(Boolean).pop() ?? "";
-  try {
-    return decodeURIComponent(candidate) || url;
-  } catch {
-    return candidate || url;
-  }
+  return decodeSegment(candidate) || url;
 }
 
 function collectDownloadFiles(
