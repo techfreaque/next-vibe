@@ -9,7 +9,6 @@ import type {
 } from "../../web/components/radio-group";
 import { applyStyleType } from "../../web/utils/style-type";
 import { convertCSSToViewStyle, styledNative } from "../utils/style-converter";
-import { Check } from "./icons/Check";
 
 const StyledView = styledNative(View);
 const StyledRadioGroupItem = RadioGroupPrimitive.Item;
@@ -70,9 +69,7 @@ function RadioGroupItem({
       {...props}
     >
       <StyledRadioGroupIndicator>
-        <StyledView className="flex flex-row items-center justify-center">
-          <Check className="h-3.5 w-3.5 fill-primary" />
-        </StyledView>
+        <StyledView className="h-2.5 w-2.5 rounded-full bg-primary" />
       </StyledRadioGroupIndicator>
       {children}
     </StyledRadioGroupItem>

@@ -5,7 +5,6 @@ import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
 import type { StyleType } from "../utils/style-type";
-import { CheckIcon } from "./icons/CheckIcon";
 
 export type RadioGroupRootProps = {
   value?: string;
@@ -69,7 +68,7 @@ export function RadioGroupItem({
   return (
     <RadioGroupPrimitive.Item
       className={cn(
-        "aspect-square h-4 w-4 rounded-full border border-primary text-primary shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "grid aspect-square h-4 w-4 place-items-center rounded-full border border-primary text-primary shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       style={style}
@@ -77,9 +76,7 @@ export function RadioGroupItem({
       disabled={disabled}
       id={id}
     >
-      <RadioGroupPrimitive.Indicator className="flex flex-row items-center justify-center">
-        <CheckIcon className="h-3.5 w-3.5 fill-primary" />
-      </RadioGroupPrimitive.Indicator>
+      <RadioGroupPrimitive.Indicator className="size-1/2 rounded-full bg-current" />
       {children}
     </RadioGroupPrimitive.Item>
   );

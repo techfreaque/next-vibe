@@ -460,7 +460,6 @@ function renderFieldInput<
                 value={option.value}
                 id={`${field.name}-${option.value}`}
                 disabled={option.disabled}
-                className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
               />
               <Label
                 htmlFor={`${field.name}-${option.value}`}
