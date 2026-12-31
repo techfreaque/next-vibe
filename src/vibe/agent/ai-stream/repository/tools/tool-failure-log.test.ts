@@ -417,6 +417,45 @@ describe("logToolCallFailure", () => {
     },
   );
 
+  it("keeps what each call's refusal measured, without its texts", () => {
+    const { logger, error } = recordingLogger();
+    const parsed = parseToolFailureOutput(
+      withRouteFailureSource(
+        fail({
+          message: t("errors.toolExecutionError"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "cortex-edit-text-not-found",
+        {
+          reason: "no-filename-match",
+          findLines: 7,
+          hasClosestMatch: true,
+          path: "/documents/secret.md",
+        },
+      ),
+    );
+    if (!parsed) {
+      expect.unreachable("fixture error must parse");
+      return;
+    }
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolName: "cortex-edit",
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: parsed,
+    });
+    const { evidence } = takeOccurrenceEvidence([error.mock.calls[0]?.[1] ?? {}]);
+    expect(evidence).toMatchObject({
+      denialCode: "cortex-edit-text-not-found",
+      reason: "no-filename-match",
+      findLines: 7,
+      hasClosestMatch: true,
+    });
+    expect(JSON.stringify(evidence)).not.toContain("secret");
+  });
+
   it("keeps a catalog miss's lookup and syntax evidence without its tool name", () => {
     const { logger, error } = recordingLogger();
     const refusal = withRouteFailureSource(

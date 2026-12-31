@@ -380,6 +380,7 @@ export function logToolCallFailure(params: {
     logger.error(TOOL_CALL_FAILED, {
       ...evidence,
       occurrenceEvidence: {
+        ...measuredOccurrenceEvidence(source?.evidence),
         toolCallTag: toolCallLogTag(params.toolCallId),
         toolName: evidence.toolName,
         targetToolName: evidence.targetToolName,
@@ -399,6 +400,30 @@ export function logToolCallFailure(params: {
       },
     });
   }
+}
+
+/**
+ * What the deciding layer measured on this call: its counts, its yes or no
+ * answers and its reason code. The row's own evidence is only the latest
+ * call's, so one refusal with several causes could not be split. Other text
+ * stays out: it can carry user values.
+ */
+function measuredOccurrenceEvidence(
+  evidence: LoggerMetadata | undefined,
+): Record<string, LoggerMetadata> {
+  if (typeof evidence !== "object" || evidence === null) {
+    return {};
+  }
+  return Object.fromEntries(
+    [...new Map<string, LoggerMetadata>(Object.entries(evidence))].filter(
+      ([key, value]) =>
+        typeof value === "number" ||
+        typeof value === "boolean" ||
+        (key === "reason" &&
+          typeof value === "string" &&
+          /^[a-z0-9-]{1,60}$/.test(value)),
+    ),
+  );
 }
 
 const PEER_EVIDENCE_KEYS = [
