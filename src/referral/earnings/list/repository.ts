@@ -30,6 +30,25 @@ import {
   GET,
 } from "./definition";
 
+type EarningTotal = EarningsListGetResponseOutput["totals"][number];
+
+/** Credits are stored under several names; they show as one dollar line. */
+function shownTotals(totals: readonly EarningTotal[]): EarningTotal[] {
+  const shown = new Map<string, EarningTotal>();
+  for (const total of totals) {
+    const currency = earningCurrency(total.currency);
+    const key = `${total.status}:${currency}`;
+    const sum = shown.get(key);
+    shown.set(key, {
+      ...total,
+      currency,
+      count: total.count + (sum?.count ?? 0),
+      amountCents: total.amountCents + (sum?.amountCents ?? 0),
+    });
+  }
+  return [...shown.values()];
+}
+
 export const EarningsListRepository = {
   async listEarnings(
     data: EarningsListGetRequestOutput,
@@ -70,27 +89,30 @@ export const EarningsListRepository = {
         ...(data.personal ? { personal: true } : {}),
       },
       logger,
-      result: ({ totals }) => ({
+      result: ({ totals }) => {
+        const rows = shownTotals(totals);
+        return {
         kind: "records",
         columns: [
           textColumn("status", t("earnings.list.get.widget.col.status")),
           numberColumn("count", t("earnings.list.get.titleShort")),
           ...moneyColumns("amount", t("earnings.list.get.widget.col.amount")),
         ],
-        rows: totals.map(({ status, currency, count, amountCents }) => ({
+        rows: rows.map(({ status, currency, count, amountCents }) => ({
           key: `${status}:${currency}`,
           cells: {
             status: t(status),
             count,
             amount: amountCents / 100,
-            currency: earningCurrency(currency),
+            currency,
           },
         })),
-        filteredTotal: totals.length,
+        filteredTotal: rows.length,
         nextCursor: null,
         supportsPeriod: true,
         ...context({ range }),
-      }),
+      };
+      },
     });
   },
 };

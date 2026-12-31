@@ -309,7 +309,7 @@ export class SubscriptionAdminPurchasesRepository {
           filteredTotal: 1 + more.length,
           nextCursor: null,
           note: [
-            t("widget.remainingTotalHint"),
+            `${t("widget.remainingTotal")}: ${t("widget.remainingTotalHint")}`,
             summary.unmatchedPaidPacks > 0
               ? t("widget.unmatched", { count: summary.unmatchedPaidPacks })
               : t("widget.paidTotalHint"),

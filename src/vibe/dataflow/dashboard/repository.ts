@@ -3,7 +3,6 @@ import "server-only";
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
-import { figureSources } from "@/generated/dataflow/figure-sources";
 
 import { getFullPath } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -348,12 +347,17 @@ export class SenseDashboardRepository {
     { user, locale, platform = Platform.MCP }: SenseActor,
     logger: EndpointLogger,
   ): Promise<SenseFigure[]> {
-    const { disabled } = await readInstallationModulePolicy();
+    const [{ disabled }, { figureSources }] = await Promise.all([
+      readInstallationModulePolicy(),
+      // Loaded late: the generators import routes before this file exists.
+      import("@/generated/dataflow/figure-sources"),
+    ]);
+    const paths = new Map(figureSources.map(({ tool, path }) => [tool, path]));
     const load = async (
       tool: string,
       foreign: boolean,
     ): Promise<SenseFigure[]> => {
-      if (isSwitchedOff(tool, disabled)) {
+      if (isSwitchedOff(paths.get(tool), disabled)) {
         return [];
       }
       const path = getFullPath(tool);
@@ -412,11 +416,10 @@ export class SenseDashboardRepository {
 }
 
 function isSwitchedOff(
-  tool: string,
+  path: readonly string[] | undefined,
   disabled: ReadonlySet<InstallationModuleId>,
 ): boolean {
-  const source = figureSources.find((item) => item.tool === tool);
-  const id = source && getEndpointModule(source.path);
+  const id = path && getEndpointModule(path);
   return id !== undefined && id !== "core" && disabled.has(id);
 }
 

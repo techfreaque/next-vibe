@@ -113,15 +113,15 @@ export const ReferralCodeReportRepository = {
     if (!report.success) {
       return report;
     }
-    const { window } = report.data;
+    const { window: covered } = report.data;
     const opened = await SenseDashboardRepository.open({
       ...dashboard,
       title: report.data.header.code,
       defaultRange: {
-        from: new Date(window.from),
-        to: new Date(Date.parse(window.to) + 86_400_000),
+        from: new Date(covered.from),
+        to: new Date(Date.parse(covered.to) + 86_400_000),
       },
-      defaultSourceParams: window.previousFrom ? undefined : { compare: false },
+      defaultSourceParams: covered.previousFrom ? undefined : { compare: false },
       sourceParams: { code, granularity },
     });
     return opened.success
