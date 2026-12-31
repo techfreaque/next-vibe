@@ -2523,6 +2523,45 @@ it("names a peer that never answered inside the inline wait as the slow tool's c
   );
 });
 
+it("names a tool that only the connected instance has as that instance's work", () => {
+  // Prod 2026-12-31 (mFaIkUUI): 47 s in a tool of the person's own instance
+  // stood as "[unrecognized]" in the row.
+  const timing = new TurnTiming(0);
+  timing.startStep(0);
+  recordRemoteDispatchReceipt("own-tool-call", {
+    instanceId: "peer-fixture",
+    outcome: "result",
+    requestTransport: "reverse-ws",
+    resultTransport: "direct-http",
+    inlineTimeoutMs: 90_000,
+    waitMs: 47_106,
+  });
+  timing.sdkStepEnded(0, 50_000, 2_800, { "own-tool-call": 47_200 }, {
+    toolCalls: [
+      {
+        toolCallId: "own-tool-call",
+        toolName: "execute-tool",
+        input: { toolName: "tool-of-the-peer", input: {} },
+      },
+    ],
+    content: [],
+  });
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "nano-gpt",
+    undefined,
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowCause: "remote-own-tool",
+    }),
+  );
+});
+
 it("keeps an interrupted body's supplier receipt before any step finishes", () => {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);

@@ -553,7 +553,11 @@ function findSlowCause(args: {
     ) {
       return `remote-${remoteOutcome}`;
     }
-    return slowStep?.longestToolTarget ?? slowStep?.longestToolName;
+    const tool = slowStep?.longestToolTarget ?? slowStep?.longestToolName;
+    // A tool that only the connected instance has: its work, not a gap in ours.
+    return tool === "[unrecognized]" && slowStep?.longestToolRemote
+      ? "remote-own-tool"
+      : tool;
   }
   if (slowPhase === "attachmentBridge") {
     return args.slowestBridgeCall?.modality;
