@@ -547,6 +547,8 @@ async function prepareAiStream(
   // A browser E2E run's explicit scope (fixtureScopeId) wins over the thread.
   const threadFixtureContext: ToolExecutionContext = {
     ...makeHeadlessContext(undefined, data.threadId, data.timezone),
+    // The saved message says whether a person or a run wrote it.
+    headless: params.headless,
     fixtureScopeId: params.fixtureScopeId,
     // The prompt names only tools this run may call, its own list included.
     availableToolsOverride: params.availableToolsOverride ?? null,
