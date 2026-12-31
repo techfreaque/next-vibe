@@ -1,6 +1,7 @@
 import { expect, it, jest } from "bun:test";
 
 import {
+  browserHttpPathSince,
   browserRequestAbortEvidence,
   browserRequestFailureEvidence,
   browserTransportComparison,
@@ -227,5 +228,28 @@ it("says whether another connection worked while a request got no answer", () =>
     socketOpenedAfterMs: -800,
     edgeAnsweredAfterMs: null,
   });
+  resetBrowserTransportEvidenceForTests();
+});
+
+it("knows the first answer of our edge only while the kept answers reach back that far (prod 3thVegwKB6zS4A8T)", () => {
+  resetBrowserTransportEvidenceForTests();
+  const answer = (at: number): void =>
+    recordBrowserEdgeResponse({
+      at,
+      edgeRequestId: null,
+      node: "s1",
+      requestId: `answer-${at}`,
+      status: 200,
+    });
+  answer(500);
+  answer(3_000);
+  expect(browserHttpPathSince(1_000)).toMatchObject({
+    firstEdgeAnswerAfterMs: 2_000,
+    firstEdgeAnswerIsKnown: true,
+  });
+  for (let at = 4_000; at < 12_000; at += 1_000) {
+    answer(at);
+  }
+  expect(browserHttpPathSince(1_000).firstEdgeAnswerIsKnown).toBe(false);
   resetBrowserTransportEvidenceForTests();
 });

@@ -10,8 +10,9 @@
  * - an HTTP request in flight across the close ended with no response
  *   (`httpAcrossClose`), or one started after the close did
  *   (`httpAfterClose`, prod uFAUD0NKlji0i3rS 12-19 17:54: the event-stream
- *   fallback of a phone resumed from freeze), and no request got an answer
- *   from our edge since the close;
+ *   fallback of a phone resumed from freeze), or a realtime attempt that goes
+ *   over HTTP waited and never reached us (prod 1F-joI9ZgSwCMDDC), and no
+ *   request got an answer from our edge since the close;
  * - when the browser reports its link, the link is weak (rtt, downlink or
  *   effective type).
  * A line can also crawl instead of being down: some requests get through, the
@@ -21,6 +22,9 @@
  * on its way for 13 s).
  * Browsers without link data (Firefox, Safari) give the same proof by the time
  * an attempt needed to reach us (prod AtUmUIinIZ14q4I0 12-22: 20 s).
+ * An answer that came only after everything had failed is the end of the
+ * outage, not a line that worked during it (prod 3thVegwKB6zS4A8T 12-30: the
+ * first answer 20.2 s after the close, the last attempt lost at 15.5 s).
  * Server proof: every edge node the page used served other visitors in every
  * minute of the outage window (edge-served.ts), and each attempt the report
  * names either never reached us or was answered at once (request-receipts.ts).
@@ -83,6 +87,13 @@ const UNMEASURED_DOWNLINK_MBPS = 10;
 const ANSWERED_AT_ONCE_MS = 1_000;
 /** An attempt that needed this long to reach us crossed a crawling line. */
 const SLOW_ARRIVAL_MS = 5_000;
+/** Realtime attempts that are HTTP requests. */
+const HTTP_TRANSPORTS: ReadonlySet<string> = new Set([
+  "event-stream",
+  "long-poll",
+]);
+/** A browser that refuses a request at once says nothing about the line. */
+const WAITED_MS = 1_000;
 const ANSWERED_OUTCOMES: ReadonlySet<RequestReceiptOutcome> = new Set([
   "event-stream-opened",
   "long-poll-opened",
@@ -216,6 +227,24 @@ function retryStarts(drop: MetaRecord): Map<string, number> {
   return starts;
 }
 
+/** The failed retries that went over HTTP and waited for an answer. */
+function waitedHttpRetries(drop: MetaRecord): Set<string> {
+  const retries = drop["retryHandshakes"];
+  const waited = new Set<string>();
+  for (const entry of Array.isArray(retries) ? retries : []) {
+    const retry = asRecord(entry);
+    const id = str(retry?.["requestId"]);
+    if (
+      id !== null &&
+      HTTP_TRANSPORTS.has(str(retry?.["transport"]) ?? "") &&
+      (num(retry?.["durationMs"]) ?? 0) >= WAITED_MS
+    ) {
+      waited.add(id);
+    }
+  }
+  return waited;
+}
+
 /**
  * The hub had its answer ready at once. A frame post for an unknown stream
  * (404) counts only when it arrived after the stream it belongs to had waited
@@ -250,6 +279,10 @@ async function arrivedAttempts(
   receipts?: RequestReceiptStore,
 ): Promise<{
   answeredAtOnce: number;
+  /** Those among them the page gave up: our answer never got there. */
+  answeredAndLost: number;
+  /** An attempt over HTTP waited for an answer and never reached us. */
+  httpAttemptLost: boolean;
   /** The longest time an attempt needed to reach us. */
   slowestArrivalMs: number;
   unexplained: { requestId: string; outcome: string } | null;
@@ -285,15 +318,45 @@ async function arrivedAttempts(
     }),
   );
   const arrived = found.filter((attempt) => attempt !== null);
+  const waitedHttp = waitedHttpRetries(drop);
   const unexplained = arrived.find(({ answeredAtOnce }) => !answeredAtOnce);
   return {
     answeredAtOnce: arrived.filter(({ answeredAtOnce }) => answeredAtOnce)
       .length,
+    answeredAndLost: arrived.filter(
+      ({ answeredAtOnce, requestId }) =>
+        answeredAtOnce && starts.has(requestId),
+    ).length,
+    httpAttemptLost: ids.some(
+      (id, index) => waitedHttp.has(id) && found[index] === null,
+    ),
     slowestArrivalMs: Math.max(0, ...arrived.map(({ arrivalMs }) => arrivalMs)),
     unexplained: unexplained
       ? { requestId: unexplained.requestId, outcome: unexplained.outcome }
       : null,
   };
+}
+
+/** Our edge first answered the page after its last attempt and request had failed. */
+function cameBackAtTheEnd(drop: MetaRecord, closedAt: number): boolean {
+  const after = asRecord(drop["httpAfterClose"]);
+  const answeredAfter = num(after?.["edgeAnsweredAfterCloseMs"]);
+  const retries = drop["retryHandshakes"];
+  if (answeredAfter === null || !Array.isArray(retries)) {
+    return false;
+  }
+  const failedAfter = retries.map((retry) => {
+    const startedAt = num(asRecord(retry)?.["startedAtMs"]);
+    const durationMs = num(asRecord(retry)?.["durationMs"]);
+    return startedAt === null || durationMs === null
+      ? Infinity
+      : startedAt + durationMs - closedAt;
+  });
+  return (
+    failedAfter.length > 0 &&
+    answeredAfter >=
+      Math.max(...failedAfter, num(after?.["lastFailureAfterCloseMs"]) ?? 0)
+  );
 }
 
 /** Runs both proofs for one deadline report. Never throws. */
@@ -322,7 +385,6 @@ export async function checkVisitorNetworkOutage(
   const after = asRecord(drop["httpAfterClose"]);
   const failedAfterClose =
     after !== null && str(after["lastFailureRequestId"]) !== null;
-  const httpFailed = failedAcrossClose || failedAfterClose;
   const edgeAnswered =
     http?.["edgeAnsweredSinceClose"] === true ||
     after?.["edgeAnsweredSinceClose"] === true;
@@ -375,8 +437,16 @@ export async function checkVisitorNetworkOutage(
     effectiveType: chosenLink.effectiveType,
   };
   const ids = attemptIds(drop);
-  const { answeredAtOnce, slowestArrivalMs, unexplained } =
-    await arrivedAttempts(ids, drop, reportedAt, receipts);
+  const {
+    answeredAtOnce,
+    answeredAndLost,
+    httpAttemptLost,
+    slowestArrivalMs,
+    unexplained,
+  } = await arrivedAttempts(ids, drop, reportedAt, receipts);
+  const httpFailed = failedAcrossClose || failedAfterClose || httpAttemptLost;
+  const downUntilTheEnd =
+    answeredAndLost === 0 && cameBackAtTheEnd(drop, closedAt);
   const crawls = weakLink || slowestArrivalMs >= SLOW_ARRIVAL_MS;
   if (!httpFailed && answeredAtOnce === 0) {
     return kept("no-http-failure-across-close");
@@ -384,7 +454,7 @@ export async function checkVisitorNetworkOutage(
   if (linkReported && !crawls) {
     return kept("link-not-weak", { network });
   }
-  if (!crawls && (edgeAnswered || answeredAtOnce > 0)) {
+  if (!crawls && !downUntilTheEnd && (edgeAnswered || answeredAtOnce > 0)) {
     return kept("line-worked-and-link-unknown", { edgeAnswered });
   }
   if (unexplained) {
@@ -406,12 +476,15 @@ export async function checkVisitorNetworkOutage(
     return kept("edge-node-unknown", { network });
   }
   const windowStart = attemptWindowStart(drop, closedAt, reportedAt);
+  // A report from the future proves a page clock that runs ahead by at least
+  // that much, and the counts are kept by ours (prod 76VcMk1v9iafeBT3: 10 s).
+  const pageClockAheadMs = Math.max(0, reportedAt - Date.now());
   const served: MetaRecord = {};
   for (const node of nodes) {
     const servedWindow = await readEdgeServedWindow(
       node,
-      windowStart,
-      reportedAt,
+      windowStart - pageClockAheadMs,
+      reportedAt - pageClockAheadMs,
       store,
     );
     if (servedWindow === null) {
@@ -431,6 +504,7 @@ export async function checkVisitorNetworkOutage(
       attemptsAnsweredAtOnce: answeredAtOnce,
       slowestArrivalMs,
       edgeAnswered,
+      downUntilTheEnd,
     },
   };
 }

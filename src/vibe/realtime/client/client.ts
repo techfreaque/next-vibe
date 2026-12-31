@@ -2542,6 +2542,9 @@ function httpAfterCloseEvidence(): Record<string, LoggerMetadata> | null {
     lastFailureRequestId: path.lastFailure?.requestId ?? null,
     lastFailureAfterCloseMs: path.lastFailure?.afterMs ?? null,
     edgeAnsweredSinceClose: path.edgeAnswered,
+    edgeAnsweredAfterCloseMs: path.firstEdgeAnswerIsKnown
+      ? path.firstEdgeAnswerAfterMs
+      : null,
   };
 }
 

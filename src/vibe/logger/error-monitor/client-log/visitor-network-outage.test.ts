@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
 
 import type { EdgeServedStore } from "../../../realtime/server/edge-served";
 import {
@@ -68,6 +68,10 @@ function gapAt(gapAtMs: number): EdgeServedStore {
   };
 }
 
+afterEach(() => {
+  setSystemTime();
+});
+
 describe("visitor network outage check", () => {
   it("reclassifies only with the client's failed HTTP, a weak link and our edge serving every minute", async () => {
     const check = await checkVisitorNetworkOutage(report(), store(null));
@@ -120,6 +124,30 @@ describe("visitor network outage check", () => {
       verdict: "kept-error",
       evidence: { reason: "edge-gap-minute" },
     });
+  });
+
+  it("judges a page clock that runs ahead by the minutes of our clock (prod 76VcMk1v9iafeBT3)", async () => {
+    // The page says 14:36:06, it is 14:35:56 here: 14:36 has not begun.
+    setSystemTime(REPORTED_AT - 10_000);
+    const check = await checkVisitorNetworkOutage(report(), gapAt(REPORTED_AT));
+    expect(check).toMatchObject({
+      verdict: "visitor-network",
+      evidence: { edgeServed: { s2: { "2026-12-19T14:35:00.000Z": 37 } } },
+    });
+  });
+
+  it("does not take a minute that has only just begun for a gap (prod 76VcMk1v9iafeBT3)", async () => {
+    setSystemTime(REPORTED_AT);
+    expect(
+      (await checkVisitorNetworkOutage(report(), gapAt(REPORTED_AT))).verdict,
+    ).toBe("visitor-network");
+    // An outage that lies in that minute alone has no proof yet.
+    expect(
+      await checkVisitorNetworkOutage(
+        report({ closedAtMs: REPORTED_AT - 5_000 }),
+        gapAt(REPORTED_AT),
+      ),
+    ).toMatchObject({ evidence: { reason: "edge-served-unavailable" } });
   });
 
   it("keeps the error without counts (HA_NODE unset or no Redis)", async () => {
@@ -255,6 +283,71 @@ describe("visitor network outage check", () => {
       store(null),
     );
     expect(check.verdict).toBe("visitor-network");
+  });
+
+  it("takes a realtime attempt over HTTP that waited and never arrived as a failed request (prod 1F-joI9ZgSwCMDDC)", async () => {
+    const outage = (transport: string, durationMs: number): WidgetData[] =>
+      report({
+        handshakeContext: { documentEdgeTimingNode: "s2" },
+        httpAcrossClose: null,
+        retryHandshakes: [
+          {
+            requestId: "a8617041-0000-4000-8000-000000000001",
+            transport,
+            startedAtMs: CLOSED_AT + 6_100,
+            durationMs,
+          },
+        ],
+      });
+    const verdict = async (metadata: WidgetData[]): Promise<string> =>
+      (await checkVisitorNetworkOutage(metadata, store(null))).verdict;
+
+    expect(await verdict(outage("event-stream", 15_003))).toBe(
+      "visitor-network",
+    );
+    expect(await verdict(outage("long-poll", 15_003))).toBe("visitor-network");
+    // An upgrade can be blocked alone, and a refusal at once is the browser's.
+    expect(await verdict(outage("websocket", 15_003))).toBe("kept-error");
+    expect(await verdict(outage("event-stream", 4))).toBe("kept-error");
+  });
+
+  it("takes a first answer after every failure as the end of the outage (prod 3thVegwKB6zS4A8T 12-30)", async () => {
+    // Firefox: no link data, the attempts lost at 0.5 s to 15.5 s.
+    const outage = (
+      answeredAfterMs: number | null,
+      lastFailureAfterMs = 9_736,
+    ): WidgetData[] =>
+      report({
+        handshakeContext: { documentEdgeTimingNode: "s2" },
+        httpAcrossClose: null,
+        httpAfterClose: {
+          lastFailureRequestId: "bd2db011-4048-45ca-92f2-339c79df7070",
+          lastFailureAfterCloseMs: lastFailureAfterMs,
+          edgeAnsweredSinceClose: true,
+          edgeAnsweredAfterCloseMs: answeredAfterMs,
+        },
+        retryHandshakes: [
+          {
+            requestId: "50901b39-0000-4000-8000-000000000001",
+            startedAtMs: CLOSED_AT + 500,
+            durationMs: 15_001,
+          },
+        ],
+      });
+    const verdict = async (metadata: WidgetData[]): Promise<string> =>
+      (await checkVisitorNetworkOutage(metadata, store(null))).verdict;
+
+    expect(await verdict(outage(20_202))).toBe("visitor-network");
+    // The line worked while an attempt was failing, or a request failed later.
+    expect(await verdict(outage(9_000))).toBe("kept-error");
+    expect(await verdict(outage(20_202, 20_500))).toBe("kept-error");
+    // Older pages do not say when.
+    expect(await verdict(outage(null))).toBe("kept-error");
+    // Our edge still has to have served others all the time.
+    expect(
+      (await checkVisitorNetworkOutage(outage(20_202), gapAt(CLOSED_AT)))
+        .verdict,
+    ).toBe("kept-error");
   });
 
   it("parses JSON-stringified HTTP evidence and reads the degraded link from lastFailedHandshakeContext (prod NhUReZgdh_PnN18B 12-20 04:09Z)", async () => {

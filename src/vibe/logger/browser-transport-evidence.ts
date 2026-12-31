@@ -397,6 +397,8 @@ export function browserHttpPathSince(since: number): {
   edgeAnswered: boolean;
   /** When the first answer from our edge arrived, after `since` (null: none). */
   firstEdgeAnswerAfterMs: number | null;
+  /** False: older answers were dropped, an earlier one may have come. */
+  firstEdgeAnswerIsKnown: boolean;
   lastFailure: { requestId: string; afterMs: number } | null;
 } {
   let lastFailure: Failure | null = null;
@@ -415,6 +417,9 @@ export function browserHttpPathSince(since: number): {
     edgeAnswered: firstEdgeAnswerAt !== null,
     firstEdgeAnswerAfterMs:
       firstEdgeAnswerAt === null ? null : firstEdgeAnswerAt - since,
+    firstEdgeAnswerIsKnown:
+      edgeResponses.length < TRANSPORT_SAMPLE_LIMIT ||
+      edgeResponses.some(({ at }) => at < since),
     lastFailure: lastFailure
       ? { requestId: lastFailure.requestId, afterMs: lastFailure.at - since }
       : null,

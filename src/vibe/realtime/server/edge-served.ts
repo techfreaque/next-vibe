@@ -35,6 +35,11 @@ const KEY_PREFIX = "edge-served:";
 const RELAYED_DATA_HEADER = "x-ha-relayed-data";
 const MINUTE_MS = 60_000;
 const FLUSH_MS = 10_000;
+/**
+ * A request early in a minute is written by the next flush, up to FLUSH_MS
+ * later. Until two flushes have passed, a zero says nothing about the edge.
+ */
+const COUNTS_WRITTEN_AFTER_MS = 2 * FLUSH_MS;
 const TTL_SECONDS = OUTAGE_EVIDENCE_TTL_MS / 1000;
 /** Counts older than this may be gone, so no longer window has a proof. */
 export const EDGE_SERVED_MAX_WINDOW_MINUTES =
@@ -140,13 +145,16 @@ export function noteEdgeServedRequest(
 /**
  * Requests the node's edge served in each minute touching [from, to], or null
  * when the node is unknown, the window is invalid or too long, or the counts
- * cannot be read. A zero is a gap minute.
+ * cannot be read. A zero is a gap minute. A minute too young to have its counts
+ * written is left out (prod 76VcMk1v9iafeBT3: reported 3 s into a minute, read
+ * as a gap); a window of nothing else answers null.
  */
 export async function readEdgeServedWindow(
   node: string | null,
   from: number,
   to: number,
   store: EdgeServedStore = defaultStore,
+  now: number = Date.now(),
 ): Promise<{ node: EdgeNode; minutes: Record<string, number> } | null> {
   if (node !== "s1" && node !== "s2") {
     return null;
@@ -168,12 +176,24 @@ export async function readEdgeServedWindow(
     if (counts === null || counts.length !== minutes.length) {
       return null;
     }
+    const known = minutes
+      .map((minute, index) => ({
+        startsAt: minute * MINUTE_MS,
+        count: counts[index] ?? 0,
+      }))
+      .filter(
+        ({ startsAt, count }) =>
+          count > 0 || now - startsAt >= COUNTS_WRITTEN_AFTER_MS,
+      );
+    if (known.length === 0) {
+      return null;
+    }
     return {
       node,
       minutes: Object.fromEntries(
-        minutes.map((minute, index) => [
-          new Date(minute * MINUTE_MS).toISOString(),
-          counts[index] ?? 0,
+        known.map(({ startsAt, count }) => [
+          new Date(startsAt).toISOString(),
+          count,
         ]),
       ),
     };

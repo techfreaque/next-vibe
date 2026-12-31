@@ -92,6 +92,27 @@ describe("edge-served counts", () => {
     });
   });
 
+  it("leaves out a minute whose counts cannot be written yet (prod 76VcMk1v9iafeBT3)", async () => {
+    const store = memoryStore();
+    note({ "x-vibe-edge-request-id": EDGE_ID }, store);
+    await flushEdgeServed(store);
+    const nextMinute = Date.UTC(2026, 11, 19, 14, 36);
+    const read = (from: number, now: number): ReturnType<
+      typeof readEdgeServedWindow
+    > => readEdgeServedWindow("s2", from, nextMinute + 3_000, store, now);
+
+    expect((await read(T0, nextMinute + 3_600))?.minutes).toEqual({
+      "2026-12-19T14:35:00.000Z": 1,
+    });
+    // Two flushes later the same zero is a gap.
+    expect((await read(T0, nextMinute + 20_000))?.minutes).toEqual({
+      "2026-12-19T14:35:00.000Z": 1,
+      "2026-12-19T14:36:00.000Z": 0,
+    });
+    // Nothing but the young minute is no proof at all.
+    expect(await read(nextMinute, nextMinute + 3_600)).toBeNull();
+  });
+
   it("answers null (no proof) for an unknown node, a bad or too long window, or no store", async () => {
     const store = memoryStore();
     expect(await readEdgeServedWindow(null, T0, T0, store)).toBeNull();
