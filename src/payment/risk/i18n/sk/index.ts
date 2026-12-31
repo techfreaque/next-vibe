@@ -71,6 +71,10 @@ export const translations: typeof enTranslations = {
     paymentIdentities: "Viac kariet alebo účtov u spracovateľa",
     cardNameChurn: "Rovnaká karta použitá pod rôznymi menami",
     cardTesting: "Testovanie kariet: neúspešné pokusy pod viacerými menami",
+    sharedCardRing:
+      "Jedna karta na viac mien v prepojených účtoch, z inej krajiny a bez 3D Secure",
+    stolenCardRun:
+      "Viac kariet v priebehu pár minút po zamietnutí pre podvod, z inej krajiny a bez 3D Secure",
     whopProfileNames: "Rôzne mená na účtoch Whop kupujúceho",
     processorBlocks: "Platby zablokované spracovateľom",
     relatedAccounts: "Prepojené účty",

@@ -71,6 +71,10 @@ export const translations: typeof enTranslations = {
     paymentIdentities: "Beberapa kartu atau akun penyedia",
     cardNameChurn: "Satu kartu dipakai dengan nama berbeda",
     cardTesting: "Uji kartu: percobaan gagal dengan beberapa nama",
+    sharedCardRing:
+      "Satu kartu dengan beberapa nama di akun terkait, dari negara lain tanpa 3D Secure",
+    stolenCardRun:
+      "Beberapa kartu dalam hitungan menit setelah ditolak karena penipuan, dari negara lain tanpa 3D Secure",
     whopProfileNames: "Nama berbeda di akun Whop pembeli",
     processorBlocks: "Pembayaran diblokir penyedia",
     relatedAccounts: "Akun terkait",

@@ -74,6 +74,10 @@ export const translations: typeof enTranslations = {
     paymentIdentities: "Mehrere Karten oder Anbieterkonten",
     cardNameChurn: "Dieselbe Karte unter verschiedenen Namen",
     cardTesting: "Kartentest: fehlgeschlagene Versuche unter mehreren Namen",
+    sharedCardRing:
+      "Eine Karte unter mehreren Namen in verknüpften Konten, ohne 3D Secure aus dem Ausland",
+    stolenCardRun:
+      "Mehrere Karten in wenigen Minuten nach einer Ablehnung wegen Betrugs, ohne 3D Secure aus dem Ausland",
     whopProfileNames: "Unterschiedliche Namen in den Whop-Konten des Käufers",
     processorBlocks: "Sperren durch den Zahlungsdienst",
     relatedAccounts: "Verknüpfte Konten",

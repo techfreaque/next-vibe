@@ -56,6 +56,8 @@ import { paymentAttemptAmountSchema } from "../attempt-activity";
 import { cardPaymentBlockReasons } from "../card-block/db";
 import { checkCardCheckout, setCardPaymentsBlock } from "../card-block/state";
 import { admitVerifiedCardPurchase } from "../card-identity/admission";
+import { whopCardLinkKeys } from "../card-identity/keys";
+import { recordCardPaymentIdentity } from "../card-identity/resolver";
 import {
   whopCardDisplayKey,
   whopCardFingerprint,
@@ -66,11 +68,7 @@ import {
   loadCheckoutRisk,
 } from "../checkout-prevention";
 import { PaymentRiskLevel, PaymentRiskSignalCode } from "../enum";
-import {
-  assessHeldCardPayment,
-  loadRelatedAccountIds,
-  persistPreCaptureSnapshot,
-} from "../facts";
+import { assessHeldCardPayment, loadRelatedAccountIds } from "../facts";
 import { shouldDeclineHighRiskOffer } from "../high-risk-offer";
 import { PRE_CAPTURE_SNAPSHOT_METADATA_KEY } from "../pre-capture-snapshot";
 import type { RefundMailAmount } from "../protective-refund/email";
@@ -234,6 +232,30 @@ async function findCheckoutRow(
   return row;
 }
 
+const riskHoldSchema = z.object({
+  [RISK_HOLD_METADATA_KEY]: z.string(),
+  [RISK_HOLD_PAYMENT_ID_KEY]: z.string(),
+});
+
+/**
+ * A Whop checkout link can be paid more than once. The further payment gets
+ * its own row only when it settles, so until then it shares the row of the
+ * first payment for the buyer and the offer, but must not write to it.
+ */
+function isFurtherPayment(row: Payment, paymentId: string): boolean {
+  if (row.providerPaymentIntentId === paymentId) {
+    return false;
+  }
+  const hold = riskHoldSchema.safeParse(row.metadata).data;
+  return (
+    (row.providerPaymentIntentId !== null &&
+      (row.status === PaymentStatus.SUCCEEDED ||
+        row.status === PaymentStatus.REFUNDED)) ||
+    (hold?.[RISK_HOLD_METADATA_KEY] === RiskHoldState.CAPTURED &&
+      hold[RISK_HOLD_PAYMENT_ID_KEY] !== paymentId)
+  );
+}
+
 async function markCheckout(
   transactionId: string,
   paymentId: string,
@@ -382,6 +404,20 @@ async function scoreHold(
 ): Promise<HoldRisk> {
   let reason: typeof HoldReasonValue = HoldReason.NO_CHECKOUT;
   if (row) {
+    const furtherPayment = isFurtherPayment(row, event.paymentId);
+    const recordSnapshot: typeof recordHoldSnapshot = async (id, update) => {
+      if (furtherPayment) {
+        logger.info("Further payment on a paid Whop checkout scored", {
+          paymentId: event.paymentId,
+          checkoutTransactionId: id,
+          decision: update.decision,
+          score: update.score,
+          signals: update.signals.map(({ code }) => code).join(","),
+        });
+        return;
+      }
+      await recordHoldSnapshot(id, update);
+    };
     reason = HoldReason.SCORING_FAILED;
     const signed = readHeldPayment(event);
     const evidence = signed && (await loadHeldEvidence(event, signed, logger));
@@ -423,20 +459,16 @@ async function scoreHold(
               logger,
             ))
           ) {
-            await persistPreCaptureSnapshot(row.id, {
-              authorization: {
-                capturedAt: observedAt.toISOString(),
-                rulesVersion: PAYMENT_RISK_RULES_VERSION,
-                providerPaymentId: event.paymentId,
-                decision: HoldDecision.VOID,
-                reason: HoldReason.HIGH_RISK_OFFER,
-                score: null,
-                level: null,
-                highRiskOfferDeclined: true,
-                admissionOutcome: "void",
-                facts: null,
-                signals: [],
-              },
+            await recordSnapshot(row.id, {
+              capturedAt: observedAt.toISOString(),
+              providerPaymentId: event.paymentId,
+              decision: HoldDecision.VOID,
+              reason: HoldReason.HIGH_RISK_OFFER,
+              score: null,
+              level: null,
+              highRiskOfferDeclined: true,
+              admissionOutcome: "void",
+              signals: [],
             });
             return {
               assessment: null,
@@ -467,6 +499,7 @@ async function scoreHold(
           logger,
           event.paymentId,
           authorizationPrice,
+          furtherPayment,
         );
       } catch (error) {
         logger.error("Held Whop payment scoring failed", {
@@ -481,7 +514,7 @@ async function scoreHold(
       ) {
         const decision =
           admission === "void" ? HoldDecision.VOID : HoldDecision.REVIEW;
-        await recordHoldSnapshot(row.id, {
+        await recordSnapshot(row.id, {
           capturedAt: observedAt.toISOString(),
           providerPaymentId: event.paymentId,
           decision,
@@ -508,7 +541,7 @@ async function scoreHold(
           !scheduled && needsReview && scored === HoldDecision.CAPTURE
             ? HoldDecision.REVIEW
             : scored;
-        await recordHoldSnapshot(row.id, {
+        await recordSnapshot(row.id, {
           capturedAt: observedAt.toISOString(),
           providerPaymentId: event.paymentId,
           decision,
@@ -603,7 +636,8 @@ async function claimReview(
     }
     return { review: existing, row };
   }
-  if (row) {
+  const furtherPayment = row ? isFurtherPayment(row, event.paymentId) : false;
+  if (row && !furtherPayment) {
     await markCheckout(row.id, event.paymentId, RiskHoldState.HELD);
   }
   const { assessment, decision, reason } = await scoreHold(
@@ -618,7 +652,8 @@ async function claimReview(
     .values({
       providerPaymentId: event.paymentId,
       authorizedAt: event.authorizedAt,
-      paymentTransactionId: row?.id ?? null,
+      // Linked to its own row once a captured further payment settles.
+      paymentTransactionId: furtherPayment ? null : (row?.id ?? null),
       userId: row?.userId ?? null,
       decision,
       reason,
@@ -1021,7 +1056,11 @@ async function completeWhopHold(
       }
     }
     const voided = outcome === HoldOutcome.VOIDED;
-    if (row && outcome !== HoldOutcome.HELD) {
+    if (
+      row &&
+      outcome !== HoldOutcome.HELD &&
+      !isFurtherPayment(row, review.providerPaymentId)
+    ) {
       await markCheckout(
         row.id,
         review.providerPaymentId,
@@ -1037,6 +1076,14 @@ async function completeWhopHold(
       });
     }
     if (voided && review.userId && review.level === PaymentRiskLevel.CLEAR) {
+      // A voided payment never settles, so nothing else stores its card. The
+      // block below reaches the next account on this card only through it.
+      if (row) {
+        await recordCardPaymentIdentity(
+          row.id,
+          whopCardLinkKeys(paymentEvidenceSchema.safeParse(payment).data ?? {}),
+        );
+      }
       await setCardPaymentsBlock({
         userId: review.userId,
         blocked: true,

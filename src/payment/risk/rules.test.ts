@@ -112,6 +112,143 @@ function signalCodes(facts: PaymentRiskFacts): PaymentRiskSignal["code"][] {
 }
 
 describe("Card payment risk", () => {
+  // Facts recorded at the hold on 2026-12-31: three accounts, four payments.
+  const ringPurchase: PaymentRiskFacts = {
+    ...missingEvidence,
+    processorScore: 28,
+    threeDsVerified: false,
+    cardCountry: "US",
+    billingCountry: "IN",
+    accountIpCountry: "IN",
+    checkoutIpCountry: "IN",
+    observedUsageCredits: 0,
+    recentCardCount: 1,
+    recentWhopAccountCount: 1,
+    differentCardholderNames: true,
+    globalCardholderNames: 2,
+    relatedAccounts: 1,
+    strongRelatedAccounts: 1,
+  };
+  const cardRunPurchase: PaymentRiskFacts = {
+    ...missingEvidence,
+    processorScore: 60,
+    threeDsVerified: false,
+    cardCountry: "US",
+    billingCountry: "IN",
+    accountIpCountry: "ET",
+    checkoutIpCountry: "IN",
+    observedUsageCredits: 3.34,
+    rapidCardCount: 3,
+    recentCardCount: 3,
+    distinctCards24h: 3,
+    failedAttempts24h: 2,
+    hardFraudDeclines: 1,
+    processorBlockedAttempts: 1,
+    cardholderNames24h: 1,
+    globalCardholderNames: 1,
+  };
+
+  it("clears one foreign card under several names on linked accounts", () => {
+    const second = scorePaymentRisk(ringPurchase);
+    expect(second.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(second.action).toBe(PaymentRiskAction.REFUND_REVIEW);
+    expect(second.signals).toContainEqual({
+      code: PaymentRiskSignalCode.SHARED_CARD_RING,
+      points: 40,
+      evidence: { count: 2, accounts: 1 },
+    });
+    expect(
+      scorePaymentRisk({
+        ...ringPurchase,
+        processorScore: 26,
+        billingCountry: "US",
+        billingAddressMismatch: true,
+        globalCardholderNames: 3,
+        relatedAccounts: 2,
+        strongRelatedAccounts: 2,
+      }).level,
+    ).toBe(PaymentRiskLevel.CLEAR);
+  });
+
+  it("clears several foreign cards within minutes of a fraud decline", () => {
+    const first = scorePaymentRisk(cardRunPurchase);
+    expect(first.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(first.signals).toContainEqual({
+      code: PaymentRiskSignalCode.STOLEN_CARD_RUN,
+      points: 40,
+      evidence: { count: 3, minutes: 15, fraudDeclines: 1 },
+    });
+    expect(
+      scorePaymentRisk({
+        ...cardRunPurchase,
+        processorScore: 52,
+        billingCountry: "US",
+        checkoutIpCountry: "PK",
+        rapidCardCount: 4,
+      }).level,
+    ).toBe(PaymentRiskLevel.CLEAR);
+  });
+
+  it.each<[string, PaymentRiskFacts]>([
+    ["a card two people share at home", { ...ringPurchase, cardCountry: "IN" }],
+    ["3D Secure passed", { ...ringPurchase, threeDsVerified: true }],
+    ["3D Secure unknown", { ...ringPurchase, threeDsVerified: null }],
+    [
+      "a buyer who uses the product",
+      { ...ringPurchase, observedUsageCredits: 1720 },
+    ],
+    [
+      "an account linked only by a shared network",
+      { ...ringPurchase, strongRelatedAccounts: 0 },
+    ],
+    ["one name on the card", { ...ringPurchase, globalCardholderNames: 1 }],
+    [
+      "three cards without a fraud decline",
+      {
+        ...cardRunPurchase,
+        hardFraudDeclines: 0,
+        processorBlockedAttempts: 0,
+      },
+    ],
+    [
+      "three cards at home",
+      { ...cardRunPurchase, cardCountry: "IN", billingCountry: "IN" },
+    ],
+    [
+      "a fraud decline and only one more card",
+      { ...cardRunPurchase, rapidCardCount: undefined, recentCardCount: 2 },
+    ],
+  ])("never clears %s", (_reason, facts) => {
+    expect(scorePaymentRisk(facts).level).not.toBe(PaymentRiskLevel.CLEAR);
+  });
+
+  it("does not clear an honest buyer whose address check failed", () => {
+    const honest: PaymentRiskFacts = {
+      ...missingEvidence,
+      processorScore: 40,
+      threeDsVerified: false,
+      cardCountry: "DE",
+      billingCountry: "DE",
+      accountIpCountry: "DE",
+      checkoutIpCountry: "DE",
+      avsCheck: "FAIL",
+      avsAddressFailed: true,
+      avsZipFailed: true,
+      observedUsageCredits: 0,
+      recentCardCount: 1,
+      globalCardholderNames: 1,
+    };
+    expect(scorePaymentRisk(honest).level).toBe(PaymentRiskLevel.LOW);
+    // Also while travelling, on a network another account uses.
+    expect(
+      scorePaymentRisk({
+        ...honest,
+        checkoutIpCountry: "TH",
+        relatedAccounts: 2,
+      }).level,
+    ).not.toBe(PaymentRiskLevel.CLEAR);
+  });
+
   it("does not score a failed address check for a card issued outside the billing country (T-232)", () => {
     const facts: PaymentRiskFacts = {
       ...missingEvidence,

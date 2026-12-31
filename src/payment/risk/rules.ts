@@ -95,8 +95,11 @@ export const paymentRiskFactsSchema = z.object({
   recentWhopAccountCount: z.number().nonnegative().optional(),
   recentPaidCount: z.number().nonnegative().optional(),
   processorBlockedAttempts: z.number().nonnegative().optional(),
+  hardFraudDeclines: z.number().int().nonnegative().optional(),
   observedUsageCredits: z.number().nonnegative().optional(),
   relatedAccounts: z.number(),
+  /** Linked by the same card or device only, never by a shared network. */
+  strongRelatedAccounts: z.number().int().nonnegative().optional(),
   priorRefunds: z.number(),
   priorDisputes: z.number(),
   priorLostFraudDisputes: z.number(),
@@ -230,7 +233,7 @@ export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
 export const MISSING_EVIDENCE_POINTS = 50;
 export const PAYMENT_RISK_SCORE_MAX = 100;
-export const PAYMENT_RISK_RULES_VERSION = 19;
+export const PAYMENT_RISK_RULES_VERSION = 20;
 
 /**
  * Pure ASCII consonant-only street line (e.g. "hzbx"): no vowels, no digits,
@@ -487,6 +490,23 @@ export function isStolenCardPayment(
     facts.threeDsVerified === false &&
     countries.every((code) => code !== null) &&
     new Set(countries).size === 3
+  );
+}
+
+/**
+ * A barely used account pays without 3D Secure from another country than its
+ * card or billing address. Alone this is common among honest buyers: it only
+ * qualifies the two stolen-card patterns below.
+ */
+function isUnverifiedForeignPurchase(
+  facts: Pick<PaymentRiskFacts, "threeDsVerified" | "observedUsageCredits">,
+  foreignToIp: boolean,
+): boolean {
+  return (
+    foreignToIp &&
+    facts.threeDsVerified === false &&
+    facts.observedUsageCredits !== undefined &&
+    facts.observedUsageCredits <= LOW_USAGE_CREDITS
   );
 }
 
@@ -812,6 +832,38 @@ export function scorePaymentRisk(
       },
     });
   }
+  const unverifiedForeignPurchase = isUnverifiedForeignPurchase(
+    facts,
+    ipCountry !== null && paymentCountryMismatch,
+  );
+  const strongRelatedAccounts = facts.strongRelatedAccounts ?? 0;
+  const sharedCardRing =
+    unverifiedForeignPurchase && cardNameChurn && strongRelatedAccounts > 0;
+  if (sharedCardRing) {
+    signals.push({
+      code: PaymentRiskSignalCode.SHARED_CARD_RING,
+      points: 40,
+      evidence: {
+        count: globalCardholderNames,
+        accounts: strongRelatedAccounts,
+      },
+    });
+  }
+  const stolenCardRun =
+    unverifiedForeignPurchase &&
+    facts.rapidCardCount !== undefined &&
+    (facts.hardFraudDeclines ?? 0) > 0;
+  if (stolenCardRun) {
+    signals.push({
+      code: PaymentRiskSignalCode.STOLEN_CARD_RUN,
+      points: 40,
+      evidence: {
+        count: facts.rapidCardCount ?? 0,
+        minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
+        fraudDeclines: facts.hardFraudDeclines ?? 0,
+      },
+    });
+  }
   if (facts.differentWhopAccountNames) {
     signals.push({
       code: PaymentRiskSignalCode.WHOP_PROFILE_NAMES,
@@ -981,6 +1033,8 @@ export function scorePaymentRisk(
     scriptCardAbuse ||
     facts.purchaseCluster !== undefined ||
     cardTesting ||
+    sharedCardRing ||
+    stolenCardRun ||
     stolenCard ||
     unusedPlanPackClear ||
     (scoreForClear >= 95 &&

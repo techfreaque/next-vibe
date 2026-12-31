@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, ne, or, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -51,6 +51,22 @@ async function mustReverseWhopCapture(paymentId: string): Promise<boolean> {
     )
     .limit(1);
   return review !== undefined;
+}
+
+/** A further payment on a paid checkout is decided before its row exists. */
+async function linkHoldReview(
+  providerPaymentId: string,
+  transactionId: string,
+): Promise<void> {
+  await db
+    .update(paymentHoldReviews)
+    .set({ paymentTransactionId: transactionId })
+    .where(
+      and(
+        eq(paymentHoldReviews.providerPaymentId, providerPaymentId),
+        isNull(paymentHoldReviews.paymentTransactionId),
+      ),
+    );
 }
 
 async function presentedKeys(
@@ -106,6 +122,9 @@ export async function admitVerifiedCardPurchase({
     ? await presentedKeys(provider, providerPaymentId)
     : [];
   await recordCardPaymentIdentity(payment.id, keys);
+  if (provider === PaymentProvider.WHOP && providerPaymentId) {
+    await linkHoldReview(providerPaymentId, payment.id);
+  }
   const denied =
     existingQuarantine ||
     (provider === PaymentProvider.WHOP &&

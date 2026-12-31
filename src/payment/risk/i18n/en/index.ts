@@ -68,6 +68,10 @@ export const translations = {
     paymentIdentities: "Multiple cards or provider accounts",
     cardNameChurn: "Same card used under different names",
     cardTesting: "Card testing: failed attempts under several names",
+    sharedCardRing:
+      "One card under several names on linked accounts, without 3D Secure from abroad",
+    stolenCardRun:
+      "Several cards within minutes after a fraud decline, without 3D Secure from abroad",
     whopProfileNames: "Different names on the buyer’s Whop accounts",
     processorBlocks: "Processor fraud blocks",
     relatedAccounts: "Linked accounts",

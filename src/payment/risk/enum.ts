@@ -62,6 +62,8 @@ export const {
   CARD_NAME_CHURN: "signal.cardNameChurn",
   PURCHASE_CLUSTER: "signal.purchaseCluster",
   CARD_TESTING: "signal.cardTesting",
+  SHARED_CARD_RING: "signal.sharedCardRing",
+  STOLEN_CARD_RUN: "signal.stolenCardRun",
   WHOP_PROFILE_NAMES: "signal.whopProfileNames",
   PROCESSOR_BLOCKS: "signal.processorBlocks",
   RELATED_ACCOUNTS: "signal.relatedAccounts",

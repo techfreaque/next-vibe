@@ -110,7 +110,7 @@ beforeAll(async () => {
     );
     CREATE TABLE payment_hold_reviews (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), provider_payment_id text UNIQUE NOT NULL,
-      decision text NOT NULL, level text, reason text NOT NULL DEFAULT 'reason.score'
+      payment_transaction_id uuid, decision text NOT NULL, level text, reason text NOT NULL DEFAULT 'reason.score'
     );
     CREATE TABLE payment_protective_refund_cases (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id) ON DELETE SET NULL,

@@ -300,6 +300,8 @@ interface ScoringOptions {
   historical?: boolean;
   authorizedPaymentId?: string;
   authorizationPrice?: PaymentAttemptAmount;
+  /** `payment` is the paid checkout; the evidence is a further payment on it. */
+  furtherPayment?: boolean;
 }
 
 interface CollectedPaymentRiskFacts {
@@ -440,7 +442,8 @@ export async function collectPaymentRiskFacts(
     provider: payment.provider,
     observedAt,
     currentEvidence: evidence,
-    currentPaymentId: payment.id,
+    currentPaymentId: options.furtherPayment ? undefined : payment.id,
+    currentPaidPrice: options.authorizationPrice,
     authorizedPaymentId: options.authorizedPaymentId,
     authorizationPrice: options.authorizationPrice,
     earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
@@ -480,6 +483,7 @@ export async function collectPaymentRiskFacts(
       (paidAt.getTime() - user.createdAt.getTime()) / 60_000,
     ),
     relatedAccounts,
+    strongRelatedAccounts: related.strongCount,
     ...history,
     ...attemptActivity,
     scriptSignup,
@@ -740,19 +744,40 @@ async function refundAtPayTime(
 /**
  * Score a card payment Whop authorized but has not captured yet (review
  * hold). Same facts and storage as a paid payment; the evidence comes from
- * the signed authorization, `heldAt` stands in for the paid time.
+ * the signed authorization, `heldAt` stands in for the paid time. A further
+ * payment on a paid checkout has no row yet: it is scored next to the first
+ * payment and never replaces that payment's stored assessment.
  */
-export function assessHeldCardPayment(
+export async function assessHeldCardPayment(
   payment: Payment,
   evidence: CardPaymentEvidence,
   heldAt: Date,
   logger: EndpointLogger,
   authorizedPaymentId: string,
   authorizationPrice?: PaymentAttemptAmount,
+  furtherPayment = false,
 ): Promise<PaymentRiskAssessment | null> {
+  const heldEvidence = {
+    ...evidence,
+    paidAt: evidence.paidAt ?? heldAt.toISOString(),
+  };
+  if (furtherPayment) {
+    const collected = await collectPaymentRiskFacts(
+      payment,
+      heldEvidence,
+      logger,
+      {
+        observedAt: heldAt,
+        authorizedPaymentId,
+        authorizationPrice,
+        furtherPayment,
+      },
+    );
+    return collected?.accountKnown ? scorePaymentRisk(collected.facts) : null;
+  }
   return assessPayment(
     payment,
-    { ...evidence, paidAt: evidence.paidAt ?? heldAt.toISOString() },
+    heldEvidence,
     logger,
     heldAt,
     authorizedPaymentId,

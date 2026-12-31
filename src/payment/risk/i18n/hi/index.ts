@@ -69,6 +69,10 @@ export const translations: typeof enTranslations = {
     paymentIdentities: "एक से ज़्यादा कार्ड या भुगतान खाते",
     cardNameChurn: "एक ही कार्ड अलग-अलग नामों से इस्तेमाल हुआ",
     cardTesting: "कार्ड टेस्टिंग: कई नामों से असफल प्रयास",
+    sharedCardRing:
+      "जुड़े खातों पर एक ही कार्ड कई नामों से, दूसरे देश से और 3D Secure के बिना",
+    stolenCardRun:
+      "धोखाधड़ी के कारण अस्वीकृति के बाद कुछ ही मिनटों में कई कार्ड, दूसरे देश से और 3D Secure के बिना",
     whopProfileNames: "खरीदार के Whop खातों पर अलग-अलग नाम",
     processorBlocks: "भुगतान सेवा ने लेनदेन रोके",
     relatedAccounts: "जुड़े खाते",

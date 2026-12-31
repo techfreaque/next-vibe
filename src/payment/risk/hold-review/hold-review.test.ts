@@ -58,9 +58,12 @@ import {
 } from "../../providers/whop/signature";
 import { PaymentRepository } from "../../repository";
 import { cardPaymentBlockDecisions } from "../card-block/db";
+import { findBlockedCardPaymentAnchors } from "../card-block/state";
+import { paymentCardIdentities } from "../card-identity/db";
+import { resolveRelatedCardPaymentAnchors } from "../card-identity/resolver";
 import { whopCardFingerprint } from "../card-identity/whop";
 import { PaymentRiskAction, PaymentRiskLevel } from "../enum";
-import type { loadRelatedAccountIds } from "../facts";
+import type { assessHeldCardPayment, loadRelatedAccountIds } from "../facts";
 import { whopAvsCheck } from "../provider-evidence";
 import type { PaymentRiskAssessment } from "../rules";
 import { paymentHoldReviews } from "./db";
@@ -82,6 +85,7 @@ type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 // The risk score the stubbed engine returns next; "throw" = scoring fails.
 let nextScore: PaymentRiskAssessment | "throw" | null = null;
 let scoringCalls = 0;
+let scoredAsFurtherPayment: boolean | undefined;
 const fixtureCard = {
   brand: "visa",
   issuer_identification_number: "41111100",
@@ -104,8 +108,11 @@ void mock.module("@/leads/geo/asn/lookup", () => ({
   hostingIdentityLookup: (): Promise<() => null> => Promise.resolve(() => null),
 }));
 void mock.module("../facts", () => ({
-  assessHeldCardPayment: (): Promise<PaymentRiskAssessment | null> => {
+  assessHeldCardPayment: (
+    ...[, , , , , , furtherPayment]: Parameters<typeof assessHeldCardPayment>
+  ): Promise<PaymentRiskAssessment | null> => {
     scoringCalls += 1;
+    scoredAsFurtherPayment = furtherPayment;
     if (nextScore === "throw") {
       return Promise.reject(new Error("scoring exploded"));
     }
@@ -177,6 +184,7 @@ beforeEach(() => {
   mails.length = 0;
   smtpMails.length = 0;
   scoringCalls = 0;
+  scoredAsFurtherPayment = undefined;
   blockedCardOwner = null;
   globalThis.fetch = Object.assign(
     (input: string | URL | Request, init?: RequestInit) => {
@@ -648,6 +656,22 @@ describe.skipIf(!secret)("held Whop payments", () => {
         .where(eq(cardPaymentBlockDecisions.userId, userId));
       expect(blocks).toHaveLength(1);
       expect(blocks[0]?.blocked).toBe(true);
+      // The card links the next account that uses it to this block.
+      const identities = await db
+        .select({ key: paymentCardIdentities.identityKey })
+        .from(paymentCardIdentities)
+        .where(eq(paymentCardIdentities.paymentId, row?.id ?? ""));
+      expect(identities.map(({ key }) => key)).toContain(
+        whopCardFingerprint(fixtureCard) ?? "",
+      );
+      const stranger = crypto.randomUUID();
+      const linked = await resolveRelatedCardPaymentAnchors(stranger, logger, [
+        whopCardFingerprint(fixtureCard) ?? "",
+      ]);
+      expect(linked.userIds).toContain(userId);
+      expect(await findBlockedCardPaymentAnchors(linked)).toContainEqual(
+        expect.objectContaining({ userId }),
+      );
       expect(mails).toHaveLength(1);
       expect(mails[0]?.subject).toBe(
         "Your payment was cancelled. Nothing was charged.",
@@ -1027,6 +1051,53 @@ describe.skipIf(!secret)("held Whop payments", () => {
           .from(cardPaymentBlockDecisions)
           .where(eq(cardPaymentBlockDecisions.userId, userId)),
       ).toHaveLength(0);
+    });
+  });
+
+  it.each([
+    [PaymentRiskLevel.HIGH_UNCLEAR, HoldOutcome.CAPTURED],
+    [PaymentRiskLevel.CLEAR, HoldOutcome.VOIDED],
+  ])("decides a second payment on a paid checkout on its own (%s)", async (level, outcome) => {
+    await withHeldPack(async ({ userId, checkoutId, paymentId, held, paid }) => {
+      nextScore = assessment(PaymentRiskLevel.LOW);
+      answers.capture = (): Response => Response.json(paid);
+      expect((await deliver("payment.authorized", held)).success).toBe(true);
+      expect(scoredAsFurtherPayment).toBe(false);
+      expect((await deliver("payment.succeeded", paid)).success).toBe(true);
+      const first = await checkoutOf(checkoutId);
+      expect(first).toMatchObject({ status: PaymentStatus.SUCCEEDED, providerPaymentIntentId: paymentId });
+
+      const secondId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
+      const secondHeld = { ...held, id: secondId };
+      const secondPaid = { ...paid, id: secondId };
+      nextScore = assessment(level);
+      answers = {
+        get: () => Response.json(secondHeld),
+        capture: () => Response.json(secondPaid),
+        void: () => Response.json({ ...secondHeld, status: "void", substatus: "canceled" }),
+      };
+      try {
+        expect((await deliver("payment.authorized", secondHeld)).success).toBe(true);
+        expect(scoredAsFurtherPayment).toBe(true);
+        expect(await reviewOf(secondId)).toMatchObject({ userId, paymentTransactionId: null, level, outcome });
+        // The first payment keeps its own decision, snapshot and state.
+        const unchanged = await checkoutOf(checkoutId);
+        expect(unchanged?.status).toBe(PaymentStatus.SUCCEEDED);
+        expect(unchanged?.metadata).toEqual(first?.metadata ?? null);
+        expect((await reviewOf(paymentId))?.paymentTransactionId).toBe(first?.id ?? "");
+        if (outcome === HoldOutcome.CAPTURED) {
+          expect((await deliver("payment.succeeded", secondPaid)).success).toBe(true);
+          const [own] = await db
+            .select({ id: paymentTransactions.id })
+            .from(paymentTransactions)
+            .where(eq(paymentTransactions.providerPaymentIntentId, secondId));
+          expect(own?.id).toBeString();
+          expect(own?.id).not.toBe(first?.id);
+          expect((await reviewOf(secondId))?.paymentTransactionId).toBe(own?.id ?? "");
+        }
+      } finally {
+        await db.delete(paymentHoldReviews).where(eq(paymentHoldReviews.providerPaymentId, secondId));
+      }
     });
   });
 
