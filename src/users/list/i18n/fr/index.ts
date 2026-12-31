@@ -3,10 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Utilisateurs",
   get: {
-    title: "Rechercher un client",
+    title: "Rechercher une personne",
     titleShort: "Utilisateurs",
-    description:
-      "Recherchez par nom, e-mail ou début d’identifiant. Ouvrez le compte pour voir les paiements, les abonnements et les crédits.",
+    description: "Recherchez par nom, e-mail ou début d’identifiant.",
     fields: {
       hasSpentCredits: "Crédits utilisés",
       requiredState: {

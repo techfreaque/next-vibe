@@ -172,10 +172,11 @@ export function buildKey<TEndpoint extends CreateApiEndpointAny>(
     }
   }
 
-  // Collection reads cache the result of the entire request, including its counts.
-  // Form storage and realtime channels still use the declared scope fields.
-  const collectionRead =
-    prefix === "query" && endpoint.ui?.kind === "collection";
+  // Collections and dashboards answer the entire request: every filter and
+  // period has its own result. Form storage and realtime channels still use the declared scope fields.
+  const wholeRequest =
+    prefix === "query" &&
+    (endpoint.ui?.kind === "collection" || endpoint.ui?.kind === "dashboard");
   // 2. Request fields marked includeInCacheKey: true
   // endpoint.fields is an ObjectWidgetConfig with children (a Record of field definitions)
   if (requestData && hasChildren(endpoint.fields)) {
@@ -193,7 +194,7 @@ export function buildKey<TEndpoint extends CreateApiEndpointAny>(
         }
         if ("includeInCacheKey" in field && field.includeInCacheKey) {
           cacheKeyFields[key] = data[key];
-        } else if (collectionRead) {
+        } else if (wholeRequest) {
           filters[key] = data[key];
         }
       }

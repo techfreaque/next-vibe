@@ -1,10 +1,9 @@
 export const translations = {
   tag: "Users",
   get: {
-    title: "Find a customer",
+    title: "Find a person",
     titleShort: "Users",
-    description:
-      "Search by name, email or the start of an account ID. Open the account for billing, subscriptions and credits.",
+    description: "Search by name, email or the start of an account ID.",
     fields: {
       hasSpentCredits: "Used credits",
       requiredState: {

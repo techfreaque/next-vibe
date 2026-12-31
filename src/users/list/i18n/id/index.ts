@@ -3,10 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Pengguna",
   get: {
-    title: "Cari pelanggan",
+    title: "Cari orang",
     titleShort: "Pengguna",
-    description:
-      "Cari menurut nama, email, atau awal ID akun. Buka akun untuk melihat tagihan, langganan, dan kredit.",
+    description: "Cari menurut nama, email, atau awal ID akun.",
     fields: {
       hasSpentCredits: "Pernah memakai kredit",
       requiredState: {

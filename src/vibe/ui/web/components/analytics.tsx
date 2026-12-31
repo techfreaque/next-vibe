@@ -1327,7 +1327,7 @@ export function AnalyticsToolbar({
 
   return (
     <div className={cn("flex flex-col gap-2", className)} style={style}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end gap-2 sm:items-center">
         {rangeControls ?? (
           <AnalyticsSegmented
             label={t("analytics.range.label")}
