@@ -4,7 +4,7 @@
  * when one fits what is left today.
  */
 
-import { describe, expect, it, mock } from "bun:test";
+import { afterAll, describe, expect, it, mock, setSystemTime } from "bun:test";
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import * as availabilityStoreModule from "next-vibe/agent/availability/env-availability-store";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -119,6 +119,11 @@ void mock.module("@/subscription/hooks", () => ({
     read: { data: undefined },
   }),
 }));
+// Mid-month: a pause that ends in the next month names renewed credits instead.
+setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
+afterAll(() => {
+  setSystemTime();
+});
 const resetsAt = new Date(Date.now() + 5 * 3_600_000).toISOString();
 
 async function render(
