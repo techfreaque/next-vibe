@@ -11,6 +11,7 @@ import { PROVIDER_GROUPS } from "next-vibe/env/providers/types";
 import { isUnlocksKey } from "next-vibe/env/providers/unlocks";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Input } from "next-vibe/ui/components/input";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -410,6 +411,7 @@ export function AiProvidersWidget(): JSX.Element {
   const mutations = useWidgetEndpointMutations();
   const { push } = useWidgetNavigation();
   const [checking, setChecking] = useState(false);
+  const [query, setQuery] = useState("");
   const { t: tProvider } = providerTranslation.scopedT(locale);
   const websiteOn = useWebsiteOn();
 
@@ -471,6 +473,24 @@ export function AiProvidersWidget(): JSX.Element {
     value.keys.some(
       (status) => status.group === group && status.state !== "missing",
     );
+  const searched = query.trim().toLocaleLowerCase(locale);
+  const groups = PROVIDER_GROUPS.filter(showsGroup)
+    .map((group) => ({
+      group,
+      keys: value.keys
+        .filter(
+          (status) =>
+            status.group === group &&
+            [
+              status.name,
+              isUnlocksKey(status.envKey)
+                ? tProvider(`keys.${status.envKey}`)
+                : "",
+            ].some((text) => text.toLocaleLowerCase(locale).includes(searched)),
+        )
+        .toSorted(byState),
+    }))
+    .filter(({ keys }) => keys.length > 0);
   const installed = value.subscriptions.filter((entry) => entry.installed);
   const signedOut = installed.filter(({ signedIn }) => !signedIn);
   const problems = value.keys
@@ -557,24 +577,34 @@ export function AiProvidersWidget(): JSX.Element {
       {!value.writable && (
         <P className="text-sm text-muted-foreground">{t("list.readOnly")}</P>
       )}
-      {PROVIDER_GROUPS.filter(showsGroup).map((group) => (
+      {!responseOnly && (
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("list.search")}
+          aria-label={t("list.search")}
+        />
+      )}
+      {groups.length === 0 && (
+        <P className="py-6 text-center text-sm text-muted-foreground">
+          {t("list.noMatch")}
+        </P>
+      )}
+      {groups.map(({ group, keys }) => (
         <SectionGroup key={group} title={tProvider(`groups.${group}.title`)}>
           <Div className="-my-3 flex flex-col divide-y">
-            {value.keys
-              .filter((status) => status.group === group)
-              .toSorted(byState)
-              .map((status) => (
-                <KeyRow
-                  key={status.envKey}
-                  status={status}
-                  writable={value.writable}
-                  withDescription
-                  entries={factsOf(status.envKey)}
-                  onEdit={openKey}
-                  onEditFacts={openFacts}
-                  t={t}
-                />
-              ))}
+            {keys.map((status) => (
+              <KeyRow
+                key={status.envKey}
+                status={status}
+                writable={value.writable}
+                withDescription
+                entries={factsOf(status.envKey)}
+                onEdit={openKey}
+                onEditFacts={openFacts}
+                t={t}
+              />
+            ))}
           </Div>
         </SectionGroup>
       ))}
@@ -637,8 +667,12 @@ export function AiProviderKeyWidget({
   if (value) {
     return (
       <WidgetShell>
-        <BackButton label={t("list.back")} />
-        <WidgetHeader title={value.name} />
+        <WidgetHeader
+          size="page"
+          backButton={<BackButton label={t("list.back")} />}
+          title={t("key.title")}
+          about={value.name}
+        />
         <P className="text-sm">
           {t(value.checked ? "key.savedWorks" : "key.savedUnchecked", {
             provider: value.name,
@@ -663,8 +697,12 @@ export function AiProviderKeyWidget({
 
   return (
     <WidgetShell>
-      <BackButton label={t("list.back")} />
-      <WidgetHeader title={key?.name ?? t("key.title")} />
+      <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("list.back")} />}
+        title={t("key.title")}
+        about={key?.name}
+      />
       {!responseOnly && (
         <Div className="flex max-w-2xl flex-col gap-4">
           <FormAlertWidget field={{}} />
@@ -684,9 +722,11 @@ export function AiProviderKeyWidget({
             fieldName="apiKey"
             field={field.children.apiKey}
           />
-          <SubmitButtonWidget<typeof definition.PATCH>
-            field={{ text: "key.submit", icon: "key" }}
-          />
+          <Div className="flex">
+            <SubmitButtonWidget<typeof definition.PATCH>
+              field={{ text: "key.submit", icon: "key" }}
+            />
+          </Div>
         </Div>
       )}
     </WidgetShell>

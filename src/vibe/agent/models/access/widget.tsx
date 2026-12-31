@@ -574,8 +574,8 @@ export function ApprovedModels(): JSX.Element {
           <P
             className={
               error || !chatStarts
-                ? "min-w-0 flex-1 basis-48 text-sm text-destructive"
-                : "min-w-0 flex-1 basis-48 text-sm text-muted-foreground"
+                ? "min-w-0 flex-1 basis-full text-sm @lg:basis-48 text-destructive"
+                : "min-w-0 flex-1 basis-full text-sm @lg:basis-48 text-muted-foreground"
             }
             role={error ? "alert" : "status"}
           >

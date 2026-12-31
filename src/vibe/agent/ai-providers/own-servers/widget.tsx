@@ -401,8 +401,12 @@ export function OwnServerForm({
   if (value) {
     return (
       <WidgetShell>
-        <BackButton label={t("back")} />
-        <WidgetHeader title={value.server.name} />
+        <WidgetHeader
+          size="page"
+          backButton={<BackButton label={t("back")} />}
+          title={t("edit")}
+          about={value.server.name}
+        />
         <P className="text-sm">{t("save.done")}</P>
         <OwnServerList servers={[value.server]} />
       </WidgetShell>
@@ -436,9 +440,11 @@ export function OwnServerForm({
   const offered = tested?.ok ? tested.offered : [];
   return (
     <WidgetShell>
-      <BackButton label={t("back")} />
       <WidgetHeader
-        title={serverId ? form.watch("name") || t("edit") : t("add")}
+        backButton={<BackButton label={t("back")} />}
+        size="page"
+        title={t(serverId ? "edit" : "add")}
+        about={serverId ? form.watch("name") : undefined}
       />
       <Div className="flex max-w-2xl flex-col gap-4">
         <TextFieldWidget fieldName="name" field={field.children.name} />
@@ -517,7 +523,7 @@ export function OwnServerTest({
   }
   return (
     <WidgetShell>
-      <WidgetHeader title={t("test.title")} />
+      <WidgetHeader size="page" title={t("test.title")} />
       {!responseOnly && (
         <Div className="flex max-w-2xl flex-col gap-4">
           <FormAlertWidget field={{}} />
@@ -526,9 +532,11 @@ export function OwnServerTest({
             fieldName="apiKey"
             field={field.children.apiKey}
           />
-          <SubmitButtonWidget<typeof testEndpoints.POST>
-            field={{ text: "test.submit" }}
-          />
+          <Div className="flex">
+            <SubmitButtonWidget<typeof testEndpoints.POST>
+              field={{ text: "test.submit" }}
+            />
+          </Div>
         </Div>
       )}
       {value && value.offered.length === 0 && (
@@ -564,13 +572,16 @@ export function OwnServerRemove({
   }
   return (
     <WidgetShell>
-      <BackButton label={t("back")} />
-      <WidgetHeader title={t("remove.title")} />
+      <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("back")} />}
+        title={t("remove.title")}
+      />
       {value ? (
         <P className="text-sm">{t("remove.done")}</P>
       ) : (
         !responseOnly && (
-          <Div className="flex max-w-xl flex-col gap-4">
+          <Div className="flex max-w-2xl flex-col gap-4">
             <P className="text-sm">{t("remove.description")}</P>
             <FormAlertWidget field={{}} />
             {!form.formState.defaultValues?.serverId && (
@@ -579,9 +590,11 @@ export function OwnServerRemove({
                 field={field.children.serverId}
               />
             )}
-            <SubmitButtonWidget<typeof definition.DELETE>
-              field={{ text: "remove.submit", variant: "destructive" }}
-            />
+            <Div className="flex">
+              <SubmitButtonWidget<typeof definition.DELETE>
+                field={{ text: "remove.submit", variant: "destructive" }}
+              />
+            </Div>
           </Div>
         )
       )}

@@ -132,8 +132,12 @@ export function ProviderFactsForm({
   if (value) {
     return (
       <WidgetShell>
-        <BackButton label={t("back")} />
-        <WidgetHeader title={name ?? t("title")} />
+        <WidgetHeader
+          size="page"
+          backButton={<BackButton label={t("back")} />}
+          title={t("title")}
+          about={name}
+        />
         <P className="text-sm">{t("saved")}</P>
         <ProviderFactsLine facts={value.facts} />
       </WidgetShell>
@@ -147,8 +151,12 @@ export function ProviderFactsForm({
   const agreementChoices = [NOT_ENTERED, ...AGREEMENT_STATES];
   return (
     <WidgetShell>
-      <BackButton label={t("back")} />
-      <WidgetHeader title={name ?? t("title")} />
+      <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("back")} />}
+        title={t("title")}
+        about={name}
+      />
       <Div className="flex max-w-2xl flex-col gap-4">
         <P className="text-sm text-muted-foreground">{t("hint")}</P>
         <FormAlertWidget field={{}} />
@@ -247,9 +255,11 @@ export function ProviderFactsForm({
             }
           />
         </LabeledField>
-        <SubmitButtonWidget<typeof definition.PATCH>
-          field={{ text: "submit" }}
-        />
+        <Div className="flex">
+          <SubmitButtonWidget<typeof definition.PATCH>
+            field={{ text: "submit" }}
+          />
+        </Div>
       </Div>
     </WidgetShell>
   );

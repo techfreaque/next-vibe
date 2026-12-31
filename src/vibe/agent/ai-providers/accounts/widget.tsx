@@ -2,7 +2,6 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -27,6 +26,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import type { ClaudeAccountUsage } from "../../ai-stream/providers/native-agent/quota/schema";
+import { BackButton } from "../back-button";
 import type { AiProvidersT } from "../i18n";
 import { QuotaWindowBar } from "../usage/quota-window";
 import type definition from "./definition";
@@ -121,22 +121,6 @@ export function ClaudeAccountQuota({
   );
 }
 
-function BackButton({ t }: { t: AiProvidersT }): JSX.Element | null {
-  const { pop, canGoBack } = useWidgetNavigation();
-  return canGoBack ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => pop()}
-      className="self-start gap-1.5 -ml-1"
-    >
-      <ChevronLeft className="h-4 w-4" />
-      {t("accounts.back")}
-    </Button>
-  ) : null;
-}
-
 export function ClaudeAccountsWidget(): JSX.Element {
   const value = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -168,8 +152,9 @@ export function ClaudeAccountsWidget(): JSX.Element {
 
   return (
     <WidgetShell>
-      <BackButton t={t} />
       <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("list.back")} />}
         title={t("accounts.title")}
         actions={
           <Button type="button" size="sm" onClick={() => handleSignIn()}>
@@ -250,8 +235,12 @@ export function ClaudeAccountSignInWidget({
   if (value && !value.url) {
     return (
       <WidgetShell>
-        <BackButton t={t} />
-        <WidgetHeader title={title} />
+        <WidgetHeader
+          size="page"
+          backButton={<BackButton label={t("list.back")} />}
+          title={title}
+          overrideTitle
+        />
         <StatusPill
           status="signed-in"
           variant="success"
@@ -270,8 +259,12 @@ export function ClaudeAccountSignInWidget({
 
   return (
     <WidgetShell>
-      <BackButton t={t} />
-      <WidgetHeader title={title} />
+      <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("list.back")} />}
+        title={title}
+        overrideTitle
+      />
       {!responseOnly && <FormAlertWidget field={{}} />}
       {!value?.url && !responseOnly && (
         <Div className="flex flex-col items-start gap-4">
@@ -332,12 +325,14 @@ export function ClaudeAccountSignInWidget({
           {!value.userCode && !responseOnly && (
             <>
               <TextFieldWidget fieldName="code" field={field.children.code} />
-              <SubmitButtonWidget<typeof definition.POST>
-                field={{
-                  text: "accounts.signIn.title",
-                  icon: "user-plus",
-                }}
-              />
+              <Div className="flex">
+                <SubmitButtonWidget<typeof definition.POST>
+                  field={{
+                    text: "accounts.signIn.title",
+                    icon: "user-plus",
+                  }}
+                />
+              </Div>
             </>
           )}
           {!responseOnly && (
@@ -375,8 +370,11 @@ export function ClaudeAccountRemoveWidget({
 
   return (
     <WidgetShell>
-      <BackButton t={t} />
-      <WidgetHeader title={t("accounts.remove.title")} />
+      <WidgetHeader
+        size="page"
+        backButton={<BackButton label={t("list.back")} />}
+        title={t("accounts.remove.title")}
+      />
       {!responseOnly && (
         <Div className="flex flex-col gap-4">
           <P className="text-sm text-muted-foreground">
@@ -384,12 +382,14 @@ export function ClaudeAccountRemoveWidget({
           </P>
           <FormAlertWidget field={{}} />
           <TextFieldWidget fieldName="account" field={field.children.account} />
-          <SubmitButtonWidget<typeof definition.DELETE>
-            field={{
-              text: "accounts.remove.submit",
-              icon: "trash",
-            }}
-          />
+          <Div className="flex">
+            <SubmitButtonWidget<typeof definition.DELETE>
+              field={{
+                text: "accounts.remove.submit",
+                icon: "trash",
+              }}
+            />
+          </Div>
         </Div>
       )}
       {value?.removed && (
