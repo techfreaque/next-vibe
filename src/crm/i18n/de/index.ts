@@ -346,6 +346,7 @@ export const translations: typeof enTranslations = {
     revenueTotals: "Summe der geschätzten Auftragswerte",
     weightedTotals: "Prognose nach Abschlusschance",
     stageCounts: "Anfragen pro Phase",
+    stageTotals: "Geschätzte Auftragswerte pro Phase",
     stages: "Phasen",
     stage: "Phase",
     name: "Name",

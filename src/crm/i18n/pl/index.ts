@@ -343,6 +343,7 @@ export const translations: typeof enTranslations = {
     revenueTotals: "Łączna szacowana wartość zamówień",
     weightedTotals: "Prognoza według szans sprzedaży",
     stageCounts: "Szanse sprzedaży na etap",
+    stageTotals: "Szacowana wartość szans na etap",
     stages: "Etapy",
     stage: "Etap",
     name: "Nazwa",

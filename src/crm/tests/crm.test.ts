@@ -563,6 +563,44 @@ describe("CRM pipeline", () => {
     expect(await save(viewer, false, true)).toMatchObject({ success: true, data: { origin: "default" } });
   }, TIMEOUT);
 
+  it("adds up each stage per currency over the whole filter, not the loaded page", async () => {
+    const stages = await sendTestRequest({ toolExecutionContext: undefined, endpoint: stageList.GET, data: { companyId: foreignCompanyId }, user: outsider });
+    const stageId = (stages.success && stages.data.stages[0]?.id) || "";
+    for (const [currency, expectedRevenue] of [["EUR", 100.1], ["EUR", 200.2], ["USD", 50]] as const) {
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityCreate.POST,
+        data: { companyId: foreignCompanyId, title: `Sum ${currency}`, expectedRevenue, currency, stageId },
+        user: outsider,
+      });
+      expect(created.success).toBe(true);
+    }
+    const read = (data: { search?: string; figures?: string[] }) =>
+      sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: pipeline.GET,
+        data: { companyId: foreignCompanyId, page: 1, pageSize: 1, ...data },
+        user: outsider,
+      });
+    const list = await read({});
+    expect(list.success && list.data.opportunities).toHaveLength(1);
+    expect(list.success && list.data.stageTotals).toEqual({
+      [stageId]: [{ currency: "EUR", amount: "300.30" }, { currency: "USD", amount: "50.00" }],
+    });
+    expect(list.success && Object.values(list.data.stageCounts)).toEqual([3]);
+    expect(list.success && list.data.dashboardView?.blocks[0]?.result).toMatchObject({
+      kind: "records",
+      rows: [
+        { cells: { currency: "EUR", "sum.expected": "300.30" } },
+        { cells: { currency: "USD", "sum.expected": "50.00" } },
+      ],
+    });
+    const filtered = await read({ search: "Sum USD", figures: ["collectionSummary"] });
+    expect(filtered.success && filtered.data.collectionSummary?.rows).toHaveLength(1);
+    const empty = await read({ search: "no such deal" });
+    expect(empty.success && [empty.data.stageTotals, empty.data.dashboardView?.blocks[0]?.result]).toMatchObject([{}, { kind: "records", rows: [] }]);
+  }, TIMEOUT);
+
   it(
     "refuses archiving a stage with open deals and keeps the pipeline usable",
     async () => {

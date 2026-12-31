@@ -329,6 +329,7 @@ export const translations: typeof enTranslations = {
     revenueTotals: "सभी ऑर्डर की कुल अनुमानित रकम",
     weightedTotals: "बिक्री की संभावना के आधार पर अनुमान",
     stageCounts: "हर स्टेज में डील",
+    stageTotals: "हर स्टेज में अनुमानित राशि",
     stages: "स्टेज",
     stage: "स्टेज",
     name: "नाम",

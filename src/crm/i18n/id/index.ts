@@ -339,6 +339,7 @@ export const translations: typeof enTranslations = {
     revenueTotals: "Total perkiraan nilai pesanan",
     weightedTotals: "Proyeksi berdasarkan peluang penjualan",
     stageCounts: "Peluang per tahap",
+    stageTotals: "Perkiraan nilai per tahap",
     stages: "Tahap",
     stage: "Tahap",
     name: "Nama",

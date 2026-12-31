@@ -14,6 +14,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      CrmPipelineRepository.listOpportunities(user.id, data, logger, locale),
+      CrmPipelineRepository.open(data, user, logger, locale),
   },
 });

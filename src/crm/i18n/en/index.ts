@@ -332,6 +332,7 @@ export const translations = {
     revenueTotals: "Total estimated deal amounts",
     weightedTotals: "Probability-weighted forecast",
     stageCounts: "Deals per stage",
+    stageTotals: "Estimated deal amounts per stage",
     stages: "Stages",
     stage: "Stage",
     name: "Name",

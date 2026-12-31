@@ -357,6 +357,9 @@ export function crmDemo(
     revenueTotals: [{ currency, amount: expectedRevenue.toFixed(2) }],
     weightedTotals: [{ currency, amount: weightedRevenue.toFixed(2) }],
     stageCounts: { [stageName]: 1 },
+    stageTotals: {
+      [stageId]: [{ currency, amount: expectedRevenue.toFixed(2) }],
+    },
     stages: [
       {
         id: stageId,

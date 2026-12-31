@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -94,10 +95,6 @@ export function CrmPipelineWidget(): JSX.Element {
   const create = useCreateInquiry(companyId);
   const money = (amount: number | null, currency: string): string =>
     amount === null ? "" : formatMoney(amount, currency, locale);
-  const totals = (rows: CrmPipelineResponseOutput["revenueTotals"]): string =>
-    rows
-      .map((row) => formatMoney(row.amount, row.currency, locale))
-      .join(" · ");
   const activity = (opportunity: Opportunity): JSX.Element => (
     <Span
       className={cn(
@@ -165,11 +162,7 @@ export function CrmPipelineWidget(): JSX.Element {
     <Div className="flex min-w-0 flex-row gap-3 overflow-x-auto pb-2">
       {stages.map((stage) => {
         const cards = opportunities.filter((row) => row.stageId === stage.id);
-        const sum = cards.reduce(
-          (acc, row) => acc + (row.expectedRevenue ?? 0),
-          0,
-        );
-        const currency = cards[0]?.currency;
+        const amounts = data?.stageTotals[stage.id] ?? [];
         return (
           <Div
             key={stage.id}
@@ -183,12 +176,16 @@ export function CrmPipelineWidget(): JSX.Element {
                 {stage.name}
               </Span>
               <Span className="text-xs tabular-nums text-muted-foreground">
-                {data?.stageCounts[stage.name] ?? cards.length}
+                {data?.stageCounts[stage.name] ?? 0}
               </Span>
             </Div>
-            {currency && (
+            {amounts.length > 0 && (
               <Span className="text-xs tabular-nums text-muted-foreground">
-                {formatMoney(sum, currency, locale)}
+                {amounts
+                  .map(({ amount, currency }) =>
+                    formatMoney(amount, currency, locale),
+                  )
+                  .join(" · ")}
               </Span>
             )}
             {!stage.isFolded && cards.map(card)}
@@ -236,11 +233,6 @@ export function CrmPipelineWidget(): JSX.Element {
         <WidgetHeader
           size="page"
           title={title}
-          subtitle={
-            data && data.revenueTotals.length > 0
-              ? `${t("response.revenueTotals")} ${totals(data.revenueTotals)} · ${t("response.weightedTotals")} ${totals(data.weightedTotals)}`
-              : undefined
-          }
           backButton={
             interactive &&
             navigation.canGoBack && (
@@ -317,6 +309,9 @@ export function CrmPipelineWidget(): JSX.Element {
             </Button>
           </Div>
         </Div>
+      )}
+      {!onPick && data?.dashboardView && (
+        <SenseDashboardWidget inline filters={<></>} />
       )}
       {response?.success === false ? (
         <EmptyBlock title={response.message} />

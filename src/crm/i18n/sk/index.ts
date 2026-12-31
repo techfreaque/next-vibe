@@ -335,6 +335,7 @@ export const translations: typeof enTranslations = {
     revenueTotals: "Súčet odhadovaných hodnôt objednávok",
     weightedTotals: "Prognóza podľa šance na uzavretie",
     stageCounts: "Príležitosti podľa fázy",
+    stageTotals: "Odhadovaná hodnota príležitostí podľa fázy",
     stages: "Fázy",
     stage: "Fáza",
     name: "Názov",

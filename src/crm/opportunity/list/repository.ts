@@ -1,7 +1,7 @@
 /**
  * CRM Pipeline Repository
- * Pages one company's opportunities in pipeline order. Totals and stage
- * counts cover the whole filter, not only the page. Without a status filter
+ * Pages one company's opportunities in pipeline order. Totals, stage counts
+ * and stage amounts cover the whole filter, not only the page. Without a status filter
  * lost deals stay hidden, like Odoo's archived lost opportunities.
  */
 
@@ -17,6 +17,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -33,16 +38,58 @@ import {
   stageDisplayName,
 } from "../../stage/shared/stages";
 import { loadOpportunityRows } from "../shared/records";
+import { CRM_PIPELINE_ALIAS } from "./constants";
 import type {
   CrmPipelineRequestOutput,
   CrmPipelineResponseOutput,
 } from "./definition";
+import definition from "./definition";
 
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (match) => `\\${match}`);
 }
 
 export class CrmPipelineRepository {
+  static async open(
+    data: CrmPipelineRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CrmPipelineResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    return await openCollectionSummary({
+      read: () => this.listOpportunities(user.id, data, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request: data,
+      alias: CRM_PIPELINE_ALIAS,
+      title: t("opportunityList.title"),
+      actor: { user, locale },
+      companyId: (result) => result.selectedCompanyId,
+      sourceParams: {
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.stageId === undefined ? {} : { stageId: data.stageId }),
+        ...(data.mine === undefined ? {} : { mine: data.mine }),
+      },
+      logger,
+      result: ({ revenueTotals, weightedTotals }) =>
+        collectionSummaryResult({
+          locale,
+          labels: {
+            expected: t("response.revenueTotals"),
+            weighted: t("response.weightedTotals"),
+          },
+          amounts: {
+            scope: "all",
+            cells: {
+              expected: { scope: "all", sums: revenueTotals },
+              weighted: { scope: "all", sums: weightedTotals },
+            },
+          },
+        }),
+    });
+  }
+
   static async listOpportunities(
     userId: string,
     data: CrmPipelineRequestOutput,
@@ -72,6 +119,7 @@ export class CrmPipelineRepository {
           revenueTotals: [],
           weightedTotals: [],
           stageCounts: {},
+          stageTotals: {},
           stages: [],
           opportunities: [],
         });
@@ -112,10 +160,11 @@ export class CrmPipelineRepository {
         .select({ value: count() })
         .from(crmOpportunities)
         .where(where);
+      const expectedSum = sql<string>`coalesce(sum(${crmOpportunities.expectedRevenue}), 0)::numeric(16,2)::text`;
       const sums = await db
         .select({
           currency: crmOpportunities.currency,
-          expected: sql<string>`coalesce(sum(${crmOpportunities.expectedRevenue}), 0)::numeric(16,2)::text`,
+          expected: expectedSum,
           weighted: sql<string>`coalesce(sum(round(${crmOpportunities.expectedRevenue} * ${crmOpportunities.probability} / 100.0, 2)), 0)::numeric(16,2)::text`,
         })
         .from(crmOpportunities)
@@ -123,15 +172,26 @@ export class CrmPipelineRepository {
         .groupBy(crmOpportunities.currency)
         .orderBy(crmOpportunities.currency);
       const perStage = await db
-        .select({ stage: crmStages, value: count() })
+        .select({
+          stage: crmStages,
+          currency: crmOpportunities.currency,
+          value: count(),
+          expected: expectedSum,
+        })
         .from(crmOpportunities)
         .innerJoin(crmStages, eq(crmStages.id, crmOpportunities.stageId))
         .where(where)
-        .groupBy(crmStages.id);
+        .groupBy(crmStages.id, crmOpportunities.currency)
+        .orderBy(crmOpportunities.currency);
       const stageCounts = new Map<string, number>();
+      const stageTotals: CrmPipelineResponseOutput["stageTotals"] = {};
       for (const row of perStage) {
         const name = stageDisplayName(row.stage, t);
         stageCounts.set(name, (stageCounts.get(name) ?? 0) + row.value);
+        (stageTotals[row.stage.id] ??= []).push({
+          currency: row.currency,
+          amount: row.expected,
+        });
       }
 
       const lastPage = Math.max(1, Math.ceil(total / pageSize));
@@ -157,6 +217,7 @@ export class CrmPipelineRepository {
           amount: row.weighted,
         })),
         stageCounts: Object.fromEntries(stageCounts),
+        stageTotals,
         stages: stages.map((stage) => ({
           id: stage.id,
           name: stageDisplayName(stage, t),

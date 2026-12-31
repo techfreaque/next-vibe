@@ -17,6 +17,7 @@ import {
   type ResourceViewConfig,
   resourceViewRef,
 } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -60,6 +61,7 @@ const fields = customWidgetObject({
   render: PipelineWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "response.revenueTotals"),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -169,6 +171,12 @@ const fields = customWidgetObject({
       label: "response.stageCounts" as const,
       hidden: true,
       schema: z.record(z.string(), z.number().int()),
+    }),
+    stageTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.stageTotals" as const,
+      hidden: true,
+      schema: z.record(z.uuid(), z.array(collectionAmountSchema)),
     }),
     stages: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
@@ -467,6 +475,9 @@ const { GET } = createEndpoint({
         revenueTotals: [{ currency: "EUR", amount: "4800.00" }],
         weightedTotals: [{ currency: "EUR", amount: "1200.00" }],
         stageCounts: { Qualified: 1 },
+        stageTotals: {
+          [CRM_EXAMPLE_IDS.stage]: [{ currency: "EUR", amount: "4800.00" }],
+        },
         stages: [
           {
             id: CRM_EXAMPLE_IDS.stage,
