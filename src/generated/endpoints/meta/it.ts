@@ -34039,7 +34039,7 @@ const chunk3: EndpointMeta[] = [
           "plannedAmount",
           "status",
         ],
-        filters: ["until", "status", "blocked"],
+        filters: ["until", "status", "overdue", "blocked"],
         paging: { kind: "complete", max: 5000 },
         create: false,
         calendar: { basis: "date", field: "plannedDate" },
@@ -34049,12 +34049,12 @@ const chunk3: EndpointMeta[] = [
           { field: "discountAmount", currency: "currency" },
         ],
         company: { request: "companyId" },
-        savable: ["status", "blocked"],
+        savable: ["status", "overdue", "blocked"],
         presets: [
           {
             id: "overdue",
-            title: "enums.planStatus.overdue",
-            request: { status: "enums.planStatus.overdue" },
+            title: "fields.isOverdue",
+            request: { overdue: true },
             count: "overdueCount",
           },
           {
@@ -34123,6 +34123,7 @@ const chunk3: EndpointMeta[] = [
               overdue: "0.00",
               held: "0.00",
               inBatch: "0.00",
+              awaitingBank: "0.00",
               discounts: "24.00",
             },
           ],
@@ -34150,6 +34151,7 @@ const chunk3: EndpointMeta[] = [
               discountAmount: "24.00",
               discountUntil: "2026-12-18",
               status: "enums.planStatus.planned",
+              overdue: false,
               holdReason: null,
               note: null,
               manualAmount: false,
@@ -34248,6 +34250,7 @@ const chunk3: EndpointMeta[] = [
             discountAmount: null,
             discountUntil: "2026-12-18",
             status: "enums.planStatus.planned",
+            overdue: false,
             holdReason: null,
             note: null,
             manualAmount: false,
@@ -40101,7 +40104,7 @@ const chunk3: EndpointMeta[] = [
       inputs: { default: { limit: 20 } },
       responses: {
         default: {
-          rulesVersion: 19,
+          rulesVersion: 20,
           scored: 20,
           remaining: 50,
           low: 45,
