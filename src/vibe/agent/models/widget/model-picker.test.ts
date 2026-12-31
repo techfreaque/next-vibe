@@ -4,6 +4,7 @@ import { ContentLevel, IntelligenceLevel } from "../../skills/enum";
 import { ModelPickerGroup } from "../enum";
 import {
   CONTENT_GROUP_ORDER,
+  firstPickerRows,
   type ModelPickerItem,
   resolveModelPickerGroup,
 } from "./model-picker";
@@ -72,4 +73,27 @@ describe("ModelPicker grouping", () => {
       ModelPickerGroup.NONE,
     );
   });
+});
+
+test("draws only the first rows, and a group still shows its full count", () => {
+  const rows = (prefix: string, count: number): ModelPickerItem[] =>
+    Array.from({ length: count }, (_, index) =>
+      item(`${prefix}${index}`, ContentLevel.OPEN),
+    );
+  const groups = [
+    { key: "a", label: "a", items: rows("a", 30) },
+    { key: "b", label: "b", items: rows("b", 50) },
+    { key: "c", label: "c", items: rows("c", 5) },
+  ];
+  const sizes = (limit: number): number[][] =>
+    firstPickerRows(groups, limit).map((g) => [g.items.length, g.total]);
+  expect(sizes(40)).toEqual([
+    [30, 30],
+    [10, 50],
+  ]);
+  expect(sizes(120)).toEqual([
+    [30, 30],
+    [50, 50],
+    [5, 5],
+  ]);
 });

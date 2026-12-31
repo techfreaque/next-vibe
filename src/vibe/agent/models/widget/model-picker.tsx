@@ -13,7 +13,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { ArrowDown } from "next-vibe/ui/components/icons/ArrowDown";
 import { ArrowUp } from "next-vibe/ui/components/icons/ArrowUp";
 import { Check } from "next-vibe/ui/components/icons/Check";
@@ -37,6 +37,7 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { LoadMoreSentinel } from "next-vibe/unified-ui/_shared/load-more-sentinel";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX, ReactElement } from "react";
@@ -165,6 +166,28 @@ interface PickerGroup {
   icon?: IconKey;
   dot?: string;
   items: ModelPickerItem[];
+}
+
+/**
+ * Rows drawn at first and added while scrolling. All 308 voices at once
+ * blocked slow computers for seconds (prod Faow3SF6R7tjz5tq: 3.2 s).
+ */
+const ROWS_PER_STEP = 40;
+
+/** The first `limit` rows across the groups, with each group's full count. */
+export function firstPickerRows(
+  groups: PickerGroup[],
+  limit: number,
+): (PickerGroup & { total: number })[] {
+  let left = limit;
+  return groups.flatMap((group) => {
+    if (left <= 0) {
+      return [];
+    }
+    const items = group.items.slice(0, left);
+    left -= items.length;
+    return [{ ...group, items, total: group.items.length }];
+  });
 }
 
 function intelligenceRank(item: ModelPickerItem): number {
@@ -296,6 +319,12 @@ export function ModelPicker({
   const triggerId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [rowLimit, setRowLimit] = useState(ROWS_PER_STEP);
+  const list = useRef<DivRefObject>(null);
+  const search = (next: string): void => {
+    setQuery(next);
+    setRowLimit(ROWS_PER_STEP);
+  };
   const [sort, setSort] = useState(defaultSort);
   const [direction, setDirection] = useState(DEFAULT_DIRECTION[defaultSort]);
   const [group, setGroup] = useState(defaultGroup);
@@ -610,7 +639,7 @@ export function ModelPicker({
             if (next) {
               setNow(Date.now());
             } else {
-              setQuery("");
+              search("");
             }
           }}
         >
@@ -675,7 +704,7 @@ export function ModelPicker({
               <Search className="pointer-events-none absolute left-4.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => search(e.target.value)}
                 placeholder={t("picker.searchPlaceholder")}
                 aria-label={t("picker.searchPlaceholder")}
                 className="h-9 border-0 bg-muted/50 pl-8 pr-8 text-sm shadow-none focus-visible:ring-1"
@@ -687,7 +716,7 @@ export function ModelPicker({
                   size="sm"
                   aria-label={t("picker.clearSearch")}
                   className="absolute right-3.5 top-1/2 h-6 w-6 -translate-y-1/2 p-0"
-                  onClick={() => setQuery("")}
+                  onClick={() => search("")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>
@@ -807,7 +836,10 @@ export function ModelPicker({
             </Div>
 
             {/* List */}
-            <Div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+            <Div
+              ref={list}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
+            >
               <Div className="px-3 pt-2 text-xs tabular-nums text-muted-foreground">
                 {shown === items.length
                   ? t(
@@ -831,7 +863,7 @@ export function ModelPicker({
                 </Div>
               ) : (
                 <Div className="flex flex-col pb-2">
-                  {groups.map((g) => (
+                  {firstPickerRows(groups, rowLimit).map((g) => (
                     <Div key={g.key} className="flex flex-col">
                       {showHeaders && (
                         <Div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border/60 bg-popover/95 px-3 py-1.5 backdrop-blur">
@@ -850,7 +882,7 @@ export function ModelPicker({
                             {g.label}
                           </Span>
                           <Span className="text-xs tabular-nums text-muted-foreground">
-                            {g.items.length}
+                            {g.total}
                           </Span>
                         </Div>
                       )}
@@ -872,7 +904,7 @@ export function ModelPicker({
                               onClick={() => {
                                 onChange(item.id);
                                 setOpen(false);
-                                setQuery("");
+                                search("");
                               }}
                             >
                               <ModelRowContent
@@ -932,6 +964,13 @@ export function ModelPicker({
                     </Div>
                   ))}
                 </Div>
+              )}
+              {shown > rowLimit && (
+                <LoadMoreSentinel
+                  key={rowLimit}
+                  scroller={list}
+                  onVisible={() => setRowLimit(rowLimit + ROWS_PER_STEP)}
+                />
               )}
               {activeGroup === ModelPickerGroup.CONTENT && (
                 <ContentTierHelp t={t} className="mx-3 mb-3" />

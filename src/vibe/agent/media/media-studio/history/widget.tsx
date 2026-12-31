@@ -35,7 +35,6 @@ import {
   DialogTitle,
 } from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
-import { type DivRefObject } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
@@ -61,6 +60,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { LoadMoreSentinel } from "next-vibe/unified-ui/_shared/load-more-sentinel";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -73,7 +73,7 @@ import {
 import { useWidgetValue } from "next-vibe/unified-ui/_shared/use-widget-value";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
@@ -105,8 +105,6 @@ const STEPS = ["queued", "running", "saving"] as const;
 
 /** "Load more" reads two tool-page screens at once. */
 const LOAD_MORE_LIMIT = MEDIA_HISTORY_PAGE_SIZE * 2;
-/** Start loading the next page this far before the end scrolls into view. */
-const LOAD_MORE_MARGIN = "600px 0px";
 
 function newestFirst(a: MediaHistoryItem, b: MediaHistoryItem): number {
   const byTime =
@@ -126,36 +124,6 @@ function mergeItems(
   return [...fresh, ...kept.filter((item) => !ids.has(item.id))].toSorted(
     newestFirst,
   );
-}
-
-/** Calls `onVisible` when it nears the viewport: infinite scroll. */
-function LoadMoreSentinel({
-  onVisible,
-}: {
-  onVisible: () => void;
-}): JSX.Element {
-  const ref = useRef<DivRefObject>(null);
-  const callback = useRef(onVisible);
-  useEffect(() => {
-    callback.current = onVisible;
-  });
-  useEffect(() => {
-    const node = ref.current;
-    if (!(node instanceof Element)) {
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          callback.current();
-        }
-      },
-      { rootMargin: LOAD_MORE_MARGIN },
-    );
-    observer.observe(node);
-    return (): void => observer.disconnect();
-  }, []);
-  return <Div ref={ref} aria-hidden={true} className="h-px w-full" />;
 }
 
 const tileButton = cn(
