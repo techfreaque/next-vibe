@@ -55,6 +55,7 @@ export const translations: typeof enTranslations = {
         title: "Bez prístupu",
         description: "Túto položku nemôžeš odstrániť.",
       },
+      notFoundSimilar: "Na ceste {{path}} nič nie je. Podobné cesty: {{paths}}",
       notFound: {
         title: "Nenašlo sa",
         description: "Na tejto ceste sa nič nenašlo.",

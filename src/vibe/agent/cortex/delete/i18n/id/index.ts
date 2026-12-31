@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
         title: "Akses ditolak",
         description: "Item ini tidak dapat dihapus",
       },
+      notFoundSimilar:
+        "Tidak ada apa pun di {{path}}. Path yang mirip: {{paths}}",
       notFound: {
         title: "Tidak ditemukan",
         description: "Tidak ada file atau folder di path ini",

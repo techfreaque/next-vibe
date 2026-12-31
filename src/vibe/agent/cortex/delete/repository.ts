@@ -60,6 +60,8 @@ import { isDeletePathInput } from "./target";
  * path the caller invented (prod HpDqf4AYaPOhj0-b: a model's cortex-delete
  * inside a parallel tool batch) from one a listing showed differently.
  */
+const MAX_SIMILAR_PATHS = 5;
+
 async function describeNearMiss(
   userId: string,
   path: string,
@@ -68,6 +70,8 @@ async function describeNearMiss(
   parentFound: boolean | null;
   caseVariantFound: boolean | null;
   sameNameElsewhereCount: number | null;
+  /** For the caller's answer only, never for the log. */
+  similarPaths: string[];
 }> {
   const parent = path.slice(0, path.lastIndexOf("/")) || "/";
   const suffix = path.slice(path.lastIndexOf("/"));
@@ -84,6 +88,15 @@ async function describeNearMiss(
     .limit(50)
     .then(
       (rows) => ({
+        similarPaths: rows
+          .map((row) => row.path)
+          .filter(
+            (found) =>
+              found !== path &&
+              (found.endsWith(suffix) ||
+                found.toLowerCase() === path.toLowerCase()),
+          )
+          .slice(0, MAX_SIMILAR_PATHS),
         parentFound:
           parent === mountPrefix || rows.some((row) => row.path === parent),
         caseVariantFound: rows.some(
@@ -95,6 +108,7 @@ async function describeNearMiss(
         ).length,
       }),
       () => ({
+        similarPaths: [],
         parentFound: null,
         caseVariantFound: null,
         sameNameElsewhereCount: null,
@@ -345,7 +359,11 @@ export class CortexDeleteRepository {
         });
         return success({ responsePath: path, nodesDeleted: 0 });
       }
-      const nearMiss = await describeNearMiss(userId, path, mountPrefix);
+      const { similarPaths, ...nearMiss } = await describeNearMiss(
+        userId,
+        path,
+        mountPrefix,
+      );
       logger.warn("Cortex delete target not found", {
         lookup: "native-node",
         mountPrefix,
@@ -360,7 +378,13 @@ export class CortexDeleteRepository {
       });
       return withRouteFailureSource(
         fail({
-          message: t("delete.errors.notFound.title"),
+          message:
+            similarPaths.length > 0
+              ? t("delete.errors.notFoundSimilar", {
+                  path,
+                  paths: similarPaths.join(", "),
+                })
+              : t("delete.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",

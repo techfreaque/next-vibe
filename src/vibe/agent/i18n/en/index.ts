@@ -1,5 +1,7 @@
 export const translations = {
   media: {
+    remoteHostUnknown:
+      "The website {{host}} does not exist, so the file could not be loaded. Check the link.",
     remoteImageMissing:
       "There’s no image at that link. Upload the image or provide a direct link to the image file.",
     balanceTooLow:

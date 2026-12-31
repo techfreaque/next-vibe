@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
         title: "Nessun accesso",
         description: "Non riesco a cancellare questo",
       },
+      notFoundSimilar: "Non c'è nulla in {{path}}. Percorsi simili: {{paths}}",
       notFound: {
         title: "Non trovato",
         description: "Niente su questo sentiero",

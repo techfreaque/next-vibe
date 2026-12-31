@@ -6,7 +6,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
-import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
+import {
+  fetchPublicUrl,
+  UNKNOWN_HOST_REFUSAL,
+} from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   readEdgeRequestTimingHeader,
@@ -127,6 +130,11 @@ export function visionDownloadFailureMessage(
     (evidence.status === 401 || evidence.status === 403)
   ) {
     return scopedTranslation.scopedT(locale).t("media.remoteAccessDenied");
+  }
+  if (evidence.policyReason === UNKNOWN_HOST_REFUSAL && evidence.host) {
+    return scopedTranslation
+      .scopedT(locale)
+      .t("media.remoteHostUnknown", { host: evidence.host });
   }
   return fallback;
 }

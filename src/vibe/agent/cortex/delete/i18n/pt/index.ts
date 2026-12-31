@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
         title: "Acesso negado",
         description: "Você não pode excluir este item",
       },
+      notFoundSimilar: "Não há nada em {{path}}. Caminhos parecidos: {{paths}}",
       notFound: {
         title: "Não encontrado",
         description: "Nenhum item neste caminho",

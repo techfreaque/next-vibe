@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
         title: "Brak dostępu",
         description: "Nie możesz tego usunąć",
       },
+      notFoundSimilar:
+        "Pod {{path}} niczego nie ma. Podobne ścieżki: {{paths}}",
       notFound: { title: "Nie znaleziono", description: "Nic pod tą ścieżką" },
       server: { title: "Błąd serwera", description: "Coś poszło nie tak" },
       unknown: { title: "Błąd", description: "Coś poszło nie tak" },

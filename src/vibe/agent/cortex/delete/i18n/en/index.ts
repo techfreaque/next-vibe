@@ -47,6 +47,7 @@ export const translations = {
       readOnly:
         "{{path}} is read-only and cannot be deleted. Only files and folders in your memories and documents can be deleted.",
       forbidden: { title: "No Access", description: "Can't delete this" },
+      notFoundSimilar: "Nothing is at {{path}}. These look like it: {{paths}}",
       notFound: { title: "Not Found", description: "Nothing at this path" },
       server: { title: "Server Error", description: "Something broke" },
       unknown: { title: "Error", description: "Something went wrong" },

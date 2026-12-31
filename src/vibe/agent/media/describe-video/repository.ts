@@ -307,7 +307,11 @@ export class DescribeVideoRepository {
         return downloaded.evidence.disposition === "policy-refusal"
           ? withRouteFailureSource(
               fail({
-                message: t("post.errors.validation_failed.description"),
+                message: visionDownloadFailureMessage(
+                  downloaded.evidence,
+                  t("post.errors.validation_failed.description"),
+                  locale,
+                ),
                 errorType: ErrorResponseTypes.VALIDATION_ERROR,
               }),
               "handler-result",

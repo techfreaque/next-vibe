@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       readOnly:
         "{{path}} सिर्फ़ पढ़ने के लिए है, इसे डिलीट नहीं किया जा सकता। सिर्फ़ आपकी यादों और दस्तावेज़ों की फ़ाइलें और फ़ोल्डर डिलीट हो सकते हैं।",
       forbidden: { title: "एक्सेस नहीं है", description: "इसे हटाया नहीं जा सकता" },
+      notFoundSimilar: "{{path}} पर कुछ नहीं है। मिलते-जुलते पाथ: {{paths}}",
       notFound: { title: "नहीं मिला", description: "इस पाथ पर कुछ नहीं है" },
       server: { title: "सर्वर एरर", description: "कुछ टूट गया" },
       unknown: { title: "एरर", description: "कुछ गड़बड़ हो गई" },

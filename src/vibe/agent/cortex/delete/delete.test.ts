@@ -507,7 +507,12 @@ describe("Cortex DELETE — E2E", () => {
         t: scopedTranslation.scopedT("en-US").t,
         recursive: false,
       });
-      expect(result.success).toBe(false);
+      expect(result.success ? "" : result.message).toContain(
+        `${PREFIX}/other/plan.md`,
+      );
+      expect(result.success ? "" : result.message).toContain(
+        `${PREFIX}/notes/Plan.md`,
+      );
       expect(warnings[0]?.[1]).toMatchObject({
         refusalDetail: {
           parentFound: true,

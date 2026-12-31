@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   media: {
+    remoteHostUnknown:
+      "O site {{host}} não existe, por isso não foi possível carregar o arquivo. Verifique o link.",
     remoteImageMissing:
       "Não há nenhuma imagem nesse link. Envie a imagem ou informe um link direto para o arquivo.",
     balanceTooLow:

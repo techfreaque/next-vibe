@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
         title: "Kein Zugriff",
         description: "Darfst du nicht löschen",
       },
+      notFoundSimilar: "Unter {{path}} liegt nichts. Ähnliche Pfade: {{paths}}",
       notFound: {
         title: "Nicht gefunden",
         description: "Nichts unter diesem Pfad",

@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
         title: "No hay acceso",
         description: "No puedo borrar esto.",
       },
+      notFoundSimilar: "No hay nada en {{path}}. Rutas parecidas: {{paths}}",
       notFound: { title: "No encontrado", description: "Nada en este camino" },
       server: { title: "Error del servidor", description: "Algo rompió." },
       unknown: { title: "Error", description: "Algo salió mal" },
