@@ -2,6 +2,10 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
+  ChatModelId,
+  chatModelDefinitions,
+} from "../../../ai-stream/models-definitions";
+import {
   calculateSttCharge,
   SttModelId,
   sttModelOptions,
@@ -82,6 +86,29 @@ describe("NanoGPT input modalities", () => {
       expect(inputsOf("DRUMMER_ARTEMIS_31B") ?? "text").toBe("text");
       expect(inputsOf("QWEN_3_8_27B_UNCENSORED")).toBe("text,image");
       expect(inputsOf("VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED")).toBeUndefined();
+    } finally {
+      transport.mockRestore();
+    }
+  });
+});
+
+describe("NanoGPT output limits", () => {
+  it("lists MiniMax M4 with the limit its host takes, in the reader and in the catalog", async () => {
+    const pricing = { unit: "per_million_tokens", prompt: 0.8, completion: 3.1 };
+    const listed = { "minimax/minimax-m4": 524_288, "tencent/hy4": 65_536 };
+    const transport = spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({
+      data: Object.entries(listed).map(([id, max_output_tokens]) => ({ id, pricing, max_output_tokens })),
+    })).mockResolvedValueOnce(Response.json({ data: [] }));
+    try {
+      const result = await new NanoGptPriceFetcher().fetch(createEndpointLogger(false, defaultLocale));
+      const limitOf = (id: string): number | undefined =>
+        result.updates.find((update) => update.providerModel === id && update.field === "maxOutputTokens")?.value;
+      expect(limitOf("minimax/minimax-m4")).toBe(262_144);
+      expect(limitOf("tencent/hy4")).toBe(65_536);
+      const route = chatModelDefinitions[ChatModelId.MINIMAX_M4].providers.find(
+        (provider) => provider.apiProvider === ApiProvider.NANO_GPT,
+      );
+      expect(route).toMatchObject({ maxOutputTokens: 262_144 });
     } finally {
       transport.mockRestore();
     }

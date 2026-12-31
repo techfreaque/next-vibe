@@ -197,6 +197,25 @@ const TEXT_ONLY_DESPITE_LISTING: ReadonlySet<string> = new Set([
   "TheDrummer/Artemis-v1.1",
 ]);
 
+/**
+ * Output limits NanoGPT lists above what the hosts open to our account take.
+ * A chat request asks for the full limit, so the listed number is refused
+ * with 400 `no_allowed_provider_for_model` before any output.
+ */
+const HOST_OUTPUT_LIMITS: ReadonlyMap<string, number> = new Map([
+  // Listed 524,288; ZenMux, its one host that does not train on prompts,
+  // publishes 262,144 (prod 2026-12-31 bd0XqlN4M0BtAF-F).
+  ["minimax/minimax-m4", 262_144],
+]);
+
+function outputLimit(model: NanoGptChatModel): number | undefined {
+  const listed = model.max_output_tokens ?? undefined;
+  const host = HOST_OUTPUT_LIMITS.get(model.id);
+  return listed === undefined || host === undefined
+    ? listed
+    : Math.min(listed, host);
+}
+
 function toTokenEntry(model: NanoGptChatModel): TokenPriceEntry | undefined {
   const pricing = model.pricing;
   if (
@@ -222,7 +241,7 @@ function toTokenEntry(model: NanoGptChatModel): TokenPriceEntry | undefined {
     cacheWrite: perThousandToPerMillion(pricing.cacheWriteInputPer1kTokens),
     cacheWrite1h: perThousandToPerMillion(pricing.cacheWriteInputPer1kTokens1h),
     contextWindow: model.context_length ?? undefined,
-    maxOutputTokens: model.max_output_tokens ?? undefined,
+    maxOutputTokens: outputLimit(model),
     inputs,
     outputs: ["text"],
   };

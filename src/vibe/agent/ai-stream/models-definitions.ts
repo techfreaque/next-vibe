@@ -9657,7 +9657,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         inputTokenCost: 0.8, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 3.1, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.05, // updated: 2026-12-06 from nano-gpt-api
-        maxOutputTokens: 524288, // updated: 2026-12-09 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-31 from nano-gpt-api
       },
       {
         id: ChatModelId.MINIMAX_M4,
