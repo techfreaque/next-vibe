@@ -152,6 +152,7 @@ const { POST } = createEndpoint({
         options: [
           { value: "png", label: "post.format.options.png" as const },
           { value: "webp", label: "post.format.options.webp" as const },
+          { value: "jpeg", label: "post.format.options.jpeg" as const },
         ],
         schema: z.enum(IMAGE_OUTPUT_FORMATS).optional(),
       }),

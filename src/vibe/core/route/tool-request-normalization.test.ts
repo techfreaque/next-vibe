@@ -24,6 +24,19 @@ describe("texts with one reading in a typed field", () => {
     }
   });
 
+  it("reads a file format by its extension, MIME type or case (prod e3NJXFh6)", () => {
+    const image = z.object({ format: z.enum(["png", "webp", "jpeg"]) });
+    for (const sent of ["jpg", "JPG", ".jpg", "image/jpeg", "JPEG"]) {
+      expect(normalizeToolRequestData({ format: sent }, image).format).toBe(
+        "jpeg",
+      );
+    }
+    for (const format of ["gif", "image", ""]) {
+      const sent = { format };
+      expect(normalizeToolRequestData(sent, image)).toBe(sent);
+    }
+  });
+
   it("takes the nearest listed ratio (prod zyn4TM-q)", () => {
     const list = z.object({
       aspectRatio: z.enum(["1:1", "16:9", "9:16", "2:3", "4:3", "auto"]),

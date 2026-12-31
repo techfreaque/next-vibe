@@ -43,10 +43,12 @@ export const translations = {
     },
     format: {
       label: "File format",
-      description: "PNG keeps every pixel. WebP files are much smaller.",
+      description:
+        "PNG keeps every pixel. WebP files are much smaller. JPEG opens everywhere.",
       options: {
         png: "PNG",
         webp: "WebP",
+        jpeg: "JPEG",
       },
     },
     backButton: {

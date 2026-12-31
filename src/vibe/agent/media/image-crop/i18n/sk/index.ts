@@ -67,10 +67,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "Formát súboru",
-      description: "PNG zachová každý pixel. Súbory WebP sú oveľa menšie.",
+      description:
+        "PNG zachová každý pixel. Súbory WebP sú oveľa menšie. JPEG otvoríte všade.",
       options: {
         png: "PNG",
         webp: "WebP",
+        jpeg: "JPEG",
       },
     },
     backButton: {

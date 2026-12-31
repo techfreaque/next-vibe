@@ -45,10 +45,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "Formato do arquivo",
-      description: "PNG mantém cada pixel. Arquivos WebP são bem menores.",
+      description:
+        "PNG mantém cada pixel. Arquivos WebP são bem menores. JPEG abre em qualquer lugar.",
       options: {
         png: "PNG",
         webp: "WebP",
+        jpeg: "JPEG",
       },
     },
     backButton: {

@@ -36,10 +36,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "Formát obrázka",
-      description: "WebP je malý. PNG zachová každý pixel.",
+      description:
+        "WebP je malý. PNG zachová každý pixel. JPEG otvoríte všade.",
       options: {
         webp: "WebP (menší)",
         png: "PNG (bezstratový)",
+        jpeg: "JPEG",
       },
     },
     backButton: {

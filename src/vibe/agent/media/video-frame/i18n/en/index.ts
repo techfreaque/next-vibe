@@ -34,10 +34,12 @@ export const translations = {
     },
     format: {
       label: "Image format",
-      description: "WebP is small. PNG keeps every pixel.",
+      description:
+        "WebP is small. PNG keeps every pixel. JPEG opens everywhere.",
       options: {
         webp: "WebP (smaller)",
         png: "PNG (lossless)",
+        jpeg: "JPEG",
       },
     },
     backButton: {

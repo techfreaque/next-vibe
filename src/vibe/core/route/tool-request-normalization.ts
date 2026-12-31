@@ -40,7 +40,9 @@ const DECIMAL = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
  * for a yes/no field (glm-5.4, prod 2026-12-27 26URBer0), "41" for a number
  * (glm-5.3, prod 2026-12-31 Izgxju6e: browser reqid). A ratio a list does
  * not hold becomes the nearest listed one, as for a model that cannot make the
- * requested one (prod zyn4TM-q: 1:2). Undefined when nothing needs changing.
+ * requested one (prod zyn4TM-q: 1:2). A list word in other letter case, or a
+ * file format by its extension or MIME type, is that word (e3NJXFh6).
+ * Undefined when nothing needs changing.
  */
 function scalarFieldValue(
   trimmed: string,
@@ -58,6 +60,18 @@ function scalarFieldValue(
     return exact && z.safeParse(field, number).success ? number : undefined;
   }
   if (field instanceof z.ZodEnum && !z.safeParse(field, value).success) {
+    const word = trimmed.toLowerCase();
+    // "JPG", ".jpg" and "image/jpeg" all name the JPEG format.
+    const format = word.replace(/^(?:image\/|\.)/, "").replace(/^jpg$/, "jpeg");
+    for (const wanted of [word, format]) {
+      const same = field.options.filter(
+        (option): option is string =>
+          typeof option === "string" && option.toLowerCase() === wanted,
+      );
+      if (same.length === 1) {
+        return same[0];
+      }
+    }
     const ratio = RATIO.exec(trimmed);
     const sent = ratio && `${Number(ratio[1])}:${Number(ratio[2])}`;
     const listed = field.options.filter(

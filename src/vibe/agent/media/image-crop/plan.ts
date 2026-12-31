@@ -62,6 +62,21 @@ function sameRatio(a: number, b: number): boolean {
   return Math.abs(Math.log(a) - Math.log(b)) < 0.01;
 }
 
+/**
+ * A box side inside the image. One that ends up to 1 % past the edge ends at
+ * the edge: models estimate boxes (prod U_T6L25_: 85 + 400 on 482 px).
+ */
+function lengthInside(
+  start: number,
+  length: number | undefined,
+  size: number,
+): number | undefined {
+  const room = size - start;
+  return room <= 0 || (length !== undefined && length - room > size * 0.01)
+    ? undefined
+    : Math.min(length ?? room, room);
+}
+
 /** An exact size must agree with the requested shape before reading media. */
 export function imageCropRatioConflicts({
   ratio,
@@ -97,14 +112,9 @@ export function planImageCrop(
     // A side left out runs to the image edge, as x and y default to 0
     // (prod 2026-12-19 XHAJ56Na: glm-5.3 sent x, y and cropHeight to keep
     // the top of a screenshot and was refused for the missing cropWidth).
-    const boxWidth = cropWidth ?? source.width - left;
-    const boxHeight = cropHeight ?? source.height - top;
-    if (
-      boxWidth <= 0 ||
-      boxHeight <= 0 ||
-      left + boxWidth > source.width ||
-      top + boxHeight > source.height
-    ) {
+    const boxWidth = lengthInside(left, cropWidth, source.width);
+    const boxHeight = lengthInside(top, cropHeight, source.height);
+    if (boxWidth === undefined || boxHeight === undefined) {
       return { ok: false, reason: "boxOutside" };
     }
     if (

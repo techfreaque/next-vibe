@@ -36,10 +36,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "Format gambar",
-      description: "WebP berukuran kecil. PNG menjaga setiap piksel.",
+      description:
+        "WebP berukuran kecil. PNG menjaga setiap piksel. JPEG bisa dibuka di mana saja.",
       options: {
         webp: "WebP (lebih kecil)",
         png: "PNG (tanpa kehilangan kualitas)",
+        jpeg: "JPEG",
       },
     },
     backButton: {

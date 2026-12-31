@@ -5,8 +5,8 @@
  * Client-safe: no server-only imports.
  */
 
-/** Formats an image tool can write. PNG is lossless, WebP is smaller. */
-export const IMAGE_OUTPUT_FORMATS = ["png", "webp"] as const;
+/** Formats an image tool can write. PNG is lossless, WebP is smaller, JPEG opens everywhere. */
+export const IMAGE_OUTPUT_FORMATS = ["png", "webp", "jpeg"] as const;
 export type ImageOutputFormat = (typeof IMAGE_OUTPUT_FORMATS)[number];
 export const DEFAULT_IMAGE_OUTPUT_FORMAT: ImageOutputFormat = "webp";
 
@@ -25,6 +25,7 @@ export const IMAGE_TOOL_MAX_INPUT_BYTES = 50 * 1024 * 1024;
 export const IMAGE_OUTPUT_MIME: Readonly<Record<ImageOutputFormat, string>> = {
   png: "image/png",
   webp: "image/webp",
+  jpeg: "image/jpeg",
 };
 
 /** "#rgb", "#rrggbb" or "#rrggbbaa"; "transparent" = no fill. */

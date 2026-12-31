@@ -36,10 +36,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "Format obrazu",
-      description: "WebP jest lekki. PNG zachowuje każdy piksel.",
+      description:
+        "WebP jest lekki. PNG zachowuje każdy piksel. JPEG otworzysz wszędzie.",
       options: {
         webp: "WebP (mniejszy)",
         png: "PNG (bezstratny)",
+        jpeg: "JPEG",
       },
     },
     backButton: {

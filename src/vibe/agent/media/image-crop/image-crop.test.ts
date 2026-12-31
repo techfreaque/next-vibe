@@ -141,6 +141,19 @@ describe("planImageCrop", () => {
     });
   });
 
+  it("ends a box at the edge when it reaches past it by up to 1 % (prod U_T6L25_)", () => {
+    const strip = { width: 482, height: 1851 };
+    const box = { ratio: null, fit: "crop" as const, x: 85, y: 10, cropHeight: 1640 };
+    expect(planImageCrop(strip, { ...box, cropWidth: 400 })).toMatchObject({
+      ok: true,
+      extract: { left: 85, top: 10, width: 397, height: 1640 },
+    });
+    expect(planImageCrop(strip, { ...box, cropWidth: 403 })).toEqual({
+      ok: false,
+      reason: "boxOutside",
+    });
+  });
+
   it("refuses outside and conflicting requests", () => {
     expect(
       planImageCrop(source, {
@@ -443,6 +456,22 @@ describe("crop_image (repository + storage + sharp)", () => {
       width: 90,
       height: 160,
     });
+  }, 60_000);
+
+  it("writes a JPEG when asked for one", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const result = await run(
+      { inputMediaUrl: urls.halves, aspectRatio: "1:1", format: "jpeg" },
+      owner.user,
+    );
+    expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    const bytes = await readResult(result.data.imageUrl, owner.user);
+    expect((await sharp(bytes).metadata()).format).toBe("jpeg");
   }, 60_000);
 
   it("pads to 1:1 with the background colour", async () => {

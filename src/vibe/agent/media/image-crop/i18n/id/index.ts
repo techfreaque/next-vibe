@@ -69,10 +69,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "Format file",
-      description: "PNG menjaga setiap piksel. File WebP jauh lebih kecil.",
+      description:
+        "PNG menjaga setiap piksel. File WebP jauh lebih kecil. JPEG bisa dibuka di mana saja.",
       options: {
         png: "PNG",
         webp: "WebP",
+        jpeg: "JPEG",
       },
     },
     backButton: {

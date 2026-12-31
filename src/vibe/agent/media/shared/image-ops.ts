@@ -144,7 +144,10 @@ export async function encodeImage(
   const encoded =
     format === "webp"
       ? pipeline.webp({ quality: 92, effort: 4 })
-      : pipeline.png({ compressionLevel: 6 });
+      : format === "jpeg"
+        ? // JPEG has no transparency: without a fill it would turn black.
+          pipeline.flatten({ background: "#ffffff" }).jpeg({ quality: 92 })
+        : pipeline.png({ compressionLevel: 6 });
   const { data, info } = await encoded.toBuffer({ resolveWithObject: true });
   return { bytes: data, width: info.width, height: info.height };
 }

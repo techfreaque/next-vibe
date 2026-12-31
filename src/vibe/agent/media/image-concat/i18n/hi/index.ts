@@ -45,10 +45,12 @@ export const translations: typeof enTranslations = {
     },
     format: {
       label: "फ़ाइल फ़ॉर्मैट",
-      description: "PNG हर पिक्सेल रखता है। WebP फ़ाइलें काफ़ी छोटी होती हैं।",
+      description:
+        "PNG हर पिक्सेल रखता है। WebP फ़ाइलें काफ़ी छोटी होती हैं। JPEG हर जगह खुलती है।",
       options: {
         png: "PNG",
         webp: "WebP",
+        jpeg: "JPEG",
       },
     },
     backButton: {
