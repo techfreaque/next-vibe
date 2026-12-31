@@ -106,6 +106,7 @@ it("treats a Stop during the upload as the reason for the rollback", () => {
     true,
   );
   expect(shouldWarnOnThreadRollback({ stage: "user-cancel" })).toBe(false);
+  expect(shouldWarnOnThreadRollback({ stage: "model-choice" })).toBe(false);
   expect(shouldWarnOnThreadRollback(undefined)).toBe(true);
 });
 

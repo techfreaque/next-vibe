@@ -8,6 +8,7 @@ import {
   chatModelOptionsPool,
   getBestChatModel,
   isChatModelId,
+  isRetiredChatModel,
 } from "../../ai-stream/models";
 import {
   chatModelDefinitions,
@@ -98,4 +99,17 @@ export function endedChatModelRoute(
     ended ??= retirement;
   }
   return ended;
+}
+
+/** The model was taken out of service, or its last configured route ended. */
+export function isChatModelGone(
+  modelId: string,
+  availability: AgentEnvAvailability,
+  user?: JwtPayloadType,
+): boolean {
+  return (
+    isChatModelId(modelId) &&
+    (isRetiredChatModel(modelId) ||
+      endedChatModelRoute(modelId, availability, user) !== undefined)
+  );
 }

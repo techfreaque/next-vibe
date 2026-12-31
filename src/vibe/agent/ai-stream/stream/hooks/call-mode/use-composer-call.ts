@@ -97,7 +97,12 @@ function toSendResult(result: SendMessageResult | null): CallSendResult {
     return { outcome: "sent" };
   }
   const failure = result?.failure;
-  if (!result || failure?.stage === "consent" || failure?.inferenceAccess) {
+  if (
+    !result ||
+    failure?.stage === "consent" ||
+    failure?.stage === "model-choice" ||
+    failure?.inferenceAccess
+  ) {
     return { outcome: "handled-in-chat" };
   }
   return failure?.stage === "server-rejection" &&

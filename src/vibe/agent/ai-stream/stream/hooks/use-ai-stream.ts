@@ -53,6 +53,8 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
+import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import threadDefinitions from "../../../chat/threads/[threadId]/definition";
@@ -67,6 +69,7 @@ import {
   removeMessage,
   removeOptimisticByParentId,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
+import { isChatModelGone } from "../../../models/selection/model-retirement";
 import { isUncensoredContent } from "../../../models/uncensored-consent/constants";
 import {
   getCachedUncensoredConsent,
@@ -142,6 +145,8 @@ function giveUpAfterMs(data: AiStreamPostRequestOutput): number {
 export interface StreamFailure {
   stage:
     | "consent"
+    /** The chat's model is gone: the picker opened, nothing was sent. */
+    | "model-choice"
     | "upload-limit"
     | "call-listener"
     | "transport"
@@ -757,6 +762,7 @@ export function useAIStream(): UseAIStreamReturn {
   const locale = useWidgetLocale();
   const { t } = useMemo(() => scopedTranslation.scopedT(locale), [locale]);
   const navigation = useChatNavigationStoreApi();
+  const availability = useProviderAvailability();
   /**
    * Says that a send failed, unless its card in the open chat says it already.
    * Returns how to take it back.
@@ -834,6 +840,27 @@ export function useAIStream(): UseAIStreamReturn {
       onFailure?: (failure: StreamFailure) => void,
     ): Promise<boolean> => {
       const threadId = data.threadId ?? "";
+
+      // The composer asks before it sends. A reply, a retry and "Continue" on
+      // a message come straight here with the chat's model.
+      if (isChatModelGone(data.model, availability, user)) {
+        onFailure?.({ stage: "model-choice" });
+        if (data.threadId) {
+          discardOptimisticTurn(
+            data.threadId,
+            data.rootFolderId,
+            logger,
+            data.userMessageId,
+          );
+        }
+        logger.info("Stream held: the chat's model is gone", {
+          model: data.model,
+          operation: data.operation,
+          threadId: data.threadId,
+        });
+        useModelSelectorState.getState().setModelSelectorOpen(true);
+        return false;
+      }
 
       // Uncensored model without the one-time 18+ consent: hold the send and
       // show the consent dialog instead of a request the server refuses.
@@ -1556,6 +1583,7 @@ export function useAIStream(): UseAIStreamReturn {
       storeSetPending,
       holdForConsent,
       user,
+      availability,
       toastFailedSend,
     ],
   );

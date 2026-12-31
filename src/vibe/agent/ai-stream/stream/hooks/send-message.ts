@@ -104,13 +104,15 @@ export function shouldWarnOnThreadRollback(
 
 /**
  * Stops that wrote their own row (outcome or error) and showed the user why:
- * a Stop during the upload, a picked file that is gone, a thrown send. The
+ * a Stop during the upload, a model that is gone, a picked file that is gone,
+ * a thrown send. The
  * rollback after them is the designed recovery, not a second warning. An
  * interrupted upload or an unknown stop still warns, now with its stage.
  */
 function isSelfReportedStop(failure: StreamFailure | undefined): boolean {
   return (
     failure?.stage === "user-cancel" ||
+    failure?.stage === "model-choice" ||
     failure?.stage === "attachment-unreadable" ||
     failure?.stage === "client-error"
   );
