@@ -70,7 +70,7 @@ export const translations = {
     invalid: "This code or link is invalid or has expired. Request a new code.",
     cooldown: "Too many requests. Wait before asking for another code.",
     mailServiceFull:
-      "Too many codes went to {{domain}} in the last hour. Sign up with an address from another provider, or try again in an hour.",
+      "We can’t send more codes to addresses at {{domain}} right now. Sign up with a Gmail or Outlook address, or try again in an hour.",
     domain: "This domain cannot receive email. Check the address.",
     sendFailed:
       "We could not send the email to {{email}}. Check the address or try sending again.",

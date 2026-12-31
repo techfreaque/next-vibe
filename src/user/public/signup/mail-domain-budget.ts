@@ -14,6 +14,13 @@ import { usesForwardingMx } from "./disposable-mx";
  */
 export const MAX_NEW_MAIL_DOMAIN_SENDS = 3;
 
+/**
+ * Hourly codes for all such domains together, so that changing the domain does
+ * not help. Prod, 30 days to 2026-12-31: at most 5 codes in an hour went to
+ * people with a page view on such domains.
+ */
+export const MAX_NEW_MAIL_DOMAINS_SENDS = 10;
+
 const KNOWN_TTL_MS = 6 * 60 * 60 * 1000;
 const UNKNOWN_TTL_MS = 60 * 1000;
 const MAX_ENTRIES = 5000;
@@ -45,14 +52,17 @@ async function hasRealUsers(
   return known;
 }
 
-/** Budget scope of a domain that has to earn trust first, otherwise null. */
-export async function newMailDomainScope(
+/** Hourly budgets by scope for a domain that has to earn trust first, otherwise none. */
+export async function newMailDomainBudgets(
   domain: string,
   reader: Pick<typeof db, "execute">,
-): Promise<string | null> {
+): Promise<[scope: string, budget: number][]> {
   const normalized = domain.toLowerCase().replace(/\.$/, "");
   return (await usesForwardingMx(normalized)) &&
     !(await hasRealUsers(normalized, reader))
-    ? `maildomain:${normalized}`
-    : null;
+    ? [
+        [`maildomain:${normalized}`, MAX_NEW_MAIL_DOMAIN_SENDS],
+        ["maildomains:new", MAX_NEW_MAIL_DOMAINS_SENDS],
+      ]
+    : [];
 }

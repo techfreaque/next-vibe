@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     cooldown:
       "Zu viele Anfragen. Warte bitte, bevor du einen neuen Code anforderst.",
     mailServiceFull:
-      "An {{domain}} gingen in der letzten Stunde zu viele Codes. Nimm eine Adresse bei einem anderen Anbieter oder versuche es in einer Stunde noch einmal.",
+      "An Adressen bei {{domain}} können wir gerade keine weiteren Codes schicken. Nimm eine Adresse von Gmail oder Outlook oder versuche es in einer Stunde noch einmal.",
     domain: "Diese Domain kann keine E-Mails empfangen. Prüfe die Adresse.",
     bouncePolicy:
       "Dein E-Mail-Dienst hat unsere Nachricht abgewiesen. Versuche es mit einer anderen Adresse.",

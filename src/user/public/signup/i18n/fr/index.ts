@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Ce code ou ce lien est incorrect ou a expiré. Demandez un nouveau code.",
     cooldown: "Trop de demandes. Patientez avant de demander un nouveau code.",
     mailServiceFull:
-      "Trop de codes ont été envoyés à {{domain}} depuis une heure. Inscrivez-vous avec une adresse d’un autre fournisseur ou réessayez dans une heure.",
+      "Nous ne pouvons pas envoyer d’autres codes aux adresses {{domain}} pour le moment. Inscrivez-vous avec une adresse Gmail ou Outlook, ou réessayez dans une heure.",
     domain:
       "Ce domaine ne peut pas recevoir de messages. Vérifiez votre adresse.",
     bouncePolicy:

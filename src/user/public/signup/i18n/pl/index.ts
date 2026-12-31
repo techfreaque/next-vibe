@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
       "Kod lub link jest błędny albo stracił ważność. Poproś o nowy kod.",
     cooldown: "Zbyt wiele prób. Poczekaj chwilę, zanim poprosisz o nowy kod.",
     mailServiceFull:
-      "W ciągu ostatniej godziny na {{domain}} poszło zbyt wiele kodów. Podaj adres u innego dostawcy albo spróbuj ponownie za godzinę.",
+      "Na adresy w {{domain}} nie możemy teraz wysłać więcej kodów. Podaj adres Gmail lub Outlook albo spróbuj ponownie za godzinę.",
     domain: "Ta domena nie odbiera poczty. Sprawdź adres.",
     bouncePolicy:
       "Twój dostawca poczty odrzucił naszą wiadomość. Spróbuj podać inny adres.",

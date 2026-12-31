@@ -1153,6 +1153,85 @@ it("limits the codes of a forwarding domain until somebody there really uses the
   }
 });
 
+it("limits the codes of all unused forwarding domains together, and nobody else's", async () => {
+  const { issueSignupChallenge } = await import("./pending");
+  const { MAX_NEW_MAIL_DOMAINS_SENDS } = await import("./mail-domain-budget");
+  const { setMxResolverForTests } = await import("./disposable-mx");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const deliver = mock(async () => "fixture-msg-id");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  setMxResolverForTests(async (domain) =>
+    domain === "company.example"
+      ? ["alt1.aspmx.l.google.com"]
+      : ["route1.mx.cloudflare.net", "route2.mx.cloudflare.net"],
+  );
+  await pg.query("DELETE FROM signup_mail_attempts");
+  let caller = 0;
+  const ask = async (
+    domain: string,
+  ): ReturnType<typeof issueSignupChallenge> => {
+    const leadId = randomUUID();
+    caller += 1;
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    return await issueSignupChallenge(
+      {
+        leadId,
+        email: `${leadId}@${domain}`,
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      `203.0.113.${caller}`,
+      logger,
+      t,
+      deliver,
+    );
+  };
+  try {
+    const owner = randomUUID();
+    await pg.query("INSERT INTO users (id, email) VALUES ($1, $2)", [
+      owner,
+      "owner@in-use.example",
+    ]);
+    await pg.query(
+      "INSERT INTO chat_threads (user_id, created_at) VALUES ($1, now()), ($1, now() - interval '3 days')",
+      [owner],
+    );
+    for (let i = 0; i < MAX_NEW_MAIL_DOMAINS_SENDS; i++) {
+      expect((await ask(`wave-${i}.example`)).success).toBe(true);
+      // Domains in use and mailbox providers do not count.
+      if (i < 3) {
+        expect((await ask("in-use.example")).success).toBe(true);
+      }
+    }
+    const refused = await ask("wave-next.example");
+    expect(refused.success).toBe(false);
+    if (!refused.success) {
+      expect(refused.message).toBe(
+        t("confirmation.mailServiceFull", { domain: "wave-next.example" }),
+      );
+    }
+    expect(warn).toHaveBeenLastCalledWith(
+      "Signup confirmation send rate limited",
+      expect.objectContaining({ limits: ["maildomains-hourly"] }),
+    );
+    expect((await ask("in-use.example")).success).toBe(true);
+    expect((await ask("company.example")).success).toBe(true);
+
+    await pg.query(
+      "UPDATE signup_mail_attempts SET sent_at = sent_at - interval '61 minutes'",
+    );
+    expect((await ask("wave-next.example")).success).toBe(true);
+  } finally {
+    setMxResolverForTests(null);
+    await pg.query("DELETE FROM signup_mail_attempts");
+  }
+});
+
 it("throttles OTP sends per shared catch-all mail network across rotating domains, leads and IPs without affecting real users", async () => {
   // Prod 2026-12-20 04:00Z: 403 OTP mails to rotating .biz.id/.my.id/.web.id
   // domains over Cloudflare Email Routing filled hi@'s Mailcow outbound
@@ -2549,7 +2628,7 @@ it("offers sign-in when the signup form submits a code for a consumed challenge"
   expect(warn).toHaveBeenCalledTimes(3);
 });
 
-it("skips signup welcome and newsletter welcome mails on deferred delivery domains", async () => {
+it("asks for a newsletter click only when the signup code could not confirm it", async () => {
   const { resolveSignupWelcomeEmail } = await import("./email");
   const { SignupRepository } = await import("./repository");
   const { NewsletterCreditBonus } = await import("@/newsletter/enum");
@@ -2601,6 +2680,32 @@ it("skips signup welcome and newsletter welcome mails on deferred delivery domai
     welcomeMailModule,
     "sendNewsletterWelcomeMail",
   ).mockResolvedValue(true);
+  const { NewsletterConfirmRepository } =
+    await import("@/newsletter/confirm/repository");
+  const poolModule = await import("@/credits/anti-farming/related-pool");
+  const waveModule =
+    await import("@/credits/anti-farming/signup-waves/members");
+  const confirmSpy = spyOn(
+    NewsletterConfirmRepository,
+    "confirmForVerifiedAccount",
+  ).mockResolvedValue(true);
+  const ownPool = {
+    anchor: `user:${account.id}`,
+    member: `user:${account.id}`,
+    period: "2026-12",
+  };
+  const poolSpy = spyOn(poolModule, "resolveRelatedFreePool").mockResolvedValue(
+    ownPool,
+  );
+  const waveSpy = spyOn(waveModule, "signedUpInWave").mockResolvedValue(false);
+  const signUpConfirmed = (): Promise<void> =>
+    SignupRepository.subscribeToNewsletterAtSignup(
+      "regular-user@example.com",
+      account,
+      defaultLocale,
+      logger,
+      false,
+    );
 
   try {
     await SignupRepository.subscribeToNewsletterAtSignup(
@@ -2620,16 +2725,25 @@ it("skips signup welcome and newsletter welcome mails on deferred delivery domai
       }),
     );
 
-    await SignupRepository.subscribeToNewsletterAtSignup(
-      "regular-user@example.com",
-      account,
-      defaultLocale,
-      logger,
-      false,
-    );
-    expect(subscribeSpy).toHaveBeenCalledTimes(2);
-    expect(sendWelcomeSpy).toHaveBeenCalledTimes(1);
+    expect(confirmSpy).not.toHaveBeenCalled();
+
+    await signUpConfirmed();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(sendWelcomeSpy).not.toHaveBeenCalled();
+
+    // Shared pool, signup wave, or an address somebody else subscribed.
+    poolSpy.mockResolvedValueOnce({ ...ownPool, anchor: "asn:64496" });
+    await signUpConfirmed();
+    waveSpy.mockResolvedValueOnce(true);
+    await signUpConfirmed();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    confirmSpy.mockResolvedValueOnce(false);
+    await signUpConfirmed();
+    expect(sendWelcomeSpy).toHaveBeenCalledTimes(3);
   } finally {
+    confirmSpy.mockRestore();
+    poolSpy.mockRestore();
+    waveSpy.mockRestore();
     subscribeSpy.mockRestore();
     sendWelcomeSpy.mockRestore();
     info.mockRestore();

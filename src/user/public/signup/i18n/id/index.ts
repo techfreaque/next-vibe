@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     cooldown:
       "Terlalu banyak permintaan. Tunggu sebentar sebelum meminta kode lagi.",
     mailServiceFull:
-      "Terlalu banyak kode dikirim ke {{domain}} dalam satu jam terakhir. Daftar dengan alamat dari penyedia lain, atau coba lagi satu jam lagi.",
+      "Saat ini kami tidak bisa mengirim kode lagi ke alamat {{domain}}. Daftar dengan alamat Gmail atau Outlook, atau coba lagi satu jam lagi.",
     domain: "Domain ini tidak bisa menerima email. Periksa alamatnya.",
     sendFailed:
       "Kami belum berhasil mengirim email ke {{email}}. Periksa alamatnya atau coba kirim lagi.",

@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       "El código o el enlace no es válido o ya venció. Solicita otro código.",
     cooldown: "Demasiadas solicitudes. Espera antes de pedir otro código.",
     mailServiceFull:
-      "En la última hora se enviaron demasiados códigos a {{domain}}. Regístrate con una dirección de otro proveedor o inténtalo de nuevo en una hora.",
+      "Ahora mismo no podemos enviar más códigos a direcciones de {{domain}}. Regístrate con una dirección de Gmail u Outlook o inténtalo de nuevo en una hora.",
     domain: "Este dominio no puede recibir correo. Revisa la dirección.",
     sendFailed:
       "No pudimos enviar el correo a {{email}}. Revisa la dirección o vuelve a intentarlo.",

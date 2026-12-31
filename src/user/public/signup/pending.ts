@@ -60,10 +60,7 @@ import { emailDomain, normalizeEmailForUniqueness } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
 import type { SignupT } from "./i18n";
-import {
-  MAX_NEW_MAIL_DOMAIN_SENDS,
-  newMailDomainScope,
-} from "./mail-domain-budget";
+import { newMailDomainBudgets } from "./mail-domain-budget";
 import { isSignupVerificationDeferred } from "./verification-deferred";
 
 const MINUTE = 60_000;
@@ -193,15 +190,16 @@ export async function issueSignupChallenge(
   const mailNetwork =
     !deferDelivery && domain ? await mailNetworkKey(domain) : null;
   const mailNetworkScope = mailNetwork ? `mailnet:${mailNetwork}` : null;
-  const mailDomainScope =
-    !deferDelivery && domain ? await newMailDomainScope(domain, db) : null;
-  const keys = [
-    `lead:${input.leadId}`,
-    addressKey,
-    ...(network ? [`ip:${network}`] : []),
-    ...(mailNetworkScope ? [mailNetworkScope] : []),
-    ...(mailDomainScope ? [mailDomainScope] : []),
-  ].toSorted();
+  const budgets = new Map<string, number>([
+    [`lead:${input.leadId}`, MAX_SENDS],
+    [addressKey, MAX_ADDRESS_SENDS],
+    ...(network ? [[`ip:${network}`, MAX_SENDS] as const] : []),
+    ...(mailNetworkScope
+      ? [[mailNetworkScope, MAX_MAIL_NETWORK_SENDS] as const]
+      : []),
+    ...(!deferDelivery && domain ? await newMailDomainBudgets(domain, db) : []),
+  ]);
+  const keys = [...budgets.keys()].toSorted();
   const token = randomBytes(32).toString("base64url");
   let code = randomInt(1_000_000).toString().padStart(6, "0");
   if (previous && codeDigest(previous.tokenHash, code) === previous.codeHash) {
@@ -250,23 +248,13 @@ export async function issueSignupChallenge(
       .where(
         lt(pendingSignups.expiresAt, new Date(now.getTime() - 7 * 24 * HOUR)),
       );
-    // Reserve all budgets together (lead, address, IP, and shared mail network
-    // when applicable). On the shared PGlite session this single statement also
+    // Reserve all budgets together. On the shared PGlite session this single statement also
     // serializes simultaneous requests for the last send.
     const scopes = sql.join(
-      keys.map((key) => {
-        const address = key === addressKey;
-        const mailNet = key === mailNetworkScope;
-        const budget = address
-          ? MAX_ADDRESS_SENDS
-          : mailNet
-            ? MAX_MAIL_NETWORK_SENDS
-            : key === mailDomainScope
-              ? MAX_NEW_MAIL_DOMAIN_SENDS
-              : MAX_SENDS;
-        return sql`(${key}::text, ${budget}::int,
-          ${address ? ADDRESS_SEND_WINDOW : HOUR}::int)`;
-      }),
+      [...budgets].map(
+        ([key, budget]) => sql`(${key}::text, ${budget}::int,
+          ${key === addressKey ? ADDRESS_SEND_WINDOW : HOUR}::int)`,
+      ),
       sql`, `,
     );
     // The oldest attempt within the current budget defines the retry time.
@@ -332,8 +320,10 @@ export async function issueSignupChallenge(
       };
       // Waiting is no help to somebody whose mail service is at its limit:
       // another address works at once.
-      const mailServiceFull = rateLimitEvidence.limits.some(
-        (limit) => limit === "mailnet-hourly" || limit === "maildomain-hourly",
+      const mailServiceFull = rateLimitEvidence.limits.some((limit) =>
+        ["mailnet-hourly", "maildomain-hourly", "maildomains-hourly"].includes(
+          limit,
+        ),
       );
       const rejected = fail({
         message:
