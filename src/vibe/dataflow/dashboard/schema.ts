@@ -207,11 +207,20 @@ export const senseFigureSchema = z.object({
   figure: z.string(),
   label: z.string(),
   description: z.string().optional(),
-  /** The source endpoint's title; groups the picker. */
+  /** The app it comes from; groups the picker. */
+  app: z.string(),
+  /** The source endpoint's title: tells figures of one app apart. */
   group: z.string(),
+  /** From another part of the program than the dashboard. */
+  foreign: z.boolean().optional(),
   shape: senseShapeSchema,
 });
 export type SenseFigure = z.infer<typeof senseFigureSchema>;
+
+/** Name of a block without an own title. A foreign figure also names its app. */
+export function figureHeading({ label, app, foreign }: SenseFigure): string {
+  return foreign ? `${label} · ${app}` : label;
+}
 
 /** Another page. Pages of one group stand together under its name. */
 const dashboardLinkSchema = senseLinkSchema.extend({

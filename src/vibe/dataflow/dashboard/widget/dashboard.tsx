@@ -44,6 +44,7 @@ import {
   type DashboardNotice,
   type DashboardView,
   displaysFor,
+  figureHeading,
   SENSE_PERIODS,
   type SenseBlock,
   senseBlockSchema,
@@ -143,7 +144,11 @@ export function SenseDashboardWidget({
   onOpenLink?: (link: SenseLink) => boolean;
   /** Refresh results when a dashboard has no read mutation. */
   onReload?: () => void | Promise<void>;
-  visibleBlock?: (block: SenseBlock) => boolean;
+  /**
+   * Which shipped blocks show now. A layout somebody chose, for themselves or
+   * the company, always shows all of its blocks.
+   */
+  visibleBlock?: (block: ShownBlock) => boolean;
   footer?: JSX.Element;
 } = {}): JSX.Element {
   const { endpoint, t: translate } = useWidgetContext();
@@ -173,7 +178,9 @@ export function SenseDashboardWidget({
 
   const available =
     view?.blocks.filter(
-      (block) => !isSilent(block) && (visibleBlock?.(block) ?? true),
+      (block) =>
+        !isSilent(block) &&
+        (view.origin !== "default" || (visibleBlock?.(block) ?? true)),
     ) ?? [];
   const hasMore = interactive && available.some(({ more }) => more);
   const shown =
@@ -623,7 +630,7 @@ function EditableBlocks({
         source: { tool: figure.tool, figure: figure.figure },
         display,
         width: display === "tile" ? 3 : 6,
-        heading: figure.label,
+        heading: figureHeading(figure),
         result: null,
       },
     ]);

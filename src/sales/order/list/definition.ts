@@ -81,6 +81,7 @@ const fields = customWidgetObject({
     }),
     visibleOrderValue: senseFigureField(scopedTranslation, "records", {
       label: "response.total",
+      onlyOn: "ownScreen",
     }),
     orderWindow: responseField(scopedTranslation, {
       type: WidgetType.TEXT,

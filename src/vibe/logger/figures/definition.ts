@@ -59,6 +59,7 @@ const { GET } = createEndpoint({
       }),
       unresolvedInView: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.unresolvedInScope",
+        onlyOn: "ownScreen",
       }),
       newClasses: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.newClasses",

@@ -1,13 +1,20 @@
 import "server-only";
 
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
-import { z } from "zod";
+
+import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
+import { figureSources } from "@/generated/dataflow/figure-sources";
 
 import { getFullPath } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { loadRegisteredEndpoint } from "../../core/definition/loader";
 import { makeHeadlessContext } from "../../core/execution-context";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import {
+  getEndpointModule,
+  type InstallationModuleId,
+} from "../../core/installation-modules/catalog";
+import { readInstallationModulePolicy } from "../../core/installation-modules/store.server";
 import { permissionsRegistry } from "../../core/permissions/registry";
 import {
   ErrorResponseTypes,
@@ -18,6 +25,8 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import { RouteExecutionExecutor } from "../../execute-tool/repository/core";
+import { categoryLabel } from "../../help-tool/localized-label";
+import { appKeyOf } from "../../help-tool/shell/apps";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { runBlocks } from "../engine/blocks";
@@ -26,7 +35,6 @@ import type { GraphNodeConfig } from "../graph/schema";
 import type { TimeRange } from "../shared/fields";
 import type { SenseLink } from "../views/contracts/schema";
 import { senseDashboards } from "./db";
-import { senseShapeOf } from "./fields";
 import { scopedTranslation } from "./i18n";
 import {
   dashboardAnswerSchema,
@@ -34,18 +42,20 @@ import {
   type DashboardNotice,
   type DashboardView,
   displaysFor,
+  figureHeading,
   type SenseBlock,
   type SenseFigure,
   type SensePeriod,
   sensePeriodRange,
 } from "./schema";
 import { withReadTime } from "./shared-read";
+import { figureFieldsOf, foreignFigureFieldsOf } from "./sources";
 
 /** The shipped side of a dashboard: what it shows until somebody changes it. */
 export interface DashboardDefault {
   /** Alias of the dashboard endpoint. */
   dashboard: string;
-  /** Endpoints whose figures can be added. */
+  /** Endpoints of its own area. They get its filters and lead the picker. */
   sources: readonly string[];
   blocks: readonly SenseBlock[];
 }
@@ -62,7 +72,7 @@ export interface OpenDashboardInput {
   range?: TimeRange;
   /** Dates to use for blocks without their own preset. */
   defaultRange?: TimeRange;
-  /** Dashboard filters forwarded to its sources. */
+  /** Dashboard filters forwarded to its shipped sources. */
   sourceParams?: GraphNodeConfig["params"];
   /** Filters to use only for blocks inheriting the default report period. */
   defaultSourceParams?: GraphNodeConfig["params"];
@@ -80,15 +90,6 @@ export interface SaveDashboardInput {
   /** Nothing means: back to the layout before. */
   blocks: SenseBlock[] | null;
 }
-
-const figureFieldsSchema = z.record(
-  z.string(),
-  z.object({
-    label: z.string().optional(),
-    description: z.string().optional(),
-    schema: z.instanceof(z.ZodType).optional(),
-  }),
-);
 
 function sameOwner(
   dashboard: string,
@@ -125,10 +126,23 @@ export class SenseDashboardRepository {
     links = [],
     logger,
   }: OpenDashboardInput): Promise<ResponseType<{ view: DashboardView }>> {
-    const [layout, figures] = await Promise.all([
-      this.stored(shipped.dashboard, companyId, actor.user.id),
-      this.figures(shipped.sources, actor, logger),
-    ]);
+    const layout = await this.stored(
+      shipped.dashboard,
+      companyId,
+      actor.user.id,
+    );
+    const figures = await this.figures(
+      {
+        shipped: shipped.sources,
+        // Adding a block needs all of them, showing the page only its own.
+        others: editing
+          ? "all"
+          : new Set(layout.blocks?.map(({ source }) => source.tool)),
+        withCompany: companyId !== null,
+      },
+      actor,
+      logger,
+    );
     const known = new Map(
       figures.map((item) => [`${item.tool}:${item.figure}`, item]),
     );
@@ -149,6 +163,7 @@ export class SenseDashboardRepository {
             period,
             range,
             defaultRange,
+            ownSources: shipped.sources,
             sourceParams,
             defaultSourceParams,
             companyId: companyId ?? undefined,
@@ -178,7 +193,7 @@ export class SenseDashboardRepository {
         links,
         blocks: blocks.map(({ block, figure }) => ({
           ...block,
-          heading: block.title ?? figure.label,
+          heading: block.title ?? figureHeading(figure),
           result: null,
           ...outcomes?.get(block.id),
         })),
@@ -316,65 +331,121 @@ export class SenseDashboardRepository {
       : { origin: "default" };
   }
 
-  /** Every figure of the given sources that this viewer may read. */
+  /**
+   * The figures this viewer may read: those of the shipped sources first, then
+   * those of the others that fit a dashboard with or without a company.
+   */
   private static async figures(
-    sources: readonly string[],
+    {
+      shipped,
+      others,
+      withCompany,
+    }: {
+      shipped: readonly string[];
+      others: "all" | ReadonlySet<string>;
+      withCompany: boolean;
+    },
     { user, locale, platform = Platform.MCP }: SenseActor,
     logger: EndpointLogger,
   ): Promise<SenseFigure[]> {
-    const found = await Promise.all(
-      sources.map(async (tool): Promise<SenseFigure[]> => {
-        const path = getFullPath(tool);
-        const endpoint = path ? await loadRegisteredEndpoint(path) : null;
-        if (!endpoint) {
+    const { disabled } = await readInstallationModulePolicy();
+    const load = async (
+      tool: string,
+      foreign: boolean,
+    ): Promise<SenseFigure[]> => {
+      if (isSwitchedOff(tool, disabled)) {
+        return [];
+      }
+      const path = getFullPath(tool);
+      const endpoint = path ? await loadRegisteredEndpoint(path) : null;
+      if (!endpoint) {
+        // Another area may ship without a source; a dashboard not without its own.
+        if (!foreign) {
           logger.error(
             "Dashboard figure source is missing from the endpoint registry",
-            {
-              tool,
-              path,
-            },
+            { tool, path },
           );
-          return [];
         }
-        if (
-          !permissionsRegistry.validateEndpointAccess(endpoint, user, platform)
-            .allowed
-        ) {
-          return [];
-        }
-        return figuresOf(tool, endpoint, locale);
-      }),
-    );
-    return found.flat();
+        return [];
+      }
+      return permissionsRegistry.validateEndpointAccess(
+        endpoint,
+        user,
+        platform,
+        { disabledModules: disabled },
+      ).allowed
+        ? named(
+            tool,
+            endpoint,
+            foreign
+              ? foreignFigureFieldsOf(endpoint, withCompany)
+              : figureFieldsOf(endpoint),
+            locale,
+            foreign,
+          )
+        : [];
+    };
+    const [own, foreign] = await Promise.all([
+      Promise.all(shipped.map((tool) => load(tool, false))),
+      Promise.all(
+        figureSources
+          .filter(
+            (source) =>
+              (withCompany ? source.company : source.platform) &&
+              !shipped.includes(source.tool) &&
+              (others === "all" || others.has(source.tool)),
+          )
+          .map(({ tool }) => load(tool, true)),
+      ),
+    ]);
+    return [
+      ...own.flat(),
+      ...foreign
+        .flat()
+        .toSorted(
+          (a, b) =>
+            a.app.localeCompare(b.app, locale) ||
+            a.group.localeCompare(b.group, locale),
+        ),
+    ];
   }
 }
 
-function figuresOf(
+function isSwitchedOff(
+  tool: string,
+  disabled: ReadonlySet<InstallationModuleId>,
+): boolean {
+  const source = figureSources.find((item) => item.tool === tool);
+  const id = source && getEndpointModule(source.path);
+  return id !== undefined && id !== "core" && disabled.has(id);
+}
+
+function appOf(category: string, locale: CountryLanguage): string {
+  const byKey = new Map(CATEGORY_REGISTRY.map((item) => [item.key, item]));
+  const app = appKeyOf(category, byKey);
+  return categoryLabel(app, locale, byKey.get(app));
+}
+
+/** Figures of a source with their names in the viewer's language. */
+function named(
   tool: string,
   endpoint: CreateApiEndpointAny,
+  fields: ReturnType<typeof figureFieldsOf>,
   locale: CountryLanguage,
+  foreign: boolean,
 ): SenseFigure[] {
-  const translate = (key: string | undefined): string =>
-    key ? endpoint.scopedTranslation.scopedT(locale).t(key) : "";
-  const fields =
-    "children" in endpoint.fields
-      ? figureFieldsSchema.safeParse(endpoint.fields.children).data
-      : undefined;
-  return Object.entries(fields ?? {}).flatMap(([figure, field]) => {
-    const shape = field.schema ? senseShapeOf(field.schema) : undefined;
-    return shape
-      ? [
-          {
-            tool,
-            figure,
-            label: translate(field.label),
-            ...(field.description
-              ? { description: translate(field.description) }
-              : {}),
-            group: translate(endpoint.title),
-            shape,
-          },
-        ]
-      : [];
-  });
+  const scoped = endpoint.scopedTranslation.scopedT(locale);
+  const t = (key: string): string => scoped.t(key);
+  const app = appOf(endpoint.category, locale);
+  const group = t(endpoint.title);
+  return fields.map(({ figure, label, description, shape }) => ({
+    tool,
+    figure,
+    label: label ? t(label) : "",
+    ...(description ? { description: t(description) } : {}),
+    app,
+    group,
+    ...(foreign ? { foreign } : {}),
+    shape,
+  }));
 }

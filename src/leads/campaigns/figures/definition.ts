@@ -65,57 +65,74 @@ const { GET } = createEndpoint({
       }),
       sent: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.sent",
+        onlyOn: "platform",
       }),
       openRate: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.openRate",
+        onlyOn: "platform",
       }),
       clickRate: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.clickRate",
+        onlyOn: "platform",
       }),
       unsubscribed: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.unsubscribed",
+        onlyOn: "platform",
       }),
       bounced: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.bounced",
+        onlyOn: "platform",
       }),
       failed: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.failed",
+        onlyOn: "platform",
       }),
       due: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.due",
+        onlyOn: "platform",
       }),
       overTime: senseFigureField(scopedTranslation, "series", {
         label: "figures.overTime",
+        onlyOn: "platform",
       }),
       oldestDue: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.queue.stuckDays",
+        onlyOn: "platform",
       }),
       scheduled: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.queue.scheduled",
+        onlyOn: "platform",
       }),
       stuckClaims: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.queue.stuckClaims",
+        onlyOn: "platform",
       }),
       problemTrend: senseFigureField(scopedTranslation, "series", {
         label: "widget.charts.problems",
+        onlyOn: "platform",
       }),
       variantTrend: senseFigureField(scopedTranslation, "series", {
         label: "widget.charts.variantTrend",
+        onlyOn: "platform",
       }),
       byStage: senseFigureField(scopedTranslation, "groups", {
         label: "widget.charts.byStage",
+        onlyOn: "platform",
       }),
       byLocale: senseFigureField(scopedTranslation, "groups", {
         label: "widget.charts.byLocale",
+        onlyOn: "platform",
       }),
       topErrors: senseFigureField(scopedTranslation, "groups", {
         label: "widget.charts.errors",
+        onlyOn: "platform",
       }),
       latestNewsletter: senseFigureField(scopedTranslation, "groups", {
         label: "figures.latestNewsletter",
       }),
       byJourney: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byJourney",
+        onlyOn: "platform",
       }),
     },
   }),

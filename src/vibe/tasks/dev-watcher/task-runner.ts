@@ -223,6 +223,10 @@ const startSmartFileWatcher = async (
       dirtyKeys.add("endpoint-framework");
       dirtyKeys.add("remote-capabilities");
     }
+    if (dirtySnapshot.endpoints) {
+      // Its list of figure sources comes from the definitions.
+      dirtyKeys.add("dataflow");
+    }
     if (dirtySnapshot.taskIndex) {
       dirtyKeys.add("tasks");
     }

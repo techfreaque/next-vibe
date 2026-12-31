@@ -36,6 +36,8 @@ interface RunBlocksInput {
   period?: SensePeriod;
   range?: TimeRange;
   defaultRange?: TimeRange;
+  /** Tools that get the filters below. A foreign one may use the same names. */
+  ownSources?: readonly string[];
   sourceParams?: GraphNodeConfig["params"];
   defaultSourceParams?: GraphNodeConfig["params"];
   companyId?: string;
@@ -63,6 +65,7 @@ export async function runBlocks({
   period,
   range,
   defaultRange,
+  ownSources = [],
   sourceParams,
   defaultSourceParams,
   companyId,
@@ -123,8 +126,12 @@ export async function runBlocks({
           endpointPath: node.tool,
           persist: "never" as const,
           params: {
-            ...sourceParams,
-            ...(node.inheritsRange ? defaultSourceParams : {}),
+            ...(ownSources.includes(node.tool)
+              ? {
+                  ...sourceParams,
+                  ...(node.inheritsRange ? defaultSourceParams : {}),
+                }
+              : {}),
             ...(companyId ? { companyId } : {}),
             figures: [...node.figures],
           },

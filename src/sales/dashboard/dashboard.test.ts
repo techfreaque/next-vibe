@@ -24,6 +24,7 @@ import {
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
+import { warehouses } from "@/inventory/db";
 import { paymentEstimates } from "@/payment/db";
 import { EstimateStatus } from "@/payment/enum";
 
@@ -33,6 +34,8 @@ import { salesDashboard } from "./layout";
 const TIMEOUT = 60_000;
 const people = new Map<string, JwtPrivatePayloadType>();
 let company = "";
+/** Owned by the stranger. */
+let otherCompany = "";
 
 function person(name: string): JwtPrivatePayloadType {
   const user = people.get(name);
@@ -40,10 +43,13 @@ function person(name: string): JwtPrivatePayloadType {
   return user!;
 }
 
-async function open(name: string): Promise<DashboardView> {
+async function open(
+  name: string,
+  { companyId = company, editing }: { companyId?: string; editing?: true } = {},
+): Promise<DashboardView> {
   const result = await sendTestRequest({
     endpoint: dashboardDefinition.GET,
-    data: { companyId: company },
+    data: { companyId, editing },
     user: person(name),
     toolExecutionContext: undefined,
   });
@@ -55,12 +61,13 @@ function save(
   name: string,
   blocks: SenseBlock[] | null,
   forCompany = false,
+  companyId = company,
 ): ReturnType<typeof sendTestRequest<typeof saveDefinition.PUT>> {
   return sendTestRequest({
     endpoint: saveDefinition.PUT,
     data: {
       dashboard: salesDashboard.dashboard,
-      companyId: company,
+      companyId,
       forCompany,
       blocks,
     },
@@ -83,6 +90,21 @@ const months: SenseBlock = {
   width: 12,
 };
 
+/** From another app than sales. */
+const warehouseCount: SenseBlock = {
+  id: "warehouses",
+  source: { tool: "inventory-figures", figure: "warehouses" },
+  display: "tile",
+  width: 3,
+};
+/** Its source is for administrators of the installation only. */
+const adminOnly: SenseBlock = {
+  id: "monthly-profit",
+  source: { tool: "finance-monthly-profit", figure: "resultByCurrency" },
+  display: "table",
+  width: 6,
+};
+
 beforeAll(async () => {
   for (const name of ["owner", "viewer", "stranger"]) {
     const created = await createTestUser(
@@ -103,6 +125,30 @@ beforeAll(async () => {
     })
     .returning({ id: companies.id });
   company = row.id;
+  const [other] = await db
+    .insert(companies)
+    .values({
+      name: "Sense other company",
+      type: CompanyType.B2B,
+      ownerUserId: person("stranger").id,
+      currency: "EUR",
+    })
+    .returning({ id: companies.id });
+  otherCompany = other.id;
+  await db.insert(companyMembers).values({
+    companyId: otherCompany,
+    userId: person("stranger").id,
+    role: CompanyMemberRole.OWNER,
+    invitedByUserId: person("stranger").id,
+    isActive: true,
+  });
+  await db.insert(warehouses).values(
+    [company, otherCompany, otherCompany].map((companyId, index) => ({
+      companyId,
+      name: `Sense warehouse ${index}`,
+      code: `SENSE-${index}`,
+    })),
+  );
   await db.insert(companyMembers).values(
     (["owner", "viewer"] as const).map((name) => ({
       companyId: company,
@@ -125,14 +171,20 @@ beforeAll(async () => {
 }, TIMEOUT);
 
 afterAll(async () => {
+  const both = [company, otherCompany];
   await db
     .delete(senseDashboards)
-    .where(eq(senseDashboards.companyId, company));
+    .where(inArray(senseDashboards.companyId, both));
+  await db
+    .delete(warehouses)
+    .where(inArray(warehouses.companyId, both));
   await db
     .delete(paymentEstimates)
     .where(eq(paymentEstimates.companyId, company));
-  await db.delete(companyMembers).where(eq(companyMembers.companyId, company));
-  await db.delete(companies).where(inArray(companies.id, [company]));
+  await db
+    .delete(companyMembers)
+    .where(inArray(companyMembers.companyId, both));
+  await db.delete(companies).where(inArray(companies.id, both));
   for (const { id } of people.values()) {
     await deleteTestUser(id);
   }
@@ -212,6 +264,91 @@ test(
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+  },
+  TIMEOUT,
+);
+
+test(
+  "a figure of another app stays on the page and counts only its own company",
+  async () => {
+    expect((await save("viewer", [quotes, warehouseCount])).success).toBe(true);
+    expect((await save("stranger", [warehouseCount], false, otherCompany)).success).toBe(
+      true,
+    );
+    const mine = await open("viewer");
+    expect(mine.blocks.map(({ id }) => id)).toEqual(["quotes", "warehouses"]);
+    expect(mine.blocks[1]).toMatchObject({
+      heading: "Warehouses · Inventory",
+      result: { kind: "scalar", current: { value: 1 } },
+    });
+    expect(
+      (await open("stranger", { companyId: otherCompany })).blocks,
+    ).toMatchObject([{ result: { current: { value: 2 } } }]);
+    // The other company does not open for a viewer of this one.
+    expect(
+      (await save("viewer", [warehouseCount], false, otherCompany)).success,
+    ).toBe(false);
+    expect(await save("viewer", null)).toMatchObject({ success: true });
+  },
+  TIMEOUT,
+);
+
+test(
+  "the picker offers what the viewer may read and what fits here",
+  async () => {
+    const { figures = [] } = await open("viewer", { editing: true });
+    const names = figures.map(({ tool, figure }) => `${tool}:${figure}`);
+    expect(new Set(names).size).toBe(names.length);
+    // Its own sources lead, the other apps follow.
+    expect(figures[0]).toMatchObject({ tool: "sales-figures" });
+    const firstForeign = figures.findIndex(({ foreign }) => foreign);
+    expect(figures.slice(firstForeign).every(({ foreign }) => foreign)).toBe(
+      true,
+    );
+    for (const offered of [
+      "inventory-figures:warehouses",
+      "accounting-figures:cashBalance",
+      "tax-figures:vatDue",
+      "sales-orders:matchingOrders",
+    ]) {
+      expect(names).toContain(offered);
+    }
+    for (const kept of [
+      // Only for administrators.
+      "finance-monthly-profit:resultByCurrency",
+      // The total of one page of the list.
+      "sales-orders:visibleOrderValue",
+      "payment-invoice-list:collectionSummary",
+      // Figures of the whole installation.
+      "credit-figures:creditsSpent",
+      "campaign-figures:sent",
+    ]) {
+      expect(names).not.toContain(kept);
+    }
+  },
+  TIMEOUT,
+);
+
+test(
+  "a figure without the right to read it is neither stored nor shown",
+  async () => {
+    expect(await save("viewer", [adminOnly])).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    // An administrator may have shared it with the company.
+    await db.insert(senseDashboards).values({
+      dashboard: salesDashboard.dashboard,
+      companyId: otherCompany,
+      userId: null,
+      blocks: [adminOnly, warehouseCount],
+    });
+    expect((await save("stranger", null, false, otherCompany)).success).toBe(
+      true,
+    );
+    const view = await open("stranger", { companyId: otherCompany });
+    expect(view.origin).toBe("company");
+    expect(view.blocks.map(({ id }) => id)).toEqual(["warehouses"]);
   },
   TIMEOUT,
 );

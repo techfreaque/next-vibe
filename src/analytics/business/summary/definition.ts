@@ -89,9 +89,11 @@ const { GET } = createEndpoint({
       view: { ...dashboardView, schema: dashboardView.schema.optional() },
       platformCost: senseFigureField(scopedTranslation, "scalar", {
         label: "platformSummary.valuationCost",
+        onlyOn: "ownScreen",
       }),
       platformMargin: senseFigureField(scopedTranslation, "scalar", {
         label: "platformSummary.valuationMargin",
+        onlyOn: "ownScreen",
       }),
       platformMetrics: senseFigureField(scopedTranslation, "records", {
         label: "platformSummary.title",

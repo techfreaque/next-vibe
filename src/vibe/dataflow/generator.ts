@@ -1,24 +1,82 @@
 /**
- * Graph Seeds Index Generator (domain-co-located).
- *
- * Scans graph-seeds.ts across the API tree and emits src/generated/dataflow/graph-seeds-index.ts.
- * Byte-identical to the former tooling/generators/graph-seeds-index. Consumed by
- * system/dataflow/seeds.ts. File list comes from the shared GeneratorContext.
+ * Generated files of Vibe Sense, the same for every site:
+ * - graph-seeds-index.ts: all graph-seeds.ts files, for seeds.ts.
+ * - figure-sources.ts: all endpoints whose figures fit on any dashboard, also
+ *   those of modules a site leaves out, so a dashboard can tell a missing
+ *   source from a switched-off app.
  */
 
 import "server-only";
 
 import { readFile } from "node:fs/promises";
 
+import { z } from "zod";
+
 import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
 
+import type { ApiSection } from "../core/definition/endpoint-base";
 import type { GeneratorDefinition } from "../core/generators/shared/shared-inputs";
 import {
   findFilesRecursively,
   generateFileHeader,
   getRelativeImportPath,
+  jsonToTs,
+  toImportUrl,
   writeGeneratedFile,
 } from "../core/generators/shared/utils";
+import { type FigureSource, figureSourceOf } from "./dashboard/sources";
+
+const FIGURE_SOURCES_FILE = `${GENERATED_DIR}/dataflow/figure-sources.ts`;
+const FIGURE_SOURCE_MODULE = `${VIBE_DIR}/dataflow/dashboard/sources.ts`;
+/** Only these definitions are imported: the others cannot hold a figure. */
+const FIGURE_FIELDS = /\b(?:senseFigureField|collectionSummaryFields)\(/;
+
+const definitionModuleSchema = z.custom<{ default: ApiSection }>(
+  (value) => typeof value === "object" && value !== null && "default" in value,
+);
+
+async function findFigureSources(): Promise<FigureSource[]> {
+  const files = findFilesRecursively(getApiDir(), "definition.ts");
+  const found = await Promise.all(
+    files.map(async (file): Promise<FigureSource[]> => {
+      if (!FIGURE_FIELDS.test(await readFile(file, "utf-8"))) {
+        return [];
+      }
+      const { default: section } = definitionModuleSchema.parse(
+        await import(
+          /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ toImportUrl(
+            file,
+          )
+        ),
+      );
+      return [
+        section.GET,
+        section.POST,
+        section.PUT,
+        section.PATCH,
+        section.DELETE,
+      ].flatMap((endpoint) => (endpoint && figureSourceOf(endpoint)) ?? []);
+    }),
+  );
+  return found.flat().toSorted((a, b) => (a.tool < b.tool ? -1 : 1));
+}
+
+function renderFigureSources(sources: readonly FigureSource[]): string {
+  const header = generateFileHeader(
+    "AUTO-GENERATED FIGURE SOURCES",
+    "generators/dataflow",
+    { Sources: sources.length },
+  );
+  return `${header}
+
+/* eslint-disable prettier/prettier */
+
+import type { FigureSource } from "${getRelativeImportPath(FIGURE_SOURCE_MODULE, FIGURE_SOURCES_FILE)}";
+
+/** Endpoints whose figures fit on any dashboard. */
+export const figureSources: readonly FigureSource[] = ${jsonToTs(sources.map((source) => ({ ...source, path: [...source.path] })))};
+`;
+}
 
 const OUTPUT_FILE = `${GENERATED_DIR}/dataflow/graph-seeds-index.ts`;
 
@@ -88,14 +146,15 @@ export const generator: GeneratorDefinition = {
   key: "dataflow",
   phase: "default",
   needs: {},
-  cacheKey: "graph-seeds-index",
+  cacheKey: "dataflow",
   findInputs(live) {
-    if (live) {
-      return [...live.graphSeedFiles].toSorted();
-    }
-    return findFilesRecursively(getApiDir(), "graph-seeds.ts");
+    return [
+      ...(live?.graphSeedFiles ??
+        findFilesRecursively(getApiDir(), "graph-seeds.ts")),
+      ...findFilesRecursively(getApiDir(), "definition.ts"),
+    ].toSorted();
   },
-  output: OUTPUT_FILE,
+  output: [OUTPUT_FILE, FIGURE_SOURCES_FILE],
   async generate(ctx) {
     const seedFiles = ctx.files.graphSeed;
 
@@ -110,9 +169,12 @@ export const generator: GeneratorDefinition = {
     const content = generateContent(seedFiles, OUTPUT_FILE);
     await writeGeneratedFile(OUTPUT_FILE, content);
 
+    const sources = await findFigureSources();
+    await writeGeneratedFile(FIGURE_SOURCES_FILE, renderFigureSources(sources));
+
     return {
-      summary: `graph seeds index (${seedFiles.length} modules)`,
-      counts: { modules: seedFiles.length },
+      summary: `Vibe Sense (${seedFiles.length} graph seed modules, ${sources.length} figure sources)`,
+      counts: { modules: seedFiles.length, figureSources: sources.length },
     };
   },
 };

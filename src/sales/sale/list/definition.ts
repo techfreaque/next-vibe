@@ -81,6 +81,7 @@ const fields = customWidgetObject({
     }),
     registerPageTotals: senseFigureField(scopedTranslation, "records", {
       label: "list.response.pageTotals",
+      onlyOn: "ownScreen",
     }),
     registerCount: senseFigureField(scopedTranslation, "scalar", {
       label: "list.response.total",

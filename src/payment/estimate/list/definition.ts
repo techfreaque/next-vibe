@@ -73,6 +73,7 @@ const fields = customWidgetObject({
     }),
     estimatePageTotal: senseFigureField(scopedTranslation, "records", {
       label: "get.response.total",
+      onlyOn: "ownScreen",
     }),
     estimateWindow: responseField(scopedTranslation, {
       type: WidgetType.TEXT,

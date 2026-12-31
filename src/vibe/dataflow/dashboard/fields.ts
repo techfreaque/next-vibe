@@ -61,6 +61,14 @@ const figuresSchema = z.array(z.string()).optional();
 const periodSchema = sensePeriodSchema.optional();
 const editingSchema = z.boolean().optional();
 
+/**
+ * Where a figure may be added when not everywhere. "ownScreen": it only makes
+ * sense beside its own rows, such as the total of one page of a list, or needs
+ * a filter of that screen. "platform": a source of company figures has it for
+ * the whole installation only.
+ */
+export type FigurePlace = "ownScreen" | "platform";
+
 /** One figure of a source. Its label names the block, its shape the displays. */
 export function senseFigureField<
   TST extends AnyScoped,
@@ -71,21 +79,26 @@ export function senseFigureField<
   opts: {
     label: TST["ScopedTranslationKey"];
     description?: TST["ScopedTranslationKey"];
+    onlyOn?: FigurePlace;
   },
 ): {
   type: WidgetType.TEXT;
   label: TST["ScopedTranslationKey"];
   description: TST["ScopedTranslationKey"] | undefined;
+  onlyOn: FigurePlace | undefined;
   schema: (typeof figureSchemas)[TShape];
   usage: { request?: never; response: true };
   schemaType: "primitive";
 } {
-  return responseField(st, {
-    type: WidgetType.TEXT,
-    label: opts.label,
-    description: opts.description,
-    schema: figureSchemas[shape],
-  });
+  return {
+    ...responseField(st, {
+      type: WidgetType.TEXT,
+      label: opts.label,
+      description: opts.description,
+      schema: figureSchemas[shape],
+    }),
+    onlyOn: opts.onlyOn,
+  };
 }
 
 /** Shape of a response field made with `senseFigureField`, else nothing. */
@@ -196,6 +209,9 @@ export function collectionSummaryFields<TST extends AnyScoped>(
     inheritCollection: dashboard.editing,
     ...senseSourceRequestFields(st, { range: label, figures: label }),
     dashboardView: { ...view, schema: optionalDashboardViewSchema },
-    collectionSummary: senseFigureField(st, "records", { label }),
+    collectionSummary: senseFigureField(st, "records", {
+      label,
+      onlyOn: "ownScreen",
+    }),
   };
 }

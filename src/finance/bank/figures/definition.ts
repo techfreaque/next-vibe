@@ -68,6 +68,7 @@ const { GET } = createEndpoint({
       }),
       filteredTransactions: senseFigureField(scopedTranslation, "scalar", {
         label: "fields.visibleTotal",
+        onlyOn: "ownScreen",
       }),
       bankOpening: senseFigureField(scopedTranslation, "scalar", {
         label: "balances.bankOpening",

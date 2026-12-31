@@ -170,7 +170,7 @@ function hasDeclaredMenus(category: CategoryDefinitionSerialized): boolean {
  * The app a category's tools open in: its own, or the one it merges into
  * (followed to the end, cycles stop at the last distinct key).
  */
-function appKeyOf(
+export function appKeyOf(
   key: string,
   byKey: ReadonlyMap<string, CategoryDefinitionSerialized>,
 ): string {
