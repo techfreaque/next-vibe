@@ -57,7 +57,12 @@ export class DimensionReportRepository {
       title: scopedTranslation.scopedT(locale).t("report.title"),
       actor: { user, locale },
       companyId: report.data.reportCompanyId,
-      canShare: false,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        report.data.reportCompanyId,
+        logger,
+        locale,
+      ),
       defaultRange: {
         from: new Date(report.data.fromResponse),
         to: nextAccountingDay(new Date(report.data.toResponse)),

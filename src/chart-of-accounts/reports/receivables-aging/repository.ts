@@ -26,6 +26,7 @@ import {
   readStoredSchedule,
 } from "@/payment/payment-terms/schedule";
 
+import { CompanyAuthRepository } from "@/companies/repository";
 import { scopedTranslation } from "../../i18n";
 import { nextAccountingDay } from "../../shared/journal-validation";
 import type {
@@ -56,7 +57,12 @@ export class ReceivablesAgingRepository {
       title: t("receivablesAging.title"),
       actor: { user, locale },
       companyId: report.data.reportCompanyId,
-      canShare: false,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        report.data.reportCompanyId,
+        logger,
+        locale,
+      ),
       defaultRange: { from, to: nextAccountingDay(from) },
       period: data.period,
       editing: data.editing,

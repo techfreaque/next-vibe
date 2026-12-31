@@ -30,6 +30,7 @@ import { contactPartners } from "@/contacts/db";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 
+import { CompanyAuthRepository } from "@/companies/repository";
 import { projects } from "../../db";
 import { ProjectsScope } from "../../enum";
 import { scopedTranslation } from "../../i18n";
@@ -70,6 +71,13 @@ export class ProjectListRepository {
       title: t("projectList.title"),
       actor: { user, locale },
       companyId: (result) => result.selectedCompanyId,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         scope: data.scope,
         ...(data.search === undefined ? {} : { search: data.search }),

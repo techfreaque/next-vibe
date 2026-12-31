@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { documentSearchPattern } from "@/finance/document-list";
 
+import { CompanyAuthRepository } from "@/companies/repository";
 import { hrEmployees } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import {
@@ -75,7 +76,12 @@ export class TimeOffBalanceRepository {
       title: t("balance.title"),
       actor,
       companyId: selectedCompanyId,
-      canShare: false,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        selectedCompanyId,
+        logger,
+        locale,
+      ),
       period: data.period,
       defaultRange: {
         from: new Date(Date.UTC(yearApplied, 0, 1)),

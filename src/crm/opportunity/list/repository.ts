@@ -28,6 +28,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
 import { documentAmountMatch } from "@/finance/document-list";
 
+import { CompanyAuthRepository } from "@/companies/repository";
 import { crmOpportunities, crmStages } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
@@ -65,6 +66,13 @@ export class CrmPipelineRepository {
       title: t("opportunityList.title"),
       actor: { user, locale },
       companyId: (result) => result.selectedCompanyId,
+      canShare: ({ selectedCompanyId: companyId }) =>
+        CompanyAuthRepository.managesCompany(
+          user.id,
+          companyId,
+          logger,
+          locale,
+        ),
       sourceParams: {
         ...(data.search === undefined ? {} : { search: data.search }),
         ...(data.status === undefined ? {} : { status: data.status }),
