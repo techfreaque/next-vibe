@@ -217,6 +217,27 @@ describe("isForeignCrossOriginScriptResource", () => {
     ).toBe(false);
   });
 
+  it("counts a chunk of another bundle asked for at our site root", () => {
+    const rootChunk = {
+      ...foreignAdblockScript,
+      resourceOrigin: "same-origin",
+      resource: "/static/chunks/602.01f3c8ec.js",
+      scriptWebpackManaged: false,
+    };
+    expect(isForeignCrossOriginScriptResource(rootChunk)).toBe(true);
+    // Our own loader with a lost path prefix stays a warning.
+    for (const own of [
+      { scriptWebpackManaged: true },
+      { foreignElement: false },
+      { applicationBundle: true },
+      { resource: "/vibe-frame/vibe-frame.js" },
+    ]) {
+      expect(isForeignCrossOriginScriptResource({ ...rootChunk, ...own })).toBe(
+        false,
+      );
+    }
+  });
+
   it("keeps same-origin, React-rendered, application-bundle, and non-script failures at warning", () => {
     expect(
       isForeignCrossOriginScriptResource({

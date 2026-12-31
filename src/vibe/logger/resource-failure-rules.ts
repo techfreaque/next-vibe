@@ -323,10 +323,15 @@ export function foreignLinkMarkers(link: {
 /** A template name nobody filled in, e.g. `__PULLTAB_CSS_URL__`. */
 const UNFILLED_TEMPLATE_URL = /(?:^|\/)__[A-Z][A-Z0-9_]*__$/;
 
+/** A bundler chunk asked for at the site root. Ours are under `/_next/`. */
+const ROOT_CHUNK_PATH = /^\/static\/chunks\/[^/]+\.js$/;
+
 /**
  * A script or stylesheet our app never rendered that points elsewhere, or at
- * its author's own unfilled template name, which the browser resolves against
- * our page (prod asNNFzTnGzIjTYEP: an add-on's `div > link` in Firefox).
+ * a path only its author's own bundle knows, which the browser resolves
+ * against our page: an unfilled template name (prod asNNFzTnGzIjTYEP: an
+ * add-on's `div > link` in Firefox) or a chunk of a bundle built for another
+ * site root (prod wkUYdLYDC0m1fIXu). Our own loader marks its script elements.
  */
 export function isForeignCrossOriginScriptResource(details: {
   tag: string;
@@ -336,13 +341,16 @@ export function isForeignCrossOriginScriptResource(details: {
   resourceOrigin: string | null;
   resourceExtensionOrigin: string | null;
   resourceScheme?: string | null;
+  scriptWebpackManaged?: boolean;
 }): boolean {
   return (
     !details.applicationBundle &&
     details.foreignElement &&
     ((details.tag === "script" &&
       (details.resourceOrigin === "cross-origin" ||
-        details.resourceExtensionOrigin !== null)) ||
+        details.resourceExtensionOrigin !== null ||
+        (details.scriptWebpackManaged === false &&
+          ROOT_CHUNK_PATH.test(details.resource ?? "")))) ||
       (details.tag === "link" &&
         (details.resourceExtensionOrigin !== null ||
           details.resourceScheme === "chrome:")) ||

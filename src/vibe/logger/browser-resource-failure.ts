@@ -661,6 +661,7 @@ export function handleResourceLoadError(
         resourceOrigin: details.resourceOrigin,
         resourceExtensionOrigin: details.resourceExtensionOrigin,
         resourceScheme: details.resourceScheme,
+        scriptWebpackManaged: script?.hasAttribute("data-webpack"),
       })
     ) {
       logger.info(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED);
