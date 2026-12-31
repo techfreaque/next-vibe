@@ -9,7 +9,11 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import { comparedFigure } from "next-vibe/dataflow/dashboard/analytics";
+import {
+  analyticsLink,
+  analyticsSourceWindow,
+  comparedFigure,
+} from "next-vibe/dataflow/dashboard/analytics";
 import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { SenseActor } from "next-vibe/dataflow/engine/executor";
@@ -170,6 +174,10 @@ export async function openAiSummary(
         ? readFailedAnswers(new Date(2 * from.getTime() - to.getTime()), from)
         : null,
     ]);
+    // Only what the AI wrote there, in the period shown.
+    const errorLog = analyticsLink(
+      analyticsSourceWindow({ range: summaryRange }),
+    )(ERROR_LOGS_ALIAS, { search: "[AI Stream]" });
     const reported = summary.attention.find(
       ({ label }) => label === "reported",
     );
@@ -178,7 +186,7 @@ export async function openAiSummary(
       ...report.data,
       attention:
         wantsAttention && failed
-          ? await attentionFigure(failed, actor.locale, t)
+          ? await attentionFigure(failed, errorLog, actor.locale, t)
           : undefined,
       failedAnswers:
         failed && failedBefore
@@ -191,7 +199,7 @@ export async function openAiSummary(
               {
                 range: summaryRange,
                 better: "lower",
-                link: { tool: ERROR_LOGS_ALIAS },
+                link: errorLog,
               },
             )
           : undefined,

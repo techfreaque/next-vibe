@@ -7,6 +7,7 @@ import {
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -611,10 +612,15 @@ function StatusList({
               wrapSubtitle
               subtitle={item.detail}
               trailing={
-                <StatusPill
-                  status={t(`view.states.${item.state}`)}
-                  variant={STATE_VARIANT[item.state]}
-                />
+                <Div className="flex items-center gap-2">
+                  <StatusPill
+                    status={t(`view.states.${item.state}`)}
+                    variant={STATE_VARIANT[item.state]}
+                  />
+                  {opener(item.link, onOpen) && (
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </Div>
               }
               onClick={opener(item.link, onOpen)}
             />

@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
   failedAccount:
     "Jawaban terhenti karena penyedia menolak akun Anda: {{count}}",
   failedError: "Jawaban yang berakhir dengan kesalahan: {{count}}",
-  failedErrorHint: "Log kesalahan menunjukkan penyebabnya.",
+  failedErrorHint:
+    "Penyebabnya ada di log kesalahan. Jika terus terjadi, tawarkan model lain.",
+  otherModels: "Model lain",
   openErrorLog: "Buka log kesalahan",
   failedRefused: "Permintaan yang ditolak aturan penyedia: {{count}}",
   failedRefusedHint: "Tawarkan model lain untuk permintaan ini.",

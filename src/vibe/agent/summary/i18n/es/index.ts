@@ -72,7 +72,9 @@ export const translations: typeof enTranslations = {
   failedAccount:
     "Respuestas interrumpidas porque un proveedor rechaza tu cuenta: {{count}}",
   failedError: "Respuestas que terminaron con un error: {{count}}",
-  failedErrorHint: "El registro de errores muestra el motivo.",
+  failedErrorHint:
+    "El registro de errores muestra el motivo. Si sigue pasando, ofrece otro modelo.",
+  otherModels: "Otros modelos",
   openErrorLog: "Abrir registro de errores",
   failedRefused:
     "Peticiones rechazadas por las normas de un proveedor: {{count}}",

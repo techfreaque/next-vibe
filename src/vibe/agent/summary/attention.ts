@@ -1,11 +1,16 @@
 import "server-only";
 
-import { and, count, eq, gte, lt } from "drizzle-orm";
+import { and, count, eq, gte, lt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
-import { ERROR_LOGS_ALIAS } from "next-vibe/logger/error-monitor/logs/constants";
+import type {
+  SenseLink,
+  SenseResult,
+} from "next-vibe/dataflow/views/contracts/schema";
+import { z } from "zod";
 
 import { scopedTranslation as providersTranslation } from "../ai-providers/i18n";
 import { listOwnServers } from "../ai-providers/own-servers/repository";
@@ -21,6 +26,9 @@ import {
 } from "../ai-stream/repository/run-state/constants";
 import { chatMessages } from "../chat/db";
 import { ChatMessageRole } from "../chat/enum";
+import { routeLabel } from "../models/access/approval-list.server";
+import { findModelName } from "../models/all-models";
+import { ApiProvider } from "../models/models";
 import type { AiSummaryT } from "./i18n";
 
 const PROVIDERS = "ai-providers";
@@ -32,19 +40,37 @@ const HINTS: Partial<Record<ProviderKeyState, "key" | "balance">> = {
   low: "balance",
 };
 
-/** Answers that failed, by who can do something about it. */
-export interface FailedAnswers {
+/** Who can do something about a failed answer. */
+const FAILURES = [
   /** A provider refused the account of this installation. */
-  account: number;
+  "account",
+  "error",
   /** A provider refused the content under its own rules. */
-  refused: number;
-  error: number;
+  "refused",
+] as const;
+type Failure = (typeof FAILURES)[number];
+
+/** Failed answers of one model. Older rows do not always name it. */
+interface FailedModel {
+  failure: Failure;
+  model: string | null;
+  /** The provider that failed, where it was recorded. */
+  provider: string | null;
+  total: number;
 }
 
-function failureOf(errorType: string | null): keyof FailedAnswers | null {
-  // 402: the person's own credits or limit are used up, nothing failed.
+/** Models named one by one. The rest shares a line. */
+const NAMED_MODELS = 3;
+
+/** By the stored type of the message and the key of its reason. */
+export function failureOf(
+  errorType: string | null,
+  key: string | null,
+): Failure | null {
+  // The person's own credits or limit are used up, nothing failed.
   if (
-    errorType === "402" ||
+    errorType === String(ErrorResponseTypes.PAYMENT_REQUIRED.errorCode) ||
+    key === ErrorResponseTypes.PAYMENT_REQUIRED.errorKey ||
     (errorType !== null &&
       (TURN_PAUSES.has(errorType) || CUT_OFF_TURNS.has(errorType)))
   ) {
@@ -61,10 +87,26 @@ function failureOf(errorType: string | null): keyof FailedAnswers | null {
 export async function readFailedAnswers(
   from: Date,
   to: Date,
-): Promise<FailedAnswers> {
+): Promise<FailedModel[]> {
+  const answered = alias(chatMessages, "answered");
+  const streamError = sql`${chatMessages.metadata}->'streamError'`;
+  const route = sql`${streamError}->'refusal'->'providerRoute'`;
+  const key = sql<string | null>`${streamError}->>'key'`;
+  const provider = sql<string | null>`${route}->>'apiProvider'`;
+  // The step before the failure was written by the same model.
+  const model = sql<
+    string | null
+  >`COALESCE(${chatMessages.model}, ${route}->>'model', ${answered.model})`;
   const rows = await db
-    .select({ errorType: chatMessages.errorType, total: count() })
+    .select({
+      errorType: chatMessages.errorType,
+      key,
+      model,
+      provider,
+      total: count(),
+    })
     .from(chatMessages)
+    .leftJoin(answered, eq(answered.id, chatMessages.parentId))
     .where(
       and(
         eq(chatMessages.role, ChatMessageRole.ERROR),
@@ -72,26 +114,64 @@ export async function readFailedAnswers(
         lt(chatMessages.createdAt, to),
       ),
     )
-    .groupBy(chatMessages.errorType);
-  const failed: FailedAnswers = { account: 0, refused: 0, error: 0 };
-  for (const { errorType, total } of rows) {
-    const reason = failureOf(errorType);
-    if (reason) {
-      failed[reason] += total;
+    .groupBy(sql`1, 2, 3, 4`);
+  const failed = new Map<string, FailedModel>();
+  for (const row of rows) {
+    const failure = failureOf(row.errorType, row.key);
+    if (failure) {
+      const id = `${failure}:${row.model}:${row.provider}`;
+      const known = failed.get(id);
+      failed.set(id, {
+        failure,
+        model: row.model,
+        provider: row.provider,
+        total: row.total + (known?.total ?? 0),
+      });
     }
   }
-  return failed;
+  return [...failed.values()].toSorted((a, b) => b.total - a.total);
 }
 
-export function failedTotal(failed: FailedAnswers): number {
-  return failed.account + failed.refused + failed.error;
+export function failedTotal(failed: readonly FailedModel[]): number {
+  return failed.reduce((sum, { total }) => sum + total, 0);
 }
 
 type StatusResult = Extract<SenseResult, { kind: "status" }>;
 
+/** What each failure asks for, and where. Without a tool: the error log. */
+const FAILED = {
+  account: {
+    text: "failedAccount",
+    state: "critical",
+    hint: "providerHint.account",
+    link: { tool: PROVIDERS },
+    action: "openProviders",
+  },
+  error: {
+    text: "failedError",
+    state: "warning",
+    hint: "failedErrorHint",
+    link: null,
+    action: "openErrorLog",
+  },
+  refused: {
+    text: "failedRefused",
+    state: "warning",
+    hint: "failedRefusedHint",
+    link: { tool: "approved-models" },
+    action: "openModels",
+  },
+} as const satisfies Record<Failure, object>;
+
+function providerName(id: string | null): string | null {
+  const known = z.enum(ApiProvider).safeParse(id);
+  return known.success ? routeLabel(known.data) : id;
+}
+
 /** What an administrator has to do, each line with the place to do it. */
 export async function attentionFigure(
-  failed: FailedAnswers,
+  failed: readonly FailedModel[],
+  errorLog: SenseLink,
   locale: CountryLanguage,
   t: AiSummaryT,
 ): Promise<StatusResult> {
@@ -122,32 +202,37 @@ export async function attentionFigure(
       });
     }
   }
-  if (failed.account > 0) {
-    items.push({
-      key: "failed-account",
-      label: t("failedAccount", { count: number.format(failed.account) }),
-      state: "critical",
-      detail: t("providerHint.account"),
-      link: { tool: PROVIDERS, label: t("openProviders") },
-    });
-  }
-  if (failed.error > 0) {
-    items.push({
-      key: "failed-error",
-      label: t("failedError", { count: number.format(failed.error) }),
-      state: "warning",
-      detail: t("failedErrorHint"),
-      link: { tool: ERROR_LOGS_ALIAS, label: t("openErrorLog") },
-    });
-  }
-  if (failed.refused > 0) {
-    items.push({
-      key: "failed-refused",
-      label: t("failedRefused", { count: number.format(failed.refused) }),
-      state: "warning",
-      detail: t("failedRefusedHint"),
-      link: { tool: "approved-models", label: t("openModels") },
-    });
+  for (const failure of FAILURES) {
+    const { text, state, hint, link, action } = FAILED[failure];
+    const line = (
+      id: string,
+      total: number,
+      model?: string,
+      provider?: string | null,
+    ): void => {
+      const label = t(text, { count: number.format(total) });
+      items.push({
+        key: `failed-${failure}-${id}`,
+        label: model ? `${model} · ${label}` : label,
+        state,
+        detail: provider ? `${provider}: ${t(hint)}` : t(hint),
+        link: { ...(link ?? errorLog), label: t(action) },
+      });
+    };
+    const rows = failed.filter((row) => row.failure === failure);
+    const named = rows.filter(({ model }) => model).slice(0, NAMED_MODELS);
+    for (const { model, provider, total } of named) {
+      line(
+        `${model}-${provider}`,
+        total,
+        findModelName(model ?? "") ?? model ?? "",
+        providerName(provider),
+      );
+    }
+    const rest = failedTotal(rows.filter((row) => !named.includes(row)));
+    if (rest > 0) {
+      line("rest", rest, named.length > 0 ? t("otherModels") : undefined);
+    }
   }
   return {
     kind: "status",

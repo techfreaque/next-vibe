@@ -68,7 +68,9 @@ export const translations = {
   failedAccount:
     "Answers stopped because a provider refused your account: {{count}}",
   failedError: "Answers that ended with an error: {{count}}",
-  failedErrorHint: "The error log shows why.",
+  failedErrorHint:
+    "The error log shows the reason. If it keeps happening, offer another model.",
+  otherModels: "Other models",
   openErrorLog: "Open error log",
   failedRefused: "Requests refused by a provider's own rules: {{count}}",
   failedRefusedHint: "Offer another model for them.",

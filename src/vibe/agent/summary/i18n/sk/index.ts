@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
   failedAccount:
     "Odpovede prerušené, lebo poskytovateľ odmietol váš účet: {{count}}",
   failedError: "Odpovede ukončené chybou: {{count}}",
-  failedErrorHint: "Dôvod ukazuje záznam chýb.",
+  failedErrorHint:
+    "Dôvod ukazuje záznam chýb. Ak sa to opakuje, ponúknite iný model.",
+  otherModels: "Ostatné modely",
   openErrorLog: "Otvoriť záznam chýb",
   failedRefused: "Požiadavky odmietnuté pravidlami poskytovateľa: {{count}}",
   failedRefusedHint: "Ponúknite na ne iný model.",

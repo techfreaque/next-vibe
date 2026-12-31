@@ -70,7 +70,9 @@ export const translations: typeof enTranslations = {
   failedAccount:
     "Antworten abgebrochen, weil ein Anbieter dein Konto ablehnt: {{count}}",
   failedError: "Antworten mit Fehler beendet: {{count}}",
-  failedErrorHint: "Das Fehlerprotokoll zeigt den Grund.",
+  failedErrorHint:
+    "Den Grund zeigt das Fehlerprotokoll. Hört es nicht auf, biete ein anderes Modell an.",
+  otherModels: "Andere Modelle",
   openErrorLog: "Fehlerprotokoll öffnen",
   failedRefused:
     "Von den Regeln eines Anbieters abgelehnte Anfragen: {{count}}",
