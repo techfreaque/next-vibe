@@ -96,8 +96,10 @@ export const translations = {
     sshConnectionFailed: "SSH connection failed",
     fingerprintMismatch:
       "Host fingerprint changed - possible security risk. Delete and re-add the connection.",
+    terminalNotFound:
+      "No open terminal with this terminalId. Leave terminalId out to use the default terminal, or list the open ones with cortex-terminals.",
     remoteNotSupported:
-      "Remote connection exec is not yet supported. Use a direct SSH connection.",
+      'cortex-exec opens no shell on the connected instance "{{instanceId}}" from here. Run the command on that instance: execute-tool with instanceId "{{instanceId}}", toolName "cortex-exec" and a path that cortex-list shows there under /ssh.',
   },
   log: {
     execComplete: "Command executed",

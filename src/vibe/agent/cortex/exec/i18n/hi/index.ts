@@ -98,8 +98,10 @@ export const translations: typeof enTranslations = {
     sshConnectionFailed: "SSH कनेक्शन फ़ेल हुआ",
     fingerprintMismatch:
       "होस्ट का फ़िंगरप्रिंट बदल गया है। सुरक्षा का जोखिम हो सकता है। कनेक्शन हटाकर दोबारा जोड़ें।",
+    terminalNotFound:
+      "इस terminalId वाला कोई टर्मिनल खुला नहीं है। डिफ़ॉल्ट टर्मिनल के लिए terminalId हटा दें, या cortex-terminals से खुले टर्मिनल देखें।",
     remoteNotSupported:
-      "रिमोट कनेक्शन पर exec अभी सपोर्ट नहीं है। सीधा SSH कनेक्शन इस्तेमाल करें।",
+      'cortex-exec यहाँ से जुड़े इंस्टेंस "{{instanceId}}" पर शेल नहीं खोलता। कमांड उसी इंस्टेंस पर चलाएँ: execute-tool में instanceId "{{instanceId}}", toolName "cortex-exec" और वह पाथ दें जो cortex-list वहाँ /ssh में दिखाता है।',
   },
   log: {
     execComplete: "कमांड चल गई",

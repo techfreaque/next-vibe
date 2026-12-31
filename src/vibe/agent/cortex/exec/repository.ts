@@ -148,8 +148,8 @@ export class CortexExecRepository {
 
     if (conn.kind === "remote") {
       return fail({
-        message: t("errors.remoteNotSupported"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        message: t("errors.remoteNotSupported", { instanceId: conn.slug }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
 
@@ -331,7 +331,7 @@ export class CortexExecRepository {
       // confirm that a foreign terminal id exists.
       if (!pooled || pooled.ownerUserId !== user.id) {
         return fail({
-          message: t("post.errors.notFound.description"),
+          message: t("errors.terminalNotFound"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
@@ -366,8 +366,8 @@ export class CortexExecRepository {
     }
 
     return fail({
-      message: t("errors.remoteNotSupported"),
-      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      message: t("errors.remoteNotSupported", { instanceId: conn.slug }),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
     });
   }
 
@@ -656,7 +656,7 @@ export class CortexExecRepository {
     }>
   > {
     const gone = fail({
-      message: t("post.errors.notFound.description"),
+      message: t("errors.terminalNotFound"),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
     const session = sessionPool.get(sessionId);

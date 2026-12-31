@@ -106,8 +106,10 @@ export const translations: typeof enTranslations = {
     sshConnectionFailed: "A conexão SSH falhou",
     fingerprintMismatch:
       "A impressão digital do host mudou, o que indica um possível risco de segurança. Exclua a conexão e adicione-a novamente.",
+    terminalNotFound:
+      "Não há terminal aberto com este terminalId. Deixe terminalId de fora para usar o terminal padrão ou veja os abertos com cortex-terminals.",
     remoteNotSupported:
-      "Conexões remotas ainda não aceitam a execução de comandos. Use uma conexão SSH direta.",
+      'Daqui, o cortex-exec não abre um shell na instância conectada "{{instanceId}}". Execute o comando nessa instância: execute-tool com instanceId "{{instanceId}}", toolName "cortex-exec" e um caminho que o cortex-list mostre lá em /ssh.',
   },
   log: {
     execComplete: "Comando executado",

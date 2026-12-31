@@ -104,8 +104,10 @@ export const translations: typeof enTranslations = {
     sshConnectionFailed: "Połączenie SSH nieudane",
     fingerprintMismatch:
       "Odcisk serwera zmieniony - możliwe zagrożenie. Usuń i dodaj połączenie ponownie.",
+    terminalNotFound:
+      "Nie ma otwartego terminala o tym terminalId. Pomiń terminalId, aby użyć domyślnego terminala, albo wyświetl otwarte przez cortex-terminals.",
     remoteNotSupported:
-      "Zdalne połączenia nie są jeszcze obsługiwane. Użyj bezpośredniego połączenia SSH.",
+      'cortex-exec nie otwiera stąd powłoki na połączonej instancji "{{instanceId}}". Uruchom polecenie na tej instancji: execute-tool z instanceId "{{instanceId}}", toolName "cortex-exec" i ścieżką, którą cortex-list pokazuje tam w /ssh.',
   },
   log: {
     execComplete: "Polecenie wykonane",

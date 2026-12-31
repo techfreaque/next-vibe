@@ -106,8 +106,10 @@ export const translations: typeof enTranslations = {
     sshConnectionFailed: "Pripojenie SSH zlyhalo",
     fingerprintMismatch:
       "Odtlačok hostiteľa sa zmenil. Môže ísť o bezpečnostné riziko. Odstráň pripojenie a pridaj ho znova.",
+    terminalNotFound:
+      "S týmto terminalId nie je otvorený žiadny terminál. Vynechaj terminalId a použije sa predvolený terminál, alebo si otvorené zobraz cez cortex-terminals.",
     remoteNotSupported:
-      "Vzdialené pripojenie zatiaľ nepodporuje spúšťanie príkazov. Použi priame pripojenie SSH.",
+      'cortex-exec odtiaľto neotvorí shell na pripojenej inštancii "{{instanceId}}". Spusti príkaz na tej inštancii: execute-tool s instanceId "{{instanceId}}", toolName "cortex-exec" a cestou, ktorú tam cortex-list ukáže v /ssh.',
   },
   log: {
     execComplete: "Príkaz bol vykonaný",

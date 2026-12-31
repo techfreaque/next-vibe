@@ -104,8 +104,10 @@ export const translations: typeof enTranslations = {
     sshConnectionFailed: "Koneksi SSH gagal",
     fingerprintMismatch:
       "Sidik jari host berubah. Ini bisa menandakan risiko keamanan. Hapus koneksi lalu tambahkan lagi.",
+    terminalNotFound:
+      "Tidak ada terminal terbuka dengan terminalId ini. Kosongkan terminalId untuk memakai terminal default, atau lihat yang terbuka dengan cortex-terminals.",
     remoteNotSupported:
-      "Eksekusi lewat koneksi jarak jauh belum didukung. Gunakan koneksi SSH langsung.",
+      'cortex-exec tidak membuka shell di instance terhubung "{{instanceId}}" dari sini. Jalankan perintahnya di instance itu: execute-tool dengan instanceId "{{instanceId}}", toolName "cortex-exec", dan path yang ditampilkan cortex-list di sana di bawah /ssh.',
   },
   log: {
     execComplete: "Perintah dijalankan",
