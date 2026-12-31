@@ -622,7 +622,7 @@ export const OperationalOutcome = {
   OWN_DELETED_THREAD_REQUESTED:
     "[Chat] Stale tab asked for a private thread its owner deleted, answered gone",
   SCRIPTED_SKILL_LANDING_MISS:
-    "Missing skill landing page requested by a script posing as a browser",
+    "Missing skill landing page requested by a script",
   MODEL_SKILL_LOOKUP_REFUSED:
     "[AiStreamRun] Model tool call named a skill that does not exist",
   // A stored pick (chat settings, favorite, API caller) of a model none of

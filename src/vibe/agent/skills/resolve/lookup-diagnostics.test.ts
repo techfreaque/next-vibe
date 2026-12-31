@@ -375,8 +375,16 @@ const landingCallers: {
     counted: false,
   },
   {
-    label: "a client that does not claim a browser",
+    label: "a declared script that names no page",
     headers: { "user-agent": "python-requests/2.32" },
+    counted: true,
+  },
+  {
+    label: "a declared script that followed a link",
+    headers: {
+      "user-agent": "python-requests/2.32",
+      referer: "https://example.com/",
+    },
     counted: false,
   },
 ];

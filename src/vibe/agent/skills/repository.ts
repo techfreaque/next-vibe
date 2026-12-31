@@ -1191,16 +1191,17 @@ export class SkillsRepository {
           source === "skill-landing-page" &&
           user.isPublic &&
           requestHeaders !== undefined &&
-          sendsFetchMetadata(userAgentFamily(userAgent)) &&
+          (sendsFetchMetadata(userAgentFamily(userAgent)) ||
+            (userAgentFamily(userAgent) === "script" && !referer)) &&
           fetchSite === null &&
           requestHeaders.get("sec-fetch-mode") === null &&
           requestHeaders.get("sec-fetch-dest") === null &&
           reportedPageBuildId === null
         ) {
-          // Chromium and Firefox attach Sec-Fetch-* to every HTTPS request,
-          // so this caller only borrows a browser user agent. Prod 2026-12-08:
-          // a scraper fetched /skill/577, /skill/async, /skill/lazy (tokens
-          // lifted from our JS), each three times. The 404 is the answer.
+          // Chromium and Firefox attach Sec-Fetch-* to every HTTPS request, so
+          // this caller only borrows a browser user agent, or it says that it is
+          // a script and names no page it came from: it guesses addresses. A
+          // broken link of ours also brings browsers, and those stay a warning.
           logger.info(OperationalOutcome.SCRIPTED_SKILL_LANDING_MISS, {
             idShape,
             skillIdLength: skillId.length,
