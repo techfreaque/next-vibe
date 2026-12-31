@@ -961,6 +961,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Pemakaian dan biaya",
             },
           },
+          "credit-limits",
+          "credit-limit-requests",
         ],
       },
       Search: {
