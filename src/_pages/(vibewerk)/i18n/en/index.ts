@@ -215,7 +215,7 @@ export const translations = {
   },
   prices: {
     title: "What it costs",
-    net: "No VAT is added (§ 19 of the German VAT Act).",
+    net: "No VAT is added (§ 19 of the German VAT Act).",
     monthly: "{{price}} a month",
     once: "{{price}} once",
     firstYear: "First year, without AI usage",
@@ -286,7 +286,7 @@ export const translations = {
     contact: "Contact",
     responsible: "Responsible for the content",
     vat: "VAT",
-    vatText: "No VAT is charged under § 19 of the German VAT Act (UStG).",
+    vatText: "No VAT is charged under § 19 of the German VAT Act (UStG).",
     relation: "{{name}} and unbottled.ai have the same operator.",
   },
   privacy: {

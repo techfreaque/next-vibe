@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
   },
   prices: {
     title: "Was es kostet",
-    net: "Es kommt keine Umsatzsteuer dazu (§ 19 UStG).",
+    net: "Es kommt keine Umsatzsteuer dazu (§ 19 UStG).",
     monthly: "{{price}} im Monat",
     once: "einmalig {{price}}",
     firstYear: "Erstes Jahr, ohne KI-Nutzung",
@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
     contact: "Kontakt",
     responsible: "Verantwortlich für den Inhalt",
     vat: "Umsatzsteuer",
-    vatText: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+    vatText: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
     relation: "{{name}} und unbottled.ai haben denselben Betreiber.",
   },
   privacy: {
