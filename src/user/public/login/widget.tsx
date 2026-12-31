@@ -77,7 +77,7 @@ export function LoginFormContainer({
   // the referral page must still end on the referral dashboard.
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get(CALLBACK_URL_PARAM);
-  const { hideSignUp } = useLoginPresentation();
+  const { hideSignUp, intro } = useLoginPresentation();
   const footerLinkClass =
     "inline-flex items-center rounded-sm text-primary transition-colors hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2";
 
@@ -330,7 +330,7 @@ export function LoginFormContainer({
     <Card className="rounded-xl shadow-sm">
       <CardHeader className="gap-1.5 p-6 pb-2 text-center sm:p-8 sm:pb-2">
         <CardTitle className="text-2xl tracking-tight">{t("title")}</CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
+        <CardDescription>{intro ?? t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5 p-6 pt-4 sm:p-8 sm:pt-4">
         <EmailFieldWidget

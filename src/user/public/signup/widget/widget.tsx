@@ -6,6 +6,7 @@
 
 import skillSingleDefinition from "next-vibe/agent/skills/[id]/definition";
 import { ChatFavoritesRepositoryClient } from "next-vibe/agent/skills/favorites/repository-client";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
@@ -59,7 +60,7 @@ import { PasswordFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/pa
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { useEffect, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 
 import { scopedTranslation as newsletterTranslation } from "@/newsletter/_components/i18n";
@@ -70,6 +71,7 @@ import {
   authPageHref,
   CALLBACK_URL_PARAM,
 } from "@/user/public/login/callback-url";
+import { useLoginPresentation } from "@/user/public/login/presentation-context";
 
 import type definition from "../definition";
 import { suggestSignupEmail } from "../email-suggestion";
@@ -83,6 +85,33 @@ const newsletterCredits = { credits: FREE_CREDIT_ALLOWANCE.newsletterBonus };
 
 /** Radio value for "support nobody" (radix items need a non-empty value) */
 const NO_SUPPORTED_SKILL = "__none__";
+const STORY_LEGAL_PATHS = {
+  terms: "story/terms-of-service",
+  privacy: "story/privacy-policy",
+};
+
+/** Plain text on a site that does not have the page (yet). */
+function LegalLink({
+  path,
+  children,
+}: {
+  path: string;
+  children: ReactNode;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  return hasPage(path) ? (
+    <Link
+      href={`/${locale}/${path}`}
+      className="underline hover:text-foreground"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {children}
+    </Link>
+  ) : (
+    <>{children}</>
+  );
+}
 
 /**
  * Props for custom widget
@@ -148,6 +177,11 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
   const newsletterPromo = useNewsletterPromo(user);
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
+  const {
+    intro,
+    accountOnly = false,
+    legalPaths = STORY_LEGAL_PATHS,
+  } = useLoginPresentation();
   const { t: tNewsletter } = newsletterTranslation.scopedT(locale);
   const data = useWidgetValue<typeof definition.POST>();
   const email = useWatch({ control: form.control, name: "email" });
@@ -263,14 +297,16 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         <CardTitle className="text-2xl tracking-tight">
           {t("form.title")}
         </CardTitle>
-        <CardDescription>{t("form.description")}</CardDescription>
-        <P
-          data-testid="signup-privacy-line"
-          className="m-0 mt-1 text-balance text-center text-xs leading-relaxed text-muted-foreground"
-        >
-          <Lock className="mr-1.5 inline-block h-3 w-3 align-[-2px]" />
-          {t("form.privacy")}
-        </P>
+        <CardDescription>{intro ?? t("form.description")}</CardDescription>
+        {!accountOnly && (
+          <P
+            data-testid="signup-privacy-line"
+            className="m-0 mt-1 text-balance text-center text-xs leading-relaxed text-muted-foreground"
+          >
+            <Lock className="mr-1.5 inline-block h-3 w-3 align-[-2px]" />
+            {t("form.privacy")}
+          </P>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-5 p-6 pt-4 sm:p-8 sm:pt-4">
         {/* Names stack — the auth card is phone-width on every screen */}
@@ -322,13 +358,15 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
             right above the submit button. With the referral field between
             them, "accept the terms" was the most frequent signup block on
             prod (2026-11-30): people scrolled past it to the button. */}
-        <TextFieldWidget
-          fieldName="referralCode"
-          field={children.referralCode}
-          autoCapitalize="none"
-          autoComplete="off"
-          spellCheck={false}
-        />
+        {!accountOnly && (
+          <TextFieldWidget
+            fieldName="referralCode"
+            field={children.referralCode}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        )}
 
         {/* Creator support selector - only shown when user has UUID skills in localStorage */}
         {hasUuidSkills && (
@@ -372,7 +410,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         {/* Newsletter opt-in: explicit, never pre-ticked, details in the tooltip.
             Dropped when this visitor's lead already holds a confirmed
             subscription: it carries over to the new account on its own. */}
-        {newsletterPromo.state !== "confirmed" && (
+        {!accountOnly && newsletterPromo.state !== "confirmed" && (
           <FormField
             control={form.control}
             name="subscribeToNewsletter"
@@ -467,23 +505,13 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                     </Span>
                     <Span className="text-xs font-normal text-muted-foreground">
                       {t("fields.acceptTerms.descriptionPrefix")}{" "}
-                      <Link
-                        href={`/${locale}/story/terms-of-service`}
-                        className="underline hover:text-foreground"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                      <LegalLink path={legalPaths.terms}>
                         {t("fields.acceptTerms.termsLink")}
-                      </Link>{" "}
+                      </LegalLink>{" "}
                       {t("fields.acceptTerms.descriptionAnd")}{" "}
-                      <Link
-                        href={`/${locale}/story/privacy-policy`}
-                        className="underline hover:text-foreground"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                      <LegalLink path={legalPaths.privacy}>
                         {t("fields.acceptTerms.conditionsLink")}
-                      </Link>
+                      </LegalLink>
                       {t("fields.acceptTerms.descriptionSuffix")}
                     </Span>
                   </Label>

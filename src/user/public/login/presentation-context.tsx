@@ -3,8 +3,15 @@
 import type { Context, JSX, ReactNode } from "react";
 import { createContext, useContext, useMemo } from "react";
 
+/** How a site shows the shared sign-in and sign-up forms. */
 export interface LoginPresentationOptions {
   hideSignUp: boolean;
+  /** Replaces the sentence below the heading. */
+  intro?: string;
+  /** Leaves out what belongs to the chat offer: referral code and newsletter. */
+  accountOnly?: boolean;
+  /** Pages of the legal texts, below the locale. */
+  legalPaths?: { terms: string; privacy: string };
 }
 
 const DEFAULT_LOGIN_PRESENTATION: LoginPresentationOptions = {
@@ -23,14 +30,22 @@ const LoginPresentationContext: Context<LoginPresentationOptions> =
   (globalThis.__vibeLoginPresentationContext ??=
     createContext<LoginPresentationOptions>(DEFAULT_LOGIN_PRESENTATION));
 
+/** What is not given here comes from the provider around this one. */
 export function LoginPresentationProvider({
-  hideSignUp,
   children,
-}: {
-  hideSignUp: boolean;
-  children: ReactNode;
-}): JSX.Element {
-  const value = useMemo(() => ({ hideSignUp }), [hideSignUp]);
+  ...given
+}: Partial<LoginPresentationOptions> & { children: ReactNode }): JSX.Element {
+  const outer = useContext(LoginPresentationContext);
+  const {
+    hideSignUp = outer.hideSignUp,
+    intro = outer.intro,
+    accountOnly = outer.accountOnly,
+    legalPaths = outer.legalPaths,
+  } = given;
+  const value = useMemo(
+    () => ({ hideSignUp, intro, accountOnly, legalPaths }),
+    [hideSignUp, intro, accountOnly, legalPaths],
+  );
   return (
     <LoginPresentationContext.Provider value={value}>
       {children}
