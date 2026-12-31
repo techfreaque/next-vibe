@@ -51,6 +51,8 @@ it("names the chosen period only when the figure covers it", () => {
   expect(covered("2026-01-01", "2026-12-30")).toMatch(
     /^Jan 1\s–\sDec 29, 2026$/,
   );
+  expect(covered("2026-01-01", "2027-01-01")).toBe("2026");
+  expect(covered("2026-01-01", "2026-12-01")).toMatch(/^Jan\s–\sNov 2026$/);
 });
 
 it("keeps one decimal of a percentage", () => {

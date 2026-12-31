@@ -21,7 +21,7 @@ export interface CollectionSlotsProps {
   emptyAction?: ReactNode;
   /** Above the records, below the control panel (a quick-add line). */
   header?: ReactNode;
-  /** Figures about the records: above them, on a phone below them. */
+  /** Figures about the records, above them. Silent while the list is empty. */
   summary?: ReactNode;
   /** Show matches before presets and supplementary controls during a search. */
   searchResultsFirst?: boolean;

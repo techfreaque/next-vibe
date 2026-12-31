@@ -221,6 +221,86 @@ export function sortRows(rows: readonly Row[], order: Order): Row[] {
   });
 }
 
+const MAX_FACTS = 5;
+
+/** A table of one row: its facts in one line instead of a frame and a header. */
+function OneRow({
+  result,
+  row,
+  heading,
+  locale,
+  onOpen,
+}: Pick<RowsProps, "result" | "heading" | "locale" | "onOpen"> & {
+  row: Row;
+}): JSX.Element {
+  const columns = shownColumns(result.columns);
+  const name = columns.find((column) => !isNumeric(column));
+  const label = name ? formatCell(name, row, locale) : "–";
+  // Every amount beside it already carries the currency.
+  const isCurrency = columns.some(
+    ({ currencyColumn }) =>
+      currencyColumn && row.cells[currencyColumn] === label,
+  );
+  const facts = columns.filter(
+    (column) => column !== name && formatCell(column, row, locale) !== "–",
+  );
+  return (
+    <ListItem
+      className="bg-card"
+      wrapTitle
+      wrapSubtitle
+      title={heading}
+      subtitle={
+        [isCurrency || label === "–" ? undefined : label, result.note]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
+      meta={
+        facts.length > 0 ? (
+          <Div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-1">
+            {facts.map((column) => (
+              <Span key={column.id} className="tabular-nums">
+                {column.label && column.label !== heading
+                  ? `${column.label} `
+                  : ""}
+                {column.type === "status" ? (
+                  pill(column, row, locale)
+                ) : (
+                  <Span className="text-sm font-semibold text-foreground">
+                    {formatCell(column, row, locale)}
+                  </Span>
+                )}
+              </Span>
+            ))}
+          </Div>
+        ) : undefined
+      }
+      onClick={opener(row.link, onOpen)}
+    />
+  );
+}
+
+function fitsOneLine({
+  rows,
+  columns,
+  footer,
+  link,
+  filteredTotal,
+}: RowsResult): boolean {
+  const [row] = rows;
+  return (
+    rows.length === 1 &&
+    filteredTotal <= 1 &&
+    row !== undefined &&
+    !row.detail &&
+    !row.actions?.length &&
+    !row.marked &&
+    !footer &&
+    !link?.label &&
+    shownColumns(columns).length <= MAX_FACTS + 1
+  );
+}
+
 export function Rows({
   result,
   display,
@@ -274,6 +354,18 @@ export function Rows({
       <Section {...frame} note={undefined}>
         <Note>{result.note || t("view.empty")}</Note>
       </Section>
+    );
+  }
+  const [only] = result.rows;
+  if (only && display === "table" && fitsOneLine(result)) {
+    return (
+      <OneRow
+        result={result}
+        row={only}
+        heading={heading}
+        locale={locale}
+        onOpen={onOpen}
+      />
     );
   }
   // Without a name, the first number that has a value leads the row.
@@ -395,15 +487,15 @@ export function Rows({
                 .filter(({ type }) => type === "status")
                 .map((column) => pill(column, row, locale))}
               meta={
-                display === "table" && values.length > 0 ? (
+                display === "table" && showsAll && values.length > 0 ? (
                   <Div className="flex min-w-0 flex-col gap-1 tabular-nums [overflow-wrap:anywhere]">
                     {values}
                   </Div>
                 ) : undefined
               }
               trailing={
-                display !== "table" && values.length > 0 ? (
-                  <Div className="flex flex-col items-end tabular-nums">
+                !(display === "table" && showsAll) && values.length > 0 ? (
+                  <Div className="flex max-w-40 flex-col items-end text-end tabular-nums">
                     {values}
                   </Div>
                 ) : undefined

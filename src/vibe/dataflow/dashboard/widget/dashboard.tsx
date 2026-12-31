@@ -14,6 +14,7 @@ import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-bas
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { formatTimestamp } from "../../../core/i18n/core/localization-utils";
 import type { WidgetData } from "../../../core/utils/json";
+import { EmptyListContext } from "../../../unified-ui/_shared/empty-list";
 import { LandingSlotContext } from "../../../unified-ui/_shared/landing-slot";
 import {
   useWidgetContext,
@@ -96,6 +97,58 @@ function isSilent({ display, result, alert }: ShownBlock): boolean {
   );
 }
 
+/** No rows, or a zero: nothing an empty list has not said already. */
+export function hasNothing({ result, problem }: ShownBlock): boolean {
+  switch (result?.kind) {
+    case "scalar":
+      return !Number(result.current.value) && !result.more?.length;
+    case "goal":
+      return result.current === 0;
+    case "groups":
+    case "records":
+      return result.rows.every(({ cells }) =>
+        result.columns.every(
+          ({ id, type, unit }) =>
+            !(type === "number" || type === "decimal" || unit) ||
+            !Number(cells[id]),
+        ),
+      );
+    case "series":
+      return result.lines.every(({ points }) =>
+        points.every(({ value }) => !Number(value)),
+      );
+    default:
+      return !result && !problem;
+  }
+}
+
+/** Numbers that share a row with a taller block keep their own height. */
+export function besideTaller(blocks: readonly ShownBlock[]): Set<string> {
+  const short = new Set<string>();
+  let row: ShownBlock[] = [];
+  let used = 0;
+  const close = (): void => {
+    if (row.some(({ display }) => display !== "tile")) {
+      for (const { id, display } of row) {
+        if (display === "tile") {
+          short.add(id);
+        }
+      }
+    }
+    row = [];
+    used = 0;
+  };
+  for (const block of blocks) {
+    if (used + block.width > 12) {
+      close();
+    }
+    row.push(block);
+    used += block.width;
+  }
+  close();
+  return short;
+}
+
 /** Only what is stored: results and headings come back from the server. */
 function storedBlock(block: ShownBlock): SenseBlock {
   return senseBlockSchema.parse(block);
@@ -159,6 +212,7 @@ export function SenseDashboardWidget({
   const interactive = useWidgetIsInteractive();
   const embedded = useWidgetResponseOnly() === true && interactive;
   const below = useContext(LandingSlotContext);
+  const emptyList = useContext(EmptyListContext);
   const read = useWidgetEndpointMutations()?.read;
   const reload =
     onReload ??
@@ -214,6 +268,24 @@ export function SenseDashboardWidget({
   if (!view) {
     return <LoadingBlock />;
   }
+  if (emptyList && !editing && !view.notice && view.blocks.every(hasNothing)) {
+    return <></>;
+  }
+  const customize = inline &&
+    controls &&
+    interactive &&
+    !embedded &&
+    !view.notice && (
+      <Button
+        type="button"
+        size="sm"
+        variant={editing ? "secondary" : "ghost"}
+        className="ms-auto shrink-0"
+        onClick={() => setEditing(!editing)}
+      >
+        {editing ? t("edit.done") : t("edit.start")}
+      </Button>
+    );
   const lastAction = view.actions.at(-1);
   const secondaryActions = view.actions.slice(0, -1);
   const pinnedActions = secondaryActions.slice(0, compactSecondaryActions);
@@ -306,18 +378,7 @@ export function SenseDashboardWidget({
           }
         />
       )}
-      {inline && controls && interactive && !embedded && !view.notice && (
-        <Div className="flex justify-end">
-          <Button
-            type="button"
-            size="sm"
-            variant={editing ? "secondary" : "ghost"}
-            onClick={() => setEditing(!editing)}
-          >
-            {editing ? t("edit.done") : t("edit.start")}
-          </Button>
-        </Div>
-      )}
+      {customize && filters && <Div className="flex">{customize}</Div>}
       {view.notice ? (
         <Notice notice={view.notice} onOpen={canOpen} />
       ) : (
@@ -326,7 +387,12 @@ export function SenseDashboardWidget({
           {controls &&
             interactive &&
             !embedded &&
-            (filters ?? <DashboardPeriodChoice view={view} />)}
+            (filters ?? (
+              <Div className="flex min-w-0 items-end gap-2">
+                <DashboardPeriodChoice view={view} />
+                {customize}
+              </Div>
+            ))}
           {editing ? (
             <EditableBlocks view={view} endpoint={endpoint} reload={reload} />
           ) : view.blocks.length === 0 ? (
@@ -387,13 +453,14 @@ export function BlockGrid({
   onOpen?: (link: SenseLink) => void;
 }): JSX.Element {
   const paired = pairedOnPhone(blocks);
+  const short = besideTaller(blocks);
   return (
     <Div className="grid min-w-0 grid-cols-12 gap-3">
       {blocks.map((block) => (
         <Div
           key={block.id}
           data-sense-block={block.id}
-          className={`min-w-0 ${paired.has(block.id) ? "col-span-6" : "col-span-12"} ${SPAN[block.width]}`}
+          className={`min-w-0 ${paired.has(block.id) ? "col-span-6" : "col-span-12"} ${SPAN[block.width]} ${short.has(block.id) ? "self-start" : ""}`}
         >
           <BlockResult
             block={block}
@@ -484,7 +551,7 @@ export function DashboardPeriodChoice({
     ? firstPeriod
     : undefined;
   return (
-    <Div className="w-full @md:w-64">
+    <Div className="min-w-0 flex-1 @md:w-64 @md:flex-none">
       <Choice
         label={t("view.period")}
         value={view.period ?? commonPeriod ?? OWN_PERIODS}

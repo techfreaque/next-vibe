@@ -93,10 +93,17 @@ export function formatCovered(
   if (firstDay.endsWith("-01") && end.getTime() === nextMonth) {
     return formatBucketLabel(firstDay, "month", locale, "long");
   }
+  const wholeMonths = [start, end].every(
+    (date) => date.getUTCDate() === 1 && date.getTime() % 86_400_000 === 0,
+  );
+  const nextYear = Date.UTC(start.getUTCFullYear() + 1, 0);
+  if (wholeMonths && start.getUTCMonth() === 0 && end.getTime() === nextYear) {
+    return String(start.getUTCFullYear());
+  }
   // A heading has little room: a year both days share is written once.
   return new Intl.DateTimeFormat(toIntlLocale(locale), {
     month: "short",
-    day: "numeric",
+    ...(wholeMonths ? {} : { day: "numeric" }),
     year: "numeric",
     timeZone: "UTC",
   }).formatRange(start, new Date(end.getTime() - 1));

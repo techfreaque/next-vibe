@@ -50,6 +50,7 @@ import { z } from "zod";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
+import { EmptyListContext } from "../../_shared/empty-list";
 import {
   ControlPanel,
   ControlPanelPager,
@@ -1662,9 +1663,9 @@ export function ResourceWorkspace({
       >
         {header}
         {collectionSummary && (
-          <Div className="order-last mt-3 empty:hidden @2xl/rw:order-none @2xl/rw:mt-0 @2xl/rw:mb-3">
-            {collectionSummary}
-          </Div>
+          <EmptyListContext.Provider value={showEmpty}>
+            <Div className="mb-3 empty:hidden">{collectionSummary}</Div>
+          </EmptyListContext.Provider>
         )}
         <Div
           className={cn(
