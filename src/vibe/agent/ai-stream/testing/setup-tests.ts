@@ -16,11 +16,11 @@
 // server-only guard: mark this as a server context
 import "server-only";
 
-import { afterAll } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
+import { afterAll } from "bun:test";
 // Load env vars (.env) and derive NEXT_PUBLIC_AGENT_* flags BEFORE any
 // module that reads agentEnvAvailability is imported.
 import { installTransactionGuard } from "next-vibe/database/transaction-guard";

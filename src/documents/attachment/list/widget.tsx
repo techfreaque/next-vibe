@@ -122,16 +122,18 @@ export function AttachmentCollectionControls({
               locale={locale}
               label={t("list.widget.upload")}
               onClick={() => {
-                void import("../upload/definition").then(({ default: endpoint }) => {
-                  saveDirectoryHistory();
-                  return navigation.push(endpoint.POST, {
-                    data: {
-                      companyId,
-                      folder,
-                      recordType: AttachmentRecordType.COMPANY,
-                    },
-                  });
-                });
+                void import("../upload/definition").then(
+                  ({ default: endpoint }) => {
+                    saveDirectoryHistory();
+                    return navigation.push(endpoint.POST, {
+                      data: {
+                        companyId,
+                        folder,
+                        recordType: AttachmentRecordType.COMPANY,
+                      },
+                    });
+                  },
+                );
               }}
             />
           )}

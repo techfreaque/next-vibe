@@ -632,7 +632,9 @@ export function AnalyticsSegmented<TValue extends string>({
               option.value === value && "bg-muted",
             )}
           >
-            <Text className={size === "field" ? "text-sm" : "text-xs"}>{option.label}</Text>
+            <Text className={size === "field" ? "text-sm" : "text-xs"}>
+              {option.label}
+            </Text>
           </StyledPressable>
         ))}
       </StyledView>

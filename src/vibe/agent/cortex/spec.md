@@ -44,14 +44,14 @@ The system prompt is assembled from cortex fragments at runtime. Cortex is a `tr
 
 **Per-section rules:**
 
-| Section                   | What's shown                             | Budget (default) |
-| ------------------------- | ---------------------------------------- | ---------------- |
-| `/memories/`              | First lines, best matches first          | 7500 tokens      |
-| `/documents/`             | Trimmed tree, passages that match        | 5000 tokens      |
-| `/threads/`               | Top N semantic chunks for this turn      | 800 tokens       |
-| `/tasks/`                 | Recent active tasks only                 | 300 tokens       |
-| `/skills/`                | Names + taglines only                    | 200 tokens       |
-| `/uploads/`, `/searches/` | Count only                               | overhead         |
+| Section                   | What's shown                        | Budget (default) |
+| ------------------------- | ----------------------------------- | ---------------- |
+| `/memories/`              | First lines, best matches first     | 7500 tokens      |
+| `/documents/`             | Trimmed tree, passages that match   | 5000 tokens      |
+| `/threads/`               | Top N semantic chunks for this turn | 800 tokens       |
+| `/tasks/`                 | Recent active tasks only            | 300 tokens       |
+| `/skills/`                | Names + taglines only               | 200 tokens       |
+| `/uploads/`, `/searches/` | Count only                          | overhead         |
 
 The favorite's "Memory per answer" sets the `/memories/` budget (`memory-budget.ts`, one function for the editor and the server). Below the default, notes come shorter or not at all, passages from documents shrink in step, and the prompt tells the model to look the rest up. Above it, notes are opened in full, best matches first. The model and the conversation length limit what is used: memory gets at most a quarter of the room beside the instructions. The stored choice never changes.
 

@@ -107,7 +107,9 @@ function readCommittedFiles(
   for (const name of names) {
     // `<id> blob <size>`, the content and a line break, or `<name> missing`.
     const headerEnd = stdout.indexOf("\n", offset);
-    const [, type, size] = stdout.toString("utf8", offset, headerEnd).split(" ");
+    const [, type, size] = stdout
+      .toString("utf8", offset, headerEnd)
+      .split(" ");
     offset = headerEnd + 1;
     if (type === "blob") {
       const end = offset + Number(size);

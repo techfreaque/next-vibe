@@ -55,7 +55,10 @@ import {
   refuseAboveCallBudget,
 } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
-import { formatCreditPrice, formatCreditRounded } from "@/products/credit-money";
+import {
+  formatCreditPrice,
+  formatCreditRounded,
+} from "@/products/credit-money";
 
 import { freeUseMessage } from "../../ai-stream/free-use-notice/notice";
 import {

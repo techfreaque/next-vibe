@@ -57,7 +57,10 @@ import {
   compactImageForVision,
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
 } from "../../../media/shared/compact-vision-image";
-import { compactAudioForStt, probeMediaBytes } from "../../../media/shared/ffmpeg";
+import {
+  compactAudioForStt,
+  probeMediaBytes,
+} from "../../../media/shared/ffmpeg";
 import { probeImage } from "../../../media/shared/image-ops";
 import {
   mediaContentKey,

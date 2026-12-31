@@ -178,7 +178,7 @@ export const translations = {
     repository: {
       messages: {
         sideSiteNeedsNoPush:
-          "The servers of this installation run another site. Build an image of \"{{site}}\" with --push=false.",
+          'The servers of this installation run another site. Build an image of "{{site}}" with --push=false.',
         tanstackRollingDeployUnavailable:
           "The HA rollout stages Next.js assets. Build the TanStack candidate locally with --push=false for the isolated S2 canary.",
         buildStart: "🐳 Building {{image}}:{{tag}} ...",

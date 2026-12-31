@@ -517,11 +517,7 @@ export function ApprovedModels(): JSX.Element {
     })();
   };
 
-  const chatStarts = isOpen(
-    value,
-    draft,
-    startingModel(value, draft, "chat"),
-  );
+  const chatStarts = isOpen(value, draft, startingModel(value, draft, "chat"));
   const nothingRuns = value.models.every(
     ({ providers }) => providers.length === 0,
   );

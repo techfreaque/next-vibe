@@ -90,9 +90,7 @@ export async function aiSummary(
         to: new Date(end.getTime() - 1).toISOString().slice(0, 10),
         attentionAvailable: true,
         recent: [],
-        destinationCounts: [
-          { alias: "approved-models", count: usable.length },
-        ],
+        destinationCounts: [{ alias: "approved-models", count: usable.length }],
         attention: flagged
           ? [
               {

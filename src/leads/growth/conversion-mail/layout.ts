@@ -34,8 +34,7 @@ export function renderConversionLayout(
   const number = new Intl.NumberFormat(toIntlLocale(locale));
   const signup = props.kind === "signup";
   const risky =
-    props.highPaymentRisk === true ||
-    Boolean(props.attemptActivity?.purchaseCluster);
+    props.highPaymentRisk || Boolean(props.attemptActivity?.purchaseCluster);
   const payment =
     props.amount && props.provider
       ? t("value.paymentVia", {

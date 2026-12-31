@@ -247,9 +247,10 @@ export function creditUsageCte(
       : filters.actor === UsageActor.USERS
         ? sql`AND b.user_id IS NOT NULL`
         : sql``;
-  const internalFilter = filters.includeInternal || filters.person
-    ? sql``
-    : sql`AND ${externalSpender(sql`b.user_id`)}`;
+  const internalFilter =
+    filters.includeInternal || filters.person
+      ? sql``
+      : sql`AND ${externalSpender(sql`b.user_id`)}`;
   const modelFilter = filters.model
     ? sql`AND b.model = ${filters.model}`
     : sql``;

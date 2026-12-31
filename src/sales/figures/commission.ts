@@ -113,18 +113,22 @@ export async function readCommission(
   const earnedRows = rows.flatMap(({ key, cells }) =>
     key.startsWith("unattributed:")
       ? []
-      : [{
-          key,
-          cells: {
-            name: cells.name,
-            base: cells.base,
-            commission: cells.commission,
-            currency: cells.currency,
+      : [
+          {
+            key,
+            cells: {
+              name: cells.name,
+              base: cells.base,
+              commission: cells.commission,
+              currency: cells.currency,
+            },
           },
-        }],
+        ],
   );
   const { unattributedCount, withoutPlanCount } = report.data;
-  const items: NonNullable<SalesFiguresResponseOutput["commissionWarnings"]>["items"] = [];
+  const items: NonNullable<
+    SalesFiguresResponseOutput["commissionWarnings"]
+  >["items"] = [];
   if (unattributedCount > 0) {
     items.push({
       key: "unattributed",

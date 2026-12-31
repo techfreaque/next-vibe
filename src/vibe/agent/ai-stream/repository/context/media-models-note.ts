@@ -120,7 +120,8 @@ export function mediaModelsNote(params: {
   someoneToAsk: boolean;
   mayCall: (toolName: string) => boolean;
 }): string {
-  const { image, video, music, picked, balance, mayCall, someoneToAsk } = params;
+  const { image, video, music, picked, balance, mayCall, someoneToAsk } =
+    params;
   const rule = (model: string | undefined): string =>
     otherModelRule(model, params.someoneToAsk);
   const lines = [

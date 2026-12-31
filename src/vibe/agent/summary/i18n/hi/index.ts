@@ -69,8 +69,7 @@ export const translations: typeof enTranslations = {
   failedAnswers: "असफल जवाब",
   failedAccount: "प्रोवाइडर ने आपका अकाउंट ठुकराया, इसलिए रुके जवाब: {{count}}",
   failedError: "गड़बड़ी पर खत्म हुए जवाब: {{count}}",
-  failedErrorHint:
-    "वजह एरर लॉग में दिखती है। बार-बार हो तो कोई दूसरा मॉडल दें।",
+  failedErrorHint: "वजह एरर लॉग में दिखती है। बार-बार हो तो कोई दूसरा मॉडल दें।",
   otherModels: "दूसरे मॉडल",
   openErrorLog: "एरर लॉग खोलें",
   failedRefused: "प्रोवाइडर के अपने नियमों से ठुकराए गए अनुरोध: {{count}}",

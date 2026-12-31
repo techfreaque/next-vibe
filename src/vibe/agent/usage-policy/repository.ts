@@ -16,7 +16,6 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { envAvailability } from "../availability/env-availability";
 import { stateDir } from "../ai-stream/providers/native-agent/runtime/paths";
 import {
   changeSourcePolicyRow,
@@ -24,6 +23,7 @@ import {
   readSourcePolicyRows,
   type SourcePolicyRow,
 } from "../ai-stream/providers/native-agent/runtime/state-store";
+import { envAvailability } from "../availability/env-availability";
 import { agentSourcePolicies, agentUserSourceGrants } from "./db";
 import type { OverrideAction, UserSourceGrantOutput } from "./fields";
 import { scopedTranslation } from "./i18n";

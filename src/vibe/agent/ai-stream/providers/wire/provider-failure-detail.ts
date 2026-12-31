@@ -51,14 +51,12 @@ const errorFields = z.looseObject({
 });
 const errorBody = z.union([
   z.looseObject({ error: errorFields }).transform(({ error }) => error),
-  z
-    .looseObject({ error: z.string() })
-    .transform(({ error }) => ({
-      message: error,
-      code: null,
-      type: null,
-      metadata: undefined,
-    })),
+  z.looseObject({ error: z.string() }).transform(({ error }) => ({
+    message: error,
+    code: null,
+    type: null,
+    metadata: undefined,
+  })),
   errorFields,
 ]);
 type ErrorFields = z.infer<typeof errorBody>;

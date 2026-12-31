@@ -54,9 +54,7 @@ export async function settleFallbackOutput(
     errorResponseSchema.safeParse(outcome).data?.errorType.errorKey;
   state.fallbackToolOutputs.settle(
     toolCallId,
-    value.success
-      ? await liveToolOutputForModel(value.data, state.p)
-      : null,
+    value.success ? await liveToolOutputForModel(value.data, state.p) : null,
     failedErrorKey === undefined
       ? undefined
       : failedErrorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey
