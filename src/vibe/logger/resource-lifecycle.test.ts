@@ -131,6 +131,18 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
       page.window.document.body.append(image);
       return image;
     };
+    // A chat view swaps a failed preview for a new element, and the person
+    // goes on to another chat while that one settles.
+    for (const outcome of ["load", "error"]) {
+      const failed = badge(`/files/preview-${outcome}.png`);
+      fireBrowserError(page, failed);
+      failed.remove();
+      const copy = badge(`/files/preview-${outcome}.png`);
+      Object.defineProperty(copy, "complete", { value: false });
+      jest.advanceTimersByTime(2_500);
+      copy.remove();
+      copy.dispatchEvent(new page.window.Event(outcome));
+    }
     for (const src of ["data:image/svg+xml,<svg/>", "/images/badges/a.svg"]) {
       badge(src).dispatchEvent(new page.window.Event("error"));
     }
@@ -141,6 +153,17 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
   });
   jest.useRealTimers();
   expect(rows).toEqual([
+    ...[
+      { outcome: "load", level: "info" },
+      { outcome: "error", level: "warn" },
+    ].map(({ outcome, level }) => ({
+      level,
+      message: "Resource failed to load: <img>",
+      context: expect.objectContaining({
+        resource: `/files/preview-${outcome}.png`,
+        replacementImageOutcome: outcome,
+      }),
+    })),
     {
       level: "info",
       message: OperationalOutcome.SCRIPT_MADE_LOAD_ERROR,

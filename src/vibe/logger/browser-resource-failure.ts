@@ -1345,6 +1345,8 @@ export function handleResourceLoadError(
         // The hidden tab unloaded before the copy could be loaded again.
         (!completed && copyRetryAfterHidden === "waiting") ||
         (completed && image !== null && replacementImageDecoded(image, src)) ||
+        // Its replacement loaded, even if that one has left the page since.
+        (completed && replacementOutcome === "load") ||
         (completed &&
           image !== null &&
           externalImageFallbackDecodedAfterDetach(event, src)) ||
