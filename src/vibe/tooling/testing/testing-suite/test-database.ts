@@ -2,12 +2,17 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
+import { setDefaultTimeout } from "bun:test";
 
 import { readJournaledMigrations } from "../../../database/migrate/journal";
 import {
   migratePglite,
   pgliteMigrationSql,
 } from "../../../database/migrate/pglite";
+
+// All migrations take about 5 seconds, Bun's default limit, and longer under load.
+// This covers the hooks and tests of every file that uses this helper.
+setDefaultTimeout(60_000);
 
 let snapshot: Promise<Blob> | undefined;
 
