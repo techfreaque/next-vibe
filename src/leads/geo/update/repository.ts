@@ -262,20 +262,33 @@ export async function backfillLeadCountries(
     );
     return { backfilled: 0, unresolved: rows[0]?.n ?? 0 };
   }
+  // One read of the leads for both the batch and the number still open: the
+  // table has no index for this, and each read costs the database 0.7 s.
   // PostgreSQL can recheck the email index even on a country-only update.
   // Leave existing duplicate emails for repair without blocking other leads.
-  const { rows } = await db.execute<
-    QueryResultRow & { id: string; ip: string }
+  const { rows: found } = await db.execute<
+    QueryResultRow & { open: number; id: string | null; ip: string | null }
   >(sql`
-    SELECT l.id, ${LEAD_IP_SQL} AS ip FROM leads l
-    WHERE ${open}
-      AND NOT EXISTS (
+    WITH open_leads AS MATERIALIZED (
+      SELECT l.id, l.email, l.created_at, ${LEAD_IP_SQL} AS ip
+      FROM leads l WHERE ${open}
+    )
+    SELECT total.open, batch.id, batch.ip
+    FROM (SELECT count(*)::int AS open FROM open_leads) total
+    LEFT JOIN (
+      SELECT o.id, o.ip, o.created_at FROM open_leads o
+      WHERE NOT EXISTS (
         SELECT 1 FROM leads duplicate
-        WHERE duplicate.email = l.email AND duplicate.id <> l.id
+        WHERE duplicate.email = o.email AND duplicate.id <> o.id
       )
-    ORDER BY l.created_at DESC
-    LIMIT ${limit}
+      ORDER BY o.created_at DESC
+      LIMIT ${limit}
+    ) batch ON true
+    ORDER BY batch.created_at DESC
   `);
+  const rows = found.flatMap(({ id, ip }) =>
+    id !== null && ip !== null ? [{ id, ip }] : [],
+  );
   let backfilled = 0;
   if (rows.length > 0) {
     // Yield between groups of lookups so an hourly backfill can share the JS
@@ -318,10 +331,7 @@ export async function backfillLeadCountries(
       );
     }
   }
-  const { rows: remaining } = await db.execute<QueryResultRow & { n: number }>(
-    sql`SELECT count(*)::int AS n FROM leads l WHERE ${open}`,
-  );
-  return { backfilled, unresolved: remaining[0]?.n ?? 0 };
+  return { backfilled, unresolved: (found[0]?.open ?? 0) - backfilled };
 }
 
 export class GeoUpdateRepository {
