@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Patrí k",
       description:
-        "Vyplňte pri kontaktnej osobe alebo ďalšej adrese, ktorá patrí k firme.",
+        "Vyplňte pri kontaktnej osobe firmy alebo pri ďalšej adrese kontaktu.",
       placeholder: "Bez firmy, samostatný kontakt",
     },
     kind: {
@@ -322,7 +322,9 @@ export const translations: typeof enTranslations = {
       "IBAN {{value}} nesedí v kontrolnom súčte. Skontrolujte preklepy.",
     invalidEmail: "{{value}} nie je platná e-mailová adresa.",
     invalidParent:
-      "Nadradený kontakt musí byť firma z adresára tej istej firmy.",
+      "Vyberte kontakt z tej istej firmy, ktorý sám nepatrí k inému kontaktu.",
+    personParent:
+      "Súkromná osoba môže mať ďalšie adresy, ale nie kontaktné osoby. Vyberte fakturačnú, dodaciu alebo inú adresu.",
     duplicateCode: "Číslo {{code}} už v tejto firme používa iný kontakt.",
     partnerCompany: "Tento kontakt patrí inej firme ako doklad.",
     partnerNotCustomer: "Tento kontakt nie je označený ako odberateľ.",
@@ -438,6 +440,7 @@ export const translations: typeof enTranslations = {
     newBill: "Nová prijatá faktúra",
     newContact: "Nový kontakt",
     addPerson: "Pridať osobu alebo adresu",
+    addAddress: "Pridať fakturačnú adresu",
     edit: "Upraviť",
     archive: "Archivovať",
     restore: "Obnoviť",

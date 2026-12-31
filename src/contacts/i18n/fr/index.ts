@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Rattaché à",
       description:
-        "À renseigner pour un interlocuteur ou une adresse supplémentaire d'une société.",
+        "À renseigner pour un interlocuteur d'une société ou une adresse supplémentaire d'un contact.",
       placeholder: "Aucune entreprise, contact à part",
     },
     kind: {
@@ -329,7 +329,9 @@ export const translations: typeof enTranslations = {
       "L'IBAN {{value}} est invalide (clé de contrôle erronée). Vérifiez la saisie.",
     invalidEmail: "{{value}} n'est pas une adresse e-mail valide.",
     invalidParent:
-      "Le contact de rattachement doit être une société du même carnet d'adresses.",
+      "Choisis un contact de la même société qui n'est pas lui-même rattaché à un autre contact.",
+    personParent:
+      "Un particulier peut avoir plusieurs adresses, mais pas d'interlocuteurs. Choisis adresse de facturation, de livraison ou autre adresse.",
     duplicateCode:
       "La référence {{code}} est déjà attribuée à un autre contact de cette société.",
     partnerCompany:
@@ -449,6 +451,7 @@ export const translations: typeof enTranslations = {
     newBill: "Nouvelle facture fournisseur",
     newContact: "Nouveau contact",
     addPerson: "Ajouter un interlocuteur ou une adresse",
+    addAddress: "Ajouter une adresse de facturation",
     edit: "Modifier",
     archive: "Archiver",
     restore: "Restaurer",

@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Gehört zu",
       description:
-        "Für Ansprechpartner oder weitere Adressen eines Unternehmenskontakts.",
+        "Für Ansprechpartner einer Firma oder für eine weitere Adresse eines Kontakts.",
       placeholder: "Keine Firma, eigenständig",
     },
     kind: {
@@ -332,7 +332,9 @@ export const translations: typeof enTranslations = {
       "Die Prüfziffer der IBAN {{value}} stimmt nicht. Bitte auf Tippfehler prüfen.",
     invalidEmail: "{{value}} ist keine gültige E-Mail-Adresse.",
     invalidParent:
-      "Übergeordnet kann nur ein Unternehmenskontakt desselben Unternehmens sein.",
+      "Wähle einen Kontakt aus demselben Unternehmen, der selbst zu keinem anderen Kontakt gehört.",
+    personParent:
+      "Eine Privatperson kann weitere Adressen haben, aber keine Ansprechpartner. Wähle Rechnungsadresse, Lieferadresse oder Weitere Adresse.",
     duplicateCode:
       "Die Nummer {{code}} ist in diesem Unternehmen schon an einen anderen Kontakt vergeben.",
     partnerCompany:
@@ -453,6 +455,7 @@ export const translations: typeof enTranslations = {
     newBill: "Rechnung erfassen",
     newContact: "Neuer Kontakt",
     addPerson: "Ansprechpartner oder Adresse hinzufügen",
+    addAddress: "Rechnungsadresse hinzufügen",
     edit: "Bearbeiten",
     archive: "Archivieren",
     restore: "Wiederherstellen",

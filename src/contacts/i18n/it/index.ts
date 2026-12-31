@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Collegato a",
       description:
-        "Scegli l'azienda a cui appartiene il referente o l'indirizzo.",
+        "Per il referente di un'azienda o per un altro indirizzo di un contatto.",
       placeholder: "Nessuna azienda collegata",
     },
     kind: {
@@ -328,7 +328,9 @@ export const translations: typeof enTranslations = {
       "L'IBAN {{value}} non è valido. Controlla di averlo scritto bene.",
     invalidEmail: "{{value}} non è un indirizzo e-mail valido.",
     invalidParent:
-      "Il contatto principale deve essere un'azienda della stessa rubrica.",
+      "Scegli un contatto della stessa azienda che non sia a sua volta collegato a un altro contatto.",
+    personParent:
+      "Un privato può avere altri indirizzi, ma non referenti. Scegli indirizzo di fatturazione, di consegna o altro indirizzo.",
     duplicateCode:
       "Il codice {{code}} è già assegnato a un altro contatto di questa azienda.",
     partnerCompany:
@@ -448,6 +450,7 @@ export const translations: typeof enTranslations = {
     newBill: "Nuova fattura fornitore",
     newContact: "Nuovo contatto",
     addPerson: "Aggiungi referente o indirizzo",
+    addAddress: "Aggiungi indirizzo di fatturazione",
     edit: "Modifica",
     archive: "Archivia",
     restore: "Ripristina",

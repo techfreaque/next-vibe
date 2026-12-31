@@ -48,7 +48,7 @@ export const translations = {
     parentId: {
       label: "Belongs to",
       description:
-        "Set for a person or an extra address that belongs to a company contact.",
+        "Set for a person at a company or for an extra address of a contact.",
       placeholder: "No company, stands on its own",
     },
     kind: {
@@ -316,7 +316,9 @@ export const translations = {
     invalidIban: "The IBAN {{value}} fails the checksum. Check for typos.",
     invalidEmail: "{{value}} is not a valid email address.",
     invalidParent:
-      "The parent contact must be a company contact in the same company.",
+      "The contact this belongs to must be in the same company and must not belong to another contact itself.",
+    personParent:
+      "A private person can have extra addresses but no contact people. Under Address type, choose Invoice address, Delivery address or Other address.",
     duplicateCode: "Another contact in this company already uses {{code}}.",
     partnerCompany:
       "This contact belongs to another company than the document.",
@@ -430,6 +432,7 @@ export const translations = {
     newBill: "New supplier bill",
     newContact: "New contact",
     addPerson: "Add person or address",
+    addAddress: "Add invoice address",
     edit: "Edit",
     archive: "Archive",
     restore: "Restore",

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Należy do",
       description:
-        "Uzupełnij dla osoby kontaktowej lub dodatkowego adresu firmy.",
+        "Uzupełnij dla osoby kontaktowej w firmie lub dodatkowego adresu kontrahenta.",
       placeholder: "Bez firmy, samodzielny kontakt",
     },
     kind: {
@@ -322,7 +322,9 @@ export const translations: typeof enTranslations = {
       "Suma kontrolna IBAN {{value}} się nie zgadza. Sprawdź, czy nie ma literówki.",
     invalidEmail: "{{value}} to nieprawidłowy adres e-mail.",
     invalidParent:
-      "Kontrahent nadrzędny musi być firmą z tej samej bazy kontrahentów.",
+      "Wybierz kontrahenta z tej samej firmy, który sam nie należy do innego kontrahenta.",
+    personParent:
+      "Osoba prywatna może mieć dodatkowe adresy, ale nie osoby kontaktowe. Wybierz adres do faktury, adres dostawy lub inny adres.",
     duplicateCode: "Symbol {{code}} ma już inny kontrahent w tej firmie.",
     partnerCompany: "Ten kontrahent należy do innej firmy niż dokument.",
     partnerNotCustomer: "Ten kontrahent nie jest oznaczony jako klient.",
@@ -440,6 +442,7 @@ export const translations: typeof enTranslations = {
     newBill: "Nowa faktura zakupowa",
     newContact: "Nowy kontrahent",
     addPerson: "Dodaj osobę lub adres",
+    addAddress: "Dodaj adres do faktury",
     edit: "Edytuj",
     archive: "Archiwizuj",
     restore: "Przywróć",

@@ -72,6 +72,10 @@ export function PartnerFormFields({
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof createDefinition.POST>();
   const isChild = Boolean(form.watch("parentId"));
+  const isChildAddress =
+    isChild &&
+    (form.watch("addressType") ?? PartnerAddressType.CONTACT) !==
+      PartnerAddressType.CONTACT;
   const isCustomer = form.watch("isCustomer") === true;
   const isVendor = form.watch("isVendor") === true;
   const addressTitle = !isChild
@@ -149,7 +153,7 @@ export function PartnerFormFields({
           fieldName="phone"
           field={withValue(fields.phone, undefined, null)}
         />
-        {isChild ? (
+        {isChildAddress ? null : isChild ? (
           <TextFieldWidget
             fieldName="jobTitle"
             field={withValue(fields.jobTitle, undefined, null)}
@@ -173,6 +177,7 @@ export function PartnerFormFields({
         <AdminFormMore
           title={addressTitle}
           expanded={Boolean(
+            isChildAddress ||
             errors.addressLine1 ||
             errors.addressLine2 ||
             errors.postalCode ||

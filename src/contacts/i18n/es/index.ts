@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Pertenece a",
       description:
-        "Selecciona la empresa a la que pertenece esta persona o dirección.",
+        "Para una persona de una empresa o una dirección adicional de un contacto.",
       placeholder: "Sin empresa, independiente",
     },
     kind: {
@@ -327,7 +327,9 @@ export const translations: typeof enTranslations = {
       "El IBAN {{value}} no es válido. Comprueba que lo has escrito bien.",
     invalidEmail: "{{value}} no es una dirección de correo válida.",
     invalidParent:
-      "El contacto principal debe ser una empresa de la misma agenda.",
+      "Elige un contacto de la misma empresa que no pertenezca a otro contacto.",
+    personParent:
+      "Un particular puede tener más direcciones, pero no personas de contacto. Elige dirección de facturación, de entrega u otra dirección.",
     duplicateCode:
       "La referencia {{code}} ya está asignada a otro contacto de esta empresa.",
     partnerCompany:
@@ -448,6 +450,7 @@ export const translations: typeof enTranslations = {
     newBill: "Nueva factura de proveedor",
     newContact: "Nuevo contacto",
     addPerson: "Añadir persona o dirección",
+    addAddress: "Añadir dirección de facturación",
     edit: "Editar",
     archive: "Archivar",
     restore: "Restaurar",

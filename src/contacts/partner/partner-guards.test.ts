@@ -23,7 +23,9 @@ import {
 
 import { contactPartners } from "../db";
 import { PartnerAddressType, PartnerKind } from "../enum";
+import createDefinition from "./create/definition";
 import updateDefinition from "./[partnerId]/update/definition";
+import { loadPartnerParty } from "./shared/document-party";
 
 const TIMEOUT = 60_000;
 
@@ -113,6 +115,51 @@ describe("partner guards", () => {
       expect(!moved.success && moved.errorType).toBe(
         ErrorResponseTypes.VALIDATION_ERROR,
       );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "gives a private person an invoice address, but no contact people",
+    async () => {
+      const [person] = await db
+        .insert(contactPartners)
+        .values({
+          companyId: fixture.companyId,
+          name: "Erika Beispiel",
+          kind: PartnerKind.PERSON,
+          isCustomer: true,
+          city: "Berlin",
+        })
+        .returning({ id: contactPartners.id });
+      const parentId = person?.id ?? "";
+      const add = (addressType: typeof PartnerAddressType.INVOICE | typeof PartnerAddressType.CONTACT) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: createDefinition.POST,
+          data: {
+            companyId: fixture.companyId,
+            parentId,
+            addressType,
+            name: "Erika Beispiel",
+            addressLine1: "Rechnungsweg 1",
+            postalCode: "20095",
+            city: "Hamburg",
+          },
+          user: admin,
+        });
+      const contact = await add(PartnerAddressType.CONTACT);
+      expect(!contact.success && contact.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
+      const invoice = await add(PartnerAddressType.INVOICE);
+      expect(invoice.success ? true : invoice.message).toBe(true);
+      const party = await loadPartnerParty(db, parentId, fixture.companyId);
+      expect(party).toMatchObject({
+        name: "Erika Beispiel",
+        addressLine1: "Rechnungsweg 1",
+        city: "Hamburg",
+      });
     },
     TIMEOUT,
   );

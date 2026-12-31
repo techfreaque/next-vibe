@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Vinculado a",
       description:
-        "Preencha quando a pessoa ou o endereço extra pertencer a uma empresa cadastrada.",
+        "Preencha para uma pessoa de uma empresa ou para outro endereço de um contato.",
       placeholder: "Sem empresa, contato avulso",
     },
     kind: {
@@ -327,7 +327,9 @@ export const translations: typeof enTranslations = {
       "O IBAN {{value}} não passou na verificação. Confira se há erro de digitação.",
     invalidEmail: "{{value}} não é um e-mail válido.",
     invalidParent:
-      "O contato principal precisa ser do tipo empresa e estar na mesma empresa.",
+      "Escolha um contato da mesma empresa que não esteja vinculado a outro contato.",
+    personParent:
+      "Uma pessoa física pode ter outros endereços, mas não contatos. Escolha endereço de cobrança, de entrega ou outro endereço.",
     duplicateCode: "Outro contato desta empresa já usa o código {{code}}.",
     partnerCompany:
       "Este contato é de outra empresa, não da empresa do documento.",
@@ -444,6 +446,7 @@ export const translations: typeof enTranslations = {
     newBill: "Nova conta a pagar",
     newContact: "Novo contato",
     addPerson: "Adicionar pessoa ou endereço",
+    addAddress: "Adicionar endereço de cobrança",
     edit: "Editar",
     archive: "Arquivar",
     restore: "Restaurar",

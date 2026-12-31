@@ -67,7 +67,7 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invoiceId]/get/i18n";
 import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
-import { PartnerAddressType } from "../../../enum";
+import { PartnerAddressType, PartnerKind } from "../../../enum";
 import { formatPartnerCurrencyAmounts } from "../../shared/balance";
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
@@ -147,13 +147,21 @@ export function PartnerGetWidget({
       }),
     );
   };
+  const isPerson = result?.kind === PartnerKind.PERSON;
   const addChild = (): void => {
     if (!result) {
       return;
     }
     void import("../../create/definition").then((mod) =>
       navigation.push(mod.default.POST, {
-        data: { companyId: result.companyId, parentId: result.id },
+        data: {
+          companyId: result.companyId,
+          parentId: result.id,
+          // A private person has no staff: what is added is an address.
+          ...(isPerson
+            ? { name: result.name, addressType: PartnerAddressType.INVOICE }
+            : {}),
+        },
         popNavigationOnSuccess: 1,
         onSuccessCallback: () => void read?.refetch(),
       }),
@@ -394,7 +402,7 @@ export function PartnerGetWidget({
     ? [
         {
           key: "parent",
-          label: t("response.parentName"),
+          label: t("fields.parentId.label"),
           value: result.parentName ?? undefined,
         },
         {
@@ -555,7 +563,7 @@ export function PartnerGetWidget({
       ? [
           {
             key: "child",
-            label: t("widget.addPerson"),
+            label: t(isPerson ? "widget.addAddress" : "widget.addPerson"),
             icon: <UserPlus className="size-4" aria-hidden="true" />,
             onClick: addChild,
           },

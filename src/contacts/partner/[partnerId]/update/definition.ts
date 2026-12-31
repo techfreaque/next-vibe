@@ -103,6 +103,11 @@ const { PATCH } = createEndpoint({
         label: "fields.phone.label" as const,
         schema: z.string().nullable(),
       }),
+      savedAddress: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.sectionAddress" as const,
+        schema: z.string().nullable(),
+      }),
     },
   }),
 
@@ -126,6 +131,7 @@ const { PATCH } = createEndpoint({
     responses: {
       default: {
         savedPhone: "+49 30 555 0102",
+        savedAddress: "Musterweg 18, 10115 Berlin",
         partner: {
           id: "00000000-0000-4000-8000-000000000010",
           companyId: "00000000-0000-4000-8000-000000000001",

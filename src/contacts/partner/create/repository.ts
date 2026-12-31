@@ -62,6 +62,7 @@ export class PartnerCreateRepository {
         data.parentId,
         data.companyId,
         null,
+        data.addressType ?? PartnerAddressType.CONTACT,
         locale,
       );
       if (!parent.success) {

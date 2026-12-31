@@ -65,6 +65,7 @@ export class PartnerUpdateRepository {
         data.parentId,
         partner.companyId,
         partner.id,
+        data.addressType ?? partner.addressType,
         locale,
       );
       if (!parent.success) {
@@ -93,7 +94,18 @@ export class PartnerUpdateRepository {
           });
         }
         logger.info("Contact partner updated", { partnerId: row.id });
-        return success({ partner: partnerSummary(row), savedPhone: row.phone });
+        return success({
+          partner: partnerSummary(row),
+          savedPhone: row.phone,
+          savedAddress:
+            [
+              row.addressLine1,
+              row.addressLine2,
+              [row.postalCode, row.city].filter(Boolean).join(" "),
+            ]
+              .filter(Boolean)
+              .join(", ") || null,
+        });
       });
     } catch (error) {
       const parsed = parseError(error);

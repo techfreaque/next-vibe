@@ -54,18 +54,26 @@ export function PartnerCollectionControls({
   const user = useWidgetUser();
   return (
     <CollectionSlots
-      titleForRequest={(request) =>
-        readResourceField(request, "role") === PartnerRoleFilter.CUSTOMER
-          ? t("list.customers")
-          : undefined
-      }
+      titleForRequest={(request) => {
+        const role = ROLES.find(
+          (value) => value === readResourceField(request, "role"),
+        );
+        return role && role !== PartnerRoleFilter.ALL ? t(role) : undefined;
+      }}
       groupTabs={{ wrap: true, reset: ["search"] }}
       compactLabels={["phone", "openBalance", "toBill"]}
-      renderCell={(key, value) =>
-        key === "country" && typeof value === "string"
-          ? formatCountryDisplayName(value, locale)
-          : undefined
-      }
+      renderCell={(key, value) => {
+        if (key === "country" && typeof value === "string") {
+          return formatCountryDisplayName(value, locale);
+        }
+        // The words for "nothing open" would fill the column on every row.
+        return value === t("widget.noOpenBalance") ||
+          value === t("widget.noToBill") ? (
+          <Span className="text-muted-foreground" title={value}>
+            {"-"}
+          </Span>
+        ) : undefined;
+      }}
       customEdit={(row, column) => {
         const companyId = data?.selectedCompanyId;
         const recordId =

@@ -34,7 +34,11 @@ import {
 } from "@/tax/compliance/identifiers";
 
 import { type ContactPartner, contactPartners } from "../../db";
-import { PartnerKind } from "../../enum";
+import {
+  PartnerAddressType,
+  type PartnerAddressTypeValue,
+  PartnerKind,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
 type Reader = Pick<typeof db, "select">;
@@ -157,12 +161,16 @@ export async function requirePartnerAccess(
   return success({ partner, member: allowed.data });
 }
 
-/** A parent must be an active-or-archived company partner of the same company. */
+/**
+ * A parent is a contact of the same company that has no parent itself. A
+ * company takes people and addresses, a private person only addresses.
+ */
 export async function validateParent(
   reader: Reader,
   parentId: string | null | undefined,
   companyId: string,
   selfId: string | null,
+  addressType: typeof PartnerAddressTypeValue,
   locale: CountryLanguage,
 ): Promise<ResponseType<true>> {
   if (!parentId) {
@@ -192,15 +200,18 @@ export async function validateParent(
         .where(eq(contactPartners.parentId, selfId))
         .limit(1)
     : [];
-  if (
-    !parent ||
-    child ||
-    parent.id === selfId ||
-    parent.kind !== PartnerKind.COMPANY ||
-    parent.parentId !== null
-  ) {
+  if (!parent || child || parent.id === selfId || parent.parentId !== null) {
     return fail({
       message: t("errors.invalidParent"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+  if (
+    parent.kind !== PartnerKind.COMPANY &&
+    addressType === PartnerAddressType.CONTACT
+  ) {
+    return fail({
+      message: t("errors.personParent"),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }

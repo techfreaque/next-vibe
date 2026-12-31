@@ -49,8 +49,7 @@ export const translations: typeof enTranslations = {
     },
     parentId: {
       label: "किस कंपनी का",
-      description:
-        "किसी व्यक्ति या अतिरिक्त पते के लिए भरें जो किसी कंपनी संपर्क के तहत आता है।",
+      description: "कंपनी के किसी व्यक्ति या किसी संपर्क के अतिरिक्त पते के लिए भरें।",
       placeholder: "कोई कंपनी नहीं, अलग संपर्क",
     },
     kind: {
@@ -317,7 +316,9 @@ export const translations: typeof enTranslations = {
     invalidVat: "VAT ID {{value}} का फ़ॉर्मेट उसके देश के हिसाब से गलत है।",
     invalidIban: "IBAN {{value}} चेकसम में फ़ेल हुआ। टाइपिंग की गलती जाँचें।",
     invalidEmail: "{{value}} सही ईमेल पता नहीं है।",
-    invalidParent: "मुख्य संपर्क उसी कंपनी का कोई कंपनी संपर्क होना चाहिए।",
+    invalidParent: "उसी कंपनी का ऐसा संपर्क चुनें जो खुद किसी दूसरे संपर्क के तहत न हो।",
+    personParent:
+      "किसी व्यक्ति के कई पते हो सकते हैं, लेकिन संपर्क व्यक्ति नहीं। बिलिंग पता, डिलीवरी पता या अन्य पता चुनें।",
     duplicateCode: "इस कंपनी में {{code}} पहले से किसी दूसरे संपर्क के पास है।",
     partnerCompany: "यह संपर्क दस्तावेज़ वाली कंपनी का नहीं, किसी दूसरी कंपनी का है।",
     partnerNotCustomer: "यह संपर्क ग्राहक के रूप में चिह्नित नहीं है।",
@@ -428,6 +429,7 @@ export const translations: typeof enTranslations = {
     newBill: "नया वेंडर बिल",
     newContact: "नया संपर्क",
     addPerson: "व्यक्ति या पता जोड़ें",
+    addAddress: "बिलिंग पता जोड़ें",
     edit: "बदलें",
     archive: "आर्काइव करें",
     restore: "वापस लाएँ",

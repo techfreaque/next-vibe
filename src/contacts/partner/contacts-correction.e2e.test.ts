@@ -133,7 +133,7 @@ describe("Contacts correction and supplier lookup", () => {
 
       await main.getByText(t("update.success.title"), { exact: true }).waitFor();
       await main
-        .getByText(`${t("fields.phone.label")}: ${corrected}`, { exact: true })
+        .getByText(corrected, { exact: true })
         .waitFor();
       await main
         .getByRole("button", { name: t("widget.openContact"), exact: true })

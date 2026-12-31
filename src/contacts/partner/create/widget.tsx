@@ -216,6 +216,7 @@ export function PartnerCreateWidget({
 
   return (
     <AdminForm
+      stickyPrimaryAction
       title={t("create.title")}
       description={t("create.description")}
       backButton={backButton}

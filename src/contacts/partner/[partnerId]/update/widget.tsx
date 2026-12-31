@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -121,9 +122,6 @@ export function PartnerUpdateWidget({
     return (
       <AdminForm
         title={data.partner.name}
-        description={[data.partner.code, data.partner.email]
-          .filter(Boolean)
-          .join(" · ")}
         backButton={backButton}
         primaryAction={
           <Button type="button" onClick={openPartner}>
@@ -134,12 +132,19 @@ export function PartnerUpdateWidget({
         <ResultBanner
           variant="success"
           title={t("update.success.title")}
-          message={
-            data.savedPhone
-              ? `${t("fields.phone.label")}: ${data.savedPhone}`
-              : t("update.success.description")
-          }
+          message={t("update.success.description")}
         />
+        <DetailGrid>
+          {[
+            [t("fields.email.label"), data.partner.email],
+            [t("fields.phone.label"), data.savedPhone],
+            [t("widget.sectionAddress"), data.savedAddress],
+          ].map(([label, value]) =>
+            label && value ? (
+              <DetailField key={label} label={label} value={value} />
+            ) : null,
+          )}
+        </DetailGrid>
       </AdminForm>
     );
   }

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Bagian dari",
       description:
-        "Isi untuk orang atau alamat tambahan yang berada di bawah kontak perusahaan.",
+        "Isi untuk orang di sebuah perusahaan atau alamat tambahan milik kontak.",
       placeholder: "Tanpa perusahaan, berdiri sendiri",
     },
     kind: {
@@ -324,7 +324,9 @@ export const translations: typeof enTranslations = {
       "IBAN {{value}} tidak lolos pemeriksaan checksum. Periksa salah ketik.",
     invalidEmail: "{{value}} bukan alamat email yang valid.",
     invalidParent:
-      "Kontak induk harus berupa kontak perusahaan di perusahaan yang sama.",
+      "Pilih kontak dari perusahaan yang sama yang tidak berada di bawah kontak lain.",
+    personParent:
+      "Kontak perorangan bisa punya alamat tambahan, tetapi tidak punya narahubung. Pilih alamat penagihan, alamat pengiriman, atau alamat lain.",
     duplicateCode: "Kode {{code}} sudah dipakai kontak lain di perusahaan ini.",
     partnerCompany:
       "Kontak ini milik perusahaan lain, bukan perusahaan pada dokumen.",
@@ -442,6 +444,7 @@ export const translations: typeof enTranslations = {
     newBill: "Tagihan pemasok baru",
     newContact: "Kontak baru",
     addPerson: "Tambah orang atau alamat",
+    addAddress: "Tambah alamat penagihan",
     edit: "Ubah",
     archive: "Arsipkan",
     restore: "Pulihkan",
