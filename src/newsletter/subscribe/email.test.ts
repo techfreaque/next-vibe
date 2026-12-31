@@ -14,7 +14,7 @@ import { scopedTranslation } from "./i18n";
 import { NewsletterSubscribeRepository } from "./repository";
 import { POST } from "./route";
 
-test("the standalone welcome email respects the active delivery deferral", async () => {
+test("the standalone welcome email respects the delivery deferral and skips who is confirmed at once", async () => {
   const locale = defaultLocale;
   const leadId = crypto.randomUUID();
   const subscriptionId = crypto.randomUUID();
@@ -81,6 +81,22 @@ test("the standalone welcome email respects the active delivery deferral", async
     expect(send.mock.calls.some(([mail]) => mail.toEmail === "fixture@outlook.com")).toBe(true);
     expect(subscribe).toHaveBeenCalledTimes(3);
     expect(token).toHaveBeenCalledTimes(2);
+
+    // Confirmed at once: the screen says it, only the team is told by mail.
+    for (const creditBonus of [NewsletterCreditBonus.ACTIVE, NewsletterCreditBonus.UNAVAILABLE]) {
+      subscribe.mockResolvedValueOnce(
+        success({
+          success: true,
+          message: t("response.success"),
+          leadId,
+          subscriptionId,
+          creditBonus,
+          bonusCredits: 50,
+        }),
+      );
+      await subscribeFromRoute("confirmed@example.test");
+    }
+    expect(send.mock.calls.some(([mail]) => mail.toEmail === "confirmed@example.test")).toBe(false);
   } finally {
     setSignupVerificationDeferredDomainsForTests(null);
     auth.mockRestore();
