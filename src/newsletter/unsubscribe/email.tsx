@@ -14,6 +14,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { ReactElement } from "react";
 import { z } from "zod";
@@ -43,6 +44,8 @@ type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 // ============================================================================
 // TEMPLATE DEFINITION (Pure Component + Schema + Metadata)
 // ============================================================================
+
+const NEWSLETTER_PATH = "/story/newsletter";
 
 const newsletterUnsubscribePropsSchema = z.object({
   email: z.email(),
@@ -98,6 +101,7 @@ function NewsletterUnsubscribeEmail({
         })}
       </div>
 
+      {hasPage(NEWSLETTER_PATH) ? (<>
       <div
         style={{
           fontSize: "16px",
@@ -111,7 +115,7 @@ function NewsletterUnsubscribeEmail({
 
       <div style={{ textAlign: "center", marginTop: "8px" }}>
         <Link
-          href={publicLink("/story/newsletter", {
+          href={publicLink(NEWSLETTER_PATH, {
             origin: coreEnv.NEXT_PUBLIC_APP_URL,
             reader: locale,
           })}
@@ -120,6 +124,7 @@ function NewsletterUnsubscribeEmail({
           {t("email.unsubscribe.resubscribe_button")}
         </Link>
       </div>
+      </>) : null}
     </EmailTemplate>
   );
 }

@@ -13,6 +13,7 @@
 
 "use client";
 
+import { hasPage } from "next-vibe/core/site/has-page";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
@@ -144,7 +145,7 @@ export function UnsubscribeWidget({
           </Div>
 
           <Div className="mt-6 flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
-            <Span>
+            {hasPage("story/newsletter") ? <Span>
               {t("unsubscribe.page.subscribeText")}{" "}
               <Link
                 href={`/${locale}/story/newsletter`}
@@ -152,13 +153,13 @@ export function UnsubscribeWidget({
               >
                 {t("unsubscribe.page.subscribeLink")}
               </Link>
-            </Span>
-            <Link
+            </Span> : null}
+            {hasPage("help") ? <Link
               href={`/${locale}/help`}
               className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
             >
               {t("unsubscribe.page.alternatives.contact")}
-            </Link>
+            </Link> : null}
           </Div>
         </Div>
       </Div>

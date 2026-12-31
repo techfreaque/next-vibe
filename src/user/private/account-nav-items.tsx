@@ -4,9 +4,12 @@ import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 
-import type { NavItemType } from "@/_pages/story/_components/nav/nav-constants";
+import {
+  itemsOnSite,
+  type NavItemType,
+} from "@/_pages/story/_components/nav/nav-constants";
 
-export const accountNavItems: NavItemType[] = [
+export const accountNavItems: NavItemType[] = itemsOnSite([
   {
     icon: <Sparkles className="h-4 w-4" />,
     title: "nav.unbottledHome",
@@ -32,4 +35,4 @@ export const accountNavItems: NavItemType[] = [
     title: "nav.apiKeys",
     href: "/user/api-keys",
   },
-];
+]);

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { legalPagePath } from "next-vibe/core/site/legal-pages";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { Link } from "next-vibe/ui/components/link";
@@ -39,10 +40,12 @@ export function AuthShell({
   const legalLinks = hideLegalLinks
     ? []
     : [
-        { href: `/${locale}/story/terms-of-service`, label: t("terms") },
-        { href: `/${locale}/story/privacy-policy`, label: t("privacy") },
-        { href: `/${locale}/story/imprint`, label: t("imprint") },
-      ];
+        { path: legalPagePath("terms"), label: t("terms") },
+        { path: legalPagePath("privacy"), label: t("privacy") },
+        { path: legalPagePath("imprint"), label: t("imprint") },
+      ].flatMap(({ path, label }) =>
+        path === undefined ? [] : [{ href: `/${locale}/${path}`, label }],
+      );
 
   return (
     <Main className="flex min-h-screen flex-col bg-background">

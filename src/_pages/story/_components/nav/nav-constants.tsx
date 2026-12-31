@@ -1,3 +1,4 @@
+import { hasPage } from "next-vibe/core/site/has-page";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Briefcase } from "next-vibe/ui/components/icons/Briefcase";
 import { Building } from "next-vibe/ui/components/icons/Building";
@@ -72,12 +73,26 @@ export interface NavParentItemType {
   children: NavChildItem[];
 }
 
+/** A menu without the pages the active site leaves out. */
+export function itemsOnSite(
+  items: NavItemType[],
+  onSite: (path: string) => boolean = hasPage,
+): NavItemType[] {
+  return items.flatMap((item): NavItemType[] => {
+    if (!item.children) {
+      return onSite(item.href) ? [item] : [];
+    }
+    const children = item.children.filter(({ href }) => onSite(href));
+    return children.length > 0 ? [{ ...item, children }] : [];
+  });
+}
+
 /**
  * Public site navigation. Ordered by what visitors come for:
  * price first, then the three "beyond chat" paths, then reading, then company.
  * "Start chatting" lives in the auth buttons as the primary action.
  */
-export const navItems: NavItemType[] = [
+export const navItems: NavItemType[] = itemsOnSite([
   {
     icon: <Tag className="h-4 w-4" />,
     title: "nav.pricing",
@@ -132,4 +147,4 @@ export const navItems: NavItemType[] = [
       },
     ],
   },
-];
+]);
