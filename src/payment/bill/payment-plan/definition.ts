@@ -340,7 +340,6 @@ const { GET } = createEndpoint({
         "status",
       ],
       money: [
-        { field: "plannedAmount", currency: "currency" },
         { field: "openAmount", currency: "currency" },
         { field: "discountAmount", currency: "currency" },
       ],

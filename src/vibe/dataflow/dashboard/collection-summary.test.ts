@@ -39,6 +39,7 @@ describe("Sense collection summary", () => {
       ["all:USD", "0.19", undefined],
       ["page:EUR", undefined, "0.10"],
     ]);
+    expect(result.rows.map(({ cells }) => cells.label)).toEqual(["EUR", "USD", "EUR · this page only"]);
   });
 
   it("puts a lone count beside the amounts of one currency and above those of several", () => {

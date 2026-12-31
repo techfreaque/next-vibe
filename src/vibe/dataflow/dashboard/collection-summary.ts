@@ -108,7 +108,6 @@ export function collectionSummaryResult({
   const { t } = scopedTranslation.scopedT(locale);
   const sums = Object.entries(amounts?.cells ?? {});
   const byCurrency = new Map<string, Records["rows"][number]>();
-  const showScope = amounts?.scope === "mixed" || amounts?.scope === "page";
   const withCurrency = sums.some(([, { sums: values }]) =>
     values.some(({ currency }) => currency),
   );
@@ -118,11 +117,11 @@ export function collectionSummaryResult({
       const row: Records["rows"][number] = byCurrency.get(key) ?? {
         key,
         cells: {
-          label: currency ?? t("filteredTotal"),
+          label: [
+            currency ?? t("filteredTotal"),
+            ...(scope === "page" ? [t("totalPageOnly")] : []),
+          ].join(" · "),
           currency: currency ?? null,
-          scope: showScope
-            ? t(scope === "page" ? "totalPage" : "totalAll")
-            : null,
         },
         link: currency ? currencyLink?.(currency) : undefined,
       };
@@ -154,7 +153,6 @@ export function collectionSummaryResult({
           ? t("currency")
           : t("filteredTotal"),
       ),
-      ...(showScope ? [textColumn("scope", t("totalAll"))] : []),
       ...sums.map(([metric, { sums: values }]) => ({
         ...numberColumn(`sum.${metric}`, labels?.[metric] ?? metric),
         ...(values.some(({ currency }) => currency)
