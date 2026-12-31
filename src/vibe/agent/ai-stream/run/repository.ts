@@ -32,7 +32,10 @@ import { readCodingAgentPreference } from "../../chat/settings/coding-agent-pref
 import { chatSettings } from "../../chat/settings/db";
 import { VIBE_CODER_SKILL_ID } from "../../skills/constants";
 import { isChatModelId } from "../models";
-import type { NativeRunOptions } from "../providers/native-agent/options/schema";
+import {
+  isConfined,
+  type NativeRunOptions,
+} from "../providers/native-agent/options/schema";
 import { checkRunRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
 import {
@@ -45,6 +48,7 @@ import { HeadlessRun } from "./headless-run";
 import { scopedTranslation as runTranslation } from "./i18n";
 import { readNamedThread } from "./names/repository";
 import { agentOwner } from "./owner";
+import { withinParentFolder } from "./parent-folder";
 import {
   Subscription,
   subscriptionClis,
@@ -66,7 +70,17 @@ export class AiStreamRunRepository {
   static async run(
     params: RunParams,
   ): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
-    const { data, user, platform, logger, t, toolExecutionContext } = params;
+    const { user, platform, logger, t, toolExecutionContext } = params;
+    const { projectFolder } = toolExecutionContext;
+    const data = withinParentFolder(params.data, projectFolder);
+    if (!data) {
+      return fail({
+        message: runTranslation
+          .scopedT(params.locale)
+          .t("agent.errors.confined", { folder: projectFolder?.path ?? "" }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     const denial = checkRunRootAccess(
       user.isPublic,
       data.rootFolderId,
@@ -90,7 +104,7 @@ export class AiStreamRunRepository {
       return transport;
     }
 
-    const run = { ...params, toolExecutionContext: transport.data };
+    const run = { ...params, data, toolExecutionContext: transport.data };
     // The Dreamer reads what is new in priced pieces, on schedule or by hand.
     const { cronTaskId } = transport.data;
     if (cronTaskId && !user.isPublic && !data.name) {
@@ -309,6 +323,7 @@ export class AiStreamRunRepository {
       ...(cwd && { cwd }),
       ...(data.sandbox && { sandbox: data.sandbox }),
       ...(data.effort && { effort: data.effort }),
+      ...(isConfined(toolExecutionContext.projectFolder) && { network: "off" }),
     };
     const hasPersona = Boolean(data.skill || data.favoriteId);
     const start = (

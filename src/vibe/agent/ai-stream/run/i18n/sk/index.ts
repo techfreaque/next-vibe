@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Agent ešte beží alebo nepotvrdil poslednú požiadavku.",
       },
+      confined:
+        "Tento beh pracuje v {{folder}}. Agent, ktorého spustí, dostane rovnaký priečinok a prístup alebo menší. Uvádzaj len cesty v ňom, bez širšieho sandboxu a bez terminálu.",
       busy: "{{name}} ešte beží. Napíš mu cez agent-say, zastav ho alebo použi iný názov.",
       missing: "Agent s názvom {{name}} neexistuje.",
       stopPending: "{{name}} ešte nepotvrdil zastavenie. Zastav ho znova.",

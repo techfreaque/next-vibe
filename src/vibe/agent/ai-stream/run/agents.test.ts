@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -12,7 +13,11 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -33,6 +38,7 @@ import { scopedTranslation as streamTranslation } from "../stream/i18n";
 import endpoints from "./definition";
 import { AgentStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
+import type { HeadlessRun } from "./headless-run";
 import { aiRunNames } from "./names/db";
 
 // The temp folder is a link, and a run policy names the real path.
@@ -44,6 +50,7 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 const { t: streamT } = streamTranslation.scopedT(defaultLocale);
 const toolExecutionContext = makeHeadlessContext(undefined, undefined, "UTC");
 const runAndWait = mock();
+let realRunAndWait: typeof HeadlessRun.runAndWait;
 const guest: JwtPayloadType = {
   isPublic: true,
   leadId: crypto.randomUUID(),
@@ -88,6 +95,7 @@ beforeAll(async () => {
   admin = { ...first.user, roles: [UserPermissionRole.ADMIN] };
   customer = { ...second.user, roles: [UserPermissionRole.CUSTOMER] };
   const { HeadlessRun } = await import("./headless-run");
+  realRunAndWait = HeadlessRun.runAndWait;
   spyOn(HeadlessRun, "runAndWait").mockImplementation(runAndWait);
 }, 60_000); // Applies every migration.
 
@@ -185,6 +193,107 @@ it("runs the subscription model an agent of the owner names", async () => {
   });
   // Only a command means the folder it was typed in.
   expect(call.nativeOptions).toBeUndefined();
+});
+
+it("gives a child no more than the folder and access of its parent", async () => {
+  const project = join(root, "confined");
+  await mkdir(join(project, "docs"), { recursive: true });
+  await symlink(root, join(project, "way-out"));
+  await writeFile(join(root, "secret.txt"), "key");
+  const context: ToolExecutionContext = {
+    ...toolExecutionContext,
+    projectFolder: { path: project, sandbox: "workspace-write" },
+  };
+  const child = (
+    input: Partial<typeof endpoints.POST.types.RequestInput>,
+  ): ReturnType<typeof start> =>
+    start(
+      { skill: "thea", prompt: "Work", ...input },
+      { platform: Platform.AI, context },
+    );
+  const own = { cwd: project, sandbox: "workspace-write", network: "off" };
+
+  // What it was not told, for credits, on a subscription and by its name.
+  await agent("wide-open", {
+    nativeOptions: { cwd: root, sandbox: "danger-full-access" },
+  });
+  await child({});
+  await child({ model: ChatModelId.NATIVE_CODEX_SOL });
+  await child({ name: "wide-open" });
+  await child({ cwd: "docs", sandbox: "read-only" });
+  expect(
+    runAndWait.mock.calls.map(([call]) => call.nativeOptions),
+  ).toEqual([
+    own,
+    own,
+    own,
+    { cwd: join(project, "docs"), sandbox: "read-only", network: "off" },
+  ]);
+
+  for (const more of [
+    { cwd: root },
+    { cwd: ".." },
+    { cwd: "way-out" },
+    { cwd: "missing" },
+    { sandbox: "danger-full-access" as const },
+    { prompt: "", promptFile: join(root, "secret.txt") },
+    { interactiveMode: true },
+  ]) {
+    expect(await child(more)).toMatchObject({
+      success: false,
+      message: expect.stringContaining(project),
+    });
+  }
+  expect(runAndWait).toHaveBeenCalledTimes(4);
+});
+
+it("keeps the pre-calls to the folder of the run", async () => {
+  const { AiStreamRepository } = await import("../repository");
+  const runner =
+    await import("next-vibe/execute-tool/repository/run-endpoint-by-name");
+  const called = spyOn(runner, "runEndpointByName").mockResolvedValue(
+    success({ result: {} }),
+  );
+  const stream = spyOn(AiStreamRepository, "createAiStream").mockResolvedValue(
+    fail({
+      message: streamT("info.taskWatchdog"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+  );
+  runAndWait.mockImplementation(realRunAndWait);
+  const folderOf = async (
+    input: Partial<typeof endpoints.POST.types.RequestInput>,
+  ) => {
+    called.mockClear();
+    await start(
+      {
+        prompt: "Work",
+        preCalls: [{ routeId: "cortex-list", args: {} }],
+        ...input,
+      },
+      { platform: Platform.AI },
+    );
+    expect(called).toHaveBeenCalledTimes(1);
+    return called.mock.calls[0]?.[0].toolExecutionContext.projectFolder;
+  };
+  try {
+    const cwd = root;
+    const sandbox = "read-only" as const;
+    const kept = { path: root, sandbox };
+    for (const model of [ChatModelId.KIMI_K3, ChatModelId.NATIVE_CODEX_SOL]) {
+      expect(await folderOf({ model, cwd, sandbox })).toEqual(kept);
+      expect(await folderOf({ model })).toBeUndefined();
+    }
+    // A chat that goes on remembers its folder.
+    await agent("folder-kept", {
+      defaultModel: ChatModelId.KIMI_K3,
+      nativeOptions: { cwd, sandbox },
+    });
+    expect(await folderOf({ name: "folder-kept" })).toEqual(kept);
+  } finally {
+    called.mockRestore();
+    stream.mockRestore();
+  }
 });
 
 it("uses the saved coding agent only for new Vibe Coder runs without explicit choices", async () => {

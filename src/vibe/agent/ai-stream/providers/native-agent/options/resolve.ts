@@ -57,6 +57,19 @@ export interface TurnRunOptions {
   threadOptions: NativeRunOptions | null;
 }
 
+/** The folder of a run, whichever kind of model it uses. */
+export function projectFolderOf(
+  options: TurnRunOptions | null,
+): ProjectFolder | undefined {
+  const { folder, policy } = options ?? {};
+  return (
+    folder ??
+    (policy?.repository
+      ? { path: policy.repository, sandbox: policy.sandbox }
+      : undefined)
+  );
+}
+
 interface TurnRunParams {
   model: ChatModelId;
   /** The turn, as the shared rule needs it to find its favorite. */

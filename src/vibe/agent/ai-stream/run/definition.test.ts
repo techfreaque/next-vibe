@@ -315,7 +315,7 @@ describe("ai-run task deadline", () => {
         data: {
           prompt: "fixture",
           favoriteId: undefined,
-          skill: "fixture",
+          skill: "thea",
           preCalls: [
             { routeId: "first-fixture", args: {} },
             { routeId: "later-fixture", args: {} },

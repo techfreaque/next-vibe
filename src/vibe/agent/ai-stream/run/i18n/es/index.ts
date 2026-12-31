@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
         description:
           "El agente sigue en marcha o no ha confirmado la última petición.",
       },
+      confined:
+        "Esta ejecución trabaja en {{folder}}. El agente que inicie recibe la misma carpeta y el mismo acceso, o menos. Indica solo rutas dentro de ella, sin un sandbox más amplio ni terminal.",
       busy: "{{name}} sigue en marcha. Escríbele con agent-say, detenlo o usa otro nombre.",
       missing: "No hay ningún agente llamado {{name}}.",
       stopPending: "{{name}} aún no ha confirmado la parada. Detenlo otra vez.",

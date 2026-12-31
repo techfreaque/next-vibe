@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         description:
           "Agent jeszcze działa albo nie potwierdził ostatniego żądania.",
       },
+      confined:
+        "To uruchomienie pracuje w {{folder}}. Agent, którego uruchomi, dostaje ten sam folder i dostęp albo mniejszy. Podawaj tylko ścieżki w tym folderze, bez szerszego sandboxa i bez terminala.",
       busy: "{{name}} jeszcze działa. Wyślij mu wiadomość przez agent-say, zatrzymaj go albo użyj innej nazwy.",
       missing: "Nie ma agenta o nazwie {{name}}.",
       stopPending:

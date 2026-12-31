@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
         description:
           "Agen masih berjalan atau belum mengonfirmasi permintaan terakhir.",
       },
+      confined:
+        "Proses ini bekerja di {{folder}}. Agen yang dimulainya mendapat folder dan akses yang sama atau lebih sedikit. Sebutkan hanya path di dalamnya, tanpa sandbox yang lebih luas dan tanpa terminal.",
       busy: "{{name}} masih berjalan. Kirim pesan lewat agent-say, hentikan, atau pakai nama lain.",
       missing: "Tidak ada agen bernama {{name}}.",
       stopPending:

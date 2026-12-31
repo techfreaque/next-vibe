@@ -45,6 +45,10 @@ import {
   formatNoEligibleNativeModelMessage,
   resolveAutoNativeModelDetailed,
 } from "../providers/native-agent/native-auto-model";
+import {
+  projectFolderOf,
+  resolveTurnRunOptions,
+} from "../providers/native-agent/options/resolve";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { AiStreamRepository } from "../repository";
 import { resolveModelSkill } from "../repository/model-choice/modality-resolver";
@@ -379,7 +383,62 @@ export class HeadlessRun {
       // incognito rootFolder → no persistence; existing thread → append; else new.
       const isIncognito = rootFolderId === DefaultFolderId.INCOGNITO;
 
-      // ── Step 1: Execute pre-calls sequentially ──────────────────────────
+      // ── Sub-agent favorite override ──────────────────────────────────────
+      // When invoked from within an active stream, the invoking favorite
+      // (favoriteIdOverride) may carry a subAgentFavoriteId. If so, the
+      // sub-agent inherits THAT favorite's full config instead of the parent's.
+      // null = task isolation (default); set = power-user override.
+      const {
+        favoriteId: effectiveFavoriteId,
+        config: overrideFavoriteConfig,
+      } = useSubAgentFavoriteOverride
+        ? await resolveRunFavorite({
+            favoriteId: favoriteIdOverride,
+            skill: data.skill,
+            userId: user.isPublic ? undefined : user.id,
+          })
+        : { favoriteId: favoriteIdOverride, config: null };
+
+      // ── Companion soul injection ─────────────────────────────────────────
+      // When the calling companion (toolExecutionContext.skillId) has a companionPrompt
+      // set, prepend it to instructions so the sub-agent inherits the soul.
+      let effectiveInstructions = extraInstructions;
+      if (callerSkillId) {
+        const companionPrompt =
+          await SkillsRepository.getCompanionPrompt(callerSkillId);
+        if (companionPrompt) {
+          effectiveInstructions = effectiveInstructions
+            ? `${companionPrompt}\n\n${effectiveInstructions}`
+            : companionPrompt;
+        }
+      }
+
+      // ── Step 1: Resolve model/skill (the ONE resolution) + build request ──
+      // ai-run supplies EXACTLY ONE model source, in precedence order:
+      // explicit model (source-1, skill as label) → favorite → skill variant.
+      // The sub-agent override favoriteConfig rides as downstream context.
+      const runFavoriteId = runModel ? undefined : effectiveFavoriteId;
+      const runSkill = runModel
+        ? data.skill || saved?.defaultSkill || undefined // source-1 skill label
+        : runFavoriteId
+          ? undefined // favorite carries its own skill
+          : data.skill || undefined; // source-3 skill variant
+      const resolvedForRun = await resolveModelSkill({
+        model: runModel,
+        skill: runSkill,
+        favoriteConfig: overrideFavoriteConfig,
+        favoriteId: runFavoriteId,
+        user,
+        locale,
+        logger,
+        t: aiStreamT,
+        modelCaller: Boolean(toolExecutionContext.callerToolCallId),
+      });
+      if (!resolvedForRun.success) {
+        return resolvedForRun;
+      }
+
+      // ── Step 2: Execute pre-calls sequentially ──────────────────────────
       const preCallResults: Array<{
         routeId: string;
         args: Record<string, WidgetData>;
@@ -390,6 +449,30 @@ export class HeadlessRun {
       }> = [];
 
       if (runPreCalls && runPreCalls.length > 0) {
+        const { model, skill, favoriteConfig } = resolvedForRun.data;
+        const runOptions = await resolveTurnRunOptions({
+          model,
+          slot: {
+            user,
+            favoriteIdOverride: effectiveFavoriteId,
+            clientFavorite: favoriteConfig,
+            threadId:
+              data.appendThreadId ?? (data.fresh ? undefined : saved?.id),
+            isIncognito,
+            hasHistory: false,
+            interactive: false,
+            skill,
+            model,
+            logger,
+          },
+          isRelayed: Boolean(toolExecutionContext.relayReceiver),
+          rootFolderId,
+          runOptions: nativeOptions,
+          locale,
+        });
+        if (!runOptions.success) {
+          return runOptions;
+        }
         // Pre-calls run in the run's own folder at the parent's sub-agent depth
         // (makeHeadlessContext defaults to BACKGROUND/depth-0; override both).
         const preCallContext: ToolExecutionContext = {
@@ -399,6 +482,7 @@ export class HeadlessRun {
             toolExecutionContext.timezone,
           ),
           rootFolderId,
+          projectFolder: projectFolderOf(runOptions.data),
           headless: undefined,
           subAgentDepth,
           isRevival: false,
@@ -477,60 +561,6 @@ export class HeadlessRun {
         }),
       );
 
-      // ── Sub-agent favorite override ──────────────────────────────────────
-      // When invoked from within an active stream, the invoking favorite
-      // (favoriteIdOverride) may carry a subAgentFavoriteId. If so, the
-      // sub-agent inherits THAT favorite's full config instead of the parent's.
-      // null = task isolation (default); set = power-user override.
-      const {
-        favoriteId: effectiveFavoriteId,
-        config: overrideFavoriteConfig,
-      } = useSubAgentFavoriteOverride
-        ? await resolveRunFavorite({
-            favoriteId: favoriteIdOverride,
-            skill: data.skill,
-            userId: user.isPublic ? undefined : user.id,
-          })
-        : { favoriteId: favoriteIdOverride, config: null };
-
-      // ── Companion soul injection ─────────────────────────────────────────
-      // When the calling companion (toolExecutionContext.skillId) has a companionPrompt
-      // set, prepend it to instructions so the sub-agent inherits the soul.
-      let effectiveInstructions = extraInstructions;
-      if (callerSkillId) {
-        const companionPrompt =
-          await SkillsRepository.getCompanionPrompt(callerSkillId);
-        if (companionPrompt) {
-          effectiveInstructions = effectiveInstructions
-            ? `${companionPrompt}\n\n${effectiveInstructions}`
-            : companionPrompt;
-        }
-      }
-
-      // ── Step 2: Resolve model/skill (the ONE resolution) + build request ──
-      // ai-run supplies EXACTLY ONE model source, in precedence order:
-      // explicit model (source-1, skill as label) → favorite → skill variant.
-      // The sub-agent override favoriteConfig rides as downstream context.
-      const runFavoriteId = runModel ? undefined : effectiveFavoriteId;
-      const runSkill = runModel
-        ? data.skill || saved?.defaultSkill || undefined // source-1 skill label
-        : runFavoriteId
-          ? undefined // favorite carries its own skill
-          : data.skill || undefined; // source-3 skill variant
-      const resolvedForRun = await resolveModelSkill({
-        model: runModel,
-        skill: runSkill,
-        favoriteConfig: overrideFavoriteConfig,
-        favoriteId: runFavoriteId,
-        user,
-        locale,
-        logger,
-        t: aiStreamT,
-        modelCaller: Boolean(toolExecutionContext.callerToolCallId),
-      });
-      if (!resolvedForRun.success) {
-        return resolvedForRun;
-      }
       const named =
         data.name && !user.isPublic && !isIncognito
           ? await openNamedThread({
