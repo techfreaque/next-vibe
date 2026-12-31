@@ -358,6 +358,23 @@ export const translations: typeof enTranslations = {
       placeholder: "Akceptacja projektu graficznego",
     },
   },
+  figures: {
+    title: "Projekty w liczbach",
+    description:
+      "Zadania, godziny, kwoty do zafakturowania i wynik każdego projektu.",
+    range: "Okres",
+    overdueTasks: "Zaległe zadania",
+    invoicedHoursAmount: "Zafakturowano z godzin",
+    invoicedHoursHint:
+      "Kwota netto pozycji faktur za zarejestrowane godziny, razem ze szkicami.",
+    revenueHint: "Otwarte i opłacone faktury minus korekty, w walucie firmy.",
+    marginHint: "Zafakturowano netto minus koszt pracowników, w walucie firmy.",
+    byProject: "Wyniki projektów",
+    hoursWithoutCost:
+      "{{hours}} godz. nie ma ustalonego kosztu i nie wchodzi do sumy.",
+    documentsWithoutRate:
+      "Dokumenty bez kursu waluty, pominięte w sumie: {{count}}.",
+  },
   response: {
     customFilters: "Filtry własnych pól",
     custom: "Własne pola",

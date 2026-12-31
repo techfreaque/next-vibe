@@ -360,6 +360,25 @@ export const translations: typeof enTranslations = {
       placeholder: "Desain disetujui",
     },
   },
+  figures: {
+    title: "Angka proyek",
+    description:
+      "Tugas, jam, jumlah yang belum ditagih, dan hasil tiap proyek.",
+    range: "Periode",
+    overdueTasks: "Tugas terlambat",
+    invoicedHoursAmount: "Ditagih dari jam",
+    invoicedHoursHint:
+      "Nilai neto baris faktur untuk jam yang dicatat, termasuk draf.",
+    revenueHint:
+      "Faktur terbuka dan lunas dikurangi nota kredit, dalam mata uang perusahaan.",
+    marginHint:
+      "Ditagih neto dikurangi biaya karyawan, dalam mata uang perusahaan.",
+    byProject: "Proyek dalam angka",
+    hoursWithoutCost:
+      "{{hours}} jam belum punya biaya dan tidak ikut dihitung.",
+    documentsWithoutRate:
+      "{{count}} dokumen tidak punya kurs dan tidak ikut dihitung.",
+  },
   response: {
     customFilters: "Filter kolom khusus",
     custom: "Kolom khusus",

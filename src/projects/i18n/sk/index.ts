@@ -357,6 +357,22 @@ export const translations: typeof enTranslations = {
       placeholder: "Schválený dizajn",
     },
   },
+  figures: {
+    title: "Čísla projektov",
+    description:
+      "Úlohy, hodiny, sumy na fakturáciu a koľko vynáša každý projekt.",
+    range: "Obdobie",
+    overdueTasks: "Úlohy po termíne",
+    invoicedHoursAmount: "Vyfakturované z hodín",
+    invoicedHoursHint:
+      "Suma bez DPH z položiek faktúr za vykázané hodiny, vrátane konceptov.",
+    revenueHint: "Otvorené a zaplatené faktúry mínus dobropisy, v mene firmy.",
+    marginHint: "Vyfakturované bez DPH mínus mzdové náklady, v mene firmy.",
+    byProject: "Projekty v číslach",
+    hoursWithoutCost: "{{hours}} hod. nemá známe náklady a v súčte chýba.",
+    documentsWithoutRate:
+      "Doklady bez výmenného kurzu, ktoré v súčte chýbajú: {{count}}.",
+  },
   response: {
     customFilters: "Filtre vlastných polí",
     custom: "Vlastné polia",

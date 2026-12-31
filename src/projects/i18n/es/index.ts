@@ -359,6 +359,24 @@ export const translations: typeof enTranslations = {
       placeholder: "Diseño aprobado",
     },
   },
+  figures: {
+    title: "Cifras de proyectos",
+    description:
+      "Tareas, horas, importes por facturar y lo que aporta cada proyecto.",
+    range: "Periodo",
+    overdueTasks: "Tareas atrasadas",
+    invoicedHoursAmount: "Facturado por horas",
+    invoicedHoursHint:
+      "Importe neto de las líneas de factura por horas registradas, incluidos los borradores.",
+    revenueHint:
+      "Facturas abiertas y pagadas menos abonos, en la moneda de la empresa.",
+    marginHint:
+      "Facturado neto menos coste de personal, en la moneda de la empresa.",
+    byProject: "Proyectos en cifras",
+    hoursWithoutCost: "{{hours}} h no tienen coste conocido y no se incluyen.",
+    documentsWithoutRate:
+      "Documentos sin tipo de cambio, no incluidos: {{count}}.",
+  },
   response: {
     customFilters: "Filtros de campos propios",
     custom: "Campos propios",

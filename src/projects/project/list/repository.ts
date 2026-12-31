@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, asc, count, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -14,6 +14,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
@@ -27,6 +32,7 @@ import { hrEmployees } from "@/hr/db";
 
 import { projects } from "../../db";
 import { ProjectsScope } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   canWriteProjects,
   linkedEmployeeId,
@@ -35,17 +41,63 @@ import {
   resolveProjectsCompany,
 } from "../../shared/access";
 import {
+  amountsByCurrency,
   figuresFor,
   projectFigures,
   releaseVoidedEntries,
 } from "../../shared/billing";
 import { projectOverdue } from "../../shared/deadline";
+import { PROJECTS_LIST_ALIAS } from "./constants";
 import type {
   ProjectListRequestOutput,
   ProjectListResponseOutput,
 } from "./definition";
+import definition from "./definition";
 
 export class ProjectListRepository {
+  static async open(
+    data: ProjectListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ProjectListResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    return await openCollectionSummary({
+      read: () => this.listProjects(data, user.id, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request: data,
+      alias: PROJECTS_LIST_ALIAS,
+      title: t("projectList.title"),
+      actor: { user, locale },
+      companyId: (result) => result.selectedCompanyId,
+      sourceParams: {
+        scope: data.scope,
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.onlyOverdue === undefined
+          ? {}
+          : { onlyOverdue: data.onlyOverdue }),
+        ...(data.partnerId === undefined ? {} : { partnerId: data.partnerId }),
+        ...(data.managerEmployeeId === undefined
+          ? {}
+          : { managerEmployeeId: data.managerEmployeeId }),
+        ...(data.customFilters === undefined
+          ? {}
+          : { customFilters: data.customFilters }),
+      },
+      logger,
+      result: ({ toInvoiceTotals }) =>
+        collectionSummaryResult({
+          locale,
+          labels: { toInvoice: t("response.toInvoiceAmount") },
+          amounts: {
+            scope: "all",
+            cells: { toInvoice: { scope: "all", sums: toInvoiceTotals } },
+          },
+        }),
+    });
+  }
+
   static async listProjects(
     data: ProjectListRequestOutput,
     userId: string,
@@ -69,6 +121,7 @@ export class ProjectListRepository {
           ...documentPage(0, data.page, data.pageSize),
           selectedCompanyId: null,
           canWrite: false,
+          toInvoiceTotals: [],
           customFields: [],
           projects: [],
         });
@@ -113,12 +166,12 @@ export class ProjectListRepository {
             )
           : undefined,
       );
-      const [totalRow] = await db
-        .select({ value: count() })
+      const matching = await db
+        .select({ id: projects.id, currency: projects.currency })
         .from(projects)
         .leftJoin(contactPartners, eq(contactPartners.id, projects.partnerId))
         .where(where);
-      const total = totalRow?.value ?? 0;
+      const total = matching.length;
       const pagination = documentPage(total, data.page, data.pageSize);
       const rows = await db
         .select({
@@ -149,7 +202,7 @@ export class ProjectListRepository {
       const figures = await projectFigures(
         db,
         companyId,
-        rows.map((row) => row.id),
+        matching.map((row) => row.id),
       );
       const custom = await customColumnsForList(
         companyId,
@@ -162,6 +215,15 @@ export class ProjectListRepository {
         ...pagination,
         selectedCompanyId: companyId,
         canWrite: canWriteProjects(member.role),
+        toInvoiceTotals: amountsByCurrency(
+          matching.map(({ id, currency }) => ({
+            currency,
+            amount: figuresFor(figures, id).toInvoiceAmount,
+          })),
+        ).map(({ currency, amount }) => ({
+          currency,
+          amount: amount.toFixed(2),
+        })),
         customFields: custom.columns,
         projects: rows.map((row) => {
           const figure = figuresFor(figures, row.id);

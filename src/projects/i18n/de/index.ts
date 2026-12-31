@@ -360,6 +360,25 @@ export const translations: typeof enTranslations = {
       placeholder: "Design abgenommen",
     },
   },
+  figures: {
+    title: "Projektzahlen",
+    description:
+      "Aufgaben, Stunden, noch abzurechnende Beträge und was jedes Projekt einbringt.",
+    range: "Zeitraum",
+    overdueTasks: "Überfällige Aufgaben",
+    invoicedHoursAmount: "Aus Stunden abgerechnet",
+    invoicedHoursHint:
+      "Nettobetrag der Rechnungspositionen für erfasste Stunden, auch aus Entwürfen.",
+    revenueHint:
+      "Offene und bezahlte Rechnungen abzüglich Gutschriften, in der Firmenwährung.",
+    marginHint:
+      "Netto abgerechnet abzüglich Personalkosten, in der Firmenwährung.",
+    byProject: "Projekte in Zahlen",
+    hoursWithoutCost:
+      "Für {{hours}} Std. sind keine Kosten hinterlegt. Sie fehlen in der Summe.",
+    documentsWithoutRate:
+      "Für {{count}} Belege fehlt der Wechselkurs. Sie fehlen in der Summe.",
+  },
   response: {
     customFilters: "Filter für eigene Felder",
     custom: "Eigene Felder",

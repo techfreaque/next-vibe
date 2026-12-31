@@ -18,6 +18,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -27,6 +28,7 @@ import {
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { collectionAmountSchema } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
 import {
@@ -68,6 +70,7 @@ const fields = customWidgetObject({
   render: ProjectListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "response.toInvoiceAmount"),
     companyId: projectsCompanyFilterField,
     search: projectsSearchField,
     scope: projectsScopeField,
@@ -119,6 +122,12 @@ const fields = customWidgetObject({
     ...projectsPagingFields,
 
     ...projectsListResponseFields,
+    toInvoiceTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.toInvoiceAmount" as const,
+      hidden: true,
+      schema: z.array(collectionAmountSchema),
+    }),
     customFields: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "response.customFields" as const,
@@ -273,7 +282,13 @@ const { GET } = createEndpoint({
       company: PROJECTS_COMPANY_BINDING,
       group: { field: "status", filter: "status" },
       calendar: { field: "endDate", basis: "date" },
-      sums: [{ field: "toInvoiceAmount", currency: "currency" }],
+      sums: [
+        {
+          field: "toInvoiceAmount",
+          currency: "currency",
+          total: "toInvoiceTotals",
+        },
+      ],
       savable: ["scope", "status"],
       empty: {
         title: "widget.emptyProjects",
@@ -335,6 +350,7 @@ const { GET } = createEndpoint({
         pageCount: 1,
         selectedCompanyId: PROJECTS_EXAMPLE_IDS.company,
         canWrite: true,
+        toInvoiceTotals: [{ currency: "EUR", amount: "1350.00" }],
         customFields: [],
         projects: [
           {

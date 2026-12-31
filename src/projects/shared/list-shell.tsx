@@ -52,6 +52,7 @@ export function ProjectsListShell({
   emptyTitle,
   emptyHint,
   hint,
+  summary,
   body,
   paging,
   onPage,
@@ -69,6 +70,7 @@ export function ProjectsListShell({
   emptyTitle: string;
   emptyHint?: string;
   hint?: string;
+  summary?: ReactNode;
   /** Replaces the table, e.g. with a grid over the same rows. */
   body?: ReactNode;
   paging?: ControlPanelPage;
@@ -142,6 +144,7 @@ export function ProjectsListShell({
       {hint ? (
         <Span className="text-sm text-muted-foreground">{hint}</Span>
       ) : null}
+      {summary}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}

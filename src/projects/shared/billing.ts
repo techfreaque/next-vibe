@@ -202,31 +202,76 @@ export function figuresFor(
   return figures.get(projectId) ?? { ...ZERO };
 }
 
+/** Amounts added up per currency, without the currencies that come to zero. */
+export function amountsByCurrency(
+  rows: readonly { currency: string; amount: number }[],
+): { currency: string; amount: number }[] {
+  const totals = new Map<string, number>();
+  for (const { currency, amount } of rows) {
+    totals.set(currency, (totals.get(currency) ?? 0) + amount);
+  }
+  return [...totals]
+    .map(([currency, amount]) => ({ currency, amount: money(amount) }))
+    .filter(({ amount }) => amount !== 0)
+    .toSorted((a, b) => (a.currency < b.currency ? -1 : 1));
+}
+
 /** Invoice statuses that count as earned project revenue. */
 const EARNED_STATUSES = [InvoiceStatus.OPEN, InvoiceStatus.PAID] as const;
 
 /**
- * Ids of the invoices that bill a project: invoices linked from its hours
+ * Ids of the invoices that bill each project: invoices linked from its hours
  * and milestone invoices that carry the project id in their metadata.
  */
+async function invoicesByProject(
+  reader: Reader,
+  companyId: string,
+  projectIds: readonly string[],
+): Promise<Map<string, Set<string>>> {
+  const found = new Map<string, Set<string>>();
+  if (projectIds.length === 0) {
+    return found;
+  }
+  const milestoneProject = sql<string>`${paymentInvoices.metadata}->>'projectId'`;
+  const rows = [
+    ...(await reader
+      .select({ id: paymentInvoices.id, projectId: milestoneProject })
+      .from(paymentInvoices)
+      .where(
+        and(
+          eq(paymentInvoices.companyId, companyId),
+          inArray(milestoneProject, [...projectIds]),
+        ),
+      )),
+    ...(await reader
+      .selectDistinct({
+        id: paymentInvoices.id,
+        projectId: timesheetEntries.projectId,
+      })
+      .from(timesheetEntries)
+      .innerJoin(
+        paymentInvoices,
+        and(
+          eq(paymentInvoices.id, timesheetEntries.invoiceId),
+          eq(paymentInvoices.companyId, companyId),
+        ),
+      )
+      .where(inArray(timesheetEntries.projectId, [...projectIds]))),
+  ];
+  for (const { id, projectId } of rows) {
+    const ids = found.get(projectId) ?? new Set<string>();
+    found.set(projectId, ids.add(id));
+  }
+  return found;
+}
+
 export async function projectInvoiceIds(
   reader: Reader,
   companyId: string,
   projectId: string,
 ): Promise<string[]> {
-  const rows = await reader
-    .select({ id: paymentInvoices.id })
-    .from(paymentInvoices)
-    .where(
-      and(
-        eq(paymentInvoices.companyId, companyId),
-        or(
-          sql`${paymentInvoices.metadata}->>'projectId' = ${projectId}`,
-          sql`exists (select 1 from ${timesheetEntries} where ${timesheetEntries.invoiceId} = ${paymentInvoices.id} and ${timesheetEntries.projectId} = ${projectId})`,
-        ),
-      ),
-    );
-  return rows.map((row) => row.id);
+  const invoices = await invoicesByProject(reader, companyId, [projectId]);
+  return [...(invoices.get(projectId) ?? [])];
 }
 
 export interface ProjectRevenue {
@@ -239,24 +284,59 @@ export interface ProjectRevenue {
 }
 
 /**
- * Earned net revenue of a project in the company currency: open and paid
+ * Earned net revenue per project in the company currency: open and paid
  * invoices of the project minus their posted credit notes. Drafts, void and
  * uncollectible invoices do not count. Foreign-currency documents are
  * translated at the rate booked on their journal entry.
  */
-export async function projectRevenue(
+export async function projectRevenues(
   reader: Reader,
   companyId: string,
-  projectId: string,
-): Promise<ProjectRevenue> {
+  projectIds: readonly string[],
+  billingRange?: BillingWindow,
+): Promise<{ currency: string; projects: Map<string, ProjectRevenue> }> {
   const [company] = await reader
     .select({ currency: companies.currency })
     .from(companies)
     .where(eq(companies.id, companyId))
     .limit(1);
   const currency = company?.currency ?? "EUR";
-  const invoiceIds = await projectInvoiceIds(reader, companyId, projectId);
-  return await earnedInvoiceRevenue(reader, companyId, currency, invoiceIds);
+  const invoices = await invoicesByProject(reader, companyId, projectIds);
+  const documents = await earnedDocuments(
+    reader,
+    companyId,
+    currency,
+    [...new Set([...invoices.values()].flatMap((ids) => [...ids]))],
+    billingRange,
+  );
+  return {
+    currency,
+    projects: new Map(
+      projectIds.map((projectId) => {
+        const ids = invoices.get(projectId);
+        return [
+          projectId,
+          revenueOf(
+            documents.filter(({ invoiceId }) => ids?.has(invoiceId)),
+            currency,
+          ),
+        ];
+      }),
+    ),
+  };
+}
+
+export async function projectRevenue(
+  reader: Reader,
+  companyId: string,
+  projectId: string,
+): Promise<ProjectRevenue> {
+  const { currency, projects: revenues } = await projectRevenues(
+    reader,
+    companyId,
+    [projectId],
+  );
+  return revenues.get(projectId) ?? revenueOf([], currency);
 }
 
 /**
@@ -271,8 +351,50 @@ export async function earnedInvoiceRevenue(
   invoiceIds: readonly string[],
   billingRange?: BillingWindow,
 ): Promise<ProjectRevenue> {
+  return revenueOf(
+    await earnedDocuments(
+      reader,
+      companyId,
+      currency,
+      invoiceIds,
+      billingRange,
+    ),
+    currency,
+  );
+}
+
+interface EarnedDocument {
+  /** The invoice it counts for: itself, or the one a credit note corrects. */
+  invoiceId: string;
+  net: string;
+  rate: string | null;
+}
+
+function revenueOf(
+  documents: readonly EarnedDocument[],
+  currency: string,
+): ProjectRevenue {
+  let revenue = 0;
+  let unconvertedDocuments = 0;
+  for (const doc of documents) {
+    if (doc.rate === null) {
+      unconvertedDocuments += 1;
+      continue;
+    }
+    revenue += Number(doc.net) * Number(doc.rate);
+  }
+  return { revenue: money(revenue), currency, unconvertedDocuments };
+}
+
+async function earnedDocuments(
+  reader: Reader,
+  companyId: string,
+  currency: string,
+  invoiceIds: readonly string[],
+  billingRange?: BillingWindow,
+): Promise<EarnedDocument[]> {
   if (invoiceIds.length === 0) {
-    return { revenue: 0, currency, unconvertedDocuments: 0 };
+    return [];
   }
   const earned = await reader
     .select({ id: paymentInvoices.id })
@@ -285,11 +407,14 @@ export async function earnedInvoiceRevenue(
     );
   const earnedIds = earned.map((row) => row.id);
   if (earnedIds.length === 0) {
-    return { revenue: 0, currency, unconvertedDocuments: 0 };
+    return [];
   }
   const documents = await reader
     .select({
       id: paymentInvoices.id,
+      originalId: sql<
+        string | null
+      >`${paymentInvoices.metadata}->>'originalInvoiceId'`,
       // Columns spelled out: drizzle leaves them unqualified in a
       // single-table select, which a correlated subquery would capture.
       net: sql<string>`coalesce((select sum(l.line_total - l.tax_amount) from payment_invoice_lines l where l.invoice_id = payment_invoices.id), 0)`,
@@ -325,14 +450,10 @@ export async function earnedInvoiceRevenue(
         ),
       ),
     );
-  let revenue = 0;
-  let unconvertedDocuments = 0;
-  for (const doc of documents) {
-    if (doc.rate === null) {
-      unconvertedDocuments += 1;
-      continue;
-    }
-    revenue += Number(doc.net) * Number(doc.rate);
-  }
-  return { revenue: money(revenue), currency, unconvertedDocuments };
+  const own = new Set(earnedIds);
+  return documents.map(({ id, originalId, net, rate }) => ({
+    invoiceId: own.has(id) ? id : (originalId ?? id),
+    net,
+    rate,
+  }));
 }

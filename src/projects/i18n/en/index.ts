@@ -353,6 +353,23 @@ export const translations = {
       placeholder: "Design approved",
     },
   },
+  figures: {
+    title: "Project figures",
+    description:
+      "Tasks, hours, what is left to invoice and what each project earns.",
+    range: "Period",
+    overdueTasks: "Overdue tasks",
+    invoicedHoursAmount: "Invoiced from hours",
+    invoicedHoursHint:
+      "Net amount of the invoice lines that bill logged hours, drafts included.",
+    revenueHint:
+      "Open and paid invoices minus credit notes, in the company currency.",
+    marginHint: "Invoiced (net) minus employee cost, in the company currency.",
+    byProject: "Projects in figures",
+    hoursWithoutCost: "{{hours}} h have no known cost and are left out.",
+    documentsWithoutRate:
+      "{{count}} documents have no exchange rate and are left out.",
+  },
   response: {
     customFilters: "Custom field filters",
     custom: "Custom fields",

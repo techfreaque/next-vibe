@@ -361,6 +361,25 @@ export const translations: typeof enTranslations = {
       placeholder: "Approvazione del design",
     },
   },
+  figures: {
+    title: "Cifre dei progetti",
+    description:
+      "Attività, ore, importi da fatturare e quanto rende ogni progetto.",
+    range: "Periodo",
+    overdueTasks: "Attività in ritardo",
+    invoicedHoursAmount: "Fatturato dalle ore",
+    invoicedHoursHint:
+      "Imponibile delle righe di fattura per le ore registrate, bozze comprese.",
+    revenueHint:
+      "Fatture aperte e pagate meno le note di credito, nella valuta dell'azienda.",
+    marginHint:
+      "Imponibile fatturato meno il costo del personale, nella valuta dell'azienda.",
+    byProject: "Progetti in cifre",
+    hoursWithoutCost:
+      "{{hours}} ore non hanno un costo noto e non sono incluse.",
+    documentsWithoutRate:
+      "Documenti senza tasso di cambio, non inclusi: {{count}}.",
+  },
   response: {
     customFilters: "Filtri dei campi personalizzati",
     custom: "Campi personalizzati",

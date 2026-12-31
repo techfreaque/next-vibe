@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -126,6 +127,11 @@ export function ProjectListWidget(): JSX.Element {
             form?.setValue("scope", value, { shouldDirty: true });
           }}
         />
+      }
+      summary={
+        !onPick && data?.dashboardView ? (
+          <SenseDashboardWidget inline filters={<></>} />
+        ) : undefined
       }
       loaded={data !== undefined}
       paging={data}

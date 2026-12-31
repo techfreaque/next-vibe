@@ -361,6 +361,25 @@ export const translations: typeof enTranslations = {
       placeholder: "Validation des maquettes",
     },
   },
+  figures: {
+    title: "Chiffres des projets",
+    description:
+      "Tâches, heures, reste à facturer et ce que rapporte chaque projet.",
+    range: "Période",
+    overdueTasks: "Tâches en retard",
+    invoicedHoursAmount: "Facturé sur les heures",
+    invoicedHoursHint:
+      "Montant HT des lignes de facture liées aux heures saisies, brouillons compris.",
+    revenueHint:
+      "Factures ouvertes et payées moins les avoirs, dans la devise de l'entreprise.",
+    marginHint:
+      "Facturé HT moins le coût du personnel, dans la devise de l'entreprise.",
+    byProject: "Projets en chiffres",
+    hoursWithoutCost:
+      "{{hours}} h n'ont pas de coût connu et ne sont pas comptées.",
+    documentsWithoutRate:
+      "Documents sans taux de change, non comptés : {{count}}.",
+  },
   response: {
     customFilters: "Filtres des champs personnalisés",
     custom: "Champs personnalisés",

@@ -357,6 +357,24 @@ export const translations: typeof enTranslations = {
       placeholder: "Layout aprovado",
     },
   },
+  figures: {
+    title: "Números dos projetos",
+    description:
+      "Tarefas, horas, valores a faturar e quanto cada projeto rende.",
+    range: "Período",
+    overdueTasks: "Tarefas atrasadas",
+    invoicedHoursAmount: "Faturado por horas",
+    invoicedHoursHint:
+      "Valor líquido das linhas de fatura de horas apontadas, incluindo rascunhos.",
+    revenueHint:
+      "Faturas em aberto e pagas menos notas de crédito, na moeda da empresa.",
+    marginHint: "Faturado líquido menos custo de pessoal, na moeda da empresa.",
+    byProject: "Projetos em números",
+    hoursWithoutCost:
+      "{{hours}} h não têm custo conhecido e ficam fora da soma.",
+    documentsWithoutRate:
+      "Documentos sem taxa de câmbio, fora da soma: {{count}}.",
+  },
   response: {
     customFilters: "Filtros de campos próprios",
     custom: "Campos próprios",

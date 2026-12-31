@@ -9,10 +9,16 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { exchangeRates } from "@/chart-of-accounts/db";
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { hrEmployees } from "@/hr/db";
 import employeeCreate from "@/hr/employee/create/definition";
 import creditNoteCreate from "@/payment/credit-note/create/definition";
@@ -24,9 +30,12 @@ import {
   ProjectBillingMode,
   ProjectInvoiceMode,
 } from "../enum";
+import projectFigures from "../figures/definition";
 import projectGet from "../project/[projectId]/get/definition";
 import projectInvoice from "../project/[projectId]/invoice/definition";
 import projectCreate from "../project/create/definition";
+import projectList from "../project/list/definition";
+import taskCreate from "../task/create/definition";
 import timesheetCreate from "../timesheet/create/definition";
 
 const TIMEOUT = 90_000;
@@ -278,6 +287,150 @@ describe("project profitability", () => {
       const open = await readProfit(projectId);
       expect(open?.revenue).toBe(1500);
       expect(open?.margin).toBe(1500);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "shows the same numbers as figures, per currency, period and role",
+    async () => {
+      const project = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectCreate.POST,
+        data: {
+          companyId,
+          name: "Support",
+          partnerId,
+          billingMode: ProjectBillingMode.TIME_AND_MATERIALS,
+          hourlyRate: 90,
+        },
+        user: owner,
+      });
+      const free = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeCreate.POST,
+        data: { companyId, name: "Without Cost" },
+        user: owner,
+      });
+      const list = (search?: string) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: projectList.GET,
+          data: { companyId, search, page: 1, pageSize: 1 },
+          user: owner,
+        });
+      const usd = await list("US rollout");
+      const usdId = usd.success ? (usd.data.projects[0]?.id ?? "") : "";
+      expect(project.success && free.success && usdId).toBeTruthy();
+      if (!project.success || !free.success) {
+        return;
+      }
+      for (const [projectId, hours] of [[usdId, 2], [project.data.project.id, 3]] as const) {
+        const logged = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: timesheetCreate.POST,
+          data: {
+            projectId,
+            employeeId: free.data.employee.id,
+            entryDate: new Date(`${isoDay(0)}T00:00:00.000Z`),
+            hours,
+            description: "Not billed yet",
+          },
+          user: owner,
+        });
+        expect(logged.success).toBe(true);
+      }
+      const task = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: taskCreate.POST,
+        data: { projectId: usdId, title: "Late", deadline: new Date(`${isoDay(-2)}T00:00:00.000Z`) },
+        user: owner,
+      });
+      expect(task.success).toBe(true);
+
+      const read = (user: JwtPrivatePayloadType, range?: { from: Date; to: Date }) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: projectFigures.GET,
+          data: { companyId, range },
+          user,
+        });
+      const all = await read(owner);
+      expect(all.success).toBe(true);
+      if (!all.success) {
+        return;
+      }
+      const euro = { kind: "money", currency: "EUR" };
+      expect(all.data).toMatchObject({
+        openTasks: { current: { value: 1 } },
+        overdueTasks: { current: { value: 1 } },
+        hoursLogged: { current: { value: 15 } },
+        hoursToInvoice: { current: { value: 5 } },
+        amountToInvoice: {
+          unit: euro,
+          current: { value: 270 },
+          more: [{ value: 200, unit: { currency: "USD" } }],
+        },
+        invoicedHoursAmount: { unit: { currency: "USD" }, current: { value: 1000 } },
+        revenue: { unit: euro, current: { value: 2100 } },
+        cost: { unit: euro, current: { value: 400 } },
+        margin: { unit: euro, current: { value: 1700 } },
+      });
+      expect(all.data.cost?.note).toContain("5 h");
+      const detail = await readProfit(usdId);
+      const row = all.data.byProject?.rows.find(({ key }) => key === usdId);
+      expect(row?.cells).toMatchObject({
+        revenue: detail?.revenue,
+        cost: detail?.cost,
+        margin: detail?.margin,
+        unknownHours: 2,
+        overdueTasks: 1,
+        currency: "USD",
+        companyCurrency: "EUR",
+      });
+
+      // Only today: the ten billed hours of yesterday are out, open amounts stay.
+      const today = await read(owner, {
+        from: new Date(`${isoDay(0)}T00:00:00.000Z`),
+        to: new Date(`${isoDay(1)}T00:00:00.000Z`),
+      });
+      expect(today.success && today.data).toMatchObject({
+        hoursLogged: { current: { value: 5 } },
+        cost: { current: { value: 0 } },
+        amountToInvoice: { current: { value: 270 } },
+      });
+
+      // The list sums every match, not the one project on its page.
+      const summary = await list();
+      expect(summary.success && summary.data.toInvoiceTotals).toEqual([
+        { currency: "EUR", amount: "270.00" },
+        { currency: "USD", amount: "200.00" },
+      ]);
+      expect(summary.success && summary.data.projects).toHaveLength(1);
+
+      const other = await createTestUser(`project-figures-${crypto.randomUUID().slice(0, 8)}@example.com`, "Project Viewer");
+      expect(other.success).toBe(true);
+      if (!other.success) {
+        return;
+      }
+      const viewer = other.data.user;
+      try {
+        const outsider = await read(viewer);
+        expect(outsider.success).toBe(false);
+        await db.insert(companyMembers).values({
+          companyId,
+          userId: viewer.id,
+          role: CompanyMemberRole.VIEWER,
+          invitedByUserId: owner.id,
+          isActive: true,
+        });
+        const seen = await read(viewer);
+        expect(seen.success && seen.data.hoursLogged?.current.value).toBe(15);
+        expect(seen.success && [seen.data.revenue, seen.data.cost, seen.data.margin]).toEqual([undefined, undefined, undefined]);
+        expect(seen.success && seen.data.byProject?.rows.some(({ cells }) => "cost" in cells)).toBe(false);
+      } finally {
+        await deleteTestUser(viewer.id);
+      }
     },
     TIMEOUT,
   );

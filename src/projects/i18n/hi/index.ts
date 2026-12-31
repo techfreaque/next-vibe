@@ -352,6 +352,20 @@ export const translations: typeof enTranslations = {
       placeholder: "डिज़ाइन मंज़ूर",
     },
   },
+  figures: {
+    title: "प्रोजेक्ट के आंकड़े",
+    description: "टास्क, घंटे, इनवॉइस बाकी रकम और हर प्रोजेक्ट की कमाई।",
+    range: "अवधि",
+    overdueTasks: "देर से चल रहे टास्क",
+    invoicedHoursAmount: "घंटों से इनवॉइस हुआ",
+    invoicedHoursHint: "दर्ज घंटों की इनवॉइस लाइनों की नेट रकम, ड्राफ्ट समेत।",
+    revenueHint: "खुले और चुकाए गए इनवॉइस में से क्रेडिट नोट घटाकर, कंपनी की मुद्रा में।",
+    marginHint: "नेट इनवॉइस रकम में से कर्मचारी खर्च घटाकर, कंपनी की मुद्रा में।",
+    byProject: "प्रोजेक्ट आंकड़ों में",
+    hoursWithoutCost: "{{hours}} घंटों का खर्च पता नहीं है, वे जोड़ में शामिल नहीं हैं।",
+    documentsWithoutRate:
+      "{{count}} दस्तावेज़ों की विनिमय दर नहीं है, वे जोड़ में शामिल नहीं हैं।",
+  },
   response: {
     customFilters: "अपने फ़ील्ड के फ़िल्टर",
     custom: "अपने फ़ील्ड",
