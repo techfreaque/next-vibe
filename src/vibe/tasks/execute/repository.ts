@@ -9,6 +9,7 @@ import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
+import { refuseInFolderRun } from "../../agent/cortex/_shared/folder-run";
 import { getFullPath } from "../../core/core-utils/path";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type {
@@ -66,6 +67,10 @@ export class TaskExecuteRepository {
     t: TaskExecuteT,
     abortSignal: AbortSignal,
   ): Promise<ResponseType<TaskExecuteResponseOutput>> {
+    const confined = refuseInFolderRun(locale);
+    if (confined) {
+      return confined;
+    }
     const isAdmin =
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
     const currentUserId = !user.isPublic ? user.id : null;

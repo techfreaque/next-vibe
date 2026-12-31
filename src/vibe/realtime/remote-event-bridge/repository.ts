@@ -28,6 +28,7 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "../../core/i18n/core/config";
+import { outsideProjectScope } from "../../core/project-scope";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -495,17 +496,20 @@ export class RemoteEventBridgeRepository {
         const { CallbackMode } = await import("../../execute-tool/constants");
         const { default: bridgeDefinition } = await import("./definition");
         try {
-          const result = await runEndpointRemote({
-            definition: bridgeDefinition.POST,
-            instanceId: relayInstanceId,
-            callbackMode:
-              mode === "WAIT" ? CallbackMode.WAIT : CallbackMode.DETACH,
-            user: relayUser,
-            locale: defaultLocale,
-            logger,
-            platform: Platform.NEXT_API,
-            input: { eventName: BRIDGE_TRANSPORT_EVENT, payload: w },
-          });
+          // Mirroring is the server's own work, also for a run in a folder.
+          const result = await outsideProjectScope(() =>
+            runEndpointRemote({
+              definition: bridgeDefinition.POST,
+              instanceId: relayInstanceId,
+              callbackMode:
+                mode === "WAIT" ? CallbackMode.WAIT : CallbackMode.DETACH,
+              user: relayUser,
+              locale: defaultLocale,
+              logger,
+              platform: Platform.NEXT_API,
+              input: { eventName: BRIDGE_TRANSPORT_EVENT, payload: w },
+            }),
+          );
           if (result.success) {
             trackBackgroundWork(
               RemoteConnectionRepository.recordTransportUse(

@@ -169,7 +169,7 @@ describe("the folder of a turn on a credit model", () => {
     ).toMatchObject({ success: false });
   });
 
-  it("is refused where others are, and a remembered one is left out", async () => {
+  it("is refused where others are, also when the chat remembers it", async () => {
     const places: Turn[] = [
       { user: { ...admin, roles: [UserPermissionRole.CUSTOMER] } },
       { rootFolderId: DefaultFolderId.PUBLIC },
@@ -184,9 +184,28 @@ describe("the folder of a turn on a credit model", () => {
         success: false,
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
-      expect(await resolve({ ...place, threadId: chatId })).toMatchObject({
-        success: true,
-        data: null,
+      // An incognito chat stores nothing it could remember.
+      expect(await resolve({ ...place, threadId: chatId })).toMatchObject(
+        place.isIncognito
+          ? { success: true, data: null }
+          : {
+              success: false,
+              errorType: ErrorResponseTypes.FORBIDDEN,
+              message: expect.stringContaining(join(base, "chat")),
+            },
+      );
+      expect(await resolve(place)).toMatchObject({ success: true, data: null });
+    }
+  });
+
+  it("stops a relayed turn, also the admin's own and one with a favorite", async () => {
+    for (const turn of [
+      { threadId: chatId, interactive: true },
+      { favorite: favoriteId },
+    ]) {
+      expect(await resolve({ ...turn, isRelayed: true })).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
   });

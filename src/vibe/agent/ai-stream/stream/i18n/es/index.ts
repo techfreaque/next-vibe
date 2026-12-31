@@ -699,6 +699,8 @@ export const translations: typeof enTranslations = {
         "{{model}} no admite el esfuerzo {{effort}}. Admite: {{efforts}}.",
       folderAdminOnly:
         "Solo un chat propio de un administrador puede trabajar en una carpeta de este ordenador. Los chats de invitados, públicos, de incógnito y retransmitidos no pueden. Quita cwd y sandbox.",
+      folderLeft:
+        "Este chat trabaja en {{folder}} en este ordenador. Esta respuesta se ejecutaría sin los límites de esa carpeta, porque el chat es público o de incógnito, o porque interviene una instancia conectada. No se ha ejecutado nada. Elige un modelo que funcione en este ordenador o empieza un chat nuevo sin carpeta.",
       accessNeedsFolder:
         "sandbox fija el acceso a una carpeta de proyecto y esta ejecución no tiene ninguna. Indica la carpeta en cwd o quita sandbox.",
       missingModelOrSkill:

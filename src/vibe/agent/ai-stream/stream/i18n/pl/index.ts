@@ -675,6 +675,8 @@ export const translations: typeof enTranslations = {
         "{{model}} nie obsługuje wysiłku {{effort}}. Dostępne: {{efforts}}.",
       folderAdminOnly:
         "W folderze na tym komputerze może pracować tylko własny czat administratora. Czaty gości, publiczne, incognito i przekazywane nie mogą. Pomiń cwd i sandbox.",
+      folderLeft:
+        "Ten czat pracuje w {{folder}} na tym komputerze. Ta odpowiedź działałaby bez ograniczeń tego folderu, bo czat jest publiczny lub incognito albo bierze w nim udział połączona instancja. Nic nie zostało uruchomione. Wybierz model, który działa na tym komputerze, albo zacznij nowy czat bez folderu.",
       accessNeedsFolder:
         "sandbox ustala dostęp do folderu projektu, a to zadanie go nie ma. Podaj folder w cwd albo pomiń sandbox.",
       missingModelOrSkill:

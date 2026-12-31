@@ -60,6 +60,7 @@ import {
   permissionsRegistry,
 } from "../permissions/registry";
 import type { EndpointAccessResult } from "../permissions/types";
+import { withProjectFolder } from "../project-scope";
 import type { WidgetData } from "../utils/json";
 import { parseError } from "../utils/parse-error";
 import { checkPrototypeIntegrity } from "../utils/prototype-guard";
@@ -1014,9 +1015,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
             runWithTurnCreditHolds(toolExecutionContext.turnCreditHoldIds, () =>
               runWithCurrentChatThread(toolExecutionContext.threadId, () =>
                 runWithCreditUsageChannel(usageChannel, () =>
-                  dbPool === "long-running"
-                    ? runOnLongRunningPool(async () => await runHandler())
-                    : runHandler(),
+                  withProjectFolder(toolExecutionContext.projectFolder, () =>
+                    dbPool === "long-running"
+                      ? runOnLongRunningPool(async () => await runHandler())
+                      : runHandler(),
+                  ),
                 ),
               ),
             ),

@@ -11,10 +11,11 @@ import {
   readFileSync,
   realpathSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -76,8 +77,7 @@ async function output(
 ): Promise<CortexExecResponseOutput> {
   const result = await run(sandbox, command);
   if (!result.success) {
-    expect(result).toMatchObject({ success: true });
-    return { output: "", exitCode: -1, cwd: "", truncated: false };
+    expect.unreachable(result.message);
   }
   return result.data;
 }
@@ -148,6 +148,50 @@ describe.skipIf(!hasBubblewrap())("a command in a project folder", () => {
     expect(result.output).toMatch(/interfaces=\d+ lo\b/);
     for (const nothing of ["keys=0", "env=0", "run=0", "server=0"]) {
       expect(result.output).toContain(nothing);
+    }
+  });
+
+  it("sees the project, the system and the tools, nothing else", async () => {
+    const stored = join(process.cwd(), "chat-data", ".secrets-sandbox-test");
+    mkdirSync(join(process.cwd(), "chat-data"), { recursive: true });
+    writeFileSync(stored, "a stored key");
+    writeFileSync(join(base, ".env"), "KEY=decoy");
+    try {
+      const result = await output(
+        "workspace-write",
+        [
+          `echo home=$(ls -A ${homedir()} | tr '\\n' ' ')`,
+          `echo beside=$(ls -A ${base} | tr '\\n' ' ')`,
+          `echo stored=$(cat ${stored} ${base}/.env ${process.cwd()}/package.json 2>/dev/null | wc -c)`,
+          `echo scratch=$(cat ${homedir()}/.vibe/* 2>/dev/null | wc -c) $(ls -A ${homedir()}/.cache | wc -l)`,
+          "echo shadow=$(ls /etc/shadow /etc/ssh 2>/dev/null | wc -l)",
+          "echo top=$(ls -A / | tr '\\n' ' ')",
+          "git --version; bun --version; node --version; whoami",
+        ].join("; "),
+      );
+      const line = (name: string): string[] =>
+        new RegExp(`^${name}=(.*)$`, "m")
+          .exec(result.output.replaceAll("\r", ""))?.[1]
+          ?.trim()
+          .split(" ") ?? [];
+      const top = relative(homedir(), project).split("/")[0] ?? "";
+      const scratch = [".cache", ".vibe"];
+      const tools = [".bun", ".cargo", ".deno", ".local", ".nvm", ".pyenv"];
+      expect(
+        line("home").filter(
+          (name) =>
+            ![top, ...tools, ...scratch, ".rustup", ".volta"].includes(name),
+        ),
+      ).toEqual([]);
+      expect(line("beside")).toEqual(["project"]);
+      expect(line("stored")).toEqual(["0"]);
+      expect(line("scratch")).toEqual(["0", "0"]);
+      expect(line("shadow")).toEqual(["0"]);
+      expect(line("top")).not.toContain("root");
+      expect(result).toMatchObject({ exitCode: 0 });
+      expect(result.output).toContain("git version");
+    } finally {
+      unlinkSync(stored);
     }
   });
 

@@ -99,7 +99,7 @@ export const translations = {
     terminalNotFound:
       "No open terminal with this terminalId. Leave terminalId out to use the default terminal, or list the open ones with cortex-terminals.",
     projectOnly:
-      "This run works in {{folder}} on this computer and stays there. Other machines and terminals with more rights are closed to it.",
+      "This run works in {{folder}} on this computer and stays there. Connected instances, other machines, scheduled tasks and terminals with more rights are closed to it.",
     sandboxUnavailable:
       "This computer has no working sandbox (bubblewrap on Linux), so no command runs in a project folder. Install bubblewrap, or give the run full access.",
     remoteNotSupported:

@@ -8,6 +8,7 @@ import { and, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
+import { refuseInFolderRun } from "../../agent/cortex/_shared/folder-run";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
@@ -656,6 +657,10 @@ export class CronTasksRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<CronTaskPutResponseOutput>> {
+    const confined = refuseInFolderRun(locale);
+    if (confined) {
+      return Promise.resolve(confined);
+    }
     const updates: Partial<CronTaskRow> = {};
     for (const [key, value] of Object.entries(data)) {
       if (value !== undefined) {

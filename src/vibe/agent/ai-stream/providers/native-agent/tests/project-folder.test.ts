@@ -54,6 +54,20 @@ describe("the project folder of a credit model", () => {
     expect(resolve({})).toMatchObject({ success: true, data: null });
   });
 
+  it("is never the home folder, one around it, or where this server keeps chats", () => {
+    const stored = join(process.cwd(), "chat-data");
+    mkdirSync(stored, { recursive: true });
+    for (const cwd of [homedir(), join(homedir(), ".."), stored]) {
+      expect([cwd, resolve({ cwd })]).toMatchObject([
+        cwd,
+        { success: false, errorType: ErrorResponseTypes.FORBIDDEN },
+      ]);
+    }
+    expect(
+      resolve({ cwd: stored, sandbox: "danger-full-access" }),
+    ).toMatchObject({ success: true });
+  });
+
   it("is refused to everyone but an admin in a chat of their own", () => {
     const others: Partial<NativeRunAuthContext>[] = [
       { user: { isPublic: true, roles: [] } },

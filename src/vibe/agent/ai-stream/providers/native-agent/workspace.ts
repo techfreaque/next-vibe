@@ -149,8 +149,9 @@ export function isSensitiveHostPath(canonicalPath: string): boolean {
   if (parse(canonicalPath).root === canonicalPath) {
     return true;
   }
+  // The home folder itself, or one around it.
   const home = safeRealpath(homedir()) ?? resolve(homedir());
-  if (canonicalPath === home) {
+  if (isPathWithinRoot(home, canonicalPath)) {
     return true;
   }
   for (const entry of SENSITIVE_HOME_ENTRIES) {

@@ -25,6 +25,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { liesInSecretPlace } from "../../../../cortex/_shared/project-folder";
 import { scopedTranslation } from "../../../stream/i18n";
 import {
   type NativeWorkspaceAuthContext,
@@ -40,6 +41,7 @@ import {
 } from "./capabilities";
 import {
   DEFAULT_NATIVE_SANDBOX_MODE,
+  isConfined,
   mergeNativeRunOptions,
   type NativeOptionCli,
   type NativeReasoningEffort,
@@ -201,14 +203,22 @@ export function resolveProjectFolder(params: {
           : ErrorResponseTypes.FORBIDDEN,
     });
   }
-  return success(
-    checked.repository
-      ? {
-          path: checked.repository,
-          sandbox: sandbox ?? DEFAULT_NATIVE_SANDBOX_MODE,
-        }
-      : null,
-  );
+  if (!checked.repository) {
+    return success(null);
+  }
+  const folder: ProjectFolder = {
+    path: checked.repository,
+    sandbox: sandbox ?? DEFAULT_NATIVE_SANDBOX_MODE,
+  };
+  // Nothing in there is shown to such a run, so it could not work.
+  return isConfined(folder) && liesInSecretPlace(folder.path)
+    ? fail({
+        message: t("route.errors.invalidRequestData", {
+          issue: "The folder lies where this server keeps keys or chats.",
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      })
+    : success(folder);
 }
 
 /**

@@ -11,9 +11,10 @@ import {
   readFileSync,
   realpathSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import {
@@ -32,8 +33,10 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import type { NativeSandboxMode } from "../../ai-stream/providers/native-agent/options/schema";
 import deleteEndpoint from "../delete/definition";
 import editEndpoint from "../edit/definition";
+import listEndpoint from "../list/definition";
 import moveEndpoint from "../move/definition";
 import readEndpoint from "../read/definition";
+import treeEndpoint from "../tree/definition";
 import writeEndpoint from "../write/definition";
 import { ensureLocalConnection } from "./ssh";
 
@@ -65,7 +68,7 @@ const write = (path: string, sandbox: NativeSandboxMode = "workspace-write") =>
   sendTestRequest({
     toolExecutionContext: context(sandbox),
     endpoint: writeEndpoint.POST,
-    data: { path: `${machine}${path}`, content: "written" },
+    data: { path: `${machine}${path}`, content: "written", createParents: false },
     user: admin,
   });
 
@@ -93,7 +96,7 @@ const remove = (path: string, sandbox: NativeSandboxMode = "workspace-write") =>
   sendTestRequest({
     toolExecutionContext: context(sandbox),
     endpoint: deleteEndpoint.DELETE,
-    data: { path: `${machine}${path}` },
+    data: { path: `${machine}${path}`, recursive: false },
     user: admin,
   });
 
@@ -148,7 +151,8 @@ describe("file tools in a project folder", () => {
       join(project, ".git", "config"),
     ]) {
       expect([path, await write(path)]).toMatchObject([path, refused]);
-      expect([path, await edit(path)]).toMatchObject([path, refused]);
+      // It has to read first, and outside there is nothing to read.
+      expect([path, await edit(path)]).toMatchObject([path, { success: false }]);
       if (path === join(project, "link.txt")) {
         // Moved or deleted, only the link itself changes.
         continue;
@@ -189,7 +193,67 @@ describe("file tools in a project folder", () => {
         data: { nodeType: "dir", content: expect.stringContaining("(empty)") },
       });
     }
-    expect(await read(outside)).toMatchObject({ success: true });
+  });
+
+  it("see the project, the system and the tools, nothing else", async () => {
+    const stored = join(process.cwd(), "chat-data", "project-files-test.txt");
+    mkdirSync(dirname(stored), { recursive: true });
+    writeFileSync(stored, "a stored chat");
+    const foreignKeys = join(base, "elsewhere", ".env");
+    writeFileSync(foreignKeys, "KEY=decoy");
+    try {
+      for (const path of [
+        outside,
+        stored,
+        foreignKeys,
+        join(project, "link.txt"),
+        join(process.cwd(), "package.json"),
+      ]) {
+        for (const named of [path, path.replaceAll("e", "%65")]) {
+          const shown = JSON.stringify(await read(named));
+          expect([named, shown]).toEqual([
+            named,
+            expect.not.stringMatching(/"nodeType":"file"|text outside|decoy/),
+          ]);
+        }
+      }
+    } finally {
+      unlinkSync(stored);
+    }
+    for (const path of [join(project, "inside.txt"), "/etc/passwd"]) {
+      expect([path, await read(path)]).toMatchObject([
+        path,
+        { data: { nodeType: "file" } },
+      ]);
+    }
+  });
+
+  it("list only what they may read", async () => {
+    const list = async (path: string, sandbox: NativeSandboxMode) => {
+      const [listed, tree] = await Promise.all([
+        sendTestRequest({
+          toolExecutionContext: context(sandbox),
+          endpoint: listEndpoint.GET,
+          data: { path: `${machine}${path}` },
+          user: admin,
+        }),
+        sendTestRequest({
+          toolExecutionContext: context(sandbox),
+          endpoint: treeEndpoint.GET,
+          data: { path: `${machine}${path}`, depth: 2 },
+          user: admin,
+        }),
+      ]);
+      return JSON.stringify([listed, tree]);
+    };
+    const inside = await list(project, "read-only");
+    expect(inside).toContain("inside.txt");
+    // Links that lead out of the project.
+    expect(inside).not.toContain('"link.txt"');
+    expect(inside).not.toContain("outside.txt");
+    const beside = join(base, "elsewhere");
+    expect(await list(beside, "workspace-write")).not.toContain("outside.txt");
+    expect(await list(beside, "danger-full-access")).toContain("outside.txt");
   });
 
   it("change what they want with full access", async () => {
@@ -202,7 +266,11 @@ describe("file tools in a project folder", () => {
   it("reach no machine of another instance", async () => {
     const check = (path: string, sandbox: NativeSandboxMode) =>
       ExecuteToolGuards.checkFolderRestrictions({
-        data: { toolName: "cortex-exec", input: { path, command: "id" } },
+        data: {
+          toolName: "cortex-exec",
+          input: { path, command: "id" },
+          callbackMode: "wait",
+        },
         toolName: "cortex-exec",
         instanceId: "other",
         toolExecutionContext: context(sandbox),
@@ -210,9 +278,10 @@ describe("file tools in a project folder", () => {
         logger: createEndpointLogger(false, defaultLocale),
         t: aiTranslation.scopedT(defaultLocale).t,
       });
-    expect(await check("/ssh/box", "workspace-write")).toMatchObject(refused);
-    expect(await check("ssh/box", "read-only")).toMatchObject(refused);
-    expect(await check("/documents/a.md", "read-only")).toBeNull();
+    for (const path of ["/ssh/box", "ssh/box", "/%73sh/box", "/documents/a.md"]) {
+      expect(await check(path, "workspace-write")).toMatchObject(refused);
+      expect(await check(path, "read-only")).toMatchObject(refused);
+    }
     expect(await check("/ssh/box", "danger-full-access")).toBeNull();
   });
 });

@@ -11,10 +11,9 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
-import { isConfined } from "../../agent/ai-stream/providers/native-agent/options/schema";
 import { parseSkillId } from "../../agent/chat/slugify";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
-import { scopedTranslation as execTranslation } from "../../agent/cortex/exec/i18n";
+import { refuseInFolderRun } from "../../agent/cortex/_shared/folder-run";
 import {
   getPreferredName,
   getPreferredToolName,
@@ -207,25 +206,16 @@ export class ExecuteToolGuards {
     const { data, toolName, instanceId, toolExecutionContext, logger, t } =
       params;
 
-    // The project folder is on this computer. A machine path sent to another
-    // instance would run there without its limits.
-    const { projectFolder } = toolExecutionContext;
-    if (
-      instanceId &&
-      isConfined(projectFolder) &&
-      Object.values(data.input ?? {}).some(
-        (value) => typeof value === "string" && /^\/*ssh(\/|$)/.test(value),
-      )
-    ) {
+    // The project folder is on this computer. Whatever another instance runs
+    // would run there without its limits.
+    const confined = instanceId
+      ? refuseInFolderRun(params.locale, toolExecutionContext.projectFolder)
+      : null;
+    if (confined) {
       return withRouteFailureSource(
-        fail({
-          message: execTranslation
-            .scopedT(params.locale)
-            .t("errors.projectOnly", { folder: projectFolder.path }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+        confined,
         "endpoint-access",
-        "project-folder-remote-machine-blocked",
+        "project-folder-remote-call-blocked",
         { toolName },
       );
     }

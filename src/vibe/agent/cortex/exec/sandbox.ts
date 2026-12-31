@@ -1,12 +1,23 @@
 /**
- * The shell of a turn that may not leave its project folder. The disk is there
- * to read, without the places that hold keys and logins. Only the folder can be
- * written, and nothing at all in a read-only run. There is no network.
+ * The shell of a turn that may not leave its project folder. It sees
+ * the folder, the system and the tools, and nothing else of the disk. Only the
+ * folder can be written, and nothing at all in a read-only run. There is no
+ * network.
  */
 
 import "server-only";
 
-import { existsSync, realpathSync, statSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 import {
   BUBBLEWRAP,
@@ -14,8 +25,17 @@ import {
   hasBubblewrap,
 } from "../../ai-stream/providers/native-agent/bubblewrap";
 import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
-import { isPathWithinRoot } from "../../ai-stream/providers/native-agent/workspace";
-import { gitFolder, privateDirs, secretPaths } from "../_shared/project-folder";
+import {
+  isPathWithinRoot,
+  nativeWorkspaceRoot,
+} from "../../ai-stream/providers/native-agent/workspace";
+import { agentEnv } from "../../env";
+import {
+  gitFolder,
+  secretPaths,
+  SYSTEM_PATHS,
+  toolPaths,
+} from "../_shared/project-folder";
 import { shellEnv } from "./shell-env";
 
 /** Variables that lead to the person's session or to folders hidden here. */
@@ -33,15 +53,40 @@ const LEFT_OUT = [
   "XDG_RUNTIME_DIR",
 ];
 
+/** Empty folders of its own, gone with the shell. */
+const SCRATCH = [
+  homedir(),
+  join(homedir(), ".cache"),
+  // Here vibe keeps a key of its own; it makes a new one for the run.
+  join(homedir(), ".vibe"),
+  "/run",
+  "/tmp",
+  "/var/tmp",
+];
+
+/** Links such as `/lib64` stay links: programs name both sides. */
+function show(path: string): string[] {
+  if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    return ["--symlink", readlinkSync(path), path];
+  }
+  return ["--ro-bind-try", path, path];
+}
+
+/** An empty file. A device in its place could not be opened: tools stop there. */
+function emptyFile(): string {
+  const root = nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT);
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  const path = join(root, "empty");
+  writeFileSync(path, "", { mode: 0o600 });
+  return path;
+}
+
 /** An empty folder or file in its place. */
 function hide(path: string): string[] {
-  const target = existsSync(path) ? realpathSync(path) : null;
-  if (target === null) {
-    return [];
-  }
+  const target = realpathSync(path);
   return statSync(target).isDirectory()
     ? ["--tmpfs", target]
-    : ["--ro-bind", "/dev/null", target];
+    : ["--ro-bind", emptyFile(), target];
 }
 
 /** Null: this computer has no sandbox, so nothing may run. */
@@ -54,7 +99,6 @@ export function sandboxedShell(
   }
   const { path, sandbox } = folder;
   const git = gitFolder(folder);
-  const hidden = privateDirs();
   const env = shellEnv();
   for (const key of LEFT_OUT) {
     delete env[key];
@@ -63,27 +107,27 @@ export function sandboxedShell(
     command: BUBBLEWRAP,
     args: [
       ...BUBBLEWRAP_ISOLATION,
-      "--ro-bind",
-      "/",
-      "/",
+      ...SYSTEM_PATHS.flatMap(show),
       "--dev",
       "/dev",
       "--proc",
       "/proc",
-      ...hidden.flatMap(hide),
+      ...SCRATCH.flatMap((dir) => ["--tmpfs", dir]),
+      ...toolPaths().flatMap((tool) => ["--ro-bind-try", tool, tool]),
       sandbox === "workspace-write" ? "--bind" : "--ro-bind",
       path,
       path,
       ...(existsSync(git) ? ["--ro-bind", git, git] : []),
-      // After the folder: it may lie around one of these. The rest is hidden
-      // already, unless the folder brought it back.
-      ...secretPaths(folder)
+      // After the folder, which may lie around one of these. The rest of them
+      // is not there anyway.
+      ...secretPaths()
         .filter(
           (secret) =>
-            isPathWithinRoot(secret, path) ||
-            !hidden.some((dir) => isPathWithinRoot(secret, dir)),
+            existsSync(secret) && isPathWithinRoot(realpathSync(secret), path),
         )
         .flatMap(hide),
+      // A file made beside the project would vanish: better it fails.
+      ...["/", homedir()].flatMap((dir) => ["--remount-ro", dir]),
       "--chdir",
       path,
       "--",

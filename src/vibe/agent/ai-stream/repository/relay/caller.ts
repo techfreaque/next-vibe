@@ -61,6 +61,10 @@ import {
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
 import { getChatModelForUser } from "../../models";
+import {
+  isConfined,
+  type ProjectFolder,
+} from "../../providers/native-agent/options/schema";
 import type {
   AiStreamPostRequestOutput,
   AiStreamPostResponseOutput,
@@ -195,6 +199,8 @@ export interface RelayBranchParams {
   }) => Promise<void>;
   /** The other instance runs the turn: whoever waits for the start goes on. */
   onAccepted?: (turn: AcceptedTurn) => void;
+  /** The folder the turn works in. Another instance could not keep to it. */
+  projectFolder?: ProjectFolder;
   /** Saved slot the caller of a headless run names. */
   favoriteIdOverride?: string;
   extraInstructions?: string;
@@ -361,6 +367,14 @@ export async function runRelayBranch(
 
   if (!remoteTarget) {
     return null;
+  }
+  if (isConfined(params.projectFolder)) {
+    return fail({
+      message: aiStreamT("headless.errors.folderLeft", {
+        folder: params.projectFolder.path,
+      }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
   }
 
   // Cost of THIS originator's markup, captured from validation and deducted after a

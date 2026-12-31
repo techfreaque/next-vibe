@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     terminalNotFound:
       "Nessun terminale aperto con questo terminalId. Ometti terminalId per usare il terminale predefinito, oppure elenca quelli aperti con cortex-terminals.",
     projectOnly:
-      "Questa esecuzione lavora in {{folder}} su questo computer e resta lì. Le altre macchine e i terminali con più permessi le sono chiusi.",
+      "Questa esecuzione lavora in {{folder}} su questo computer e resta lì. Le istanze collegate, le altre macchine, le attività pianificate e i terminali con più permessi le sono chiusi.",
     sandboxUnavailable:
       "Questo computer non ha una sandbox funzionante (bubblewrap su Linux), quindi nessun comando parte nella cartella del progetto. Installa bubblewrap o dai accesso completo all'esecuzione.",
     remoteNotSupported:

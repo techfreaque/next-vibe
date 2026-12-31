@@ -28,7 +28,10 @@ import { chatSettings } from "../../../chat/settings/db";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import { getChatModelById } from "../../models";
-import { resolveTurnRunOptions } from "../../providers/native-agent/options/resolve";
+import {
+  projectFolderOf,
+  resolveTurnRunOptions,
+} from "../../providers/native-agent/options/resolve";
 import type { AiStreamPostResponseOutput } from "../../stream/definition";
 import { resolveModelSkill } from "../model-choice/modality-resolver";
 import { type RelayBranchParams, runRelayBranch } from "../relay/caller";
@@ -579,6 +582,7 @@ export async function admitTurn(
     const relayResult = await timing.timeAccessStage("relayResolution", () =>
       runRelayBranch({
         data,
+        projectFolder: projectFolderOf(runOptions.data),
         // The headless intake creates threads after the access check.
         thread: effectiveHeadlessIntake
           ? undefined

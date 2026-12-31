@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     terminalNotFound:
       "Zu dieser terminalId ist kein Terminal offen. Lass terminalId weg, um das Standard-Terminal zu nutzen, oder zeige die offenen mit cortex-terminals an.",
     projectOnly:
-      "Dieser Lauf arbeitet in {{folder}} auf diesem Computer und bleibt dort. Andere Rechner und Terminals mit mehr Rechten sind für ihn gesperrt.",
+      "Dieser Lauf arbeitet in {{folder}} auf diesem Computer und bleibt dort. Verbundene Instanzen, andere Rechner, geplante Aufgaben und Terminals mit mehr Rechten sind für ihn gesperrt.",
     sandboxUnavailable:
       "Auf diesem Computer läuft keine Sandbox (bubblewrap unter Linux), deshalb startet im Projektordner kein Befehl. Installiere bubblewrap oder gib dem Lauf vollen Zugriff.",
     remoteNotSupported:

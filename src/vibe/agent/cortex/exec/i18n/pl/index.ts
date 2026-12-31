@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     terminalNotFound:
       "Nie ma otwartego terminala o tym terminalId. Pomiń terminalId, aby użyć domyślnego terminala, albo wyświetl otwarte przez cortex-terminals.",
     projectOnly:
-      "To zadanie pracuje w {{folder}} na tym komputerze i tam zostaje. Inne maszyny i terminale z większymi uprawnieniami są dla niego zamknięte.",
+      "To zadanie pracuje w {{folder}} na tym komputerze i tam zostaje. Połączone instancje, inne maszyny, zaplanowane zadania i terminale z większymi uprawnieniami są dla niego zamknięte.",
     sandboxUnavailable:
       "Na tym komputerze nie działa piaskownica (bubblewrap w Linuksie), więc w folderze projektu nie ruszy żadne polecenie. Zainstaluj bubblewrap albo daj zadaniu pełny dostęp.",
     remoteNotSupported:

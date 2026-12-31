@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     terminalNotFound:
       "Tidak ada terminal terbuka dengan terminalId ini. Kosongkan terminalId untuk memakai terminal default, atau lihat yang terbuka dengan cortex-terminals.",
     projectOnly:
-      "Proses ini bekerja di {{folder}} di komputer ini dan tetap di sana. Mesin lain dan terminal dengan hak lebih besar tertutup baginya.",
+      "Proses ini bekerja di {{folder}} di komputer ini dan tetap di sana. Instance yang terhubung, mesin lain, tugas terjadwal, dan terminal dengan hak lebih besar tertutup baginya.",
     sandboxUnavailable:
       "Komputer ini tidak punya sandbox yang berfungsi (bubblewrap di Linux), jadi tidak ada perintah yang berjalan di folder proyek. Pasang bubblewrap, atau beri proses ini akses penuh.",
     remoteNotSupported:

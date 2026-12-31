@@ -692,6 +692,8 @@ export const translations: typeof enTranslations = {
         "{{model}} n’accepte pas l’effort {{effort}}. Valeurs possibles : {{efforts}}.",
       folderAdminOnly:
         "Seule une discussion personnelle d'un administrateur peut travailler dans un dossier de cet ordinateur. Les discussions d'invités, publiques, incognito et relayées ne le peuvent pas. Retirez cwd et sandbox.",
+      folderLeft:
+        "Cette discussion travaille dans {{folder}} sur cet ordinateur. Cette réponse s'exécuterait sans les limites de ce dossier, car la discussion est publique ou incognito, ou une instance connectée intervient. Rien n'a été exécuté. Choisissez un modèle qui tourne sur cet ordinateur ou commencez une nouvelle discussion sans dossier.",
       accessNeedsFolder:
         "sandbox règle l'accès à un dossier de projet, et cette exécution n'en a pas. Indiquez le dossier dans cwd ou retirez sandbox.",
       missingModelOrSkill:

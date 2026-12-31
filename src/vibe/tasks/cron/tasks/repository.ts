@@ -21,6 +21,7 @@ import { nanoid } from "nanoid";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
+import { refuseInFolderRun } from "../../../agent/cortex/_shared/folder-run";
 import { getFullPath } from "../../../core/core-utils/path";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -507,6 +508,11 @@ export class CronTasksListRepository {
     t: CronTasksT,
     logger: EndpointLogger,
   ): Promise<ResponseType<CronTaskCreateResponseOutput>> {
+    // A task runs later and elsewhere, and knows no project folder.
+    const confined = refuseInFolderRun(locale);
+    if (confined) {
+      return confined;
+    }
     try {
       logger.info("Starting cron task creation", { routeId: data.routeId });
 

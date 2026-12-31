@@ -810,6 +810,7 @@ it("gives a credit model the effort it knows and refuses what it lacks", async (
   const resolve = (
     model: ChatModelId,
     runOptions?: { effort?: "high" | "max"; cwd?: string },
+    rootFolderId = DefaultFolderId.BACKGROUND,
   ) =>
     resolveTurnRunOptions({
       model,
@@ -826,6 +827,7 @@ it("gives a credit model the effort it knows and refuses what it lacks", async (
         logger,
       },
       isRelayed: false,
+      rootFolderId,
       runOptions,
       locale: defaultLocale,
     });
@@ -844,12 +846,16 @@ it("gives a credit model the effort it knows and refuses what it lacks", async (
     message: expect.stringContaining("low, medium, high"),
   });
   // Its folder: native-agent/tests/project-folder-turn.test.ts.
-  expect(await resolve(thinks, { cwd: root })).toMatchObject({
+  expect(
+    await resolve(thinks, { cwd: root }, DefaultFolderId.PUBLIC),
+  ).toMatchObject({
     success: false,
     message: expect.stringContaining("admin"),
   });
-  // What the chat remembers from another model stops nothing.
-  expect(await resolve(plain)).toMatchObject({ success: true, data: null });
+  // An effort the chat remembers from another model stops nothing.
+  const kept = await resolve(plain);
+  expect(kept).toMatchObject({ success: true, data: { folder: { path: root } } });
+  expect(kept).not.toHaveProperty("data.effort");
   expect(await resolve(plain, { effort: "high" })).toMatchObject({
     success: false,
   });

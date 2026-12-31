@@ -18,8 +18,11 @@ import "server-only";
  * Remote connections (reverse-WS) appear as readonly virtual entries.
  * Files can be written, deleted and moved. Manage connections via ssh_connections_* tools.
  */
+import type { FileHandle } from "node:fs/promises";
+
 import { and, asc, count as drizzleCount, desc, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { confinedFolder } from "next-vibe/core/project-scope";
 import { db } from "next-vibe/database";
 import {
   REMOTE_CONNECTION_METADATA_COLUMNS,
@@ -33,10 +36,7 @@ import { sshConnectionMounts, sshConnections } from "@/ssh/db";
 import { ClusterRole, SshAuthType } from "@/ssh/enum";
 import { scopedTranslation as sshScopedTranslation } from "@/ssh/i18n";
 
-import {
-  isConfined,
-  type ProjectFolder,
-} from "../../ai-stream/providers/native-agent/options/schema";
+import type { ProjectFolder } from "../../ai-stream/providers/native-agent/options/schema";
 import { decodeUtf8 } from "../../tools/run-code/file-types";
 import {
   changeInProject,
@@ -160,7 +160,7 @@ export async function readSshPath(
   }
 
   const conn = resolved.row;
-  const confined = isConfined(folder) ? folder : undefined;
+  const confined = confinedFolder(folder);
   if (confined && conn.authType !== SshAuthType.LOCAL) {
     return null;
   }
@@ -204,6 +204,9 @@ export async function listSshPath(
   }
 
   const conn = resolved.row;
+  if (confinedFolder() && conn.authType !== SshAuthType.LOCAL) {
+    return [];
+  }
   const mounts = await getMountsForConnection(conn.id, userId);
   const afterConn = segments.slice(2); // segments after /ssh/<slug>/
 
@@ -670,12 +673,20 @@ async function listLocalDir(
   conn: SshRow,
   dirPath: string,
 ): Promise<VirtualListEntry[]> {
-  const { readdir, stat } = await import(
+  const { open, readdir, readlink, realpath, stat } = await import(
     /* turbopackIgnore: true */ "node:fs/promises"
   );
   const base = dirPath === "/" ? "" : dirPath;
+  const confined = confinedFolder();
+  let held: FileHandle | undefined;
   try {
-    const names = await readdir(dirPath);
+    // Held open, the folder that is checked is the one that is listed.
+    held = confined && (await open(dirPath));
+    const listed = held ? `/proc/self/fd/${held.fd}` : dirPath;
+    if (confined && !(await mayRead(confined, await readlink(listed)))) {
+      return [];
+    }
+    const names = await readdir(listed);
     const entries: VirtualListEntry[] = [];
     const SKIP = new Set([
       "node_modules",
@@ -691,6 +702,9 @@ async function listLocalDir(
       }
       const fullPath = `${base}/${name}`;
       try {
+        if (confined && !(await mayRead(confined, await realpath(fullPath)))) {
+          continue;
+        }
         const st = await stat(fullPath);
         entries.push({
           name,
@@ -715,6 +729,8 @@ async function listLocalDir(
     return entries;
   } catch {
     return [];
+  } finally {
+    await held?.close();
   }
 }
 
@@ -789,7 +805,7 @@ async function resolveRealPath(
     return { failure: "remote-instance-read-only" };
   }
   const conn = resolved.row;
-  const confined = isConfined(folder) ? folder : undefined;
+  const confined = confinedFolder(folder);
   if (confined && conn.authType !== SshAuthType.LOCAL) {
     return { failure: "outside-project" };
   }

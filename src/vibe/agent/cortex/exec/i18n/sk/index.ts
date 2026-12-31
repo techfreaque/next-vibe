@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
     terminalNotFound:
       "S týmto terminalId nie je otvorený žiadny terminál. Vynechaj terminalId a použije sa predvolený terminál, alebo si otvorené zobraz cez cortex-terminals.",
     projectOnly:
-      "Toto spustenie pracuje v {{folder}} na tomto počítači a zostáva tam. Iné stroje a terminály s väčšími právami sú preň zatvorené.",
+      "Toto spustenie pracuje v {{folder}} na tomto počítači a zostáva tam. Pripojené inštancie, iné stroje, naplánované úlohy a terminály s väčšími právami sú preň zatvorené.",
     sandboxUnavailable:
       "Na tomto počítači nefunguje sandbox (bubblewrap v Linuxe), preto sa v priečinku projektu nespustí žiadny príkaz. Nainštaluj bubblewrap alebo daj spusteniu plný prístup.",
     remoteNotSupported:

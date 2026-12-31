@@ -274,6 +274,45 @@ describe("a turn another instance answers", () => {
         )
     ).map(({ parentId }) => parentId);
 
+  it("a turn that keeps to a project folder is not handed to the peer", async () => {
+    const send = (sandbox: "read-only" | "workspace-write") =>
+      runRelayBranch({
+        data: definitions.POST.requestSchema.parse({
+          ...definitions.POST.examples.requests.default,
+          operation: "retry",
+          content: "Answer again",
+          model: ChatModelId.GAB_AI_ARYA,
+          threadId,
+          userMessageId: questionId,
+          parentMessageId: null,
+          rootFolderId: DefaultFolderId.PRIVATE,
+        }),
+        projectFolder: { path: "/srv/project", sandbox },
+        locale: defaultLocale,
+        logger,
+        user,
+        userId: user.id,
+        leadId: user.leadId,
+        ipAddress: undefined,
+        headless: false,
+        turnStepLimit: 10,
+        turnCreditLimit: 100,
+        aiStreamT: t,
+        subAgentDepth: 0,
+        lease: {},
+        admitTurn: () => expect.unreachable("admitted"),
+        takeThread: () => expect.unreachable("took the thread"),
+      });
+    for (const sandbox of ["read-only", "workspace-write"] as const) {
+      expect(await send(sandbox)).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+        message: expect.stringContaining("/srv/project"),
+      });
+    }
+    expect(called).not.toHaveBeenCalled();
+  }, 60_000);
+
   it("a refusal leaves the answer that is being written alone", async () => {
     const turn = await start();
     expect(await thread()).toEqual({

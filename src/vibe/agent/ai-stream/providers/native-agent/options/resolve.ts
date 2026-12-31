@@ -125,8 +125,9 @@ const FOLDER_ROOTS: readonly (DefaultFolderId | undefined)[] = [
 /**
  * A model paid with credits works in a folder through vibe's own tools, and
  * has an effort only where its provider reads one. What the run asks for and
- * cannot have is refused; an effort the chat remembers from another model is
- * left out.
+ * cannot have is refused, and so is a turn that cannot keep to the folder its
+ * chat works in: without one it would have no limits. An effort the chat
+ * remembers from another model is left out.
  */
 async function resolveCreditRun(
   option: ChatModelOption,
@@ -150,9 +151,10 @@ async function resolveCreditRun(
         : t("headless.errors.noEffort", { model: option.name }),
     );
   }
+  const isAdmin =
+    !slot.user.isPublic && slot.user.roles.includes(UserPermissionRole.ADMIN);
   const mayHaveFolder =
-    !slot.user.isPublic &&
-    slot.user.roles.includes(UserPermissionRole.ADMIN) &&
+    isAdmin &&
     !slot.isIncognito &&
     !isRelayed &&
     FOLDER_ROOTS.includes(rootFolderId);
@@ -162,25 +164,34 @@ async function resolveCreditRun(
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
   }
-  // A person's own message carries no effort and, without a folder to look
-  // for, is spared the lookup.
+  // A person's own message carries no effort and, without the right to a
+  // folder, is spared the lookup.
   const threadOptions =
-    slot.interactive && !mayHaveFolder
+    slot.interactive && !isAdmin
       ? runOptions
       : mergeNativeRunOptions(await savedThreadOptions(slot), runOptions);
+  // A slot that only fits a run by skill and model gives it no rights on
+  // this computer: somebody has to name it.
+  const isNamed = slot.interactive || Boolean(slot.favoriteIdOverride);
+  const options =
+    mayHaveFolder || isRelayed
+      ? mergeNativeRunOptions(
+          isNamed ? await savedFavoriteOptions(slot) : undefined,
+          threadOptions,
+        )
+      : (threadOptions ?? {});
+  if (!mayHaveFolder && options.cwd) {
+    return fail({
+      message: t("headless.errors.folderLeft", { folder: options.cwd }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
   const effort = efforts.find(
     (value) =>
       value === (slot.interactive ? asked : (threadOptions?.effort ?? null)),
   );
   let folder: ProjectFolder | null = null;
   if (mayHaveFolder) {
-    // A slot that only fits a run by skill and model gives it no rights on
-    // this computer: somebody has to name it.
-    const isNamed = slot.interactive || Boolean(slot.favoriteIdOverride);
-    const options = mergeNativeRunOptions(
-      isNamed ? await savedFavoriteOptions(slot) : undefined,
-      threadOptions,
-    );
     const resolved = resolveProjectFolder({
       auth: {
         user: slot.user,
