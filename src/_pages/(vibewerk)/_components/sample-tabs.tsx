@@ -42,7 +42,7 @@ export function SampleTabs({
           <TabsTrigger
             key={id}
             value={id}
-            className="h-auto min-h-11 flex-col gap-0.5 rounded-sm px-3 py-2 whitespace-normal data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:ring-2 data-[state=active]:ring-primary"
+            className="h-full min-h-11 flex-col gap-0.5 rounded-sm px-3 py-2 whitespace-normal data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:ring-2 data-[state=active]:ring-primary"
           >
             <Span className="font-semibold">{name}</Span>
             {hint !== undefined && (

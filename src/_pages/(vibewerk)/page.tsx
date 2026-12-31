@@ -207,7 +207,10 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
           </Div>
         </SiteSection>
 
-        <SiteSection title={t("check.title")} text={t("check.text", site)}>
+        <SiteSection
+          title={t("check.title", site)}
+          text={t("check.text", site)}
+        >
           <Ul>
             {CHECK_STEPS.map((step, index) => (
               <Li

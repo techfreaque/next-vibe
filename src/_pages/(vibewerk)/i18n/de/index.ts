@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
     sample: "Beispiel mit Musterdaten",
     message: "„{{task}}“ ist fertig. Setz die Aufgabe auf erledigt.",
     confirmed: "Erledigt. Die Aufgabe „{{task}}“ ist geschlossen.",
+    again: "Noch einmal",
     denied: "Gut, ich ändere nichts. Die Aufgabe bleibt offen.",
   },
   places: {
@@ -41,7 +42,7 @@ export const translations: typeof enTranslations = {
     },
     notes: {
       browser: "Alle sehen denselben Stand: wer was macht und bis wann.",
-      chat: "Sie fragen, die KI bedient das Werkzeug und zeigt das Ergebnis.",
+      chat: "Sie fragen, die KI bedient das Werkzeug und antwortet.",
       schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
       interface:
         "Ihre anderen Programme rufen das Werkzeug direkt auf, mit eigener Anmeldung.",
@@ -158,7 +159,7 @@ export const translations: typeof enTranslations = {
         hook: "Jede Schwachstelle mit Frist",
         sentence:
           "„Zu jeder Schwachstelle: welches System, wie schwer und was genau.“",
-        question: "„Soll jede auch eine Frist bekommen?“",
+        question: "„Soll ich zu jeder auch eine Frist eintragen?“",
         reply: "„Ja, sonst bleibt sie liegen.“",
         tasks: {
           first: {
@@ -176,7 +177,7 @@ export const translations: typeof enTranslations = {
         },
         first: {
           title: "Keine Schwachstelle bleibt liegen.",
-          text: "Sie sehen, was offen ist, wer daran arbeitet und was schon behoben wurde. Der Verlauf bleibt nachlesbar.",
+          text: "Sie sehen, was offen ist, wer daran arbeitet und was schon behoben wurde. Sie können später alles nachlesen.",
         },
         second: {
           title: "Antworten, wo andere Modelle sich weigern.",
@@ -267,12 +268,12 @@ export const translations: typeof enTranslations = {
     },
   },
   check: {
-    title: "Die KI baut.\nDie Regeln machen Sie.",
+    title: "Die KI baut.\n{{name}} prüft.",
     text: "Wenn eine KI Software schreibt, entsteht schnell Wildwuchs, den später niemand warten kann. {{name}} verhindert das.",
     steps: {
       build: {
-        title: "Ein Aufbau für alle",
-        text: "Jedes Werkzeug ist gleich aufgebaut. Wer eines kennt, findet sich in jedem zurecht.",
+        title: "Alle Werkzeuge sind gleich aufgebaut",
+        text: "Wer eines kennt, findet sich in jedem zurecht.",
       },
       test: {
         title: "Automatisch geprüft",
@@ -280,7 +281,7 @@ export const translations: typeof enTranslations = {
       },
       run: {
         title: "Erst dann in Betrieb",
-        text: "Was die Prüfung nicht besteht, geht nicht an Ihre Leute.",
+        text: "Was durchfällt, bekommt niemand zu sehen.",
       },
     },
   },
@@ -342,7 +343,7 @@ export const translations: typeof enTranslations = {
     },
     self: {
       name: "Alles in Eigenregie",
-      text: "Mit next-vibe, dem offenen Kern von {{name}}.",
+      text: "Mit next-vibe, der offenen Software hinter {{name}}.",
       label: "Sie richten ein und betreiben alles selbst",
       price: "kostenlos",
       cta: "Quellcode ansehen",

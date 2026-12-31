@@ -11,6 +11,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import { CRON_LIST_ALIAS } from "next-vibe/tasks/cron/tasks/constants";
 import type cronTasks from "next-vibe/tasks/cron/tasks/definition";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { JSX } from "react";
@@ -141,16 +142,26 @@ export function ApprovalSample({
   locale: CountryLanguage;
 }): JSX.Element {
   const { field } = useChosenField();
+  const [round, setRound] = useState(0);
   // Another field is another question: the answer starts open again.
-  return <Approval key={field} locale={locale} field={field} />;
+  return (
+    <Approval
+      key={`${field}-${round}`}
+      locale={locale}
+      field={field}
+      again={() => setRound(round + 1)}
+    />
+  );
 }
 
 function Approval({
   locale,
   field,
+  again,
 }: {
   locale: CountryLanguage;
   field: Field;
+  again: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
@@ -176,19 +187,30 @@ function Approval({
   }, [confirmed, field, t]);
   const task = t(`cases.groups.${field}.tasks.first.title`);
   return (
-    <SampleChat
-      locale={locale}
-      id="sample-approval"
-      request={t("ask.message", { task })}
-      tool={confirmed === false ? undefined : tool}
-      answer={
-        confirmed === null
-          ? undefined
-          : t(confirmed ? "ask.confirmed" : "ask.denied", { task })
-      }
-      onDecision={setConfirmed}
-      platform={Platform.NEXT_PAGE}
-    />
+    <>
+      <SampleChat
+        locale={locale}
+        id="sample-approval"
+        request={t("ask.message", { task })}
+        tool={confirmed === false ? undefined : tool}
+        answer={
+          confirmed === null
+            ? undefined
+            : t(confirmed ? "ask.confirmed" : "ask.denied", { task })
+        }
+        onDecision={setConfirmed}
+        platform={Platform.NEXT_PAGE}
+      />
+      {confirmed !== null && (
+        <Button
+          variant="outline"
+          onClick={again}
+          className="mx-5 min-h-11 bg-card sm:mx-6"
+        >
+          {t("ask.again")}
+        </Button>
+      )}
+    </>
   );
 }
 

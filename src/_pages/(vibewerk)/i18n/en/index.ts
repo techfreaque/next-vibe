@@ -26,6 +26,7 @@ export const translations = {
     sample: "Example with sample data",
     message: "“{{task}}” is finished. Mark the task as done.",
     confirmed: "Done. The task “{{task}}” is closed.",
+    again: "Try again",
     denied: "All right, I changed nothing. The task stays open.",
   },
   places: {
@@ -39,7 +40,7 @@ export const translations = {
     },
     notes: {
       browser: "Everyone sees the same list: who does what, and by when.",
-      chat: "You ask, the AI operates the tool and shows the result.",
+      chat: "You ask, the AI uses the tool and answers.",
       schedule: "Every morning at 7, even when nobody thinks of it.",
       interface:
         "Your other software calls the tool directly, with its own login.",
@@ -87,7 +88,7 @@ export const translations = {
         },
         second: {
           title: "On Monday the inbox is already sorted.",
-          text: "Urgent mail is at the top, and every request has a draft reply. You are the one who sends it.",
+          text: "Urgent mail is at the top, and every request has a draft reply. Nothing goes out until you send it.",
         },
       },
       trade: {
@@ -155,7 +156,7 @@ export const translations = {
         hook: "Every vulnerability with a deadline",
         sentence:
           "“For every vulnerability: which system, how severe and what exactly.”",
-        question: "“Should each one get a deadline too?”",
+        question: "“Should I add a deadline to each one?”",
         reply: "“Yes, or nobody gets to it.”",
         tasks: {
           first: {
@@ -267,20 +268,20 @@ export const translations = {
     },
   },
   check: {
-    title: "The AI builds.\nYou set the rules.",
+    title: "The AI builds.\n{{name}} checks.",
     text: "When an AI writes software, it soon grows into a mess nobody can maintain. {{name}} prevents that.",
     steps: {
       build: {
-        title: "One structure for all",
-        text: "Every tool is built the same way. Know one and you find your way around them all.",
+        title: "Every tool is built the same way",
+        text: "Know one and you find your way around them all.",
       },
       test: {
         title: "Checked automatically",
         text: "If the AI breaks a rule, it gets the error back and corrects it.",
       },
       run: {
-        title: "Only then in use",
-        text: "What fails the check does not reach your people.",
+        title: "Only then does it go live",
+        text: "Nobody ever sees a tool that failed.",
       },
     },
   },
@@ -341,7 +342,7 @@ export const translations = {
     },
     self: {
       name: "Run it yourself",
-      text: "With next-vibe, the open core of {{name}}.",
+      text: "With next-vibe, the open software behind {{name}}.",
       label: "You set up and run everything yourself",
       price: "free",
       cta: "View the source code",
