@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     readOnly: "Server ini mengambil kunci dari environment-nya. Ubah di sana.",
     balance: "Saldo {{amount}}",
     credits: "{{amount}} kredit",
-    lowBelow: "Dianggap rendah mulai {{amount}} ke bawah",
+    lowBelow: "Rendah pada {{amount}} atau kurang",
     pausedUntil: "Dijeda sampai {{time}}",
     asOf: "Per {{time}}",
     search: "Cari penyedia atau layanannya",

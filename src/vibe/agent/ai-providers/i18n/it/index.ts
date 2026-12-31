@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     readOnly: "Questo server legge le chiavi dal suo ambiente. Modificale lì.",
     balance: "Saldo {{amount}}",
     credits: "{{amount}} crediti",
-    lowBelow: "Basso da {{amount}} in giù",
+    lowBelow: "Basso con {{amount}} o meno",
     pausedUntil: "In pausa fino a {{time}}",
     asOf: "Aggiornato {{time}}",
     search: "Cerca per fornitore o per ciò che offre",

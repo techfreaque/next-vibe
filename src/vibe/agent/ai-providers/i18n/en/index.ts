@@ -41,7 +41,7 @@ export const translations = {
       "This server reads its keys from its environment. Change them there.",
     balance: "Balance {{amount}}",
     credits: "{{amount}} credits",
-    lowBelow: "Low from {{amount}} down",
+    lowBelow: "Low at {{amount}} or less",
     pausedUntil: "Skipped until {{time}}",
     asOf: "As of {{time}}",
     search: "Search by provider or what it offers",

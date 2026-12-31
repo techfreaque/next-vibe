@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         label: "Cari",
         description:
           "Filter model berdasarkan nama, penyedia, atau kemampuan (mis. 'coding', 'tanpa sensor', 'gambar', 'cepat').",
-        placeholder: "mis. GPT, Gemini, coding, tanpa sensor…",
+        placeholder: "mis. GPT, Gemini, pemrograman, tanpa sensor…",
       },
       modelType: {
         label: "Jenis",
@@ -55,13 +55,13 @@ export const translations: typeof enTranslations = {
         label: "Tingkat konten",
         description:
           "Filter menurut kebijakan konten. Utama = filter keamanan standar. Terbuka = pembatasan lebih sedikit. Tanpa sensor = tanpa sensor dari platform.",
-        placeholder: "Semua tingkat konten",
+        placeholder: "Semua tingkat",
       },
       intelligence: {
         label: "Kecerdasan",
         description:
           "Tingkat kecerdasan minimum. Cepat = cepat dan hemat. Cerdas = kualitas seimbang. Brilian = penalaran mendalam.",
-        placeholder: "Semua kecerdasan",
+        placeholder: "Semua tingkat",
       },
       page: {
         label: "Halaman",

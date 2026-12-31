@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     readOnly: "Tento server číta kľúče zo svojho prostredia. Zmeňte ich tam.",
     balance: "Zostatok {{amount}}",
     credits: "Kredity: {{amount}}",
-    lowBelow: "Nízky od {{amount}} nadol",
+    lowBelow: "Nízky pri {{amount}} a menej",
     pausedUntil: "Pozastavené do {{time}}",
     asOf: "Stav k {{time}}",
     search: "Hľadať podľa poskytovateľa alebo ponuky",

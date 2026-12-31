@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
         label: "Suche",
         description:
           "Modelle nach Name, Anbieter oder Fähigkeit filtern (z.B. 'coding', 'uncensored', 'image').",
-        placeholder: "z.B. GPT, Gemini, coding…",
+        placeholder: "z. B. GPT, Gemini, Programmieren…",
       },
       modelType: {
         label: "Typ",
@@ -54,13 +54,13 @@ export const translations: typeof enTranslations = {
         label: "Inhaltsstufe",
         description:
           "Nach Inhaltspolitik filtern. Mainstream = Standard-Sicherheitsfilter. Open = weniger Einschränkungen. Uncensored = keine Plattform-Zensur.",
-        placeholder: "Alle Inhaltsstufen",
+        placeholder: "Alle Stufen",
       },
       intelligence: {
         label: "Intelligenz",
         description:
           "Mindest-Intelligenzstufe. Quick = schnell & effizient. Smart = ausgewogene Qualität. Brilliant = tiefes Reasoning.",
-        placeholder: "Beliebige Intelligenz",
+        placeholder: "Alle Stufen",
       },
       page: {
         label: "Seite",

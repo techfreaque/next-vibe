@@ -53,13 +53,13 @@ export const translations = {
         label: "Content level",
         description:
           "Filter by content policy. Mainstream = standard safety filters. Open = fewer restrictions. Uncensored = zero platform censorship.",
-        placeholder: "All content levels",
+        placeholder: "All levels",
       },
       intelligence: {
         label: "Intelligence",
         description:
           "Minimum intelligence tier. Quick = fast & efficient. Smart = balanced quality. Brilliant = deep reasoning.",
-        placeholder: "Any intelligence",
+        placeholder: "All levels",
       },
       page: {
         label: "Page",

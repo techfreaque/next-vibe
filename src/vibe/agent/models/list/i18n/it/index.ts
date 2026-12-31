@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         label: "Cerca",
         description:
           "Filtra i modelli per nome, fornitore o capacità (ad esempio 'codifica', 'incensored', 'immagine', 'veloce').",
-        placeholder: "ad es. GPT, Gemini, codifica, non censurato...",
+        placeholder: "ad es. GPT, Gemini, programmazione, senza censura…",
       },
       modelType: {
         label: "Tipologia",
@@ -55,13 +55,13 @@ export const translations: typeof enTranslations = {
         label: "Livello di contenuto",
         description:
           "Filtra per politica dei contenuti. Mainstream = filtri di sicurezza standard. Open = meno restrizioni. Uncensored = zero censura della piattaforma.",
-        placeholder: "Tutti i livelli di contenuto",
+        placeholder: "Tutti i livelli",
       },
       intelligence: {
         label: "Intelligenza",
         description:
           "Minimo livello di intelligenza. Rapido = veloce ed efficiente. Smart = qualità equilibrata. Brilliant = ragionamento profondo.",
-        placeholder: "Qualsiasi intelligenza",
+        placeholder: "Tutti i livelli",
       },
       page: {
         label: "Pagina",

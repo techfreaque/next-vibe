@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         label: "Hľadať",
         description:
           "Filtrovať podľa názvu, poskytovateľa alebo schopnosti. Príklady vyhľadávania: coding, uncensored, image, fast.",
-        placeholder: "Napr. GPT, Gemini, coding, uncensored…",
+        placeholder: "napr. GPT, Gemini, programovanie, bez cenzúry…",
       },
       modelType: {
         label: "Typ",
@@ -55,13 +55,13 @@ export const translations: typeof enTranslations = {
         label: "Úroveň obsahu",
         description:
           "Filtrovať podľa pravidiel obsahu. Mainstream = bežné bezpečnostné filtre. Open = menej obmedzení. Uncensored = nulová cenzúra platformy.",
-        placeholder: "Všetky úrovne obsahu",
+        placeholder: "Všetky úrovne",
       },
       intelligence: {
         label: "Inteligencia",
         description:
           "Minimálna úroveň inteligencie: quick (rýchlosť a efektivita), smart (vyvážená kvalita) alebo brilliant (hĺbkové uvažovanie).",
-        placeholder: "Akákoľvek inteligencia",
+        placeholder: "Všetky úrovne",
       },
       page: {
         label: "Strana",

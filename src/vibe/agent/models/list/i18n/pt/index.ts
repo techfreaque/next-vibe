@@ -55,13 +55,13 @@ export const translations: typeof enTranslations = {
         label: "Nível de conteúdo",
         description:
           "Filtre por política de conteúdo. Convencional = filtros de segurança padrão. Aberto = menos restrições. Sem censura = zero censura da plataforma.",
-        placeholder: "Todos os níveis de conteúdo",
+        placeholder: "Todos os níveis",
       },
       intelligence: {
         label: "Inteligência",
         description:
           "Nível mínimo de inteligência. Rápido = ágil e econômico. Inteligente = qualidade equilibrada. Brilhante = raciocínio profundo.",
-        placeholder: "Qualquer inteligência",
+        placeholder: "Todos os níveis",
       },
       page: {
         label: "Página",

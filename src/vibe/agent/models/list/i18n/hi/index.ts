@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         label: "सर्च",
         description:
           "नाम, प्रोवाइडर या क्षमता से मॉडल फ़िल्टर करें (जैसे 'coding', 'uncensored', 'image', 'fast')।",
-        placeholder: "जैसे GPT, Gemini, coding, uncensored…",
+        placeholder: "जैसे GPT, Gemini, कोडिंग, बिना सेंसर…",
       },
       modelType: {
         label: "टाइप",
@@ -55,13 +55,13 @@ export const translations: typeof enTranslations = {
         label: "कंटेंट लेवल",
         description:
           "कंटेंट पॉलिसी से फ़िल्टर करें। मेनस्ट्रीम = स्टैंडर्ड सेफ़्टी फ़िल्टर। ओपन = कम पाबंदियाँ। अनसेंसर्ड = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
-        placeholder: "सभी कंटेंट लेवल",
+        placeholder: "सभी स्तर",
       },
       intelligence: {
         label: "इंटेलिजेंस",
         description:
           "न्यूनतम इंटेलिजेंस टियर। Quick = तेज़ और किफ़ायती। Smart = संतुलित क्वालिटी। Brilliant = गहरी सोच।",
-        placeholder: "कोई भी इंटेलिजेंस",
+        placeholder: "सभी स्तर",
       },
       page: {
         label: "पेज",

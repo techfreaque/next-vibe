@@ -218,7 +218,7 @@ function ModelCard({
         </Div>
       )}
 
-      <Div className="mt-auto flex min-w-0 items-center justify-between gap-3 pt-1">
+      <Div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-3 pt-1">
         {engine ? (
           <Button
             type="button"
@@ -628,8 +628,12 @@ export function ModelsListWidget({
                   const TypeIcon = TYPE_ICONS[type];
                   const count = cardsOf(type).length;
                   return (
-                    <TabsTrigger key={type} value={type} className="gap-1.5">
-                      <TypeIcon className="h-4 w-4" />
+                    <TabsTrigger
+                      key={type}
+                      value={type}
+                      className="gap-1 px-3 sm:gap-1.5 sm:px-4"
+                    >
+                      <TypeIcon className="hidden h-4 w-4 sm:block" />
                       {t(TYPE_LABELS[type])}
                       <Span className="tabular-nums text-xs opacity-70">
                         {String(count)}

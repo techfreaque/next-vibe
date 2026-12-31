@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       "Dieser Server liest seine Schlüssel aus der Umgebung. Ändere sie dort.",
     balance: "Guthaben {{amount}}",
     credits: "{{amount}} Credits",
-    lowBelow: "Niedrig ab {{amount}}",
+    lowBelow: "Niedrig bis {{amount}}",
     pausedUntil: "Pausiert bis {{time}}",
     asOf: "Stand {{time}}",
     search: "Nach Anbieter oder Angebot suchen",
