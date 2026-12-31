@@ -54,3 +54,13 @@ export function verifiedModelEndpoints(
 ): VerifiedModelEndpoints | undefined {
   return VERIFIED_MODELS.get(model);
 }
+
+/** The id the app asked for, when routing put a dated release in its place. */
+export function askedModel(model: string): string {
+  for (const [asked, { datedModel }] of VERIFIED_MODELS) {
+    if (datedModel === model) {
+      return asked;
+    }
+  }
+  return model;
+}

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { buildResFile, parseFixtureRequestBody } from "./fetch-cache";
+import { verifiedModelEndpoints } from "../providers/openrouter/verified-endpoints";
+import {
+  buildResFile,
+  deriveModelName,
+  parseFixtureRequestBody,
+} from "./fetch-cache";
 
 describe("fixture responses", () => {
   it("redacts OpenRouter embedding IDs and edge headers without changing vectors", () => {
@@ -62,4 +67,14 @@ describe("fixture request bodies", () => {
       ),
     ).toEqual({ user: "[redacted]", model: "openai/gpt-6.1-terra" });
   });
+});
+
+it("names a recording like its replay when routing put a dated release into the request", () => {
+  const url = "https://openrouter.ai/api/v1/chat/completions";
+  const asked = "moonshotai/kimi-k3";
+  const dated = verifiedModelEndpoints(asked)?.datedModel;
+  expect(dated).not.toBe(asked);
+  expect(deriveModelName(url, JSON.stringify({ model: dated }))).toBe(
+    deriveModelName(url, JSON.stringify({ model: asked })),
+  );
 });

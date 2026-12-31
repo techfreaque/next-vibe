@@ -75,6 +75,7 @@ import {
   TEST_PAID_SWITCH,
 } from "../../../tooling/testing/paid-calls";
 import { isJsonRecord } from "../providers/openrouter/routing";
+import { askedModel } from "../providers/openrouter/verified-endpoints";
 import { parseFixturePrefix } from "./fixture-prefix";
 
 export const HTTP_CACHE_DIR = join(
@@ -299,15 +300,17 @@ function isStableWord(p: string): boolean {
 /**
  * Derive a human-readable name from the request.
  * Priority: body "model" field → last meaningful URL path segments.
+ * A live call can name a dated release, a replay never does: both use the id
+ * the app asked for.
  */
-function deriveModelName(url: string, bodyStr: string): string {
+export function deriveModelName(url: string, bodyStr: string): string {
   if (bodyStr) {
     try {
       const parsed = z
         .object({ model: z.string().optional() })
         .safeParse(JSON.parse(bodyStr));
       if (parsed.success && parsed.data.model) {
-        return slugify(parsed.data.model);
+        return slugify(askedModel(parsed.data.model));
       }
     } catch {
       // not JSON
