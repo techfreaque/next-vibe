@@ -47,6 +47,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useAddressTab } from "next-vibe/unified-ui/hooks/use-address-state";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   RecordChatter,
@@ -68,6 +69,7 @@ import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invo
 import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
 import { PartnerAddressType, PartnerKind } from "../../../enum";
+import { invoiceAddressOf } from "../../shared/addresses";
 import { formatPartnerCurrencyAmounts } from "../../shared/balance";
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
@@ -86,6 +88,10 @@ export function PartnerGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
+  const [tab, openTab] = useAddressTab(
+    ["overview", "orders", "invoices", "mail", "tickets"],
+    "overview",
+  );
   const { t: crmT } = crmTranslation.scopedT(locale);
   const { t: salesT } = salesTranslation.scopedT(locale);
   const { t: invoiceT } = invoiceTranslation.scopedT(locale);
@@ -159,10 +165,9 @@ export function PartnerGetWidget({
           parentId: result.id,
           // A private person has no staff: what is added is an address.
           ...(isPerson
-            ? { name: result.name, addressType: PartnerAddressType.INVOICE }
+            ? { name: result.name, addressType: PartnerAddressType.DELIVERY }
             : {}),
         },
-        popNavigationOnSuccess: 1,
         onSuccessCallback: () => void read?.refetch(),
       }),
     );
@@ -389,6 +394,8 @@ export function PartnerGetWidget({
         .filter(Boolean)
         .join(", ")
     : "";
+  const invoiceAddress =
+    result && !result.parentId ? invoiceAddressOf(result.children) : undefined;
   const terms = (days: number | null): string | undefined =>
     days === null
       ? undefined
@@ -430,6 +437,24 @@ export function PartnerGetWidget({
                 : "widget.address",
           ),
           value: address || undefined,
+          className: "@sm:col-span-2",
+        },
+        {
+          key: "invoiceAddress",
+          label: t(PartnerAddressType.INVOICE),
+          value: invoiceAddress
+            ? [
+                invoiceAddress.addressLine1,
+                invoiceAddress.addressLine2,
+                [invoiceAddress.postalCode, invoiceAddress.city]
+                  .filter(Boolean)
+                  .join(" "),
+                formatCountryDisplayName(invoiceAddress.country, locale),
+                invoiceAddress.email,
+              ]
+                .filter(Boolean)
+                .join(", ")
+            : undefined,
           className: "@sm:col-span-2",
         },
         {
@@ -542,6 +567,33 @@ export function PartnerGetWidget({
     isActive &&
     !result.parentId &&
     (result.isCustomer || !result.isVendor);
+  const addressActions: AdminRecordAction[] =
+    canEdit && isActive && !result.parentId
+      ? [
+          ...(result.isCustomer || invoiceAddress
+            ? [
+                {
+                  key: "invoiceAddress",
+                  label: t(
+                    invoiceAddress
+                      ? "widget.changeInvoiceAddress"
+                      : "widget.addAddress",
+                  ),
+                  icon: <FileText className="size-4" aria-hidden="true" />,
+                  onClick: edit,
+                },
+              ]
+            : []),
+          {
+            key: "child",
+            label: t(
+              isPerson ? "widget.addDeliveryAddress" : "widget.addPerson",
+            ),
+            icon: <UserPlus className="size-4" aria-hidden="true" />,
+            onClick: addChild,
+          },
+        ]
+      : [];
   const contactActions: AdminRecordAction[] = [
     ...(sells
       ? [
@@ -559,16 +611,7 @@ export function PartnerGetWidget({
           },
         ]
       : []),
-    ...(canEdit && !result.parentId
-      ? [
-          {
-            key: "child",
-            label: t(isPerson ? "widget.addAddress" : "widget.addPerson"),
-            icon: <UserPlus className="size-4" aria-hidden="true" />,
-            onClick: addChild,
-          },
-        ]
-      : []),
+    ...addressActions,
   ];
   const documents = result
     ? [
@@ -842,7 +885,7 @@ export function PartnerGetWidget({
       {result ? (
         <Div className="flex flex-col gap-4">
           {workspace && (
-            <Tabs defaultValue="overview" className="min-w-0">
+            <Tabs value={tab} onValueChange={openTab} className="min-w-0">
               <TabsList className="h-auto w-full flex-wrap justify-start @xl:w-fit">
                 <TabsTrigger value="overview">
                   {t("widget.relationship")}
@@ -1032,6 +1075,21 @@ export function PartnerGetWidget({
                         interactive ? () => openChild(child.id) : undefined
                       }
                     />
+                  ))}
+                </Div>
+              )}
+              {addressActions.length > 0 && (
+                <Div className="flex flex-wrap gap-2 pt-3">
+                  {addressActions.map(({ key, label, onClick }) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={onClick}
+                    >
+                      {label}
+                    </Button>
                   ))}
                 </Div>
               )}
