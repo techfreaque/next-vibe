@@ -322,8 +322,9 @@ describe("guest lead database deadline (local Postgres)", () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
       await pool.query("SELECT 1");
-      const deadline = performance.now() + 300;
-      // Little time is left when BEGIN is sent, as after a long checkout.
+      const deadline = performance.now() + 500;
+      // 200 ms are left when BEGIN is sent, so its own limit is at most 150 ms.
+      // Less room lets a late timer of a busy machine end the attempt first.
       const statementMs = await withLeadDatabaseDeadline(
         pool,
         deadline,
@@ -334,13 +335,13 @@ describe("guest lead database deadline (local Postgres)", () => {
             `)
           ).rows[0]?.statementMs ?? 0,
         async () => {
-          await Bun.sleep(Math.max(0, deadline - performance.now() - 40));
+          await Bun.sleep(Math.max(0, deadline - performance.now() - 200));
           // Runs after BEGIN is sent and before its reply is read.
-          setImmediate(() => Bun.sleepSync(400));
+          setImmediate(() => Bun.sleepSync(600));
           return undefined;
         },
       );
-      expect(statementMs).toBeGreaterThan(100);
+      expect(statementMs).toBeGreaterThan(200);
     } finally {
       await pool.end();
     }
