@@ -358,6 +358,9 @@ export async function websocketReceiptEvidence(
               outcome: receipt?.outcome ?? "none-recorded",
               status: receipt?.responseStatus ?? null,
               elapsedMs: receipt?.elapsedMs ?? null,
+              ...(typeof receipt?.bodyReadMs === "number" && {
+                bodyReadMs: receipt.bodyReadMs,
+              }),
               ingressRequestId: receipt?.ingressRequestId ?? null,
             };
           }),

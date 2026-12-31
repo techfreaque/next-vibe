@@ -63,6 +63,8 @@ export interface RequestReceipt {
   contentLength: number | null;
   /** Time from the proxy accepting the request to the outcome. */
   elapsedMs: number;
+  /** Part of it spent waiting for the browser to send the body (frame posts). */
+  bodyReadMs?: number | null;
   /** Wall clock of the outcome (ms since epoch). */
   at: number;
   /**
@@ -141,6 +143,7 @@ const receiptSchema = z.object({
   receivedBytes: z.number().nullish(),
   contentLength: z.number().nullish(),
   elapsedMs: z.number(),
+  bodyReadMs: z.number().nullish(),
   at: z.number(),
   appCompleted: z.boolean().nullish(),
   responseStatus: z.number().nullish(),
@@ -409,6 +412,9 @@ export async function readRequestReceipt(
       receivedBytes: numberOrNull(parsed.receivedBytes),
       contentLength: numberOrNull(parsed.contentLength),
       elapsedMs: parsed.elapsedMs,
+      ...(typeof parsed.bodyReadMs === "number" && {
+        bodyReadMs: parsed.bodyReadMs,
+      }),
       at: parsed.at,
       appCompleted: parsed.appCompleted ?? null,
       responseStatus: numberOrNull(parsed.responseStatus),

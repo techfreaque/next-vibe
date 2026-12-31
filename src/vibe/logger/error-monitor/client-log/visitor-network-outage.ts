@@ -27,7 +27,9 @@
  * first answer 20.2 s after the close, the last attempt lost at 15.5 s).
  * Server proof: every edge node the page used served other visitors in every
  * minute of the outage window (edge-served.ts), and each attempt the report
- * names either never reached us or was answered at once (request-receipts.ts).
+ * names either never reached us in full or was answered at once, counted from
+ * the last byte of its body (request-receipts.ts; prod xPSqYeOZ2wn_AlX0 12-31:
+ * 0.15 Mbps, a frame post needed 18.9 s to come in and was answered then).
  * Unknown node, missing counts (HA_NODE unset, no Redis), a gap minute or an
  * attempt we refused or answered late: no proof, the row stays the error. The length of the outage does not matter as long as
  * that evidence is kept; the report itself is the page's first contact after it.
@@ -254,7 +256,7 @@ function wasAnsweredAtOnce(
   receipt: RequestReceipt,
   streamOpenedAt: number | null,
 ): boolean {
-  if (receipt.elapsedMs > ANSWERED_AT_ONCE_MS) {
+  if (receipt.elapsedMs - (receipt.bodyReadMs ?? 0) > ANSWERED_AT_ONCE_MS) {
     return false;
   }
   if (receipt.outcome !== "event-stream-post-returned") {
@@ -303,16 +305,19 @@ async function arrivedAttempts(
       const receipt =
         (await readRequestReceipt(requestId, receipts, "websocket")) ??
         (await readRequestReceipt(requestId, receipts));
-      return receipt
+      // The page gave up while its body was still on the way.
+      return receipt && receipt.outcome !== "client-left-during-upload"
         ? {
             requestId,
             outcome: receipt.outcome,
             answeredAtOnce: wasAnsweredAtOnce(receipt, streamOpenedAt),
-            arrivalMs:
+            arrivalMs: Math.max(
+              receipt.bodyReadMs ?? 0,
               receipt.at -
-              receipt.elapsedMs -
-              pageClockBehindMs -
-              (starts.get(requestId) ?? Infinity),
+                receipt.elapsedMs -
+                pageClockBehindMs -
+                (starts.get(requestId) ?? Infinity),
+            ),
           }
         : null;
     }),

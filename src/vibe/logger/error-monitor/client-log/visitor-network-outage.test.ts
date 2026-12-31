@@ -629,6 +629,7 @@ describe("visitor network outage check", () => {
     const judge = async (
       responseStatus: number,
       postAfterOpenMs: number,
+      timing: { elapsedMs: number; bodyReadMs?: number } = { elapsedMs: 9 },
     ): Promise<string> => {
       const receipts = new Map<string, string>();
       const receiptStore: RequestReceiptStore = {
@@ -651,6 +652,7 @@ describe("visitor network outage check", () => {
           ...receipt,
           outcome: "event-stream-post-returned",
           responseStatus,
+          ...timing,
           at: CLOSED_AT + postAfterOpenMs,
         },
         receiptStore,
@@ -666,6 +668,15 @@ describe("visitor network outage check", () => {
     it("is the line when the post was answered at once, or came after the stream's whole idle time", async () => {
       expect(await judge(204, 6_000)).toBe("visitor-network");
       expect(await judge(404, 36_000)).toBe("visitor-network");
+    });
+
+    it("counts our time from the last byte of the post (prod xPSqYeOZ2wn_AlX0 12-31)", async () => {
+      expect(
+        await judge(204, 20_000, { elapsedMs: 18_897, bodyReadMs: 18_890 }),
+      ).toBe("visitor-network");
+      expect(
+        await judge(204, 20_000, { elapsedMs: 18_897, bodyReadMs: 40 }),
+      ).not.toBe("visitor-network");
     });
 
     it("does not take the opened connection itself for a lost attempt (prod yJKYRdxnkxheXjWa 12-30)", async () => {

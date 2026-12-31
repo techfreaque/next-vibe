@@ -1588,6 +1588,7 @@ async function postEventStreamFrames(
   req: Request,
   url: URL,
   logger: EndpointLogger,
+  onBodyRead?: (durationMs: number) => void,
 ): Promise<Response> {
   if (isCrossSiteStreamRequest(req, url)) {
     return new Response("Forbidden", { status: 403 });
@@ -1614,8 +1615,10 @@ async function postEventStreamFrames(
     return new Response("Frames too large", { status: 413 });
   }
   let text: string;
+  const bodyStartedAt = Date.now();
   try {
     text = await req.text();
+    onBodyRead?.(Date.now() - bodyStartedAt);
   } catch (err) {
     const errorMessage = parseError(err).message;
     if (isEventStreamBodyReadAbort(req.signal.aborted, errorMessage)) {
@@ -1947,7 +1950,15 @@ export function startWebSocketServer(
           at: startedAt,
           ...(ingressRequestId ? { ingressRequestId } : {}),
         });
-        const response = await postEventStreamFrames(req, url, logger);
+        let bodyReadMs: number | null = null;
+        const response = await postEventStreamFrames(
+          req,
+          url,
+          logger,
+          (durationMs) => {
+            bodyReadMs = durationMs;
+          },
+        );
         const at = Date.now();
         void recordRequestReceipt(requestId, {
           outcome: "event-stream-post-returned",
@@ -1955,6 +1966,7 @@ export function startWebSocketServer(
           receivedBytes: null,
           contentLength: null,
           elapsedMs: at - startedAt,
+          bodyReadMs,
           at,
           ...(ingressRequestId ? { ingressRequestId } : {}),
         });
