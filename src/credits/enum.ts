@@ -184,6 +184,7 @@ export const {
   ADMIN_GRANT: "enums.fundingType.adminGrant",
   FREE_UNKNOWN: "enums.fundingType.freeUnknown",
   PACK_UNKNOWN: "enums.fundingType.packUnknown",
+  LIMIT: "enums.fundingType.limit",
 });
 
 export const CreditFundingTypeDB = [
@@ -195,6 +196,7 @@ export const CreditFundingTypeDB = [
   CreditFundingType.ADMIN_GRANT,
   CreditFundingType.FREE_UNKNOWN,
   CreditFundingType.PACK_UNKNOWN,
+  CreditFundingType.LIMIT,
 ] as const;
 
 export type CreditFundingTypeDBValue = (typeof CreditFundingTypeDB)[number];

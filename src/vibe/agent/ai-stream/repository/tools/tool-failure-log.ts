@@ -110,6 +110,7 @@ const CREDIT_KEYS: ReadonlySet<string> = new Set([
   ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
   ErrorResponseTypes.SHARED_ALLOWANCE_REACHED.errorKey,
   ErrorResponseTypes.PURCHASED_MODEL_REQUIRED.errorKey,
+  ErrorResponseTypes.SPEND_LIMIT_REACHED.errorKey,
 ]);
 const ACCESS_KEYS: ReadonlySet<string> = new Set([
   ErrorResponseTypes.FORBIDDEN.errorKey,

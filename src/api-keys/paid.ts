@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { spendsFromLimits } from "@/credits/limits/policy";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 import { hasLivePlan } from "@/subscription/active-plan";
@@ -36,6 +37,10 @@ export function resetPaidCache(userId?: string): void {
 }
 
 export async function isPaidUser(userId: string): Promise<boolean> {
+  // Where nobody buys credits, the limits of the account cover the API too.
+  if (await spendsFromLimits(userId)) {
+    return true;
+  }
   const cachedAt = paidCache.get(userId);
   if (cachedAt !== undefined && Date.now() - cachedAt < PAID_CACHE_TTL_MS) {
     return true;

@@ -581,6 +581,14 @@ export async function checkMediaBalance(
   if (isOwnerMetered(user)) {
     return success({ tCredits });
   }
+  const limited = await CreditRepository.limitRefusal(
+    user.isPublic ? undefined : user.id,
+    creditCost,
+    locale,
+  );
+  if (limited) {
+    return withRouteFailureSource(limited, "handler-result", "media-limit");
+  }
 
   const attribution = currentCreditUsageChannel();
   if (

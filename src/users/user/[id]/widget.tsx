@@ -7,6 +7,7 @@
 import { PublicBanPanel } from "next-vibe/agent/chat/moderation/public-ban/widget";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { usesHostedModulePolicy } from "next-vibe/core/installation-modules/hosted";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import {
@@ -79,6 +80,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { readBoundRecord } from "next-vibe/unified-ui/templates/record/model";
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordTimeline } from "next-vibe/unified-ui/templates/record/timeline";
@@ -93,6 +95,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import React, { useCallback, useEffect, useId, useState } from "react";
 
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
+import userLimitsDefinition from "@/credits/limits/user/[userId]/definition";
 
 import { AccountRoleBadge } from "../../account-role-badge";
 import {
@@ -105,6 +108,8 @@ import type { UserViewTab } from "../../view/definition";
 import { scopedTranslation as accountTranslation } from "../../view/i18n";
 import definition from "./definition";
 import { UserDeleteDialog } from "./delete-dialog";
+
+const userLimits = { GET: userLimitsDefinition.GET };
 
 interface GetWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -195,6 +200,8 @@ export function UserDetailContainer({
   const read = useWidgetEndpointMutations()?.read;
   const { push: navigate, canGoBack } = useWidgetNavigation();
   const logger = useWidgetLogger();
+  const platform = useWidgetPlatform();
+  const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const inTools = useRecordPage();
@@ -831,6 +838,17 @@ export function UserDetailContainer({
         )}
       </Div>
 
+      {interactive && userId && !usesHostedModulePolicy() && (
+        <EndpointsPage
+          key={`limits-${userId}`}
+          endpoint={userLimits}
+          locale={locale}
+          logger={logger}
+          platform={platform}
+          user={user}
+          endpointOptions={{ read: { urlPathParams: { userId } } }}
+        />
+      )}
       {interactive && userId && (
         <ContactTicketActivity key={userId} customerId={userId} />
       )}

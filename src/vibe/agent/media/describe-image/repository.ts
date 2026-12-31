@@ -244,6 +244,18 @@ export class DescribeImageRepository {
     // Check balance
     let wallet: { free: number; paid: number } | null = null;
     if (!isOwnerMetered(user)) {
+      const limited = await CreditRepository.limitRefusal(
+        user.isPublic ? undefined : user.id,
+        VISION_MINIMUM_BALANCE,
+        locale,
+      );
+      if (limited) {
+        return withRouteFailureSource(
+          limited,
+          "handler-result",
+          "describe-image-limit",
+        );
+      }
       const balanceResult = await CreditRepository.getBalance(
         user,
         logger,

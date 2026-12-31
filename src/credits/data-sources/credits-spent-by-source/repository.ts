@@ -74,7 +74,7 @@ export function usageSourceSql(): SQL {
     WHEN b.bucket IN (${list(FREE_FUNDING)}) AND b.spender IS NULL THEN ${UsageSource.PUBLIC}
     WHEN b.bucket IN (${list([...FREE_FUNDING, CreditFundingType.REFERRAL])}) THEN ${UsageSource.USERS_FREE}
     WHEN b.bucket IN (${list([CreditFundingType.PURCHASED, CreditFundingType.SUBSCRIPTION])}) THEN ${UsageSource.PAID}
-    WHEN b.bucket = ${CreditFundingType.ADMIN_GRANT} THEN ${UsageSource.GIFTED}
+    WHEN b.bucket IN (${list([CreditFundingType.ADMIN_GRANT, CreditFundingType.LIMIT])}) THEN ${UsageSource.GIFTED}
     ELSE ${UsageSource.UNATTRIBUTED} END`;
 }
 

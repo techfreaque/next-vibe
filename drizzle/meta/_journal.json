@@ -3117,6 +3117,13 @@
       "when": 1798667948520,
       "tag": "20261230215908_installation_models",
       "breakpoints": true
+    },
+    {
+      "idx": 446,
+      "version": "7",
+      "when": 1798668609655,
+      "tag": "20261230221009_credit_limits",
+      "breakpoints": true
     }
   ]
 }

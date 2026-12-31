@@ -5,13 +5,21 @@
 
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EndpointReturn } from "next-vibe/unified-ui/hooks/endpoint-types";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useCallback, useMemo } from "react";
 
+import { formatCreditAmount } from "@/products/credit-money";
+
 import definitions, { type CreditsGetResponseOutput } from "./definition";
+import { USER_LIMITS_PATH } from "./limits/constants";
+import { LimitMode, LimitWindow } from "./limits/enum";
+import { scopedTranslation as limitMessages } from "./limits/i18n";
+import limitEndpoints from "./limits/mine/definition";
+import { formatReset } from "./limits/windows";
 
 export interface UseCreditsReturn extends EndpointReturn<typeof definitions> {
   /**
@@ -151,4 +159,74 @@ export function useCreditsBalance(
   return response?.success
     ? { total: response.data.total, free: response.data.free }
     : undefined;
+}
+
+export interface LimitNotice {
+  title: string;
+  detail: string | null;
+  action: { label: string; href: string };
+}
+
+/**
+ * Which limit stopped this account, when it starts again and what to do, in
+ * the viewer's language and with the numbers of now.
+ */
+export function useLimitNotice(
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): LimitNotice {
+  const { t } = limitMessages.scopedT(locale);
+  const endpoint = useEndpoint(
+    limitEndpoints,
+    { read: { queryOptions: { enabled: !user.isPublic, staleTime: 0 } } },
+    logger,
+    user,
+  );
+  const response = endpoint.read?.response;
+  const mine = response?.success ? response.data : undefined;
+  const limits = (mine?.limits ?? []).flatMap(({ amount, ...limit }) =>
+    amount === null
+      ? []
+      : [{ ...limit, amount, left: Math.max(0, amount - limit.used) }],
+  );
+  const [reached] = limits
+    .filter(({ left }) => left === 0)
+    // The server names the same one: the last to start again, then the longer.
+    .toReversed()
+    .toSorted((a, b) => b.resetsAt.getTime() - a.resetsAt.getTime());
+  const [tightest] = limits.toSorted((a, b) => a.left - b.left);
+  const shown = reached ?? tightest;
+  const resetsAt =
+    shown && mine ? formatReset(shown.resetsAt, mine.timeZone, locale) : "";
+  const action = {
+    label: t(mine?.mode === LimitMode.ASK ? "mine.formTitle" : "mine.title"),
+    href: `/${locale}${USER_LIMITS_PATH}`,
+  };
+  if (!shown) {
+    return { title: t("mine.notEnough"), detail: null, action };
+  }
+  const limit = formatCreditAmount(shown.amount, locale);
+  if (reached) {
+    const params = { limit, resetsAt };
+    return {
+      title:
+        shown.window === LimitWindow.DAY
+          ? t("refused.day.reached", params)
+          : shown.window === LimitWindow.WEEK
+            ? t("refused.week.reached", params)
+            : t("refused.month.reached", params),
+      detail: mine?.mode === LimitMode.ASK ? null : t("refused.contact"),
+      action,
+    };
+  }
+  const used = t("user.used", {
+    used: formatCreditAmount(shown.used, locale),
+    limit,
+  });
+  return {
+    title: t("mine.notEnough"),
+    detail: `${t(shown.window)}: ${used}. ${t("user.resets", { at: resetsAt })}`,
+    action,
+  };
 }

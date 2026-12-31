@@ -3,6 +3,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { scopedTranslation as frameworkMessages } from "next-vibe/core/i18n/shared";
+import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -27,7 +28,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 import { FreeCreditsStatus } from "@/credits/enum";
-import { useCreditsTotal, useFreeCreditsStatus } from "@/credits/hooks";
+import {
+  useCreditsTotal,
+  useFreeCreditsStatus,
+  useLimitNotice,
+} from "@/credits/hooks";
 import { scopedTranslation as creditMessages } from "@/credits/i18n";
 import { useFreeTierFunnel } from "@/credits/public-cap/funnel/hooks";
 import { formatCreditAmount } from "@/products/credit-money";
@@ -68,10 +73,51 @@ interface OutOfCreditsCardProps {
 export function OutOfCreditsCard(props: OutOfCreditsCardProps): JSX.Element {
   // The card says the refusal: the form adds no notice of its own
   useRefusalLine(true);
+  const sellsCredits = useCreditSalesOn();
+  if (
+    !props.isGuest &&
+    (!sellsCredits || props.reason === "errorTypes.spend_limit_reached")
+  ) {
+    return <LimitCard {...props} />;
+  }
   return props.allowance && !props.reason ? (
     <FreeUsePauseCard {...props} allowance={props.allowance} />
   ) : (
     <WalletCard {...props} />
+  );
+}
+
+/** A limit an administrator set stopped this: no prices, but a way to ask. */
+function LimitCard({
+  locale,
+  onDismiss,
+  variant,
+  className,
+}: OutOfCreditsCardProps): JSX.Element {
+  const { title, detail, action } = useLimitNotice(
+    useWidgetUser(),
+    useWidgetLogger(),
+    locale,
+  );
+  return (
+    <NoticeFrame
+      icon={<Clock />}
+      title={title}
+      kind="limit"
+      locale={locale}
+      onDismiss={onDismiss}
+      variant={variant}
+      className={className}
+    >
+      {detail && (
+        <P className="m-0 mt-0.5 break-words text-sm leading-snug text-muted-foreground">
+          {detail}
+        </P>
+      )}
+      <Button asChild className={cn("mt-2", actionClass)}>
+        <Link href={action.href}>{action.label}</Link>
+      </Button>
+    </NoticeFrame>
   );
 }
 

@@ -39,6 +39,7 @@ export interface DailyLimit {
 export interface SetupCreditRefusal {
   gate:
     | "wallet-balance"
+    | "limit"
     | "protected-balance"
     | "daily-allowance"
     | "prompt-input"
@@ -90,6 +91,15 @@ export class CreditValidatorHandler {
       DEFAULT_INPUT_TOKENS,
       DEFAULT_OUTPUT_TOKENS,
     );
+    const limited = await CreditRepository.limitRefusal(
+      user.isPublic ? undefined : user.id,
+      modelCost,
+      locale,
+    );
+    if (limited) {
+      onCreditRefusal?.({ gate: "limit", requiredCredits: modelCost });
+      return limited;
+    }
     let validationResult;
     let effectiveLeadId = leadId;
 

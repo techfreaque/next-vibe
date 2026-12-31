@@ -3,13 +3,15 @@ import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 /** Stable 402 reasons survive HTTP and stored chat messages. Translate them in the view locale. */
 export type CreditPolicyReason =
   | "errorTypes.purchased_model_required"
-  | "errorTypes.shared_allowance_reached";
+  | "errorTypes.shared_allowance_reached"
+  | "errorTypes.spend_limit_reached";
 
 export function creditPolicyReason(
   key: string | undefined,
 ): CreditPolicyReason | undefined {
   return key === "errorTypes.purchased_model_required" ||
-    key === "errorTypes.shared_allowance_reached"
+    key === "errorTypes.shared_allowance_reached" ||
+    key === "errorTypes.spend_limit_reached"
     ? key
     : undefined;
 }

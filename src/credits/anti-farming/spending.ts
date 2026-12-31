@@ -25,6 +25,7 @@ import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditFundingType, CreditTransactionType } from "../enum";
 import { packFundingType, spendablePacks } from "../funding";
 import type { CreditsT } from "../i18n";
+import { spendsFromLimits } from "../limits/policy";
 import { listedSpendable } from "../spendable";
 import { TOOL_COST_PROVIDERS } from "../tool-cost-providers";
 import { protectionEnv } from "./env";
@@ -175,6 +176,9 @@ export async function protectedBalance(
   locale: CountryLanguage,
   apiProvider: string | undefined,
 ): Promise<ResponseType<number>> {
+  if (await spendsFromLimits(userId)) {
+    return success(balance);
+  }
   const paidOnly =
     protectionEnv.FREE_MODEL_MODE === "enforce" && restrictedModel(model);
   const budget =

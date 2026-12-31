@@ -63,6 +63,7 @@ export function aggregateModelCosts(
       row.freeUsd += costUsd;
     } else if (
       group.funding === CreditFundingType.ADMIN_GRANT ||
+      group.funding === CreditFundingType.LIMIT ||
       group.funding === CreditFundingType.REFERRAL ||
       group.funding === CreditFundingType.FREE_BONUS
     ) {

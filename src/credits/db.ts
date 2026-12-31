@@ -10,7 +10,6 @@
 
 import { relations, sql } from "drizzle-orm";
 import {
-  customType,
   index,
   jsonb,
   pgTable,
@@ -25,8 +24,6 @@ import { createRelationalDb } from "next-vibe/database/relational";
 import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
-
-import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
 import { paymentTransactions } from "../payment/db";
 import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/timing/turn-timing-schema";
@@ -48,28 +45,9 @@ import {
   CreditPackTypeDB,
   CreditTransactionTypeDB,
 } from "./enum";
+import { creditNumeric } from "./numeric";
 import type { ToolChargeAttribution } from "./tool-cost-providers";
 import type { CreditUsageAttribution } from "./usage-channel";
-
-/**
- * Custom numeric type that returns numbers instead of strings
- * Database: numeric(16, 6) - supports up to 9,999,999,999 credits
- * TypeScript: number - for calculations and type safety
- */
-const numericNumber = customType<{
-  data: number;
-  driverData: string;
-}>({
-  dataType() {
-    return `numeric(16, ${CREDIT_DECIMAL_PLACES})`;
-  },
-  toDriver(value: number): string {
-    return value.toString();
-  },
-  fromDriver(value: string): number {
-    return Number(value);
-  },
-});
 
 /**
  * Typed Metadata for Credit Transactions
@@ -452,12 +430,12 @@ export const creditWallets = pgTable(
 
     // Total balance from credit packs (subscription + permanent + bonus)
     // Both user and lead wallets can have paid credits
-    balance: numericNumber("balance").notNull().default(0),
+    balance: creditNumeric("balance").notNull().default(0),
 
     // Free tier tracking (monthly allowance SHARED across the pool's linked leads)
     // CRITICAL: User wallets MUST have freeCreditsRemaining = 0 (enforced in repository)
     // CRITICAL: Lead wallets share ONE pool allowance across ALL linked leads
-    freeCreditsRemaining: numericNumber("free_credits_remaining")
+    freeCreditsRemaining: creditNumeric("free_credits_remaining")
       .notNull()
       .default(20),
     freePeriodStart: timestamp("free_period_start").defaultNow().notNull(),
@@ -495,8 +473,8 @@ export const creditPacks = pgTable(
       .references(() => creditWallets.id, { onDelete: "cascade" }),
 
     // Pack details
-    originalAmount: numericNumber("original_amount").notNull(), // Initial amount purchased
-    remaining: numericNumber("remaining").notNull(), // Current remaining credits
+    originalAmount: creditNumeric("original_amount").notNull(), // Initial amount purchased
+    remaining: creditNumeric("remaining").notNull(), // Current remaining credits
     type: text("type", { enum: CreditPackTypeDB }).notNull(),
 
     // Expiration (NULL = never expires)
@@ -543,8 +521,8 @@ export const creditTransactions = pgTable(
       .references(() => creditWallets.id, { onDelete: "cascade" }),
 
     // Transaction details
-    amount: numericNumber("amount").notNull(), // Positive for additions, negative for usage
-    balanceAfter: numericNumber("balance_after").notNull(), // Total balance after transaction
+    amount: creditNumeric("amount").notNull(), // Positive for additions, negative for usage
+    balanceAfter: creditNumeric("balance_after").notNull(), // Total balance after transaction
     type: text("type", {
       enum: CreditTransactionTypeDB,
     }).notNull(),
@@ -635,7 +613,7 @@ export const creditGuestDebitReversals = pgTable(
     }),
     poolWalletSetHash: text("pool_wallet_set_hash").notNull(),
     freePeriodId: text("free_period_id").notNull(),
-    amount: numericNumber("amount").notNull(),
+    amount: creditNumeric("amount").notNull(),
     actorUserId: uuid("actor_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -671,7 +649,7 @@ export const creditHolds = pgTable(
     spendingUserId: uuid("spending_user_id").references(() => users.id, {
       onDelete: "cascade",
     }),
-    amount: numericNumber("amount").notNull(),
+    amount: creditNumeric("amount").notNull(),
     modelId: text("model_id").$type<UsageAttribution["modelId"]>(),
     // Provider the settling charge names: it sets the price in free credits.
     // Null is the standard price.
@@ -710,7 +688,7 @@ export const creditGrantAudit = pgTable(
     packId: uuid("pack_id"),
     targetUserId: uuid("target_user_id"),
     deletedTargetUserRef: text("deleted_target_user_ref"),
-    amount: numericNumber("amount").notNull(),
+    amount: creditNumeric("amount").notNull(),
     // Grant reason, or for an admin revocation (negative amount) the
     // revoke reason (admin-revoke/enum.ts)
     grantReason: text("grant_reason", {
@@ -767,7 +745,7 @@ export const creditPaymentGrants = pgTable(
       { onDelete: "set null" },
     ),
     packId: uuid("pack_id"),
-    credits: numericNumber("credits").notNull(),
+    credits: creditNumeric("credits").notNull(),
     /** Set when a person booked the credits. */
     grantReason: text("grant_reason", { enum: CreditGrantReasonDB }),
     createdAt: timestamp("created_at").defaultNow().notNull(),

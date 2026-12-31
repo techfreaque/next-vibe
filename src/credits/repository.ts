@@ -248,6 +248,7 @@ import {
   keepCharge,
   type KeptCharge,
 } from "./kept-charge";
+import { limitBalance, limitRefusal, spendsFromLimits } from "./limits/policy";
 import {
   monthlyFreeUsageCredits,
   monthlyFreeUsageTotal,
@@ -445,6 +446,12 @@ export interface AddUserCreditsResult {
   paymentCredits?: number;
 }
 
+/**
+ * What a wallet check sees for an account that spends from its limits: more
+ * than one answer can cost, because the limits decide (limits/policy.ts).
+ */
+const LIMIT_FUNDED_CREDITS = 1_000_000;
+
 /** A run's holds share the start of its id, so they form one range of the key. */
 const RUN_HOLD_PREFIX_LENGTH = 28;
 
@@ -457,6 +464,9 @@ function runHoldId(runId: string): string {
  * Uses simplified wallet-based architecture
  */
 export class CreditRepository {
+  /** The day, week and month limits, asked before work that costs credits. */
+  static readonly limitRefusal = limitRefusal;
+
   /**
    * Initial free credits for new wallets
    * Uses the FREE_TIER product definition as single source of truth
@@ -2358,6 +2368,17 @@ export class CreditRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<CreditsGetResponseOutput>> {
     try {
+      if (!user.isPublic && (await spendsFromLimits(user.id))) {
+        return success({
+          total: LIMIT_FUNDED_CREDITS,
+          free: 0,
+          expiring: 0,
+          permanent: LIMIT_FUNDED_CREDITS,
+          earned: 0,
+          expiresAt: null,
+          capacity: LIMIT_FUNDED_CREDITS,
+        });
+      }
       // Side effects first: ensure wallets exist + monthly reset
       let poolResult: ResponseType<CreditPool>;
 
@@ -2528,6 +2549,28 @@ export class CreditRepository {
     }
   }
 
+  /** The balance on screen where accounts spend from limits, else null. */
+  private static async shownLimitBalance(
+    user: JwtPayloadType,
+  ): Promise<CreditsGetResponseOutput | null> {
+    if (user.isPublic || !(await spendsFromLimits(user.id))) {
+      return null;
+    }
+    const limit = user.roles.includes(UserRole.ADMIN)
+      ? null
+      : await limitBalance(user.id);
+    const total = limit?.left ?? LIMIT_FUNDED_CREDITS;
+    return {
+      total,
+      free: 0,
+      expiring: 0,
+      permanent: total,
+      earned: 0,
+      expiresAt: null,
+      capacity: limit?.amount ?? LIMIT_FUNDED_CREDITS,
+    };
+  }
+
   /**
    * Get credit balance for user by summing all wallets in their pool
    */
@@ -2540,6 +2583,10 @@ export class CreditRepository {
   ): Promise<ResponseType<CreditsGetResponseOutput>> {
     let stage = "resolve-pool";
     try {
+      const limited = await CreditRepository.shownLimitBalance(user);
+      if (limited) {
+        return success(limited);
+      }
       // Side effects first: ensure wallets exist + monthly reset
       let poolResult: ResponseType<CreditPool>;
       if (user.isPublic) {
@@ -4058,6 +4105,7 @@ export class CreditRepository {
         if (identifier.userId) {
           await CreditRepository.lockAccountSpend(tx, identifier.userId);
         }
+        const fromLimits = await spendsFromLimits(identifier.userId, tx);
         await CreditRepository.lockPoolHolds(tx, poolKey);
         const walletRun = nativeScope
           ? await lockNativeWalletRun(tx, nativeScope)
@@ -4116,14 +4164,16 @@ export class CreditRepository {
               lt(creditHolds.expiresAt, now),
             ),
           );
-        const wallet = await CreditRepository.spendableInTx(tx, {
-          pool,
-          identifier,
-          currentLeadId,
-          freeAllowance,
-          modelId: model,
-          logger,
-        });
+        const wallet = fromLimits
+          ? { free: 0, paid: LIMIT_FUNDED_CREDITS }
+          : await CreditRepository.spendableInTx(tx, {
+              pool,
+              identifier,
+              currentLeadId,
+              freeAllowance,
+              modelId: model,
+              logger,
+            });
         const spendable = listedSpendable(wallet, params.apiProvider);
         const held = await CreditRepository.liveHoldsInTx(tx, poolKey, now);
         const required = held.count > 0 ? minimumWithOtherHolds : minimum;
@@ -4181,6 +4231,14 @@ export class CreditRepository {
           };
         }
         if (identifier.userId && !params.continuingNativeRun) {
+          // An answer that already holds credits goes on to its end.
+          const running = settle !== undefined || Boolean(keepAlive?.length);
+          const limit = running
+            ? null
+            : await limitRefusal(identifier.userId, required, locale, now, tx);
+          if (limit) {
+            return { kind: "account-spend-refusal", error: limit } as const;
+          }
           const error = await CreditRepository.monthlySpendRefusal(
             tx,
             identifier.userId,
@@ -4545,6 +4603,7 @@ export class CreditRepository {
 
       // Global daily cap check for free-tier pools (no paid credits anywhere)
       const isFreeTierPool =
+        !(await spendsFromLimits(identifier.userId)) &&
         (pool.userWallet?.balance ?? 0) === 0 &&
         pool.leadWallets.every((w) => w.balance === 0);
       // Model usage (allowPartial) is gated BEFORE generation by gateFreeTierCap,
@@ -4686,6 +4745,7 @@ export class CreditRepository {
         if (identifier.userId) {
           await CreditRepository.lockAccountSpend(tx, identifier.userId);
         }
+        const fromLimits = await spendsFromLimits(identifier.userId, tx);
         const requiresFullAmountWithHolds =
           !allowPartial || feature === CreditFeature.TEXT_TO_SPEECH;
         const poolKey = freeTierPoolKey(pool);
@@ -4748,14 +4808,23 @@ export class CreditRepository {
         // Legacy charges that collect the full price up front use the same
         // admission lock. A debit for work already started always settles.
         if (identifier.userId && !allowPartial && !settlingHoldIds?.length) {
-          const refusal = await CreditRepository.monthlySpendRefusal(
-            tx,
-            identifier.userId,
-            pool,
-            amount,
-            new Date(),
-            locale,
-          );
+          const startedAt = new Date();
+          const refusal =
+            (await limitRefusal(
+              identifier.userId,
+              amount,
+              locale,
+              startedAt,
+              tx,
+            )) ??
+            (await CreditRepository.monthlySpendRefusal(
+              tx,
+              identifier.userId,
+              pool,
+              amount,
+              startedAt,
+              locale,
+            ));
           if (refusal) {
             return refusal;
           }
@@ -4843,6 +4912,8 @@ export class CreditRepository {
         let chargeable = waived ? 0 : amount;
         if (waived) {
           // Nobody pays: the row below keeps the cost and the reason.
+        } else if (fromLimits) {
+          // The limit was checked before the work started. It is all there is.
         } else if (cryptoOnly && access) {
           const available = Math.max(
             0,
@@ -5002,6 +5073,26 @@ export class CreditRepository {
             await insert;
           }
         };
+        const limitWallet = fromLimits ? walletsForDeduction.at(-1) : undefined;
+        if (limitWallet && remaining > 0) {
+          await insertUsage({
+            walletId: limitWallet.id,
+            amount: -remaining,
+            balanceAfter: limitWallet.balance,
+            type: CreditTransactionType.USAGE,
+            fundingType: CreditFundingType.LIMIT,
+            modelId,
+            feature,
+            messageId,
+            metadata: {
+              ...usageMetadata,
+              freeCreditsUsed: 0,
+              packCreditsUsed: 0,
+              ...(currentLeadId ? { actorLeadId: currentLeadId } : {}),
+            },
+          });
+          return settleDebit(amount, false);
+        }
         const freeRatio = getFreeTierCreditRatio(apiProvider);
         const cluster = await deductionClusterBudget(
           identifier.userId,
@@ -7625,7 +7716,10 @@ export class CreditRepository {
     /** Provider the later charge names (spendable.ts). */
     apiProvider: string | undefined,
   ): Promise<ResponseType<PublicCapAllowance | null>> {
-    if (expectedCost <= 0) {
+    if (
+      expectedCost <= 0 ||
+      (!user.isPublic && (await spendsFromLimits(user.id)))
+    ) {
       return success(null);
     }
     const poolResult =
@@ -7745,7 +7839,11 @@ export class CreditRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<void>> {
     const identifier = CreditRepository.identifierForUser(user);
-    if (expectedCost <= 0 || !identifier) {
+    if (
+      expectedCost <= 0 ||
+      !identifier ||
+      (await spendsFromLimits(identifier.userId))
+    ) {
       return success();
     }
 
@@ -8197,15 +8295,15 @@ export class CreditRepository {
     t: CreditsT,
     locale: CountryLanguage,
   ): void {
-    const work = CreditRepository.getBalance(user, logger, t, locale).then(
-      (result) => {
-        if (!result.success) {
-          return undefined;
-        }
+    const work = (async (): Promise<void> => {
+      const limited = await CreditRepository.shownLimitBalance(user);
+      const result = limited
+        ? success(limited)
+        : await CreditRepository.getBalance(user, logger, t, locale);
+      if (result.success) {
         CreditRepository.publishBalanceUpdate(user, result.data, logger);
-        return undefined;
-      },
-    );
+      }
+    })();
     // Short-lived processes (CLI) must not close the pool under this lookup.
     trackPendingDbWork(work);
   }
