@@ -970,6 +970,7 @@ async function prepareAiStream(
     mediaModels,
     pickedMediaModels,
     resolvedToolConfig,
+    walletBalance,
     toolExecutionContext,
   });
   const endHistory = timing.phase("history");

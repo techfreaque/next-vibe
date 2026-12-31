@@ -11,6 +11,7 @@ import {
   videoGenModelOptions,
   videoGenModelRequiresImage,
 } from "../../../media/video-generation/models";
+import { getModelPrice } from "../../../models/models";
 import { mediaModelsNote } from "./media-models-note";
 
 const note = (
@@ -68,4 +69,21 @@ it("names no model whose tool the chat cannot call", () => {
   const image = getImageGenModelById(ImageGenModelId.CHROMA);
   expect(note({ image, mayCall: () => false })).toBe("");
   expect(note({})).toBe("");
+});
+
+it("names price and balance, and says when the balance is too low", () => {
+  const video = videoGenModelOptions.find((model) => getModelPrice(model) > 50);
+  if (!video) {
+    throw new Error("no video model above 50 credits");
+  }
+  const low = note({ video, balance: 20.76 });
+  expect(low).toContain("more than the user has");
+  expect(low).toContain("The user has 20.7 credits now");
+  expect(low).toContain("do not call it");
+  const enough = note({ video, balance: getModelPrice(video) + 1 });
+  expect(enough).not.toContain("more than the user has");
+  // An owner's runs are never refused for credits: price only.
+  const metered = note({ video });
+  expect(metered).toContain("Costs about");
+  expect(metered).not.toContain("The user has");
 });

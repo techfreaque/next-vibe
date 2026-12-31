@@ -12,6 +12,7 @@ import {
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { startChatMediaNames } from "../../../chat/storage/chat-media-names";
 import type { resolveAgentContext } from "../../../skills/resolve/resolve-context";
+import { isOwnerMetered } from "../../../usage-meter/policy";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { mediaModelsNote } from "../context/media-models-note";
@@ -30,6 +31,7 @@ export function nameChatMedia({
   mediaModels,
   pickedMediaModels,
   resolvedToolConfig,
+  walletBalance,
   toolExecutionContext,
 }: {
   params: AiStreamSetupParams;
@@ -37,6 +39,7 @@ export function nameChatMedia({
   mediaModels: TurnMediaModels;
   pickedMediaModels: NonNullable<ToolExecutionContext["pickedMediaModels"]>;
   resolvedToolConfig: ToolConfig;
+  walletBalance: number;
   toolExecutionContext: ToolExecutionContext;
 }): void {
   const { locale, logger, user } = params;
@@ -77,6 +80,8 @@ export function nameChatMedia({
           picked: pickedMediaModels,
           someoneToAsk: hasSomeoneToAsk(toolExecutionContext),
           mayCall: mayCallTool,
+          // An owner's own runs are metered, never refused for credits.
+          balance: isOwnerMetered(user) ? undefined : walletBalance,
         })
       : "",
   );

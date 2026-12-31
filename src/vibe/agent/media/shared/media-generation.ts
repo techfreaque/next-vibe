@@ -55,6 +55,7 @@ import {
   refuseAboveCallBudget,
 } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
+import { formatCreditPrice, formatCreditRounded } from "@/products/credit-money";
 
 import { freeUseMessage } from "../../ai-stream/free-use-notice/notice";
 import {
@@ -511,6 +512,18 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
   }
 }
 
+/** Price and balance side by side, and that the refused call was free. */
+function balanceTooLow(
+  cost: number,
+  balance: number,
+  locale: CountryLanguage,
+): TranslatedKeyType {
+  return agentScopedTranslation.scopedT(locale).t("media.balanceTooLow", {
+    cost: formatCreditPrice(cost, locale),
+    balance: formatCreditRounded(balance, locale),
+  });
+}
+
 export interface MediaBalanceCheckResult {
   tCredits: CreditsT;
   holdId?: string;
@@ -642,7 +655,7 @@ export async function checkMediaBalance(
       fail({
         message:
           options?.speech?.insufficientCredits?.(balanceResult.data.total) ??
-          tCredits("errors.insufficientCredits", { cost: creditCost }),
+          balanceTooLow(creditCost, balanceResult.data.total, locale),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       }),
       "handler-result",
@@ -754,7 +767,12 @@ export async function checkMediaBalance(
             ) ??
             (inFlightAllowance
               ? freeUseMessage(inFlightAllowance, locale)
-              : tCredits("errors.insufficientCredits", { cost: creditCost })),
+              : balanceTooLow(
+                  creditCost,
+                  reservation.data.availableBalance ??
+                    reservation.data.available,
+                  locale,
+                )),
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           ...(inFlightAllowance ? { allowance: inFlightAllowance } : {}),
         }),
