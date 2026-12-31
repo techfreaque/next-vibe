@@ -85,6 +85,7 @@ export const translations = {
   openFailed: "Show answers",
   openModels: "Open models",
   failures: {
+    days: "Days run from midnight to midnight UTC, times are shown in your time zone.",
     title: "Failed answers",
     description: "Which answers failed, when, with which model and why.",
     all: "All",

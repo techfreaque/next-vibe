@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
   openFailed: "Voir les réponses",
   openModels: "Ouvrir les modèles",
   failures: {
+    days: "Les jours vont de minuit à minuit UTC, les heures sont affichées dans votre fuseau horaire.",
     title: "Réponses en échec",
     description:
       "Quelles réponses ont échoué, quand, avec quel modèle et pourquoi.",

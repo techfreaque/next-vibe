@@ -86,6 +86,7 @@ export const translations: typeof enTranslations = {
   openFailed: "Lihat jawaban",
   openModels: "Buka model",
   failures: {
+    days: "Hari dihitung dari tengah malam ke tengah malam UTC, jam ditampilkan dalam zona waktu Anda.",
     title: "Jawaban gagal",
     description:
       "Jawaban mana yang gagal, kapan, dengan model apa, dan mengapa.",

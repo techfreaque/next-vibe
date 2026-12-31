@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
   openFailed: "Antworten zeigen",
   openModels: "Modelle öffnen",
   failures: {
+    days: "Ein Tag geht von Mitternacht bis Mitternacht UTC, Uhrzeiten stehen in deiner Zeitzone.",
     title: "Fehlgeschlagene Antworten",
     description:
       "Welche Antworten fehlgeschlagen sind, wann, mit welchem Modell und warum.",

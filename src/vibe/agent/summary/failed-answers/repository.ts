@@ -335,7 +335,7 @@ export async function openFailedAnswers(
     const shared = {
       kind: "records",
       range: coveredDays(range),
-      note: failed.length === 0 ? t("failures.none") : undefined,
+      note: t(failed.length === 0 ? "failures.none" : "failures.days"),
       nextCursor: null,
     } as const;
     return success({

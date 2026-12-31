@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
   openFailed: "जवाब दिखाएँ",
   openModels: "मॉडल खोलें",
   failures: {
+    days: "दिन UTC की आधी रात से आधी रात तक गिने जाते हैं, समय आपके टाइम ज़ोन में दिखता है।",
     title: "असफल जवाब",
     description: "कौन से जवाब असफल हुए, कब, किस मॉडल के साथ और क्यों।",
     all: "सभी",

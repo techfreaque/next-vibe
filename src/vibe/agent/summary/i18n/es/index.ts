@@ -90,6 +90,7 @@ export const translations: typeof enTranslations = {
   openFailed: "Ver respuestas",
   openModels: "Abrir modelos",
   failures: {
+    days: "Los días van de medianoche a medianoche UTC; las horas se muestran en tu zona horaria.",
     title: "Respuestas fallidas",
     description: "Qué respuestas fallaron, cuándo, con qué modelo y por qué.",
     all: "Todas",

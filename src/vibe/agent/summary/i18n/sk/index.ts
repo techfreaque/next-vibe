@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
   openFailed: "Zobraziť odpovede",
   openModels: "Otvoriť modely",
   failures: {
+    days: "Deň trvá od polnoci do polnoci UTC, časy vidíte vo svojom časovom pásme.",
     title: "Neúspešné odpovede",
     description: "Ktoré odpovede zlyhali, kedy, s ktorým modelom a prečo.",
     all: "Všetky",
