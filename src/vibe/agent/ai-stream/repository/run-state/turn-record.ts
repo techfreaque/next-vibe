@@ -20,7 +20,7 @@ import { db } from "next-vibe/database";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import { z } from "zod";
 
-import { chatMessages } from "../../../chat/db";
+import { chatMessages, chatThreads } from "../../../chat/db";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId } from "../../models";
 
@@ -77,6 +77,17 @@ export async function recordTurn(
     .where(
       and(eq(chatMessages.id, messageId), eq(chatMessages.threadId, threadId)),
     );
+}
+
+/** Whether the claim of a thread row was given away and nobody took it yet. */
+export function isHandedOver(): SQL<boolean> {
+  return sql<boolean>`EXISTS (
+    SELECT 1 FROM ${chatMessages}
+    WHERE ${chatMessages.threadId} = ${chatThreads.id}
+      AND ${chatMessages.metadata}->'turnRun'->>'runId' = ${chatThreads.streamingRunId}
+      AND (${chatMessages.metadata}->'turnRun'->>'handedOverAt')::timestamptz AT TIME ZONE 'UTC'
+        > ${chatThreads.streamingHeartbeatAt}
+  )`;
 }
 
 /** Hand the record to the run that takes the claim, in the claim's transaction. */

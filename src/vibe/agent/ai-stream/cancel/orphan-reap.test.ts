@@ -20,8 +20,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { chatThreads } from "../../chat/db";
 import { ThreadStreamingState } from "../../chat/enum";
-import { CHAT_RUN_LEASE_MS } from "../stale-runs/constants";
-import { StaleRunReaperRepository } from "../stale-runs/repository";
+import { CHAT_RUN_HEARTBEAT_MS, CHAT_RUN_LEASE_MS } from "../stale-runs/constants";
+import { type SeenLeases, StaleRunReaperRepository } from "../stale-runs/repository";
 import cancelEndpoints from "./definition";
 
 const endpoint = cancelEndpoints.POST;
@@ -39,6 +39,14 @@ async function readState(
     .where(eq(chatThreads.id, threadId))
     .limit(1);
   return { state: row?.state ?? null, runId: row?.runId ?? null };
+}
+
+/** Two looks a beat apart, as the worker takes them. */
+async function sweepTwice(): Promise<void> {
+  const seen: SeenLeases = new Map();
+  await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger, seen);
+  await Bun.sleep(CHAT_RUN_HEARTBEAT_MS);
+  await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger, seen);
 }
 
 describe("POST /agent/ai-stream/cancel - orphaned stream", () => {
@@ -81,7 +89,7 @@ describe("POST /agent/ai-stream/cancel - orphaned stream", () => {
       ThreadStreamingState.ABORTING,
     );
 
-    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    await sweepTwice();
     const current = await readState(threadId);
     expect(current.state).toBe(ThreadStreamingState.IDLE);
     expect(current.runId).toBeNull();
@@ -133,12 +141,12 @@ describe("POST /agent/ai-stream/cancel - repeat cancel while aborting", () => {
     expect(afterCancel.state).toBe(ThreadStreamingState.ABORTING);
     expect(afterCancel.runId).toBe(`aborting-${threadId}`);
 
-    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    await sweepTwice();
     expect(await readState(threadId)).toEqual(afterCancel);
     await db.update(chatThreads)
       .set({ streamingHeartbeatAt: new Date(Date.now() - CHAT_RUN_LEASE_MS - 1000) })
       .where(eq(chatThreads.id, threadId));
-    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    await sweepTwice();
     const current = await readState(threadId);
     expect(current.state).toBe(ThreadStreamingState.IDLE);
     expect(current.runId).toBeNull();

@@ -10,6 +10,10 @@
  * a relayed turn. Only legacy rows without a heartbeat use activity as a
  * fallback while both versions can be serving during a rolling release.
  *
+ * An expired lease alone proves no dead owner: after a database outage every
+ * lease is expired. So a server takes a claim only when two of its sweeps, a
+ * beat apart, saw the same heartbeat. The owner had its chance to beat between.
+ *
  * Taking a thread over: compare-and-set the claim to a new run id (still stale,
  * same observed claim) so concurrent servers and a revived owner never both
  * act, and clear leftover isStreaming flags. A turn that recorded itself
@@ -78,9 +82,13 @@ import {
   releaseOwnedRun,
 } from "../repository/run-state/run-heartbeat";
 import { clearStreamingState } from "../repository/run-state/stream";
-import { moveTurnRecord } from "../repository/run-state/turn-record";
+import {
+  isHandedOver,
+  moveTurnRecord,
+} from "../repository/run-state/turn-record";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
+  CHAT_RUN_HEARTBEAT_MS,
   CHAT_RUN_LEASE_MS,
   STALE_RUN_BATCH_SIZE,
   STALE_RUN_QUEUED_MAX_AGE_MS,
@@ -110,7 +118,15 @@ export interface StaleRunCandidate {
   rootFolderId: DefaultFolderId;
   updatedAt?: Date;
   streamingHeartbeatAt?: Date | null;
+  /** Its server gave it away at shutdown: nobody beats for it any more. */
+  handedOver?: boolean;
 }
+
+/** Expired leases the last sweep of this server saw, by thread. */
+export type SeenLeases = Map<
+  string,
+  { runId: string | null; heartbeatAt: number | undefined; seenAt: number }
+>;
 
 /** "continued": the answer goes on here. */
 export type ReapOutcome = "reaped" | "continued" | "lost" | "failed";
@@ -156,7 +172,11 @@ export class StaleRunReaperRepository {
   static async reapExpiredLeases(
     locale: CountryLanguage,
     logger: EndpointLogger,
+    seen: SeenLeases,
   ): Promise<void> {
+    // A sweep that fails forgets them: the owner could not beat then either.
+    const before = new Map(seen);
+    seen.clear();
     if (isDraining() || isDrainRequested()) {
       // A server that leaves takes no new answer on.
       return;
@@ -167,7 +187,19 @@ export class StaleRunReaperRepository {
       cutoffs,
       STALE_RUN_BATCH_SIZE,
     );
-    for (const candidate of candidates) {
+    const now = performance.now();
+    const abandoned = candidates.filter((candidate) => {
+      const runId = candidate.streamingRunId;
+      const heartbeatAt = candidate.streamingHeartbeatAt?.getTime();
+      const last = before.get(candidate.id);
+      const seenAt =
+        last?.runId === runId && last.heartbeatAt === heartbeatAt
+          ? last.seenAt
+          : now;
+      seen.set(candidate.id, { runId, heartbeatAt, seenAt });
+      return candidate.handedOver || now - seenAt >= CHAT_RUN_HEARTBEAT_MS;
+    });
+    for (const candidate of abandoned) {
       await StaleRunReaperRepository.reapThread(
         candidate,
         cutoffs,
@@ -343,6 +375,11 @@ export class StaleRunReaperRepository {
             chatThreads.streamingHeartbeatAt,
             sql`(clock_timestamp() AT TIME ZONE 'UTC') - ${CHAT_RUN_LEASE_MS} * interval '1 millisecond'`,
           ),
+          // One look is no proof of a dead owner (reapExpiredLeases): the slow
+          // sweep has only one, so it waits for the long threshold.
+          cutoffs.fastOnly
+            ? undefined
+            : lt(chatThreads.streamingHeartbeatAt, cutoffs.local),
         ),
         cutoffs.fastOnly
           ? undefined
@@ -399,6 +436,7 @@ export class StaleRunReaperRepository {
         rootFolderId: chatThreads.rootFolderId,
         updatedAt: chatThreads.updatedAt,
         streamingHeartbeatAt: chatThreads.streamingHeartbeatAt,
+        handedOver: isHandedOver(),
       })
       .from(chatThreads)
       .where(StaleRunReaperRepository.stalePredicate(cutoffs))

@@ -8,7 +8,7 @@
  * including a live run on the other HA node (shared DB, heartbeat).
  */
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -16,7 +16,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
@@ -29,6 +29,7 @@ import {
 } from "../repository/run-state/run-heartbeat";
 import {
   type ProcessQueuedFn,
+  type SeenLeases,
   type StaleRunCandidate,
   StaleRunReaperRepository,
 } from "./repository";
@@ -533,6 +534,83 @@ describe("stale-run reaper", () => {
     );
   });
 
+  describe("an expired lease", () => {
+    let threadId: string;
+    let seen: SeenLeases;
+    const lookAfter = async (ms: number): Promise<string | null> => {
+      await Bun.sleep(ms);
+      await StaleRunReaperRepository.reapExpiredLeases(
+        defaultLocale,
+        logger,
+        seen,
+      );
+      return (await threadRow(threadId)).runId;
+    };
+
+    beforeEach(async () => {
+      threadId = crypto.randomUUID();
+      allIds.push(threadId);
+      seen = new Map();
+      await seedThread(threadId, {
+        heartbeatAt: new Date(Date.now() - CHAT_RUN_LEASE_MS - 1000),
+        updatedAt: ago(1),
+        lastMessageAt: ago(1),
+      });
+      await db
+        .update(chatThreads)
+        .set({ streamingHeartbeatRunId: runIdOf(threadId) })
+        .where(eq(chatThreads.id, threadId));
+    });
+
+    it("is taken when a second look a beat later finds the same heartbeat", async () => {
+      expect(await lookAfter(0)).toBe(runIdOf(threadId));
+      expect(await lookAfter(0)).toBe(runIdOf(threadId));
+      expect(await lookAfter(CHAT_RUN_HEARTBEAT_MS)).toBeNull();
+      expect(await interruptions(threadId)).toHaveLength(1);
+    });
+
+    it("is spared when its owner beat in between, also if that lease ends", async () => {
+      expect(await lookAfter(0)).toBe(runIdOf(threadId));
+      await db
+        .update(chatThreads)
+        .set({
+          streamingHeartbeatAt: new Date(Date.now() - CHAT_RUN_LEASE_MS - 500),
+        })
+        .where(eq(chatThreads.id, threadId));
+      expect(await lookAfter(CHAT_RUN_HEARTBEAT_MS)).toBe(runIdOf(threadId));
+    });
+
+    it("needs two new looks after a sweep that could not read", async () => {
+      expect(await lookAfter(0)).toBe(runIdOf(threadId));
+      const outage = vi
+        .spyOn(StaleRunReaperRepository, "findCandidates")
+        .mockRejectedValueOnce(new Error("no database"));
+      await expect(lookAfter(CHAT_RUN_HEARTBEAT_MS)).rejects.toThrow();
+      outage.mockRestore();
+      expect(await lookAfter(0)).toBe(runIdOf(threadId));
+      expect(await lookAfter(CHAT_RUN_HEARTBEAT_MS)).toBeNull();
+    });
+
+    it("is not taken by the slow sweep, which looks only once", async () => {
+      expect(await candidateFor(threadId)).toBeUndefined();
+    });
+
+    it("is taken at first sight when its server gave the turn away", async () => {
+      await db
+        .update(chatMessages)
+        .set({
+          metadata: sql`jsonb_build_object('turnRun', jsonb_build_object('runId', ${runIdOf(threadId)}::text, 'handedOverAt', ${new Date().toISOString()}::text))`,
+        })
+        .where(
+          and(
+            eq(chatMessages.threadId, threadId),
+            eq(chatMessages.role, ChatMessageRole.USER),
+          ),
+        );
+      expect(await lookAfter(0)).toBeNull();
+    });
+  });
+
   it("a run whose owner keeps beating is never a candidate", async () => {
     expect(await candidateFor(ids.beating)).toBeDefined();
     registerOwnedRun(runIdOf(ids.beating), ids.beating, logger);
@@ -606,7 +684,7 @@ it("a second process serves the partial answer and one error after SIGKILL", asy
 
     writer.kill("SIGKILL");
     await writer.exited;
-    const deadline = Date.now() + CHAT_RUN_LEASE_MS + 2 * CHAT_RUN_HEARTBEAT_MS;
+    const deadline = Date.now() + CHAT_RUN_LEASE_MS + 4 * CHAT_RUN_HEARTBEAT_MS;
     let page = await readPage();
     while (page.success && page.data.streamingState !== ThreadStreamingState.IDLE && Date.now() < deadline) {
       await Bun.sleep(200);

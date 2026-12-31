@@ -6,7 +6,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CHAT_RUN_SWEEP_MS } from "./constants";
-import { StaleRunReaperRepository } from "./repository";
+import { type SeenLeases, StaleRunReaperRepository } from "./repository";
 
 export function startStaleRunWorker(
   locale: CountryLanguage,
@@ -14,12 +14,13 @@ export function startStaleRunWorker(
   signal?: AbortSignal,
 ): void {
   let running = false;
+  const seen: SeenLeases = new Map();
   const sweep = (): void => {
     if (running || signal?.aborted) {
       return;
     }
     running = true;
-    void StaleRunReaperRepository.reapExpiredLeases(locale, logger)
+    void StaleRunReaperRepository.reapExpiredLeases(locale, logger, seen)
       .catch((error: Error) => {
         logger.error("[StaleRuns] Lease sweep failed", parseError(error));
       })

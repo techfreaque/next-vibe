@@ -47,9 +47,9 @@ import { until } from "../testing/e2e-chat";
 import { cacheDir } from "../testing/fetch-cache";
 import { seedFixtureThread } from "../testing/fixture-seed";
 import { fixtures } from "../testing/fixtures.db";
-import { CHAT_RUN_LEASE_MS, LOST_RUN_MAX_TAKEOVERS } from "./constants";
+import { CHAT_RUN_HEARTBEAT_MS, CHAT_RUN_LEASE_MS, LOST_RUN_MAX_TAKEOVERS } from "./constants";
 import { scopedTranslation as staleRunTranslation } from "./i18n";
-import { StaleRunReaperRepository } from "./repository";
+import { type SeenLeases, StaleRunReaperRepository } from "./repository";
 import { startStaleRunWorker } from "./worker";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -329,12 +329,23 @@ if (writerEnv) {
         .where(eq(chatThreads.id, threadId));
     }
 
-    async function sweep(threadId: string): Promise<void> {
-      // Two servers look at the same time: one goes on.
-      await Promise.all([
-        StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger),
-        StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger),
-      ]);
+    /** Two servers look at the same time, each `looks` times: one goes on. */
+    async function sweep(threadId: string, looks = 2): Promise<void> {
+      const servers: SeenLeases[] = [new Map(), new Map()];
+      for (let look = 1; look <= looks; look++) {
+        if (look > 1) {
+          await Bun.sleep(CHAT_RUN_HEARTBEAT_MS);
+        }
+        await Promise.all(
+          servers.map((seen) =>
+            StaleRunReaperRepository.reapExpiredLeases(
+              defaultLocale,
+              logger,
+              seen,
+            ),
+          ),
+        );
+      }
       await until(
         "server B has ended the turn",
         async () =>
@@ -564,7 +575,7 @@ if (writerEnv) {
       writer.stdin.write("go\n");
       await writer.stdin.flush();
       expect(await writer.exited).toBe(0);
-      await sweep(threadId);
+      await sweep(threadId, 1);
       expect((await answers(threadId)).map((r) => r.content)).toEqual([ANSWER]);
       await expectBooked(threadId, 1);
     }, 90_000);
