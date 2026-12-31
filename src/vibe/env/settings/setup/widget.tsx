@@ -10,17 +10,15 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { deleteCookie, setCookie } from "next-vibe/ui/lib/cookies";
-import { assignUrl, getCurrentUrl } from "next-vibe/ui/lib/location";
+import { assignUrl } from "next-vibe/ui/lib/location";
 import { type JSX, useState } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
-import loginEndpoints from "@/user/public/login/definition";
 import { Logo } from "@/vibe/ui/branding/logo";
 
 import aiProvidersEndpoints from "../../../agent/ai-providers/definition";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { SetupModuleSettings } from "../../../core/installation-modules/widget";
-import { broadcastAuthChange } from "../../../identity/auth/tab-sync";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import {
   SETUP_PATH_SEGMENT,
@@ -40,7 +38,6 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "../../../unified-ui/_shared/use-widget-context";
-import { useApiMutation } from "../../../unified-ui/hooks/use-api-mutation";
 import { EndpointsPage } from "../../../unified-ui/renderers/web/EndpointsPage";
 import installerEndpoints from "../../installer/definition";
 import { InstallerContinueContext } from "../../installer/widget";
@@ -64,7 +61,7 @@ export function SetupToolSurface({
     <Main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-8">
       <Logo locale={locale} size="h-9" disabled />
       <EndpointsPage
-        endpoint={endpoints}
+        endpoint={{ GET: endpoints.GET }}
         locale={locale}
         logger={logger}
         platform={platform}
@@ -97,52 +94,31 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
   const platform = useWidgetPlatform();
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const [step, setStep] = useState(value.step);
-  const [error, setError] = useState<string>();
-  const login = useApiMutation(loginEndpoints.POST, logger, user);
   const props = { user, locale, logger, platform };
   const path = `/${locale}/${SETUP_PATH_SEGMENT}`;
 
   async function goTo(next: SetupStep): Promise<void> {
     await rememberStep(next, logger);
-    setError(undefined);
     setStep(next);
-  }
-
-  async function openSetup(): Promise<void> {
-    await rememberStep("admin", logger);
-    assignUrl(getCurrentUrl() || path);
-  }
-
-  async function signIn(): Promise<void> {
-    if (!value.bootstrap) {
-      return;
-    }
-    setError(undefined);
-    const result = await login.mutateAsync({
-      requestData: { ...value.bootstrap, rememberMe: true },
-    });
-    if (!result.success) {
-      setError(t("welcome.failed"));
-      return;
-    }
-    broadcastAuthChange("login", logger);
-    await openSetup();
   }
 
   return (
     <WidgetShell>
       <WidgetHeader title={t("meta.title", { appName: configT("appName") })} />
-      {step !== "welcome" && (
+      {step !== "welcome" && step !== "ownPassword" && (
         <P aria-live="polite">
           {t("stepOf", {
             current: String(
-              step === "installer" ? 1 : SETUP_STEPS.indexOf(step) + 2,
+              step === "admin"
+                ? 1
+                : step === "installer"
+                  ? 2
+                  : SETUP_STEPS.indexOf(step) + 2,
             ),
             total: String(SETUP_STEPS.length + 1),
           })}
         </P>
       )}
-      {error && <P role="alert">{error}</P>}
       {!value.writable && step !== "done" && (
         <Div>
           <P>{t("readOnly.title")}</P>
@@ -150,38 +126,25 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
         </Div>
       )}
       {step === "installer" && (
-        <InstallerContinueContext.Provider value={() => void openSetup()}>
+        <InstallerContinueContext.Provider value={() => void goTo("ai")}>
           <EndpointsPage {...props} endpoint={installerEndpoints} />
         </InstallerContinueContext.Provider>
       )}
       {step === "welcome" && (
         <>
-          <P>{value.bootstrap ? t("welcome.body") : t("welcome.inProgress")}</P>
-          {value.bootstrap ? (
-            <Button disabled={login.isPending} onClick={() => void signIn()}>
-              {t(login.isPending ? "welcome.starting" : "welcome.start")}
-            </Button>
-          ) : (
-            <Button asChild>
-              <Link
-                href={`/${locale}/user/login?callbackUrl=${encodeURIComponent(path)}`}
-              >
-                {t("welcome.signIn")}
-              </Link>
-            </Button>
-          )}
+          <P>{t("welcome.inProgress")}</P>
+          <Button asChild>
+            <Link
+              href={`/${locale}/user/login?callbackUrl=${encodeURIComponent(path)}`}
+            >
+              {t("welcome.signIn")}
+            </Link>
+          </Button>
         </>
       )}
-      {step === "admin" && (
-        <SetupSettingsContext.Provider
-          value={{
-            stage: "admin",
-            beforeSave: () => rememberStep("ai", logger),
-            onFailed: () => rememberStep("admin", logger),
-          }}
-        >
-          <EndpointsPage {...props} endpoint={settingsEndpoints} />
-        </SetupSettingsContext.Provider>
+      {step === "ownPassword" && <P>{t("admin.shippedPassword")}</P>}
+      {(step === "admin" || step === "ownPassword") && value.writable && (
+        <EndpointsPage {...props} endpoint={{ POST: endpoints.POST }} />
       )}
       {step === "ai" && (
         <>
@@ -200,7 +163,6 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
         <>
           <SetupSettingsContext.Provider
             value={{
-              stage: "extras",
               beforeSave: () => rememberStep("done", logger),
               onFailed: () => rememberStep("extras", logger),
             }}

@@ -321,6 +321,8 @@ export const translations: typeof enTranslations = {
     resendPending: "Kirim ulang email konfirmasi",
     invalid_credentials:
       "Email atau kata sandi salah. Belum punya akun? Buat akun dulu.",
+    shippedPassword: "Kata sandi ini bawaan aplikasi dan diketahui semua orang. Buat kata sandi Anda sendiri di halaman penyiapan.",
+    shippedPasswordReset: "Kata sandi ini bawaan aplikasi dan diketahui semua orang. Buat kata sandi Anda sendiri lewat tautan lupa kata sandi.",
     two_factor_required: "Autentikasi dua faktor diperlukan",
     invalid_two_factor_code: "Kode autentikasi tidak valid",
     auth_error: "Autentikasi gagal untuk {{email}}: {{error}}",

@@ -15,13 +15,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "Tu instancia está en marcha.",
-    body: "Protégela con tu propio acceso admin, conecta una IA y a chatear. Son dos minutos.",
     inProgress:
       "La configuración de esta instancia ya empezó. Inicia sesión como admin para terminarla.",
-    failed:
-      "El acceso admin por defecto no funcionó. Si ya lo cambiaste, inicia sesión con el tuyo.",
     start: "Empezar la configuración",
-    starting: "Empezando",
     signIn: "Iniciar sesión como admin",
   },
   readOnly: {
@@ -29,9 +25,28 @@ export const translations: typeof enTranslations = {
     body: "Esta instancia toma sus ajustes del entorno de despliegue, así que esta página no puede guardarlos. Configúralos donde despliegas y reinicia.",
   },
   admin: {
+    title: "Crea la cuenta de administrador",
+    shippedPassword:
+      "Esta instalación seguía usando la contraseña de fábrica. Cualquiera puede encontrarla, así que ya no sirve. Pon la tuya y continúa. Tus datos se quedan.",
+    body: "Esta cuenta gestiona toda la instalación. Elige tu propio correo y tu propia contraseña.",
+    code: "Código de un solo uso",
+    codeHint:
+      "Está en el registro del servidor, junto al enlace a esta página. Cambia en cada arranque.",
+    email: "Correo",
+    password: "Contraseña",
     confirm: "Repite la contraseña",
     save: "Guardar y continuar",
+    saving: "Creando la cuenta",
+    created: "Administrador creado",
+    log: "Esta instalación aún no es de nadie. Código de un solo uso: {{code}} Crea el administrador aquí: {{url}}",
     errors: {
+      code: "El código no es correcto. Cópialo del registro del servidor.",
+      newCode:
+        "Demasiados intentos. El registro del servidor muestra ahora un código nuevo.",
+      emailTaken: "Otra cuenta ya usa este correo. Elige otro.",
+      closed: "Esta instalación ya tiene administrador. Inicia sesión.",
+      failed:
+        "No se pudo crear la cuenta. El motivo está en el registro del servidor.",
       email: "Escribe un correo válido.",
       passwordShort: "Usa al menos 8 caracteres.",
       passwordDefault: "Elige tu propia contraseña, no la de por defecto.",

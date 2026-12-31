@@ -312,14 +312,20 @@ export class InstallerRepository {
   static async isLocalInstallerAllowed(
     user?: Pick<JwtPayloadType, "isPublic" | "roles">,
   ): Promise<boolean> {
+    // It reads and changes the checkout and its GitHub login. A visitor of an
+    // unfinished installation is nobody yet; the command line runs as admin.
+    if (
+      user === undefined ||
+      user.isPublic ||
+      !user.roles.some((role) => role === UserRole.ADMIN)
+    ) {
+      return false;
+    }
     const status = await SetupStatusRepository.getStatus();
-    const isDevMode = SystemSettingsRepository.isDevMode();
-    return status.pending
-      ? isDevMode || status.writable
-      : isDevMode &&
-          user !== undefined &&
-          !user.isPublic &&
-          user.roles.some((role) => role === UserRole.ADMIN);
+    return (
+      SystemSettingsRepository.isDevMode() ||
+      (status.pending && status.writable)
+    );
   }
 
   private static async probeSnapshot(

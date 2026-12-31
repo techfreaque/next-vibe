@@ -45,18 +45,6 @@ export function getSetupPhase(
     : "configured";
 }
 
-export function canUseSetupBootstrap(
-  config: SetupConfig,
-  email: string,
-  password: string,
-): boolean {
-  return (
-    email === DEFAULT_ADMIN_EMAIL &&
-    password === config.VIBE_ADMIN_USER_PASSWORD &&
-    getSetupPhase(config) === "first-run"
-  );
-}
-
 export interface InstallerManagedCopyConfig {
   nodeEnv: Environment;
   vibeMode: VibeMode;

@@ -321,6 +321,8 @@ export const translations: typeof enTranslations = {
     resendPending: "Reenviar e-mail de confirmação",
     invalid_credentials:
       "E-mail ou senha incorretos. Ainda não tem conta? Crie uma primeiro.",
+    shippedPassword: "Esta senha vem com o aplicativo e todo mundo a conhece. Defina a sua na página de configuração.",
+    shippedPasswordReset: "Esta senha vem com o aplicativo e todo mundo a conhece. Defina a sua pelo link de senha esquecida.",
     two_factor_required: "Autenticação em duas etapas obrigatória",
     invalid_two_factor_code: "Código de autenticação inválido",
     auth_error: "Falha na autenticação para {{email}}: {{error}}",

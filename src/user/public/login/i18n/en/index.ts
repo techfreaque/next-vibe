@@ -318,6 +318,8 @@ export const translations = {
     resendPending: "Resend the confirmation email",
     invalid_credentials:
       "Wrong email or password. No account yet? Sign up first.",
+    shippedPassword: "This password ships with the app and everybody knows it. Set your own on the setup page.",
+    shippedPasswordReset: "This password ships with the app and everybody knows it. Set your own with the “Forgot password” link.",
     two_factor_required: "Two-factor authentication required",
     invalid_two_factor_code: "Invalid authentication code",
     auth_error: "Authentication failed for {{email}}: {{error}}",

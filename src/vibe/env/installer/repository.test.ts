@@ -145,6 +145,24 @@ describe("InstallerRepository status and actions", () => {
     ).toBe(true);
   });
 
+  it("shows and changes nothing for a visitor while the setup is open", async () => {
+    spyOn(SetupStatusRepository, "getStatus").mockResolvedValue({
+      firstRun: true,
+      pending: true,
+      complete: false,
+      writable: true,
+    });
+    const visitor = { isPublic: true, roles: [UserPermissionRole.PUBLIC] };
+    for (const user of [visitor, undefined]) {
+      expect(await InstallerRepository.isLocalInstallerAllowed(user)).toBe(
+        false,
+      );
+    }
+    expect(
+      await InstallerRepository.isLocalInstallerAllowed(installerAdmin),
+    ).toBe(true);
+  });
+
   it("probes live local status and persists skip/reset idempotently", async () => {
     const dir = makeDiskTempDir("live-");
     const statePath = path.join(dir, "installer-state.json");

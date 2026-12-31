@@ -2,11 +2,14 @@
 
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+} from "next-vibe/core/route/response.schema";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { Environment } from "next-vibe/env/env-util";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { isDefaultAdminPassword } from "next-vibe/identity/default-admin-password";
 import { SETUP_PATH_SEGMENT } from "next-vibe/identity/setup-state";
 import {
   INSTALLER_GRANT_FRAGMENT,
@@ -45,6 +48,13 @@ interface LoginFormProps {
   platform: Platform;
 }
 
+/** The account still has a password the app ships with: /setup sets an own one. */
+function needsOwnPassword(result: ErrorResponseType): boolean {
+  return (
+    result.errorType.errorKey === ErrorResponseTypes.PERMISSION_DENIED.errorKey
+  );
+}
+
 /**
  * Dev-only quick login buttons for seeded test users
  */
@@ -79,10 +89,9 @@ function DevQuickLogin({
       });
       if (result.success) {
         broadcastAuthChange("login", logger);
-        const target = isDefaultAdminPassword(devSeedPassword)
-          ? `/${locale}/${SETUP_PATH_SEGMENT}`
-          : (callbackUrl ?? `/${locale}`);
-        assignUrl(target);
+        assignUrl(callbackUrl ?? `/${locale}`);
+      } else if (needsOwnPassword(result)) {
+        assignUrl(`/${locale}/${SETUP_PATH_SEGMENT}`);
       } else {
         setLoadingEmail(null);
       }
@@ -212,15 +221,15 @@ export function LoginForm({
                   ? { initialState: { email: prefillEmail } }
                   : {}),
                 mutationOptions: {
-                  onSuccess: ({ requestData }) => {
+                  onSuccess: () => {
                     setRedirecting(true);
-                    const usedDefaultPassword = isDefaultAdminPassword(
-                      requestData.password,
-                    );
-                    const target = usedDefaultPassword
-                      ? `/${locale}/${SETUP_PATH_SEGMENT}`
-                      : (callbackUrl ?? `/${locale}`);
-                    assignUrl(target);
+                    assignUrl(callbackUrl ?? `/${locale}`);
+                  },
+                  onError: ({ error }) => {
+                    if (needsOwnPassword(error)) {
+                      setRedirecting(true);
+                      assignUrl(`/${locale}/${SETUP_PATH_SEGMENT}`);
+                    }
                   },
                 },
               },

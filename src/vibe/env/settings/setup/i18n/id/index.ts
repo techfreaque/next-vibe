@@ -16,13 +16,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "Instans Anda sudah berjalan",
-    body: "Amankan instans dengan akun admin sendiri, lalu hubungkan AI untuk mulai chat. Cukup dua menit.",
     inProgress:
       "Penyiapan instans ini sudah dimulai. Masuk sebagai admin untuk menyelesaikannya.",
-    failed:
-      "Akun admin bawaan gagal digunakan. Jika sudah menggantinya, masuk dengan akun Anda sendiri.",
     start: "Mulai penyiapan",
-    starting: "Memulai",
     signIn: "Masuk sebagai admin",
   },
   readOnly: {
@@ -30,9 +26,27 @@ export const translations: typeof enTranslations = {
     body: "Instans ini memuat pengaturan dari lingkungan deployment. Ubah pengaturan di sana, lalu mulai ulang instans.",
   },
   admin: {
+    title: "Buat akun admin",
+    shippedPassword:
+      "Instalasi ini masih memakai kata sandi bawaan. Siapa pun bisa menemukannya, jadi kata sandi itu tidak berlaku lagi. Buat kata sandi sendiri, lalu lanjutkan. Data Anda tetap ada.",
+    body: "Akun ini mengelola seluruh instalasi. Pilih email dan kata sandi Anda sendiri.",
+    code: "Kode sekali pakai",
+    codeHint:
+      "Kode ada di log server bersama tautan ke halaman ini. Kode berganti setiap kali server dimulai.",
+    email: "Email",
+    password: "Kata sandi",
     confirm: "Ulangi kata sandi",
     save: "Simpan dan lanjut",
+    saving: "Membuat akun",
+    created: "Akun admin dibuat",
+    log: "Instalasi ini belum ada pemiliknya. Kode sekali pakai: {{code}} Buat akun admin di sini: {{url}}",
     errors: {
+      code: "Kode salah. Salin dari log server.",
+      newCode:
+        "Terlalu banyak percobaan. Log server sekarang menampilkan kode baru.",
+      emailTaken: "Email ini dipakai akun lain. Gunakan email yang berbeda.",
+      closed: "Instalasi ini sudah punya admin. Silakan masuk.",
+      failed: "Akun gagal dibuat. Penyebabnya ada di log server.",
       email: "Masukkan alamat email yang valid.",
       passwordShort: "Gunakan minimal 8 karakter.",
       passwordDefault:

@@ -14,13 +14,20 @@ import {
 import { UserRole } from "./roles/enum";
 import { userRoles, users } from "./user/db";
 
+/** A hash never changes its answer, and each comparison is slow on purpose. */
+const shippedByHash = new Map<string, boolean>();
+
 export async function hasShippedAdminPassword(hash: string): Promise<boolean> {
-  for (const password of DEFAULT_ADMIN_PASSWORDS) {
-    if (await verifyPassword(password, hash)) {
-      return true;
-    }
+  const known = shippedByHash.get(hash);
+  if (known !== undefined) {
+    return known;
   }
-  return false;
+  let shipped = false;
+  for (const password of DEFAULT_ADMIN_PASSWORDS) {
+    shipped ||= await verifyPassword(password, hash);
+  }
+  shippedByHash.set(hash, shipped);
+  return shipped;
 }
 
 /** Retire an old placeholder after the instance has a separate admin login. */

@@ -2,11 +2,15 @@
 import "server-only";
 
 import { identityEnv } from "../../identity/env";
+import { FirstAdminRepository } from "../../identity/first-admin";
 import { getSetupPhase } from "../../identity/setup-state";
 import { SystemSettingsRepository } from "./repository";
 
 export interface SetupStatus {
+  /** Nobody owns the installation yet. The accounts decide, not the settings. */
   firstRun: boolean;
+  /** It ran before with the shipped password: only the account is missing. */
+  alreadySetUp: boolean;
   pending: boolean;
   complete: boolean;
   writable: boolean;
@@ -20,9 +24,11 @@ export class SetupStatusRepository {
 
   static async getStatus(): Promise<SetupStatus> {
     const phase = getSetupPhase(identityEnv);
-    const pending = SetupStatusRepository.isPending();
+    const firstRun = await FirstAdminRepository.isOpen();
+    const pending = firstRun || SetupStatusRepository.isPending();
     return {
-      firstRun: phase === "first-run",
+      firstRun,
+      alreadySetUp: !SetupStatusRepository.isPending(),
       pending,
       complete: phase === "complete",
       writable: pending && (await SystemSettingsRepository.checkWritable()),
@@ -30,8 +36,10 @@ export class SetupStatusRepository {
   }
 
   static async shouldRedirectToSetup(isAdmin: boolean): Promise<boolean> {
-    const phase = getSetupPhase(identityEnv);
-    if (phase !== "first-run" && !(phase === "in-progress" && isAdmin)) {
+    if (
+      !SetupStatusRepository.isPending() ||
+      !(isAdmin || (await FirstAdminRepository.isOpen()))
+    ) {
       return false;
     }
     return SystemSettingsRepository.checkWritable();

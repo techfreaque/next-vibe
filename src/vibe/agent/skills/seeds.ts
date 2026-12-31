@@ -203,9 +203,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         .limit(1)
     )[0]?.id;
     if (!adminId) {
-      logger.warn(
-        `Admin user (${adminEmail}) not found, skipping skill seeds. Run user seeds first.`,
-      );
+      logger.info("No administrator yet, skipping skill seeds");
       return;
     }
 

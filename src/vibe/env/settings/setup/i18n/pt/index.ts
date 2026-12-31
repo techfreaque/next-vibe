@@ -15,13 +15,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "Sua instância está no ar.",
-    body: "Crie seu acesso de administrador para proteger a instância e conecte uma IA para começar a conversar. Leva dois minutos.",
     inProgress:
       "A configuração desta instância já começou. Entre como administrador para concluir.",
-    failed:
-      "O acesso inicial de administrador falhou. Se você já trocou as credenciais, entre com as suas.",
     start: "Iniciar configuração",
-    starting: "Iniciando",
     signIn: "Entrar como administrador",
   },
   readOnly: {
@@ -29,9 +25,29 @@ export const translations: typeof enTranslations = {
     body: "Esta instância usa as configurações do ambiente de implantação. Altere os valores nesse ambiente e reinicie o servidor.",
   },
   admin: {
+    title: "Criar o administrador",
+    shippedPassword:
+      "Esta instalação ainda usava a senha de fábrica. Qualquer pessoa pode encontrá-la, por isso ela não vale mais. Defina a sua e continue. Seus dados ficam como estão.",
+    body: "Esta conta gerencia toda a instalação. Escolha seu próprio e-mail e sua própria senha.",
+    code: "Código de uso único",
+    codeHint:
+      "Ele está no log do servidor, junto com o link para esta página. Muda a cada inicialização.",
+    email: "E-mail",
+    password: "Senha",
     confirm: "Repita a senha",
     save: "Salvar e continuar",
+    saving: "Criando a conta",
+    created: "Administrador criado",
+    log: "Esta instalação ainda não tem dono. Código de uso único: {{code}} Crie o administrador aqui: {{url}}",
     errors: {
+      code: "O código está errado. Copie-o do log do servidor.",
+      newCode:
+        "Tentativas demais. O log do servidor agora mostra um código novo.",
+      emailTaken: "Outra conta já usa este e-mail. Escolha outro.",
+      closed:
+        "Esta instalação já tem um administrador. Entre com a conta dele.",
+      failed:
+        "Não foi possível criar a conta. O motivo está no log do servidor.",
       email: "Informe um endereço de e-mail válido.",
       passwordShort: "Use pelo menos 8 caracteres.",
       passwordDefault: "Crie uma senha diferente da senha padrão.",

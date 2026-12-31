@@ -728,6 +728,13 @@ LAST_ERROR=""
 save_state
 log_ok "Server ready at $APP_URL"
 
+# The link with the one-time code for the first administrator. It is shown and
+# opened, never saved in the state file.
+OPEN_URL="$APP_URL"
+if [ -f "$ENTRY_PATH" ]; then
+  OPEN_PAGE="$(bun "$ENTRY_PATH" --code)" && OPEN_URL="http://localhost:${ACTUAL_PORT}/${LOCALE}/${OPEN_PAGE}"
+fi
+
 # ---------------------------------------------------------------------------
 # Step 6: Open the local app in the browser
 # ---------------------------------------------------------------------------
@@ -752,12 +759,12 @@ open_browser() {
 }
 
 if want_step open; then
-  open_browser "$APP_URL"
+  open_browser "$OPEN_URL"
 fi
 
 printf '\n============================================================\n'
 printf 'next-vibe is running.\n'
-printf '  Open:      %s\n' "$APP_URL"
+printf '  Open:      %s\n' "$OPEN_URL"
 printf '  Folder:    %s\n' "$INSTALL_DIR"
 printf '  State:     %s\n' "$INSTALL_DIR/.tmp/installer-state.json"
 printf '============================================================\n\n'

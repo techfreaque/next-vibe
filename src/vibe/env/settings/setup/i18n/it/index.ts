@@ -15,13 +15,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "La tua istanza è attiva.",
-    body: "Proteggila con il tuo accesso admin, collega un'IA e inizi a chattare. Bastano due minuti.",
     inProgress:
       "La configurazione di questa istanza è già iniziata. Accedi come admin per completarla.",
-    failed:
-      "L'accesso admin predefinito non ha funzionato. Se l'hai già cambiato, accedi con il tuo.",
     start: "Avvia la configurazione",
-    starting: "Avvio in corso",
     signIn: "Accedi come admin",
   },
   readOnly: {
@@ -29,9 +25,26 @@ export const translations: typeof enTranslations = {
     body: "Questa istanza prende le impostazioni dall'ambiente di deploy, quindi questa pagina non può salvarle. Impostale dove fai il deploy, poi riavvia.",
   },
   admin: {
+    title: "Crea l'amministratore",
+    shippedPassword:
+      "Questa installazione usava ancora la password di fabbrica. Chiunque può trovarla, quindi non vale più. Scegline una tua e vai avanti. I tuoi dati restano.",
+    body: "Questo account gestisce tutta l'installazione. Scegli la tua email e una password tua.",
+    code: "Codice monouso",
+    codeHint:
+      "È nel log del server, insieme al link a questa pagina. Cambia a ogni avvio.",
+    email: "Email",
+    password: "Password",
     confirm: "Ripeti la password",
     save: "Salva e continua",
+    saving: "Creazione dell'account",
+    created: "Amministratore creato",
+    log: "Questa installazione non è ancora di nessuno. Codice monouso: {{code}} Crea l'amministratore qui: {{url}}",
     errors: {
+      code: "Il codice è sbagliato. Copialo dal log del server.",
+      newCode: "Troppi tentativi. Ora nel log del server c'è un codice nuovo.",
+      emailTaken: "Questa email è già di un altro account. Usane un'altra.",
+      closed: "Questa installazione ha già un amministratore. Accedi.",
+      failed: "L'account non è stato creato. Il motivo è nel log del server.",
       email: "Inserisci un indirizzo email valido.",
       passwordShort: "Usa almeno 8 caratteri.",
       passwordDefault: "Scegli una password tua, non quella predefinita.",

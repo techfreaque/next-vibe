@@ -19,11 +19,30 @@ const admin = {
   roles: [UserPermissionRole.ADMIN],
 } satisfies Pick<JwtPayloadType, "isPublic" | "roles">;
 
-const fresh = { pending: true, firstRun: true, complete: false };
-const inProgress = { pending: true, firstRun: false, complete: false };
-const configured = { pending: false, firstRun: false, complete: false };
+const fresh = {
+  pending: true,
+  firstRun: true,
+  alreadySetUp: false,
+  complete: false,
+};
+const inProgress = { ...fresh, firstRun: false };
+const configured = {
+  ...inProgress,
+  pending: false,
+  alreadySetUp: true,
+};
 
 describe("resolveSetupView", () => {
+  test("asks an installation that kept the shipped password for an own one", () => {
+    expect(
+      resolveSetupView({
+        status: { ...fresh, alreadySetUp: true },
+        user: guest,
+        stepCookie: "ai",
+      }),
+    ).toEqual({ kind: "ownPassword" });
+  });
+
   test("a configured instance never shows setup", () => {
     expect(
       resolveSetupView({
@@ -87,9 +106,17 @@ describe("resolveSetupView", () => {
     ).toBeNull();
   });
 
-  test("visitors who are not admin get the welcome screen", () => {
+  test("nobody owns it yet: everybody gets the administrator form", () => {
+    for (const user of [guest, member, admin]) {
+      expect(
+        resolveSetupView({ status: fresh, user, stepCookie: "ai" }),
+      ).toEqual({ kind: "wizard", step: "admin" });
+    }
+  });
+
+  test("a started setup asks visitors to sign in", () => {
     expect(
-      resolveSetupView({ status: fresh, user: guest, stepCookie: "ai" }),
+      resolveSetupView({ status: inProgress, user: guest, stepCookie: "ai" }),
     ).toEqual({ kind: "welcome" });
     expect(
       resolveSetupView({

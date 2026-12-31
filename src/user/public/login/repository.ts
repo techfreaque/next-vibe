@@ -21,21 +21,16 @@ import type {
   JwtPrivatePayloadType,
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
-import {
-  DEFAULT_ADMIN_EMAIL,
-  isDefaultAdminPassword,
-} from "next-vibe/identity/default-admin-password";
+import { isDefaultAdminPassword } from "next-vibe/identity/default-admin-password";
 import { identityEnv } from "next-vibe/identity/env";
+import { FirstAdminRepository } from "next-vibe/identity/first-admin";
 import type { LeadsT } from "next-vibe/identity/lead/i18n";
 import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/lead/i18n";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { loginSessionKind } from "next-vibe/identity/session/issuance";
 import { SessionRepository } from "next-vibe/identity/session/repository";
-import {
-  canUseSetupBootstrap,
-  isInstallerManagedLocalCopy,
-} from "next-vibe/identity/setup-state";
+import { isInstallerManagedLocalCopy } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
@@ -336,12 +331,35 @@ export class LoginRepository {
         (await LoginRepository.getDummyHash());
 
       // Always run Argon2 - constant-time regardless of whether user exists
-      const matchesPassword = await verifyPassword(password, storedHash);
-      const isBootstrap =
-        email === DEFAULT_ADMIN_EMAIL && isDefaultAdminPassword(password);
-      const isPasswordValid =
-        matchesPassword &&
-        (!isBootstrap || canUseSetupBootstrap(identityEnv, email, password));
+      const isPasswordValid = await verifyPassword(password, storedHash);
+
+      // Everybody knows the passwords the app ships with. An administrator who
+      // still has one sets an own password first, with the code of the server.
+      if (userRow && isPasswordValid && isDefaultAdminPassword(password)) {
+        const roles = await UserRolesRepository.getUserRoles(
+          userRow.id,
+          logger,
+          locale,
+        );
+        if (!roles.success || roles.data.includes(UserPermissionRole.ADMIN)) {
+          logger.info("Login refused: the administrator has a shipped password");
+          const response = withRouteFailureSource(
+            (await FirstAdminRepository.isOpen())
+              ? fail({
+                  message: t("errors.shippedPassword"),
+                  errorType: ErrorResponseTypes.PERMISSION_DENIED,
+                })
+              : fail({
+                  message: t("errors.shippedPasswordReset"),
+                  errorType: ErrorResponseTypes.FORBIDDEN,
+                }),
+            "handler-result",
+            "login-shipped-password",
+          );
+          markHttpRefusalReported(response);
+          return response;
+        }
+      }
 
       if (!userRow && pending && isPasswordValid) {
         const browser =
@@ -487,14 +505,11 @@ export class LoginRepository {
       }
       if (!userRow || !isPasswordValid) {
         logger.debug("Login failed: Invalid credentials", { email });
-        const reason =
-          matchesPassword && isBootstrap
-            ? "setup_bootstrap_disabled"
-            : userRow
-              ? "wrong_password"
-              : pending
-                ? "pending_signup_password_mismatch"
-                : "no_account";
+        const reason = userRow
+          ? "wrong_password"
+          : pending
+            ? "pending_signup_password_mismatch"
+            : "no_account";
         // The reply stays generic to prevent account enumeration.
         const credentialEvidence = {
           browserPageRequest:
@@ -538,14 +553,13 @@ export class LoginRepository {
           credentialEvidence,
         );
         // The credentials form shows this generic refusal and allows immediate
-        // correction, password reset or signup. Keep challenge and bootstrap
+        // correction, password reset or signup. Keep challenge
         // failures, unverified clients and failed audit writes visible.
         if (
           auditRecorded &&
           platform === Platform.NEXT_API &&
           credentialEvidence.browserPageRequest &&
           credentialEvidence.requestedJson &&
-          reason !== "setup_bootstrap_disabled" &&
           !data.resendPending &&
           !data.emailCode &&
           !data.twoFactorCode
@@ -568,7 +582,6 @@ export class LoginRepository {
           auditRecorded &&
           caller !== undefined &&
           scriptedOutcome !== null &&
-          reason !== "setup_bootstrap_disabled" &&
           !data.resendPending &&
           !data.emailCode &&
           !data.twoFactorCode
@@ -587,11 +600,10 @@ export class LoginRepository {
         // unknown address got the same generic refusal; the attempt is in
         // the login audit and the lockout counts it (prod g5SU1mWhalyytkN- /
         // YEteEoiMTgsDB4BY: next-api calls without fetch metadata). Counted
-        // with its client evidence. Resend and code flows, the bootstrap
-        // account and a failed audit write stay warnings.
+        // with its client evidence. Resend and code flows
+        // and a failed audit write stay warnings.
         const handledRefusal =
           auditRecorded &&
-          reason !== "setup_bootstrap_disabled" &&
           !data.resendPending &&
           !data.emailCode &&
           !data.twoFactorCode;

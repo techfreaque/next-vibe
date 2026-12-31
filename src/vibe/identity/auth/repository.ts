@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
+import { FirstAdminRepository } from "next-vibe/identity/first-admin";
 import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
 import {
   accountLeadOrder,
@@ -1174,8 +1175,12 @@ export class AuthRepository {
           }
         }
 
-        if (coreEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT) {
-          // Agent mode: auto-login as admin user on web when no session exists
+        if (
+          coreEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT &&
+          !(await FirstAdminRepository.isOpen())
+        ) {
+          // Agent mode: auto-login as admin user on web when no session exists.
+          // Not before the first administrator has an own password.
           const adminEmail = identityEnv.VIBE_ADMIN_USER_EMAIL;
           if (adminEmail) {
             logger.debug("Agent mode: auto-login as admin user");

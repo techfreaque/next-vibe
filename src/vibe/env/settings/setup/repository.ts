@@ -1,6 +1,9 @@
 import "server-only";
 
 import { cookies } from "next-vibe/ui/lib/headers";
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import { scopedTranslation as loginTranslation } from "@/user/public/login/i18n";
 
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -10,13 +13,18 @@ import {
   type ResponseType,
   success,
 } from "../../../core/route/response.schema";
+import { parseError } from "../../../core/utils/parse-error";
 import { AuthRepository } from "../../../identity/auth/repository";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { DEFAULT_ADMIN_EMAIL } from "../../../identity/default-admin-password";
 import { identityEnv } from "../../../identity/env";
-import { UserRole } from "../../../identity/roles/enum";
+import { UserPermissionRole, UserRole } from "../../../identity/roles/enum";
 import {
-  canUseSetupBootstrap,
+  checkSetupCode,
+  endSetupCode,
+  hasSetupCode,
+} from "../../../identity/setup-code";
+import {
   isInstallerManagedLocalCopy,
   SETUP_STEP_COOKIE,
 } from "../../../identity/setup-state";
@@ -27,9 +35,23 @@ import { PROVIDER_KEYS } from "../../providers/catalog";
 import { scopedTranslation as settingsTranslation } from "../i18n";
 import { SystemSettingsRepository } from "../repository";
 import { type SetupStatus, SetupStatusRepository } from "../setup-status";
-import type { SetupGetResponseOutput } from "./definition";
+import { announceSetupCode } from "./announce";
+import type {
+  FirstAdminRequestOutput,
+  FirstAdminResponseOutput,
+  SetupGetResponseOutput,
+} from "./definition";
 import type { SetupPageT } from "./i18n";
 import { resolveSetupView } from "./view";
+
+interface FirstAdminRequest {
+  user: JwtPayloadType;
+  request: NextRequest | undefined;
+  platform: Platform;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  t: SetupPageT;
+}
 
 export class SetupRepository {
   static async getSetupPage(
@@ -87,18 +109,14 @@ export class SetupRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
+    if (status.firstRun && status.writable && !hasSetupCode()) {
+      announceSetupCode(logger);
+    }
     const showInstaller =
       status.pending &&
+      !status.firstRun &&
       stepCookie === null &&
-      (await InstallerRepository.isLocalInstallerAllowed());
-    const { VIBE_ADMIN_USER_EMAIL: email, VIBE_ADMIN_USER_PASSWORD: password } =
-      identityEnv;
-    const bootstrap =
-      view.kind === "welcome" &&
-      status.writable &&
-      canUseSetupBootstrap(identityEnv, email, password)
-        ? { email, password }
-        : null;
+      (await InstallerRepository.isLocalInstallerAllowed(user));
     const summary =
       view.kind === "wizard" && view.step === "done"
         ? await this.getSummary(locale, logger)
@@ -107,13 +125,94 @@ export class SetupRepository {
     return success({
       step: showInstaller
         ? "installer"
-        : view.kind === "welcome"
-          ? "welcome"
-          : view.step,
+        : view.kind === "wizard"
+          ? view.step
+          : view.kind,
       writable: status.writable,
-      bootstrap,
       summary,
     });
+  }
+
+  /**
+   * The rule is the same for the page, the command line and the API: only the
+   * one-time code opens it, whoever asks and from wherever.
+   */
+  static async createFirstAdmin(
+    data: FirstAdminRequestOutput,
+    { user, request, platform, locale, logger, t }: FirstAdminRequest,
+  ): Promise<ResponseType<FirstAdminResponseOutput>> {
+    const { firstRun, writable } = await SetupStatusRepository.getStatus();
+    if (!firstRun) {
+      return fail({
+        message: t("admin.errors.closed"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    if (!writable) {
+      return fail({
+        message: t("readOnly.body"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (!checkSetupCode(data.code)) {
+      if (!hasSetupCode()) {
+        announceSetupCode(logger);
+        return fail({
+          message: t("admin.errors.newCode"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      return fail({
+        message: t("admin.errors.code"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    try {
+      const { email, password } = data;
+      let signedIn = false;
+      const result = await SystemSettingsRepository.saveFirstAdmin(
+        { email, password, locale },
+        async () => {
+          if (platform !== Platform.NEXT_API || !user.leadId) {
+            return;
+          }
+          const { LoginRepository } =
+            await import("@/user/public/login/repository");
+          const login = await LoginRepository.login(
+            { email, password, rememberMe: true },
+            {
+              isPublic: true,
+              leadId: user.leadId,
+              roles: [UserPermissionRole.PUBLIC],
+            },
+            locale,
+            request,
+            logger,
+            platform,
+            loginTranslation.scopedT(locale).t,
+          );
+          signedIn = login.success;
+        },
+      );
+      if (result !== "created") {
+        return fail({
+          message: t(`admin.errors.${result}`),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      endSetupCode();
+      logger.info("The first administrator was created");
+      return success({ adminEmail: email, signedIn });
+    } catch (error) {
+      logger.error(
+        "Could not create the first administrator",
+        parseError(error),
+      );
+      return fail({
+        message: t("admin.errors.failed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
   }
 
   private static async getSummary(

@@ -328,6 +328,8 @@ export const translations: typeof enTranslations = {
     resendPending: "Renvoyer le message de confirmation",
     invalid_credentials:
       "E-mail ou mot de passe incorrect. Pas encore de compte ? Inscrivez-vous d'abord.",
+    shippedPassword: "Ce mot de passe est livré avec l'application, tout le monde le connaît. Définissez le vôtre sur la page de configuration.",
+    shippedPasswordReset: "Ce mot de passe est livré avec l'application, tout le monde le connaît. Définissez le vôtre avec le lien « Mot de passe oublié ».",
     two_factor_required: "Authentification à deux facteurs requise",
     invalid_two_factor_code: "Code d'authentification invalide",
     auth_error: "Échec de l'authentification pour {{email}} : {{error}}",

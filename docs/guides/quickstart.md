@@ -82,17 +82,19 @@ Apply prerequisite commits in order, resolve conflicts in your fork, and run you
 vibe dev
 ```
 
-Start the dev server, then open http://localhost:3000 and log in with the default admin credentials (`admin@please.change.me` / `change-me-now` - the defaults for `VIBE_ADMIN_USER_EMAIL` and `VIBE_ADMIN_USER_PASSWORD`). In dev you can also just click the **Login as Admin** quick-login button - no password needed. You'll be redirected automatically to the Settings page where the setup wizard walks you through configuration step by step.
+Start the dev server. The terminal prints a link to the setup page with a one-time code: open it and create your administrator account with your own email and password. The code changes at every start and ends once the account exists. Until then nobody can sign in, and there is no default password. The setup page then walks you through the rest step by step.
 
 **Option B - CLI wizard:**
 
 ```bash
+vibe dev                        # prints the one-time code, keep it running
+vibe create-first-admin --code=<code> --email=<email> --password=<password>
 vibe init
 ```
 
-Runs the interactive terminal wizard directly:
+The first command line creates your administrator account, `vibe init` runs the interactive terminal wizard:
 
-1. **Admin Account** - email + password
+1. **Admin Account** - change email + password
 2. **Database** - PostgreSQL connection URL
 3. **Security Keys** - JWT secret + cron secret (auto-generated, confirm or replace)
 4. **AI Provider** - OpenRouter API key (get free at openrouter.ai/keys) and/or Claude Code (auto-detects if `claude` CLI is installed)

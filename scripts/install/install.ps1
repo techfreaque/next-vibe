@@ -639,6 +639,21 @@ $script:LastError = ""
 Save-State
 Write-Ok "Server ready at $($script:AppUrl)"
 
+# The link with the one-time code for the first administrator. It is shown and
+# opened, never saved in the state file.
+$OpenUrl = $script:AppUrl
+if (Test-Path $entryPath -PathType Leaf) {
+  Push-Location $InstallDir
+  try {
+    $openPage = & bun $entryPath "--code"
+    if ($LASTEXITCODE -eq 0) {
+      $OpenUrl = "http://localhost:$($script:ActualPort)/$Locale/$openPage"
+    }
+  } finally {
+    Pop-Location
+  }
+}
+
 # ---------------------------------------------------------------------------
 # Step 6: Open the local app in the browser
 # ---------------------------------------------------------------------------
@@ -646,9 +661,9 @@ Write-Ok "Server ready at $($script:AppUrl)"
 Write-Step "6/6" "Opening next-vibe in your browser"
 if ((-not $NoBrowser) -and (Test-WantStep "open")) {
   try {
-    Start-Process $script:AppUrl
+    Start-Process $OpenUrl
   } catch {
-    Write-Info "Could not open browser automatically. Open $($script:AppUrl) manually."
+    Write-Info "Could not open browser automatically. Open $OpenUrl manually."
   }
 } else {
   Write-Info "Browser auto-open disabled (-NoBrowser)."
@@ -657,7 +672,7 @@ if ((-not $NoBrowser) -and (Test-WantStep "open")) {
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "next-vibe is running."
-Write-Host "  Open:      $($script:AppUrl)"
+Write-Host "  Open:      $OpenUrl"
 Write-Host "  Folder:    $InstallDir"
 Write-Host "  State:     $(Join-Path $tmpDir 'installer-state.json')"
 Write-Host "============================================================" -ForegroundColor Green

@@ -26,7 +26,7 @@ import {
   DEFAULT_ADMIN_PASSWORD,
   isDefaultAdminPassword,
 } from "../../identity/default-admin-password";
-import { identityEnv } from "../../identity/env";
+import type { FirstAdminResult } from "../../identity/first-admin";
 import { UserRole } from "../../identity/roles/enum";
 import { getSetupPhase, SETUP_STATE } from "../../identity/setup-state";
 import type { EndpointLogger } from "../../logger/types";
@@ -289,167 +289,69 @@ export class SystemSettingsRepository {
     }
   }
 
-  /**
-   * PATCH - Update .env file with new values
-   */
-  private static async updateSettings(
-    data: { settings: Record<string, string> },
-    logger: EndpointLogger,
-    t: SystemSettingsT,
-    user?: JwtPrivatePayloadType,
-  ): Promise<ResponseType<SystemSettingsPatchResponseOutput>> {
-    try {
-      const writable = await SystemSettingsRepository.checkWritable();
-      if (!writable) {
-        return fail({
-          message: t("errors.readOnly"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      }
+  /** The settings file with the new values, ready to be written. */
+  private static async composeEnvFile(
+    settingsToWrite: Record<string, string>,
+  ): Promise<{
+    phase: ReturnType<typeof getSetupPhase>;
+    updatedKeys: string[];
+    skippedKeys: string[];
+    write: () => Promise<void>;
+  }> {
+    const envPath = SystemSettingsRepository.getEnvFilePath();
 
-      const envPath = SystemSettingsRepository.getEnvFilePath();
-      logger.debug(`Writing settings to ${envPath}`);
+    // Load env modules to get metadata (comments, defaults, commented flag)
+    const { envModules } = await import("@/generated/env/index");
 
-      // Load env modules to get metadata (comments, defaults, commented flag)
-      const { envModules } = await import("@/generated/env/index");
-
-      // Build lookup maps: key → example metadata, key → schema field
-      const exampleMap = new Map<string, EnvExample>();
-      const schemaMap = new Map<string, ZodTypeAny>();
-      for (const { examples, schema } of Object.values(envModules)) {
-        for (const ex of examples) {
-          if (!exampleMap.has(ex.key)) {
-            exampleMap.set(ex.key, ex);
-          }
-        }
-        for (const [k, fieldSchema] of Object.entries(schema.shape)) {
-          if (!schemaMap.has(k)) {
-            schemaMap.set(k, fieldSchema);
-          }
+    // Build lookup maps: key → example metadata, key → schema field
+    const exampleMap = new Map<string, EnvExample>();
+    const schemaMap = new Map<string, ZodTypeAny>();
+    for (const { examples, schema } of Object.values(envModules)) {
+      for (const ex of examples) {
+        if (!exampleMap.has(ex.key)) {
+          exampleMap.set(ex.key, ex);
         }
       }
-
-      // A first save starts from the documented template.
-      const existingContent = await readFile(
-        existsSync(envPath) ? envPath : `${envPath}.example`,
-        "utf-8",
-      );
-      const lines = existingContent.split("\n");
-
-      const updatedKeys: string[] = [];
-      const skippedKeys: string[] = [];
-      const cryptoKey = loadOrCreateKey();
-      const settingsToWrite = data.settings;
-      const phase = getSetupPhase(identityEnv);
-      const setup = resolveSetupSave(phase, settingsToWrite);
-      const rejectSetup = (): ResponseType<SystemSettingsPatchResponseOutput> =>
-        fail({
-          message: t("patch.errors.validation.description"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      if (setup.kind !== "settings") {
-        if (setup.kind === "invalid" || !user?.roles.includes(UserRole.ADMIN)) {
-          return rejectSetup();
-        }
-        const onDisk = parse(existingContent);
-        const storedPassword = decryptEnvValue(
-          onDisk["VIBE_ADMIN_USER_PASSWORD"] ?? DEFAULT_ADMIN_PASSWORD,
-          cryptoKey,
-        );
-        if (
-          storedPassword === null ||
-          getSetupPhase({
-            VIBE_SETUP_STATE: onDisk["VIBE_SETUP_STATE"],
-            VIBE_ADMIN_USER_EMAIL:
-              onDisk["VIBE_ADMIN_USER_EMAIL"] ?? DEFAULT_ADMIN_EMAIL,
-            VIBE_ADMIN_USER_PASSWORD: storedPassword,
-          }) !== phase
-        ) {
-          return rejectSetup();
+      for (const [k, fieldSchema] of Object.entries(schema.shape)) {
+        if (!schemaMap.has(k)) {
+          schemaMap.set(k, fieldSchema);
         }
       }
-      const keysToUpdate = new Set(Object.keys(settingsToWrite));
+    }
 
-      // Rebuild the file line by line.
-      // For keys we're updating: strip the old comment block above them and write
-      // fresh comment+value via formatEnvLine. For everything else: keep as-is.
-      const outputLines: string[] = [];
-      let i = 0;
-      while (i < lines.length) {
-        const line = lines[i];
-        const trimmed = line.trim();
+    // A first save starts from the documented template.
+    const existingContent = await readFile(
+      existsSync(envPath) ? envPath : `${envPath}.example`,
+      "utf-8",
+    );
+    const lines = existingContent.split("\n");
 
-        if (trimmed === "") {
-          outputLines.push(line);
-          i++;
-          continue;
-        }
+    const updatedKeys: string[] = [];
+    const skippedKeys: string[] = [];
+    const cryptoKey = loadOrCreateKey();
+    const keysToUpdate = new Set(Object.keys(settingsToWrite));
 
-        // Detect a commented-out key line: `# KEY=value` or `# KEY="value"`
-        // These are distinct from plain comment/description lines.
-        const commentedKeyMatch = trimmed.match(/^#\s*([A-Z][A-Z0-9_]*)=/);
-        if (commentedKeyMatch) {
-          const key = commentedKeyMatch[1];
-          if (key && keysToUpdate.has(key)) {
-            keysToUpdate.delete(key);
-            const rawValue = settingsToWrite[key] ?? "";
-            if (
-              SystemSettingsRepository.isDefaultValue(key, rawValue, schemaMap)
-            ) {
-              skippedKeys.push(key);
-            } else {
-              updatedKeys.push(key);
-              outputLines.push(
-                SystemSettingsRepository.formatEnvLine(
-                  key,
-                  rawValue,
-                  exampleMap,
-                  cryptoKey,
-                ),
-              );
-            }
-          } else {
-            outputLines.push(line);
-          }
-          i++;
-          continue;
-        }
+    // Rebuild the file line by line.
+    // For keys we're updating: strip the old comment block above them and write
+    // fresh comment+value via formatEnvLine. For everything else: keep as-is.
+    const outputLines: string[] = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
 
-        // Plain comment or description line - check if it belongs to a key we're updating
-        if (trimmed.startsWith("#")) {
-          // Look ahead past all consecutive comment lines to find the next real line
-          let j = i + 1;
-          while (
-            j < lines.length &&
-            (lines[j].trim().startsWith("#") || lines[j].trim() === "")
-          ) {
-            j++;
-          }
-          const nextLine = j < lines.length ? lines[j].trim() : "";
-          // nextLine is either a plain KEY=value or empty/EOF
-          const nextKeyMatch = nextLine.match(/^([A-Z][A-Z0-9_]*)=/);
-          const nextKey = nextKeyMatch ? nextKeyMatch[1] : null;
+      if (trimmed === "") {
+        outputLines.push(line);
+        i++;
+        continue;
+      }
 
-          if (nextKey && keysToUpdate.has(nextKey)) {
-            // Skip this comment line - formatEnvLine() will write a fresh comment block
-            i++;
-            continue;
-          }
-          outputLines.push(line);
-          i++;
-          continue;
-        }
-
-        // Active key=value line
-        const eqIndex = trimmed.indexOf("=");
-        if (eqIndex === -1) {
-          outputLines.push(line);
-          i++;
-          continue;
-        }
-
-        const key = trimmed.slice(0, eqIndex);
-        if (keysToUpdate.has(key)) {
+      // Detect a commented-out key line: `# KEY=value` or `# KEY="value"`
+      // These are distinct from plain comment/description lines.
+      const commentedKeyMatch = trimmed.match(/^#\s*([A-Z][A-Z0-9_]*)=/);
+      if (commentedKeyMatch) {
+        const key = commentedKeyMatch[1];
+        if (key && keysToUpdate.has(key)) {
           keysToUpdate.delete(key);
           const rawValue = settingsToWrite[key] ?? "";
           if (
@@ -471,64 +373,155 @@ export class SystemSettingsRepository {
           outputLines.push(line);
         }
         i++;
+        continue;
       }
 
-      // Append new keys that weren't found in existing file
-      for (const key of keysToUpdate) {
-        const rawValue = settingsToWrite[key] ?? "";
+      // Plain comment or description line - check if it belongs to a key we're updating
+      if (trimmed.startsWith("#")) {
+        // Look ahead past all consecutive comment lines to find the next real line
+        let j = i + 1;
+        while (
+          j < lines.length &&
+          (lines[j].trim().startsWith("#") || lines[j].trim() === "")
+        ) {
+          j++;
+        }
+        const nextLine = j < lines.length ? lines[j].trim() : "";
+        // nextLine is either a plain KEY=value or empty/EOF
+        const nextKeyMatch = nextLine.match(/^([A-Z][A-Z0-9_]*)=/);
+        const nextKey = nextKeyMatch ? nextKeyMatch[1] : null;
 
-        // Skip if value equals the schema default
-        if (SystemSettingsRepository.isDefaultValue(key, rawValue, schemaMap)) {
-          skippedKeys.push(key);
+        if (nextKey && keysToUpdate.has(nextKey)) {
+          // Skip this comment line - formatEnvLine() will write a fresh comment block
+          i++;
           continue;
         }
-
-        updatedKeys.push(key);
-        // Add blank line separator before appending new entries
-        if (
-          outputLines.length > 0 &&
-          outputLines[outputLines.length - 1] !== ""
-        ) {
-          outputLines.push("");
-        }
-        outputLines.push(
-          SystemSettingsRepository.formatEnvLine(
-            key,
-            rawValue,
-            exampleMap,
-            cryptoKey,
-          ),
-        );
+        outputLines.push(line);
+        i++;
+        continue;
       }
 
-      const writeSettings = (): Promise<void> =>
-        writeFile(envPath, outputLines.join("\n"), {
-          encoding: "utf-8",
-          mode: 0o600,
-        });
-      if (setup.kind === "credentials" && user) {
-        const { AdminLoginSyncRepository } =
-          await import("../../identity/admin-login-sync");
-        const saved = await AdminLoginSyncRepository.sync(
-          user.id,
-          setup.email,
-          setup.password,
-          writeSettings,
-        );
-        if (!saved) {
-          return rejectSetup();
+      // Active key=value line
+      const eqIndex = trimmed.indexOf("=");
+      if (eqIndex === -1) {
+        outputLines.push(line);
+        i++;
+        continue;
+      }
+
+      const key = trimmed.slice(0, eqIndex);
+      if (keysToUpdate.has(key)) {
+        keysToUpdate.delete(key);
+        const rawValue = settingsToWrite[key] ?? "";
+        if (
+          SystemSettingsRepository.isDefaultValue(key, rawValue, schemaMap)
+        ) {
+          skippedKeys.push(key);
+        } else {
+          updatedKeys.push(key);
+          outputLines.push(
+            SystemSettingsRepository.formatEnvLine(
+              key,
+              rawValue,
+              exampleMap,
+              cryptoKey,
+            ),
+          );
         }
       } else {
-        if (
-          setup.kind === "continue" &&
-          settingsToWrite["VIBE_SETUP_STATE"] === SETUP_STATE.COMPLETE
-        ) {
-          const { initializeSetupModules } =
-            await import("../../core/installation-modules/store.server");
-          await initializeSetupModules();
-        }
-        await writeSettings();
+        outputLines.push(line);
       }
+      i++;
+    }
+
+    // Append new keys that weren't found in existing file
+    for (const key of keysToUpdate) {
+      const rawValue = settingsToWrite[key] ?? "";
+
+      // Skip if value equals the schema default
+      if (SystemSettingsRepository.isDefaultValue(key, rawValue, schemaMap)) {
+        skippedKeys.push(key);
+        continue;
+      }
+
+      updatedKeys.push(key);
+      // Add blank line separator before appending new entries
+      if (
+        outputLines.length > 0 &&
+        outputLines[outputLines.length - 1] !== ""
+      ) {
+        outputLines.push("");
+      }
+      outputLines.push(
+        SystemSettingsRepository.formatEnvLine(
+          key,
+          rawValue,
+          exampleMap,
+          cryptoKey,
+        ),
+      );
+    }
+
+    const write = (): Promise<void> =>
+      writeFile(envPath, outputLines.join("\n"), {
+        encoding: "utf-8",
+        mode: 0o600,
+      });
+
+    // The file decides, not this process: it may still run with the values from before the last save.
+    const onDisk = parse(existingContent);
+    const phase = getSetupPhase({
+      VIBE_SETUP_STATE: onDisk["VIBE_SETUP_STATE"],
+      VIBE_ADMIN_USER_EMAIL:
+        onDisk["VIBE_ADMIN_USER_EMAIL"] ?? DEFAULT_ADMIN_EMAIL,
+      VIBE_ADMIN_USER_PASSWORD:
+        decryptEnvValue(
+          onDisk["VIBE_ADMIN_USER_PASSWORD"] ?? DEFAULT_ADMIN_PASSWORD,
+          cryptoKey,
+        ) ?? "",
+    });
+    return { phase, updatedKeys, skippedKeys, write };
+  }
+
+  /**
+   * PATCH - Update .env file with new values
+   */
+  private static async updateSettings(
+    data: { settings: Record<string, string> },
+    logger: EndpointLogger,
+    t: SystemSettingsT,
+    user?: JwtPrivatePayloadType,
+  ): Promise<ResponseType<SystemSettingsPatchResponseOutput>> {
+    try {
+      const writable = await SystemSettingsRepository.checkWritable();
+      if (!writable) {
+        return fail({
+          message: t("errors.readOnly"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
+      const { phase, updatedKeys, skippedKeys, write } =
+        await SystemSettingsRepository.composeEnvFile(data.settings);
+      const setup = resolveSetupSave(phase, data.settings);
+      if (
+        setup === "invalid" ||
+        (setup === "continue" && !user?.roles.includes(UserRole.ADMIN))
+      ) {
+        return fail({
+          message: t("patch.errors.validation.description"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        setup === "continue" &&
+        data.settings["VIBE_SETUP_STATE"] === SETUP_STATE.COMPLETE
+      ) {
+        const { initializeSetupModules } =
+          await import("../../core/installation-modules/store.server");
+        await initializeSetupModules();
+      }
+      await write();
 
       if (skippedKeys.length > 0) {
         logger.debug(
@@ -551,6 +544,40 @@ export class SystemSettingsRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Creates the first administrator and saves the login. `signIn` runs before
+   * the file is written: a development server restarts right after that.
+   */
+  static saveFirstAdmin(
+    login: { email: string; password: string; locale: CountryLanguage },
+    signIn: () => Promise<void>,
+  ): Promise<FirstAdminResult> {
+    const saved = SystemSettingsRepository.pendingWrite.then(async () => {
+      const settings: Record<string, string> = {
+        VIBE_ADMIN_USER_EMAIL: login.email,
+        VIBE_ADMIN_USER_PASSWORD: login.password,
+      };
+      const { phase } = await SystemSettingsRepository.composeEnvFile(settings);
+      if (phase === "first-run") {
+        settings["VIBE_SETUP_STATE"] = SETUP_STATE.IN_PROGRESS;
+      }
+      const { write } = await SystemSettingsRepository.composeEnvFile(settings);
+      const { FirstAdminRepository } =
+        await import("../../identity/first-admin");
+      const result = await FirstAdminRepository.create(login);
+      if (result === "created") {
+        await signIn();
+        await write();
+      }
+      return result;
+    });
+    SystemSettingsRepository.pendingWrite = saved.then(
+      () => undefined,
+      () => undefined,
+    );
+    return saved;
   }
 
   /**

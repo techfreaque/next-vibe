@@ -10,6 +10,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { hashPassword } from "next-vibe/identity/auth/password";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
+import { isDefaultAdminPassword } from "next-vibe/identity/default-admin-password";
 import { identityEnv } from "next-vibe/identity/env";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
@@ -23,6 +24,7 @@ import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { StandardUserType } from "next-vibe/identity/user/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { IS_IMAGE_LAYOUT } from "next-vibe/working-paths";
 
 import { translations } from "@/env/i18n/en";
 
@@ -59,6 +61,22 @@ async function retireDefaultAdminLogin(logger: EndpointLogger): Promise<void> {
   }
 }
 
+/** Nobody gets an account with a password that everybody knows. */
+function hasOwnAdminPassword(logger: EndpointLogger): boolean {
+  if (!isDefaultAdminPassword(identityEnv.VIBE_ADMIN_USER_PASSWORD)) {
+    return true;
+  }
+  if (IS_IMAGE_LAYOUT) {
+    // No page can save it here. An error also makes the next start seed again.
+    logger.error(
+      "No administrator: set VIBE_ADMIN_USER_EMAIL and an own VIBE_ADMIN_USER_PASSWORD where you deploy, then restart",
+    );
+  } else {
+    logger.info("No accounts seeded: the setup page creates the administrator");
+  }
+  return false;
+}
+
 /**
  * Development seed function for auth module
  */
@@ -66,6 +84,9 @@ export async function dev(
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<void> {
+  if (!hasOwnAdminPassword(logger)) {
+    return;
+  }
   await retireDefaultAdminLogin(logger);
   // Create all dev seed users from shared constants
   const allUsers = DEV_SEED_USERS.map((seedUser, index) =>
@@ -568,6 +589,9 @@ export async function prod(
   locale: CountryLanguage,
 ): Promise<void> {
   logger.debug("🌱 Seeding auth data for production environment");
+  if (!hasOwnAdminPassword(logger)) {
+    return;
+  }
   await retireDefaultAdminLogin(logger);
 
   // Create admin user - use env email if set, fallback to support email

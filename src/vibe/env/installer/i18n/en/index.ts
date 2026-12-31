@@ -267,7 +267,7 @@ export const translations = {
     handover: {
       continueToSetup: "Continue to setup wizard",
       openApp: "Open app",
-      hint: "Next: set your admin login and connect your unbottled.ai account or API keys.",
+      hint: "Next: connect your unbottled.ai account or your own API keys.",
       completeHint: "Initial setup is already complete on this instance.",
     },
   },

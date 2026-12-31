@@ -15,13 +15,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "Votre instance tourne.",
-    body: "Verrouillez-la avec votre propre accès admin, connectez une IA et c'est parti. Deux minutes suffisent.",
     inProgress:
       "La configuration de cette instance a commencé. Connectez-vous en admin pour la terminer.",
-    failed:
-      "L'accès admin par défaut n'a pas marché. Si vous l'avez déjà changé, connectez-vous avec le vôtre.",
     start: "Lancer la configuration",
-    starting: "Démarrage",
     signIn: "Se connecter en admin",
   },
   readOnly: {
@@ -29,9 +25,28 @@ export const translations: typeof enTranslations = {
     body: "Cette instance lit ses réglages dans l'environnement de déploiement, cette page ne peut donc rien enregistrer. Renseignez-les là où vous déployez, puis redémarrez.",
   },
   admin: {
+    title: "Créer l'administrateur",
+    shippedPassword:
+      "Cette installation utilisait encore le mot de passe d'origine. N'importe qui peut le trouver, il ne fonctionne donc plus. Définissez le vôtre et continuez. Vos données restent en place.",
+    body: "Ce compte gère toute l'installation. Choisissez votre propre adresse e-mail et votre propre mot de passe.",
+    code: "Code à usage unique",
+    codeHint:
+      "Il figure dans le journal du serveur, avec le lien vers cette page. Il change à chaque démarrage.",
+    email: "E-mail",
+    password: "Mot de passe",
     confirm: "Répétez le mot de passe",
     save: "Enregistrer et continuer",
+    saving: "Création du compte",
+    created: "Administrateur créé",
+    log: "Cette installation n'appartient encore à personne. Code à usage unique : {{code}} Créez l'administrateur ici : {{url}}",
     errors: {
+      code: "Ce code est faux. Copiez-le depuis le journal du serveur.",
+      newCode:
+        "Trop d'essais. Le journal du serveur affiche maintenant un nouveau code.",
+      emailTaken: "Un autre compte utilise cette adresse. Prenez-en une autre.",
+      closed: "Cette installation a déjà un administrateur. Connectez-vous.",
+      failed:
+        "Le compte n'a pas pu être créé. Le journal du serveur indique pourquoi.",
       email: "Saisissez une adresse e-mail valide.",
       passwordShort: "8 caractères minimum.",
       passwordDefault:

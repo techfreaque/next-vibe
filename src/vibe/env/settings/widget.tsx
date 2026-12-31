@@ -40,7 +40,6 @@ import {
   useState,
 } from "react";
 
-import { isDefaultAdminPassword } from "../../identity/default-admin-password";
 import { SETUP_PATH_SEGMENT, SETUP_STATE } from "../../identity/setup-state";
 import { ServerFramework } from "../../platforms/web/enum";
 import { cn } from "../../unified-ui/_shared/cn";
@@ -60,15 +59,12 @@ import { EndpointsPage } from "../../unified-ui/renderers/web/EndpointsPage";
 import type endpoints from "./definition";
 import exportEnvEndpoints from "./export-env/definition";
 import {
-  ADMIN_SETUP_KEYS,
   EXTRA_SETUP_KEYS,
   S3_REQUIRED_SETUP_KEYS,
 } from "./setup/fields";
 import { scopedTranslation as setupTranslation } from "./setup/i18n";
-import { setupAdminEmailSchema } from "./setup-save";
 
 export const SetupSettingsContext = createContext<{
-  stage: "admin" | "extras";
   beforeSave: () => Promise<void>;
   onFailed: () => Promise<void>;
 } | null>(null);
@@ -405,7 +401,6 @@ export function SystemSettingsWidget(): JSX.Element {
   const { endpointMutations } = useWidgetContext();
   const setup = useContext(SetupSettingsContext);
   const { t: setupT } = setupTranslation.scopedT(locale);
-  const [confirmPassword, setConfirmPassword] = useState("");
   const isLoading = endpointMutations?.read?.isLoading ?? value === undefined;
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -414,8 +409,7 @@ export function SystemSettingsWidget(): JSX.Element {
   const [applying, setApplying] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const allModules = useMemo(() => value?.modules ?? [], [value?.modules]);
-  const keys: readonly string[] =
-    setup?.stage === "admin" ? ADMIN_SETUP_KEYS : EXTRA_SETUP_KEYS;
+  const keys: readonly string[] = EXTRA_SETUP_KEYS;
   const modules = setup
     ? allModules
         .map((module) => {
@@ -445,7 +439,7 @@ export function SystemSettingsWidget(): JSX.Element {
 
   const handleSave = useCallback(
     async (skipExtras = false): Promise<void> => {
-      if ((!hasEdits && setup?.stage !== "extras") || !user) {
+      if ((!hasEdits && !setup) || !user) {
         return;
       }
       setSaving(true);
@@ -459,37 +453,7 @@ export function SystemSettingsWidget(): JSX.Element {
             }
           }
         }
-        if (setup?.stage === "admin") {
-          const email = setupAdminEmailSchema.safeParse(
-            filtered["VIBE_ADMIN_USER_EMAIL"]?.trim(),
-          );
-          if (!email.success) {
-            setSaveError(setupT("admin.errors.email"));
-            return;
-          }
-          filtered["VIBE_ADMIN_USER_EMAIL"] = email.data;
-          const password = filtered["VIBE_ADMIN_USER_PASSWORD"];
-          if (
-            !password ||
-            password.length < 8 ||
-            isDefaultAdminPassword(password)
-          ) {
-            setSaveError(
-              setupT(
-                password && isDefaultAdminPassword(password)
-                  ? "admin.errors.passwordDefault"
-                  : "admin.errors.passwordShort",
-              ),
-            );
-            return;
-          }
-          if (password !== confirmPassword) {
-            setSaveError(setupT("admin.errors.mismatch"));
-            return;
-          }
-          filtered["VIBE_SETUP_STATE"] = SETUP_STATE.IN_PROGRESS;
-        }
-        if (setup?.stage === "extras") {
+        if (setup) {
           const settings = allModules.flatMap((module) => module.settings);
           const storageType =
             filtered["CHAT_STORAGE_TYPE"] ??
@@ -540,7 +504,6 @@ export function SystemSettingsWidget(): JSX.Element {
       endpointMutations,
       setup,
       setupT,
-      confirmPassword,
       allModules,
     ],
   );
@@ -656,7 +619,7 @@ export function SystemSettingsWidget(): JSX.Element {
         ))}
       </Div>
 
-      {setup?.stage === "extras" && (
+      {setup && (
         <Div className="px-4 pb-4">
           <Link
             href="https://dashboard.stripe.com/apikeys"
@@ -665,19 +628,6 @@ export function SystemSettingsWidget(): JSX.Element {
           >
             {setupT("getKey")}
           </Link>
-        </Div>
-      )}
-
-      {setup?.stage === "admin" && (
-        <Div className="flex flex-col gap-2 p-4">
-          <Span>{setupT("admin.confirm")}</Span>
-          <Input
-            aria-label={setupT("admin.confirm")}
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-          />
         </Div>
       )}
 
@@ -723,7 +673,7 @@ export function SystemSettingsWidget(): JSX.Element {
               {t("widget.cancel")}
             </Button>
           )}
-          {setup?.stage === "extras" && (
+          {setup && (
             <Button
               variant="outline"
               size="sm"
@@ -736,7 +686,7 @@ export function SystemSettingsWidget(): JSX.Element {
           <Button
             size="sm"
             disabled={
-              (!hasEdits && setup?.stage !== "extras") ||
+              (!hasEdits && !setup) ||
               saving ||
               (Boolean(setup) && pendingRestart)
             }
@@ -746,9 +696,7 @@ export function SystemSettingsWidget(): JSX.Element {
             {saving
               ? t("widget.saving")
               : setup
-                ? setupT(
-                    setup.stage === "admin" ? "admin.save" : "extras.finish",
-                  )
+                ? setupT("extras.finish")
                 : t("widget.save")}
           </Button>
         </Div>

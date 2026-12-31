@@ -15,13 +15,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "Vaša inštancia je spustená.",
-    body: "Nastavte si vlastné prihlasovacie údaje správcu a pripojte poskytovateľa AI. O dve minúty môžete začať četovať.",
     inProgress:
       "Nastavenie tejto inštancie už začalo. Dokončite ho po prihlásení ako správca.",
-    failed:
-      "Predvolenými údajmi správcu sa nepodarilo prihlásiť. Ak ste ich už zmenili, použite vlastné údaje.",
     start: "Spustiť nastavenie",
-    starting: "Spúšťa sa",
     signIn: "Prihlásiť sa ako správca",
   },
   readOnly: {
@@ -29,9 +25,26 @@ export const translations: typeof enTranslations = {
     body: "Inštancia preberá nastavenia z prostredia nasadenia. Upravte ich priamo v danom prostredí a potom inštanciu reštartujte.",
   },
   admin: {
+    title: "Vytvorte správcu",
+    shippedPassword:
+      "Táto inštalácia mala ešte pôvodné heslo. Ktokoľvek si ho môže nájsť, preto už neplatí. Nastavte si vlastné a pokračujte. Vaše údaje zostanú.",
+    body: "Tento účet spravuje celú inštaláciu. Zvoľte si vlastný e-mail a vlastné heslo.",
+    code: "Jednorazový kód",
+    codeHint:
+      "Nájdete ho v logu servera spolu s odkazom na túto stránku. Pri každom spustení je nový.",
+    email: "E-mail",
+    password: "Heslo",
     confirm: "Zopakujte heslo",
     save: "Uložiť a pokračovať",
+    saving: "Vytvára sa účet",
+    created: "Správca je vytvorený",
+    log: "Táto inštalácia ešte nikomu nepatrí. Jednorazový kód: {{code}} Správcu vytvoríte tu: {{url}}",
     errors: {
+      code: "Kód nie je správny. Skopírujte ho z logu servera.",
+      newCode: "Priveľa pokusov. V logu servera je teraz nový kód.",
+      emailTaken: "Tento e-mail patrí inému účtu. Zadajte iný.",
+      closed: "Táto inštalácia už má správcu. Prihláste sa.",
+      failed: "Účet sa nepodarilo vytvoriť. Dôvod je v logu servera.",
       email: "Zadajte platnú e-mailovú adresu.",
       passwordShort: "Použite aspoň 8 znakov.",
       passwordDefault: "Zvoľte si vlastné heslo odlišné od predvoleného.",

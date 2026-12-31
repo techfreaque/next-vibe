@@ -13,13 +13,9 @@ export const translations = {
   },
   welcome: {
     title: "Your instance is running.",
-    body: "Lock it down with your own admin login, connect an AI and you're chatting. Takes two minutes.",
     inProgress:
       "Setup has started on this instance. Sign in as admin to finish it.",
-    failed:
-      "The built-in admin login did not work. If you already changed it, sign in with your own.",
     start: "Start setup",
-    starting: "Starting",
     signIn: "Sign in as admin",
   },
   readOnly: {
@@ -27,9 +23,27 @@ export const translations = {
     body: "This instance takes its settings from the deployment environment, so this page cannot save them. Set them where you deploy, then restart.",
   },
   admin: {
+    title: "Create the administrator",
+    shippedPassword:
+      "This installation still had the password it was shipped with. Everyone can look that one up, so it no longer works. Set your own and continue. Your data stays.",
+    body: "This account runs the whole installation. Choose your own email and password.",
+    code: "One-time code",
+    codeHint:
+      "The server log shows it with the link to this page. It changes at every start.",
+    email: "Email",
+    password: "Password",
     confirm: "Repeat password",
     save: "Save and continue",
+    saving: "Creating the account",
+    created: "Administrator created",
+    log: "Nobody owns this installation yet. One-time code: {{code}} Create the administrator here: {{url}}",
     errors: {
+      code: "This code is wrong. Copy it from the server log.",
+      newCode: "Too many tries. The server log now shows a new code.",
+      emailTaken: "Another account uses this email. Take a different one.",
+      closed:
+        "This installation already has an administrator. Sign in instead.",
+      failed: "The account could not be created. The server log shows why.",
       email: "Enter a valid email address.",
       passwordShort: "Use at least 8 characters.",
       passwordDefault: "Pick your own password, not the default one.",

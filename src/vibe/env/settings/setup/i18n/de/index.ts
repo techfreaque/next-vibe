@@ -15,13 +15,9 @@ export const translations: typeof enTranslations = {
   },
   welcome: {
     title: "Deine Instanz läuft.",
-    body: "Sichere sie mit deinem eigenen Admin-Zugang, verbinde eine KI und leg los. Dauert zwei Minuten.",
     inProgress:
       "Die Einrichtung dieser Instanz läuft bereits. Melde dich als Admin an, um sie abzuschließen.",
-    failed:
-      "Der eingebaute Admin-Zugang hat nicht funktioniert. Falls du ihn schon geändert hast, melde dich mit deinem eigenen an.",
     start: "Einrichtung starten",
-    starting: "Wird gestartet",
     signIn: "Als Admin anmelden",
   },
   readOnly: {
@@ -29,9 +25,28 @@ export const translations: typeof enTranslations = {
     body: "Diese Instanz liest ihre Einstellungen aus der Deployment-Umgebung, daher kann diese Seite nichts speichern. Trag sie dort ein, wo du deployst, und starte neu.",
   },
   admin: {
+    title: "Administrator anlegen",
+    shippedPassword:
+      "Diese Installation hatte noch das mitgelieferte Passwort. Das kann jeder nachlesen, deshalb gilt es nicht mehr. Leg dein eigenes fest, dann geht es weiter. Deine Daten bleiben.",
+    body: "Dieses Konto verwaltet die ganze Installation. Wähl deine eigene E-Mail-Adresse und dein eigenes Passwort.",
+    code: "Einmalcode",
+    codeHint:
+      "Er steht im Server-Log, zusammen mit dem Link zu dieser Seite. Bei jedem Start gibt es einen neuen.",
+    email: "E-Mail",
+    password: "Passwort",
     confirm: "Passwort wiederholen",
     save: "Speichern und weiter",
+    saving: "Konto wird angelegt",
+    created: "Administrator angelegt",
+    log: "Diese Installation gehört noch niemandem. Einmalcode: {{code}} Administrator hier anlegen: {{url}}",
     errors: {
+      code: "Der Code stimmt nicht. Kopier ihn aus dem Server-Log.",
+      newCode: "Zu viele Versuche. Im Server-Log steht jetzt ein neuer Code.",
+      emailTaken:
+        "Diese E-Mail-Adresse gehört zu einem anderen Konto. Nimm eine andere.",
+      closed:
+        "Diese Installation hat schon einen Administrator. Melde dich an.",
+      failed: "Das Konto wurde nicht angelegt. Der Grund steht im Server-Log.",
       email: "Gib eine gültige E-Mail-Adresse ein.",
       passwordShort: "Mindestens 8 Zeichen.",
       passwordDefault: "Wähl ein eigenes Passwort, nicht das Standardpasswort.",

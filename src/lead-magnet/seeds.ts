@@ -97,9 +97,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
     )[0]?.id;
 
     if (!adminId) {
-      logger.warn(
-        `Admin user (${adminEmail}) not found, skipping lead magnet config seed`,
-      );
+      logger.info("No administrator yet, skipping lead magnet config seed");
       return;
     }
 

@@ -46,12 +46,7 @@ export async function dev(
     );
 
     if (!adminUserResponse.success || !adminUserResponse.data) {
-      logger.error(
-        "❌ Admin user not found, skipping users management seeding",
-        {
-          error: adminUserResponse.message || "User not found",
-        },
-      );
+      logger.info("No administrator yet, skipping users management seeding");
       return;
     }
 

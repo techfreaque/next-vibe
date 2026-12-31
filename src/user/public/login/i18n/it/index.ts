@@ -323,6 +323,8 @@ export const translations: typeof enTranslations = {
     resendPending: "Invia di nuovo l’email di conferma",
     invalid_credentials:
       "Email o password errata. Non hai ancora un account? Registrati.",
+    shippedPassword: "Questa password arriva con l'app e la conoscono tutti. Imposta la tua nella pagina di configurazione.",
+    shippedPasswordReset: "Questa password arriva con l'app e la conoscono tutti. Imposta la tua con il link per la password dimenticata.",
     two_factor_required: "Serve l’autenticazione a due fattori",
     invalid_two_factor_code: "Codice di autenticazione non valido",
     auth_error: "Autenticazione non riuscita per {{email}}: {{error}}",

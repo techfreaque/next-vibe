@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
     handover: {
       continueToSetup: "Weiter zum Einrichtungsassistenten",
       openApp: "App öffnen",
-      hint: "Als Nächstes: Admin-Zugang festlegen und dein unbottled.ai-Konto oder eigene API-Keys verbinden.",
+      hint: "Als Nächstes: dein unbottled.ai-Konto oder eigene API-Keys verbinden.",
       completeHint:
         "Die Ersteinrichtung ist auf dieser Instanz bereits abgeschlossen.",
     },

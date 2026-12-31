@@ -26,6 +26,7 @@ import "server-only";
 
 import { join } from "node:path";
 
+import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import { realtimeEnv } from "../../realtime/server/env";
 import { serverSystemEnv } from "./env";
@@ -214,6 +215,17 @@ export function warmRealtimeModules(logger: EndpointLogger): Promise<void> {
   return realtimeWarmup;
 }
 
+/** A fresh installation prints its setup link once visitors can reach it. */
+async function announceSetup(logger: EndpointLogger): Promise<void> {
+  try {
+    const { announceSetupAtStart } =
+      await import("../../env/settings/setup/announce");
+    await announceSetupAtStart(logger);
+  } catch (error) {
+    logger.error("Could not print the setup code", parseError(error));
+  }
+}
+
 /**
  * Start the Bun proxy + WebSocket server on `port`.
  *
@@ -249,5 +261,6 @@ export async function startWebProxy({
     });
   } finally {
     endBind();
+    void announceSetup(logger);
   }
 }

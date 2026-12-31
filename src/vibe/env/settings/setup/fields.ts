@@ -1,10 +1,5 @@
 import type { EnvKeyName } from "@/generated/env/keys";
 
-export const ADMIN_SETUP_KEYS = [
-  "VIBE_ADMIN_USER_EMAIL",
-  "VIBE_ADMIN_USER_PASSWORD",
-] as const satisfies readonly EnvKeyName[];
-
 export const S3_REQUIRED_SETUP_KEYS = [
   "S3_ENDPOINT",
   "S3_REGION",

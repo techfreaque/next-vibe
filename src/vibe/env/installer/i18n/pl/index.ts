@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
     handover: {
       continueToSetup: "Przejdź do kreatora konfiguracji",
       openApp: "Otwórz aplikację",
-      hint: "Dalej: ustaw dane administratora i połącz konto unbottled.ai lub własne klucze API.",
+      hint: "Dalej: połącz konto unbottled.ai lub własne klucze API.",
       completeHint:
         "Pierwsza konfiguracja na tej instancji jest już zakończona.",
     },
