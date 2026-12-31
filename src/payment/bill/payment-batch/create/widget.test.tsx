@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { success } from "next-vibe/core/route/response.schema";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 
@@ -51,7 +52,9 @@ test("the draft picker shows each bill's due date and existing run assignment", 
     useIsMcp: () => false,
   }));
   void mock.module("next-vibe/unified-ui/hooks/use-endpoint", () => ({
-    useEndpoint: () => ({ read: { data: { bills } } }),
+    useEndpoint: () => ({
+      read: { data: { bills }, response: success({ bills }) },
+    }),
   }));
   void mock.module("../../payment-plan/shared/use-open-bills", () => ({
     useOpenBills: (requestedCompanyId: string, enabled: boolean) => ({
