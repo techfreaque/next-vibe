@@ -110,7 +110,7 @@ Parallel agents share one working tree full of uncommitted WIP. Whole-file stagi
 2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files, which also formats them. The pre-commit hook of `vibe setup` refuses keys and local files.
 3. Commit the reviewed paths with `git commit -m "<message>" -- <paths>`, then the generated output with `vibe gen --commit`.
 4. Verify that the shared tree contains the committed change alongside any open edits and that no conflict markers remain.
-5. For browser proof, use shared Atlas with an isolated Chromium profile. Record the paths that differ from the intended commit if they affect the result.
+5. For browser proof, use the `browser-*` tools on shared Atlas, in a tab of your own (`browser-new-page` with `incognito` for a guest). Record the paths that differ from the intended commit if they affect the result.
 6. After a release round the tree holds only unapproved WIP. Dev-only design variants stay uncommitted until the owner picks one (switched by a visible dev-only toggle, not a URL flag).
 
 ---
@@ -121,7 +121,7 @@ Parallel agents share one working tree full of uncommitted WIP. Whole-file stagi
 2. **Lock:** write a deploy lock file with the deploy shell's PID; agents treat a dead PID as stale. Pause heavy work (type checks, test suites, other builds) during the build.
 3. **Rollback pre-tag:** tag the image that is actually running in prod as the rollback tag before deploying. After the deploy, confirm the rollback tag still points at the previous good image.
 4. **Deploy from the commit:** `vibe image-push` (default HEAD, `--commit=<rev>`); it never ships the working tree.
-5. **Verify with a real browser on every edge:** fresh headless profile, no cache; hydration completes, no page or console errors, a known element is visible (home hero, a list page, the chat composer), in English plus at least one other locale. A curl 200 is never enough: an edge can serve 200 HTML that never hydrates. Also check migrations ran and the error log.
+5. **Verify with a real browser on every edge:** an incognito tab (`browser-new-page` with `incognito`), so no cache and no login; hydration completes, no page or console errors, a known element is visible (home hero, a list page, the chat composer), in English plus at least one other locale. A curl 200 is never enough: an edge can serve 200 HTML that never hydrates. Also check migrations ran and the error log.
 6. **Re-check ~65 minutes later** (post-deploy smoke job), and keep a synthetic browser check running on prod that alerts on failure.
 7. **Rollback** = retag rollback -> current and recreate the app container. Record the deployed SHA.
 
