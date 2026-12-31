@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       thea: "Kurzform für --remote (zielt auf die 'thea'-Instanz)",
       remote:
         "Auf einer Remote-Instanz ausführen (Standard: thea). Verbindung wird aus der aktiven DB geladen.",
+      site: "Mit einer anderen Site arbeiten (Ordner unter src/_pages), neben der aus .env",
       interactive: "Interaktiven Modus aktivieren",
       yes: "Tools freigeben, die eine Bestätigung verlangen. Auf einer Remote-Instanz Pflicht, wenn keine Terminal-Abfrage möglich ist",
     },

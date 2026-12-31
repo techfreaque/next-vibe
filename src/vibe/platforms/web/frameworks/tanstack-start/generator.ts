@@ -1,5 +1,5 @@
 // Flat TanStack Start route generator.
-// Scans src/_pages (pages/layouts) and src (route.ts) and
+// Reads the site folder (pages/layouts) and src (route.ts) and
 // emits dot-separated flat files into src/generated/app-tanstack/routes/.
 // Flat convention: page.tsx → $locale.path.index.tsx, layout.tsx → $locale.path.tsx,
 // route.ts → api.$locale.path.ts
@@ -18,7 +18,12 @@ import path, { join, relative, resolve } from "node:path";
 
 import { z } from "zod";
 
-import { GENERATED_DIR, getApiDir, getUiDir, VIBE_DIR } from "@/env/paths";
+import {
+  GENERATED_DIR,
+  getApiDir,
+  getSiteGeneratedDir,
+  VIBE_DIR,
+} from "../../../../core/project-paths";
 
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
 import { endpointHttpPath } from "../../../../core/definition/http-address";
@@ -39,13 +44,23 @@ import {
   toPosixPath,
   writeFileIfChanged,
 } from "../../../../core/generators/shared/utils";
+import {
+  appImportPath,
+  outsideSiteTest,
+  siteFolderProblem,
+  type SiteRouteFile,
+  siteRouteFiles,
+  siteRouteInputs,
+} from "../../../../core/site/route-files";
 import { parseError } from "../../../../core/utils/parse-error";
 import { Environment } from "../../../../env/env-util";
+import { sideSite } from "../../../../env/site";
 import {
   filterPlatformMarkers,
   PlatformMarker,
   UserRole,
 } from "../../../../identity/roles/enum";
+import { TANSTACK_ROUTER_TMP_DIR } from "../../../../working-paths";
 
 const RolesHolderSchema = z.object({
   allowedRoles: z.array(z.enum(UserRole)),
@@ -62,7 +77,11 @@ const I18N_CONFIG_MODULE = `${VIBE_DIR}/core/i18n/core/config.ts`;
 // Use POSIX dirname so segment splitting on "/" works on Windows too
 const posixDirname = path.posix.dirname;
 
-const WRAPPER_IMPORT = "../nextjs-compat-wrapper";
+/** Kept by hand in the home folder, so a side site's routes name it in full. */
+const WRAPPER_IMPORT =
+  sideSite() === undefined
+    ? "../nextjs-compat-wrapper"
+    : "@/generated/app-tanstack/nextjs-compat-wrapper";
 
 /** Next `Metadata` → TanStack `head()` resolver used by every page route. */
 const PAGE_HEAD_IMPORT =
@@ -83,14 +102,11 @@ interface GeneratorConfig {
 function projectRoot(): string {
   return process.cwd();
 }
-function uiDir(): string {
-  return getUiDir();
-}
 function apiDir(): string {
   return getApiDir();
 }
 function routesDir(): string {
-  return join(projectRoot(), `${GENERATED_DIR}/app-tanstack/routes`);
+  return join(projectRoot(), `${getSiteGeneratedDir()}/app-tanstack/routes`);
 }
 
 function findFiles(dir: string, pattern: string): string[] {
@@ -217,20 +233,18 @@ function generateMetadataTakesNoProps(filePath: string): boolean {
  */
 function metadataLayoutChain(
   dir: string,
-  sourceDir: string,
+  layouts: ReadonlyMap<string, string>,
 ): { importPath: string; takesNoProps: boolean }[] {
   const segments = dir === "." ? [] : dir.split("/");
-  const dirs = ["."];
-  for (let i = 1; i <= segments.length; i++) {
-    dirs.push(segments.slice(0, i).join("/"));
-  }
-  return dirs
-    .filter((d) => hasGenerateMetadataExport(join(sourceDir, d, "layout.tsx")))
-    .map((d) => ({
-      importPath: buildPaths(d, sourceDir, "layout").importPath,
-      takesNoProps: generateMetadataTakesNoProps(
-        join(sourceDir, d, "layout.tsx"),
-      ),
+  return [
+    ".",
+    ...[...segments.keys()].map((i) => segments.slice(0, i + 1).join("/")),
+  ]
+    .flatMap((d) => layouts.get(d) ?? [])
+    .filter(hasGenerateMetadataExport)
+    .map((file) => ({
+      importPath: appImportPath(file),
+      takesNoProps: generateMetadataTakesNoProps(file),
     }));
 }
 
@@ -308,7 +322,7 @@ function convertSegment(segment: string): string {
 
 function buildPaths(
   dir: string,
-  sourceDir: string,
+  srcFile: string,
   kind: "page" | "layout" | "api",
 ): { flatName: string; routePath: string; importPath: string } {
   const publicDir = kind === "api" ? getPublicApiRoutePath(dir) : dir;
@@ -322,7 +336,7 @@ function buildPaths(
     .map(convertSegment);
   const urlSegments = tsSegments.join("/");
   const localePrefix = "$locale";
-  let routePath: string, flatName: string, importSuffix: string;
+  let routePath: string, flatName: string;
   if (kind === "page") {
     routePath =
       tsSegments.length > 0
@@ -332,7 +346,6 @@ function buildPaths(
       tsSegments.length > 0
         ? `${localePrefix}.${tsSegments.join(".")}.index`
         : `${localePrefix}.index`;
-    importSuffix = "page";
   } else if (kind === "layout") {
     routePath =
       tsSegments.length > 0
@@ -342,21 +355,11 @@ function buildPaths(
       tsSegments.length > 0
         ? `${localePrefix}.${tsSegments.join(".")}`
         : localePrefix;
-    importSuffix = "layout";
   } else {
     routePath = endpointHttpPath({ path: tsSegments }, localePrefix);
     flatName = routePath.slice(1).replaceAll(".", "[.]").replaceAll("/", ".");
-    importSuffix = "route";
   }
-  const srcDirFromRoot = relative(projectRoot(), sourceDir)
-    .replaceAll("\\", "/")
-    .replace(/^src(\/|$)/, "");
-  const importBase = srcDirFromRoot ? `@/${srcDirFromRoot}` : "@";
-  const importPath =
-    dir === "."
-      ? `${importBase}/${importSuffix}`
-      : `${importBase}/${dir}/${importSuffix}`;
-  return { flatName, routePath, importPath };
+  return { flatName, routePath, importPath: appImportPath(srcFile) };
 }
 
 /**
@@ -553,12 +556,11 @@ function fmtServerHandlers(importPath: string): string[] {
 function emitLayoutFile(
   dir: string,
   srcFile: string,
-  sourceDir: string,
   result: GenerationResult,
 ): void {
   const { flatName, routePath, importPath } = buildPaths(
     dir,
-    sourceDir,
+    srcFile,
     "layout",
   );
   const outPath = join(routesDir(), `${flatName}.tsx`);
@@ -672,13 +674,13 @@ function emitLayoutFile(
 function emitPageFile(
   dir: string,
   srcFile: string,
-  sourceDir: string,
+  layouts: ReadonlyMap<string, string>,
   result: GenerationResult,
 ): void {
   const catchAllName = getCatchAllParamName(dir);
   // The `[...notFound]` catch-all is the 404 page: respond with HTTP 404.
   const isNotFoundCatchAll = catchAllName === "notFound";
-  let { flatName, routePath, importPath } = buildPaths(dir, sourceDir, "page");
+  let { flatName, routePath, importPath } = buildPaths(dir, srcFile, "page");
   if (catchAllName) {
     flatName = flatName
       .replace(new RegExp(`\\.\\$${catchAllName}\\.index$`), ".$")
@@ -691,7 +693,7 @@ function emitPageFile(
   const srcRelative = relative(projectRoot(), srcFile).replaceAll("\\", "/");
   const hasSearch = hasSearchParamsInLoader(srcFile);
   const pageHasMetadata = hasGenerateMetadataExport(srcFile);
-  const layoutChain = metadataLayoutChain(dir, sourceDir);
+  const layoutChain = metadataLayoutChain(dir, layouts);
   const lines = [
     `// AUTO-GENERATED from ${srcRelative}. Add "use custom" to this file to preserve customizations.`,
     `import { createFileRoute } from "@tanstack/react-router";`,
@@ -827,11 +829,10 @@ function emitPageFile(
 function emitApiFile(
   dir: string,
   srcFile: string,
-  sourceDir: string,
   result: GenerationResult,
   rootPath: string | undefined,
 ): void {
-  const built = buildPaths(dir, sourceDir, "api");
+  const built = buildPaths(dir, srcFile, "api");
   const { importPath } = built;
   const routePath = rootPath ?? built.routePath;
   const flatName =
@@ -873,7 +874,10 @@ const ROUTE_TREE_FILE_FOOTER = [
 ].join("\n");
 
 async function regenerateRouteTree(result: GenerationResult): Promise<void> {
-  const srcDirectory = join(projectRoot(), `${GENERATED_DIR}/app-tanstack`);
+  const srcDirectory = join(
+    projectRoot(),
+    `${getSiteGeneratedDir()}/app-tanstack`,
+  );
   try {
     const routerGeneratorPkg = "@tanstack/router-generator";
     const RouterGeneratorModuleSchema = z.object({
@@ -881,6 +885,7 @@ async function regenerateRouteTree(result: GenerationResult): Promise<void> {
         (inlineConfig: {
           routesDirectory: string;
           generatedRouteTree: string;
+          tmpDir: string;
           enableRouteTreeFormatting: boolean;
           routeTreeFileFooter?: string[];
         }) => GeneratorConfig
@@ -908,6 +913,7 @@ async function regenerateRouteTree(result: GenerationResult): Promise<void> {
     const config = getConfig({
       routesDirectory: resolve(srcDirectory, "routes"),
       generatedRouteTree: resolve(srcDirectory, "routeTree.gen.ts"),
+      tmpDir: TANSTACK_ROUTER_TMP_DIR,
       // Match Vite's generator so a standalone run does not rewrite an
       // unchanged live route tree into a different format and trigger reloads.
       enableRouteTreeFormatting: false,
@@ -929,16 +935,35 @@ async function regenerateRouteTree(result: GenerationResult): Promise<void> {
         await gen.run();
       } else {
         result.errors.push({
-          file: `${GENERATED_DIR}/app-tanstack/routeTree.gen.ts`,
+          file: `${getSiteGeneratedDir()}/app-tanstack/routeTree.gen.ts`,
           error: parseError(firstError).message,
         });
       }
     }
   } catch (error) {
     result.errors.push({
-      file: `${GENERATED_DIR}/app-tanstack/routeTree.gen.ts`,
+      file: `${getSiteGeneratedDir()}/app-tanstack/routeTree.gen.ts`,
       error: parseError(error).message,
     });
+  }
+}
+
+/** The root route and the other routes kept by hand live in the home folder. */
+function emitHandKeptRoutes(routes: string): void {
+  const home = join(projectRoot(), GENERATED_DIR, "app-tanstack");
+  for (const name of readdirSync(join(home, "routes"))) {
+    const source = join(home, "routes", name);
+    if (name === "__root.tsx" || hasCustomDirective(source)) {
+      const outPath = join(routes, name);
+      emittedThisRun.add(outPath.replaceAll("\\", "/"));
+      writeFileIfChanged(
+        outPath,
+        fileContent(source).replaceAll(
+          'from "../',
+          'from "@/generated/app-tanstack/',
+        ),
+      );
+    }
   }
 }
 
@@ -947,36 +972,18 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: { definitionModules: true },
   cacheKey: "tanstack-routes",
+  perSite: true,
   findInputs(live) {
-    const pagesDir = getUiDir();
-    if (live) {
-      return [
-        API_ROUTE_PATH_INPUT,
-        ...live.routeFiles,
-        ...live.definitionFiles,
-        ...findFilesByName(pagesDir, "page.tsx").map(
-          (r: { fullPath: string }) => r.fullPath,
-        ),
-        ...findFilesByName(pagesDir, "layout.tsx").map(
-          (r: { fullPath: string }) => r.fullPath,
-        ),
-        ROOT_ENDPOINTS_INPUT,
-      ].toSorted();
-    }
     return [
       API_ROUTE_PATH_INPUT,
-      ...findFiles(getApiDir(), "definition.ts").map((file) =>
-        join(getApiDir(), file),
-      ),
-      ...findFilesByName(getApiDir(), "route.ts").map(
-        (r: { fullPath: string }) => r.fullPath,
-      ),
-      ...findFilesByName(pagesDir, "page.tsx").map(
-        (r: { fullPath: string }) => r.fullPath,
-      ),
-      ...findFilesByName(pagesDir, "layout.tsx").map(
-        (r: { fullPath: string }) => r.fullPath,
-      ),
+      ...(live
+        ? [...live.routeFiles, ...live.definitionFiles]
+        : ["definition.ts", "route.ts"].flatMap((name) =>
+            findFilesByName(getApiDir(), name).map(
+              (r: { fullPath: string }) => r.fullPath,
+            ),
+          )),
+      ...siteRouteInputs(),
       ROOT_ENDPOINTS_INPUT,
     ].toSorted();
   },
@@ -986,7 +993,7 @@ export const generator: GeneratorDefinition = {
    * the run happened — but routeTree.gen.ts is regenerated from all of them on
    * every successful run, so its absence does.
    */
-  output: `${GENERATED_DIR}/app-tanstack/routeTree.gen.ts`,
+  output: `${getSiteGeneratedDir()}/app-tanstack/routeTree.gen.ts`,
   async generate(ctx) {
     const root = collectRootEndpoints(ctx.computed.definitionModules);
     if (root.errors.length) {
@@ -996,56 +1003,65 @@ export const generator: GeneratorDefinition = {
       };
     }
     const result: GenerationResult = { created: [], skipped: [], errors: [] };
-    const ui = uiDir();
     const api = apiDir();
     const routes = routesDir();
 
-    if (!existsSync(ui)) {
+    const siteProblem = siteFolderProblem();
+    const layouts = siteRouteFiles("layout.tsx");
+    const pages = siteRouteFiles("page.tsx");
+    const siteErrors = [...layouts.errors, ...pages.errors];
+    if (siteProblem !== undefined || siteErrors.length > 0) {
       return {
-        summary: "tanstack routes (ui dir missing)",
-        counts: { created: 0, skipped: 0 },
+        summary: "tanstack routes (the site cannot be read)",
+        failed: [siteProblem ?? [], siteErrors].flat().join("; "),
       };
     }
 
     mkdirSync(routes, { recursive: true });
     emittedThisRun.clear();
-
-    for (const relPath of findFiles(ui, "layout.tsx")) {
-      const dir = posixDirname(relPath);
-      if (dir === ".") {
-        result.skipped.push(relPath);
-        continue;
-      }
-      const srcFile = join(ui, relPath);
-      if (hasCustomDirective(srcFile)) {
-        result.skipped.push(relPath);
-        continue;
-      }
-      try {
-        emitLayoutFile(dir, srcFile, ui, result);
-      } catch (error) {
-        result.errors.push({ file: relPath, error: parseError(error).message });
-      }
+    if (sideSite() !== undefined) {
+      emitHandKeptRoutes(routes);
     }
 
-    for (const relPath of findFiles(ui, "page.tsx")) {
-      const dir = posixDirname(relPath);
-      const srcFile = join(ui, relPath);
-      if (hasCustomDirective(srcFile)) {
-        result.skipped.push(relPath);
-        continue;
+    const layoutFiles = new Map(
+      layouts.files.map(({ dir, file }) => [dir, file]),
+    );
+    const emitSiteFiles = (
+      files: readonly SiteRouteFile[],
+      emitFile: (dir: string, file: string) => void,
+    ): void => {
+      for (const { dir, siteFile, file } of files) {
+        if (hasCustomDirective(file)) {
+          result.skipped.push(siteFile);
+          continue;
+        }
+        try {
+          emitFile(dir, file);
+        } catch (error) {
+          result.errors.push({
+            file: siteFile,
+            error: parseError(error).message,
+          });
+        }
       }
-      try {
-        emitPageFile(dir, srcFile, ui, result);
-      } catch (error) {
-        result.errors.push({ file: relPath, error: parseError(error).message });
-      }
-    }
+    };
+    // The root layout is the root route itself (routes/__root.tsx).
+    emitSiteFiles(
+      layouts.files.filter(({ dir }) => dir !== "."),
+      (dir, file) => emitLayoutFile(dir, file, result),
+    );
+    emitSiteFiles(pages.files, (dir, file) =>
+      emitPageFile(dir, file, layoutFiles, result),
+    );
 
     if (existsSync(api)) {
+      const isOutsideSite = outsideSiteTest();
       for (const relPath of findFiles(api, "route.ts")) {
         const dir = posixDirname(relPath);
         const srcFile = join(api, relPath);
+        if (isOutsideSite(toPosixPath(relative(projectRoot(), srcFile)))) {
+          continue;
+        }
         if (hasCustomDirective(srcFile)) {
           result.skipped.push(relPath);
           continue;
@@ -1062,7 +1078,6 @@ export const generator: GeneratorDefinition = {
           emitApiFile(
             dir,
             srcFile,
-            api,
             result,
             root.routes.get(toPosixPath(srcFile)),
           );

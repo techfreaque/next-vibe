@@ -47,7 +47,8 @@ function localeDomainOf(resourcePath) {
   if (segments[0] === "vibe") {
     domain = segments.slice(0, 2).join("-");
   } else if (segments[0] === "_pages") {
-    const second = segments[1];
+    // Groups sort the pages of a site or an area and are no area themselves.
+    const second = segments.slice(1).find((name) => !/^\(.+\)$/.test(name));
     domain =
       second && second !== "i18n" && second !== "layout-i18n"
         ? `pages-${second}`

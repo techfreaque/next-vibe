@@ -15,6 +15,7 @@ import {
   findFilesRecursively,
   toPosixPath,
 } from "../../core/generators/shared/utils";
+import { NEXT_APP_DIR } from "../../core/project-paths";
 import { smokeResultSchema } from "../ops/deploy/schema";
 
 const run = promisify(execFile);
@@ -217,7 +218,8 @@ async function candidatePages(
     ["/fr-FR/subscription/buy", false],
   ]);
   const dynamic: string[][] = [];
-  const pages = join(source, "src/_pages");
+  // The generated routes: only the pages this image's site has.
+  const pages = join(source, NEXT_APP_DIR, "[locale]");
   for (const file of findFilesRecursively(pages, (name) =>
     /^page\.tsx?$/.test(name),
   )) {
@@ -274,6 +276,7 @@ async function checkCandidatePage(
   page: Page,
   path: string,
   origin: string,
+  signedIn: boolean,
   expectMissing: boolean,
 ): Promise<string[]> {
   const errors: string[] = [];
@@ -298,7 +301,8 @@ async function checkCandidatePage(
   page.on("response", failedResponse);
   try {
     const response = await page.goto(path, { waitUntil: "domcontentloaded" });
-    if (expectMissing && response?.status() === 404) {
+    const guestRemote = !signedIn && path.endsWith("/subscription/remote");
+    if ((guestRemote || expectMissing) && response?.status() === 404) {
       return errors;
     }
     if (!response?.ok() || !page.url().startsWith(`${origin}/`)) {
@@ -323,9 +327,7 @@ async function checkCandidatePage(
       const expected =
         requestedPage === "subscription"
           ? finalPage === "subscription/overview"
-          : requestedPage === "subscription/remote"
-            ? ["user/settings", "user/login"].includes(finalPage)
-            : finalPage === requestedPage;
+          : finalPage === requestedPage;
       if (!expected) {
         errors.push(`Unexpected subscription destination ${finalPath}`);
       }
@@ -457,6 +459,7 @@ export async function smokeCandidate(
       const runPages = async (
         session: string,
         context: BrowserContext,
+        signedIn: boolean,
       ): Promise<CandidateSessionReport> => {
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_BUDGET_MS);
@@ -466,6 +469,7 @@ export async function smokeCandidate(
             page,
             path,
             origin,
+            signedIn,
             expectMissing,
           );
           if (errors.length > 0 || path.endsWith("/subscription/buy")) {
@@ -484,7 +488,7 @@ export async function smokeCandidate(
         return { session, results };
       };
       const reports = await Promise.allSettled([
-        runPages("guest", guest),
+        runPages("guest", guest, false),
         (async (): Promise<CandidateSessionReport> => {
           const member = await openContext();
           // Issue the same stored session the browser test harness uses, inside
@@ -523,7 +527,7 @@ export async function smokeCandidate(
           await member.addCookies([
             { name: cookie[1], value: cookie[2], url: origin, httpOnly: true },
           ]);
-          return runPages("signed-in", member);
+          return runPages("signed-in", member, true);
         })(),
       ]);
       await writeFile(

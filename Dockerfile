@@ -63,6 +63,9 @@ COPY --exclude=scripts/pack-next-client-manifests.ts --exclude=scripts/pack-next
 ARG VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE=1
 ARG VIBE_IMAGE_REVISION
 ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
+# The site in this image: the group (<id>) below src/_pages.
+ARG VIBE_SITE=unbottled
+ENV VIBE_SITE=$VIBE_SITE
 # Bound V8 old space and the native Tailwind/SWC worker pools separately;
 # the heap limit does not cover them.
 # Start with compact route-handler keys from the patched Next loader.
@@ -104,6 +107,9 @@ FROM base AS tanstack
 # The Vite compiler needs build-time dependencies such as @vitejs/plugin-react.
 RUN NODE_ENV=development bun install --frozen-lockfile --ignore-scripts
 COPY . .
+# The site in this image: the group (<id>) below src/_pages.
+ARG VIBE_SITE=unbottled
+ENV VIBE_SITE=$VIBE_SITE
 RUN RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=12288 VIBE_BUILD_PLACEHOLDER_ENV=true \
     bun src/vibe/platforms/cli/vibe-runtime.ts build --framework=tanstack --migrate=false --seed=false && \
     (test -s .dist-tanstack/server/index.mjs && test -d .dist-tanstack/public || \
@@ -146,6 +152,9 @@ FROM runtime-base AS next
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 VIBE_IMAGE_LAYOUT=true
 ARG VIBE_IMAGE_REVISION
 ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
+# The site in this image: the group (<id>) below src/_pages.
+ARG VIBE_SITE=unbottled
+ENV VIBE_SITE=$VIBE_SITE
 # The local outreach CLI coordinates its file lock with existing Python runners.
 RUN apk add --no-cache python3
 

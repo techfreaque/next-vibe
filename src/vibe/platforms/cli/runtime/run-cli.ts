@@ -126,6 +126,7 @@ export function runCli({
     .option("--preview", earlyT("vibe.help.target"), false) // eslint-disable-line i18next/no-literal-string
     .option("--thea", earlyT("vibe.help.thea"), false) // eslint-disable-line i18next/no-literal-string
     .option("--remote [instanceId]", earlyT("vibe.help.remote")) // eslint-disable-line i18next/no-literal-string
+    .option("--site <id>", earlyT("vibe.help.site")) // eslint-disable-line i18next/no-literal-string
     .option("-y, --yes", earlyT("vibe.help.yes"), false) // eslint-disable-line i18next/no-literal-string
     .option(
       "--platform <platform>", // eslint-disable-line i18next/no-literal-string

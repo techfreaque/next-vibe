@@ -180,6 +180,8 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
+        sideSiteNeedsNoPush:
+          "Server instalasi ini menjalankan situs lain. Buat image \"{{site}}\" dengan --push=false.",
         tanstackRollingDeployUnavailable:
           "Rollout HA menyalin aset Next.js. Buat image TanStack secara lokal dengan --push=false untuk uji terpisah di S2.",
         buildStart: "🐳 Membuat {{image}}:{{tag}} ...",

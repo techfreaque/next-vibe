@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       thea: "Atalho para --remote (usa a instância 'thea')",
       remote:
         "Execute em uma instância remota pelo ID (padrão: thea). A conexão vem do banco de dados ativo.",
+      site: "Trabalhar em outro site (uma pasta em src/_pages), ao lado do indicado no .env",
       interactive: "Entre no modo interativo",
       yes: "Aprova as ferramentas que pedem confirmação. Obrigatório numa instância remota quando o terminal não pode perguntar",
     },

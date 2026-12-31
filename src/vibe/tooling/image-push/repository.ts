@@ -40,6 +40,7 @@ import { parseError } from "../../core/utils/parse-error";
 import { readJournaledMigrations } from "../../database/migrate/journal";
 import type { JournaledMigration } from "../../database/migrate/match";
 import { getRawEnv } from "../../env/env-source";
+import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../env/site";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
 import { pauseChecks } from "../check/repository/turn";
@@ -795,6 +796,16 @@ export class ImagePushRepository {
     t: ImagePushT,
     locale: CountryLanguage,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
+    // Asked here: the release tool of an older commit does not know side sites.
+    const side = sideSite();
+    if (side !== undefined && data.push) {
+      return fail({
+        message: t("post.repository.messages.sideSiteNeedsNoPush", {
+          site: side,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     const commit = ImagePushRepository.resolveCommit(data.commit, logger, t);
     if (!commit.success) {
       return commit;
@@ -1068,7 +1079,12 @@ export class ImagePushRepository {
 
     // The first ref is the transfer tag. Keep candidate tags separate from
     // the production Next tags even when both are built from the same commit.
-    const tags = productionImageTags(data.framework, shortSha, data.tag);
+    const tags = productionImageTags(
+      data.framework,
+      shortSha,
+      data.tag,
+      sideSite(),
+    );
 
     if (data.checkOnly) {
       return success({
@@ -1223,6 +1239,7 @@ export class ImagePushRepository {
             : undefined,
         pushToRegistry: data.push && data.primary && !transferTarget,
         revision: sha,
+        site: process.env[SITE_ENV_KEY] || DEFAULT_SITE,
         created: new Date(),
       }),
     ];

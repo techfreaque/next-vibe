@@ -26,10 +26,6 @@ import {
   type BlogPostSlug,
   formatPostDate,
 } from "@/seo/blog-posts";
-import {
-  blogPostBreadcrumbs,
-  buildBlogPostStructuredData,
-} from "@/seo/page-structured-data";
 import { SearchTopicLinks } from "@/seo/search-topics/content";
 
 import { BlogCategoryBadge } from "../blog/category-badge";
@@ -40,6 +36,10 @@ import {
 } from "../blog/guide-links";
 import { getBlogPostCard } from "../blog/posts-cards";
 import type { RelatedModelLink } from "../blog/related-models-data";
+import {
+  blogPostBreadcrumbs,
+  buildBlogPostStructuredData,
+} from "../blog/structured-data";
 import { SITE_CONTAINER } from "../constants";
 import {
   BreadcrumbTrail,

@@ -1,15 +1,17 @@
 /**
- * One dev server per role (Atlas, Hermes) and folder. A new start replaces the
- * one this folder's PID file names. Servers of other folders are never touched:
- * the new one takes the next free port beside them.
+ * One dev server per role (Atlas, Hermes), site and folder. A new start replaces
+ * the one this role and site's PID file names. Servers of other sites and folders
+ * are never touched: the new one takes the next free port beside them.
  */
 
 import { createServer } from "node:net";
 
 import { parseError } from "../../../core/utils/parse-error";
+import { rememberSideSitePort } from "../../../env/side-site";
 import type { EndpointLogger } from "../../../logger/types";
 import {
   DEV_VITE_SHUTDOWN_GRACE_MS,
+  foreignPidFileReason,
   killPreviousInstance,
   LOCAL_BASE_PORT,
   readPidFilePort,
@@ -59,6 +61,8 @@ async function nextFreePort(
 /** Take over this folder's PID file and choose the port. A string is the reason why not. */
 export async function claimDevSession(params: {
   pidFile: string;
+  /** Where a side site notes its port, to get the same one next time. */
+  portFile: string;
   wantedPort: number;
   /** All ports the server opens when its public one is `port`. */
   portsFor: (port: number) => readonly number[];
@@ -67,6 +71,10 @@ export async function claimDevSession(params: {
   logger: EndpointLogger;
 }): Promise<number | string> {
   const { pidFile, wantedPort, portsFor, logger } = params;
+  const foreign = foreignPidFileReason(pidFile);
+  if (foreign !== undefined) {
+    return foreign;
+  }
   const lock = acquireDevStartupLock(pidFile);
   if (!lock.acquired) {
     return "ownerPid" in lock
@@ -107,6 +115,7 @@ export async function claimDevSession(params: {
       logger.warn(...args);
     }
     writePidFile(pidFile, logger, [], port);
+    rememberSideSitePort(params.portFile, port);
     if (port !== wantedPort) {
       logger.vibe(`Port ${wantedPort} is in use, taking ${port}`);
     }

@@ -13,6 +13,7 @@
 import { isCreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { SETUP_PATH_SEGMENT } from "next-vibe/identity/setup-state";
 
 interface LegacyRoute {
@@ -72,7 +73,13 @@ const RETIRED_SKILL_PREVIEWS = new Set([
 /** Next route groups leaked into old links: /user/(account)/referral. */
 const ROUTE_GROUP_SEGMENT = /\/(?:\(|%28)[a-z-]+(?:\)|%29)(?=\/)/gi;
 
+/** Only to pages the active site has: another site may use the old path itself. */
 function findLegacyRoute(rest: string): LegacyRoute | null {
+  const route = matchLegacyRoute(rest);
+  return route !== null && hasPage(route.target) ? route : null;
+}
+
+function matchLegacyRoute(rest: string): LegacyRoute | null {
   const [section, kind, extra] = rest.split("/");
   if (
     section === "create" ||

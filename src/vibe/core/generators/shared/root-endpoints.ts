@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
-import { getApiDir, getUiDir, VIBE_DIR } from "@/env/paths";
+import { getApiDir, getSiteDir, VIBE_DIR } from "../../project-paths";
 
 import type { ApiSection } from "../../definition/endpoint-base";
 import { endpointHttpPath } from "../../definition/http-address";
@@ -75,7 +75,7 @@ export function collectRootEndpoints(
       errors.push(
         `${file}: root endpoint ${address} conflicts with public/${sourcePath}`,
       );
-    } else if (existsSync(join(getUiDir(), sourcePath, "page.tsx"))) {
+    } else if (existsSync(join(getSiteDir(), sourcePath, "page.tsx"))) {
       errors.push(`${file}: root endpoint ${address} conflicts with a page`);
     } else if (!existsSync(route)) {
       errors.push(`${file}: root endpoint ${address} has no route.ts`);

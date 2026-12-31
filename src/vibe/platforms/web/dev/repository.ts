@@ -23,6 +23,8 @@ import {
   PREFERRED_DB_HOST_ENV,
 } from "../../../core/utils/process-shutdown";
 import { recordDerivedEnvKeys } from "../../../env/derived-env";
+import { devPortFile } from "../../../env/side-site";
+import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../../env/site";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
 import {
@@ -53,6 +55,7 @@ import {
   DEV_VITE_SHUTDOWN_GRACE_MS,
   devPidFileFor,
   LOCAL_BASE_PORT,
+  serverOfOtherSite,
 } from "../pid";
 import type { WebProxyPorts } from "../proxy";
 import { patchPublicUrlPort, withLocalPort } from "../public-url";
@@ -115,10 +118,12 @@ export class DevRepository {
     const isLocalDev = coreEnv.IS_PREVIEW_MODE;
     DevRepository.activePidFile = devPidFileFor(isLocalDev);
 
+    const side = sideSite();
+
     // Wanted port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
     const wantedPort =
       data.port ??
-      (isLocalDev ? LOCAL_BASE_PORT : undefined) ??
+      (isLocalDev && side === undefined ? LOCAL_BASE_PORT : undefined) ??
       DevRepository.portFromUrl(coreEnv.NEXT_PUBLIC_APP_URL) ??
       3000;
     const tanstack = data.framework === ServerFramework.TANSTACK;
@@ -127,6 +132,7 @@ export class DevRepository {
     const pidFile = DevRepository.activePidFile;
     const port = await claimDevSession({
       pidFile,
+      portFile: devPortFile(process.cwd(), isLocalDev),
       wantedPort,
       portsFor: (candidate) => {
         const { appPort, wsPort, disableProxy } =
@@ -299,6 +305,10 @@ export class DevRepository {
     // are always written to the log file, not just terminal stderr.
     setupServerErrorHandlers({ logger, label: "[Dev]", exitCode: 1 });
 
+    if (side !== undefined && !(await DevRepository.generateSideSite(logger))) {
+      process.exit(1);
+    }
+
     // Setup database if not skipped. The import is conditional on purpose —
     // this is the DB seam: a build without a database ships no ./db-setup
     // module and defaults skipDbSetup on, so the import never evaluates.
@@ -343,7 +353,7 @@ export class DevRepository {
       tanstack,
       shutdownController,
       async (dispatchDevPulse) => {
-        if (!data.skipDbSetup) {
+        if (!data.skipDbSetup && serverOfOtherSite(isLocalDev) === undefined) {
           try {
             const { recoverNativeChatsAtBoot } =
               await import("../../../agent/ai-stream/providers/native-agent/chat-lifecycle/recovery");
@@ -368,6 +378,28 @@ export class DevRepository {
       data.watch,
       locale,
     );
+  }
+
+  /** The pages of a side site, before the server reads them. */
+  private static async generateSideSite(
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    const [{ GENERATORS_REGISTRY }, { runGeneratorsInChildProcess }] =
+      await Promise.all([
+        import("@/generated/generators/index"),
+        import("../../../core/generators/child-process"),
+      ]);
+    return runGeneratorsInChildProcess({
+      logger,
+      only: new Set(
+        GENERATORS_REGISTRY.filter(({ perSite }) => perSite).map(
+          ({ key }) => key,
+        ),
+      ),
+      force: false,
+      signal: new AbortController().signal,
+      viteOwnsRouteTree: false,
+    });
   }
 
   /**
@@ -406,6 +438,9 @@ export class DevRepository {
     DevRepository.warnOnOutdatedBun(logger);
     DevRepository.log("");
     DevRepository.log(
+      `  ${formatConfig("Site", process.env[SITE_ENV_KEY] || DEFAULT_SITE)}  ${formatHint("(--site=ID)")}`,
+    );
+    DevRepository.log(
       `  ${formatConfig("Port", port)}  ${formatHint("(--port=N)")}`,
     );
     DevRepository.log(
@@ -416,9 +451,14 @@ export class DevRepository {
     );
     DevRepository.log("");
 
+    const main = serverOfOtherSite(coreEnv.IS_PREVIEW_MODE);
     if (data.skipDbSetup) {
       DevRepository.log(
         `  ${formatConfig("Database", "DISABLED")} ${formatHint("(remove --skip-db-setup to enable)")}`,
+      );
+    } else if (main !== undefined) {
+      DevRepository.log(
+        `  ${formatConfig("Database", "SHARED")} ${formatHint(`(the server of ${main} migrates and seeds it)`)}`,
       );
     } else {
       DevRepository.log(
@@ -442,7 +482,7 @@ export class DevRepository {
 
     DevRepository.log("");
     DevRepository.log(
-      `  ${formatConfig("Background Tasks", data.skipTaskRunner ? "DISABLED" : "ENABLED")} ${formatHint(data.skipTaskRunner ? "(remove --skip-task-runner)" : "(--skip-task-runner)")}`,
+      `  ${formatConfig("Background Tasks", data.skipTaskRunner ? "DISABLED" : sideSite() === undefined ? "ENABLED" : "STANDBY")} ${formatHint(data.skipTaskRunner ? "(remove --skip-task-runner)" : "(--skip-task-runner)")}`,
     );
     DevRepository.log(
       `  ${formatConfig("Code Generators", data.skipGeneratorWatcher || !data.watch ? "DISABLED" : "ENABLED")} ${formatHint(data.skipGeneratorWatcher ? "(remove --skip-generator-watcher)" : "(--skip-generator-watcher)")}`,
@@ -570,7 +610,9 @@ export class DevRepository {
         !shutdownController ||
         shutdownController.signal.aborted ||
         process.env["WHOP_ENVIRONMENT"] !== "sandbox" ||
-        !process.env["WHOP_SANDBOX_API_KEY"]
+        !process.env["WHOP_SANDBOX_API_KEY"] ||
+        // Two listeners would book each event into the shared database twice.
+        serverOfOtherSite(coreEnv.IS_PREVIEW_MODE) !== undefined
       ) {
         return;
       }
@@ -880,6 +922,8 @@ export class DevRepository {
 
       // Set environment to development
       UnifiedTaskRunnerRepository.environment = "development";
+      // All sites share the database: the home site's server is the main node.
+      UnifiedTaskRunnerRepository.standby = sideSite() !== undefined;
 
       // Start the task runner with filtered tasks
       const startResult = UnifiedTaskRunnerRepository.start(

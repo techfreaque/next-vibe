@@ -1,3 +1,6 @@
+// First: paths in the modules below depend on the site.
+import "./site-bootstrap";
+
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,8 +12,10 @@ const MODULE_LOAD_TIME = Date.now();
 import { config } from "dotenv";
 
 import { recordDerivedEnvKeys } from "../../../env/derived-env";
-import { argvPreviewMode } from "../../../env/detect";
+import { argvPreviewMode, isStartCommand } from "../../../env/detect";
 import { findProjectEnvironment } from "../../../env/project-environment";
+import { devPortFile, sideSitePort } from "../../../env/side-site";
+import { sideSite } from "../../../env/site";
 import { Platform } from "../../platforms";
 import { runtimeEnvPlaceholder } from "./runtime-env-placeholders";
 
@@ -30,6 +35,26 @@ function anchorRelativeFileUrl(
     return null;
   }
   return pathToFileURL(join(projectRoot, path)).href;
+}
+
+/** Points a side site at its own server. */
+function applySideSite(root: string): void {
+  const site = sideSite();
+  if (site === undefined) {
+    return;
+  }
+  if (isStartCommand) {
+    // Next.js builds the one app folder of the project, the home site's.
+    process.stderr.write(
+      `A production build or server works for the site in .env only. Set VIBE_SITE=${site} there, or run "vibe dev --site=${site}".\n`,
+    );
+    process.exit(1);
+  }
+  const port = sideSitePort(
+    devPortFile(root, process.env["IS_PREVIEW_MODE"] === "true"),
+  );
+  process.env["NEXT_PUBLIC_APP_URL"] = `http://localhost:${String(port)}`;
+  recordDerivedEnvKeys(process.env, ["NEXT_PUBLIC_APP_URL"]);
 }
 
 /** CLI-specific platforms (subset of Platform that applies to CLI environments) */
@@ -116,6 +141,10 @@ export function loadEnvironment(): EnvironmentResult {
         process.env[key] = anchored;
       }
     }
+  }
+
+  if (projectRoot) {
+    applySideSite(projectRoot);
   }
 
   // Stamp start time so domain env singletons see it in process.env when they evaluate.

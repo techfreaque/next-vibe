@@ -1,5 +1,9 @@
 /** Project-relative paths for disposable artifacts and persistent local state. */
-export const TEMP_DIR = ".tmp";
+import { siteFolder } from "./env/site";
+
+export const SHARED_TEMP_DIR = ".tmp";
+/** Own folder for a side site: its server, logs and caches never meet the others. */
+export const TEMP_DIR = siteFolder(SHARED_TEMP_DIR);
 export const LOCAL_STATE_DIR = "chat-data";
 const PACKAGE_WORK_DIR = `${TEMP_DIR}/package`;
 export const PACKAGE_BUILD_DIR = `${PACKAGE_WORK_DIR}/framework`;
@@ -25,7 +29,8 @@ export const CLI_SESSION_PATH = `${LOCAL_STATE_DIR}/cli/session.json`;
  * storage shares this root and never serves or cleans one.
  */
 export const GENERATED_SECRETS_DIR = `${LOCAL_STATE_DIR}/.secrets`;
-export const PGLITE_STATE_DIR = `${TEMP_DIR}/pglite`;
+/** All sites use one database, so they must find the same host and port. */
+export const PGLITE_STATE_DIR = `${SHARED_TEMP_DIR}/pglite`;
 
 export const LEGACY_ATLAS_DB = "data.db";
 export const LEGACY_HERMES_DB = "data.hermes.db";

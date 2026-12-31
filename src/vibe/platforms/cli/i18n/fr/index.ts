@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       thea: "Raccourci pour --remote (cible l'instance 'thea')",
       remote:
         "Exécuter sur une instance distante par ID (par défaut : thea). La connexion est lue dans la base active.",
+      site: "Travailler sur un autre site (un dossier de src/_pages), à côté de celui de .env",
       interactive: "Passer en mode interactif",
       yes: "Approuve les outils qui demandent une confirmation. Obligatoire sur une instance distante quand le terminal ne peut pas poser la question",
     },

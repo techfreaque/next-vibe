@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { GENERATED_DIR } from "@/env/paths";
+import { getSiteGeneratedDir } from "../../../../core/project-paths";
 
 import type { EndpointLogger } from "../../../../logger/types";
 import type { DevPulseDispatch } from "../../../../tasks/pulse/dev-dispatch";
@@ -79,7 +79,7 @@ export async function startTanstackDev({
   }
   // Ensure the routes directory exists before the TanStack router-generator
   // plugin scans it - it will throw ENOENT if the folder is missing.
-  const routesDir = join(process.cwd(), `${GENERATED_DIR}/app-tanstack/routes`);
+  const routesDir = join(process.cwd(), `${getSiteGeneratedDir()}/app-tanstack/routes`);
   if (!existsSync(routesDir)) {
     mkdirSync(routesDir, { recursive: true });
   }

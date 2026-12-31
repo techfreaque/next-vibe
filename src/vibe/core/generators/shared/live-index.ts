@@ -10,7 +10,7 @@ import "server-only";
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 
-import { getApiDir, getUiDir } from "@/env/paths";
+import { getApiDir, getSiteDir, getUiDir } from "../../project-paths";
 
 import { findFilesRecursively, toPosixPath } from "./utils";
 
@@ -309,9 +309,10 @@ export function buildLiveIndex(): LiveIndex {
   const defaultSkillFiles = new Set(findFilesRecursively(apiDir, "skill.ts"));
   const categoryFiles = new Set(findFilesRecursively(apiDir, "category.ts"));
 
-  const uiDir = getUiDir();
-  const pageFiles = new Set(findFilesRecursively(uiDir, "page.tsx"));
-  const layoutFiles = new Set(findFilesRecursively(uiDir, "layout.tsx"));
+  // The site's files are its routes, see core/site/route-files.ts.
+  const siteDir = getSiteDir();
+  const pageFiles = new Set(findFilesRecursively(siteDir, "page.tsx"));
+  const layoutFiles = new Set(findFilesRecursively(siteDir, "layout.tsx"));
 
   // Build method cache for all definition files
   const methodCache = new Map<string, string[]>();
@@ -537,20 +538,22 @@ export function updateLiveIndex(
     return;
   }
 
-  if (
-    (base === "page.tsx" || base === "layout.tsx") &&
-    normalized.startsWith(`${toPosixPath(getUiDir())}/`)
-  ) {
-    const files = base === "page.tsx" ? index.pageFiles : index.layoutFiles;
-    if (files.has(normalized) !== fileExists) {
-      index.dirty.pageRouteMembership = true;
+  if (base === "page.tsx" || base === "layout.tsx") {
+    if (normalized.startsWith(`${toPosixPath(getSiteDir())}/`)) {
+      const files = base === "page.tsx" ? index.pageFiles : index.layoutFiles;
+      if (files.has(normalized) !== fileExists) {
+        index.dirty.pageRouteMembership = true;
+      }
+      if (fileExists) {
+        files.add(normalized);
+      } else {
+        files.delete(normalized);
+      }
+      index.dirty.platformRoutes = true;
+    } else if (normalized.startsWith(`${toPosixPath(getUiDir())}/`)) {
+      // The generated route is built from what a shared page exports.
+      index.dirty.platformRoutes = true;
     }
-    if (fileExists) {
-      files.add(normalized);
-    } else {
-      files.delete(normalized);
-    }
-    index.dirty.platformRoutes = true;
   }
 }
 

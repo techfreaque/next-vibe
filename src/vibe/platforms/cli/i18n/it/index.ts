@@ -265,6 +265,7 @@ export const translations: typeof enTranslations = {
       thea: "Breve mano per --remote (targets l'istanza 'thea')",
       remote:
         "Eseguire su un'istanza remota da ID (default: thea). Sembra il collegamento dal attivo DB.",
+      site: "Lavora su un altro sito (una cartella in src/_pages), accanto a quello indicato in .env",
       interactive: "Inserire la modalità interattiva",
       yes: "Approva gli strumenti che chiedono una conferma. Obbligatorio su un'istanza remota quando il terminale non può chiedere",
     },

@@ -7,7 +7,7 @@ import {
   rmSync,
   statSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 
 import { z } from "zod";
 
@@ -16,8 +16,8 @@ import {
   getGeneratedDir,
   getNextAppDir,
   getSrcDir,
-  getUiDir,
-} from "@/env/paths";
+  NEXT_APP_DIR,
+} from "../../../../core/project-paths";
 
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
 import { endpointHttpPath } from "../../../../core/definition/http-address";
@@ -35,6 +35,15 @@ import {
   toPosixPath,
   writeFileIfChanged,
 } from "../../../../core/generators/shared/utils";
+import {
+  outsideSiteTest,
+  SITE_SPECIAL_FILES,
+  siteFolderProblem,
+  type SiteRouteFile,
+  siteRouteFiles,
+  siteRouteInputs,
+  unusedSharedPages,
+} from "../../../../core/site/route-files";
 import { parseError } from "../../../../core/utils/parse-error";
 import {
   filterPlatformMarkers,
@@ -47,15 +56,13 @@ const RolesHolderSchema = z.object({
 });
 
 const PROJECT_ROOT = process.cwd();
-const UI_DIR = getUiDir();
 const API_DIR = getApiDir();
 // Directories inside src/ that contain framework/system code — not user API routes.
 const SRC_DIR = getSrcDir();
 const API_EXCLUDE_DIRS = new Set([
-  join(SRC_DIR, "_pages"),
   join(SRC_DIR, "_old"),
   getGeneratedDir(),
-  getNextAppDir(),
+  join(PROJECT_ROOT, NEXT_APP_DIR),
   join(SRC_DIR, "env"),
   join(SRC_DIR, "i18n"),
 ]);
@@ -63,16 +70,7 @@ const OUT_ROOT = getNextAppDir();
 const OUT_UI = join(OUT_ROOT, "[locale]");
 const OUT_API = join(OUT_ROOT, endpointHttpPath({ path: [] }, "[locale]"));
 
-// Special Next.js file names (beyond page/layout/route) that get re-export shells.
-// Files that require "use client" are listed in CLIENT_REQUIRED.
-const SPECIAL_FILES = [
-  "error.tsx",
-  "global-error.tsx",
-  "not-found.tsx",
-  "loading.tsx",
-  "template.tsx",
-  "default.tsx",
-] as const;
+// Special files Next.js only accepts as client modules.
 const CLIENT_REQUIRED = new Set(["error.tsx", "global-error.tsx"]);
 
 // Returns true when a route should be excluded from the Next.js generated app.
@@ -296,17 +294,38 @@ function shell(
   return lines.join("\n");
 }
 
-function emit(
-  srcFiles: string[],
-  srcRoot: string,
+interface ShellSource {
+  srcFile: string;
+  outPath: string;
+}
+
+/** The shell of a route sits where the site has the file. */
+function pageShells(files: readonly SiteRouteFile[]): ShellSource[] {
+  return files.map(({ dir, siteFile, file }) => ({
+    srcFile: file,
+    outPath: join(OUT_UI, dir, basename(siteFile)),
+  }));
+}
+
+function apiShells(
+  srcFiles: readonly string[],
   outRoot: string,
+): ShellSource[] {
+  return srcFiles.map((srcFile) => ({
+    srcFile,
+    outPath: join(outRoot, getPublicApiRoutePath(relative(API_DIR, srcFile))),
+  }));
+}
+
+function emit(
+  shells: readonly ShellSource[],
   kind: ShellKind,
   created: string[],
   skipped: string[],
   errors: { file: string; error: string }[],
   filter?: (f: string) => boolean,
 ): void {
-  for (const srcFile of srcFiles) {
+  for (const { srcFile, outPath } of shells) {
     if (hasCustomDirective(srcFile)) {
       skipped.push(relative(PROJECT_ROOT, srcFile));
       continue;
@@ -315,17 +334,13 @@ function emit(
       skipped.push(relative(PROJECT_ROOT, srcFile));
       continue;
     }
-    const fileName = srcFile.split("/").pop();
-    const sourcePath = relative(srcRoot, srcFile);
-    const outPath = join(
-      outRoot,
-      kind === "route" ? getPublicApiRoutePath(sourcePath) : sourcePath,
-    );
+    const rootMounted =
+      kind === "route" && !outPath.startsWith(`${OUT_API}${sep}`);
     try {
       if (
         writeIfNotCustom(
           outPath,
-          shell(srcFile, outPath, kind, fileName, outRoot === OUT_ROOT),
+          shell(srcFile, outPath, kind, basename(outPath), rootMounted),
         )
       ) {
         created.push(relative(PROJECT_ROOT, outPath));
@@ -490,38 +505,21 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: { definitionModules: true },
   cacheKey: "next-app",
+  perSite: true,
   // The route shells live under src/app (a whole tree, no single artefact);
   // the API route index is written on every successful run.
   output: API_ROUTE_INDEX_FILE,
   findInputs(live) {
-    const specialFiles = [
-      "error.tsx",
-      "global-error.tsx",
-      "not-found.tsx",
-      "loading.tsx",
-      "template.tsx",
-      "default.tsx",
-    ];
-    const specials = specialFiles.flatMap((name) => findFiles(UI_DIR, name));
-    if (live) {
-      return [
-        API_ROUTE_PATH_INPUT,
-        ...live.routeFiles,
-        ...live.definitionFiles,
-        ROOT_ENDPOINTS_INPUT,
-        ...findFiles(UI_DIR, "page.tsx"),
-        ...findFiles(UI_DIR, "layout.tsx"),
-        ...specials,
-      ].toSorted();
-    }
     return [
       API_ROUTE_PATH_INPUT,
-      ...findFiles(API_DIR, "route.ts"),
-      ...findFiles(API_DIR, "definition.ts"),
+      ...(live
+        ? [...live.routeFiles, ...live.definitionFiles]
+        : [
+            ...findFiles(API_DIR, "route.ts"),
+            ...findFiles(API_DIR, "definition.ts"),
+          ]),
       ROOT_ENDPOINTS_INPUT,
-      ...findFiles(UI_DIR, "page.tsx"),
-      ...findFiles(UI_DIR, "layout.tsx"),
-      ...specials,
+      ...siteRouteInputs(),
     ].toSorted();
   },
   async generate(ctx) {
@@ -538,38 +536,36 @@ export const generator: GeneratorDefinition = {
     const errors: { file: string; error: string }[] = [];
 
     // — UI: page.tsx, layout.tsx, and all special Next.js file types —
-    emit(
-      findFiles(UI_DIR, "page.tsx"),
-      UI_DIR,
-      OUT_UI,
-      "page",
-      created,
-      skipped,
-      errors,
+    const siteProblem = siteFolderProblem();
+    const pages = siteRouteFiles("page.tsx");
+    const layouts = siteRouteFiles("layout.tsx");
+    const specials = SITE_SPECIAL_FILES.map((name) => siteRouteFiles(name));
+    const siteErrors = [pages, layouts, ...specials].flatMap(
+      (found) => found.errors,
     );
-    emit(
-      findFiles(UI_DIR, "layout.tsx"),
-      UI_DIR,
-      OUT_UI,
-      "layout",
-      created,
-      skipped,
-      errors,
-    );
-    for (const specialFile of SPECIAL_FILES) {
-      emit(
-        findFiles(UI_DIR, specialFile),
-        UI_DIR,
-        OUT_UI,
-        "special",
-        created,
-        skipped,
-        errors,
-      );
+    if (siteProblem !== undefined || siteErrors.length > 0) {
+      return {
+        summary: "next-app shells (the site cannot be read)",
+        failed: [siteProblem ?? [], siteErrors].flat().join("; "),
+      };
     }
+    const pageSources = pageShells(pages.files);
+    const layoutSources = pageShells(layouts.files);
+    const specialSources = pageShells(specials.flatMap(({ files }) => files));
+    emit(pageSources, "page", created, skipped, errors);
+    emit(layoutSources, "layout", created, skipped, errors);
+    emit(specialSources, "special", created, skipped, errors);
 
     // — API: route.ts shells, skipping WEB_OFF / PRODUCTION_OFF endpoints —
-    const apiRouteFiles = findFiles(API_DIR, "route.ts", [], API_EXCLUDE_DIRS);
+    const isOutsideSite = outsideSiteTest();
+    const apiRouteFiles = findFiles(
+      API_DIR,
+      "route.ts",
+      [],
+      API_EXCLUDE_DIRS,
+    ).filter(
+      (file) => !isOutsideSite(toPosixPath(relative(PROJECT_ROOT, file))),
+    );
     // Fail closed on marker/export drift: a web-enabled endpoint whose route.ts
     // omits the HTTP export would be listed on the web yet 404 in the build.
     const exportDrift = apiRouteFiles.flatMap((f) => {
@@ -591,9 +587,7 @@ export const generator: GeneratorDefinition = {
       hasHttpExports(file) &&
       !isWebExcluded(file, ctx.computed.definitionModules);
     emit(
-      localizedRoutes,
-      API_DIR,
-      OUT_API,
+      apiShells(localizedRoutes, OUT_API),
       "route",
       created,
       skipped,
@@ -601,9 +595,10 @@ export const generator: GeneratorDefinition = {
       isWebRoute,
     );
     emit(
-      apiRouteFiles.filter((file) => root.routes.has(toPosixPath(file))),
-      API_DIR,
-      OUT_ROOT,
+      apiShells(
+        apiRouteFiles.filter((file) => root.routes.has(toPosixPath(file))),
+        OUT_ROOT,
+      ),
       "route",
       created,
       skipped,
@@ -673,11 +668,12 @@ export const generator: GeneratorDefinition = {
     }
 
     // — Stale shell cleanup —
-    cleanupStaleShells(
-      OUT_UI,
-      removed,
-      (outPath) => !existsSync(join(UI_DIR, relative(OUT_UI, outPath))),
+    const uiShells = new Set(
+      [...pageSources, ...layoutSources, ...specialSources].map(
+        ({ outPath }) => outPath,
+      ),
     );
+    cleanupStaleShells(OUT_UI, removed, (outPath) => !uiShells.has(outPath));
     // Also clean API stale shells — remove both missing-source and excluded shells.
     const apiSourceByPublicPath = new Map(
       localizedRoutes.map((srcPath) => [
@@ -700,8 +696,9 @@ export const generator: GeneratorDefinition = {
         failed: errors.map((e) => `${e.file}: ${e.error}`).join("; "),
       };
     }
+    const unused = unusedSharedPages();
     return {
-      summary: `next-app shells (${String(created.length)} created, ${String(skipped.length)} skipped, ${String(removed.length)} removed)`,
+      summary: `next-app shells (${String(created.length)} created, ${String(skipped.length)} skipped, ${String(removed.length)} removed)${unused.length > 0 ? `; shared pages not on this site: ${unused.join(", ")}` : ""}`,
       counts: {
         created: created.length,
         skipped: skipped.length,

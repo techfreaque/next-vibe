@@ -21,6 +21,7 @@ const VALUED_OPTIONS: ReadonlySet<string> = new Set([
   "--output",
   "--platform",
   "--remote",
+  "--site",
 ]);
 
 /** The first argument that is neither an option nor the value of one. */

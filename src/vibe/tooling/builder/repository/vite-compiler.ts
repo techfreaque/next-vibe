@@ -32,7 +32,7 @@ import {
 import type { EvaluatedModules } from "vite/module-runner";
 import { z } from "zod";
 
-import { getSrcDir, ROOT_LAYOUT_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, getSrcDir } from "../../../core/project-paths";
 
 import { transformViteClientLocaleSource } from "../../../core/i18n/core/client-locale-loader.cjs";
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -41,8 +41,11 @@ import {
   fail,
   success,
 } from "../../../core/route/response.schema";
+import { sideGeneratedVitePlugin } from "../../../core/site/generated-files";
+import { rootLayoutDir } from "../../../core/site/route-files";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
+import { sideSite } from "../../../env/site";
 import { maybeColorize, semantic } from "../../../logger/colors";
 import { serverFileLog } from "../../../logger/file";
 import { createNextjsFormatter } from "../../../logger/formatters";
@@ -98,6 +101,29 @@ import {
   tanstackRuntimePublicKeys,
   transformTanstackProductionLocales,
 } from "./tanstack-production";
+
+/** The generated routes and route tree of the active site. */
+function generatedAppDir(): string {
+  return resolve(ROOT_DIR, getSiteGeneratedDir(), "app-tanstack").replaceAll(
+    "\\",
+    "/",
+  );
+}
+
+/** Generated routes work directly from the generator's output: formatting the tree blocks requests. */
+function tanstackRouterConfig(): {
+  enableRouteTreeFormatting: boolean;
+  tmpDir: string;
+  routesDirectory: string;
+  generatedRouteTree: string;
+} {
+  return {
+    enableRouteTreeFormatting: false,
+    tmpDir: TANSTACK_ROUTER_TMP_DIR,
+    routesDirectory: `${generatedAppDir()}/routes`,
+    generatedRouteTree: `${generatedAppDir()}/routeTree.gen.ts`,
+  };
+}
 
 /** Roots Vite may load from: the project plus node_modules' real location. */
 function devFsAllowRoots(): string[] {
@@ -1175,14 +1201,12 @@ class ViteCompiler {
               `${srcDir}/vibe/platforms/web/frameworks/tanstack-start/production-server.ts`,
             ),
           },
-          router: {
-            enableRouteTreeFormatting: false,
-            tmpDir: TANSTACK_ROUTER_TMP_DIR,
-          },
+          router: tanstackRouterConfig(),
           // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
           // so we get importer info in the error message instead of a generic proxy mock.
         }),
         react(),
+        sideGeneratedVitePlugin(),
         nitro({
           preset: "bun",
           buildDir: resolve(ROOT_DIR, TANSTACK_WORK_DIR, "nitro-build"),
@@ -1238,7 +1262,7 @@ class ViteCompiler {
           enforce: "pre",
           transform(code, id) {
             if (
-              !id.startsWith(`${resolve(ROOT_DIR, fileConfig.input)}/routes/`)
+              !id.startsWith(`${generatedAppDir()}/routes/`)
             ) {
               return undefined;
             }
@@ -1412,10 +1436,7 @@ class ViteCompiler {
           { find: /^@\//, replacement: `${srcDir}/` },
           {
             find: "@root-layout",
-            replacement: resolve(ROOT_DIR, ROOT_LAYOUT_DIR).replaceAll(
-              "\\",
-              "/",
-            ),
+            replacement: rootLayoutDir().replaceAll("\\", "/"),
           },
           ...Object.entries(moduleAliases).map(([specifier, relativePath]) => ({
             find: specifier,
@@ -1630,10 +1651,7 @@ class ViteCompiler {
       const moduleAliases = fileConfig.viteOptions?.moduleAliases ?? {};
       const watchRoot = ROOT_DIR.replaceAll("\\", "/");
       const sourceWatchPrefix = `${srcDir.replaceAll("\\", "/")}/`;
-      const tanstackSource = resolve(ROOT_DIR, srcDirectory).replaceAll(
-        "\\",
-        "/",
-      );
+      const tanstackSource = generatedAppDir();
       const tanstackRoutes = `${tanstackSource}/routes/`;
       const tanstackRouteTree = `${tanstackSource}/routeTree.gen.ts`;
       const categoryRegistryDirectory = `${sourceWatchPrefix}generated/categories/`;
@@ -1792,16 +1810,12 @@ class ViteCompiler {
           tailwindVite(),
           tanstackStart({
             srcDirectory,
-            // Generated routes work directly from the generator's output.
-            // Formatting the entire tree blocks dev requests during route edits.
-            router: {
-              enableRouteTreeFormatting: false,
-              tmpDir: TANSTACK_ROUTER_TMP_DIR,
-            },
+            router: tanstackRouterConfig(),
             // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
             // so we get importer info in the error message instead of a generic proxy mock.
           }),
           react(),
+          sideGeneratedVitePlugin(),
           scopedDevDataHmr(sourceWatchPrefix),
           nitro({
             buildDir: resolve(
@@ -2647,8 +2661,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           tsconfigPaths: true,
           alias: [
             { find: /^@\//, replacement: `${srcDir.replaceAll("\\", "/")}/` },
-            // The root layout's location is a constant (ROOT_LAYOUT_DIR), so
-            // generated/app-tanstack/routes/__root.tsx is identical across trees.
+            // The site's own shell, so routes/__root.tsx is the same for all sites.
             {
               find: "@root-layout",
               // POSIX-normalized: a raw Windows backslash path here leaks into
@@ -2656,10 +2669,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
               // alias sits on the root layout, imported everywhere); Firefox
               // parses a bare `C:\...` specifier as `file:///C:/...` and the
               // page renders unstyled.
-              replacement: resolve(ROOT_DIR, ROOT_LAYOUT_DIR).replaceAll(
-                "\\",
-                "/",
-              ),
+              replacement: rootLayoutDir().replaceAll("\\", "/"),
             },
             // next-vibe/ui/* is handled by the next-vibe-ui-ssr-resolver plugin
             // (tanstack-first, web fallback). The negative lookahead excludes it
@@ -2710,6 +2720,13 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                   const filePath = rawFilePath.replaceAll("\\", "/");
                   // Match the directory itself so chokidar never walks its children.
                   const directoryPath = `${filePath}/`;
+                  // A side site's routes lie in the ignored work folder.
+                  if (
+                    sideSite() !== undefined &&
+                    directoryPath.startsWith(`${tanstackSource}/`)
+                  ) {
+                    return false;
+                  }
                   return (
                     // NEXT_DIST_DIR can select a separate root, e.g. .next-perf.
                     filePath.startsWith(nextBuildRootPrefix) ||

@@ -264,6 +264,7 @@ export const translations: typeof enTranslations = {
       thea: "Shorthand for --remote (targets thea) instance)",
       remote:
         "Ejecute en una instancia remota por ID (predeterminado: thea). Busca la conexión desde el DB activo.",
+      site: "Trabaja con otro sitio (una carpeta de src/_pages), junto al que indica .env",
       interactive: "Introducir modo interactivo",
       yes: "Aprueba las herramientas que piden confirmación. Obligatorio en una instancia remota cuando no se puede preguntar en la terminal",
     },

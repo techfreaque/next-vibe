@@ -2,7 +2,7 @@
  * SEO Page Revisions generator (`vibe gen`).
  *
  * Hashes the source files (page.tsx, local helpers and all locale i18n files)
- * of every public route under src/_pages/ and writes
+ * of every public route of the active site and writes
  * src/generated/seo/page-revisions.ts. IndexNow folds each route's content
  * hash into its URL fingerprint so any deploy that edits a page or any of its
  * translations automatically resubmits that route across all SEO locales
@@ -16,7 +16,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 import type {
   GeneratorDefinition,
@@ -27,15 +27,19 @@ import {
   toPosixPath,
   writeGeneratedFile,
 } from "next-vibe/core/generators/shared/utils";
+import { siteRouteFiles } from "next-vibe/core/site/route-files";
 
-import { GENERATED_DIR, getProjectRoot } from "@/env/paths";
+import {
+  getProjectRoot,
+  getSiteGeneratedDir,
+  getUiDir,
+} from "@/env/paths";
 import {
   isSearchTopicPath,
   SEARCH_TOPIC_LINKS,
 } from "@/seo/search-topics/paths";
 
-const OUTPUT_FILE = `${GENERATED_DIR}/seo/page-revisions.ts`;
-const PAGES_REL_DIR = "src/_pages";
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/seo/page-revisions.ts`;
 const SEARCH_TOPICS_DIR = "src/seo/search-topics";
 const MODEL_CATALOG_DIR = "src/vibe/agent/models/public-catalog";
 const MEDIA_STUDIO_DIR = "src/vibe/agent/media/media-studio";
@@ -169,27 +173,6 @@ function containsNestedPage(dir: string): boolean {
   return false;
 }
 
-/** Find every directory containing a `page.tsx` under `src/_pages`. */
-function findRouteDirs(pagesRoot: string): string[] {
-  const dirs: string[] = [];
-  const stack = [pagesRoot];
-  while (stack.length > 0) {
-    const current = stack.pop();
-    if (!current) {
-      continue;
-    }
-    if (hasPageFile(current)) {
-      dirs.push(current);
-    }
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (entry.isDirectory() && !SKIP_DIRS.has(entry.name)) {
-        stack.push(join(current, entry.name));
-      }
-    }
-  }
-  return dirs.toSorted();
-}
-
 function shouldSkipRoute(routePath: string): boolean {
   if (routePath === "/") {
     return true;
@@ -275,16 +258,15 @@ function hashFiles(root: string, files: readonly string[]): string {
 }
 
 export function collectPageRevisions(root: string): Record<string, string> {
-  const pagesRoot = join(root, PAGES_REL_DIR);
-  const routeDirs = findRouteDirs(pagesRoot);
   const revisions: Record<string, string> = {};
-  for (const dir of routeDirs) {
-    const rel = toPosixPath(relative(pagesRoot, dir));
-    const routePath = rel ? `/${rel}` : "/";
+  for (const { dir: route, file } of siteRouteFiles("page.tsx").files) {
+    const dir = dirname(file);
+    const pagesRoot = route === "." ? dir : dir.slice(0, -route.length - 1);
+    const routePath = route === "." ? "/" : `/${route}`;
     if (shouldSkipRoute(routePath)) {
       continue;
     }
-    const pageSource = readFileSync(join(dir, "page.tsx"), "utf8");
+    const pageSource = readFileSync(file, "utf8");
     const ownFiles = collectRouteOwnFiles(dir);
     const sharedFiles = extraSharedDirsForRoute(
       root,
@@ -306,7 +288,7 @@ function renderFile(revisions: Readonly<Record<string, string>>): string {
     "seo-page-revisions generator (src/seo/indexnow/generator.ts)",
     {
       command: "vibe gen",
-      source: "src/_pages/** (page.tsx, helpers and i18n files)",
+      source: "the pages of the active site (page.tsx, helpers and i18n files)",
       routes: entries.length,
     },
   );
@@ -330,13 +312,14 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: {},
   cacheKey: "seo-page-revisions",
+  perSite: true,
   output: OUTPUT_FILE,
   findInputs() {
     const root = getProjectRoot();
     return [
       join(root, "src/seo/indexnow/generator.ts"),
+      ...collectAllSourceFiles(getUiDir()),
       ...[
-        PAGES_REL_DIR,
         SEARCH_TOPICS_DIR,
         MODEL_CATALOG_DIR,
         MEDIA_STUDIO_DIR,

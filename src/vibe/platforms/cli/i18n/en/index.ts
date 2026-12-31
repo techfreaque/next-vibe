@@ -260,6 +260,7 @@ export const translations = {
       thea: "Shorthand for --remote (targets the 'thea' instance)",
       remote:
         "Execute on a remote instance by ID (default: thea). Looks up the connection from the active DB.",
+      site: "Work on another site (a folder below src/_pages), beside the one .env names",
       interactive: "Enter interactive mode",
       yes: "Approve tools that ask for confirmation. Required for them on a remote instance when no terminal prompt is possible",
     },

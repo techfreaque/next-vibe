@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -156,4 +156,43 @@ test("route-area deferrals never exempt framework imports", () => {
     source: { type: "Literal", value: "@/_pages/i18n" },
   });
   expect(reports).toEqual(["src/vibe/example.ts"]);
+});
+
+test("a site passes on shared pages, and only generated code imports a site", () => {
+  const rule = plugin.rules["vibe-internal-boundary"];
+  const refused = (filename: string, specifier: string): boolean => {
+    let reports = 0;
+    rule.create({
+      filename,
+      report: () => {
+        reports += 1;
+      },
+    }).ExportAllDeclaration?.({
+      type: "ExportAllDeclaration",
+      source: { type: "Literal", value: specifier },
+    });
+    return reports > 0;
+  };
+  const cwd = process.cwd();
+  const project = mkdtempSync(join(tmpdir(), "vibe-boundary-"));
+  for (const id of ["one", "two"]) {
+    mkdirSync(join(project, `src/_pages/(${id})`), { recursive: true });
+    writeFileSync(join(project, `src/_pages/(${id})/site.ts`), "");
+  }
+  process.chdir(project);
+  const site = "src/_pages/(one)/pricing/page.tsx";
+  expect(refused(site, "@/_pages/pricing/page")).toBe(false);
+  expect(refused(site, "@/_pages/(one)/texts")).toBe(false);
+  expect(refused("src/generated/site/index.ts", "@/_pages/(one)/site")).toBe(false);
+  expect(refused(site, "@/_pages/(two)/texts")).toBe(true);
+  expect(refused(site, "../../(two)/texts")).toBe(true);
+  expect(refused("src/_pages/help/page.tsx", "@/_pages/(one)/texts")).toBe(true);
+  expect(refused("src/credits/widget.tsx", "@/_pages/(one)/texts")).toBe(true);
+  expect(refused("src/vibe/example.ts", "@/_pages/(one)/texts")).toBe(true);
+  // A group without a site.ts holds shared pages: the page folder in it counts.
+  expect(refused("src/_pages/(shop)/plans/page.tsx", "@/_pages/(shop)/plans/_shared/a")).toBe(false);
+  expect(refused("src/_pages/(shop)/plans/page.tsx", "@/_pages/(shop)/cart/_shared/a")).toBe(true);
+  expect(refused(site, "@/_pages/(shop)/plans/page")).toBe(false);
+  process.chdir(cwd);
+  rmSync(project, { recursive: true, force: true });
 });

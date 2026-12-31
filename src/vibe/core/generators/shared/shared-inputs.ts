@@ -15,7 +15,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { getApiDir } from "@/env/paths";
+import { getApiDir } from "../../project-paths";
 
 import type { EndpointLogger } from "../../../logger/types";
 import type { ApiSection } from "../../definition/endpoint-base";
@@ -150,6 +150,11 @@ export interface GeneratorDefinition {
    * undone. Those omit it and keep the inputs-only behaviour.
    */
   output?: string | readonly string[];
+  /**
+   * The output depends on the site and goes to `getSiteGeneratedDir()`. Everything
+   * else is the same for all sites and is written once.
+   */
+  perSite?: boolean;
   generate: (ctx: GeneratorContext) => Promise<GeneratorResult>;
 }
 

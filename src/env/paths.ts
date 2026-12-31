@@ -1,5 +1,13 @@
 import { join, relative } from "node:path";
 
+import {
+  DEFAULT_SITE,
+  PAGES_DIR,
+  SITE_ENV_KEY,
+  siteFolder,
+  siteSourceDir,
+} from "next-vibe/env/site";
+
 /**
  * The directory the user actually invoked from.
  *
@@ -153,11 +161,22 @@ export function getApiDir(): string {
 }
 
 /**
- * Base directory for UI pages/layouts.
- * Used by tanstack-start, next-app, and native generators.
+ * Absolute path of the active site. Its `page.tsx` and `layout.tsx` files are
+ * the routes: nothing outside this folder gets an address.
+ */
+export function getSiteDir(): string {
+  return join(
+    process.cwd(),
+    siteSourceDir(process.env[SITE_ENV_KEY]?.trim() || DEFAULT_SITE),
+  );
+}
+
+/**
+ * Folder of all pages: the groups of the sites, and the pages they share. A
+ * shared one is on a site when the site's group passes it on.
  */
 export function getUiDir(): string {
-  return join(process.cwd(), "src", "_pages");
+  return join(process.cwd(), PAGES_DIR);
 }
 
 /**
@@ -169,16 +188,34 @@ export function getUiDir(): string {
  * root route imports `@root-layout/layout` rather than hardcoding a location
  * that only makes sense in one layout.
  */
-export const ROOT_LAYOUT_DIR = "src/_pages" as const;
+export const ROOT_LAYOUT_DIR = PAGES_DIR;
+
+/**
+ * Where output that depends on the site goes: {@link GENERATED_DIR}, or the work
+ * folder of a site that runs beside the home site. Imports keep saying
+ * `@/generated/...`; the CLI and the dev server load the side site's file
+ * instead (`core/site/generated-files.ts`).
+ */
+export function getSiteGeneratedDir(): string {
+  const folder = siteFolder(".tmp");
+  return folder === ".tmp" ? GENERATED_DIR : `${folder}/generated`;
+}
 
 /** Absolute path to the generated-output directory (`src/generated`). */
 export function getGeneratedDir(): string {
   return join(process.cwd(), GENERATED_DIR);
 }
 
-/** Absolute path to the generated Next.js App Router directory (`src/app`). */
+/**
+ * Absolute path to the generated Next.js App Router directory: `src/app`, or the
+ * work folder of a site that runs beside the home site.
+ */
 export function getNextAppDir(): string {
-  return join(process.cwd(), NEXT_APP_DIR);
+  const folder = siteFolder(".tmp");
+  return join(
+    process.cwd(),
+    folder === ".tmp" ? NEXT_APP_DIR : `${folder}/next/${NEXT_APP_DIR}`,
+  );
 }
 
 /** Absolute path to the framework directory (`src/vibe`). */

@@ -16,10 +16,11 @@ import "server-only";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { GENERATED_DIR, getApiDir, getProjectRoot } from "@/env/paths";
+import { GENERATED_DIR, getApiDir, getProjectRoot } from "../project-paths";
 import type { GeneratorEntry } from "@/generated/generators/index";
 
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { sideSite } from "../../env/site";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import {
@@ -235,9 +236,12 @@ export class GeneratorRunner {
     inputsBeforeScan: ReadonlySet<string> | undefined,
   ): Promise<RunOutcome> {
     let preRunFingerprint: string | null = null;
-    if (!opts.noCache && !opts.force && gen.cacheKey) {
+    const side = gen.perSite ? sideSite() : undefined;
+    const cacheKey =
+      gen.cacheKey && side ? `${gen.cacheKey}@${side}` : gen.cacheKey;
+    if (!opts.noCache && !opts.force && cacheKey) {
       const inputs = gen.findInputs(opts.live);
-      if (isUnchanged(gen.cacheKey, inputs, gen.output, genState)) {
+      if (isUnchanged(cacheKey, inputs, gen.output, genState)) {
         return { status: "skipped" };
       }
       // An input that appeared after the scan is not in this run's output:
@@ -256,7 +260,7 @@ export class GeneratorRunner {
       return {
         status: "ran",
         summary: result.summary,
-        cacheKey: gen.cacheKey,
+        cacheKey,
         preRunFingerprint,
       };
     } catch (error) {

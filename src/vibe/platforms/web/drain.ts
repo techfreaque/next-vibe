@@ -45,6 +45,7 @@ import { join } from "node:path";
 
 import { activeAiWork } from "../../agent/ai-stream/repository/run-state/active-loops";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
+import { TEMP_DIR } from "../../working-paths";
 import { bodyUploadCount } from "./body-uploads";
 import {
   oldestInFlightRequest,
@@ -52,7 +53,7 @@ import {
 } from "./in-flight-requests";
 
 /** Drain control directory, relative to the process cwd. */
-export const DRAIN_DIR = join(".tmp", "drain");
+export const DRAIN_DIR = join(TEMP_DIR, "drain");
 
 export const OVERRULED_FILE = "overruled";
 

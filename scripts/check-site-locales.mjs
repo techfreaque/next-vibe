@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { Glob } from "bun";
 
 import { GUIDES_PENDING_PT_ID } from "../src/seo/blog-posts.ts";
+import { outsideSiteTest } from "../src/vibe/core/site/route-files.ts";
 
 // Run with Bun so the verifier reads the same TypeScript dictionaries as SSR.
 // --allow-protected lists the explicitly deferred design scopes separately.
@@ -36,6 +37,7 @@ const devanagariDigits = /[\u0966-\u096F]/;
 const protectedScope =
   /^src\/(?:_pages\/skill\/\[skillId\]\/|vibe\/agent\/(?:chat\/folder[^/]*\/|ai-stream\/stream\/widget\/chat-ui\/))/;
 const root = resolve(import.meta.dirname, "..");
+const isOutsideSite = outsideSiteTest();
 const errors = [];
 const deferred = [];
 let scopes = 0;
@@ -93,6 +95,9 @@ for (const english of [
   ...new Glob("src/**/en/index.ts").scanSync({ cwd: root }),
 ].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
   const scope = dirname(dirname(english));
+  if (isOutsideSite(scope)) {
+    continue;
+  }
   if (!existsSync(join(root, scope, "fr/index.ts"))) {
     errors.push(`${scope} has no French reference`);
   }

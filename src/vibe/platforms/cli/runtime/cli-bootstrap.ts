@@ -24,6 +24,7 @@ const CLI_FLAGS_WITH_REQUIRED_VALUE = new Set([
   "-o",
   "--output",
   "--platform",
+  "--site",
 ]);
 
 /**

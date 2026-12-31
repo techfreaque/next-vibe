@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       thea: "Skrót od --remote (celuje w instancję 'thea')",
       remote:
         "Wykonaj na zdalnej instancji po ID (domyślnie: thea). Połączenie pobierane z aktywnej bazy.",
+      site: "Pracuj na innej witrynie (folder w src/_pages), obok tej z pliku .env",
       interactive: "Włącz tryb interaktywny",
       yes: "Zatwierdza narzędzia, które proszą o potwierdzenie. Na zdalnej instancji wymagane, gdy terminal nie może zapytać",
     },

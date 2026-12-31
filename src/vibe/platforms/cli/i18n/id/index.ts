@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       thea: "Singkatan dari --remote yang menargetkan instans 'thea'",
       remote:
         "Jalankan di instans jarak jauh berdasarkan ID (bawaan: thea). Koneksi dicari di basis data yang aktif.",
+      site: "Kerjakan situs lain (folder di src/_pages), berdampingan dengan situs di .env",
       interactive: "Masuk ke mode interaktif",
       yes: "Setujui tool yang meminta konfirmasi. Wajib untuk tool itu di instance remote jika terminal tidak bisa bertanya",
     },

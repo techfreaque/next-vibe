@@ -4,14 +4,12 @@ import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { SEO_DEFAULT_LOCALE } from "next-vibe/core/i18n/core/seo-locales";
 
-import {
-  buildBlogPostStructuredData,
-  pageUrl,
-} from "@/seo/page-structured-data";
+import { pageUrl } from "@/seo/page-structured-data";
 import { buildLlmsTxt } from "@/seo/llms/build-llms";
 import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import { guideCards, skillCards } from "./guide-cards";
 import { getBlogPostCard, listBlogPostCards } from "./posts-cards";
+import { buildBlogPostStructuredData } from "./structured-data";
 import { BLOG_POSTS, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import {
   BUSINESS_HUB_SKILLS,

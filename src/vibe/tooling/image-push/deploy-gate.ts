@@ -49,6 +49,7 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import { SIDE_SITE_ENV_KEY } from "../../env/site";
 import type { EndpointLogger } from "../../logger/types";
 import { nodeModulesLinkRefusal } from "../check/repository/node-modules-guard";
 import { imagePushEnv } from "./env";
@@ -271,6 +272,8 @@ export function buildGateChildEnv(
   delete childEnv.VIBE_REGENERATE_EMBEDDINGS;
   delete childEnv.DATABASE_URL;
   delete childEnv.HERMES_DATABASE_URL;
+  // The exported tree has no .env: VIBE_SITE alone names its site.
+  delete childEnv[SIDE_SITE_ENV_KEY];
   return childEnv;
 }
 

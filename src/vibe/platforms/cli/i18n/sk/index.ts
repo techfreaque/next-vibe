@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       thea: "Skratka pre --remote, ktorá cieli na inštanciu thea",
       remote:
         "Spustiť na vzdialenej inštancii podľa ID (predvolené: thea). Pripojenie sa vyhľadá v aktívnej databáze.",
+      site: "Pracovať s iným webom (priečinok v src/_pages) popri tom, ktorý určuje .env",
       interactive: "Prejsť do interaktívneho režimu",
       yes: "Schváli nástroje, ktoré žiadajú potvrdenie. Na vzdialenej inštancii povinné, keď sa terminál nemôže opýtať",
     },

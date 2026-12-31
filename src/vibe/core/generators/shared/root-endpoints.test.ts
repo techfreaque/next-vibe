@@ -22,7 +22,10 @@ test("updates root, API and page routes while Vite owns the route tree", async (
   const source = join(project, "src", "llms.txt");
   try {
     mkdirSync(source, { recursive: true });
-    mkdirSync(join(project, "src", "_pages"));
+    const site = join(project, "src", "_pages", "(unbottled)");
+    mkdirSync(site, { recursive: true });
+    writeFileSync(join(site, "site.ts"), "");
+    writeFileSync(join(site, "page.tsx"), "export default function Page() { return null; }\n");
     writeFileSync(join(source, "definition.ts"), "");
     writeFileSync(join(source, "route.ts"), "export function GET() {}\n");
     process.chdir(project);
@@ -98,13 +101,13 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     expect(existsSync(shell)).toBe(false);
 
     clearDirtyFlags(index);
-    const pageDir = join(project, "src", "_pages", "page-registration-probe");
+    const pageDir = join(site, "page-registration-probe");
     const page = join(pageDir, "page.tsx");
     const layout = join(pageDir, "layout.tsx");
     mkdirSync(pageDir);
     writeFileSync(page, "export default function Page() { return null; }\n");
     writeFileSync(layout, "export default function Layout() { return null; }\n");
-    expect(addDirectoryToLiveIndex(index, "_pages/page-registration-probe", pageDir)).toBe(true);
+    expect(addDirectoryToLiveIndex(index, "_pages/(unbottled)/page-registration-probe", pageDir)).toBe(true);
     expect(index.dirty.pageRouteMembership).toBe(true);
     expect(index.dirty.apiRouteRegistration).toBe(false);
     const pageShell = join(generated, "app-tanstack", "routes", "$locale.page-registration-probe.index.tsx");
@@ -118,7 +121,7 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     updateLiveIndex(index, "change", layout);
     expect(index.dirty.pageRouteMembership).toBe(false);
     rmSync(pageDir, { recursive: true });
-    removeDirectoryRoutesFromLiveIndex(index, "_pages/page-registration-probe", pageDir);
+    removeDirectoryRoutesFromLiveIndex(index, "_pages/(unbottled)/page-registration-probe", pageDir);
     expect(index.dirty.pageRouteMembership).toBe(true);
     expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();
     expect(existsSync(pageShell)).toBe(false);

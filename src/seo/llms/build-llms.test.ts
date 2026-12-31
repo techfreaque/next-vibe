@@ -23,8 +23,8 @@ import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 import { getUiDir } from "@/env/paths";
 
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildBlogPostStructuredData } from "@/_pages/story/blog/structured-data";
 import {
-  buildBlogPostStructuredData,
   buildBusinessStructuredData,
   buildPlanOffers,
   buildPricingStructuredData,

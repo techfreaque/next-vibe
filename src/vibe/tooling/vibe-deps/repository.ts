@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
 
-import { getSrcDir, VIBE_IMPORT_ALIAS } from "@/env/paths";
+import { getSrcDir, VIBE_IMPORT_ALIAS } from "../../core/project-paths";
 
 import { toImportUrl, toPosixPath } from "../../core/generators/shared/utils";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -21,6 +21,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { outsideSiteTest } from "../../core/site/route-files";
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import type { VibeDepsConfig, VibeDepsViolationKind } from "./config-types";
@@ -670,7 +671,13 @@ function scanTsFiles(dir: string, results: string[] = []): string[] {
       }
     }
   }
-  return results;
+  if (!atProjectRoot) {
+    return results;
+  }
+  const isOutsideSite = outsideSiteTest();
+  return results.filter(
+    (file) => !isOutsideSite(toPosixPath(relative(PROJECT_ROOT, file))),
+  );
 }
 
 const TEST_SUFFIX_RE = /\.(test|spec)\.(tsx?)$/;

@@ -9,12 +9,9 @@ import {
   type CountryLanguage,
   LanguagesArr,
 } from "next-vibe/core/i18n/core/config";
-import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
-import { scopedTranslation as blogScopedTranslation } from "@/_pages/story/blog/i18n";
-import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
 import { scopedTranslation as subscriptionPageTranslation } from "@/_pages/subscription/i18n";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
@@ -30,7 +27,6 @@ import {
   ProductIds,
   productsRepository,
 } from "@/products/platform-products";
-import { BLOG_POSTS, type BlogPostSlug } from "@/seo/blog-posts";
 import { type BreadcrumbEntry, withHomeBreadcrumb } from "@/seo/breadcrumbs";
 import { scopedTranslation } from "@/seo/i18n";
 
@@ -393,30 +389,6 @@ export function buildPricingStructuredData({
   };
 }
 
-/** BlogPosting + BreadcrumbList for one post (null for an unknown slug). */
-export function buildBlogPostStructuredData({
-  locale,
-  slug,
-}: {
-  locale: CountryLanguage;
-  slug: BlogPostSlug;
-}): JsonLdNode | null {
-  const card = getBlogPostCard(slug, locale);
-  if (card === undefined) {
-    return null;
-  }
-  const published = BLOG_POSTS[slug].date;
-  return buildPostStructuredData(locale, {
-    title: card.title,
-    description: card.excerpt,
-    section: card.categoryTitle,
-    path: card.path,
-    published,
-    language: getLanguageFromLocale(locale),
-    crumbs: blogPostBreadcrumbs(locale, { name: card.title, path: card.path }),
-  });
-}
-
 /** BlogPosting + BreadcrumbList for any dated text: a post, a diary entry. */
 export function buildPostStructuredData(
   locale: CountryLanguage,
@@ -456,15 +428,6 @@ export function buildPostStructuredData(
       buildBreadcrumbList(locale, post.crumbs),
     ],
   };
-}
-
-/** The shared section and leaf shown in a blog post's trails. */
-export function blogPostBreadcrumbs(
-  locale: CountryLanguage,
-  post: BreadcrumbEntry,
-): BreadcrumbEntry[] {
-  const { t } = blogScopedTranslation.scopedT(locale);
-  return [{ name: t("page.title"), path: "/story/blog" }, post];
 }
 
 /** Ordered public links shown by a directory or index page. */

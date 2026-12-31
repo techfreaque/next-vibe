@@ -113,6 +113,24 @@ function getFilename(context: RuleContext): string {
 }
 
 const PAGES_PATH_FRAGMENT = "/src/_pages/";
+const SITE_PATH = /\/(src\/_pages\/(\([^/]+\)))(?:\/|$)/;
+
+const siteGroups = new Map<string, boolean>();
+
+/**
+ * The site a path lies in: a group of pages with a `site.ts`. A site composes
+ * pages, nothing uses a site. Oxlint runs at the project root.
+ */
+function siteOf(path: string): string | null {
+  const [, folder, group] = SITE_PATH.exec(path) ?? [];
+  if (folder === undefined || group === undefined) {
+    return null;
+  }
+  const file = resolve(folder, "site.ts");
+  const site = siteGroups.get(file) ?? existsSync(file);
+  siteGroups.set(file, site);
+  return site ? group : null;
+}
 
 function resolveImportPath(
   specifier: string,
@@ -145,21 +163,25 @@ function resolveImportPath(
   return `/${stack.join("/")}`;
 }
 
-/** Top-level route area, or the locale root for files directly in _pages. */
+/**
+ * Top-level route area, or the locale root for files directly in _pages. A
+ * group of shared pages, such as `(shop)`, only sorts the areas inside it.
+ */
 function pageFolder(path: string): string | null {
   const offset = path.lastIndexOf(PAGES_PATH_FRAGMENT);
   if (offset === -1) {
     return path.endsWith("/src/_pages") ? "" : null;
   }
   const routePath = path.slice(offset + PAGES_PATH_FRAGMENT.length);
-  const slash = routePath.indexOf("/");
-  return slash === -1 ? "" : routePath.slice(0, slash);
+  const [area, ...rest] = routePath.replace(/^\([^/]+\)\//, "").split("/");
+  return rest.length === 0 || area === undefined ? "" : area;
 }
 
 function isPageEntryAdapter(filename: string): boolean {
   return (
     filename.includes("/src/app/") ||
     filename.includes("/src/generated/") ||
+    siteOf(filename) !== null ||
     /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(filename)
   );
 }
@@ -233,6 +255,10 @@ const PAGE_MESSAGE =
   "Page modules may only be imported within their own route folder. " +
   "Move shared code to its owning module and import it from there.";
 
+const SITE_MESSAGE =
+  "Only generated code may import a site. " +
+  "Shared code gets it from src/generated/site, another site not at all.";
+
 // ============================================================
 // Rule
 // ============================================================
@@ -266,10 +292,13 @@ const vibeBoundaryRule = {
     );
     const importingFolder = pageFolder(filename);
     const entryAdapter = isPageEntryAdapter(filename);
+    const importingSite = siteOf(filename);
+    const mayImportSites =
+      importingSite === null && isPageEntryAdapter(filename);
     const checkAppPages =
       !entryAdapter &&
       (importingFolder === null || !deferredPageFolders.has(importingFolder));
-    if (!inFramework && !checkAppPages) {
+    if (!inFramework && !checkAppPages && mayImportSites) {
       return {};
     }
     const baselineFile = context.options?.[0]?.frameworkAliasBaselineFile;
@@ -290,6 +319,17 @@ const vibeBoundaryRule = {
     function check(node: OxlintASTNode, specifier: string): void {
       const resolved = resolveImportPath(specifier, filename);
       if (resolved === null) {
+        return;
+      }
+      const targetSite = siteOf(resolved);
+      if (targetSite !== null) {
+        if (
+          !mayImportSites &&
+          targetSite !== importingSite &&
+          !hasDisableComment(context, node)
+        ) {
+          context.report({ node, message: SITE_MESSAGE });
+        }
         return;
       }
       const targetFolder = pageFolder(resolved);

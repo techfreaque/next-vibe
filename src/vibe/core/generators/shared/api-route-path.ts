@@ -1,6 +1,11 @@
 import { relative } from "node:path";
 
-import { getApiDir, getVibeDir, VIBE_DIR } from "@/env/paths";
+import {
+  getApiDir,
+  getUiDir,
+  getVibeDir,
+  VIBE_DIR,
+} from "../../project-paths";
 
 /** Source input shared by the endpoint and HTTP route generators. */
 export const API_ROUTE_PATH_INPUT = `${VIBE_DIR}/core/generators/shared/api-route-path.ts`;
@@ -21,5 +26,9 @@ export function getPublicApiRoutePath(sourcePath: string): string {
     }
     return agentPrefix + agentPath;
   }
-  return path;
+  // An endpoint of one site: `_pages/(shop)/orders` is `shop/orders`.
+  const pagesDir = relative(getApiDir(), getUiDir()).replaceAll("\\", "/");
+  return path.startsWith(`${pagesDir}/(`)
+    ? path.slice(pagesDir.length + 1).replace(/^\(([^/]+)\)/, "$1")
+    : path;
 }

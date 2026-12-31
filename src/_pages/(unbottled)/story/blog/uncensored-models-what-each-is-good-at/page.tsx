@@ -1,0 +1,2 @@
+export { default } from "@/_pages/story/blog/uncensored-models-what-each-is-good-at/page";
+export * from "@/_pages/story/blog/uncensored-models-what-each-is-good-at/page";

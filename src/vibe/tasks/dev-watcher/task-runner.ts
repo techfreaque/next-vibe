@@ -42,6 +42,8 @@ const devWatcherTaskRunner: TaskRunner<TasksTranslationKey> = {
   category: TaskCategory.DEVELOPMENT,
   enabled: coreEnv.NODE_ENV === Environment.DEVELOPMENT,
   priority: CronTaskPriority.MEDIUM,
+  // Every dev server regenerates the pages of its own site.
+  onStandby: true,
 
   async run({ logger, signal, skipTanstack }) {
     if (coreEnv.NODE_ENV !== Environment.DEVELOPMENT) {

@@ -9,20 +9,42 @@ import {
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
-import { getSrcDir, getUiDir, VIBE_IMPORT_ALIAS } from "@/env/paths";
+import {
+  getProjectRoot,
+  getSiteGeneratedDir,
+  VIBE_IMPORT_ALIAS,
+} from "../../core/project-paths";
 
 import { findFilesByName } from "../../core/generators/shared/scanner";
 import type { GeneratorDefinition } from "../../core/generators/shared/shared-inputs";
+import {
+  appImportPath,
+  siteFolderProblem,
+  siteRouteFiles,
+  siteRouteInputs,
+} from "../../core/site/route-files";
 import { parseError } from "../../core/utils/parse-error";
 
-const SOURCE_DIR = getUiDir();
-const TARGET_DIR = join(getSrcDir(), "generated/app-native/[locale]");
+const TARGET_DIR = join(
+  getProjectRoot(),
+  getSiteGeneratedDir(),
+  "app-native/[locale]",
+);
 const ROUTE_FILES: ReadonlyArray<{
-  source: "page" | "layout";
+  source: "page.tsx" | "layout.tsx";
   target: "index.tsx" | "_layout.tsx";
+  wrapper: string;
 }> = [
-  { source: "page", target: "index.tsx" },
-  { source: "layout", target: "_layout.tsx" },
+  {
+    source: "page.tsx",
+    target: "index.tsx",
+    wrapper: "createPageWrapperWithImport",
+  },
+  {
+    source: "layout.tsx",
+    target: "_layout.tsx",
+    wrapper: "createLayoutWrapperWithImport",
+  },
 ];
 
 function hasCustomDirective(filePath: string): boolean {
@@ -67,13 +89,14 @@ function formatCall(fnName: string, importPath: string): string {
   return `export default ${fnName}(\n  () =>\n    import("${importPath}"),\n);`;
 }
 
-function pageContent(relativePath: string, kind: "page" | "layout"): string {
-  const importPath = `@/_pages${relativePath ? `/${relativePath}` : ""}/${kind}`;
-  const wrapperPath = `${VIBE_IMPORT_ALIAS}/platforms/react-native/nextjs-compat-wrapper`;
-  if (kind === "page") {
-    return `import { createPageWrapperWithImport } from "${wrapperPath}";\n${formatCall("createPageWrapperWithImport", importPath)}\n`;
-  }
-  return `import { createLayoutWrapperWithImport } from "${wrapperPath}";\n${formatCall("createLayoutWrapperWithImport", importPath)}\n`;
+/** Everything before the import path. Also tells a generated file from others. */
+function wrapperImport(wrapper: string): string {
+  return `import { ${wrapper} } from "${VIBE_IMPORT_ALIAS}/platforms/react-native/nextjs-compat-wrapper";\nexport default ${wrapper}(`;
+}
+
+function fileContent(wrapper: string, importPath: string): string {
+  const head = wrapperImport(wrapper);
+  return `${head.slice(0, head.lastIndexOf("export default"))}${formatCall(wrapper, importPath)}\n`;
 }
 
 export const generator: GeneratorDefinition = {
@@ -81,16 +104,12 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: {},
   cacheKey: "native-indexes",
+  perSite: true,
   findInputs(live) {
-    const pagesDir = getUiDir();
     return [
       import.meta.path,
       ...(live?.routeFiles ?? []),
-      ...ROUTE_FILES.flatMap(({ source }) =>
-        findFilesByName(pagesDir, `${source}.tsx`).map(
-          ({ fullPath }) => fullPath,
-        ),
-      ),
+      ...siteRouteInputs(),
     ].toSorted();
   },
   async generate() {
@@ -99,50 +118,52 @@ export const generator: GeneratorDefinition = {
     const removed: string[] = [];
     const errors: { file: string; error: string }[] = [];
 
-    if (!existsSync(SOURCE_DIR)) {
+    const sources = ROUTE_FILES.map((routeFile) => ({
+      ...routeFile,
+      ...siteRouteFiles(routeFile.source),
+    }));
+    const siteErrors = [
+      siteFolderProblem() ?? [],
+      sources.flatMap((found) => found.errors),
+    ].flat();
+    if (siteErrors.length > 0) {
       return {
-        summary: "native indexes (source dir missing)",
-        counts: { created: 0, skipped: 0, removed: 0 },
+        summary: "native indexes (the site cannot be read)",
+        failed: siteErrors.join("; "),
       };
     }
 
     mkdirSync(TARGET_DIR, { recursive: true });
 
-    for (const { source, target } of ROUTE_FILES) {
-      const sourceDirs = new Set(
-        findFiles(SOURCE_DIR, `${source}.tsx`).map((file) =>
-          toPosix(dirname(file)),
-        ),
-      );
-      for (const rel of sourceDirs) {
-        const targetPath = join(TARGET_DIR, rel, target);
+    for (const { target, wrapper, files } of sources) {
+      for (const { dir, file } of files) {
+        const targetPath = join(TARGET_DIR, dir, target);
         try {
           if (hasCustomDirective(targetPath)) {
-            skipped.push(rel);
+            skipped.push(dir);
             continue;
           }
           mkdirSync(dirname(targetPath), { recursive: true });
           writeFileSync(
             targetPath,
-            pageContent(rel === "." ? "" : rel, source),
+            fileContent(wrapper, appImportPath(file)),
             "utf-8",
           );
-          created.push(rel);
+          created.push(dir);
         } catch (error) {
-          errors.push({ file: rel, error: parseError(error).message });
+          errors.push({ file: dir, error: parseError(error).message });
         }
       }
 
+      const siteDirs = new Set(files.map(({ dir }) => dir));
       for (const file of findFiles(TARGET_DIR, target)) {
-        const rel = toPosix(dirname(file));
-        if (sourceDirs.has(rel)) {
+        if (siteDirs.has(toPosix(dirname(file)))) {
           continue;
         }
         const targetPath = join(TARGET_DIR, file);
         try {
           if (
-            readFileSync(targetPath, "utf-8") ===
-            pageContent(rel === "." ? "" : rel, source)
+            readFileSync(targetPath, "utf-8").startsWith(wrapperImport(wrapper))
           ) {
             unlinkSync(targetPath);
             removed.push(file);

@@ -12,6 +12,7 @@ describe("dockerBuildArgs", () => {
     platform: "linux/amd64",
     refs: ["next-vibe:0123456", "next-vibe:latest"],
     revision,
+    site: "unbottled",
     created: new Date("2026-11-24T04:15:00+01:00"),
   };
 
@@ -36,6 +37,8 @@ describe("dockerBuildArgs", () => {
       "io.next-vibe.image-push.refs=next-vibe:0123456,next-vibe:latest",
       "--build-arg",
       `VIBE_IMAGE_REVISION=${revision}`,
+      "--build-arg",
+      "VIBE_SITE=unbottled",
       "--load",
       contextDir,
     ]);
@@ -90,6 +93,9 @@ describe("dockerBuildArgs", () => {
     expect(
       productionImageTags(ServerFramework.NEXT, "0123456", "release"),
     ).toEqual(["release", "0123456", "latest"]);
+    expect(
+      productionImageTags(ServerFramework.NEXT, "0123456", undefined, "shop"),
+    ).toEqual(["shop-0123456"]);
     expect(productionImageTags(ServerFramework.TANSTACK, "0123456")).toEqual([
       "tanstack-0123456",
     ]);

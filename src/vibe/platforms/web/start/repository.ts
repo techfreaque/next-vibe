@@ -40,6 +40,7 @@ import { scopedTranslation as dockerOperationsScopedTranslation } from "../../..
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
 import { isDevCommand } from "../../../env/detect";
 import { Environment } from "../../../env/env-util";
+import { sideSite } from "../../../env/site";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
@@ -94,6 +95,7 @@ import {
   IS_IMAGE_LAYOUT,
   NEXT_PROFILE_DIR,
   TANSTACK_BUILD_DIR,
+  TEMP_DIR,
 } from "../../../working-paths";
 import { setupServerErrorHandlers } from "../../cli/runtime/execution-errors";
 import { ServerFramework } from "../enum";
@@ -233,7 +235,7 @@ const rendererWarmupToken = randomBytes(24).toString("hex");
 const NEXT_RESTART_GRACE_MS = 60_000;
 
 /** Health snapshot file written every 60s so the supervisor can read pre-crash memory on OOM */
-const HEALTH_SNAPSHOT_FILE = ".tmp/.vibe-health.json";
+const HEALTH_SNAPSHOT_FILE = `${TEMP_DIR}/.vibe-health.json`;
 
 /** Supervisor restart backoff: 2s → 5s → 10s → 30s (stays at 30s) */
 const SUPERVISOR_RESTART_DELAYS_MS = [2000, 5000, 10000, 30000];
@@ -1936,7 +1938,13 @@ export class ServerStartRepository {
 
     // Kill any previous vibe start instance first so its port is freed before we probe.
     // Pass basePort so same-cwd orphans on the internal port are killed even without a pid file.
-    killPreviousInstance(VIBE_START_PID_FILE, logger, basePort);
+    // A side site leaves an untracked listener alone: it may belong to another site.
+    killPreviousInstance(
+      VIBE_START_PID_FILE,
+      logger,
+      basePort,
+      sideSite() === undefined,
+    );
 
     // Resolve the actual port after the previous instance is gone.
     // If basePort is still occupied (another repo clone, manual process), bump to the

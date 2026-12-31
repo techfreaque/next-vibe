@@ -1262,6 +1262,7 @@ const GLOBAL_CLI_OPTION_NAMES = new Set([
   "preview",
   "thea",
   "remote",
+  "site",
   "yes",
   "d",
   "l",

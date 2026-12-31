@@ -7,15 +7,18 @@ import { execSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   readlinkSync,
   statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
+import { sideSite, siteFolder } from "../../env/site";
 import type { EndpointLogger } from "../../logger/types";
+import { SHARED_TEMP_DIR, TEMP_DIR } from "../../working-paths";
 
 /**
  * Internal Next.js port offset above the public-facing port.
@@ -24,16 +27,16 @@ import type { EndpointLogger } from "../../logger/types";
 export const NEXT_PORT_OFFSET = 100;
 
 /** PID file for production server (vibe start) */
-export const VIBE_START_PID_FILE = ".tmp/.hermes.pid";
+export const VIBE_START_PID_FILE = `${TEMP_DIR}/.hermes.pid`;
 
 /** PID file for the supervisor wrapper around vibe start (owns the outer Bun process) */
-export const VIBE_SUPERVISOR_PID_FILE = ".tmp/.vibe-supervisor.pid";
+export const VIBE_SUPERVISOR_PID_FILE = `${TEMP_DIR}/.vibe-supervisor.pid`;
 
 /** PID file for development server (vibe dev) */
-export const ATLAS_PID_FILE = ".tmp/.atlas.pid";
+export const ATLAS_PID_FILE = `${TEMP_DIR}/.atlas.pid`;
 
 /** PID file for local-dev server (vibe --hermes dev, port 3002) */
-export const HERMES_DEV_PID_FILE = ".tmp/.hermes-dev.pid";
+export const HERMES_DEV_PID_FILE = `${TEMP_DIR}/.hermes-dev.pid`;
 
 /** The dev pid file of an instance: Hermes dev (preview) or Atlas dev. */
 export function devPidFileFor(isPreviewMode: boolean): string {
@@ -159,6 +162,55 @@ function readMtimeMs(path: string): number | undefined {
 }
 
 /**
+ * Why a PID file must not be used: it belongs to another site. Looked up at the
+ * moment of use, so a path that was built too early is caught before it ends the
+ * server of the other site.
+ */
+export function foreignPidFileReason(pidFile: string): string | undefined {
+  const own = siteFolder(SHARED_TEMP_DIR);
+  const folder = resolve(dirname(pidFile));
+  const shared = resolve(SHARED_TEMP_DIR);
+  const isServerFolder =
+    folder === shared || folder.startsWith(join(shared, "sites", sep));
+  return folder === resolve(own) || !isServerFolder
+    ? undefined
+    : `${pidFile} belongs to another site than the PID files in ${own}. Nothing was stopped.`;
+}
+
+/**
+ * The site whose running server does the shared work of this role's database, or
+ * undefined if this server has to. The home site's server always does it itself.
+ */
+export function serverOfOtherSite(isPreviewMode: boolean): string | undefined {
+  const side = sideSite();
+  if (side === undefined) {
+    return undefined;
+  }
+  const names = isPreviewMode ? [HERMES_DEV_PID_FILE, VIBE_START_PID_FILE] : [ATLAS_PID_FILE];
+  const sitesDir = join(SHARED_TEMP_DIR, "sites");
+  const others = existsSync(sitesDir)
+    ? readdirSync(sitesDir).filter((site) => site !== side)
+    : [];
+  const folders = [
+    { site: "the home site", folder: SHARED_TEMP_DIR },
+    ...others.map((site) => ({ site, folder: join(sitesDir, site) })),
+  ];
+  return folders.find(({ folder }) =>
+    names.some((name) => {
+      const file = join(folder, basename(name));
+      const mtimeMs = readMtimeMs(file);
+      return (
+        mtimeMs !== undefined &&
+        isForeignStaleCandidate(
+          parseInt(readFileSync(file, "utf-8"), 10),
+          mtimeMs,
+        )
+      );
+    }),
+  )?.site;
+}
+
+/**
  * Kill a previous vibe instance if still running.
  * Reads the PID file, checks if the process is alive, sends SIGTERM, waits for exit.
  * Also kills any residual process on the old internal port (PORT + NEXT_PORT_OFFSET)
@@ -171,6 +223,11 @@ export function killPreviousInstance(
   reclaimUntrackedPort = true,
   graceMs = 5000,
 ): void {
+  const foreign = foreignPidFileReason(pidFile);
+  if (foreign !== undefined) {
+    logger.error(foreign);
+    process.exit(1);
+  }
   if (!existsSync(pidFile)) {
     // No pid file, but if a same-cwd process is on our internal port it's an orphaned
     // child from a previous crash. Kill it so the port is free for the new startup.
@@ -529,7 +586,8 @@ export function isPortOwnedByUs(port: number, pidFile: string): boolean {
   }
 
   // Fallback: same-cwd process is ours even without a pid file (e.g. after a crash)
-  return isPidFromOurCwd(pidOnPort);
+  // For a side site it may as well be the server of another site.
+  return sideSite() === undefined && isPidFromOurCwd(pidOnPort);
 }
 
 /**

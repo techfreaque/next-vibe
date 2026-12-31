@@ -32,6 +32,7 @@ import { scopedTranslation as dockerScopedTranslation } from "../../../database/
 import { DockerOperationsRepository } from "../../../database/utils/docker-operations/repository";
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
 import { DbUtilsRepository } from "../../../database/utils/repository";
+import { sideSite } from "../../../env/site";
 import {
   formatActionCommand,
   formatCommand,
@@ -42,7 +43,7 @@ import {
   formatWarning,
 } from "../../../logger/formatters";
 import type { EndpointLogger } from "../../../logger/types";
-import { cleanupPidFile } from "../pid";
+import { cleanupPidFile, serverOfOtherSite } from "../pid";
 import type { DevRequestOutput } from "./definition";
 
 export class DevDatabaseSetup {
@@ -74,6 +75,27 @@ export class DevDatabaseSetup {
   ): Promise<boolean> {
     if (data.skipDbSetup) {
       logger.vibe(formatSkip("Database setup skipped"));
+      return true;
+    }
+
+    const side = sideSite();
+    if (side !== undefined && (data.dbReset || data.r)) {
+      logger.vibe(
+        formatError(
+          `Reset refused: "${side}" uses the database of the other sites. Reset it without --site.`,
+        ),
+      );
+      cleanupPidFile(activePidFile);
+      process.exit(1);
+    }
+    const main = serverOfOtherSite(isPreview);
+    if (main !== undefined) {
+      if (isPglite) {
+        retainPgliteIdleConnection();
+      }
+      logger.vibe(
+        formatSkip(`Database setup skipped: the server of ${main} did it`),
+      );
       return true;
     }
 

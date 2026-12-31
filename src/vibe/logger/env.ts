@@ -16,6 +16,7 @@ import {
 } from "@/vibe/env/detect";
 
 import { defineEnv } from "../env/define-env";
+import { TEMP_DIR } from "../working-paths";
 import { defaultLogTarget, LOG_TARGETS } from "./log-target";
 
 type VibeServerMode = "atlas-dev" | "hermes-dev" | "hermes-prod" | "mcp";
@@ -96,7 +97,7 @@ export const {
     schema: z
       .string()
       .optional()
-      .default(isDevCommand || isPreviewMode || isMcpCommand ? ".tmp" : "false")
+      .default(isDevCommand || isPreviewMode || isMcpCommand ? TEMP_DIR : "false")
       .refine((v) => v.length > 0, {
         message: "VIBE_LOG_PATH must be a non-empty directory path",
       }),

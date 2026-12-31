@@ -40,7 +40,8 @@ A change that works and leaves the code messier is not done.
 | Something that already exists in a similar form           | Into that code, extended                                                                                    |
 | An action or query for people, AI, CLI or cron            | An endpoint in the domain that owns the data. Any app could use it: \`src/vibe/<area>/\`. Only this app: \`src/<domain>/\` |
 | The screen of an endpoint                                 | Its \`widget.tsx\`. \`/tools\` is built from the definitions: never write a page around a tool                    |
-| A page with its own public address                        | \`src/_pages/<route>/\`: a thin shell with the route files and what only this page shows. It renders the widget of the feature |
+| A page with its own public address                        | \`src/_pages/<route>/\`: a thin shell with the route files and what only this page shows. It renders the widget of the feature. It gets the address from a file in \`src/_pages/(<site>)/\` that passes it on (\`docs/guides/sites.md\`) |
+| A page, text or part of one website only                 | \`src/_pages/(<site>)/\`. Shared code never imports from it. Before it links to a page a site may lack: \`hasPage(path)\` |
 | Code a page shares with a widget, a mail or another page  | The module of the feature. Nothing outside a page folder imports from it                                      |
 | A component or hook without a subject                     | \`src/vibe/ui/\`                                                                                              |
 | A public document such as \`/sitemap.xml\`                  | A normal endpoint mounted at the site root (\`docs/patterns/definition.md\`)                                  |
@@ -109,6 +110,7 @@ Every fix answers these five points in its report:
 | \`src/vibe/tooling/\`         | \`check\`, dev server and builder, \`image-push\`, \`release\`, testing, \`vibe-deps\`                                 |
 | \`src/<domain>/\`             | App domains, flat: \`user\`, \`leads\`, \`credits\`, \`payment\`, \`subscription\`, \`finance\`, \`inventory\`, \`v1\`, ...      |
 | \`src/_pages/\`               | Pages. \`src/app/\` holds generated Next.js shims (\`"use custom"\` keeps a hand edit)                               |
+| \`src/_pages/(<site>)/\`     | A group with a \`site.ts\` is one website: its routes, own pages and texts. \`VIBE_SITE\` picks one, \`unbottled\` without it (\`docs/guides/sites.md\`) |
 | \`src/generated/\`            | Output of \`vibe gen\`. Never edit, except the files under Gotchas                                               |
 | \`drizzle/\`                  | Migrations from \`vibe dgen\`                                                                                    |
 | \`docs/patterns/\`, \`docs/guides/\` | One doc per file type, and how-tos                                                                        |
@@ -143,7 +145,8 @@ One checkout can run two local instances and reach any number of connected ones.
 | Hermes prod | \`vibe rebuild\`                   | \`.tmp/.hermes.pid\`     | \`.tmp/.hermes.log\`     |
 
 - Port: \`grep "^PORT:" <pid file>\`. A last log line \`--- server offline ---\` means stopped.
-- Each folder has one server per role. Starting it again replaces the running one, so check first and never replace one that others use. A start in another folder leaves it alone and takes the next free port.
+- \`vibe dev --site=<site>\` runs another website beside it, with its own files in \`.tmp/sites/<site>/\` and the same database.
+- Each folder has one server per role and site. Starting it again replaces the running one, so check first and never replace one that others use. A start in another folder leaves it alone and takes the next free port.
 - Dev servers hot-reload. The exceptions are under Gotchas.
 - Hermes prod and connected instances: only for a task that names them. Production is read-only unless the task says otherwise, and never a place for tests. Raw \`sql\` over \`--remote\` is blocked on purpose.
 
