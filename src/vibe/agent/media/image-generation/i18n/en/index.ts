@@ -93,6 +93,7 @@ export const translations = {
     errors: {
       unknownModelId:
         "Unknown image model ID. Call models with modelType=image and copy the exact id field of the chosen model into model. For an edit, inputs must include image. If no compatible model has been chosen for the edit, ask the user to choose before retrying.",
+      closestModelIds: "Closest ids: {{ids}}.",
       promptTooLong:
         "{{model}} takes prompts up to {{limit}} characters. Yours has {{length}}. Shorten it or pick a model with a higher limit.",
       venicePromptTooLong:

@@ -183,6 +183,7 @@ import {
   textOnlyImageModelIds,
   VIDEO_MODEL_CHOICE_HINT,
   videoModelIssues,
+  withMediaModelId,
 } from "./tools-loader/media-model-arguments";
 
 export { generateInputSchema } from "./tool-input-schema";
@@ -727,14 +728,42 @@ export function createToolFromEndpoint(
     );
   };
 
+  /** An instance named among the fields of a tool that has no such field is where the call goes. */
+  const withOuterInstance = async (
+    args: Record<string, WidgetData>,
+  ): Promise<Record<string, WidgetData>> => {
+    const call = toolName === EXECUTE_TOOL_ALIAS ? await localCall(args) : null;
+    const input = call?.input;
+    if (
+      !call ||
+      !input ||
+      typeof input !== "object" ||
+      Array.isArray(input) ||
+      input instanceof Date ||
+      !Object.hasOwn(input, "instanceId")
+    ) {
+      return args;
+    }
+    const { instanceId, ...fields } = input;
+    const { properties } = toolInputToJsonSchema(
+      generateInputSchema(call.target, permissionRoles),
+    );
+    return typeof instanceId !== "string" ||
+      instanceId.trim() === "" ||
+      (properties && Object.hasOwn(properties, "instanceId"))
+      ? args
+      : { ...call.withInput(fields), instanceId };
+  };
+
   /** Fill in what the turn and its chat leave only one reading for. */
   const completeArgs = async (
     args: Record<string, WidgetData>,
   ): Promise<Record<string, WidgetData>> => {
-    const targeted =
+    const targeted = await withOuterInstance(
       offeredTargets.length > 0
         ? resolveOfferedTarget(args, offeredTargets, context.user).args
-        : args;
+        : args,
+    );
     const call = await localCall(targeted);
     if (!call) {
       const normalized = normalizeArgs(targeted);
@@ -1767,7 +1796,7 @@ async function completeTargetInput(
           withPaginationLimit(
             withCurrentChat(
               name,
-              childInput,
+              withMediaModelId(name, childInput),
               context.toolExecutionContext.threadId,
             ),
             () => schema().properties,

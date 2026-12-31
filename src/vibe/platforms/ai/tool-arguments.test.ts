@@ -59,6 +59,7 @@ import {
   toolFieldEvidence,
   toolSchemaSummary,
   unknownToolFields,
+  withPaginationLimit,
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
@@ -211,6 +212,11 @@ describe("model tool arguments", () => {
     expect(await nativeSchema.validate?.({ limit: 501 })).toMatchObject({
       success: false,
     });
+    // The instance belongs beside toolName (prod hJAGGkdq).
+    const peer = { instanceId: "peer" };
+    expect(
+      await dispatchSchema.validate?.(call({ query: "fixture", ...peer })),
+    ).toMatchObject({ value: { ...call({ query: "fixture" }), ...peer } });
 
     const search = (input: Record<string, string | number | { page?: number; limit?: number }>) => ({
       toolName: THREAD_MESSAGE_SEARCH_TOOL,
@@ -226,6 +232,56 @@ describe("model tool arguments", () => {
     expect(
       await dispatchSchema.validate?.(search({ ...query, limit: 10, pagination: { limit: 5 } })),
     ).toMatchObject({ success: false });
+  });
+
+  it("puts a page sent beside paginationInfo into it (prod Rgfeami0)", () => {
+    const properties = {
+      paginationInfo: {
+        type: "object" as const,
+        properties: { page: { type: "number" as const }, limit: { type: "number" as const } },
+      },
+    };
+    const complete = (input: Parameters<typeof withPaginationLimit>[0]) =>
+      withPaginationLimit(input, () => properties);
+    expect(complete({ page: 2 })).toEqual({ paginationInfo: { page: 2 } });
+    expect(complete({ page: 2, pageSize: 50 })).toEqual({
+      paginationInfo: { page: 2, limit: 50 },
+    });
+    expect(complete({ page: 2, paginationInfo: { limit: 5 } })).toEqual({
+      paginationInfo: { page: 2, limit: 5 },
+    });
+    for (const unclear of [
+      { page: 2, paginationInfo: { page: 3 } },
+      { page: "next" },
+      { status: "open" },
+    ]) {
+      expect(complete(unclear)).toBe(unclear);
+    }
+    const flat = { page: 2 };
+    expect(
+      withPaginationLimit(flat, () => ({ page: { type: "number" }, pageSize: { type: "number" } })),
+    ).toBe(flat);
+  });
+
+  it("takes page and limit out of an object the tool does not have", () => {
+    const flat = { limit: { type: "integer" }, before: { type: "string" } } as const;
+    const nested = {
+      paginationInfo: {
+        type: "object",
+        properties: { page: { type: "integer" }, limit: { type: "integer" } },
+      },
+    } as const;
+    expect(withPaginationLimit({ pagination: { limit: 3 } }, () => flat)).toEqual({ limit: 3 });
+    expect(
+      withPaginationLimit({ pagination: { page: 2, pageSize: 10 } }, () => nested),
+    ).toEqual({ paginationInfo: { page: 2, limit: 10 } });
+    for (const unclear of [
+      { limit: 5, pagination: { limit: 3 } },
+      { pagination: { cursor: "a" } },
+      { pagination: { limit: "all" } },
+    ]) {
+      expect(withPaginationLimit(unclear, () => flat)).toBe(unclear);
+    }
   });
 
   it("searches the chat it is asked in when a call names none", async () => {
@@ -2104,9 +2160,18 @@ describe("model tool arguments", () => {
           { url: "https://example.test/frame.png", role: "first" },
         ],
       };
+      expect(
+        await wrappedSchema.validate?.({
+          ...request,
+          input: { ...withFirstFrame, model: "Wan 2.2 Enhanced Uncensored" },
+        }),
+      ).toMatchObject({
+        success: true,
+        value: { input: { model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED } },
+      });
       const invalid = await wrappedSchema.validate?.({
         ...request,
-        input: { ...withFirstFrame, model: "Wan 2.2 Enhanced Uncensored" },
+        input: { ...withFirstFrame, model: "Wan 2.2 Imaginary" },
       });
       expect(invalid).toMatchObject({ success: false });
       if (invalid && !invalid.success) {
@@ -2238,7 +2303,7 @@ describe("model tool arguments", () => {
       expect(advertisedModelIds).not.toContain(VideoGenModelId.SORA_2_PRO);
       const invalid = await videoSchema.validate?.({
         ...request,
-        model: "Wan 2.2 Enhanced Uncensored",
+        model: "Wan 2.2 Imaginary",
       });
       expect(invalid).toMatchObject({ success: false });
       if (invalid && !invalid.success) {

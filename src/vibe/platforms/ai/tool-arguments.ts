@@ -196,56 +196,100 @@ function takesPageSize(properties: JSONSchema7["properties"]): boolean {
   );
 }
 
-function nestedPaginationFields(
+const PAGINATION_OBJECTS = ["pagination", "paginationInfo"] as const;
+
+/** The object a tool keeps its page and limit in, with the fields it has. */
+function nestedPagination(
   properties: JSONSchema7["properties"],
-): JSONSchema7["properties"] {
-  const pagination = properties?.["pagination"];
-  const branch =
-    typeof pagination === "object"
-      ? [pagination, ...(pagination.anyOf ?? [])].find(
-          (field) => typeof field === "object" && field.type === "object",
-        )
-      : undefined;
-  return typeof branch === "object" ? branch.properties : undefined;
+): { name: string; fields: JSONSchema7["properties"] } | undefined {
+  for (const name of PAGINATION_OBJECTS) {
+    const pagination = properties?.[name];
+    const branch =
+      typeof pagination === "object"
+        ? [pagination, ...(pagination.anyOf ?? [])].find(
+            (field) => typeof field === "object" && field.type === "object",
+          )
+        : undefined;
+    if (typeof branch === "object") {
+      return { name, fields: branch.properties };
+    }
+  }
+  return undefined;
 }
 
-/** Preserve an unambiguous result limit before validating the target input. */
+/** web-search calls the same count maxResults, and models carry that name over. */
+const PAGINATION_NAMES = {
+  page: ["page"],
+  limit: ["limit", "maxResults", "pageSize"],
+} as const;
+
+/** Take page and limit out of an object the tool does not have (prod q0Noj70T). */
+function withoutForeignPagination(
+  input: Record<string, WidgetData>,
+  getProperties: () => JSONSchema7["properties"],
+): Record<string, WidgetData> {
+  const name = PAGINATION_OBJECTS.find((key) => isRecord(input[key]));
+  const { [name ?? ""]: sent, ...rest } = input;
+  if (name === undefined || !isRecord(sent)) {
+    return input;
+  }
+  const names: readonly string[] = Object.values(PAGINATION_NAMES).flat();
+  const properties = getProperties();
+  return properties &&
+    !Object.hasOwn(properties, name) &&
+    Object.entries(sent).every(
+      ([key, value]) =>
+        names.includes(key) &&
+        typeof value === "number" &&
+        !Object.hasOwn(rest, key),
+    )
+    ? { ...rest, ...sent }
+    : input;
+}
+
+/** Preserve an unambiguous page and result limit before validating the target input. */
 export function withPaginationLimit(
   input: WidgetData,
   getProperties: () => JSONSchema7["properties"],
 ): WidgetData {
-  // web-search calls the same count maxResults, and models carry that name over.
-  const field = ["limit", "maxResults"].find(
-    (name) => isRecord(input) && Object.hasOwn(input, name),
-  );
-  if (!isRecord(input) || field === undefined) {
+  if (!isRecord(input)) {
     return input;
   }
-  const { [field]: limit, ...rest } = input;
-  if (typeof limit !== "number") {
-    return input;
+  let result = withoutForeignPagination(input, getProperties);
+  for (const target of ["page", "limit"] as const) {
+    const field = PAGINATION_NAMES[target].find((name) =>
+      Object.hasOwn(result, name),
+    );
+    if (field === undefined) {
+      continue;
+    }
+    const { [field]: value, ...rest } = result;
+    const properties = getProperties();
+    if (
+      typeof value !== "number" ||
+      !properties ||
+      Object.hasOwn(properties, field)
+    ) {
+      continue;
+    }
+    const nested = nestedPagination(properties);
+    if (nested?.fields && Object.hasOwn(nested.fields, target)) {
+      const sent = Object.hasOwn(rest, nested.name) ? rest[nested.name] : {};
+      if (
+        isRecord(sent) &&
+        (!Object.hasOwn(sent, target) || sent[target] === value)
+      ) {
+        result = { ...rest, [nested.name]: { ...sent, [target]: value } };
+      }
+    } else if (
+      target === "limit" &&
+      takesPageSize(properties) &&
+      (!Object.hasOwn(rest, "pageSize") || rest["pageSize"] === value)
+    ) {
+      result = { ...rest, pageSize: value };
+    }
   }
-  const properties = getProperties();
-  if (!properties || Object.hasOwn(properties, field)) {
-    return input;
-  }
-  const fields = nestedPaginationFields(properties);
-  if (fields && Object.hasOwn(fields, "limit")) {
-    const pagination = Object.hasOwn(rest, "pagination")
-      ? rest["pagination"]
-      : {};
-    return isRecord(pagination) &&
-      (!Object.hasOwn(pagination, "limit") || pagination["limit"] === limit)
-      ? { ...rest, pagination: { ...pagination, limit } }
-      : input;
-  }
-  if (
-    !takesPageSize(properties) ||
-    (Object.hasOwn(rest, "pageSize") && rest["pageSize"] !== limit)
-  ) {
-    return input;
-  }
-  return { ...rest, pageSize: limit };
+  return result;
 }
 
 /** Record field names from the offered schema and types from the submitted input. */
@@ -587,7 +631,7 @@ export function unknownToolFields(
   // keys got it three times (prod 2026-11-26, uncensored-lm style/resolution/nsfw).
   const unknown: string[] = [];
   const hints: string[] = [];
-  const paginationFields = nestedPaginationFields(properties);
+  const pagination = nestedPagination(properties);
   const speechFields =
     schema.properties &&
     Object.hasOwn(schema.properties, "text") &&
@@ -810,10 +854,10 @@ export function unknownToolFields(
         hints.push("Use toolName with one exact tool name per call");
       } else if (
         (key === "page" || key === "limit") &&
-        paginationFields &&
-        Object.hasOwn(paginationFields, key)
+        pagination?.fields &&
+        Object.hasOwn(pagination.fields, key)
       ) {
-        hints.push(`Set pagination.${key} and remove the outer ${key}`);
+        hints.push(`Set ${pagination.name}.${key} and remove the outer ${key}`);
       } else if (key === "limit" && takesPageSize(properties)) {
         hints.push(
           Object.hasOwn(value, "pageSize")

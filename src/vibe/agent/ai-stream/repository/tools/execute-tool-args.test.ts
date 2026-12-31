@@ -55,6 +55,38 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("closes an encoded input that lacks only its outer brace (prod 8iUbp1fJ)", () => {
+    const input = { path: "/documents/a.md", content: 'One "two"\nthree' };
+    const encoded = JSON.stringify({ input });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-write",
+        input: encoded.slice(0, -1),
+      }),
+    ).toEqual({ toolName: "cortex-write", input });
+    const broken = { toolName: "cortex-write", input: encoded.slice(0, -2) };
+    expect(normalizeExecuteToolArgs(broken)).toEqual(broken);
+  });
+
+  it("puts a site field into the search query (prod I0cQevpi)", () => {
+    for (const [sent, query] of [
+      ["example.com", "trains site:example.com"],
+      ["https://example.com/news", "trains site:example.com/news"],
+    ]) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "web-search",
+          input: { query: "trains", site: sent },
+        }),
+      ).toEqual({ toolName: "web-search", input: { query } });
+    }
+    const unclear = {
+      toolName: "web-search",
+      input: { query: "trains", site: "the railway one" },
+    };
+    expect(normalizeExecuteToolArgs(unclear)).toEqual(unclear);
+  });
+
   it("unwraps a same-target envelope behind an input-only layer", () => {
     const toolName = "rename-thread";
     const fields = {
@@ -241,6 +273,27 @@ describe("normalizeExecuteToolArgs", () => {
       const normalized = normalizeExecuteToolArgs(ambiguous);
       expect(normalized["toolName"]).not.toBe("generate_image");
     }
+  });
+
+  it("reads the target's fields sent as arguments instead of input", () => {
+    const fields = { inputMediaUrl: "cat.png", cropWidth: 324, fit: "crop" };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "crop_image", arguments: fields, callbackMode: "wait" }),
+    ).toEqual({ toolName: "crop_image", input: fields, callbackMode: "wait" });
+    for (const unclear of [
+      { toolName: "crop_image", input: { fit: "pad" }, arguments: fields },
+      { toolName: "crop_image", arguments: { toolName: "models", input: {} } },
+    ]) {
+      expect(normalizeExecuteToolArgs(unclear)["input"]).not.toEqual(fields);
+    }
+  });
+
+  it("takes run_code's script under the name content", () => {
+    expect(renameToolFieldAliases("run_code", null, { content: "print(1)" })).toEqual({
+      code: "print(1)",
+    });
+    const both = { content: "a", code: "b" };
+    expect(renameToolFieldAliases("run_code", null, both)).toEqual(both);
   });
 
   it("repairs a duplicated inputinput wrapper key when unambiguous", () => {

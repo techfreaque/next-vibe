@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unknownModelId:
         "इमेज मॉडल की ID पहचानी नहीं गई। models को modelType=image के साथ कॉल करें और चुने गए मॉडल के id फ़ील्ड का मान ज्यों का त्यों model में डालें। इमेज संपादित करने के लिए inputs में image होना चाहिए। अगर कोई संगत मॉडल नहीं चुना गया है, तो दोबारा कोशिश करने से पहले उपयोगकर्ता से चुनने को कहें।",
+      closestModelIds: "मिलती-जुलती ID: {{ids}}।",
       promptTooLong:
         "{{model}} में प्रॉम्प्ट अधिकतम {{limit}} वर्णों का हो सकता है। आपके प्रॉम्प्ट में {{length}} वर्ण हैं। इसे छोटा करें या ज़्यादा सीमा वाला मॉडल चुनें।",
       venicePromptTooLong:

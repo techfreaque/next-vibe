@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unknownModelId:
         "Cet identifiant de modèle d’image est inconnu. Appelle models avec modelType=image et copie à l’identique le champ id du modèle choisi dans model. Pour retoucher une image, inputs doit contenir image. Si aucun modèle compatible n’a été choisi, demande à la personne d’en choisir un avant de réessayer.",
+      closestModelIds: "Identifiants proches : {{ids}}.",
       promptTooLong:
         "{{model}} accepte des prompts de {{limit}} caractères maximum. Le tien en compte {{length}}. Raccourcis-le ou choisis un modèle avec une limite plus haute.",
       venicePromptTooLong:

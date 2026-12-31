@@ -7,6 +7,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
+import {
+  imageGenModelDefinitions,
+  ImageGenModelId,
+} from "../../agent/media/image-generation/models";
 import { EXECUTE_TOOL_ALIAS } from "../../execute-tool/constants";
 import { withoutBlankFieldAnnotations } from "./chat-arguments";
 import {
@@ -14,6 +18,28 @@ import {
   loadTools,
   modelTargetIssues,
 } from "./tools-loader";
+import { withMediaModelId } from "./tools-loader/media-model-arguments";
+
+describe("withMediaModelId (prod PrQTqw83)", () => {
+  it("reads one model's display name, route id or other letter case as its id", () => {
+    for (const model of ["Qwen Edit Uncensored", "QWEN-EDIT", " qwen-edit "]) {
+      const { name } = imageGenModelDefinitions[ImageGenModelId.QWEN_EDIT];
+      const sent = model === "Qwen Edit Uncensored" ? name : model;
+      expect(
+        withMediaModelId(IMAGE_GEN_ALIAS, { prompt: "a hat", model: sent }),
+      ).toEqual({ prompt: "a hat", model: ImageGenModelId.QWEN_EDIT });
+    }
+  });
+
+  it("leaves ids, unknown names and other tools alone", () => {
+    for (const model of [ImageGenModelId.CHROMA, "fixture-image-model", ""]) {
+      const sent = { prompt: "a hat", model };
+      expect(withMediaModelId(IMAGE_GEN_ALIAS, sent)).toBe(sent);
+    }
+    const other = { model: "Chroma" };
+    expect(withMediaModelId("web-search", other)).toBe(other);
+  });
+});
 
 describe("model argument annotations", () => {
   it("only removes blank annotations of a declared sibling", () => {
@@ -31,6 +57,11 @@ describe("model argument annotations", () => {
       other_comment: "",
       unknown: "",
     });
+    expect(
+      withoutBlankFieldAnnotations(known, { query: "trains", query2: "" }),
+    ).toEqual({ query: "trains" });
+    const second = { query: "trains", query2: "buses" };
+    expect(withoutBlankFieldAnnotations(known, second)).toBe(second);
     const alone = { query_comment: "" };
     expect(withoutBlankFieldAnnotations(known, alone)).toBe(alone);
   });

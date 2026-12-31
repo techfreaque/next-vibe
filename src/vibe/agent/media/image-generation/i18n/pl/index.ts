@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unknownModelId:
         "Identyfikator modelu obrazu jest nieznany. Wywołaj models z modelType=image i skopiuj dokładną wartość pola id wybranego modelu do model. Do edycji obrazu potrzebny jest wpis image w inputs. Jeśli nie wybrano zgodnego modelu, poproś użytkownika o wybór przed ponowną próbą.",
+      closestModelIds: "Podobne identyfikatory: {{ids}}.",
       promptTooLong:
         "{{model}} przyjmuje prompty do {{limit}} znaków. Twój ma {{length}}. Skróć go albo wybierz model z wyższym limitem.",
       venicePromptTooLong:

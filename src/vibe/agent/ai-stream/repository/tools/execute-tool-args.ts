@@ -343,7 +343,8 @@ function endsWithUnescapedQuote(text: string): boolean {
  * glm-5.3-uncensored calling run_code with a 10 KB `{"code": "..."}` string
  * missing the closing brace). Strict JSON guarantees every internal quote was
  * escaped; for run_code, loose re-escaping is also accepted when the decoded
- * object holds only `code` (and optional `files`).
+ * object holds only `code` (and optional `files`). An object inside that one
+ * may have closed: only the outer brace is missing (cortex-write, 2026-12-31).
  */
 function parseObjectStringMissingClosingBrace(
   value: string,
@@ -352,8 +353,7 @@ function parseObjectStringMissingClosingBrace(
   const trimmed = value.trim();
   if (
     !trimmed.startsWith("{") ||
-    trimmed.endsWith("}") ||
-    !endsWithUnescapedQuote(trimmed)
+    !(trimmed.endsWith("}") || endsWithUnescapedQuote(trimmed))
   ) {
     return null;
   }
@@ -364,7 +364,7 @@ function parseObjectStringMissingClosingBrace(
       return parsed;
     }
   } catch {
-    if (!allowLooseForRunCode) {
+    if (!allowLooseForRunCode || trimmed.endsWith("}")) {
       return null;
     }
     const decoded = parseRecordString(closed);
@@ -927,6 +927,21 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   ) {
     const { arguments: call, ...outer } = out;
     out = { ...outer, input: call };
+  } else if (
+    typeof out["toolName"] === "string" &&
+    out["toolName"] !== EXECUTE_TOOL_ALIAS &&
+    out["input"] === undefined &&
+    isRecord(argumentsEnvelope) &&
+    !["toolName", "input"].some((key) =>
+      Object.hasOwn(argumentsEnvelope, key),
+    ) &&
+    Object.keys(out).every(
+      (key) => key === "arguments" || ENVELOPE_KEYS.has(key),
+    )
+  ) {
+    // The target's fields under the name native calls give them (prod ZgXUivru).
+    const { arguments: input, ...call } = out;
+    out = { ...call, input };
   }
 
   const encodedInput = out["input"];
@@ -1622,6 +1637,9 @@ const TOOL_FIELD_ALIASES: Readonly<
 > = {
   [CORTEX_WRITE_ALIAS]: FILE_TEXT_ALIASES,
   "folder-project-add-file": FILE_TEXT_ALIASES,
+  // The script is the one text run_code takes (prod 1priIil4).
+  [RUN_CODE_ALIAS]: { content: "code" },
+  [RUN_CODE_KEBAB_ALIAS]: { content: "code" },
   "cortex-edit": {
     new: "replace",
     newText: "replace",
@@ -1929,6 +1947,25 @@ export function renameToolFieldAliases(
       ...without(without(result, "query"), "prompt"),
       context: filled.join("\n"),
     };
+  }
+  const site = result["site"];
+  const query = result["query"];
+  if (
+    (toolName === WEB_SEARCH_ALIAS ||
+      toolName.endsWith(`__${WEB_SEARCH_ALIAS}`)) &&
+    (schemaFields === null || !schemaFields.includes("site")) &&
+    typeof site === "string" &&
+    typeof query === "string"
+  ) {
+    // Search engines read the site inside the query (prod I0cQevpi).
+    const host = site.trim().replace(/^https?:\/\//i, "");
+    if (HOST_WITHOUT_SCHEME.test(host)) {
+      const term = `site:${host}`;
+      result = {
+        ...without(result, "site"),
+        query: query.includes(term) ? query : `${query.trimEnd()} ${term}`,
+      };
+    }
   }
   const createParents = result["createParents"];
   if (

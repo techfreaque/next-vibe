@@ -2,6 +2,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
 import { getEnvAvailability } from "../../../agent/availability/env-availability";
+import { IMAGE_GEN_ALIAS } from "../../../agent/media/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../../../agent/media/image-generation/i18n";
 import {
   filterImageGenModels,
@@ -15,6 +16,11 @@ import {
 } from "../../../agent/media/image-generation/models";
 import { getImagePromptLimit } from "../../../agent/media/image-generation/prompt-limits";
 import { imageReferenceRefusal } from "../../../agent/media/image-generation/reference-refusal";
+import { MUSIC_GEN_ALIAS } from "../../../agent/media/music-generation/constants";
+import { musicGenModelDefinitions } from "../../../agent/media/music-generation/models";
+import { TEXT_TO_SPEECH_ALIAS } from "../../../agent/media/text-to-speech/constants";
+import { ttsModelDefinitions } from "../../../agent/media/text-to-speech/models";
+import { VIDEO_GEN_ALIAS } from "../../../agent/media/video-generation/constants";
 import { scopedTranslation as videoGenTranslation } from "../../../agent/media/video-generation/i18n";
 import {
   getVideoGenModelById,
@@ -29,11 +35,15 @@ import {
   formatPromptChars,
   shorterPromptHint,
 } from "../../../agent/models/limits/prompt-limits";
-import { isModelOptionImageBased } from "../../../agent/models/models";
+import {
+  isModelOptionImageBased,
+  type ModelDefinition,
+} from "../../../agent/models/models";
 import { ModelSelectionType } from "../../../agent/skills/enum";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import type { ServerDefaultContext } from "../../../core/route/server-default";
 import type { WidgetData } from "../../../core/utils/json";
+import { closestNames } from "../../../execute-tool/repository/closest-names";
 
 export function explicitImageModelId(
   requestedModel: WidgetData,
@@ -45,6 +55,61 @@ export function explicitImageModelId(
       ? selection.manualModelId
       : undefined;
   return z.enum(ImageGenModelId).safeParse(requestedModel ?? manualModel).data;
+}
+
+const MODEL_FIELDS: Readonly<
+  Record<
+    string,
+    {
+      field: "model" | "voiceId";
+      models: Readonly<
+        Record<string, Pick<ModelDefinition, "name" | "providers">>
+      >;
+    }
+  >
+> = {
+  [IMAGE_GEN_ALIAS]: { field: "model", models: imageGenModelDefinitions },
+  [VIDEO_GEN_ALIAS]: { field: "model", models: videoGenModelDefinitions },
+  [MUSIC_GEN_ALIAS]: { field: "model", models: musicGenModelDefinitions },
+  [TEXT_TO_SPEECH_ALIAS]: { field: "voiceId", models: ttsModelDefinitions },
+};
+
+/**
+ * A model named as people or its provider write it ("Qwen Edit Uncensored")
+ * becomes its id, when exactly one model of the catalog has that name (prod
+ * PrQTqw83). It stays the requested model: every later check sees the id.
+ */
+export function withMediaModelId(
+  toolName: string,
+  input: WidgetData,
+): WidgetData {
+  const target = Object.hasOwn(MODEL_FIELDS, toolName)
+    ? MODEL_FIELDS[toolName]
+    : undefined;
+  if (
+    !target ||
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date ||
+    !Object.hasOwn(input, target.field)
+  ) {
+    return input;
+  }
+  const { field, models } = target;
+  const model = input[field];
+  if (typeof model !== "string" || Object.hasOwn(models, model)) {
+    return input;
+  }
+  const wanted = model.trim().toLowerCase();
+  const matches = Object.entries(models).filter(
+    ([id, { name, providers }]) =>
+      id.toLowerCase() === wanted ||
+      name.toLowerCase() === wanted ||
+      providers.some((route) => route.providerModel.toLowerCase() === wanted),
+  );
+  const id = matches.length === 1 ? matches[0]?.[0] : undefined;
+  return id ? { ...input, [field]: id } : input;
 }
 
 /** Classify rejected model values without retaining model-authored text. */
@@ -154,10 +219,25 @@ export async function imageModelIssues(
   const locale = context?.locale ?? defaultLocale;
   const { t } = imageGenTranslation.scopedT(locale);
   if (typeof input["model"] === "string" && !explicit) {
+    const usable = context
+      ? filterImageGenModels(null, context.user, await getEnvAvailability())
+      : imageGenModelsAcceptingReference();
+    const closest = closestNames(
+      input["model"],
+      usable
+        .map(({ id }) => id)
+        .filter((id) => !input["inputMediaUrl"] || !textOnlyImageModel(id)),
+    );
     return [
       {
         field: "model",
-        message: t("post.errors.unknownModelId"),
+        message: [
+          t("post.errors.unknownModelId"),
+          closest.length > 0 &&
+            t("post.errors.closestModelIds", { ids: closest.join(", ") }),
+        ]
+          .filter(Boolean)
+          .join(" "),
       },
     ];
   }

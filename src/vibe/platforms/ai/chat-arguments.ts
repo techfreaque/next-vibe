@@ -486,7 +486,9 @@ export async function resolveChatMedia(
         : "";
       issues.push({
         field,
-        message: `${filesHint(kind, files)}${alone}${placeholder}`,
+        // A model sent the same made-up name again after a refusal that only
+        // listed the files (prod FOfRQ-4I 2026-12-31).
+        message: `${missing || placeholder || files.length === 0 ? "" : `No ${kind} file here has the name in ${field}. `}${filesHint(kind, files)}${alone}${placeholder}`,
         ...(files.length === 0 && !required && { noFile: true }),
       });
     }
@@ -653,7 +655,8 @@ const savedChatSchema = z.object({
 
 /**
  * An empty annotation beside an actual, declared argument adds no instruction
- * (DeepSeek sent aspectRatio_note: "" beside aspectRatio, prod efLshwn8).
+ * (DeepSeek sent aspectRatio_note: "" beside aspectRatio, prod efLshwn8), nor
+ * does an empty second one (query2: "" beside query, prod I0cQevpi).
  * Keep nonblank notes, declared fields, and other unknown keys for validation.
  */
 export function withoutBlankFieldAnnotations(
@@ -668,7 +671,8 @@ export function withoutBlankFieldAnnotations(
     if (typeof value !== "string" || value.trim() !== "") {
       return [];
     }
-    const field = annotatedToolField(key);
+    const field =
+      annotatedToolField(key) ?? /^(.*[a-z])_?[2-9]$/i.exec(key)?.[1];
     if (!field || !Object.hasOwn(input, field) || input[field] === undefined) {
       return [];
     }
