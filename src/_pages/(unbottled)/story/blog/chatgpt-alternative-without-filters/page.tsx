@@ -121,7 +121,7 @@ const PICKS: readonly { key: PickGroup; models: readonly ChatModelId[] }[] = [
   {
     key: "everyday",
     models: [
-      ChatModelId.CLAUDE_SONNET_5_5,
+      ChatModelId.CLAUDE_SONNET_5_6,
       ChatModelId.GPT_6_2_SOL,
       ChatModelId.GEMINI_4_ARGON,
     ],

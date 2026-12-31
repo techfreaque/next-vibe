@@ -219,7 +219,7 @@ describe("new-chat spotlight", () => {
         id: "brilliant",
         skillId: "thea__brilliant",
         position: 0,
-        modelId: ChatModelId.CLAUDE_SONNET_5_5,
+        modelId: ChatModelId.CLAUDE_SONNET_5_6,
       },
       {
         id: "open-smart",

@@ -67,7 +67,7 @@ interface Props {
 /** One question, several frames: mainstream, open, abliterated, own worldview, openly slanted. */
 const LINEUP: readonly ChatModelId[] = [
   ChatModelId.GPT_6_2_SOL,
-  ChatModelId.CLAUDE_SONNET_5_5,
+  ChatModelId.CLAUDE_SONNET_5_6,
   ChatModelId.GROK_4_7,
   ChatModelId.GLM_5_3_UNCENSORED,
   ChatModelId.UNCENSORED_LM_V1_2,

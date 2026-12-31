@@ -132,7 +132,7 @@ const MODELS: readonly { key: ModelKey; id: ChatModelId }[] = [
   { key: "venice", id: ChatModelId.VENICE_UNCENSORED },
   { key: "minimaxFlash", id: ChatModelId.MINIMAX_M3_1_FLASH },
   { key: "kimi", id: ChatModelId.KIMI_K3 },
-  { key: "sonnet", id: ChatModelId.CLAUDE_SONNET_5_5 },
+  { key: "sonnet", id: ChatModelId.CLAUDE_SONNET_5_6 },
 ];
 
 type PickGroup = "dark" | "long" | "cheap" | "filtered";

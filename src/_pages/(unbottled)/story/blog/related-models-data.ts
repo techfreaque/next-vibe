@@ -63,8 +63,8 @@ export const RELATED_MODEL_SPECS: Partial<
   ],
   "claude-alternatives": [
     { model: ChatModelId.KIMI_K3_1_PRO_UNCENSORED },
-    { pair: [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.GLM_5_3_UNCENSORED] },
-    { pair: [ULM, ChatModelId.CLAUDE_SONNET_5_5] },
+    { pair: [ChatModelId.CLAUDE_SONNET_5_6, ChatModelId.GLM_5_3_UNCENSORED] },
+    { pair: [ULM, ChatModelId.CLAUDE_SONNET_5_6] },
   ],
   "freedomgpt-alternatives": [
     { pair: [ULM, ChatModelId.FREEDOMGPT_LIBERTY] },
@@ -115,12 +115,12 @@ export const RELATED_MODEL_SPECS: Partial<
   ],
   "poe-alternatives": [
     { model: ChatModelId.GPT_6_2_SOL },
-    { pair: [ULM, ChatModelId.CLAUDE_SONNET_5_5] },
+    { pair: [ULM, ChatModelId.CLAUDE_SONNET_5_6] },
     { pair: [ChatModelId.GPT_6_2_SOL, ChatModelId.KIMI_K3_1_PRO] },
   ],
   "typingmind-alternatives": [
-    { model: ChatModelId.CLAUDE_SONNET_5_5 },
-    { pair: [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.KIMI_K3_1_PRO] },
+    { model: ChatModelId.CLAUDE_SONNET_5_6 },
+    { pair: [ChatModelId.CLAUDE_SONNET_5_6, ChatModelId.KIMI_K3_1_PRO] },
     { pair: [ChatModelId.GLM_5_3, ChatModelId.DEEPSEEK_V4_PRO] },
   ],
   "model-refresh-uncensored-providers": [
@@ -167,7 +167,7 @@ export const RELATED_MODEL_SPECS: Partial<
   ],
   "unbottled-api-in-coding-tools": [
     { model: ChatModelId.GLM_5_3_UNCENSORED },
-    { pair: [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.KIMI_K3_1_PRO] },
+    { pair: [ChatModelId.CLAUDE_SONNET_5_6, ChatModelId.KIMI_K3_1_PRO] },
     { pair: [ChatModelId.GLM_5_3, ChatModelId.DEEPSEEK_V4_PRO] },
   ],
 };

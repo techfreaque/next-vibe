@@ -83,9 +83,9 @@ import {
 } from "../routing/route-stall-breaker";
 import type { NextRoute } from "../routing/shown-price";
 import {
-  claude55ReasoningFields,
-  isNanoGptClaude55,
-} from "../wire/claude-55-reasoning";
+  claudeReasoningFields,
+  isNanoGptReasoningClaude,
+} from "../wire/claude-reasoning";
 import { logProviderRequest } from "../wire/debug-file-logger";
 import type { ClientPromptCache } from "../wire/prompt-cache";
 import { readProviderFailureDetail } from "../wire/provider-failure-detail";
@@ -1068,13 +1068,13 @@ export function createNanoGPT(
       const retryingAfterEmptyResponse = heldFailures.some(
         ({ summary }) => summary.upstreamErrorCode === "empty_response",
       );
-      const claude55 = isNanoGptClaude55(requestModel);
+      const reasoningClaude = isNanoGptReasoningClaude(requestModel);
       const museEmber = requestModel === NANO_GPT_MUSE_EMBER_PROVIDER_MODEL;
       const hostRoute = NANO_GPT_HOST_ROUTES[requestModel];
       if (
         typeof init?.body === "string" &&
         (clientCache !== undefined ||
-          claude55 ||
+          reasoningClaude ||
           museEmber ||
           hostRoute !== undefined ||
           requestModel === NANO_GPT_TERRA_PROVIDER_MODEL)
@@ -1096,9 +1096,9 @@ export function createNanoGPT(
             parsed["provider"] = hostRoute;
             bodyChanged = true;
           }
-          if (claude55) {
+          if (reasoningClaude) {
             const { reasoning_effort: effort } =
-              claude55ReasoningFields(parsed);
+              claudeReasoningFields(parsed);
             if (effort !== undefined) {
               parsed["reasoning_effort"] = effort;
               bodyChanged = true;

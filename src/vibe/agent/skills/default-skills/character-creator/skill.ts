@@ -112,7 +112,7 @@ export const skillCreatorSkill: Skill = {
       weakness: "skills.skillCreator.variantInfo.brilliant.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.CLAUDE_SONNET_5_5,
+        manualModelId: ChatModelId.CLAUDE_SONNET_5_6,
         sortBy: ModelSortField.INTELLIGENCE,
         sortDirection: ModelSortDirection.DESC,
         sortBy2: ModelSortField.PRICE,

@@ -12,7 +12,7 @@ export const CODING_TOOL_MODEL = ChatModelId.GLM_5_3;
 /** Background / "haiku" slot: session titles, summaries, quick lookups. */
 export const CODING_TOOL_SMALL_MODEL = ChatModelId.GLM_5_3_FLASH;
 /** Extra entries in configs that list several models (OpenCode). */
-export const CODING_TOOL_STRONG_MODEL = ChatModelId.CLAUDE_SONNET_5_5;
+export const CODING_TOOL_STRONG_MODEL = ChatModelId.CLAUDE_SONNET_5_6;
 export const CODING_TOOL_UNCENSORED_MODEL = ChatModelId.GLM_5_3_UNCENSORED;
 /** "Any id from GET /v1/models works", e.g. these. */
 export const CODING_TOOL_EXAMPLE_MODELS = [

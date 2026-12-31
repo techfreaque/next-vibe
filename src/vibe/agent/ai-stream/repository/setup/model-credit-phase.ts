@@ -70,7 +70,7 @@ import {
   type NextRoute,
   routingTokens,
 } from "../../providers/routing/shown-price";
-import { isNanoGptClaude55 } from "../../providers/wire/claude-55-reasoning";
+import { isNanoGptReasoningClaude } from "../../providers/wire/claude-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
@@ -605,7 +605,7 @@ export async function runModelCreditPhase(params: {
             ApiProvider.COMPUTE_CHEAP,
             ApiProvider.OPENUNCENSORED,
             ApiProvider.AIMLAPI,
-            ...(isNanoGptClaude55(modelConfig.providerModel)
+            ...(isNanoGptReasoningClaude(modelConfig.providerModel)
               ? [ApiProvider.VENICE_AI]
               : []),
           ]

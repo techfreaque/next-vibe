@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     title: "ID modeli: nasze albo dostawcy",
     intro:
       "Konfiguracji, które już podają model, nie musisz przepisywać. Przyjmujemy popularne zapisy.",
-    ours: "Nasze ID, tak jak wypisuje je GET /v1/models: claude-sonnet-5.5, gpt-6.1-sol, glm-5.3. Używaj ich, gdy zaczynasz od zera.",
+    ours: "Nasze ID, tak jak wypisuje je GET /v1/models: claude-sonnet-5.6, gpt-6.1-sol, glm-5.3. Używaj ich, gdy zaczynasz od zera.",
     vendor:
       "Zapisy dostawców też działają. ID Anthropic z datą (claude-sonnet-4-5-20250929 trafia na claude-sonnet-4.5), numery wersji z myślnikami, sufiks -latest, sufiks kontekstu [1m] i ID z kropką, jak gpt-5.5.",
     prefix:

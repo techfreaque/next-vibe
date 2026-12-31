@@ -67,7 +67,7 @@ import {
   createUncensoredAiRejectionRecorder,
 } from "../../providers/uncensored-ai/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
-import { isVeniceClaude55 } from "../../providers/wire/claude-55-reasoning";
+import { isVeniceReasoningClaude } from "../../providers/wire/claude-reasoning";
 import { withContextOverflowRetry } from "../../providers/wire/context-overflow-retry";
 import { logProviderRequest } from "../../providers/wire/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/wire/prompt-cache";
@@ -304,7 +304,7 @@ export class ProviderFactory {
                       toolExecutionContext.aimlapiSafetyIdentifier,
                     ).chatCompletionRequest
                   : route.apiProvider === ApiProvider.VENICE_AI &&
-                      isVeniceClaude55(route.providerModel)
+                      isVeniceReasoningClaude(route.providerModel)
                     ? createVeniceAI(logger, fetchImpl).chatCompletionRequest
                     : undefined;
           return send ? [{ route, send }] : [];

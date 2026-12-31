@@ -830,7 +830,7 @@ const { POST: postEndpoint } = createEndpoint({
         parentMessageId: "660e8400-e29b-41d4-a716-446655440001",
         content: "Can you try that again with more detail?",
         role: ChatMessageRole.USER,
-        model: ChatModelId.CLAUDE_SONNET_5_5,
+        model: ChatModelId.CLAUDE_SONNET_5_6,
         skill: "default",
         favoriteConfig: null,
         toolConfirmations: null,

@@ -6988,6 +6988,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.SMART,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -7095,6 +7096,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.SMART,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -12537,6 +12539,18 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     providers: [
       {
         id: ChatModelId.CLAUDE_OPUS_5_6,
+        apiProvider: ApiProvider.CLAUDE_CODE,
+        providerModel: "claude-opus-5-6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        cacheWriteTokenCost: 5,
+        cacheWrite1hTokenCost: 8,
+        adminOnly: true,
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_6,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "anthropic/claude-opus-5.6",
         creditCost: calculateCreditCost,
@@ -12547,13 +12561,41 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         cacheWrite1hTokenCost: 8.0,
         maxOutputTokens: 128_000,
       },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_6,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "claude-opus-5-6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 4, // updated: 2026-12-31 from venice-api
+        outputTokenCost: 20, // updated: 2026-12-31 from venice-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-31 from venice-api
+        cacheWriteTokenCost: 5, // updated: 2026-12-31 from venice-api
+        cacheWrite1hTokenCost: 8, // updated: 2026-12-31 from venice-api
+        maxOutputTokens: 128000, // updated: 2026-12-31 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-31 from venice-api
+        nativeTools: true, // updated: 2026-12-31 from venice-api
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_6,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-5.6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 4, // updated: 2026-12-31 from aimlapi-api
+        outputTokenCost: 20, // updated: 2026-12-31 from aimlapi-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-31 from aimlapi-api
+        cacheWriteTokenCost: 5, // updated: 2026-12-31 from aimlapi-api
+        cacheWrite1hTokenCost: 8, // updated: 2026-12-31 from aimlapi-api
+        maxOutputTokens: 128000, // updated: 2026-12-31 from aimlapi-api
+      },
     ],
     utilities: [
+      ModelUtility.SMART,
       ModelUtility.CHAT,
       ModelUtility.VISION,
       ModelUtility.REASONING,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
+      ModelUtility.CREATIVE,
     ],
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
@@ -12563,6 +12605,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       toolCalling: true,
       sampling: CLAUDE_NO_SAMPLING,
     },
+    weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.CLAUDE_SONNET_5_6]: {
     name: "Claude Sonnet 5.6",
@@ -12576,8 +12619,22 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     providers: [
       {
         id: ChatModelId.CLAUDE_SONNET_5_6,
+        apiProvider: ApiProvider.CLAUDE_CODE,
+        providerModel: "claude-sonnet-5-6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        cacheWriteTokenCost: 2.5,
+        cacheWrite1hTokenCost: 4,
+        adminOnly: true,
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_6,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "anthropic/claude-sonnet-5.6",
+        // Quote the serving route's price, including its failed-job factor.
+        preferred: true,
         creditCost: calculateCreditCost,
         inputTokenCost: 2, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 10, // updated: 2026-12-27 from nano-gpt-api
@@ -12586,13 +12643,41 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         cacheWrite1hTokenCost: 4.0,
         maxOutputTokens: 128_000,
       },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_6,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "claude-sonnet-5-6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-31 from venice-api
+        outputTokenCost: 10, // updated: 2026-12-31 from venice-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-31 from venice-api
+        cacheWriteTokenCost: 2.5, // updated: 2026-12-31 from venice-api
+        cacheWrite1hTokenCost: 4, // updated: 2026-12-31 from venice-api
+        maxOutputTokens: 128000, // updated: 2026-12-31 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-31 from venice-api
+        nativeTools: true, // updated: 2026-12-31 from venice-api
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_6,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-sonnet-5.6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-31 from aimlapi-api
+        outputTokenCost: 10, // updated: 2026-12-31 from aimlapi-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-31 from aimlapi-api
+        cacheWriteTokenCost: 2.5, // updated: 2026-12-31 from aimlapi-api
+        cacheWrite1hTokenCost: 4, // updated: 2026-12-31 from aimlapi-api
+        maxOutputTokens: 128000, // updated: 2026-12-31 from aimlapi-api
+      },
     ],
     utilities: [
+      ModelUtility.SMART,
       ModelUtility.CHAT,
       ModelUtility.VISION,
       ModelUtility.REASONING,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
+      ModelUtility.CREATIVE,
     ],
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
@@ -12602,6 +12687,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       toolCalling: true,
       sampling: CLAUDE_NO_SAMPLING,
     },
+    weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 };
 
@@ -12619,15 +12705,17 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.NATIVE_AGY_NEON]: ChatModelId.NATIVE_AGY_HYDROGEN,
   [ChatModelId.NATIVE_AGY_CARBON]: ChatModelId.NATIVE_AGY_HYDROGEN,
   [ChatModelId.NATIVE_AGY_ORCHESTRATOR]: ChatModelId.NATIVE_AGY_HYDROGEN,
-  [ChatModelId.CLAUDE_OPUS_4_5]: ChatModelId.CLAUDE_OPUS_5_5,
-  [ChatModelId.CLAUDE_OPUS_4_6]: ChatModelId.CLAUDE_OPUS_5_5,
-  [ChatModelId.CLAUDE_OPUS_4_7]: ChatModelId.CLAUDE_OPUS_5_5,
-  [ChatModelId.CLAUDE_OPUS_4_8]: ChatModelId.CLAUDE_OPUS_5_5,
-  [ChatModelId.CLAUDE_OPUS_5]: ChatModelId.CLAUDE_OPUS_5_5,
-  [ChatModelId.CLAUDE_OPUS_5_FAST]: ChatModelId.CLAUDE_OPUS_5_5,
-  [ChatModelId.CLAUDE_SONNET_4_5]: ChatModelId.CLAUDE_SONNET_5_5,
-  [ChatModelId.CLAUDE_SONNET_4_6]: ChatModelId.CLAUDE_SONNET_5_5,
-  [ChatModelId.CLAUDE_SONNET_5]: ChatModelId.CLAUDE_SONNET_5_5,
+  [ChatModelId.CLAUDE_OPUS_4_5]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_OPUS_4_6]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_OPUS_4_7]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_OPUS_4_8]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_OPUS_5]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_OPUS_5_5]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_OPUS_5_FAST]: ChatModelId.CLAUDE_OPUS_5_6,
+  [ChatModelId.CLAUDE_SONNET_4_5]: ChatModelId.CLAUDE_SONNET_5_6,
+  [ChatModelId.CLAUDE_SONNET_4_6]: ChatModelId.CLAUDE_SONNET_5_6,
+  [ChatModelId.CLAUDE_SONNET_5]: ChatModelId.CLAUDE_SONNET_5_6,
+  [ChatModelId.CLAUDE_SONNET_5_5]: ChatModelId.CLAUDE_SONNET_5_6,
   [ChatModelId.CLAUDE_HAIKU_4_5]: ChatModelId.CLAUDE_HAIKU_5_5,
   [ChatModelId.CLAUDE_FABLE_5]: ChatModelId.CLAUDE_FABLE_5_2,
   [ChatModelId.CLAUDE_FABLE_5_1]: ChatModelId.CLAUDE_FABLE_5_2,
@@ -12717,8 +12805,8 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.QWEN_3_8_MAX]: ChatModelId.QWEN_4_MAX,
   // Redundant entries: cheapest / newest kept (2026-11-07)
   [ChatModelId.CLAUDE_CODE_HAIKU]: ChatModelId.CLAUDE_HAIKU_5_5,
-  [ChatModelId.CLAUDE_CODE_SONNET]: ChatModelId.CLAUDE_SONNET_5_5,
-  [ChatModelId.CLAUDE_CODE_OPUS]: ChatModelId.CLAUDE_OPUS_5_5,
+  [ChatModelId.CLAUDE_CODE_SONNET]: ChatModelId.CLAUDE_SONNET_5_6,
+  [ChatModelId.CLAUDE_CODE_OPUS]: ChatModelId.CLAUDE_OPUS_5_6,
   [ChatModelId.CLAUDE_CODE_FABLE]: ChatModelId.CLAUDE_FABLE_5_2,
   [ChatModelId.GLM_4_7_FLASH_HERETIC]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
   [ChatModelId.GLM_4_5_AIR]: ChatModelId.GLM_5_3_FLASH,

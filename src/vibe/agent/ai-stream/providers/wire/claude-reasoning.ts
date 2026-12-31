@@ -1,22 +1,25 @@
 import type { JSONValue } from "ai";
 
-export function isVeniceClaude55(model: string): boolean {
-  return model === "claude-sonnet-5-5" || model === "claude-opus-5-5";
+/** Claude 5.5 and 5.6 always reason, so a request has to bound the effort. */
+const REASONING_CLAUDE = /^claude-(?:opus|sonnet)-5[.-][56]$/;
+
+export function isVeniceReasoningClaude(model: string): boolean {
+  return REASONING_CLAUDE.test(model);
 }
 
-export function isNanoGptClaude55(model: string): boolean {
+export function isNanoGptReasoningClaude(model: string): boolean {
   return (
-    model === "anthropic/claude-sonnet-5.5" ||
-    model === "anthropic/claude-opus-5.5"
+    model.startsWith("anthropic/") &&
+    REASONING_CLAUDE.test(model.slice("anthropic/".length))
   );
 }
 
 /**
  * Medium effort on full-budget requests, low under a small output cap:
  * NanoGPT Sonnet spent 18,532 of 18,950 tokens reasoning and returned no
- * answer (Dec 25 UTC). Both Claude 5.5 models share this on every route.
+ * answer (Dec 25 UTC). All of these models share this on every route.
  */
-export function claude55Effort(
+export function claudeReasoningEffort(
   maxOutputTokens: number | undefined,
 ): "low" | "medium" {
   return maxOutputTokens !== undefined && maxOutputTokens <= 20_000
@@ -25,7 +28,7 @@ export function claude55Effort(
 }
 
 /** The same effort for requests that did not come from the chat loop. */
-export function claude55ReasoningFields(
+export function claudeReasoningFields(
   body: Readonly<Record<string, JSONValue | undefined>>,
 ): { reasoning_effort?: "low" | "medium" } {
   if (
@@ -36,7 +39,7 @@ export function claude55ReasoningFields(
   }
   const maxTokens = body["max_tokens"];
   return {
-    reasoning_effort: claude55Effort(
+    reasoning_effort: claudeReasoningEffort(
       typeof maxTokens === "number" ? maxTokens : undefined,
     ),
   };

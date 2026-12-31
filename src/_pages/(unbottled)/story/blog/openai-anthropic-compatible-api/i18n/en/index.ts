@@ -101,7 +101,7 @@ export const translations = {
     title: "Model ids: ours, or the vendor's",
     intro:
       "You do not have to rewrite configs that already name a model. We accept the common spellings.",
-    ours: "Our ids, as GET /v1/models lists them: claude-sonnet-5.5, gpt-6.1-sol, glm-5.3. Use these when you start fresh.",
+    ours: "Our ids, as GET /v1/models lists them: claude-sonnet-5.6, gpt-6.1-sol, glm-5.3. Use these when you start fresh.",
     vendor:
       "Vendor spellings work too. Date-stamped Anthropic ids (claude-sonnet-4-5-20250929 resolves to claude-sonnet-4.5), dashed version numbers, -latest suffixes, the [1m] context suffix, and dotted ids like gpt-5.5.",
     prefix:

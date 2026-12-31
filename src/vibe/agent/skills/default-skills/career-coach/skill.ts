@@ -42,7 +42,7 @@ export const careerCoachSkill: Skill = {
       weakness: "skills.careerCoach.variantInfo.headhunter.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.CLAUDE_SONNET_5_5,
+        manualModelId: ChatModelId.CLAUDE_SONNET_5_6,
         intelligenceRange: {
           min: IntelligenceLevel.SMART,
           max: IntelligenceLevel.SMART,

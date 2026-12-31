@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     title: "Modell-IDs: unsere oder die des Anbieters",
     intro:
       "Configs, die schon ein Modell nennen, musst du nicht umschreiben. Wir akzeptieren die gängigen Schreibweisen.",
-    ours: "Unsere IDs, so wie GET /v1/models sie listet: claude-sonnet-5.5, gpt-6.1-sol, glm-5.3. Nimm diese, wenn du neu anfängst.",
+    ours: "Unsere IDs, so wie GET /v1/models sie listet: claude-sonnet-5.6, gpt-6.1-sol, glm-5.3. Nimm diese, wenn du neu anfängst.",
     vendor:
       "Anbieter-Schreibweisen gehen auch. Anthropic-IDs mit Datumsstempel (claude-sonnet-4-5-20250929 wird zu claude-sonnet-4.5), Versionsnummern mit Bindestrich, das Suffix -latest, das Kontext-Suffix [1m] und IDs mit Punkt wie gpt-5.5.",
     prefix:

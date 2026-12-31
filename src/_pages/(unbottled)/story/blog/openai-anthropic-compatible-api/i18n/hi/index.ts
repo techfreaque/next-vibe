@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     title: "मॉडल id: हमारे, या वेंडर के",
     intro:
       "जिन कॉन्फ़िग में पहले से मॉडल का नाम है, उन्हें दोबारा लिखना नहीं पड़ता। हम आम स्पेलिंग मानते हैं।",
-    ours: "हमारे id, जैसे GET /v1/models में हैं: claude-sonnet-5.5, gpt-6.1-sol, glm-5.3। नई शुरुआत में इन्हें इस्तेमाल करें।",
+    ours: "हमारे id, जैसे GET /v1/models में हैं: claude-sonnet-5.6, gpt-6.1-sol, glm-5.3। नई शुरुआत में इन्हें इस्तेमाल करें।",
     vendor:
       "वेंडर वाली स्पेलिंग भी चलती हैं। तारीख़ वाले Anthropic id (claude-sonnet-4-5-20250929 से claude-sonnet-4.5 बनता है), डैश वाले वर्ज़न नंबर, -latest सफ़िक्स, [1m] कॉन्टेक्स्ट सफ़िक्स, और gpt-5.5 जैसे डॉट वाले id।",
     prefix:

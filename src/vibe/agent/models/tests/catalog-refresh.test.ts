@@ -359,6 +359,10 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     ApiProvider.OPENROUTER,
     "tencent/hy4.1-flash",
   ],
+  [ChatModelId.CLAUDE_OPUS_5_6, ApiProvider.VENICE_AI, "claude-opus-5-6"],
+  [ChatModelId.CLAUDE_OPUS_5_6, ApiProvider.AIMLAPI, "anthropic/claude-opus-5.6"],
+  [ChatModelId.CLAUDE_SONNET_5_6, ApiProvider.VENICE_AI, "claude-sonnet-5-6"],
+  [ChatModelId.CLAUDE_SONNET_5_6, ApiProvider.AIMLAPI, "anthropic/claude-sonnet-5.6"],
 ];
 
 const veniceVideoRoutes: readonly (readonly [

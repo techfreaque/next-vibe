@@ -721,6 +721,7 @@ export function getFreeTierCreditRatio(apiProvider?: string): number {
  *   length finish cost $0.190470 against $1.047894 of paid delivery.
  *   The 1.12 factor covers both at the observed paid credit mix, even if
  *   the length finish still occurs. Compaction runs only when needed.
+ *   Sonnet 5.6 starts with the same factor: same host, price and reasoning.
  * - Dec 19–26 UTC: NanoGPT billed $0.568137 on undelivered Neon calls
  *   beyond its unused summary, and $0.076790 on DealignAI Qwen failures
  *   and cancellations with generation receipts. OpenRouter billed
@@ -737,6 +738,7 @@ export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
   },
   [ApiProvider.NANO_GPT]: {
     "anthropic/claude-sonnet-5.5": 1.12,
+    "anthropic/claude-sonnet-5.6": 1.12,
     "dealignai/qwen4-35b-a3b-abliterated": 1.15,
     "google/gemini-4-neon": 1.15,
     "openai/gpt-6.1-terra": 1.15,
@@ -1005,6 +1007,8 @@ export interface ModelProviderConfigImageBased {
   creditCostPerImage: number;
   /** Additional provider credits for the single input image. */
   creditCostPerReferenceImage?: number;
+  /** The id this host takes for edits, where it differs from the create id. */
+  editProviderModel?: string;
   /** Which image sizes this model supports (empty = no size option; undefined = all sizes) */
   supportedSizes?: readonly string[];
   /** Which quality options this model supports (empty/undefined = no quality option) */
@@ -1355,6 +1359,8 @@ export function isModelOptionImageBased(
 export interface ModelOptionImageBased extends ModelOptionBase {
   creditCostPerImage: number;
   creditCostPerReferenceImage?: number;
+  /** The id this host takes for edits, where it differs from the create id. */
+  editProviderModel?: string;
   /** Which image sizes this model supports (empty = no size option; undefined = all sizes) */
   supportedSizes?: readonly string[];
   /** Which quality options this model supports (empty/undefined = no quality option) */

@@ -525,8 +525,8 @@ type PickKey =
  * model gets only the generated lists.
  */
 const HAND_PICKED_LINES: Partial<Record<ChatModelId, PickKey>> = {
-  [ChatModelId.CLAUDE_OPUS_5_5]: "claudeOpus",
-  [ChatModelId.CLAUDE_SONNET_5_5]: "claudeSonnet",
+  [ChatModelId.CLAUDE_OPUS_5_6]: "claudeOpus",
+  [ChatModelId.CLAUDE_SONNET_5_6]: "claudeSonnet",
   [ChatModelId.CLAUDE_HAIKU_5_5]: "claudeHaiku",
   [ChatModelId.GPT_6_2_SOL]: "gptSol",
   [ChatModelId.GPT_6_LUNA]: "gptLuna",

@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     title: "ID model: milik kami, atau milik vendor",
     intro:
       "Anda tidak perlu menulis ulang konfigurasi yang sudah menyebut model. Kami menerima ejaan yang umum.",
-    ours: "ID kami, seperti yang tercantum di GET /v1/models: claude-sonnet-5.5, gpt-6.1-sol, glm-5.3. Pakai ini saat mulai dari awal.",
+    ours: "ID kami, seperti yang tercantum di GET /v1/models: claude-sonnet-5.6, gpt-6.1-sol, glm-5.3. Pakai ini saat mulai dari awal.",
     vendor:
       "Ejaan vendor juga bisa. ID Anthropic bertanggal (claude-sonnet-4-5-20250929 menjadi claude-sonnet-4.5), nomor versi dengan tanda hubung, sufiks -latest, sufiks konteks [1m], dan ID bertitik seperti gpt-5.5.",
     prefix:

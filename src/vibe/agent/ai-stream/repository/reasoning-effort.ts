@@ -3,7 +3,7 @@ import type { JSONValue } from "ai";
 import { ModelUtility } from "../../models/enum";
 import { ApiProvider, type ModelOptionBase } from "../../models/models";
 import { ChatModelId, type ChatModelOption } from "../models";
-import { claude55Effort } from "../providers/wire/claude-55-reasoning";
+import { claudeReasoningEffort } from "../providers/wire/claude-reasoning";
 
 export type ReasoningEffort = "none" | "low" | "medium" | "high";
 
@@ -27,7 +27,9 @@ export const ROUTE_TAKES_EFFORT: Readonly<
     "abliteration-abliterated-model-large-v2": false,
     "amazon-ergo-1-0": false,
     "claude-opus-5-5": true,
+    "claude-opus-5-6": true,
     "claude-sonnet-5-5": true,
+    "claude-sonnet-5-6": true,
     "deepseek-v4-1-flash-1214": true,
     "deepseek-v4-1-flash-1214-unrestricted": true,
     "gemini-helium": true,
@@ -52,10 +54,12 @@ export const ROUTE_TAKES_EFFORT: Readonly<
     "anthropic/claude-opus-4.8": false,
     "anthropic/claude-opus-5": false,
     "anthropic/claude-opus-5.5": false,
+    "anthropic/claude-opus-5.6": true,
     "anthropic/claude-sonnet-4.5": false,
     "anthropic/claude-sonnet-4.6": false,
     "anthropic/claude-sonnet-5": false,
     "anthropic/claude-sonnet-5.5": true,
+    "anthropic/claude-sonnet-5.6": true,
     "google/gemini-3.1-pro-preview-customtools": true,
     "google/gemini-4-argon": true,
     "google/gemini-4-carbon": true,
@@ -163,7 +167,9 @@ export function chatReasoningEffort(
         return tight ? "low" : null;
       case ChatModelId.CLAUDE_OPUS_5_5:
       case ChatModelId.CLAUDE_SONNET_5_5:
-        return claude55Effort(maxOutputTokens);
+      case ChatModelId.CLAUDE_OPUS_5_6:
+      case ChatModelId.CLAUDE_SONNET_5_6:
+        return claudeReasoningEffort(maxOutputTokens);
       default:
         return null;
     }

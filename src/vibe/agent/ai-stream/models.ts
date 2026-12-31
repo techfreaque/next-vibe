@@ -58,7 +58,7 @@ export {
 export const FEATURED_MODELS = {
   // Representative picks per category - used in marketing content and emails
   mainstream: [
-    chatModelDefinitions[ChatModelId.CLAUDE_OPUS_5_5].name,
+    chatModelDefinitions[ChatModelId.CLAUDE_OPUS_5_6].name,
     chatModelDefinitions[ChatModelId.GPT_6_3_ASTRA].name,
     chatModelDefinitions[ChatModelId.GEMINI_4_CARBON].name,
     chatModelDefinitions[ChatModelId.GROK_4_7].name,

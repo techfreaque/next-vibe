@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     title: "Identifikátory modelov: naše aj od poskytovateľov",
     intro:
       "Ak už máš v konfigurácii názov modelu, nemusíš ho ručne meniť. API rozumie bežne používaným zápisom.",
-    ours: "Naše identifikátory podľa GET /v1/models: claude-sonnet-5.5, gpt-6.1-sol, glm-5.3. Pri novom nastavení použi tieto identifikátory.",
+    ours: "Naše identifikátory podľa GET /v1/models: claude-sonnet-5.6, gpt-6.1-sol, glm-5.3. Pri novom nastavení použi tieto identifikátory.",
     vendor:
       "Podporujeme aj zápisy od poskytovateľov: identifikátory Anthropic s dátumom (claude-sonnet-4-5-20250929 sa preloží na claude-sonnet-4.5), verzie s pomlčkami, prípony -latest a [1m] pre kontext aj identifikátory s bodkami, napríklad gpt-5.5.",
     prefix:

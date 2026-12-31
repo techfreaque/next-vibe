@@ -4,8 +4,8 @@ type EditorialModelPair = readonly [ChatModelId, ChatModelId];
 
 /** Claude models, newest and strongest first. The first live one leads. */
 export const CLAUDE_COMPARISON_ANCHORS: readonly ChatModelId[] = [
-  ChatModelId.CLAUDE_OPUS_5_5,
-  ChatModelId.CLAUDE_SONNET_5_5,
+  ChatModelId.CLAUDE_OPUS_5_6,
+  ChatModelId.CLAUDE_SONNET_5_6,
   ChatModelId.CLAUDE_FABLE_5_2,
   ChatModelId.CLAUDE_HAIKU_5_5,
   ChatModelId.CLAUDE_OPUS_5,
@@ -54,7 +54,7 @@ export const CHATGPT_ALTERNATIVE_PAIRS: readonly EditorialModelPair[] = [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GPT_6_2_SOL],
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.VENICE_UNCENSORED_ROLEPLAY],
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GLM_5_3_UNCENSORED],
-  [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.GLM_5_3_UNCENSORED],
+  [ChatModelId.CLAUDE_SONNET_5_6, ChatModelId.GLM_5_3_UNCENSORED],
   [ChatModelId.GPT_6_2_SOL, ChatModelId.KIMI_K3_1_PRO],
 ];
 
@@ -86,15 +86,15 @@ export const DEEPSEEK_PAIRS: readonly EditorialModelPair[] = [
 ];
 
 export const COMPATIBLE_API_PAIRS: readonly EditorialModelPair[] = [
-  [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.GPT_6_2_SOL],
-  [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.KIMI_K3_1_PRO],
+  [ChatModelId.CLAUDE_SONNET_5_6, ChatModelId.GPT_6_2_SOL],
+  [ChatModelId.CLAUDE_SONNET_5_6, ChatModelId.KIMI_K3_1_PRO],
   [ChatModelId.GPT_6_2_SOL, ChatModelId.GEMINI_4_ARGON],
   [ChatModelId.GLM_5_3, ChatModelId.DEEPSEEK_V4_PRO],
 ];
 
 export const UNBIASED_CHATBOT_PAIRS: readonly EditorialModelPair[] = [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GPT_6_2_SOL],
-  [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.CLAUDE_SONNET_5_5],
+  [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.CLAUDE_SONNET_5_6],
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GROK_4_7],
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GLM_5_3_UNCENSORED],
 ];

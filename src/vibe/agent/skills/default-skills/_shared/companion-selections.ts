@@ -118,7 +118,7 @@ export const THEA_VARIANTS: SkillVariant[] = [
     weakness: "skills.thea.variantInfo.brilliant.weakness" as const,
     modelSelection: {
       selectionType: ModelSelectionType.MANUAL,
-      manualModelId: ChatModelId.CLAUDE_SONNET_5_5,
+      manualModelId: ChatModelId.CLAUDE_SONNET_5_6,
       intelligenceRange: {
         min: IntelligenceLevel.BRILLIANT,
         max: IntelligenceLevel.BRILLIANT,

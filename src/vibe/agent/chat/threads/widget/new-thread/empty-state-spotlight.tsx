@@ -112,8 +112,8 @@ const USE_BY_MODEL: Partial<Record<ChatModelId, Use>> = {
   [ChatModelId.GLM_5_3_UNCENSORED]: "security",
   // Hacker Lite: the same security mode on a cheaper model.
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]: "security",
-  [ChatModelId.CLAUDE_SONNET_5_5]: "writing",
-  [ChatModelId.CLAUDE_OPUS_5_5]: "writing",
+  [ChatModelId.CLAUDE_SONNET_5_6]: "writing",
+  [ChatModelId.CLAUDE_OPUS_5_6]: "writing",
   [ChatModelId.GEMINI_4_ARGON]: "images",
   [ChatModelId.GPT_6_1_TERRA]: "classic",
   [ChatModelId.GROK_4_7]: "bold",

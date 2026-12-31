@@ -555,7 +555,7 @@ const { GET } = createEndpoint({
               {
                 skillId: "default",
                 icon: "robot-face",
-                modelId: ChatModelId.CLAUDE_SONNET_5_5,
+                modelId: ChatModelId.CLAUDE_SONNET_5_6,
                 category: SkillCategory.ASSISTANT,
                 name: "skills.thea.name",
                 tagline: "skills.thea.tagline",

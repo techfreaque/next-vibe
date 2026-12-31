@@ -28,9 +28,9 @@ import {
   recordProviderModelHold,
 } from "./routing/route-stall-breaker";
 import {
-  claude55ReasoningFields,
-  isVeniceClaude55,
-} from "./wire/claude-55-reasoning";
+  claudeReasoningFields,
+  isVeniceReasoningClaude,
+} from "./wire/claude-reasoning";
 import {
   createPromptEngineeredProvider,
   type JSONValue,
@@ -47,7 +47,7 @@ import { veniceCostExtractor } from "./wire/upstream-cost";
  * (T-226).
  */
 function hasNativeVeniceTools(modelId: string): boolean {
-  return isVeniceClaude55(modelId) || modelId === "glm-5-3-flash-uncensored";
+  return isVeniceReasoningClaude(modelId) || modelId === "glm-5-3-flash-uncensored";
 }
 
 const VENICE_OVERLOAD_MESSAGE =
@@ -180,7 +180,7 @@ export function createVeniceAI(
     // (seen on Obliteratus, Venice Uncensored, GLM 5.3 Flash, and Abliterated
     // Large Flash v2). Moving trailing system notes ahead of the last user
     // turn also lets injectToolInstructions attach the tool format reminder.
-    placeTrailingSystemBeforeUser: (modelId) => !isVeniceClaude55(modelId),
+    placeTrailingSystemBeforeUser: (modelId) => !isVeniceReasoningClaude(modelId),
     // Venice reports each call's real cost (cost.usd): bill it x markup.
     upstreamCostProvider: ApiProvider.VENICE_AI,
     // A stream that ends without that cost (stopped, cut) is still billed.
@@ -190,8 +190,8 @@ export function createVeniceAI(
       metadataExtractor: veniceCostExtractor,
     },
     extraBodyFields: (parsedBody): Record<string, JSONValue> => ({
-      ...(isVeniceClaude55(parsedBody.model)
-        ? claude55ReasoningFields(parsedBody)
+      ...(isVeniceReasoningClaude(parsedBody.model)
+        ? claudeReasoningFields(parsedBody)
         : {}),
       // Request usage data in streaming responses (omit the key otherwise, to
       // match the prior wire format where `undefined` was dropped by stringify).

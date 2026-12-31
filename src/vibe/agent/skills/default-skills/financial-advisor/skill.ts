@@ -104,7 +104,7 @@ export const financialAdvisorSkill: Skill = {
       weakness: "skills.financialAdvisor.variantInfo.techBro.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.CLAUDE_OPUS_5_5,
+        manualModelId: ChatModelId.CLAUDE_OPUS_5_6,
         intelligenceRange: {
           min: IntelligenceLevel.BRILLIANT,
           max: IntelligenceLevel.BRILLIANT,
