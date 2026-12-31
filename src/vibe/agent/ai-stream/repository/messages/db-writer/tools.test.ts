@@ -553,11 +553,48 @@ it("shows a tool result the database refused and remembers that it is not saved"
       "ALTER TABLE chat_messages DROP CONSTRAINT IF EXISTS test_reject_result",
     );
   }
-  expect(sent).toContain("tool-result");
+  // Once: a result can be several MB, and the row already exists.
+  expect(sent).toEqual(["tool-result"]);
   expect([...context.dbWriter.engine.unsaved]).toEqual([[messageId, "23514"]]);
 
   await save();
   expect(context.dbWriter.engine.unsaved.size).toBe(0);
+});
+
+it("sends a generated file's finished call once, with its new row", async () => {
+  const { ToolExecutionContextImpl } = await import("../../run-state/stream");
+  const messageId = crypto.randomUUID();
+  const locale = "en-US";
+  const sent: string[] = [];
+  const context = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: false,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (event, payload): EmitResult => {
+      sent.push(`${event} ${JSON.stringify(payload)}`);
+      return { delivered: true, relayed: false, dropped: false };
+    },
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  await context.dbWriter.emitSyntheticToolMessage({
+    messageId,
+    threadId,
+    parentId: null,
+    userId: undefined,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    skill: "fixture",
+    sequenceId: null,
+    toolCall: { ...toolCall, result: { file: "made-by-the-model" } },
+  });
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toStartWith("message-created ");
+  expect(sent[0]).toContain("made-by-the-model");
 });
 
 it("identifies a missing abort target without triggering a foreign-key error", async () => {

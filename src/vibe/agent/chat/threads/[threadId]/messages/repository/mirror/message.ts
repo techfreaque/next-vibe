@@ -162,9 +162,9 @@ export async function applyRemoteMessageCreated({
   // clobber already-delivered final content with the (empty) creation
   // snapshot.
   //
-  // createdAt heal: a single tool message emits message-created TWICE on the
-  // origin — once at CREATE (authoritative time) and again at RESULT (later
-  // time, when the result is written). Both relay here. Taking the LATER one
+  // createdAt heal: a peer on a build before 2026-12-31 emits message-created
+  // TWICE for a tool message — once at CREATE (authoritative time) and again at
+  // RESULT (later time, when the result is written). Both relay here. Taking the LATER one
   // would push the mirror row forward and invert the parent chain vs a sibling
   // whose result landed sooner. So: if the existing row is an EPOCH stub, adopt
   // the incoming time; otherwise keep the EARLIER of {existing, incoming} — the

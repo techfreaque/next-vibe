@@ -381,11 +381,11 @@ export async function emitToolCall(
   }
 }
 
-/** Store a finished tool call. False when its thread was deleted. */
+/** Store a finished tool call. Does nothing when its thread was deleted. */
 async function saveToolResult(
   w: DbWriterState,
   params: Parameters<typeof emitToolResult>[1],
-): Promise<boolean> {
+): Promise<void> {
   const {
     toolMessageId,
     threadId,
@@ -418,7 +418,7 @@ async function saveToolResult(
     dispatchedTaskId === undefined &&
     toolCall.status !== "failed";
   if (skipWakeUpClobber) {
-    return true;
+    return;
   }
   const [threadExists] = await repeatDatabaseCall(
     "tool result thread",
@@ -438,7 +438,7 @@ async function saveToolResult(
       userId: params.userId,
       toolName,
     });
-    return false;
+    return;
   }
 
   const safeToolCall = sanitizeToolCallForJsonb(toolCall);
@@ -520,12 +520,11 @@ async function saveToolResult(
   } else {
     w.engine.noteSaved(toolMessageId);
   }
-  return true;
 }
 
 /**
- * Update tool message in DB with result/error, emit MESSAGE_CREATED (with result)
- * and TOOL_RESULT SSE events. Also emits CREDITS_DEDUCTED if tool had credits.
+ * Show the result or error of a tool call (TOOL_RESULT) and store it on the row
+ * that emitToolCall created.
  */
 export async function emitToolResult(
   w: DbWriterState,
@@ -544,16 +543,7 @@ export async function emitToolResult(
     skipSseEmit?: boolean; // skip TOOL_RESULT SSE if already emitted in batch handler
   },
 ): Promise<void> {
-  const {
-    toolMessageId,
-    threadId,
-    parentId,
-    model,
-    skill,
-    sequenceId,
-    toolName,
-    skipSseEmit,
-  } = params;
+  const { toolMessageId, threadId, model, toolName, skipSseEmit } = params;
   const toolCall = withStoppedMark(params.toolCall);
 
   // Every failed call is one error row, grouped per tool + error class.
@@ -585,32 +575,20 @@ export async function emitToolResult(
     });
   }
 
-  // SSE: MESSAGE_CREATED with updated toolCall (result/error)
-  w.deps.wsEmit("message-created", {
-    urlPathParams: { threadId },
-    responseData: {
-      streamingState: ThreadStreamingState.STREAMING,
-      messages: [
-        buildSseMessageRow({
-          id: toolMessageId,
-          threadId,
-          role: ChatMessageRole.TOOL,
-          isAI: true,
-          parentId,
-          sequenceId: sequenceId ?? null,
-          model: model ?? null,
-          skill: skill ?? null,
-          metadata: { toolCall },
-        }),
-      ],
-    },
-  });
+  // Sent once: emitToolCall already created the row, and a result can be
+  // several MB that every subscriber and the relay would get again.
+  if (!skipSseEmit) {
+    w.deps.wsEmit("tool-result", {
+      urlPathParams: { threadId },
+      responseData: {
+        messages: [{ id: toolMessageId, metadata: { toolCall } }],
+      },
+    });
+  }
 
   if (!w.deps.isIncognito) {
     try {
-      if (!(await saveToolResult(w, params))) {
-        return;
-      }
+      await saveToolResult(w, params);
     } catch (err) {
       // The run goes on and the page still gets the result. The person learns
       // at the end that the stored chat lacks it (reportUnsavedAnswer).
@@ -623,16 +601,6 @@ export async function emitToolResult(
         ...databaseFailureDiagnostics(error),
       });
     }
-  }
-
-  // SSE: TOOL_RESULT (skip if already emitted in batch confirmation handler)
-  if (!skipSseEmit) {
-    w.deps.wsEmit("tool-result", {
-      urlPathParams: { threadId },
-      responseData: {
-        messages: [{ id: toolMessageId, metadata: { toolCall } }],
-      },
-    });
   }
 
   // No billing here: the tool's own handler already charged it (static
@@ -771,7 +739,7 @@ export async function emitPartialToolResult(
  * Write a synthetic TOOL message row for a natively-generated file part.
  * The LLM emitted a file directly (e.g. Gemini Flash Image); this creates
  * a sibling TOOL message so subsequent turns see the file URL in tool-result context.
- * Emits a TOOL_RESULT WS event so the frontend renders the generated media.
+ * Its creation event carries the finished call, so the page shows the media.
  */
 export async function emitSyntheticToolMessage(
   w: DbWriterState,
@@ -828,7 +796,7 @@ export async function emitSyntheticToolMessage(
       { messageId },
     );
 
-    // FULL message-created first: without role/parentId on the wire a
+    // FULL message-created: without role/parentId on the wire a
     // mirror can only materialize a parentless stub — a phantom second
     // root that never heals. The row's real createdAt rides along so
     // chain chronology holds on every mirror.
@@ -852,14 +820,6 @@ export async function emitSyntheticToolMessage(
             updatedAt: createdAt,
           }),
         ],
-      },
-    });
-    // Emit WS event so the frontend renders the synthetic tool result
-    // (e.g. natively-generated image from Gemini appears in chat UI)
-    w.deps.wsEmit("tool-result", {
-      urlPathParams: { threadId },
-      responseData: {
-        messages: [{ id: messageId, metadata: { toolCall } }],
       },
     });
   } catch (err) {

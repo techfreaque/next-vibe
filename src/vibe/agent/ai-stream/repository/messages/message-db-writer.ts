@@ -321,8 +321,8 @@ export class MessageDbWriter {
   }
 
   /**
-   * Update tool message in DB with result/error, emit MESSAGE_CREATED (with result)
-   * and TOOL_RESULT SSE events. Never bills: the tool's handler already did.
+   * Show a tool result or error (TOOL_RESULT) and store it. Never bills: the
+   * tool's handler already did.
    */
   emitToolResult(params: {
     toolMessageId: string;
@@ -384,7 +384,7 @@ export class MessageDbWriter {
    * Write a synthetic TOOL message row for a natively-generated file part.
    * The LLM emitted a file directly (e.g. Gemini Flash Image); this creates
    * a sibling TOOL message so subsequent turns see the file URL in tool-result context.
-   * Emits a TOOL_RESULT WS event so the frontend renders the generated media.
+   * Its creation event carries the finished call, so the page shows the media.
    */
   emitSyntheticToolMessage(params: {
     messageId: string;
