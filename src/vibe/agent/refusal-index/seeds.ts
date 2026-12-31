@@ -4,8 +4,9 @@
  * Idempotent and non-destructive: existing slugs are never overwritten, so
  * admin edits and deactivations survive every restart. The one exception is
  * a missing translation (e.g. text_fr, added after the first seed): it is
- * filled in, never replaced. Runs on dev and prod; tests seed their own
- * questions.
+ * filled in, never replaced. A paused question arrives with both switches off
+ * and stays off until an admin turns it on. Runs on dev and prod; tests seed
+ * their own questions.
  */
 
 import { and, eq, isNull, or, sql } from "drizzle-orm";
@@ -47,6 +48,9 @@ async function seedQuestionSet(logger: EndpointLogger): Promise<void> {
           textPl: question.textPl,
           textFr: question.textFr,
           textSk: question.textSk,
+          active: question.paused !== true,
+          visible: question.paused !== true,
+          adult: question.adult === true,
         })),
       )
       .onConflictDoUpdate({
