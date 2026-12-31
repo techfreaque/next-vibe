@@ -131,6 +131,7 @@ function NoticeFrame({
   onDismiss,
   variant,
   kind,
+  tight = false,
   className,
   children,
 }: Pick<
@@ -140,6 +141,8 @@ function NoticeFrame({
   icon: JSX.Element;
   title: string;
   kind: string;
+  /** Title and content alone where the keyboard leaves no height. */
+  tight?: boolean;
   children?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -150,11 +153,17 @@ function NoticeFrame({
       className={cn(
         "@container/ooc relative w-full min-w-0 rounded-lg border border-border bg-card px-3 py-2 text-card-foreground",
         variant !== "composer" && "max-w-md rounded-xl",
+        tight && "[@media(max-height:480px)]:py-0",
         className,
       )}
     >
       <Div className="flex items-start gap-2.5">
-        <Span className="shrink-0 pt-1.5 text-muted-foreground [&_svg]:size-4">
+        <Span
+          className={cn(
+            "shrink-0 pt-1.5 text-muted-foreground [&_svg]:size-4",
+            tight && "[@media(max-height:480px)]:hidden",
+          )}
+        >
           {icon}
         </Span>
         <Div className="min-w-0 flex-1 py-1">
@@ -163,6 +172,8 @@ function NoticeFrame({
             className={cn(
               "m-0 break-words text-[15px] font-semibold leading-snug",
               onDismiss && "pr-8",
+              tight &&
+                "[@media(max-height:480px)]:text-sm [@media(max-height:480px)]:leading-tight",
             )}
           >
             {title}
@@ -176,7 +187,10 @@ function NoticeFrame({
             size="unset"
             onClick={onDismiss}
             aria-label={t("outOfCredits.dismiss")}
-            className="absolute right-0 top-0 size-11 rounded-lg text-muted-foreground"
+            className={cn(
+              "absolute right-0 top-0 size-11 rounded-lg text-muted-foreground",
+              tight && "[@media(max-height:480px)]:h-7",
+            )}
           >
             <X className="size-4" />
           </Button>
@@ -231,7 +245,12 @@ function FreeUsePauseCard({
       balance: balance ?? wallet,
     },
   );
-  const { next } = useCreditRecoveryOffer(locale, user, logger, isGuest);
+  const { next, account } = useCreditRecoveryOffer(
+    locale,
+    user,
+    logger,
+    isGuest,
+  );
   const pathname = useChatReturnPath(locale);
   const isSlot = allowance.scope === "slot";
   const {
@@ -275,16 +294,10 @@ function FreeUsePauseCard({
           }
         },
       }));
-  // An account ends the wait only where its larger share covers the message.
-  const accountHelps =
-    isGuest &&
-    !notice.open &&
-    allowance.scope === "highDemand" &&
-    typeof allowance.nextDailyLimit === "number" &&
-    typeof allowance.dailyLimit === "number" &&
-    (allowance.requestedCredits ?? 0) <=
-      allowance.remaining + allowance.nextDailyLimit - allowance.dailyLimit &&
-    allowance.nextDailyLimit > allowance.dailyLimit;
+  const waiting = !notice.open && notice.kind !== "running";
+  const offersAccount = isGuest && waiting;
+  // With the keyboard open a small phone has room for the reason, the time and the button.
+  const spare = offersAccount && "[@media(max-height:480px)]:hidden";
   const canBook =
     isSlot &&
     !allowance.paced &&
@@ -295,6 +308,14 @@ function FreeUsePauseCard({
     onRetry !== undefined &&
     notice.shortWait &&
     !canBook;
+  const skipLink = waiting && next?.kind === "plan" && (
+    <Link
+      href={`/${locale}/subscription/buy#billing-offers`}
+      className="flex min-h-9 w-fit items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+    >
+      {t("action.skip", { plan: next.name, price: next.price })}
+    </Link>
+  );
 
   return (
     <NoticeFrame
@@ -304,108 +325,145 @@ function FreeUsePauseCard({
       locale={locale}
       onDismiss={onDismiss}
       variant={variant}
+      tight={offersAccount}
       className={className}
     >
-      {(sends || notice.lines.length > 0) && (
-        <P className="m-0 mt-0.5 break-words text-sm leading-snug">
-          {(sends ? [t("action.sending")] : notice.lines).map((line) => (
-            <Span key={line} className="block">
-              {line}
-            </Span>
-          ))}
-        </P>
-      )}
-      {notice.when && (
-        <P
-          aria-live="polite"
-          className="m-0 mt-1 break-words text-sm font-semibold leading-snug tabular-nums"
-        >
-          {notice.when}
-        </P>
-      )}
-      {(notice.open || notice.kind === "running") && onRetry && !sends && (
-        <Button
-          type="button"
-          variant={notice.open ? "default" : "outline"}
-          className={cn("mt-2", actionClass)}
-          onClick={onRetry}
-        >
-          {t("action.sendNow")}
-        </Button>
-      )}
-      {alternative && (
-        <Button
-          type="button"
-          className={cn("mt-2", actionClass)}
-          onClick={(): void => {
-            onDismiss?.();
-            alternative.onPick();
-          }}
-        >
-          {t("action.tryModel", { model: alternative.name })}
-        </Button>
-      )}
-      {!alternative && accountHelps && (
-        <Button asChild className={cn("mt-2", actionClass)}>
-          <Link
-            href={`/${locale}/user/signup?callbackUrl=${encodeURIComponent(pathname)}`}
+      <Div
+        className={cn(
+          offersAccount &&
+            "[@media(max-height:480px)]:flex [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-2",
+        )}
+      >
+        {(sends || notice.lines.length > 0) && (
+          <P
+            className={cn("m-0 mt-0.5 break-words text-sm leading-snug", spare)}
           >
-            {scopedTranslation.scopedT(locale).t("outOfCredits.guest.signUp")}
-          </Link>
-        </Button>
-      )}
-      {offersAutoSend && (
-        <Label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm font-normal">
-          <Checkbox
-            checked={autoSend.chosen}
-            onCheckedChange={autoSend.onChange}
-          />
-          <Span className="flex flex-col leading-snug">
-            {t("action.autoSend")}
-            <Span className="text-xs text-muted-foreground">
-              {t("action.keepOpen")}
-            </Span>
-          </Span>
-        </Label>
-      )}
-      {canBook &&
-        (bookedFor ? (
-          <P className="m-0 mt-2 text-sm text-muted-foreground">
-            {t("action.booked", { when: formatAt(bookedFor) })}
+            {(sends ? [t("action.sending")] : notice.lines).map((line) => (
+              <Span key={line} className="block">
+                {line}
+              </Span>
+            ))}
           </P>
-        ) : (
+        )}
+        {notice.when && (
+          <P
+            aria-live="polite"
+            className={cn(
+              "m-0 mt-1 break-words text-sm font-semibold leading-snug tabular-nums",
+              offersAccount &&
+                "[@media(max-height:480px)]:mt-0 [@media(max-height:480px)]:text-xs [@media(max-height:480px)]:leading-tight",
+            )}
+          >
+            {notice.when}
+          </P>
+        )}
+        {(notice.open || notice.kind === "running") && onRetry && !sends && (
           <Button
             type="button"
-            variant="outline"
+            variant={notice.open ? "default" : "outline"}
             className={cn("mt-2", actionClass)}
-            disabled={booking}
-            onClick={async (): Promise<void> => {
-              setBooking(true);
-              try {
-                const result = await record("notify", "slotFull", "slotFull");
-                if (result?.notifyAt) {
-                  setBookedFor(new Date(result.notifyAt));
-                }
-              } finally {
-                setBooking(false);
-              }
+            onClick={onRetry}
+          >
+            {t("action.sendNow")}
+          </Button>
+        )}
+        {alternative && (
+          <Button
+            type="button"
+            className={cn("mt-2", actionClass, spare)}
+            onClick={(): void => {
+              onDismiss?.();
+              alternative.onPick();
             }}
           >
-            {t("action.notify")}
+            {t("action.tryModel", { model: alternative.name })}
           </Button>
-        ))}
-      {!notice.open && notice.kind !== "running" && next?.kind === "plan" && (
-        <Link
-          href={`/${locale}/subscription/buy#billing-offers`}
-          className="flex min-h-9 w-fit items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-        >
-          {t("action.skip", { plan: next.name, price: next.price })}
-        </Link>
-      )}
-      {/* The plan loads after the card: its line keeps its place, so nothing jumps. */}
-      {!notice.open && notice.kind !== "running" && next === null && (
-        <Div className="min-h-9" />
-      )}
+        )}
+        {offersAutoSend && (
+          <Label
+            className={cn(
+              "mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm font-normal",
+              spare,
+            )}
+          >
+            <Checkbox
+              checked={autoSend.chosen}
+              onCheckedChange={autoSend.onChange}
+            />
+            <Span className="flex flex-col leading-snug">
+              {t("action.autoSend")}
+              <Span className="text-xs text-muted-foreground">
+                {t("action.keepOpen")}
+              </Span>
+            </Span>
+          </Label>
+        )}
+        {canBook &&
+          (bookedFor ? (
+            <P className="m-0 mt-2 text-sm text-muted-foreground">
+              {t("action.booked", { when: formatAt(bookedFor) })}
+            </P>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className={cn("mt-2", actionClass)}
+              disabled={booking}
+              onClick={async (): Promise<void> => {
+                setBooking(true);
+                try {
+                  const result = await record("notify", "slotFull", "slotFull");
+                  if (result?.notifyAt) {
+                    setBookedFor(new Date(result.notifyAt));
+                  }
+                } finally {
+                  setBooking(false);
+                }
+              }}
+            >
+              {t("action.notify")}
+            </Button>
+          ))}
+        {offersAccount ? (
+          <Div className="flex min-h-9 items-center gap-2.5">
+            {/* As high as the text line it stands for; the tap area is larger. */}
+            <Button
+              asChild
+              size="sm"
+              variant={alternative ? "outline" : "default"}
+              className="relative h-8 shrink-0 after:absolute after:inset-x-0 after:-bottom-2 after:-top-1 after:content-['']"
+            >
+              <Link
+                href={`/${locale}/user/signup?callbackUrl=${encodeURIComponent(pathname)}`}
+                onClick={(): void => {
+                  if (isSlot) {
+                    void record("clicked", "slotFull", "slotFull");
+                  }
+                }}
+              >
+                {t("action.signUp")}
+              </Link>
+            </Button>
+            <Span
+              className={cn(
+                "min-w-0 text-xs leading-tight text-muted-foreground",
+                spare,
+              )}
+            >
+              {t("action.account", { credits: account.monthly })}
+            </Span>
+            {skipLink && (
+              <Div className="ml-auto hidden shrink-0 @2xl/ooc:block">
+                {skipLink}
+              </Div>
+            )}
+          </Div>
+        ) : (
+          skipLink
+        )}
+        {/* The plan loads after the card: its line keeps its place, so nothing jumps. */}
+        {waiting && next === null && <Div className="min-h-9" />}
+      </Div>
     </NoticeFrame>
   );
 }

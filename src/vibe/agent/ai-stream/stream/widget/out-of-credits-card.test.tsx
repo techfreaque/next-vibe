@@ -18,6 +18,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import * as creditHooksModule from "@/credits/hooks";
 import * as funnelHooksModule from "@/credits/public-cap/funnel/hooks";
+import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
 import {
@@ -191,14 +192,41 @@ describe("OutOfCreditsCard per refusal reason", () => {
     },
   );
 
-  it("says the same to a guest without a sign-up that would not help", async () => {
-    const markup = await render(
-      { scope: "slot", remaining: 0, resetsAt },
-      true,
-    );
-    expect(markup).toContain("paused for everyone");
-    expect(markup).toContain("Skip the wait: Starter");
-    expect(markup).not.toContain("/user/signup");
+  it.each([
+    { scope: "slot", paced: true, remaining: 0, resetsAt },
+    { scope: "slot", remaining: 0, resetsAt },
+    { scope: "pool", remaining: 0, poolExhausted: true, resetsAt },
+    { scope: "caller", remaining: 0, resetsAt },
+    {
+      scope: "highDemand",
+      freeTier: "guest",
+      dailyLimit: 10,
+      nextDailyLimit: 20,
+      remaining: 0,
+      resetsAt,
+    },
+  ] as const)(
+    "offers a guest one way to an account and back to this chat: $scope",
+    async (allowance) => {
+      const markup = await render({ ...allowance }, true, null);
+      expect(markup.match(/\/user\/signup\?callbackUrl=/g)).toHaveLength(1);
+      expect(markup).toContain(
+        encodeURIComponent("/en-GLOBAL/threads/private"),
+      );
+      expect(markup).toContain(
+        `${FREE_CREDIT_SIGNED_IN_TOTAL} credits a month, and this chat stays`,
+      );
+      expect(markup).toContain("Skip the wait: Starter");
+    },
+  );
+
+  it("offers no account once free chat is open or while an answer runs", async () => {
+    for (const allowance of [
+      { scope: "slot", remaining: 0, resetsAt: inMinutes(-1) },
+      { scope: "inFlight", remaining: 0, resetsAt },
+    ] as const) {
+      expect(await render(allowance, true)).not.toContain("/user/signup");
+    }
   });
 
   it("holds the message for a short wait and offers to send it when free chat opens", async () => {
@@ -251,23 +279,6 @@ describe("OutOfCreditsCard per refusal reason", () => {
     });
     expect(markup).toContain("bigger models is paused for everyone");
     expect(markup).toContain("Continue with Chroma");
-  });
-
-  it("offers an account where its larger share covers the message", async () => {
-    const markup = await render(
-      {
-        scope: "highDemand",
-        freeTier: "guest",
-        dailyLimit: 10,
-        nextDailyLimit: 20,
-        remaining: 1,
-        requestedCredits: 6.5,
-        resetsAt,
-      },
-      true,
-      null,
-    );
-    expect(markup).toContain("/user/signup?callbackUrl=");
   });
 
   it("offers the email for the hour, not for the five-minute release", async () => {

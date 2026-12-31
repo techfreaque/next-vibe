@@ -45,6 +45,8 @@ export const translations: typeof enTranslations = {
     keepOpen: "Nechaj túto stránku otvorenú",
     sending: "Tvoja správa sa odosiela.",
     skip: "Nečakaj: {{plan}}, {{price}}/mes.",
+    signUp: "Vytvoriť účet",
+    account: "{{credits}} kreditov mesačne zadarmo, čet zostane",
     tryModel: "Pokračovať s {{model}}",
     notify: "Daj mi vedieť e-mailom",
     booked: "Hotovo. Napíšeme ti {{when}}.",

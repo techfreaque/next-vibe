@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
     keepOpen: "यह पेज खुला रखें",
     sending: "आपका मैसेज भेजा जा रहा है।",
     skip: "इंतज़ार न करें: {{plan}}, {{price}}/माह",
+    signUp: "फ़्री साइन अप करें",
+    account: "हर महीने {{credits}} क्रेडिट, चैट बनी रहेगी",
     tryModel: "{{model}} के साथ जारी रखें",
     notify: "खुलने पर मुझे ईमेल करें",
     booked: "हो गया। हम आपको {{when}} ईमेल करेंगे।",

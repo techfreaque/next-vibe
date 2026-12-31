@@ -42,6 +42,8 @@ export const translations = {
     keepOpen: "Keep this page open",
     sending: "Sending your message.",
     skip: "Skip the wait: {{plan}}, {{price}}/month",
+    signUp: "Sign up free",
+    account: "{{credits}} credits a month, and this chat stays",
     tryModel: "Continue with {{model}}",
     notify: "Email me when it opens",
     booked: "Done. We will email you {{when}}.",

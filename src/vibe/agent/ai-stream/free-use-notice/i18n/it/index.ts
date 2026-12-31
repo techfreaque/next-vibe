@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
     keepOpen: "Tieni aperta questa pagina",
     sending: "Invio del tuo messaggio in corso.",
     skip: "Senza attese: {{plan}}, {{price}}/mese",
+    signUp: "Iscriviti gratis",
+    account: "{{credits}} crediti al mese e la chat resta",
     tryModel: "Continua con {{model}}",
     notify: "Avvisami via email",
     booked: "Fatto. Ti scriviamo {{when}}.",

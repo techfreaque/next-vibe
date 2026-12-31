@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
     keepOpen: "Biarkan halaman ini tetap terbuka",
     sending: "Pesan Anda sedang dikirim.",
     skip: "Tanpa menunggu: {{plan}}, {{price}}/bulan",
+    signUp: "Buat akun gratis",
+    account: "{{credits}} kredit per bulan, obrolan tetap ada",
     tryModel: "Lanjut dengan {{model}}",
     notify: "Kabari saya lewat email",
     booked: "Beres. Kami akan mengirim email {{when}}.",
