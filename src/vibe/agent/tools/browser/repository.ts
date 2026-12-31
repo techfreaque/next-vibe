@@ -1180,9 +1180,8 @@ export class BrowserRepository {
 
         const isResize = mcpToolName === "resize_page";
         const isEmulation = isResize || mcpToolName === "emulate";
-        if (!isEmulation) {
-          await restoreEmulation(mcp, tab);
-        }
+        // Also before a change: a phone that this process takes for new reloads.
+        await restoreEmulation(mcp, tab);
         const toolArgs = isResize
           ? viewportEmulation(tab, parsedArgs)
           : parsedArgs;
