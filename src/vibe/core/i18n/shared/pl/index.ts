@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       "Ten model wymaga kupionych kredytów. Wybierz darmowy model lub doładuj konto.",
     shared_allowance_reached:
       "Wspólna pula darmowych kredytów jest wyczerpana. Doładuj konto lub poczekaj na odnowienie puli.",
+    spend_limit_reached:
+      "Twój limit kredytów jest wyczerpany. Odnowi się z początkiem kolejnego okresu.",
     public_rules_consent_required:
       "Wymagana zgoda na dostęp do folderu publicznego",
     approval_required: "Potrzebna jest Twoja zgoda",

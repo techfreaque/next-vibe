@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
       "Este modelo requiere créditos de pago. Elige un modelo gratuito o añade créditos.",
     shared_allowance_reached:
       "Se han agotado los créditos gratuitos compartidos. Añade créditos o espera a que se renueve el saldo.",
+    spend_limit_reached:
+      "Has agotado tu límite de créditos. Se renueva al empezar el siguiente periodo.",
     public_rules_consent_required:
       "Hace falta aceptar las normas de la carpeta pública",
     approval_required: "Hace falta tu aprobación",

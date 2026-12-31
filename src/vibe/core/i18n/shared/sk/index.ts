@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "Tento model vyžaduje zakúpené kredity. Vyber si bezplatný model alebo si dobi kredity.",
     shared_allowance_reached:
       "Spoločný limit bezplatných kreditov je vyčerpaný. Dobi si kredity alebo počkaj na obnovenie limitu.",
+    spend_limit_reached:
+      "Váš limit kreditov je vyčerpaný. Obnoví sa so začiatkom ďalšieho obdobia.",
     public_rules_consent_required: "Verejný priečinok vyžaduje súhlas",
     approval_required: "Je potrebný tvoj súhlas",
     consent_required: "Vyžaduje sa súhlas",

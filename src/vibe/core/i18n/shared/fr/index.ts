@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
       "Ce modèle nécessite des crédits payants. Choisissez un modèle gratuit ou achetez des crédits.",
     shared_allowance_reached:
       "Les crédits gratuits partagés sont épuisés. Achetez des crédits ou attendez le renouvellement du quota.",
+    spend_limit_reached:
+      "Votre limite de crédits est atteinte. Elle se renouvelle au début de la prochaine période.",
     public_rules_consent_required:
       "Accord requis pour ouvrir le dossier public",
     approval_required: "Ton accord est nécessaire",

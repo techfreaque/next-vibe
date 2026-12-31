@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "Dieses Modell braucht gekaufte Credits. Wähle ein kostenloses Modell oder lade Credits auf.",
     shared_allowance_reached:
       "Das gemeinsame Gratisguthaben ist aufgebraucht. Lade Credits auf oder warte auf die nächste Gutschrift.",
+    spend_limit_reached:
+      "Dein Credit-Limit ist aufgebraucht. Mit dem nächsten Zeitraum geht es weiter.",
     public_rules_consent_required:
       "Zustimmung für den öffentlichen Ordner erforderlich",
     approval_required: "Deine Zustimmung ist nötig",

@@ -20,6 +20,8 @@ export const translations = {
       "This model requires purchased credits. Choose a free model or add credits.",
     shared_allowance_reached:
       "Your shared free allowance is used up. Add credits or wait for the next window.",
+    spend_limit_reached:
+      "Your credit limit is used up. It opens again when the next period starts.",
     public_rules_consent_required: "Public folder consent required",
     approval_required: "Your approval is needed",
     consent_required: "Consent required",

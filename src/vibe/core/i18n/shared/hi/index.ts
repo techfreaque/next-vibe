@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       "इस मॉडल के लिए खरीदे हुए क्रेडिट चाहिए। कोई फ़्री मॉडल चुनें या क्रेडिट जोड़ें।",
     shared_allowance_reached:
       "आपका साझा फ़्री कोटा ख़त्म हो गया है। क्रेडिट जोड़ें या अगली विंडो का इंतज़ार करें।",
+    spend_limit_reached:
+      "आपकी क्रेडिट लिमिट पूरी हो गई है। अगली अवधि शुरू होते ही यह फिर खुल जाएगी।",
     public_rules_consent_required: "सार्वजनिक फ़ोल्डर के लिए सहमति ज़रूरी है",
     approval_required: "आपकी मंज़ूरी चाहिए",
     consent_required: "सहमति ज़रूरी है",

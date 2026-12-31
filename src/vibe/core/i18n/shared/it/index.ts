@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "Per questo modello servono crediti a pagamento. Scegli un modello gratuito o acquista crediti.",
     shared_allowance_reached:
       "I crediti gratuiti condivisi sono esauriti. Acquista crediti o attendi il rinnovo della quota.",
+    spend_limit_reached:
+      "Hai raggiunto il tuo limite di crediti. Si rinnova all'inizio del prossimo periodo.",
     public_rules_consent_required:
       "Serve il consenso per accedere alla cartella pubblica",
     approval_required: "Serve la tua approvazione",
