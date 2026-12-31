@@ -28,6 +28,9 @@ interface UseVoiceRecordingOptions {
   onValueChange: (value: string) => void;
   /** Callback to submit with text content */
   onSubmitText?: (text: string) => void | Promise<void>;
+  /** Asked before the recorder stops. After a no the recording stays, paused:
+   * a stopped one that is not sent would be lost. */
+  canSubmitAudio?: () => Promise<boolean>;
   /** Callback to submit with audio file */
   onSubmitAudio?: (file: File) => void | Promise<void>;
   /** User */
@@ -87,6 +90,7 @@ export function useVoiceRecording({
   currentValue,
   onValueChange,
   onSubmitText,
+  canSubmitAudio,
   onSubmitAudio,
   user,
   logger,
@@ -203,6 +207,12 @@ export function useVoiceRecording({
 
     directSubmitInFlightRef.current = true;
     try {
+      if (canSubmitAudio && !(await canSubmitAudio())) {
+        if (!isPaused) {
+          togglePause();
+        }
+        return;
+      }
       logger.debug("Direct submit: Getting audio blob");
       const result = await stopRecordingAndGetBlob();
 
@@ -226,8 +236,11 @@ export function useVoiceRecording({
     }
   }, [
     isRecording,
+    isPaused,
     isProcessing,
+    togglePause,
     stopRecordingAndGetBlob,
+    canSubmitAudio,
     onSubmitAudio,
     logger,
   ]);

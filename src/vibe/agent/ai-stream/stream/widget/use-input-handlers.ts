@@ -88,6 +88,8 @@ interface UseInputHandlersReturn {
   submitMessage: () => Promise<void>;
   /** Submit with explicit content - bypasses async state issues */
   submitWithContent: (content: string) => Promise<void>;
+  /** Whether a recording can go out now. If not, the composer shows why. */
+  canSubmitAudio: () => Promise<boolean>;
   /** Submit with audio file - for voice-to-voice mode (server transcribes) */
   submitWithAudio: (audioFile: File) => Promise<void>;
   handleSubmit: () => Promise<void>;
@@ -361,6 +363,16 @@ export function useInputHandlers({
     [draftKey, pushState, submitDraft],
   );
 
+  const canSubmitAudio = useCallback(
+    async (): Promise<boolean> =>
+      (!canSendRef.current || (await canSendRef.current(false))) &&
+      canSendMediaRef.current?.(
+        "",
+        useChatInputStore.getState().attachments,
+      ) !== false,
+    [],
+  );
+
   /**
    * Submit with audio file - for voice-to-voice mode
    * Server will transcribe audio and respond with TTS
@@ -447,6 +459,7 @@ export function useInputHandlers({
     () => ({
       submitMessage,
       submitWithContent,
+      canSubmitAudio,
       submitWithAudio,
       handleSubmit: submitMessage,
       handleKeyDown,
@@ -455,6 +468,7 @@ export function useInputHandlers({
     [
       submitMessage,
       submitWithContent,
+      canSubmitAudio,
       submitWithAudio,
       handleKeyDown,
       handleScreenshot,

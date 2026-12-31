@@ -79,15 +79,18 @@ function createDomHarness(): {
 let latest: UseVoiceRecordingReturn | null = null;
 
 function Probe({
+  canSubmitAudio,
   onSubmitAudio,
   logger,
 }: {
+  canSubmitAudio?: () => Promise<boolean>;
   onSubmitAudio: (file: File) => Promise<void>;
   logger: EndpointLogger;
 }): JSX.Element {
   latest = useVoiceRecording({
     currentValue: "",
     onValueChange: () => undefined,
+    canSubmitAudio,
     onSubmitAudio,
     user: testUser,
     logger,
@@ -211,6 +214,60 @@ describe("useVoiceRecording direct submit guards (prod 3FP8DJOVJOhEr4yP)", () =>
       expect(onSubmitAudio).toHaveBeenCalledTimes(1);
       expect(error).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root?.unmount());
+      harness.cleanup();
+    }
+  });
+
+  it("keeps the recording, paused, when the chat cannot send it", async () => {
+    const stopRecordingAndGetBlob = mock(async () => null);
+    const togglePause = mock(() => undefined);
+    const spy = spyOn(sttHooks, "useEdenAISpeech").mockReturnValue({
+      isRecording: true,
+      isPaused: false,
+      isProcessing: false,
+      startRecording: async () => undefined,
+      stopRecording: () => undefined,
+      stopRecordingAndGetBlob,
+      cancelRecording: () => undefined,
+      pauseRecording: () => undefined,
+      resumeRecording: () => undefined,
+      toggleRecording: async () => undefined,
+      togglePause,
+      error: null,
+      creditRecovery: undefined,
+      creditAllowance: undefined,
+      transcript: "",
+      analyser: null,
+      clearError: () => undefined,
+      hasSavedAudio: false,
+      retryTranscription: async () => undefined,
+      downloadSavedAudio: () => undefined,
+    });
+    restoreSpies.push(() => spy.mockRestore());
+
+    const { logger } = createLogger();
+    const onSubmitAudio = mock(async () => undefined);
+    const harness = createDomHarness();
+    let root: ReturnType<typeof createRoot> | undefined;
+    try {
+      await act(async () => {
+        root = createRoot(harness.container);
+        root.render(
+          <Probe
+            canSubmitAudio={async () => false}
+            onSubmitAudio={onSubmitAudio}
+            logger={logger}
+          />,
+        );
+      });
+      await act(async () => {
+        await latest?.submitAudioDirectly();
+      });
+      expect(stopRecordingAndGetBlob).not.toHaveBeenCalled();
+      expect(onSubmitAudio).not.toHaveBeenCalled();
+      expect(togglePause).toHaveBeenCalledTimes(1);
     } finally {
       await act(async () => root?.unmount());
       harness.cleanup();

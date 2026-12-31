@@ -654,8 +654,13 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     canSendMedia: (content, files): boolean =>
       checkMedia(content, files).canSend,
   });
-  const { handleSubmit, submitWithContent, submitWithAudio, handleKeyDown } =
-    inputHandlers;
+  const {
+    canSubmitAudio,
+    handleSubmit,
+    submitWithContent,
+    submitWithAudio,
+    handleKeyDown,
+  } = inputHandlers;
 
   // Build dynamic accept string: always include documents, conditionally include media
   const acceptParts = useMemo(() => {
@@ -793,6 +798,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     currentValue: input,
     onValueChange: setInput,
     onSubmitText: submitWithContent,
+    canSubmitAudio,
     onSubmitAudio: submitWithAudio,
     logger,
     locale,
