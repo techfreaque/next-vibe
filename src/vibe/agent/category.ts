@@ -295,6 +295,8 @@ export const category: CategoryDefinition = {
             id: "Pemakaian dan biaya",
           }),
         },
+        "credit-limits",
+        "credit-limit-requests",
       ],
     },
     appMenuChats: {
