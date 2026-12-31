@@ -5,8 +5,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Spotreba kreditov",
-    titleShort: "Spotreba",
+    title: "Využitie a náklady",
+    titleShort: "Využitie a náklady",
     description:
       "Vývoj spotreby kreditov podľa účtov a návštevníkov, bezplatných prídelov a balíkov, modelov, funkcií a poskytovateľov. Zahŕňa náklady u poskytovateľov, maržu a účty s najvyššou spotrebou.",
     tags: {
@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       provider: {
         label: "Poskytovateľ modelu",
         description: "Iba spotreba spracovaná týmto poskytovateľom",
+      },
+      person: {
+        label: "Osoba",
+        description: "Iba spotreba tejto osoby",
       },
       includeInternal: {
         label: "Zahrnúť účty správcov",

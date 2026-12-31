@@ -213,6 +213,8 @@ export interface CreditUsageFilters {
   model?: string;
   feature?: string;
   provider?: string;
+  /** One account, also that of an administrator. */
+  person?: string;
   includeInternal: boolean;
 }
 
@@ -241,7 +243,7 @@ export function creditUsageCte(
       : filters.actor === UsageActor.USERS
         ? sql`AND b.user_id IS NOT NULL`
         : sql``;
-  const internalFilter = filters.includeInternal
+  const internalFilter = filters.includeInternal || filters.person
     ? sql``
     : sql`AND ${externalSpender(sql`b.user_id`)}`;
   const modelFilter = filters.model
@@ -252,6 +254,9 @@ export function creditUsageCte(
     : sql``;
   const providerFilter = filters.provider
     ? sql`AND b.provider = ${filters.provider}`
+    : sql``;
+  const personFilter = filters.person
+    ? sql`AND b.user_id = ${filters.person}::uuid`
     : sql``;
 
   return sql`
@@ -295,7 +300,7 @@ export function creditUsageCte(
         CASE WHEN b.credits > 0 THEN b.cost_usd * ${credits} / b.credits ELSE 0 END AS cost
       FROM base b
       WHERE ${credits} > 0
-        ${actorFilter} ${internalFilter} ${modelFilter} ${featureFilter} ${providerFilter}
+        ${actorFilter} ${internalFilter} ${modelFilter} ${featureFilter} ${providerFilter} ${personFilter}
     )`;
 }
 
@@ -414,6 +419,7 @@ export class CreditUsageReportRepository {
       model,
       feature,
       provider,
+      person,
       includeInternal,
       granularity,
     } = data;
@@ -446,6 +452,7 @@ export class CreditUsageReportRepository {
         ...(model ? { model } : {}),
         ...(feature ? { feature } : {}),
         ...(provider ? { provider } : {}),
+        ...(person ? { person } : {}),
       },
       logger,
     });
@@ -477,6 +484,7 @@ export class CreditUsageReportRepository {
           ? normalizeCreditFeature(data.feature)
           : undefined,
         provider: data.provider || undefined,
+        person: data.person,
         includeInternal: data.includeInternal,
       };
       const { report } = await CreditUsageReportRepository.build(win, filters);
@@ -885,6 +893,7 @@ export class CreditUsageReportRepository {
         model: filters.model ?? null,
         feature: filters.feature ?? null,
         provider: filters.provider ?? null,
+        person: filters.person ?? null,
         includeInternal: filters.includeInternal,
       },
       ...summary,

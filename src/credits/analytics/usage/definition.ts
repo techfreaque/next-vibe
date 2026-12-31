@@ -124,6 +124,14 @@ export const creditUsageFilterFields = {
     columns: 3,
     schema: filterText,
   }),
+  person: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.person.label" as const,
+    description: "get.fields.person.description" as const,
+    columns: 3,
+    schema: z.uuid().optional(),
+  }),
   includeInternal: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.BOOLEAN,
@@ -186,6 +194,7 @@ const { GET } = createEndpoint({
           model: z.string().nullable(),
           feature: z.string().nullable(),
           provider: z.string().nullable(),
+          person: z.string().nullable(),
           includeInternal: z.boolean(),
         }),
       }),
@@ -319,6 +328,7 @@ const { GET } = createEndpoint({
           model: null,
           feature: null,
           provider: null,
+          person: null,
           includeInternal: false,
         },
         kpis: {

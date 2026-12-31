@@ -127,6 +127,7 @@ export class CreditFiguresRepository {
       ...(data.model ? { model: data.model } : {}),
       ...(data.feature ? { feature: data.feature } : {}),
       ...(data.provider ? { provider: data.provider } : {}),
+      ...(data.person ? { person: data.person } : {}),
     };
     const drill = (filters?: SenseLink["data"], label?: string): SenseLink =>
       open(CREDIT_USAGE_REPORT_ALIAS, { ...filterData, ...filters }, label);
@@ -365,8 +366,11 @@ export class CreditFiguresRepository {
                 grantsShare: row.grantsShare,
                 unknownShare: row.unknownShare,
               },
+              // First their days and models, from there their account.
               link: userId
-                ? { tool: USERS_VIEW_ALIAS, data: { userId } }
+                ? data.person
+                  ? { tool: USERS_VIEW_ALIAS, data: { userId } }
+                  : drill({ person: userId })
                 : leadId
                   ? { tool: "leads_id_GET", urlPathParams: { id: leadId } }
                   : undefined,
@@ -478,7 +482,9 @@ export class CreditFiguresRepository {
         report.costVsSpend,
         DOLLARS,
         {
-          costedSpendUsd: t("widget.extra.costedSpend"),
+          ...(creditSalesOn && {
+            costedSpendUsd: t("widget.extra.costedSpend"),
+          }),
           upstreamCostUsd: t("widget.series.upstreamCostUsd"),
         },
         t("widget.chart.costNote"),

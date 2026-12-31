@@ -5,8 +5,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Consumo crediti",
-    titleShort: "Consumo",
+    title: "Utilizzo e costi",
+    titleShort: "Utilizzo e costi",
     description:
       "Spesa di crediti nel tempo: account vs ospiti, crediti gratuiti vs pacchetti, per modello, funzione e provider, con costo provider, margine e maggiori consumatori.",
     tags: {
@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       provider: {
         label: "Provider upstream",
         description: "Solo la spesa servita da questo provider upstream",
+      },
+      person: {
+        label: "Persona",
+        description: "Solo ciò che ha usato questa persona",
       },
       includeInternal: {
         label: "Includi account admin",

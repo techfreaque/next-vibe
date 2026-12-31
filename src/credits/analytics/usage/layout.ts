@@ -25,7 +25,6 @@ const SALES_FIGURES: ReadonlySet<string> = new Set([
   "costedSpendUsd",
   "freeCostUsd",
   "spendByFunding",
-  "costVsSpend",
 ]);
 /** People without an account, who only come through the public website. */
 const GUEST_FIGURES: ReadonlySet<string> = new Set([
@@ -53,24 +52,25 @@ export function creditUsageDashboard({
 const fullDashboard: DashboardDefault = {
   dashboard: CREDIT_USAGE_REPORT_ALIAS,
   sources: [CREDIT_FIGURES_ALIAS],
+  // Cost by day, then who and which model. How it was paid comes last.
   blocks: [
     block("creditsSpent"),
-    block("paidShare"),
-    block("spendUsd"),
     block("upstreamCostUsd"),
+    block("activeSpenders"),
+    block("guestShare"),
+    block("spendUsd"),
     block("marginUsd"),
     block("marginPct"),
-    block("guestShare"),
-    block("activeSpenders"),
+    block("paidShare"),
     block("freeShare"),
     block("costedSpendUsd"),
     block("freeCostUsd"),
+    block("costVsSpend", "line"),
+    block("topSpenders", "table"),
+    block("byModel", "table"),
+    block("byProvider", "table"),
+    block("byFeature", "table"),
     block("spendByActor", "stacked", 6),
     block("spendByFunding", "stacked", 6),
-    block("costVsSpend", "line"),
-    block("byModel", "table"),
-    block("byFeature", "table"),
-    block("byProvider", "table"),
-    block("topSpenders", "table"),
   ],
 };

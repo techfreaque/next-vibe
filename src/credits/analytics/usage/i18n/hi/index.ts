@@ -5,8 +5,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "क्रेडिट इस्तेमाल",
-    titleShort: "इस्तेमाल",
+    title: "इस्तेमाल और खर्च",
+    titleShort: "इस्तेमाल और खर्च",
     description:
       "समय के साथ क्रेडिट खर्च: अकाउंट बनाम गेस्ट, फ़्री बनाम पैक क्रेडिट, मॉडल, फ़ीचर और प्रोवाइडर के हिसाब से, प्रोवाइडर लागत, मार्जिन और सबसे ज़्यादा खर्च करने वालों के साथ।",
     tags: {
@@ -33,6 +33,10 @@ export const translations: typeof enTranslations = {
       provider: {
         label: "अपस्ट्रीम प्रोवाइडर",
         description: "सिर्फ़ इस अपस्ट्रीम प्रोवाइडर से परोसा गया खर्च",
+      },
+      person: {
+        label: "व्यक्ति",
+        description: "सिर्फ़ इस व्यक्ति का इस्तेमाल",
       },
       includeInternal: {
         label: "एडमिन अकाउंट शामिल करें",

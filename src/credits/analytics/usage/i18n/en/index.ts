@@ -3,8 +3,8 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 export const translations = {
   ...analyticsTranslations,
   get: {
-    title: "Credit usage",
-    titleShort: "Usage",
+    title: "Usage and cost",
+    titleShort: "Usage and cost",
     description:
       "Credit spend over time: accounts vs guests, free vs pack credits, by model, feature and provider, with provider cost, margin and top spenders.",
     tags: {
@@ -31,6 +31,10 @@ export const translations = {
       provider: {
         label: "Upstream provider",
         description: "Only spend served by this upstream provider",
+      },
+      person: {
+        label: "Person",
+        description: "Only what this person used",
       },
       includeInternal: {
         label: "Include admin accounts",

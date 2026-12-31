@@ -87,6 +87,7 @@ export function CreditUsageReportWidget({
   const provider = applied
     ? (applied.provider ?? undefined)
     : form.watch("provider");
+  const person = applied ? (applied.person ?? undefined) : form.watch("person");
   const includeInternal =
     applied?.includeInternal ?? form.watch("includeInternal") ?? false;
 
@@ -106,7 +107,7 @@ export function CreditUsageReportWidget({
     submit();
   };
   const setText = (
-    key: "model" | "feature" | "provider",
+    key: "model" | "feature" | "provider" | "person",
     next: string | undefined,
   ): void => {
     form.setValue(key, next, { shouldDirty: true });
@@ -157,6 +158,16 @@ export function CreditUsageReportWidget({
       onRemove: () => setText("provider", undefined),
     });
   }
+  if (person) {
+    filters.push({
+      key: "person",
+      label: t("get.fields.person.label"),
+      value:
+        value?.topSpenders.find(({ userId }) => userId === person)?.email ??
+        person,
+      onRemove: () => setText("person", undefined),
+    });
+  }
   if (includeInternal) {
     filters.push({
       key: "internal",
@@ -171,12 +182,14 @@ export function CreditUsageReportWidget({
     form.setValue("model", undefined, { shouldDirty: true });
     form.setValue("feature", undefined, { shouldDirty: true });
     form.setValue("provider", undefined, { shouldDirty: true });
+    form.setValue("person", undefined, { shouldDirty: true });
     form.setValue("includeInternal", false, { shouldDirty: true });
     submit();
   };
 
   const win = value?.window;
   const showGuestShare =
+    !person &&
     actor === UsageActor.ALL &&
     creditKind !== UsageCreditKind.PURCHASED &&
     creditKind !== UsageCreditKind.SUBSCRIPTION;
@@ -200,7 +213,7 @@ export function CreditUsageReportWidget({
     if (targetKind) {
       form.setValue("creditKind", targetKind, { shouldDirty: true });
     }
-    for (const field of ["model", "feature", "provider"] as const) {
+    for (const field of ["model", "feature", "provider", "person"] as const) {
       const filter = target[field];
       if (typeof filter === "string") {
         form.setValue(field, filter, { shouldDirty: true });
@@ -238,7 +251,9 @@ export function CreditUsageReportWidget({
           case "guestShare":
             return showGuestShare;
           case "activeSpenders":
-            return !showGuestShare;
+            return !person && !showGuestShare;
+          case "spendByActor":
+            return !person;
           default:
             return true;
         }

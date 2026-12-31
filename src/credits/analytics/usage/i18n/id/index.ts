@@ -5,8 +5,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Pemakaian kredit",
-    titleShort: "Pemakaian",
+    title: "Pemakaian dan biaya",
+    titleShort: "Pemakaian dan biaya",
     description:
       "Pantau pemakaian kredit dari waktu ke waktu menurut akun atau tamu, kredit gratis atau paket, serta model, fitur, dan penyedia. Lihat juga biaya penyedia, margin, dan pengguna dengan pemakaian tertinggi.",
     tags: {
@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       provider: {
         label: "Penyedia layanan",
         description: "Hanya pemakaian yang dilayani penyedia ini",
+      },
+      person: {
+        label: "Orang",
+        description: "Hanya pemakaian orang ini",
       },
       includeInternal: {
         label: "Sertakan akun admin",
