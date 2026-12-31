@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     changeMode: "Changer dans Modules",
     everybody: "Limites pour tous",
     everybodyHint:
-      "Réglez-en une, deux ou les trois. Un champ vide signifie sans limite. La première atteinte arrête la demande suivante, une réponse en cours va toujours au bout. 1 crédit vaut 1 centime de dollar.",
+      "Réglez-en une, deux ou les trois. Un champ vide signifie sans limite. La première atteinte arrête la demande suivante, une réponse en cours va toujours au bout.",
     openEnd: "Sans limite, chacun peut utiliser à vos frais autant qu'il veut.",
     startsDay: "Commence chaque jour à 00:00",
     startsWeek: "Commence le lundi à 00:00",
