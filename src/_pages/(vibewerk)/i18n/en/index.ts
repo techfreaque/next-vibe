@@ -20,6 +20,7 @@ export const translations = {
     text: "{{name}} is the AI platform for town halls, trades businesses, law firms and security teams. You describe a task in your own words, and the AI builds the tool for it.",
     cta: "Talk about your first tool",
     note: "No price per user. The source code is open.",
+    prices: "See the prices",
   },
   ask: {
     caption: "The AI prepares. You approve.",
@@ -118,7 +119,7 @@ export const translations = {
         },
         first: {
           title: "No notice period slips by.",
-          text: "Your contracts sit in one list with term and deadline. What is due soon is marked.",
+          text: "Every contract shows the last day to cancel, when it ends and what it costs a month.",
         },
         second: {
           title: "Ask your own files.",
@@ -217,6 +218,7 @@ export const translations = {
     net: "No VAT is added (§ 19 of the German VAT Act).",
     monthly: "{{price}} a month",
     once: "{{price}} once",
+    firstYear: "First year, without AI usage",
     setup: "Setup, including {{hours}} hours for your adjustments",
     cloud: {
       name: "{{name}} Cloud",

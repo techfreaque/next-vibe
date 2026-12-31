@@ -58,7 +58,7 @@ export function ToolPlaces({
               {t(`places.notes.${place}`)}
             </P>
             <Div className="min-w-0 overflow-hidden rounded-md border border-border bg-card">
-              <DeferredVisual placeholderClassName="min-h-[17rem]">
+              <DeferredVisual placeholderClassName="min-h-[17rem] rounded-none border-0">
                 <PlaceSample locale={locale} place={place} />
               </DeferredVisual>
             </Div>

@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     text: "{{name}} ist die KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Sie beschreiben einen Ablauf in eigenen Worten, die KI baut das Werkzeug dafür.",
     cta: "Ihr erstes Werkzeug besprechen",
     note: "Kein Preis pro Benutzer. Der Quellcode ist offen.",
+    prices: "Preise ansehen",
   },
   ask: {
     caption: "Die KI bereitet vor. Sie geben frei.",
@@ -120,7 +121,7 @@ export const translations: typeof enTranslations = {
         },
         first: {
           title: "Keine Kündigungsfrist geht unter.",
-          text: "Ihre Verträge stehen mit Laufzeit und Frist in einer Liste. Was bald fällig ist, ist markiert.",
+          text: "Bei jedem Vertrag steht, bis wann Sie kündigen müssen, wann er endet und was er im Monat kostet.",
         },
         second: {
           title: "Fragen an die eigenen Akten.",
@@ -219,6 +220,7 @@ export const translations: typeof enTranslations = {
     net: "Es kommt keine Umsatzsteuer dazu (§ 19 UStG).",
     monthly: "{{price}} im Monat",
     once: "einmalig {{price}}",
+    firstYear: "Erstes Jahr, ohne KI-Nutzung",
     setup: "Einrichtung, inklusive {{hours}} Stunden für Ihre Anpassungen",
     cloud: {
       name: "{{name}} Cloud",

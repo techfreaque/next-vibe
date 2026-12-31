@@ -3,15 +3,19 @@
 import type { Context, JSX, ReactNode } from "react";
 import { createContext, useContext, useMemo } from "react";
 
+import type signupEndpoints from "../signup/definition";
+import type loginEndpoints from "./definition";
+
 /** How a site shows the shared sign-in and sign-up forms. */
 export interface LoginPresentationOptions {
   hideSignUp: boolean;
   /** Replaces the sentence below the heading. */
   intro?: string;
-  /** Leaves out what belongs to the chat offer: referral code and newsletter. */
-  accountOnly?: boolean;
-  /** Pages of the legal texts, below the locale. */
-  legalPaths?: { terms: string; privacy: string };
+  /** The shared endpoints with the texts and the form of this site. */
+  endpoints?: {
+    login: typeof loginEndpoints;
+    signup: typeof signupEndpoints;
+  };
 }
 
 const DEFAULT_LOGIN_PRESENTATION: LoginPresentationOptions = {
@@ -39,12 +43,11 @@ export function LoginPresentationProvider({
   const {
     hideSignUp = outer.hideSignUp,
     intro = outer.intro,
-    accountOnly = outer.accountOnly,
-    legalPaths = outer.legalPaths,
+    endpoints = outer.endpoints,
   } = given;
   const value = useMemo(
-    () => ({ hideSignUp, intro, accountOnly, legalPaths }),
-    [hideSignUp, intro, accountOnly, legalPaths],
+    () => ({ hideSignUp, intro, endpoints }),
+    [hideSignUp, intro, endpoints],
   );
   return (
     <LoginPresentationContext.Provider value={value}>

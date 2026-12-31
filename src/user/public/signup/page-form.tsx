@@ -8,7 +8,8 @@ import { silentReplaceState } from "next-vibe/ui/lib/location";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 
 import { CALLBACK_URL_PARAM } from "@/user/public/login/callback-url";
-import signupEndpoints from "@/user/public/signup/definition";
+import { useLoginPresentation } from "@/user/public/login/presentation-context";
+import sharedSignupEndpoints from "@/user/public/signup/definition";
 
 interface SignUpFormProps {
   locale: CountryLanguage;
@@ -27,6 +28,8 @@ export default function SignUpForm({
   platform,
 }: SignUpFormProps): React.JSX.Element {
   const logger = useLogger();
+  const signupEndpoints =
+    useLoginPresentation().endpoints?.signup ?? sharedSignupEndpoints;
 
   return (
     <EndpointsPage

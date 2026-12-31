@@ -3,7 +3,9 @@
 import { Button } from "next-vibe/ui/components/button";
 import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
+import { Li } from "next-vibe/ui/components/li";
 import { Link } from "next-vibe/ui/components/link";
+import { Ol } from "next-vibe/ui/components/ol";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -117,6 +119,38 @@ function MethodChoice({
   );
 }
 
+const NEXT_STEPS = {
+  transfer: [
+    "order.done.check",
+    "order.done.invoiceTransfer",
+    "order.done.setUp",
+  ],
+  online: ["order.done.pay", "order.done.invoiceOnline", "order.done.setUp"],
+} as const;
+
+/** What follows the order, in the order in which it happens. */
+function NextSteps({
+  transfer,
+  email,
+}: {
+  transfer: boolean;
+  email: string;
+}): JSX.Element {
+  const t = useCloudTranslation();
+  return (
+    <Div className="flex flex-col gap-2 border-t pt-4">
+      <Span className="font-medium">{t("order.done.next")}</Span>
+      <Ol className="m-0 flex list-decimal flex-col gap-2 pl-5">
+        {NEXT_STEPS[transfer ? "transfer" : "online"].map((step) => (
+          <Li key={step} className="pl-1 [overflow-wrap:anywhere]">
+            {t(step, { email })}
+          </Li>
+        ))}
+      </Ol>
+    </Div>
+  );
+}
+
 export function CloudOrderWidget({
   field,
 }: {
@@ -152,16 +186,13 @@ export function CloudOrderWidget({
         </Div>
         {data.message ? (
           <ResultBanner variant="warning" title={data.message} />
-        ) : (
-          <P className="m-0">
-            {t(transfer ? "order.done.transferText" : "order.done.onlineText")}
-          </P>
-        )}
+        ) : null}
+        <NextSteps transfer={transfer} email={form?.watch("email") ?? ""} />
         {interactive ? (
           <Div className="flex flex-wrap gap-2">
             {paymentUrl ? (
               <Button asChild className="min-h-11">
-                <Link href={paymentUrl}>{t("order.done.pay")}</Link>
+                <Link href={paymentUrl}>{t("order.done.toPayment")}</Link>
               </Button>
             ) : null}
             <Button asChild variant="outline" className="min-h-11">

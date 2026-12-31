@@ -103,7 +103,7 @@ function PriceBlock({
   return (
     <Div className="flex flex-col">
       <H3 className="text-xl font-semibold tracking-tight">{name}</H3>
-      <P className="mt-1 mb-5 text-base text-muted-foreground lg:min-h-24">
+      <P className="mt-1 mb-5 text-base text-muted-foreground lg:min-h-28">
         {text}
       </P>
       <Ul>
@@ -129,6 +129,10 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
     t("prices.monthly", { price: money.format(amount) });
   const setupLabel = t("prices.setup", { hours: prices.setupHours });
   const setupPrice = t("prices.once", { price: money.format(prices.setup) });
+  const firstYear = (amount: number): { label: string; price: string } => ({
+    label: t("prices.firstYear"),
+    price: money.format(prices.setup + 12 * amount),
+  });
 
   return (
     <SiteFrame locale={locale} home>
@@ -145,6 +149,12 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
               <Link href={`#${CONTACT_ID}`}>{t("hero.cta")}</Link>
             </Button>
             <P className="text-sm text-muted-foreground">{t("hero.note")}</P>
+            <Link
+              href="#prices"
+              className="inline-flex min-h-11 items-center text-base text-primary underline underline-offset-4 md:hidden"
+            >
+              {t("hero.prices")}
+            </Link>
           </Div>
           <FieldPicker locale={locale} />
         </Div>
@@ -180,7 +190,7 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
               <P className="text-sm text-muted-foreground">{t("ask.sample")}</P>
             </Div>
             <Div className="overflow-hidden rounded-md border border-border bg-card">
-              <DeferredVisual placeholderClassName="min-h-[28rem]">
+              <DeferredVisual placeholderClassName="min-h-[28rem] rounded-none border-0">
                 <ApprovalSample locale={locale} />
               </DeferredVisual>
             </Div>
@@ -227,6 +237,7 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
                 label: t("prices.cloud.monthly"),
                 price: monthly(prices.ourServerMonthly),
               },
+              firstYear(prices.ourServerMonthly),
             ]}
             action={
               <Button asChild size="lg" className={BUTTON}>
@@ -245,6 +256,7 @@ export function TanstackPage({ locale }: StartPageData): JSX.Element {
                 label: t("prices.server.monthly"),
                 price: monthly(prices.yourServerMonthly),
               },
+              firstYear(prices.yourServerMonthly),
             ]}
             action={
               <Button

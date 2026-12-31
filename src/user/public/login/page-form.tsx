@@ -34,9 +34,12 @@ import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage"
 import { startTransition, useCallback, useEffect, useState } from "react";
 
 import type { DEV_SEED_USERS } from "@/user/dev-seed-users";
-import loginEndpoints from "@/user/public/login/definition";
+import sharedLoginEndpoints from "@/user/public/login/definition";
 import { scopedTranslation } from "@/user/public/login/i18n";
-import { LoginPresentationProvider } from "@/user/public/login/presentation-context";
+import {
+  LoginPresentationProvider,
+  useLoginPresentation,
+} from "@/user/public/login/presentation-context";
 
 interface LoginFormProps {
   locale: CountryLanguage;
@@ -76,7 +79,7 @@ function DevQuickLogin({
   const [loadingEmail, setLoadingEmail] = useState<string | null>(null);
   const logger = useLogger();
   // Typed login mutation — the client route handler attaches CSRF + cookies.
-  const loginMutation = useApiMutation(loginEndpoints.POST, logger, user);
+  const loginMutation = useApiMutation(sharedLoginEndpoints.POST, logger, user);
 
   const handleQuickLogin = useCallback(
     async (email: string) => {
@@ -142,6 +145,8 @@ export function LoginForm({
   const logger = useLogger();
   const { t } = scopedTranslation.scopedT(locale);
   const websiteOn = useWebsiteOn();
+  const loginEndpoints =
+    useLoginPresentation().endpoints?.login ?? sharedLoginEndpoints;
   const [redirecting, setRedirecting] = useState(false);
   const { mutateAsync: redeemInstallerGrant } = useApiMutation(
     loginEndpoints.POST,

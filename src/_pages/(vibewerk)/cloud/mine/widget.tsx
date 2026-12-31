@@ -243,14 +243,14 @@ export function CloudPayWidget({
       saved={data !== undefined}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "order.done.pay" }}
+          field={{ text: "order.done.toPayment" }}
         />
       }
       result={
         data &&
         (interactive ? (
           <Button asChild>
-            <Link href={data.paymentUrl}>{t("order.done.pay")}</Link>
+            <Link href={data.paymentUrl}>{t("order.done.toPayment")}</Link>
           </Button>
         ) : (
           <Span>{data.paymentUrl}</Span>

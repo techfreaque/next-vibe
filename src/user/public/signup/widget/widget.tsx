@@ -6,9 +6,7 @@
 
 import skillSingleDefinition from "next-vibe/agent/skills/[id]/definition";
 import { ChatFavoritesRepositoryClient } from "next-vibe/agent/skills/favorites/repository-client";
-import { hasPage } from "next-vibe/core/site/has-page";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Card,
@@ -21,13 +19,10 @@ import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
-  FormMessage,
 } from "next-vibe/ui/components/form/form";
-import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Heart } from "next-vibe/ui/components/icons/Heart";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
@@ -47,20 +42,17 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetOnSubmit,
-  useWidgetPlatform,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
 import { AlertWidget } from "next-vibe/unified-ui/widgets/display-only/alert/widget";
-import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { PasswordFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/password-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 
 import { scopedTranslation as newsletterTranslation } from "@/newsletter/_components/i18n";
@@ -71,48 +63,19 @@ import {
   authPageHref,
   CALLBACK_URL_PARAM,
 } from "@/user/public/login/callback-url";
-import { useLoginPresentation } from "@/user/public/login/presentation-context";
 
 import type definition from "../definition";
-import { suggestSignupEmail } from "../email-suggestion";
-import { SignupConfirmationStep } from "./confirmation";
-import { finishBrowserSignup } from "./finish-browser-signup";
+import { AcceptTermsField } from "./accept-terms-field";
+import { SignupEmailField } from "./email-field";
 import { PasswordMatchIndicator } from "./password-match-indicator";
 import { PasswordStrengthIndicator } from "./password-strength-indicator";
+import { SignupSteps } from "./steps";
 
 /** Newsletter bonus copy reads the live tiers, never hardcoded numbers */
 const newsletterCredits = { credits: FREE_CREDIT_ALLOWANCE.newsletterBonus };
 
 /** Radio value for "support nobody" (radix items need a non-empty value) */
 const NO_SUPPORTED_SKILL = "__none__";
-const STORY_LEGAL_PATHS = {
-  terms: "story/terms-of-service",
-  privacy: "story/privacy-policy",
-};
-
-/** Plain text on a site that does not have the page (yet). */
-function LegalLink({
-  path,
-  children,
-}: {
-  path: string;
-  children: ReactNode;
-}): JSX.Element {
-  const locale = useWidgetLocale();
-  return hasPage(path) ? (
-    <Link
-      href={`/${locale}/${path}`}
-      className="underline hover:text-foreground"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {children}
-    </Link>
-  ) : (
-    <>{children}</>
-  );
-}
-
 /**
  * Props for custom widget
  */
@@ -120,52 +83,14 @@ interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
 }
 
-/**
- * Custom container widget for signup form
- * Renders all fields with password strength indicator inline
- */
+/** The sign-up form of the chat app. */
 export function SignupFormContainer({
   field,
 }: CustomWidgetProps): React.JSX.Element {
-  const platform = useWidgetPlatform();
-  const data = useWidgetValue<typeof definition.POST>();
-  const submit = useWidgetOnSubmit();
-  const logger = useWidgetLogger();
-  const searchParams = useSearchParams();
-  const pendingId = data?.pendingId ?? searchParams.get("pending");
-  const magicLink = searchParams.get("confirm") === "1";
-  const redirectTo = data?.redirectTo;
-  const incognitoAccountId = data?.incognitoAccountId;
-  useEffect(() => {
-    if (redirectTo && platform !== Platform.CLI && platform !== Platform.MCP) {
-      void finishBrowserSignup(redirectTo, incognitoAccountId, logger);
-    }
-  }, [redirectTo, incognitoAccountId, logger, platform]);
-  if (data && redirectTo) {
-    return <P>{data.message}</P>;
-  }
-  if (platform === Platform.CLI || platform === Platform.MCP) {
-    if (data?.pendingId) {
-      return (
-        <Div>
-          <P>{data.message}</P>
-          <P>{`vibe signup-confirm --pendingId=${data.pendingId} --code=XXXXXX`}</P>
-        </Div>
-      );
-    }
-  } else if (pendingId || magicLink) {
-    return (
-      <SignupConfirmationStep
-        pendingId={pendingId ?? undefined}
-        magicLink={magicLink}
-        callbackUrl={searchParams.get(CALLBACK_URL_PARAM)}
-      />
-    );
-  }
   return (
-    <Form onSubmit={submit}>
+    <SignupSteps>
       <SignupFields field={field} />
-    </Form>
+    </SignupSteps>
   );
 }
 
@@ -177,22 +102,14 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
   const newsletterPromo = useNewsletterPromo(user);
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
-  const {
-    intro,
-    accountOnly = false,
-    legalPaths = STORY_LEGAL_PATHS,
-  } = useLoginPresentation();
   const { t: tNewsletter } = newsletterTranslation.scopedT(locale);
   const data = useWidgetValue<typeof definition.POST>();
-  const email = useWatch({ control: form.control, name: "email" });
   // Not a FormField: its controller falls back to the preselected skill when the
   // value becomes undefined, so "None" could not be chosen.
   const supportedSkill = useWatch({
     control: form.control,
     name: "supportedSkillId",
   });
-  const suggested =
-    typeof email === "string" ? suggestSignupEmail(email) : null;
   // Keep the return path: a partner sent here from "Get your partner link"
   // who already has an account must still land on the referral dashboard.
   const searchParams = useSearchParams();
@@ -297,16 +214,14 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         <CardTitle className="text-2xl tracking-tight">
           {t("form.title")}
         </CardTitle>
-        <CardDescription>{intro ?? t("form.description")}</CardDescription>
-        {!accountOnly && (
-          <P
-            data-testid="signup-privacy-line"
-            className="m-0 mt-1 text-balance text-center text-xs leading-relaxed text-muted-foreground"
-          >
-            <Lock className="mr-1.5 inline-block h-3 w-3 align-[-2px]" />
-            {t("form.privacy")}
-          </P>
-        )}
+        <CardDescription>{t("form.description")}</CardDescription>
+        <P
+          data-testid="signup-privacy-line"
+          className="m-0 mt-1 text-balance text-center text-xs leading-relaxed text-muted-foreground"
+        >
+          <Lock className="mr-1.5 inline-block h-3 w-3 align-[-2px]" />
+          {t("form.privacy")}
+        </P>
       </CardHeader>
       <CardContent className="flex flex-col gap-5 p-6 pt-4 sm:p-8 sm:pt-4">
         {/* Names stack — the auth card is phone-width on every screen */}
@@ -318,24 +233,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
           <TextFieldWidget fieldName="publicName" field={children.publicName} />
         </Div>
 
-        {/* Email Field */}
-        <EmailFieldWidget fieldName="email" field={children.email} />
-
-        {suggested && (
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto justify-start p-0"
-            onClick={() =>
-              form.setValue("email", suggested, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
-          >
-            {t("confirmation.suggestion", { email: suggested })}
-          </Button>
-        )}
+        <SignupEmailField field={children.email} />
 
         {/* Password Fields */}
         <PasswordFieldWidget
@@ -358,15 +256,13 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
             right above the submit button. With the referral field between
             them, "accept the terms" was the most frequent signup block on
             prod (2026-11-30): people scrolled past it to the button. */}
-        {!accountOnly && (
-          <TextFieldWidget
-            fieldName="referralCode"
-            field={children.referralCode}
-            autoCapitalize="none"
-            autoComplete="off"
-            spellCheck={false}
-          />
-        )}
+        <TextFieldWidget
+          fieldName="referralCode"
+          field={children.referralCode}
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+        />
 
         {/* Creator support selector - only shown when user has UUID skills in localStorage */}
         {hasUuidSkills && (
@@ -410,8 +306,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         {/* Newsletter opt-in: explicit, never pre-ticked, details in the tooltip.
             Dropped when this visitor's lead already holds a confirmed
             subscription: it carries over to the new account on its own. */}
-        {!accountOnly &&
-          newsletterPromo.state !== "off" &&
+        {newsletterPromo.state !== "off" &&
           newsletterPromo.state !== "confirmed" && (
             <FormField
               control={form.control}
@@ -478,57 +373,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
               )}
             />
           )}
-        {/* Accept Terms - same layout as the newsletter opt-in, with linked terms/conditions */}
-        <FormField
-          control={form.control}
-          name="acceptTerms"
-          render={({ field: formField, fieldState }) => (
-            <FormItem className="space-y-2">
-              <Div className="flex flex-col gap-1">
-                <Div className="flex items-start gap-3">
-                  <FormControl>
-                    <Checkbox
-                      ref={formField.ref}
-                      id={formField.name}
-                      name={formField.name}
-                      checked={formField.value}
-                      onCheckedChange={(checked) => formField.onChange(checked)}
-                      className="mt-0.5 aria-[invalid=true]:border-destructive data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                    />
-                  </FormControl>
-                  <Label
-                    htmlFor={formField.name}
-                    className="flex cursor-pointer flex-col gap-0.5 text-sm font-medium leading-snug"
-                  >
-                    {/* Required marker, same as the asterisk on the text
-                        fields: users submitted without seeing this box was
-                        mandatory (prod error log 2026-11-29). */}
-                    <Span className="flex items-center gap-1.5">
-                      <Span>{t("fields.acceptTerms.label")}</Span>
-                      <Span className="text-info font-bold">*</Span>
-                    </Span>
-                    <Span className="text-xs font-normal text-muted-foreground">
-                      {t("fields.acceptTerms.descriptionPrefix")}{" "}
-                      <LegalLink path={legalPaths.terms}>
-                        {t("fields.acceptTerms.termsLink")}
-                      </LegalLink>{" "}
-                      {t("fields.acceptTerms.descriptionAnd")}{" "}
-                      <LegalLink path={legalPaths.privacy}>
-                        {t("fields.acceptTerms.conditionsLink")}
-                      </LegalLink>
-                      {t("fields.acceptTerms.descriptionSuffix")}
-                    </Span>
-                  </Label>
-                </Div>
-              </Div>
-              {fieldState.error && (
-                <Div className="flex items-center gap-2 text-sm text-destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <FormMessage t={t} />
-                </Div>
-              )}
-            </FormItem>
-          )}
+        <AcceptTermsField
+          termsPath="story/terms-of-service"
+          privacyPath="story/privacy-policy"
         />
 
         {/* Form Alert */}

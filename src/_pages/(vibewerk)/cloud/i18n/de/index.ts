@@ -155,12 +155,17 @@ export const translations: typeof enTranslations = {
     },
     done: {
       transferTitle: "Ihre Bestellung ist angekommen.",
-      transferText:
-        "Wir prüfen Ihre Bestellung und schicken Ihnen die Rechnung.",
       onlineTitle: "Ihre Bestellung ist gespeichert.",
-      onlineText: "Sobald Sie bezahlt haben, können wir anfangen.",
-      pay: "Zur Bezahlung",
+      toPayment: "Zur Bezahlung",
       profile: "Stand im Profil ansehen",
+      next: "So geht es weiter",
+      check: "Wir prüfen Ihre Bestellung.",
+      invoiceTransfer:
+        "Sie bekommen die Rechnung per E-Mail an {{email}} und überweisen den Betrag.",
+      pay: "Sie bezahlen online, jetzt oder später in Ihrem Profil.",
+      invoiceOnline: "Sie bekommen die Rechnung per E-Mail an {{email}}.",
+      setUp:
+        "Ist Ihre Zahlung da, richten wir Ihre Installation ein und schreiben Ihnen, wenn sie bereit ist.",
     },
     success: {
       title: "Bestellung angekommen",
@@ -326,8 +331,6 @@ export const translations: typeof enTranslations = {
     retry: "Noch einmal versuchen",
   },
   account: {
-    intro:
-      "Im Konto sehen Sie, wie weit Ihre Installation ist, und finden Ihre Rechnungen.",
     login: "Anmelden",
     signup: "Konto anlegen",
     settings: "Ihr Profil",

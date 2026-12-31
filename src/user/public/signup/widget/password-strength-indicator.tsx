@@ -7,6 +7,7 @@ import {
   useWidgetLocale,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 
+import type definition from "../definition";
 import { calculatePasswordStrength } from "./calculate-password-strength";
 import { scopedTranslation } from "./i18n";
 
@@ -16,7 +17,7 @@ import { scopedTranslation } from "./i18n";
 export function PasswordStrengthIndicator(): React.JSX.Element | null {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
-  const form = useWidgetForm();
+  const form = useWidgetForm<typeof definition.POST>();
   // Watch password value for strength indicator
   const password = form.watch("password") || "";
 

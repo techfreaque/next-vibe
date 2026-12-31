@@ -151,11 +151,17 @@ export const translations = {
     },
     done: {
       transferTitle: "Your order has arrived.",
-      transferText: "We check your order and send you the invoice.",
       onlineTitle: "Your order is saved.",
-      onlineText: "Pay now and we can start.",
-      pay: "Go to payment",
+      toPayment: "Go to payment",
       profile: "See the status in your profile",
+      next: "What happens next",
+      check: "We check your order.",
+      invoiceTransfer:
+        "You get the invoice by email at {{email}} and transfer the amount.",
+      pay: "You pay online, now or later in your profile.",
+      invoiceOnline: "You get the invoice by email at {{email}}.",
+      setUp:
+        "Once your payment is here, we set up your installation and write to you when it is ready.",
     },
     success: { title: "Order received", description: "The order is saved." },
     invoiceNote:
@@ -302,8 +308,6 @@ export const translations = {
   },
   widget: { back: "Back", loading: "Loading…", retry: "Try again" },
   account: {
-    intro:
-      "Your account shows how far your installation is, and your invoices are there.",
     login: "Sign in",
     signup: "Create account",
     settings: "Your profile",

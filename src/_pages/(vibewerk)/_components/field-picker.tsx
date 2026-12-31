@@ -5,7 +5,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-visual";
 import { DemoContext } from "@/_pages/(unbottled)/story/_components/demo-context";
 import contractList from "@/contracts/list/definition";
 import { ContractsWidget } from "@/contracts/list/widget";
@@ -64,9 +63,7 @@ function FieldSample({
         {t("cases.get")}
       </P>
       <Div className="overflow-hidden rounded-md border border-border bg-card">
-        <DeferredVisual placeholderClassName="min-h-[19rem]">
-          <FieldTool locale={locale} field={field} />
-        </DeferredVisual>
+        <FieldTool locale={locale} field={field} />
       </Div>
       <P className="mt-3 text-sm text-muted-foreground">
         {t("cases.included", {
