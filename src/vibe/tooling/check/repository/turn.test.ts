@@ -1,4 +1,10 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -151,14 +157,18 @@ describe("the turn of a check", () => {
   });
 
   it("forgets a check that died or hangs, running or waiting", async () => {
-    const take = machine(8, 1, { silentMs: 100 });
+    const take = machine(8, 1, { silentMs: 500 });
     await take();
     const folder = join(root, ".tmp", "checks");
+    // Both fall silent at the same moment, however long the writing took.
+    const lastSign = new Date();
     for (const running of [true, false]) {
+      const file = join(folder, `dead-${running}.json`);
       writeFileSync(
-        join(folder, `dead-${running}.json`),
+        file,
         JSON.stringify({ pid: 1, asked: 1, running, needGb: 7 }),
       );
+      utimesSync(file, lastSign, lastSign);
     }
     ends[0]?.();
     await take();
