@@ -11,8 +11,10 @@ export const translations: typeof enTranslations = {
     response: {
       json: { title: "Données complètes (JSON)" },
       jsonFilename: { title: "Nom du fichier JSON" },
+      jsonUrl: { title: "Lien vers le fichier JSON" },
       markdown: { title: "Résumé (Markdown)" },
       markdownFilename: { title: "Nom du fichier de résumé" },
+      markdownUrl: { title: "Lien vers le résumé" },
     },
     success: {
       title: "Export prêt",

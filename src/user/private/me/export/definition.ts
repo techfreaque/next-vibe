@@ -69,6 +69,11 @@ export const { GET } = createEndpoint({
         label: "get.response.jsonFilename.title" as const,
         schema: z.string(),
       }),
+      jsonUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.jsonUrl.title" as const,
+        schema: z.string().optional(),
+      }),
       markdown: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.markdown.title" as const,
@@ -78,6 +83,11 @@ export const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.markdownFilename.title" as const,
         schema: z.string(),
+      }),
+      markdownUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.markdownUrl.title" as const,
+        schema: z.string().optional(),
       }),
     },
   }),

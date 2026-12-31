@@ -24,8 +24,10 @@ export const translations: typeof enTranslations = {
       messageCount: "Pesan",
       json: "Ekspor JSON",
       jsonFilename: "Nama file JSON",
+      jsonUrl: "Tautan ke file JSON",
       markdown: "Transkrip Markdown",
       markdownFilename: "Nama file Markdown",
+      markdownUrl: "Tautan ke file Markdown",
     },
     errors: {
       validation: {

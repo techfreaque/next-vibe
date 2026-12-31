@@ -12,6 +12,10 @@
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  exportFileUrl,
+  type ExportFormat,
+} from "next-vibe/core/route/export-link";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -67,7 +71,7 @@ export function ThreadExportWidget(): JSX.Element {
   const platform = useWidgetPlatform();
   const isCli = platform === Platform.CLI || platform === Platform.MCP;
 
-  if (!value?.json) {
+  if (!value?.jsonFilename) {
     return <Div />;
   }
 
@@ -78,7 +82,7 @@ export function ThreadExportWidget(): JSX.Element {
         <Span className="text-muted-foreground">
           {t("widget.messageCount", { count: value.messageCount })}
         </Span>
-        <Span>{value.markdown}</Span>
+        <Span>{value.markdown || value.markdownUrl}</Span>
       </Div>
     );
   }
@@ -97,7 +101,9 @@ export function ThreadExportWidget(): JSX.Element {
           size="sm"
           variant="outline"
           onClick={(): void =>
-            downloadFile(value.jsonFilename, value.json, "application/json")
+            value.jsonUrl
+              ? downloadFromUrl("", value.jsonUrl)
+              : downloadFile(value.jsonFilename, value.json, "application/json")
           }
         >
           <Download className="h-3.5 w-3.5 mr-1.5" />
@@ -107,11 +113,13 @@ export function ThreadExportWidget(): JSX.Element {
           size="sm"
           variant="outline"
           onClick={(): void =>
-            downloadFile(
-              value.markdownFilename,
-              value.markdown,
-              "text/markdown",
-            )
+            value.markdownUrl
+              ? downloadFromUrl("", value.markdownUrl)
+              : downloadFile(
+                  value.markdownFilename,
+                  value.markdown,
+                  "text/markdown",
+                )
           }
         >
           <FileText className="h-3.5 w-3.5 mr-1.5" />
@@ -126,23 +134,21 @@ export function ThreadExportWidget(): JSX.Element {
 // Context menu entries
 // ---------------------------------------------------------------------------
 
-export type ThreadExportFormat = "json" | "markdown";
-
 async function downloadThreadExport(params: {
   threadId: string;
   rootFolderId: DefaultFolderId;
-  format: ThreadExportFormat;
+  format: ExportFormat;
   logger: EndpointLogger;
   user: JwtPayloadType;
   locale: CountryLanguage;
 }): Promise<boolean> {
   const { threadId, rootFolderId, format, logger, user, locale } = params;
   if (rootFolderId !== DefaultFolderId.INCOGNITO && supportsTextFileDownload) {
-    const { default: definition } = await import("./definition");
-    const path = definition.GET.path
-      .map((part) => (part === "[threadId]" ? threadId : part))
-      .join("/");
-    downloadFromUrl("", `/api/${locale}/${path}?download=${format}`);
+    const { threadExportPath } = await import("./export-response");
+    downloadFromUrl(
+      "",
+      exportFileUrl(threadExportPath(threadId), format, locale),
+    );
     return true;
   }
   // Incognito threads exist only here: read the local store directly, the
@@ -213,7 +219,7 @@ export function ThreadExportMenuItems({
 }: ThreadExportMenuItemsProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
 
-  const handleExport = (format: ThreadExportFormat): void => {
+  const handleExport = (format: ExportFormat): void => {
     onClose();
     void downloadThreadExport({
       threadId,

@@ -23,6 +23,7 @@ import {
   or,
   type SQL,
 } from "drizzle-orm";
+import { TOOL_RESULT_MAX_CHARS } from "next-vibe/agent/ai-stream/repository/context/tool-result-bound";
 import {
   chatFolders,
   chatMessages,
@@ -34,6 +35,8 @@ import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
 import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { linkLongExport } from "next-vibe/core/route/export-link";
 import {
   encodeJsonExport,
   type ExportSection,
@@ -55,6 +58,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { userAddresses, userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { contacts } from "../../../../contact/db";
 import { creditTransactions, creditWallets } from "../../../../credits/db";
@@ -71,9 +75,9 @@ import {
   userReferrals,
 } from "../../../../referral/db";
 import { subscriptions } from "../../../../subscription/db";
-import type {
-  ExportMyDataRequestOutput,
-  ExportMyDataResponseOutput,
+import definitions, {
+  type ExportMyDataRequestOutput,
+  type ExportMyDataResponseOutput,
 } from "./definition";
 import {
   collectExportFiles,
@@ -123,9 +127,25 @@ export class ExportMyDataRepository {
     logger: EndpointLogger,
     t: ExportMyDataT,
     download: ExportMyDataRequestOutput["download"],
+    locale: CountryLanguage,
+    platform: Platform,
   ): Promise<ResponseType<ExportMyDataResponseOutput> | StreamingResponse> {
     if (!download) {
-      return await ExportMyDataRepository.exportMyData(user, logger, t);
+      const exported = await ExportMyDataRepository.exportMyData(
+        user,
+        logger,
+        t,
+      );
+      return exported.success && isAgentPlatform(platform)
+        ? success(
+            linkLongExport(
+              exported.data,
+              definitions.GET.path,
+              locale,
+              TOOL_RESULT_MAX_CHARS,
+            ),
+          )
+        : exported;
     }
     try {
       const prepared = await ExportMyDataRepository.prepare(user, logger, t);

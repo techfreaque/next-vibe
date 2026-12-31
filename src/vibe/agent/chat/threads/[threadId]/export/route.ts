@@ -15,7 +15,15 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, request, urlPathParams, user, locale, logger }) =>
+    handler: ({
+      data,
+      request,
+      urlPathParams,
+      user,
+      locale,
+      logger,
+      platform,
+    }) =>
       ThreadExportRepository.exportResponse({
         download: request ? data.download : undefined,
         format: data.format,
@@ -23,6 +31,7 @@ export const { GET, tools } = endpointsHandler({
         user,
         locale,
         logger,
+        platform,
       }),
   },
 });

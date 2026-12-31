@@ -7,7 +7,7 @@
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import { ChatMessageRole } from "../../../enum";
-import type { ThreadExportResponseOutput } from "./definition";
+import definitions, { type ThreadExportResponseOutput } from "./definition";
 import {
   renderThreadExportMarkdown,
   type ThreadExportDocument,
@@ -69,4 +69,11 @@ export function buildThreadExportResponse(
     // eslint-disable-next-line i18next/no-literal-string -- file extension
     markdownFilename: `${base}.md`,
   };
+}
+
+/** The path of one thread's export. */
+export function threadExportPath(threadId: string): string[] {
+  return definitions.GET.path.map((part) =>
+    part === "[threadId]" ? threadId : part,
+  );
 }

@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { TOOL_RESULT_MAX_CHARS } from "next-vibe/agent/ai-stream/repository/context/tool-result-bound";
 import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -12,6 +13,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userAddresses } from "next-vibe/identity/user/db";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import {
   createTestUser,
   deleteTestUser,
@@ -134,6 +136,25 @@ describe("ExportMyDataRepository.exportMyData", () => {
     expect(result.data.jsonFilename).toMatch(/\.json$/);
     expect(typeof parsed.filesListComplete).toBe("boolean");
     expect(result.data.markdown).toContain(`## ${t("get.md.files")}`);
+  });
+
+  it("gives an agent links and only a text it can read", async () => {
+    const result = await ExportMyDataRepository.exportResponse(
+      alice.user,
+      logger,
+      t,
+      undefined,
+      defaultLocale,
+      Platform.AI,
+    );
+    if (!("data" in result) || !result.success) {
+      expect.unreachable("export failed");
+      return;
+    }
+    expect(result.data.jsonUrl).toBe(
+      `/api/${defaultLocale}/user/private/me/export?download=json`,
+    );
+    expect(result.data.json.length).toBeLessThanOrEqual(TOOL_RESULT_MAX_CHARS);
   });
 
   it("rejects public callers", async () => {

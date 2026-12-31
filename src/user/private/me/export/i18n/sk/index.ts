@@ -11,8 +11,10 @@ export const translations: typeof enTranslations = {
     response: {
       json: { title: "Úplné údaje (JSON)" },
       jsonFilename: { title: "Názov súboru JSON" },
+      jsonUrl: { title: "Odkaz na súbor JSON" },
       markdown: { title: "Zhrnutie (Markdown)" },
       markdownFilename: { title: "Názov súboru so zhrnutím" },
+      markdownUrl: { title: "Odkaz na zhrnutie" },
     },
     success: {
       title: "Export je pripravený",

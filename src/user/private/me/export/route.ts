@@ -13,12 +13,14 @@ import { ExportMyDataRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ data, user, logger, request, t }) =>
+    handler: ({ data, user, logger, locale, platform, request, t }) =>
       ExportMyDataRepository.exportResponse(
         user,
         logger,
         t,
         request ? data.download : undefined,
+        locale,
+        platform,
       ),
   },
 });

@@ -9,8 +9,10 @@ export const translations = {
     response: {
       json: { title: "Full data (JSON)" },
       jsonFilename: { title: "JSON filename" },
+      jsonUrl: { title: "Link to the JSON file" },
       markdown: { title: "Summary (Markdown)" },
       markdownFilename: { title: "Summary filename" },
+      markdownUrl: { title: "Link to the summary file" },
     },
     success: {
       title: "Export ready",

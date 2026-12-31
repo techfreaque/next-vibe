@@ -22,8 +22,10 @@ export const translations = {
       messageCount: "Messages",
       json: "JSON export",
       jsonFilename: "JSON file name",
+      jsonUrl: "Link to the JSON file",
       markdown: "Markdown transcript",
       markdownFilename: "Markdown file name",
+      markdownUrl: "Link to the Markdown file",
     },
     errors: {
       validation: {

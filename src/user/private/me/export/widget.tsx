@@ -5,6 +5,10 @@
 
 "use client";
 
+import {
+  exportFileUrl,
+  type ExportFormat,
+} from "next-vibe/core/route/export-link";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
@@ -24,7 +28,7 @@ export function ExportMyDataWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof endpoints.GET>();
   const locale = useWidgetLocale();
 
-  const download = (format: "json" | "markdown"): void => {
+  const download = (format: ExportFormat): void => {
     const json = format === "json";
     if (value?.json) {
       downloadFile(
@@ -34,8 +38,7 @@ export function ExportMyDataWidget(): JSX.Element {
       );
       return;
     }
-    const path = endpoints.GET.path.join("/");
-    downloadFromUrl("", `/api/${locale}/${path}?download=${format}`);
+    downloadFromUrl("", exportFileUrl(endpoints.GET.path, format, locale));
   };
 
   return (
