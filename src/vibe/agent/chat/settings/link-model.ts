@@ -71,6 +71,19 @@ export function resolveLinkedChatModel(
   return resolveRequestedModel(raw, model ? [model] : [], catalog);
 }
 
+/** Every route of the model that this person could use is paused by its provider. */
+export function isChatModelPaused(
+  modelId: string,
+  availability: AgentEnvAvailability,
+  user: JwtPayloadType,
+): boolean {
+  const selection = resolveLinkedChatModel(modelId, user, availability);
+  return (
+    selection.status === "unavailable" &&
+    selection.request.pausedUntil !== undefined
+  );
+}
+
 export type ApplyLinkedChatModelOutcome = "applied" | "reloading" | "failed";
 
 /**

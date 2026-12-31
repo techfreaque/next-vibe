@@ -6,6 +6,7 @@ import {
   usePathname as useExpoPathname,
   useRouter as useExpoRouter,
 } from "expo-router";
+import { useMemo } from "react";
 
 import { silentPushState, silentReplaceState } from "../lib/location";
 
@@ -39,20 +40,23 @@ export function useRouter(): {
 } {
   const router = useExpoRouter();
 
-  return {
-    // No server-rendered route data on native: screens refetch through their
-    // own queries, so a refresh has nothing to re-run.
-    refresh: (): void => undefined,
-    push: (href: string): void => {
-      router.push(href);
-    },
-    replace: (href: string): void => {
-      router.replace(href);
-    },
-    back: (): void => {
-      router.back();
-    },
-  };
+  return useMemo(
+    () => ({
+      // No server-rendered route data on native: screens refetch through their
+      // own queries, so a refresh has nothing to re-run.
+      refresh: (): void => undefined,
+      push: (href: string): void => {
+        router.push(href);
+      },
+      replace: (href: string): void => {
+        router.replace(href);
+      },
+      back: (): void => {
+        router.back();
+      },
+    }),
+    [router],
+  );
 }
 
 /**

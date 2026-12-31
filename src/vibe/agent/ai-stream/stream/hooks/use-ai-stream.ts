@@ -35,6 +35,7 @@ import {
   buildUserWsChannel,
   buildWsChannel,
 } from "next-vibe/realtime/core/channel";
+import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
@@ -57,6 +58,7 @@ import { useProviderAvailability } from "../../../availability/env-availability-
 import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
+import { isChatModelPaused } from "../../../chat/settings/link-model";
 import threadDefinitions from "../../../chat/threads/[threadId]/definition";
 import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
@@ -145,7 +147,7 @@ function giveUpAfterMs(data: AiStreamPostRequestOutput): number {
 export interface StreamFailure {
   stage:
     | "consent"
-    /** The chat's model is gone: the picker opened, nothing was sent. */
+    /** The chat's model is gone or paused: the picker opened, nothing was sent. */
     | "model-choice"
     | "upload-limit"
     | "call-listener"
@@ -763,6 +765,7 @@ export function useAIStream(): UseAIStreamReturn {
   const { t } = useMemo(() => scopedTranslation.scopedT(locale), [locale]);
   const navigation = useChatNavigationStoreApi();
   const availability = useProviderAvailability();
+  const router = useRouter();
   /**
    * Says that a send failed, unless its card in the open chat says it already.
    * Returns how to take it back.
@@ -843,7 +846,10 @@ export function useAIStream(): UseAIStreamReturn {
 
       // The composer asks before it sends. A reply, a retry and "Continue" on
       // a message come straight here with the chat's model.
-      if (isChatModelGone(data.model, availability, user)) {
+      const isPaused =
+        data.rootFolderId !== DefaultFolderId.REMOTE &&
+        isChatModelPaused(data.model, availability, user);
+      if (isPaused || isChatModelGone(data.model, availability, user)) {
         onFailure?.({ stage: "model-choice" });
         if (data.threadId) {
           discardOptimisticTurn(
@@ -853,12 +859,17 @@ export function useAIStream(): UseAIStreamReturn {
             data.userMessageId,
           );
         }
-        logger.info("Stream held: the chat's model is gone", {
+        logger.info("Stream held: the chat's model cannot answer", {
           model: data.model,
+          reason: isPaused ? "paused" : "gone",
           operation: data.operation,
           threadId: data.threadId,
         });
         useModelSelectorState.getState().setModelSelectorOpen(true);
+        if (isPaused) {
+          // The provider can be back before the time this page was given.
+          router.refresh();
+        }
         return false;
       }
 
@@ -1509,6 +1520,15 @@ export function useAIStream(): UseAIStreamReturn {
             : occurrence),
         });
 
+        // The provider paused this model after the page was rendered: read the
+        // pauses again, so that the picker and the next send know it.
+        if (
+          errorType.errorKey ===
+          ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey
+        ) {
+          router.refresh();
+        }
+
         // Consent refusal (uncensored model, no 18+ confirmation yet): the
         // consent dialog, not an error. Status is stale - mark it missing.
         if (isConsentRefusal) {
@@ -1585,6 +1605,7 @@ export function useAIStream(): UseAIStreamReturn {
       holdForConsent,
       user,
       availability,
+      router,
       toastFailedSend,
     ],
   );

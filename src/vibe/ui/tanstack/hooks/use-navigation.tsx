@@ -34,26 +34,30 @@ export function useRouter(): {
   const navigate = useNavigate();
   const router = useTanStackRouter();
 
-  return {
-    // Next.js router.refresh(): re-run the current route's loaders (server
-    // fns read the CURRENT cookies) and re-render with the fresh data.
-    refresh: (): Promise<void> => router.invalidate(),
-    push: (url: string, options?: NavigateOptions): void => {
-      if (switchOnPageChange(url)) {
-        return;
-      }
-      void navigate({ href: url, resetScroll: options?.scroll !== false });
-    },
-    replace: (url: string): void => {
-      if (switchOnPageChange(url, "replace")) {
-        return;
-      }
-      void navigate({ href: url, replace: true });
-    },
-    back: (): void => {
-      window.history.back();
-    },
-  };
+  // The same object between renders, as Next.js gives it.
+  return useMemo(
+    () => ({
+      // Next.js router.refresh(): re-run the current route's loaders (server
+      // fns read the CURRENT cookies) and re-render with the fresh data.
+      refresh: (): Promise<void> => router.invalidate(),
+      push: (url: string, options?: NavigateOptions): void => {
+        if (switchOnPageChange(url)) {
+          return;
+        }
+        void navigate({ href: url, resetScroll: options?.scroll !== false });
+      },
+      replace: (url: string): void => {
+        if (switchOnPageChange(url, "replace")) {
+          return;
+        }
+        void navigate({ href: url, replace: true });
+      },
+      back: (): void => {
+        window.history.back();
+      },
+    }),
+    [navigate, router],
+  );
 }
 
 /**

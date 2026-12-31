@@ -12,11 +12,19 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
-import { ChatModelId, isChatModelId } from "../../ai-stream/models";
+import {
+  ChatModelId,
+  chatModelOptionsPool,
+  isChatModelId,
+} from "../../ai-stream/models";
 import { buildPrefillUrl } from "../../ai-stream/stream/hooks/use-query-prefill";
 import { envAvailability } from "../../availability/env-availability";
 import { STORAGE_KEYS } from "../constants";
-import { adoptGuestLinkedModel, applyLinkedChatModel } from "./link-model";
+import {
+  adoptGuestLinkedModel,
+  applyLinkedChatModel,
+  isChatModelPaused,
+} from "./link-model";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 
 // oxlint-disable-next-line restricted/restricted-syntax -- test fixture text
@@ -269,5 +277,45 @@ describe("applyLinkedChatModel & buildPrefillUrl", () => {
         "?model=gpt-5-mini&keep=1",
       ),
     ).toBe("/en-GLOBAL/threads/incognito/new?keep=1");
+  });
+});
+
+describe("isChatModelPaused", () => {
+  const everyProvider = {
+    ...envAvailability,
+    unbottledForce: false,
+    openRouter: true,
+    nanoGPT: true,
+    aimlApi: true,
+    veniceAI: true,
+  };
+  const routes = chatModelOptionsPool.filter(
+    (route) => route.id === ChatModelId.GLM_5_3_UNCENSORED,
+  );
+  const pausedRoutes = (count: number, until: number): typeof everyProvider => ({
+    ...everyProvider,
+    heldRoutes: routes.slice(0, count).map(({ apiProvider, providerModel }) => ({
+      apiProvider,
+      providerModel,
+      until,
+      code: "model_overloaded",
+    })),
+  });
+
+  it("holds a send only while no route of the model can answer", () => {
+    const paused = (
+      availability: typeof everyProvider,
+      id: string = ChatModelId.GLM_5_3_UNCENSORED,
+    ): boolean => isChatModelPaused(id, availability, testUser);
+    const later = Date.now() + 60_000;
+
+    expect(routes.length).toBeGreaterThan(1);
+    expect(paused(everyProvider)).toBe(false);
+    expect(paused(pausedRoutes(1, later))).toBe(false);
+    expect(paused(pausedRoutes(routes.length, later))).toBe(true);
+    expect(paused(pausedRoutes(routes.length, Date.now() - 1))).toBe(false);
+    expect(paused(pausedRoutes(routes.length, later), "own-model-1")).toBe(
+      false,
+    );
   });
 });
