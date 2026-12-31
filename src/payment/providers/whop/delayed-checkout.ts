@@ -71,7 +71,6 @@ export async function checkPendingBankDebit(
 
 // A checkout reservation is pending as soon as the link opens. Only a signed
 // payment.pending delivery proves the buyer submitted a delayed payment.
-// This also reads deliveries stored before the processing UI existed.
 export async function findDelayedWhopCheckout(filters: {
   userId?: string;
   paymentId?: string;
@@ -111,10 +110,7 @@ export async function findDelayedWhopCheckout(filters: {
     .innerJoin(
       paymentWebhooks,
       and(
-        inArray(paymentWebhooks.eventType, [
-          "whop.ignored",
-          WHOP_PAYMENT_PENDING_EVENT,
-        ]),
+        eq(paymentWebhooks.eventType, WHOP_PAYMENT_PENDING_EVENT),
         sql`${paymentWebhooks.createdAt} >= ${paymentTransactions.createdAt}`,
         sql`${envelope}->>'type' = 'payment.pending'`,
         sql`${payload}->>'status' = 'pending'`,

@@ -26,6 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { paymentTransactions, paymentWebhooks } from "../../payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../payment/enum";
 import type { CheckoutSessionParams } from "../../payment/providers/types";
+import { WHOP_PAYMENT_PENDING_EVENT } from "../../payment/providers/whop/events";
 import {
   CREDIT_PACK_PRODUCT_IDS,
   getPricingParams,
@@ -241,7 +242,7 @@ describe("pack purchase requires a live plan", () => {
     try {
       await db.insert(paymentWebhooks).values({
         providerEventId: event,
-        eventType: "whop.ignored",
+        eventType: WHOP_PAYMENT_PENDING_EVENT,
         processed: true,
         data: JSON.stringify({
           type: "payment.pending",

@@ -23,11 +23,13 @@ import { scopedTranslation as pageScopedTranslation } from "@/_pages/(shop)/subs
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { WHOP_PAYMENT_PENDING_EVENT } from "@/payment/providers/whop/events";
 
 import subscriptionCreateEndpoints from "./create/definition";
 import { BillingInterval, SubscriptionPlan } from "./enum";
 
 const OVERVIEW_PAGE = "/subscription/overview";
+const SUBSCRIPTION_CREATE = /\/subscription\/create(?:\?|$)/;
 const NOWPAYMENTS_CHECKOUT = /^https:\/\/(sandbox\.)?nowpayments\.io\//;
 const { t } = checkoutScopedTranslation.scopedT(defaultLocale);
 const { t: pageT } = pageScopedTranslation.scopedT(defaultLocale);
@@ -288,10 +290,9 @@ describe("E2E: checkout retry screen", () => {
         },
         createdAt: new Date(submittedAt - 60_000),
       });
-      // The legacy archived delivery for customers already waiting at deploy.
       await db.insert(paymentWebhooks).values({
         providerEventId: deliveryId,
-        eventType: "whop.ignored",
+        eventType: WHOP_PAYMENT_PENDING_EVENT,
         processed: true,
         createdAt: new Date(submittedAt),
         data: JSON.stringify({
@@ -361,7 +362,7 @@ describe("E2E: checkout retry screen", () => {
       });
       await fixtures.loginAs(account.user);
       const checkoutUrl = "https://sandbox.nowpayments.io/checkout-fixture";
-      await page.route(/\/subscription\/create(?:\?|$)/, (route) =>
+      await page.route(SUBSCRIPTION_CREATE, (route) =>
         endpointMethod(route.request()) === "POST"
           ? route.fulfill({
               json: {
@@ -414,21 +415,22 @@ describe("E2E: checkout retry screen", () => {
         .getByRole("checkbox");
       await emailPrefill.click();
       expect(await emailPrefill.isChecked()).toBe(false);
-      const call = await fixtures.capture(
-        subscriptionCreateEndpoints.POST,
-        async () => {
-          await cryptoOption
-            .getByRole("button", { name: t("availability.continueToPayment") })
-            .click();
-        },
+      // Not fixtures.capture(): it sends the call to the server, past the stub.
+      const submitted = page.waitForRequest(
+        (request) =>
+          SUBSCRIPTION_CREATE.test(request.url()) &&
+          endpointMethod(request) === subscriptionCreateEndpoints.POST.method,
+        { timeout: 30_000 },
       );
-      expect(call.requestBody).toMatchObject({
+      await cryptoOption
+        .getByRole("button", { name: t("availability.continueToPayment") })
+        .click();
+      expect((await submitted).postDataJSON()).toMatchObject({
         plan: SubscriptionPlan.SUBSCRIPTION,
         billingInterval: BillingInterval.YEARLY,
         provider: PaymentProvider.NOWPAYMENTS,
         prefillPaymentEmail: false,
       });
-      expect(call.response.success, JSON.stringify(call.response)).toBe(true);
       await page.waitForURL(NOWPAYMENTS_CHECKOUT);
     },
   );
