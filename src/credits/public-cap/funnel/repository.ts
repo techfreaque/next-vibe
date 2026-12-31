@@ -64,7 +64,7 @@ export class FreeTierFunnelRepository {
     t: FreeTierFunnelT,
   ): Promise<ResponseType<FreeTierFunnelGetResponseOutput>> {
     try {
-      const slot = await PublicCapRepository.readSlot();
+      const pool = await PublicCapRepository.readPool();
       const tier = await FreeTierFunnelRepository.tierOf(user);
       const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
       const balance = await CreditRepository.getCreditBalanceForUser(
@@ -92,17 +92,17 @@ export class FreeTierFunnelRepository {
       const promptReason =
         hasPaid || !freeActive
           ? null
-          : slot.stage === "limited"
+          : pool.stage === "limited"
             ? ("limited" as const)
-            : stageRank(slot.stage) >= stageRank("prompt")
+            : stageRank(pool.stage) >= stageRank("prompt")
               ? ("busy" as const)
               : halfUsed
                 ? ("halfUsed" as const)
                 : null;
-      const next = nextTierLimit(tier, slot.tierDailyLimits);
+      const next = nextTierLimit(tier, pool.tierDailyLimits);
       return success({
-        stage: slot.stage,
-        nextSlotAt: slot.nextSlotAt,
+        stage: pool.stage,
+        nextSlotAt: pool.opensAt,
         tier,
         prompt: promptReason
           ? await FreeTierFunnelRepository.promptOf(tier)
@@ -110,7 +110,7 @@ export class FreeTierFunnelRepository {
         promptReason,
         freeAllowance,
         freeLeft: Math.max(0, free),
-        dailyLimit: slot.tierDailyLimits[tier],
+        dailyLimit: pool.tierDailyLimits[tier],
         nextDailyLimit: next?.limit ?? null,
         notifyAvailable: await FreeTierFunnelRepository.notifyAvailable(user),
       });
@@ -124,8 +124,8 @@ export class FreeTierFunnelRepository {
   }
 
   /**
-   * Record one funnel event. `notify` also books an email for the start of
-   * the next hourly slot (signed-in accounts whose mail we can deliver).
+   * Record one funnel event. `notify` also books an email for when the
+   * pool opens again (signed-in accounts whose mail we can deliver).
    */
   static async record(
     data: FreeTierFunnelPostRequestOutput,
@@ -141,8 +141,7 @@ export class FreeTierFunnelRepository {
             errorType: ErrorResponseTypes.FORBIDDEN,
           });
         }
-        const slot = await PublicCapRepository.readSlot();
-        const slotStart = new Date(slot.nextSlotAt.getTime() - 60 * 60 * 1000);
+        const { openedAt, opensAt } = await PublicCapRepository.readPool();
         const [pending] = await db
           .select({ id: publicCapEvents.id })
           .from(publicCapEvents)
@@ -150,7 +149,7 @@ export class FreeTierFunnelRepository {
             and(
               eq(publicCapEvents.leadId, user.leadId),
               like(publicCapEvents.kind, `${FUNNEL_EVENT_PREFIX}notify:%`),
-              gte(publicCapEvents.createdAt, slotStart),
+              gte(publicCapEvents.createdAt, openedAt),
             ),
           )
           .limit(1);
@@ -160,12 +159,12 @@ export class FreeTierFunnelRepository {
             user.leadId,
           );
         }
-        logger.info("[FreeTierFunnel] notify requested for the next slot", {
+        logger.info("[FreeTierFunnel] notify requested", {
           leadId: user.leadId,
           stage: data.stage,
-          notifyAt: slot.nextSlotAt.toISOString(),
+          notifyAt: opensAt.toISOString(),
         });
-        return success({ recorded: true, notifyAt: slot.nextSlotAt });
+        return success({ recorded: true, notifyAt: opensAt });
       }
       await FreeTierFunnelRepository.insert(
         funnelEventKind(data.metric, data.stage, data.prompt),

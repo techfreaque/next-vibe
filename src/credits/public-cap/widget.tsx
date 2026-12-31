@@ -1,8 +1,9 @@
 /**
  * Public Free-Tier Daily Cap Widget
- * GET: today's shared free pool, this hour's slot (budget, carry-over, stage),
+ * GET: today's shared free pool, what the rule in force gives right now,
  * conversion per stage, per-visitor/IP limits, top spenders and cap events.
- * POST: change the daily cap and the per-visitor/IP limits.
+ * POST: the credits a day, the rule and the daily limits. The hour rule's
+ * settings show only while it is chosen.
  */
 
 "use client";
@@ -42,6 +43,7 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
@@ -81,6 +83,7 @@ export function PublicCapUpdateContainer({
   const weights = form.watch("hourlyWeights") ?? DEFAULT_PACING.hourlyWeights;
   const shares = hourlyBudgetShares(weights);
   const maxShare = Math.max(...shares, 0);
+  const byHours = form.watch("rule") === "hours";
   const capAmount = form.watch("capAmount") ?? 0;
   const dailyThresholds =
     form.watch("dailyThresholds") ?? DEFAULT_ALERTS.dailyThresholds;
@@ -101,6 +104,7 @@ export function PublicCapUpdateContainer({
       capAmount: current.data.capAmount,
       perLeadCap: current.data.perLeadCap,
       perIpCap: current.data.perIpCap,
+      rule: current.data.rule,
       ...current.data.pacing,
       newcomersFirstFrom: current.data.newcomersFirst?.from ?? null,
       newcomersFirstUntil: current.data.newcomersFirst?.until ?? null,
@@ -122,6 +126,7 @@ export function PublicCapUpdateContainer({
       capAmount: DEFAULT_CAP_AMOUNT,
       perLeadCap: DEFAULT_PER_LEAD_CAP,
       perIpCap: DEFAULT_PER_IP_CAP,
+      rule: "plan" as const,
       ...DEFAULT_PACING,
       newcomersFirstFrom: null,
       newcomersFirstUntil: null,
@@ -177,80 +182,9 @@ export function PublicCapUpdateContainer({
         <Div className="@lg:col-span-2">
           <NumberFieldWidget field={children.capAmount} fieldName="capAmount" />
         </Div>
-        <NumberFieldWidget field={children.perLeadCap} fieldName="perLeadCap" />
-        <NumberFieldWidget field={children.perIpCap} fieldName="perIpCap" />
-      </AdminFormSection>
-      <AdminFormSection title={t("settings.hourlyWeights")} columns={1}>
-        <Span className="text-sm text-muted-foreground">
-          {t("settings.weightsHint")}
-        </Span>
-        <Div className="grid grid-cols-2 gap-3 @sm:grid-cols-3 @lg:grid-cols-4 @3xl:grid-cols-6">
-          {weights.map((weight, hour) => {
-            const hourLabel = `${String(hour).padStart(2, "0")}:00 UTC`;
-            const share = shares[hour] ?? 0;
-            const id = `cap-hour-${hour}`;
-            const bar = maxShare > 0 ? (share / maxShare) * 100 : 0;
-            return (
-              <Div
-                key={hourLabel}
-                className="flex min-w-0 flex-col gap-1.5 rounded-md border p-2"
-              >
-                <Label htmlFor={id} className="text-xs tabular-nums">
-                  {hourLabel}
-                </Label>
-                <Input
-                  id={id}
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="any"
-                  value={
-                    weight === DEFAULT_PACING.hourlyWeights[hour]
-                      ? Number(weight.toFixed(4))
-                      : weight
-                  }
-                  onChange={(event) => {
-                    form.setValue(
-                      "hourlyWeights",
-                      weights.map((previous, index) =>
-                        index === hour ? event.target.value || 0 : previous,
-                      ),
-                      { shouldDirty: true, shouldValidate: true },
-                    );
-                  }}
-                />
-                <Progress value={bar} className="h-1 bg-muted">
-                  <ProgressIndicator value={bar} className="bg-primary" />
-                </Progress>
-                <Span className="text-xs tabular-nums text-muted-foreground">
-                  {t("settings.hourPreview", {
-                    percent: numberFormat.format(share * 100),
-                    credits: numberFormat.format(capAmount * share),
-                  })}
-                </Span>
-              </Div>
-            );
-          })}
+        <Div className="@lg:col-span-2">
+          <SelectFieldWidget field={children.rule} fieldName="rule" />
         </Div>
-        {form.formState.errors.hourlyWeights && (
-          <Span className="text-sm text-destructive">
-            {t("settings.weightRange")}
-          </Span>
-        )}
-      </AdminFormSection>
-      <AdminFormSection title={t("get.stageThresholds.content")} columns={2}>
-        <NumberFieldWidget
-          field={children.promptPercent}
-          fieldName="promptPercent"
-        />
-        <NumberFieldWidget
-          field={children.limitedPercent}
-          fieldName="limitedPercent"
-        />
-        <NumberFieldWidget
-          field={children.slotFullPercent}
-          fieldName="slotFullPercent"
-        />
       </AdminFormSection>
       <AdminFormSection title={t("get.tierDailyLimits.content")} columns={2}>
         <NumberFieldWidget
@@ -266,43 +200,129 @@ export function PublicCapUpdateContainer({
           fieldName="newsletterDailyLimit"
         />
       </AdminFormSection>
-      <AdminFormSection title={t("settings.newcomersFirst")} columns={2}>
-        <Div className="@lg:col-span-2">
-          <Span className="text-sm text-muted-foreground">
-            {t("settings.newcomersFirstNote")}
-          </Span>
-        </Div>
-        <DateTimeFieldWidget
-          field={children.newcomersFirstFrom}
-          fieldName="newcomersFirstFrom"
-        />
-        <DateTimeFieldWidget
-          field={children.newcomersFirstUntil}
-          fieldName="newcomersFirstUntil"
-        />
-        <NumberFieldWidget
-          field={children.newcomersFirstCredits}
-          fieldName="newcomersFirstCredits"
-        />
-      </AdminFormSection>
-      <AdminFormSection title={t("settings.pool")} columns={2}>
-        <NumberFieldWidget
-          field={children.exhaustedPercent}
-          fieldName="exhaustedPercent"
-        />
-        <NumberFieldWidget
-          field={children.taperStartPercent}
-          fieldName="taperStartPercent"
-        />
-        <NumberFieldWidget
-          field={children.taperRequestPercent}
-          fieldName="taperRequestPercent"
-        />
-        <NumberFieldWidget
-          field={children.taperMinCredits}
-          fieldName="taperMinCredits"
-        />
-      </AdminFormSection>
+      {byHours && (
+        <>
+          <AdminFormSection title={t("settings.visitorLimits")} columns={2}>
+            <NumberFieldWidget
+              field={children.perLeadCap}
+              fieldName="perLeadCap"
+            />
+            <NumberFieldWidget field={children.perIpCap} fieldName="perIpCap" />
+          </AdminFormSection>
+          <AdminFormSection title={t("settings.hourlyWeights")} columns={1}>
+            <Span className="text-sm text-muted-foreground">
+              {t("settings.weightsHint")}
+            </Span>
+            <Div className="grid grid-cols-2 gap-3 @sm:grid-cols-3 @lg:grid-cols-4 @3xl:grid-cols-6">
+              {weights.map((weight, hour) => {
+                const hourLabel = `${String(hour).padStart(2, "0")}:00 UTC`;
+                const share = shares[hour] ?? 0;
+                const id = `cap-hour-${hour}`;
+                const bar = maxShare > 0 ? (share / maxShare) * 100 : 0;
+                return (
+                  <Div
+                    key={hourLabel}
+                    className="flex min-w-0 flex-col gap-1.5 rounded-md border p-2"
+                  >
+                    <Label htmlFor={id} className="text-xs tabular-nums">
+                      {hourLabel}
+                    </Label>
+                    <Input
+                      id={id}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="any"
+                      value={
+                        weight === DEFAULT_PACING.hourlyWeights[hour]
+                          ? Number(weight.toFixed(4))
+                          : weight
+                      }
+                      onChange={(event) => {
+                        form.setValue(
+                          "hourlyWeights",
+                          weights.map((previous, index) =>
+                            index === hour ? event.target.value || 0 : previous,
+                          ),
+                          { shouldDirty: true, shouldValidate: true },
+                        );
+                      }}
+                    />
+                    <Progress value={bar} className="h-1 bg-muted">
+                      <ProgressIndicator value={bar} className="bg-primary" />
+                    </Progress>
+                    <Span className="text-xs tabular-nums text-muted-foreground">
+                      {t("settings.hourPreview", {
+                        percent: numberFormat.format(share * 100),
+                        credits: numberFormat.format(capAmount * share),
+                      })}
+                    </Span>
+                  </Div>
+                );
+              })}
+            </Div>
+            {form.formState.errors.hourlyWeights && (
+              <Span className="text-sm text-destructive">
+                {t("settings.weightRange")}
+              </Span>
+            )}
+          </AdminFormSection>
+          <AdminFormSection
+            title={t("get.stageThresholds.content")}
+            columns={2}
+          >
+            <NumberFieldWidget
+              field={children.promptPercent}
+              fieldName="promptPercent"
+            />
+            <NumberFieldWidget
+              field={children.limitedPercent}
+              fieldName="limitedPercent"
+            />
+            <NumberFieldWidget
+              field={children.slotFullPercent}
+              fieldName="slotFullPercent"
+            />
+          </AdminFormSection>
+          <AdminFormSection title={t("settings.newcomersFirst")} columns={2}>
+            <Div className="@lg:col-span-2">
+              <Span className="text-sm text-muted-foreground">
+                {t("settings.newcomersFirstNote")}
+              </Span>
+            </Div>
+            <DateTimeFieldWidget
+              field={children.newcomersFirstFrom}
+              fieldName="newcomersFirstFrom"
+            />
+            <DateTimeFieldWidget
+              field={children.newcomersFirstUntil}
+              fieldName="newcomersFirstUntil"
+            />
+            <NumberFieldWidget
+              field={children.newcomersFirstCredits}
+              fieldName="newcomersFirstCredits"
+            />
+          </AdminFormSection>
+          <AdminFormSection title={t("settings.pool")} columns={2}>
+            <NumberFieldWidget
+              field={children.exhaustedPercent}
+              fieldName="exhaustedPercent"
+            />
+            <NumberFieldWidget
+              field={children.taperStartPercent}
+              fieldName="taperStartPercent"
+            />
+            <NumberFieldWidget
+              field={children.taperRequestPercent}
+              fieldName="taperRequestPercent"
+            />
+            <NumberFieldWidget
+              field={children.taperMinCredits}
+              fieldName="taperMinCredits"
+            />
+          </AdminFormSection>
+        </>
+      )}
       <AdminFormSection title={t("settings.alerts")} columns={2}>
         <Div className="flex flex-col gap-2">
           <Label htmlFor="cap-daily-alerts">
@@ -331,14 +351,18 @@ export function PublicCapUpdateContainer({
             </Span>
           )}
         </Div>
-        <NumberFieldWidget
-          field={children.hourlyDigestHours}
-          fieldName="hourlyDigestHours"
-        />
-        <BooleanFieldWidget
-          field={children.hourlyAlertEnabled}
-          fieldName="hourlyAlertEnabled"
-        />
+        {byHours && (
+          <>
+            <NumberFieldWidget
+              field={children.hourlyDigestHours}
+              fieldName="hourlyDigestHours"
+            />
+            <BooleanFieldWidget
+              field={children.hourlyAlertEnabled}
+              fieldName="hourlyAlertEnabled"
+            />
+          </>
+        )}
       </AdminFormSection>
       <Div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" onClick={loadDefaults}>

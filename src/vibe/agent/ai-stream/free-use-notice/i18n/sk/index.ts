@@ -11,8 +11,9 @@ export const translations: typeof enTranslations = {
     openShare: "Máš nový bezplatný podiel",
   },
   reason: {
-    chat: "Bezplatný čet je pozastavený pre všetkých.",
-    any: "Bezplatné používanie je pozastavené pre všetkých.",
+    now: "Zadarmo nás teraz používa viac ľudí, než stíhame obslúžiť.",
+    day: "Dnes prišlo viac ľudí, než stíhame obslúžiť zadarmo.",
+    sameForAll: "Platí to pre všetkých.",
     modelsChat: "Bezplatný čet s väčšími modelmi je pozastavený pre všetkých.",
     modelsAny:
       "Bezplatné používanie väčších modelov je pozastavené pre všetkých.",
@@ -21,11 +22,9 @@ export const translations: typeof enTranslations = {
     deviceWhy: "Bezplatný čet má denný podiel pre každé zariadenie a sieť.",
     runningWhy:
       "Táto odpoveď míňa zvyšok tvojich bezplatných kreditov. Keď skončí, môžeš odoslať túto správu.",
-    wasPaused: "Pre veľkú návštevnosť bol pozastavený pre všetkých.",
+    wasPaused: "Pre veľkú návštevnosť bol pozastavený.",
   },
   credits: {
-    known: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú.",
-    unknown: "Tvoje bezplatné kredity ti zostávajú.",
     none: "Okrem toho už tento mesiac nemáš žiadne bezplatné kredity.",
     renewed: "V rovnakom čase sa obnovia aj tvoje bezplatné kredity.",
     keep: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú na ďalšie dni.",
@@ -52,5 +51,5 @@ export const translations: typeof enTranslations = {
     booked: "Hotovo. Napíšeme ti {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "Nápor: pauza pre všetkých",
+  bar: "Veľká návštevnosť: čet zadarmo stojí",
 };

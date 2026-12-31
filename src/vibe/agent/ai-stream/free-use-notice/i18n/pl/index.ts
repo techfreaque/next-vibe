@@ -11,8 +11,9 @@ export const translations: typeof enTranslations = {
     openShare: "Masz nowy darmowy przydział",
   },
   reason: {
-    chat: "Darmowy czat jest wstrzymany dla wszystkich.",
-    any: "Darmowe korzystanie jest wstrzymane dla wszystkich.",
+    now: "Więcej osób korzysta teraz za darmo, niż możemy obsłużyć.",
+    day: "Dziś jest więcej osób, niż możemy obsłużyć za darmo.",
+    sameForAll: "Dotyczy to wszystkich.",
     modelsChat:
       "Darmowy czat z większymi modelami jest wstrzymany dla wszystkich.",
     modelsAny:
@@ -22,11 +23,9 @@ export const translations: typeof enTranslations = {
     deviceWhy: "Darmowy czat ma dzienny przydział na każde urządzenie i sieć.",
     runningWhy:
       "Ta odpowiedź zużywa resztę Twoich darmowych kredytów. Gdy się skończy, wyślesz tę wiadomość.",
-    wasPaused: "Był wstrzymany dla wszystkich przez za duży ruch.",
+    wasPaused: "Był wstrzymany przez za duży ruch.",
   },
   credits: {
-    known: "Twoje darmowe kredyty ({{balance}}) są bezpieczne.",
-    unknown: "Twoje darmowe kredyty są bezpieczne.",
     none: "Niezależnie od tego nie masz już darmowych kredytów w tym miesiącu.",
     renewed: "W tym samym momencie odnowią się Twoje darmowe kredyty.",
     keep: "Twoje darmowe kredyty ({{balance}}) zostają na kolejne dni.",
@@ -53,5 +52,5 @@ export const translations: typeof enTranslations = {
     booked: "Gotowe. Napiszemy do Ciebie {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "Tłok: pauza dla wszystkich",
+  bar: "Duży ruch: darmowy czat wstrzymany",
 };

@@ -11,8 +11,9 @@ export const translations: typeof enTranslations = {
     openShare: "Anda mendapat jatah gratis baru",
   },
   reason: {
-    chat: "Obrolan gratis dijeda untuk semua orang.",
-    any: "Pemakaian gratis dijeda untuk semua orang.",
+    now: "Pengguna gratis saat ini lebih banyak daripada yang bisa kami layani.",
+    day: "Hari ini pengunjung lebih banyak daripada yang bisa kami layani gratis.",
+    sameForAll: "Ini berlaku untuk semua orang.",
     modelsChat: "Obrolan gratis dengan model besar dijeda untuk semua orang.",
     modelsAny: "Pemakaian gratis model besar dijeda untuk semua orang.",
     shareWhy:
@@ -21,11 +22,9 @@ export const translations: typeof enTranslations = {
       "Obrolan gratis punya jatah harian untuk tiap perangkat dan jaringan.",
     runningWhy:
       "Jawaban itu memakai sisa kredit gratis Anda. Setelah selesai, Anda bisa mengirim pesan ini.",
-    wasPaused: "Tadi dijeda untuk semua orang karena terlalu ramai.",
+    wasPaused: "Tadi dijeda karena terlalu ramai.",
   },
   credits: {
-    known: "{{balance}} kredit gratis Anda tetap aman.",
-    unknown: "Kredit gratis Anda tetap aman.",
     none: "Selain itu, kredit gratis Anda bulan ini sudah habis.",
     renewed: "Kredit gratis Anda diperbarui pada saat yang sama.",
     keep: "{{balance}} kredit gratis Anda tetap ada untuk hari-hari berikutnya.",
@@ -53,5 +52,5 @@ export const translations: typeof enTranslations = {
     booked: "Beres. Kami akan mengirim email {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "Ramai: dijeda untuk semua",
+  bar: "Sedang ramai: obrolan gratis dijeda",
 };

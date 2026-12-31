@@ -19,7 +19,7 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
 /**
- * - `everyone`: traffic paused free use for all.
+ * - `everyone`: more free visitors than the shared pool can serve.
  * - `bigModels`: traffic paused what costs more than the pool can still give.
  * - `share`: traffic made everyone's daily share smaller, this one is used.
  * - `device`: the fixed daily share of a device or network is used.
@@ -35,7 +35,7 @@ type FreeUseNoticeKind =
 export interface FreeUseNotice {
   kind: FreeUseNoticeKind;
   title: TranslatedKeyType;
-  /** Why, and what it means for the person's own credits. */
+  /** Why, and for a used daily share what it means for the own credits. */
   lines: TranslatedKeyType[];
   /** When it goes on; null when that depends on the running answer. */
   when: TranslatedKeyType | null;
@@ -113,6 +113,33 @@ export function formatWait(
   return `${when}${zoneLabel}`;
 }
 
+/** What a used daily share means for the person's own credits. */
+function ownCredits(
+  balance: number | undefined,
+  opensAt: Date,
+  now: Date,
+  locale: CountryLanguage,
+): TranslatedKeyType {
+  const { t } = scopedTranslation.scopedT(locale);
+  // The month turns together with the day: what is left does not carry over,
+  // the full monthly amount comes instead.
+  if (opensAt.getUTCMonth() !== now.getUTCMonth()) {
+    return t("credits.renewed");
+  }
+  if (balance === undefined || !Number.isFinite(balance)) {
+    return t("credits.keepUnknown");
+  }
+  return balance <= 0
+    ? t("credits.none")
+    : t("credits.keep", {
+        balance: new Intl.NumberFormat(stableIntlLocale(locale), {
+          // Whole credits read faster; never more than there are.
+          maximumFractionDigits: balance < 1 ? 2 : 0,
+          roundingMode: "floor",
+        }).format(balance),
+      });
+}
+
 export function describeFreeUse({
   allowance,
   locale,
@@ -157,44 +184,31 @@ export function describeFreeUse({
       shortWait: false,
     };
   }
-  const known = balance !== undefined && Number.isFinite(balance);
-  const amount = {
-    balance: known
-      ? new Intl.NumberFormat(stableIntlLocale(locale), {
-          // Whole credits read faster; never more than there are.
-          maximumFractionDigits: balance < 1 ? 2 : 0,
-          roundingMode: "floor",
-        }).format(balance)
-      : "",
-  };
-  // The month turns together with the day: what is left does not carry over,
-  // the full monthly amount comes instead.
-  const credits =
-    opensAt.getUTCMonth() !== now.getUTCMonth()
-      ? t("credits.renewed")
-      : known && balance <= 0
-        ? t("credits.none")
-        : aboutPerson
-          ? known
-            ? t("credits.keep", amount)
-            : t("credits.keepUnknown")
-          : known
-            ? t("credits.known", amount)
-            : t("credits.unknown");
-  const reason = {
-    everyone: inChat ? "reason.chat" : "reason.any",
-    bigModels: inChat ? "reason.modelsChat" : "reason.modelsAny",
-    share: "reason.shareWhy",
-    device: "reason.deviceWhy",
-  } as const;
+  const knowsTime =
+    kind === "device" || allowance.scope === "pool" || allowance.paced === true;
+  const lines: TranslatedKeyType[] = [];
+  if (kind === "everyone") {
+    lines.push(
+      t(allowance.scope === "pool" ? "reason.day" : "reason.now"),
+      t("reason.sameForAll"),
+    );
+  } else if (kind === "bigModels") {
+    lines.push(t(inChat ? "reason.modelsChat" : "reason.modelsAny"));
+  } else {
+    lines.push(
+      t(kind === "share" ? "reason.shareWhy" : "reason.deviceWhy"),
+      ownCredits(balance, opensAt, now, locale),
+    );
+  }
   return {
     kind,
     title: aboutPerson
       ? t(allowance.remaining > 0 ? "title.shareSmall" : "title.share")
       : t(allowance.scope === "slot" ? "title.now" : "title.today"),
-    lines: [t(reason[kind]), credits],
-    // A smaller share ends with the rush, at the latest with the day.
-    when: t(kind === "share" ? "when.latest" : "when.again", {
+    lines,
+    // Free use returns as soon as the rush allows. Only a paced pause and an
+    // empty day know their time; for the others it is the latest one.
+    when: t(knowsTime ? "when.again" : "when.latest", {
       when: formatWait(opensAt, now, locale, timeZone, zoneLabel),
     }),
     open: false,

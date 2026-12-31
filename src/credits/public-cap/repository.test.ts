@@ -156,7 +156,12 @@ async function setRow(
   assert(saved, "cap row missing");
   await db
     .update(publicFreeTierDailyCap)
-    .set({ lastResetAt: new Date(), ...patch })
+    // These cases are about the hour rule and what both rules share.
+    .set({
+      lastResetAt: new Date(),
+      pacing: { ...saved.pacing, rule: "hours" },
+      ...patch,
+    })
     .where(eq(publicFreeTierDailyCap.id, saved.id));
   await setSlotSpend(slotSpend);
 }
@@ -236,6 +241,7 @@ afterAll(async () => {
         perLeadCap: saved.perLeadCap,
         perIpCap: saved.perIpCap,
         lastResetAt: saved.lastResetAt,
+        pacing: saved.pacing,
       })
       .where(eq(publicFreeTierDailyCap.id, saved.id));
   }
@@ -432,7 +438,7 @@ describe("PublicCapRepository", () => {
     );
     assert(!res.success);
     expect(res.message).toContain("Too much traffic today");
-    expect(res.message).toContain("paused for everyone");
+    expect(res.message).toContain("The same goes for everyone");
     expect(res.allowance).toMatchObject({
       scope: "pool",
       remaining: 0,
@@ -1395,7 +1401,7 @@ describe("PublicCapRepository", () => {
       );
     const refused = await gate();
     assert(!refused.success);
-    expect(refused.message).toContain("paused for everyone");
+    expect(refused.message).toContain("The same goes for everyone");
     expect(refused.allowance).toEqual({
       scope: "slot",
       remaining: 0,

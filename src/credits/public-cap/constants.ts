@@ -10,6 +10,9 @@ export const PUBLIC_CAP_WAIT_KINDS = [
   "slot-step-full",
   "slot-reopen-wait",
   "newcomers-first",
+  "plan-room",
+  "plan-new-hour",
+  "plan-evening",
 ] as const;
 /** Free credits used today from which a visitor is no newcomer any more. */
 export const NEWCOMER_CREDITS = 10;
@@ -67,7 +70,15 @@ export const DEFAULT_PACING: PublicCapPacing = {
   taperMinCredits: TAPER_MIN_REQUEST_CREDITS,
 };
 
+/**
+ * Who the shared pool serves: `plan` = new people first, everybody else by what
+ * the day has left (plan.ts). `hours` = the hourly slots before 2027-01-01.
+ */
+export const PUBLIC_CAP_RULES = ["plan", "hours"] as const;
+
 export interface PublicCapPacing {
+  /** Absent = `plan`. */
+  rule?: (typeof PUBLIC_CAP_RULES)[number];
   hourlyWeights: number[];
   promptPercent: number;
   limitedPercent: number;

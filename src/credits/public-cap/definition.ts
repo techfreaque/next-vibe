@@ -32,6 +32,7 @@ import {
   DEFAULT_PACING,
   HOURLY_SLOTS,
   PUBLIC_CAP_CREDIT_UPPER_BOUND,
+  PUBLIC_CAP_RULES,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { FREE_TIER_STAGES } from "./pacing";
@@ -48,6 +49,7 @@ const tierLimitSchema = z.number().min(0).lt(PUBLIC_CAP_CREDIT_UPPER_BOUND);
 const windowDateSchema = dateSchema.refine((date) =>
   Number.isFinite(date.getTime()),
 );
+const ruleSchema = z.enum(PUBLIC_CAP_RULES);
 const pacingSchemas = {
   hourlyWeights: z.array(percentSchema).length(HOURLY_SLOTS),
   promptPercent: percentSchema,
@@ -232,6 +234,22 @@ const { GET } = createEndpoint({
         label: "get.stageSwitchedAt.content" as const,
         schema: dateSchema.nullable(),
       }),
+      rule: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "settings.rule" as const,
+        schema: ruleSchema,
+      }),
+      plan: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "settings.rules.plan" as const,
+        schema: z
+          .object({
+            roomPercent: z.number(),
+            newPeopleHourSpend: z.number(),
+            newPeopleHourLimit: z.number(),
+          })
+          .nullable(),
+      }),
       pacing: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "settings.pacing" as const,
@@ -369,7 +387,13 @@ const { GET } = createEndpoint({
         capExceeded: false,
         perLeadCap: 70,
         perIpCap: 130,
-        stage: "prompt",
+        stage: "limited",
+        rule: "plan",
+        plan: {
+          roomPercent: 80,
+          newPeopleHourSpend: 21,
+          newPeopleHourLimit: 50,
+        },
         slotHourUtc: 10,
         slotBudget: 20.83,
         slotCarryOver: 85.5,
@@ -475,6 +499,17 @@ const { POST } = createEndpoint({
         placeholder: "post.perIpCap.placeholder" as const,
         schema: capAmountSchema.optional(),
         columns: 6,
+      }),
+      rule: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "settings.rule" as const,
+        description: "settings.ruleHint" as const,
+        options: [
+          { value: "plan", label: "settings.rules.plan" as const },
+          { value: "hours", label: "settings.rules.hours" as const },
+        ],
+        schema: ruleSchema.optional(),
       }),
       hourlyWeights: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

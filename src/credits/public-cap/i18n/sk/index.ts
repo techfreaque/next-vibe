@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
     slotStepFull: "Časť hodiny vyčerpaná",
     slotReopenWait: "Čaká na svoju minútu otvorenia",
     newcomersFirst: "Čaká za nováčikmi",
+    planRoom: "Deň zaostáva za plánom: vracajúci sa čaká",
+    planNewHour: "Nováčikovia: desatina na túto hodinu minutá",
+    planEvening: "Odložené na večer",
+    newPeopleHour: "Nováčikovia, posledných 60 minút: najviac desatina dňa",
+    planHint: "Kto sa vracia, môže teraz využiť {{percent}} % denného limitu",
     newcomerOnly: "Vyhradené pre nováčikov",
     failClosed: "Zablokované, kontrola limitu zlyhala",
     poolReserved: "Kredity rezervované",
@@ -157,6 +162,14 @@ export const translations: typeof enTranslations = {
     },
   },
   settings: {
+    rule: "Kto dostane odpoveď",
+    ruleHint:
+      "Najprv nováčikovia: prvá odpoveď, kým má deň kredity, ostatní podľa toho, čo zostáva. Po hodinách: pravidlá do januára 2027.",
+    rules: {
+      plan: "Najprv nováčikovia",
+      hours: "Po hodinách (staré pravidlá)",
+    },
+    visitorLimits: "Limity na návštevníka a IP",
     pacing: "Rozdelenie rozpočtu",
     alerts: "E-mailové upozornenia",
     hourlyWeights: "Hodinové váhy (UTC)",

@@ -31,21 +31,51 @@ describe("free use notice", () => {
     expect(at("2026-12-30T16:30:00.000Z", "pl-PL")).toBe("za 4 minuty");
   });
 
-  it("has a true sentence for every balance", () => {
+  it("says that it is busy and the same for everyone, never a word on the own credits", () => {
+    const notice = (allowance: AllowanceRefusal): string =>
+      Object.values(
+        describeFreeUse({
+          allowance,
+          locale: defaultLocale,
+          timeZone: zone,
+          now,
+          balance: 12,
+        }),
+      )
+        .flat()
+        .join(" ");
+    const midnight = "2026-12-31T00:00:00.000Z";
+    const waiting = notice(refusal(midnight));
+    expect(waiting).toContain("The same goes for everyone.");
+    expect(waiting).toContain("Back tomorrow at 01:00 at the latest.");
+    expect(waiting).not.toMatch(/credit/i);
+    expect(notice(refusal(midnight, { paced: true }))).toContain(
+      "It opens again tomorrow at 01:00.",
+    );
+    expect(notice(refusal(midnight, { scope: "pool" }))).toContain(
+      "More people came today than we can serve for free. The same goes for everyone.",
+    );
+  });
+
+  it("has a true sentence for every balance once the own share is used", () => {
     const credits = (balance: number | undefined, resetsAt: string): string =>
       describeFreeUse({
-        allowance: refusal(resetsAt),
+        allowance: refusal(resetsAt, { scope: "highDemand" }),
         locale: defaultLocale,
         timeZone: zone,
         now,
         balance,
       }).lines[1];
     const soon = "2026-12-30T16:30:00.000Z";
-    expect(credits(40, soon)).toBe("Your 40 free credits are safe.");
-    expect(credits(undefined, soon)).toBe("Your free credits are safe.");
-    expect(credits(Infinity, soon)).toBe("Your free credits are safe.");
+    expect(credits(40, soon)).toBe("You keep your 40 free credits.");
+    expect(credits(undefined, soon)).toBe(
+      "You keep the rest of your free credits.",
+    );
+    expect(credits(Infinity, soon)).toBe(
+      "You keep the rest of your free credits.",
+    );
     expect(credits(0, soon)).toContain("no free credits left this month");
-    // What is left does not carry into the new month: nothing stays "safe".
+    // What is left does not carry into the new month: nothing is kept.
     expect(credits(12, "2027-01-01T00:00:00.000Z")).toBe(
       "Your free credits are renewed at the same time.",
     );
@@ -55,7 +85,7 @@ describe("free use notice", () => {
     expect(
       freeUseMessage(refusal("2026-12-31T00:00:00.000Z"), defaultLocale, now),
     ).toContain(
-      "Too much traffic right now. Free use is paused for everyone. Your free credits are safe. It opens again tomorrow at 00:00 UTC.",
+      "Too much traffic right now. More people are here for free right now than we can serve. The same goes for everyone. Back tomorrow at 00:00 UTC at the latest.",
     );
     // The zone follows the whole time: "00:00 Uhr UTC", never "00:00 UTC Uhr".
     expect(

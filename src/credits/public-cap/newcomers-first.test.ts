@@ -35,7 +35,8 @@ import {
   publicFreeTierDailyCap,
 } from "./db";
 import { scopedTranslation } from "./i18n";
-import { type PublicCapGateParams, PublicCapRepository } from "./repository";
+import type { PublicCapGateParams } from "./gate/situation";
+import { PublicCapRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -87,7 +88,7 @@ async function setPool(
       spendToday: (hour * CAP) / HOURLY_SLOTS + slotSpend,
       lastResetAt: at,
       // One case runs on the real clock: at the end of an hour the limit stage would refuse too.
-      pacing: { ...DEFAULT_PACING, limitedPercent: 100, newcomersFirst },
+      pacing: { ...DEFAULT_PACING, rule: "hours", limitedPercent: 100, newcomersFirst },
     })
     .where(eq(publicFreeTierDailyCap.id, saved.id));
   await db
@@ -177,7 +178,7 @@ describe("newcomers first", () => {
     const refused = await gate(heavy);
     assert(!refused.success);
     // The card of a full step, unchanged.
-    expect(refused.message).toContain("paused for everyone");
+    expect(refused.message).toContain("The same goes for everyone");
     expect(refused.allowance).toEqual({
       scope: "slot",
       remaining: 0,

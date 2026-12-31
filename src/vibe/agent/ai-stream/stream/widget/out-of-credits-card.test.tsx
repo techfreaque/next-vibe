@@ -175,34 +175,38 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "five-minute release",
       { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) },
       "Too much traffic right now",
+      "It opens again",
       "in 4 minutes",
     ],
     [
       "hour or staggered reopening",
       { scope: "slot", remaining: 0, resetsAt: inMinutes(35) },
       "Too much traffic right now",
+      "Back",
       "in 35 minutes",
     ],
     [
       "daily pool",
       { scope: "pool", remaining: 0, poolExhausted: true, resetsAt },
       "Too much traffic today",
+      "It opens again",
       "at",
     ],
   ] as const)(
-    "%s: traffic, everyone, the balance, then the time, and buying stays quiet",
-    async (_name, allowance, title, time) => {
+    "%s: traffic, everyone, then the time, no word on the own credits, and buying stays quiet",
+    async (_name, allowance, title, when, time) => {
       const markup = await render({ ...allowance });
       const order = [
         title,
-        "Free chat is paused for everyone.",
-        "Your 37 free credits are safe.",
-        "It opens again",
+        "than we can serve",
+        "The same goes for everyone.",
+        when,
       ].map((text) => markup.indexOf(text));
       expect(order.every((at) => at >= 0)).toBe(true);
       expect(order).toEqual(order.toSorted((x, y) => x - y));
       expect(markup).toContain(time);
       expect(markup).not.toMatch(/quota|limit|used up|UTC|2026|2027/);
+      expect(markup).not.toContain("37");
       expect(markup).not.toContain("/user/signup");
       expect(markup).toContain('aria-label="Dismiss"');
     },

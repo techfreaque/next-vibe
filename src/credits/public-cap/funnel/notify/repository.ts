@@ -1,8 +1,9 @@
 /**
- * "Free capacity is back" mails, sent five minutes after each hourly slot opens.
+ * "Free capacity is back" mails, sent five minutes after the pool opens again:
+ * at 00:00 UTC with the plan rule, every hour with the hour rule.
  *
- * A request is a funnel:notify event booked while the previous slot was full
- * (funnel/repository.ts). Each account gets at most one mail per slot; the
+ * A request is a funnel:notify event booked before that opening
+ * (funnel/repository.ts). Each account gets at most one mail per opening; the
  * funnel:notifySent event marks it. Microsoft consumer addresses are skipped
  * while Microsoft blocks our mail IP (the chat shows them the countdown only).
  */
@@ -25,6 +26,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
 
 import { publicCapEvents } from "../../db";
+import { PublicCapRepository } from "../../repository";
 import { FUNNEL_EVENT_PREFIX, funnelEventKind } from "../constants";
 import { FreeTierFunnelRepository } from "../repository";
 import type { FreeTierNotifyResponse } from "./definition";
@@ -40,23 +42,22 @@ export class FreeTierNotifyRepository {
     now: Date = new Date(),
   ): Promise<ResponseType<FreeTierNotifyResponse>> {
     try {
-      const slotStart = new Date(
-        Date.UTC(
-          now.getUTCFullYear(),
-          now.getUTCMonth(),
-          now.getUTCDate(),
-          now.getUTCHours(),
-        ),
+      const { openedAt, opensAt } = await PublicCapRepository.readPool(now);
+      if (now.getTime() - openedAt.getTime() >= HOUR_MS) {
+        // This opening was handled in its first hour.
+        return success({ sent: 0, skipped: 0 });
+      }
+      const previousOpening = new Date(
+        2 * openedAt.getTime() - opensAt.getTime(),
       );
-      const previousSlotStart = new Date(slotStart.getTime() - HOUR_MS);
       const requests = await db
         .selectDistinct({ leadId: publicCapEvents.leadId })
         .from(publicCapEvents)
         .where(
           and(
             like(publicCapEvents.kind, `${FUNNEL_EVENT_PREFIX}notify:%`),
-            gte(publicCapEvents.createdAt, previousSlotStart),
-            lt(publicCapEvents.createdAt, slotStart),
+            gte(publicCapEvents.createdAt, previousOpening),
+            lt(publicCapEvents.createdAt, openedAt),
           ),
         );
       const leadIds = requests
@@ -76,7 +77,7 @@ export class FreeTierNotifyRepository {
                   publicCapEvents.kind,
                   `${FUNNEL_EVENT_PREFIX}notifySent:%`,
                 ),
-                gte(publicCapEvents.createdAt, slotStart),
+                gte(publicCapEvents.createdAt, openedAt),
                 inArray(publicCapEvents.leadId, leadIds),
               ),
             )
@@ -109,7 +110,7 @@ export class FreeTierNotifyRepository {
         mailedUsers.add(recipient.userId);
         const delivered = await sendCapacityBackMail(
           recipient,
-          slotStart,
+          openedAt,
           logger,
         );
         if (!delivered) {

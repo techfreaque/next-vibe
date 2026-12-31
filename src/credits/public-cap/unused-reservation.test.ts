@@ -38,6 +38,7 @@ beforeAll(async () => {
       created_at timestamp default now(), updated_at timestamp default now());
     ${await readTestMigration("20261216131604_black_starhawk")}
     INSERT INTO public_free_tier_daily_cap DEFAULT VALUES;
+    UPDATE public_free_tier_daily_cap SET pacing = pacing || '{"rule":"hours"}';
     CREATE TABLE public_cap_spenders (day text, kind text, key text, spend numeric, updated_at timestamp);
     CREATE TABLE public_cap_reservations (
       id uuid primary key default gen_random_uuid(), pool_key text not null, lead_id text,

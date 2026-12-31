@@ -107,7 +107,12 @@ function getProjection({
 }
 
 export function buildDailyFreeTierMail(
-  snapshot: AllowanceSnapshot & { threshold: number; exhausted: boolean },
+  snapshot: AllowanceSnapshot & {
+    /** Absent in the warning that the day will run out. */
+    threshold?: number;
+    runsOutAt?: Date;
+    exhausted: boolean;
+  },
   details: readonly FreeTierAlertDetail[],
   breakdown: FreeTierMailBreakdown | undefined,
   locale: CountryLanguage,
@@ -117,7 +122,9 @@ export function buildDailyFreeTierMail(
   const { number, percent, clock, date, usd, timeZone } = formatMail(locale);
   const { t } = scopedTranslation.scopedT(locale);
   const reset = new Date(start.getTime() + DAY_MS);
-  const projection = exhausted ? undefined : getProjection(snapshot);
+  const projection = exhausted
+    ? undefined
+    : (snapshot.runsOutAt ?? getProjection(snapshot));
   const pace = (now.getTime() - start.getTime()) / HOUR_MS;
   const fraction = spend / amount;
   const shownFraction = fraction < 1 ? Math.min(fraction, 0.9999) : fraction;
@@ -251,7 +258,14 @@ export function buildDailyFreeTierMail(
         : [],
       details: [
         { label: t("reset"), value: date.format(reset) },
-        { label: t("threshold"), value: percent.format(threshold / 100) },
+        ...(threshold === undefined
+          ? []
+          : [
+              {
+                label: t("threshold"),
+                value: percent.format(threshold / 100),
+              },
+            ]),
         {
           label: "",
           value: t("coverage", {

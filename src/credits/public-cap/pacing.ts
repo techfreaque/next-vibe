@@ -3,6 +3,7 @@ import {
   SLOT_RELEASE_STEPS,
   type TIER_DAILY_LIMIT,
 } from "./constants";
+import type { DayPlan } from "./plan";
 
 export const FREE_TIER_STAGES = [
   "normal",
@@ -75,6 +76,14 @@ export interface HourlySlot {
 export function hourlyBudgetShares(weights: number[]): number[] {
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   return weights.map((weight) => (total > 0 ? weight / total : 0));
+}
+
+/** What visitors see of the plan rule: the daily limits always count. */
+export function planStage(plan: DayPlan): FreeTierStage {
+  if (plan.left <= 0) {
+    return "exhausted";
+  }
+  return plan.room > 0 ? "limited" : "slotFull";
 }
 
 export function tierDailyLimits(

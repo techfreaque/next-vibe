@@ -274,10 +274,12 @@ import {
   userPoolLeadIdsSql,
   walletOfLeads,
 } from "./pool-members";
+import type {
+  PublicCapFreeHistory,
+  PublicCapGateParams,
+} from "./public-cap/gate/situation";
 import {
   type PublicCapAllowance,
-  type PublicCapFreeHistory,
-  type PublicCapGateParams,
   PublicCapRepository,
 } from "./public-cap/repository";
 import { CreditUsageChannel, usesInferenceCreditPolicy } from "./usage-channel";

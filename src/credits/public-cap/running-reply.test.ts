@@ -56,7 +56,7 @@ async function setHourSpend(slotSpend: number, extra = 0): Promise<void> {
       perIpCap: 5000,
       spendToday: 12 * HOUR_BUDGET + slotSpend + extra,
       lastResetAt: now,
-      pacing: DEFAULT_PACING,
+      pacing: { ...DEFAULT_PACING, rule: "hours" },
     })
     .where(eq(publicFreeTierDailyCap.id, saved.id));
   await db.delete(publicCapSpenders).where(eq(publicCapSpenders.kind, "hour"));
@@ -218,7 +218,7 @@ describe("a running reply and the shared pool", () => {
       .update(publicFreeTierDailyCap)
       .set({
         spendToday: CAP - 2,
-        pacing: { ...DEFAULT_PACING, exhaustedPercent: 0 },
+        pacing: { ...DEFAULT_PACING, rule: "hours", exhaustedPercent: 0 },
       })
       .where(eq(publicFreeTierDailyCap.id, saved.id));
     const id = newLead();

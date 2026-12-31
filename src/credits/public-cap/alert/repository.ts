@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
@@ -30,7 +30,9 @@ import {
   publicCapSpenders,
   publicFreeTierDailyCap,
 } from "../db";
+import { HOUR_SPENDER_KIND } from "../gate/situation";
 import { poolExhausted, slotStartOf } from "../pacing";
+import { runsOutAt } from "../plan";
 import { publicCapAlertState, publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
@@ -42,6 +44,9 @@ import {
   type WaitFollowUp,
 } from "./mail";
 import { loadFreeTierMailBreakdown } from "./mail-breakdown";
+
+/** publicCapAlertState.threshold of the "runs out today" mail: no percentage. */
+const RUNS_OUT_CLAIM = 0;
 
 export class PublicCapAlertRepository {
   private static readonly detailSchema = z.array(
@@ -282,6 +287,32 @@ export class PublicCapAlertRepository {
     return "sent";
   }
 
+  /** Credits an hour over the running hour and up to three before it. */
+  private static async recentSpendPerHour(
+    utcDay: string,
+    now: Date,
+  ): Promise<number> {
+    const first = Math.max(0, now.getUTCHours() - 3);
+    const [recent] = await db
+      .select({
+        spend: sql<number>`coalesce(sum(${publicCapSpenders.spend}), 0)::float8`,
+      })
+      .from(publicCapSpenders)
+      .where(
+        and(
+          eq(publicCapSpenders.day, utcDay),
+          eq(publicCapSpenders.kind, HOUR_SPENDER_KIND),
+          gte(publicCapSpenders.key, String(first).padStart(2, "0")),
+        ),
+      );
+    const hours =
+      now.getUTCHours() +
+      now.getUTCMinutes() / 60 +
+      now.getUTCSeconds() / 3600 -
+      first;
+    return hours > 0 ? (recent?.spend ?? 0) / hours : 0;
+  }
+
   static async check(
     logger: EndpointLogger,
     t: PublicCapAlertT,
@@ -320,17 +351,19 @@ export class PublicCapAlertRepository {
         options.poolRefusing === true ||
         poolExhausted(cap.amount, cap.spend, cap.pacing.exhaustedPercent);
 
-      const hourly = cap.alerts.hourlyAlertEnabled
-        ? await this.sendHourlyAlert(
-            cap,
-            utcDay,
-            start,
-            now,
-            cap.alerts.hourlyDigestHours,
-            exhausted,
-            logger,
-          )
-        : "skipped";
+      const byHours = cap.pacing.rule === "hours";
+      const hourly =
+        byHours && cap.alerts.hourlyAlertEnabled
+          ? await this.sendHourlyAlert(
+              cap,
+              utcDay,
+              start,
+              now,
+              cap.alerts.hourlyDigestHours,
+              exhausted,
+              logger,
+            )
+          : "skipped";
 
       // The counters have six decimal places. Compare in whole microcredits
       // so an exact crossing of a fractional cap cannot round off the threshold.
@@ -341,6 +374,19 @@ export class PublicCapAlertRepository {
           spend * BigInt(100) >= limit * BigInt(threshold) ||
           (threshold === 100 && exhausted),
       );
+      // The plan rule warns once a day, before the money ends.
+      const runsOut =
+        byHours || exhausted
+          ? null
+          : runsOutAt({
+              capAmount: cap.amount,
+              spent: cap.spend,
+              recentPerHour: await this.recentSpendPerHour(utcDay, now),
+              now,
+            });
+      if (runsOut) {
+        reached.push(RUNS_OUT_CLAIM);
+      }
       const matchingClaims =
         reached.length === 0
           ? []
@@ -379,7 +425,15 @@ export class PublicCapAlertRepository {
         }
 
         const mail = buildDailyFreeTierMail(
-          { ...cap, start, now, threshold: claim.threshold, exhausted },
+          {
+            ...cap,
+            start,
+            now,
+            ...(claim.threshold === RUNS_OUT_CLAIM && runsOut
+              ? { runsOutAt: runsOut }
+              : { threshold: claim.threshold }),
+            exhausted,
+          },
           details,
           breakdown,
           locale,

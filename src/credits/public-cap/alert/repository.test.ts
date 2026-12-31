@@ -127,6 +127,7 @@ beforeEach(async () => {
       user_lead_links, chat_threads, chat_messages, credit_wallets;
     INSERT INTO public_free_tier_daily_cap (cap_amount, spend_today, last_reset_at)
       VALUES (5000, 0, '2026-12-02 00:01');
+    UPDATE public_free_tier_daily_cap SET pacing = pacing || '{"rule":"hours"}';
   `);
 });
 
@@ -623,4 +624,27 @@ it("mails the cap crossing in the operator locale with a different caller locale
   } finally {
     cliEnv.VIBE_CLI_LOCALE = priorLocale;
   }
+});
+
+it("warns once a day before the money ends and sends no hourly digest with the plan rule", async () => {
+  await pg.exec(`
+    UPDATE public_free_tier_daily_cap SET pacing = pacing || '{"rule":"plan"}';
+    INSERT INTO public_cap_spenders (day, kind, key, spend) VALUES
+      ('2026-12-02', 'hour', '15', 400), ('2026-12-02', 'hour', '16', 400),
+      ('2026-12-02', 'hour', '17', 400), ('2026-12-02', 'hour', '18', 200);
+    INSERT INTO public_cap_events (kind, lead_id, created_at)
+      VALUES ('stage-slot-full', 'a', '2026-12-02 17:30'), ('slot-full', 'a', '2026-12-02 17:31');
+  `);
+  const at = new Date("2026-12-02T18:30:00.000Z");
+  // 400 an hour with 3,000 left lasts until midnight, with 1,050 left it ends at 21:07.
+  await spend(2000);
+  await PublicCapAlertRepository.check(logger, t, at);
+  expect(send).toHaveBeenCalledTimes(0);
+  await spend(3950);
+  await PublicCapAlertRepository.check(logger, t, at);
+  await PublicCapAlertRepository.check(logger, t, at);
+  expect(send).toHaveBeenCalledTimes(1);
+  const mail = send.mock.calls[0]?.[0];
+  expect(mail?.subject).toContain("it runs out around");
+  expect(mail?.text).not.toContain("Alert threshold");
 });

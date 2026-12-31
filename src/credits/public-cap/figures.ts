@@ -40,6 +40,9 @@ const KIND_KEYS = {
   "slot-step-full": "get.slotStepFull",
   "slot-reopen-wait": "get.slotReopenWait",
   "newcomers-first": "get.newcomersFirst",
+  "plan-room": "get.planRoom",
+  "plan-new-hour": "get.planNewHour",
+  "plan-evening": "get.planEvening",
   "stage-prompt": "get.stagePrompt",
   "stage-limited": "get.stageLimited",
   "stage-slot-full": "get.stageSlotFull",
@@ -127,30 +130,38 @@ export function publicCapFigures(
         }
       : undefined,
     hourlyBudget: wants("hourlyBudget")
-      ? {
-          kind: "goal",
-          unit: CREDIT_UNIT,
-          current: cap.slotSpend,
-          target: cap.slotAvailable,
-          note: [
-            `${slot} UTC`,
-            t("get.slotUsed", {
-              spend: credits.format(cap.slotSpend),
-              available: credits.format(cap.slotAvailable),
-              percent: credits.format(cap.slotPressurePercent),
-            }),
-            t("get.slotSplit", {
-              budget: credits.format(cap.slotBudget),
-              carry: credits.format(cap.slotCarryOver),
-            }),
-            t("get.slotRelease", {
-              step: cap.slotReleaseStep.step,
-              steps: cap.slotReleaseStep.steps,
-              released: credits.format(cap.slotReleased),
-              time: hhmm.format(new Date(cap.nextReleaseAt)),
-            }),
-          ].join(" · "),
-        }
+      ? cap.plan
+        ? {
+            kind: "goal",
+            unit: CREDIT_UNIT,
+            current: cap.plan.newPeopleHourSpend,
+            target: cap.plan.newPeopleHourLimit,
+            note: t("get.newPeopleHour"),
+          }
+        : {
+            kind: "goal",
+            unit: CREDIT_UNIT,
+            current: cap.slotSpend,
+            target: cap.slotAvailable,
+            note: [
+              `${slot} UTC`,
+              t("get.slotUsed", {
+                spend: credits.format(cap.slotSpend),
+                available: credits.format(cap.slotAvailable),
+                percent: credits.format(cap.slotPressurePercent),
+              }),
+              t("get.slotSplit", {
+                budget: credits.format(cap.slotBudget),
+                carry: credits.format(cap.slotCarryOver),
+              }),
+              t("get.slotRelease", {
+                step: cap.slotReleaseStep.step,
+                steps: cap.slotReleaseStep.steps,
+                released: credits.format(cap.slotReleased),
+                time: hhmm.format(new Date(cap.nextReleaseAt)),
+              }),
+            ].join(" · "),
+          }
       : undefined,
     capStage: wants("capStage")
       ? {
@@ -171,28 +182,38 @@ export function publicCapFigures(
                 cap.capExceeded || cap.stage === "exhausted"
                   ? t("get.exceededHint")
                   : undefined,
-                t("get.stageHint", {
-                  prompt: credits.format(pct(cap.stageThresholds.prompt)),
-                  limited: credits.format(pct(cap.stageThresholds.limited)),
-                  full: credits.format(pct(cap.stageThresholds.slotFull)),
-                }),
-                cap.stageSwitchedAt
-                  ? t("get.phaseSwitchedAt", {
-                      time: time.format(new Date(cap.stageSwitchedAt)),
-                    })
-                  : undefined,
+                ...(cap.plan
+                  ? [t("get.planHint", { percent: cap.plan.roomPercent })]
+                  : [
+                      t("get.stageHint", {
+                        prompt: credits.format(pct(cap.stageThresholds.prompt)),
+                        limited: credits.format(
+                          pct(cap.stageThresholds.limited),
+                        ),
+                        full: credits.format(pct(cap.stageThresholds.slotFull)),
+                      }),
+                      cap.stageSwitchedAt
+                        ? t("get.phaseSwitchedAt", {
+                            time: time.format(new Date(cap.stageSwitchedAt)),
+                          })
+                        : undefined,
+                      cap.newcomersFirst
+                        ? t("get.newcomersFirstHint", {
+                            credits: credits.format(cap.newcomersFirst.credits),
+                            from: time.format(
+                              new Date(cap.newcomersFirst.from),
+                            ),
+                            until: time.format(
+                              new Date(cap.newcomersFirst.until),
+                            ),
+                          })
+                        : undefined,
+                    ]),
                 t("get.tierLimitsHint", {
                   guest: credits.format(limits.guest),
                   account: credits.format(limits.account),
                   newsletter: credits.format(limits.accountNewsletter),
                 }),
-                cap.newcomersFirst
-                  ? t("get.newcomersFirstHint", {
-                      credits: credits.format(cap.newcomersFirst.credits),
-                      from: time.format(new Date(cap.newcomersFirst.from)),
-                      until: time.format(new Date(cap.newcomersFirst.until)),
-                    })
-                  : undefined,
               ]
                 .filter(Boolean)
                 .join(" · "),

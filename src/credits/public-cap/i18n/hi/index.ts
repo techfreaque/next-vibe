@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
     slotStepFull: "घंटे का यह हिस्सा ख़त्म",
     slotReopenWait: "अपने खुलने के मिनट का इंतज़ार",
     newcomersFirst: "नए यूज़र्स के पीछे इंतज़ार",
+    planRoom: "दिन योजना से पीछे: लौटने वाला यूज़र इंतज़ार में",
+    planNewHour: "नए यूज़र्स: इस घंटे का दसवाँ हिस्सा ख़त्म",
+    planEvening: "शाम के लिए बचाया गया",
+    newPeopleHour: "नए यूज़र्स, पिछले 60 मिनट: दिन का ज़्यादा से ज़्यादा दसवाँ हिस्सा",
+    planHint: "लौटने वाले अभी अपनी दैनिक सीमा का {{percent}}% इस्तेमाल कर सकते हैं",
     newcomerOnly: "नए यूज़र्स के लिए रिज़र्व",
     failClosed: "ब्लॉक किया गया, सीमा की जाँच विफल रही",
     poolReserved: "क्रेडिट रिज़र्व किए गए",
@@ -156,6 +161,14 @@ export const translations: typeof enTranslations = {
     },
   },
   settings: {
+    rule: "किसे जवाब मिलता है",
+    ruleHint:
+      "नए यूज़र्स पहले: जब तक दिन के क्रेडिट हैं, पहला जवाब पक्का; बाकी को बचे हुए के हिसाब से। घंटे के हिसाब से: जनवरी 2027 तक के नियम।",
+    rules: {
+      plan: "नए यूज़र्स पहले",
+      hours: "घंटे के हिसाब से (पुराने नियम)",
+    },
+    visitorLimits: "हर विज़िटर और IP की सीमा",
     pacing: "बजट का बँटवारा",
     alerts: "ईमेल अलर्ट",
     hourlyWeights: "हर घंटे का भार (UTC)",

@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
     slotStepFull: "Jatah tahap jam ini habis",
     slotReopenWait: "Menunggu menit pembukaannya",
     newcomersFirst: "Menunggu di belakang pengguna baru",
+    planRoom: "Hari di bawah rencana: pengunjung lama menunggu",
+    planNewHour: "Pengguna baru: sepersepuluh jam ini habis",
+    planEvening: "Disimpan untuk malam",
+    newPeopleHour:
+      "Pengguna baru, 60 menit terakhir: paling banyak sepersepuluh jatah hari",
+    planHint: "Pengunjung lama kini boleh memakai {{percent}}% batas hariannya",
     newcomerOnly: "Khusus pengguna baru",
     failClosed: "Diblokir, pemeriksaan batas gagal",
     poolReserved: "Kredit dicadangkan",
@@ -156,6 +162,14 @@ export const translations: typeof enTranslations = {
     },
   },
   settings: {
+    rule: "Siapa yang dilayani",
+    ruleHint:
+      "Pengguna baru didahulukan: jawaban pertama selama hari ini masih punya kredit, yang lain sesuai sisanya. Per jam: aturan sampai Januari 2027.",
+    rules: {
+      plan: "Pengguna baru didahulukan",
+      hours: "Per jam (aturan lama)",
+    },
+    visitorLimits: "Batas per pengunjung dan IP",
     pacing: "Pembagian anggaran",
     alerts: "Peringatan email",
     hourlyWeights: "Bobot per jam (UTC)",

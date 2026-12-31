@@ -23,6 +23,13 @@ export const translations: typeof enTranslations = {
     slotStepFull: "Tramo de la hora agotado",
     slotReopenWait: "Espera su minuto de reapertura",
     newcomersFirst: "Espera detrás de los recién llegados",
+    planRoom: "Día por debajo del plan: quien vuelve espera",
+    planNewHour: "Nuevos: décima parte de esta hora agotada",
+    planEvening: "Reservado para la noche",
+    newPeopleHour:
+      "Nuevos, últimos 60 minutos: como máximo una décima parte del día",
+    planHint:
+      "Quien vuelve puede usar ahora el {{percent}} % de su límite diario",
     newcomerOnly: "Reservado para recién llegados",
     failClosed: "Bloqueado, falló la comprobación del límite",
     poolReserved: "Créditos reservados",
@@ -159,6 +166,14 @@ export const translations: typeof enTranslations = {
     },
   },
   settings: {
+    rule: "A quién se atiende",
+    ruleHint:
+      "Primero los nuevos: una primera respuesta mientras el día tenga créditos; los demás, según lo que quede. Por horas: las reglas hasta enero de 2027.",
+    rules: {
+      plan: "Primero los nuevos",
+      hours: "Por horas (reglas antiguas)",
+    },
+    visitorLimits: "Límites por visitante e IP",
     pacing: "Distribución del presupuesto",
     alerts: "Alertas por correo",
     hourlyWeights: "Pesos por hora (UTC)",

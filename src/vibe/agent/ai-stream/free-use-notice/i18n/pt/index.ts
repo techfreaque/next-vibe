@@ -11,8 +11,9 @@ export const translations: typeof enTranslations = {
     openShare: "Você tem uma nova parte grátis",
   },
   reason: {
-    chat: "O chat grátis está pausado para todos.",
-    any: "O uso grátis está pausado para todos.",
+    now: "Há mais gente usando de graça agora do que conseguimos atender.",
+    day: "Hoje veio mais gente do que conseguimos atender de graça.",
+    sameForAll: "Vale para todos.",
     modelsChat: "O chat grátis com modelos maiores está pausado para todos.",
     modelsAny: "O uso grátis de modelos maiores está pausado para todos.",
     shareWhy:
@@ -20,11 +21,9 @@ export const translations: typeof enTranslations = {
     deviceWhy: "O chat grátis tem uma parte diária por dispositivo e rede.",
     runningWhy:
       "A resposta está usando o resto dos seus créditos grátis. Quando terminar, você pode enviar esta mensagem.",
-    wasPaused: "Ele estava pausado para todos por excesso de tráfego.",
+    wasPaused: "Ele estava pausado por excesso de tráfego.",
   },
   credits: {
-    known: "Seus {{balance}} créditos grátis estão seguros.",
-    unknown: "Seus créditos grátis estão seguros.",
     none: "Além disso, você não tem mais créditos grátis neste mês.",
     renewed: "Seus créditos grátis são renovados no mesmo momento.",
     keep: "Seus {{balance}} créditos grátis continuam com você nos próximos dias.",
@@ -52,5 +51,5 @@ export const translations: typeof enTranslations = {
     booked: "Pronto. Vamos te escrever {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "Tráfego alto: pausa para todos",
+  bar: "Muito tráfego: chat grátis pausado",
 };

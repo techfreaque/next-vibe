@@ -21,6 +21,12 @@ export const translations = {
     slotStepFull: "Hour step used up",
     slotReopenWait: "Waiting for its reopen minute",
     newcomersFirst: "Waiting behind newcomers",
+    planRoom: "Day behind plan: returning visitor waits",
+    planNewHour: "New visitors: this hour's tenth used up",
+    planEvening: "Held for the evening",
+    newPeopleHour: "New visitors, last 60 minutes: at most a tenth of the day",
+    planHint:
+      "Visitors who come back may use {{percent}}% of their daily limit right now",
     newcomerOnly: "Reserved for newcomers",
     failClosed: "Blocked, cap check failed",
     poolReserved: "Credits reserved",
@@ -154,6 +160,14 @@ export const translations = {
     },
   },
   settings: {
+    rule: "Who is served",
+    ruleHint:
+      "New visitors first: a first answer while the day has credits, everybody else by what the day has left. By the hour: the rules used until January 2027.",
+    rules: {
+      plan: "New visitors first",
+      hours: "By the hour (old rules)",
+    },
+    visitorLimits: "Limits per visitor and IP",
     pacing: "Pacing",
     alerts: "Alert emails",
     hourlyWeights: "Hourly weights (UTC)",

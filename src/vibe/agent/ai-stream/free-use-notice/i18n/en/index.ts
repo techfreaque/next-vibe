@@ -9,8 +9,9 @@ export const translations = {
     openShare: "You have a new free share",
   },
   reason: {
-    chat: "Free chat is paused for everyone.",
-    any: "Free use is paused for everyone.",
+    now: "More people are here for free right now than we can serve.",
+    day: "More people came today than we can serve for free.",
+    sameForAll: "The same goes for everyone.",
     modelsChat: "Free chat with bigger models is paused for everyone.",
     modelsAny: "Free use of bigger models is paused for everyone.",
     shareWhy:
@@ -18,11 +19,9 @@ export const translations = {
     deviceWhy: "Free chat has a daily share for each device and network.",
     runningWhy:
       "The answer is using the rest of your free credits. Once it is done, you can send this message.",
-    wasPaused: "Too much traffic had paused it for everyone.",
+    wasPaused: "Too much traffic had paused it.",
   },
   credits: {
-    known: "Your {{balance}} free credits are safe.",
-    unknown: "Your free credits are safe.",
     none: "Separately, you have no free credits left this month.",
     renewed: "Your free credits are renewed at the same time.",
     keep: "You keep your {{balance}} free credits.",
@@ -49,5 +48,5 @@ export const translations = {
     booked: "Done. We will email you {{when}}.",
   },
   message: "{{title}}. {{text}}",
-  bar: "High traffic: paused for all",
+  bar: "High traffic: free chat paused",
 };
