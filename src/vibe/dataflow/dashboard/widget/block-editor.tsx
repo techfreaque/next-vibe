@@ -340,7 +340,12 @@ function BlockSettings({
               "limit",
               column === NONE
                 ? undefined
-                : { kind: "limit", when: limit?.when ?? "above", value: 0, column },
+                : {
+                    kind: "limit",
+                    when: limit?.when ?? "above",
+                    value: 0,
+                    column,
+                  },
             )
           }
         />

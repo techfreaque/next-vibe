@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -12,7 +13,11 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
   resolveAnalyticsWindow,
   serializeWindow,
@@ -30,6 +35,7 @@ import {
 } from "../../analytics/queries";
 import { buildKpis, buildTrend } from "../../analytics/rows";
 import { PayoutCurrencyDB, PayoutStatusDB } from "../../enum";
+import { REFERRAL_OVERVIEW_ALIAS } from "../overview/constants";
 import {
   REFERRAL_CODE_REPORT_PAYOUTS_LIMIT,
   REFERRAL_CODE_REPORT_USERS_LIMIT,
@@ -39,9 +45,13 @@ import type {
   ReferralCodeReportGetResponseOutput,
 } from "./definition";
 import type { ReferralCodeReportT } from "./i18n";
+import { referralCodeDashboard } from "./layout";
 
 type PayoutCurrencyValue = (typeof PayoutCurrencyDB)[number];
 type PayoutStatusValue = (typeof PayoutStatusDB)[number];
+
+/** Everything there is to say about a code that exists. */
+type CodeReport = Required<Omit<ReferralCodeReportGetResponseOutput, "view">>;
 
 function asCurrency(value: string): PayoutCurrencyValue | null {
   return PayoutCurrencyDB.find((currency) => currency === value) ?? null;
@@ -52,11 +62,78 @@ function asStatus(value: string): PayoutStatusValue | null {
 }
 
 export const ReferralCodeReportRepository = {
-  async getReport(
+  async openDashboard(
     data: ReferralCodeReportGetRequestOutput,
+    user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     t: ReferralCodeReportT,
+    locale: CountryLanguage,
   ): Promise<ResponseType<ReferralCodeReportGetResponseOutput>> {
+    const { code, granularity, period, editing } = data;
+    const dashboard = {
+      shipped: referralCodeDashboard,
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period,
+      editing,
+      logger,
+    };
+    if (!code) {
+      return SenseDashboardRepository.open({
+        ...dashboard,
+        title: t("get.title"),
+        // The layout is the same for every code and can change without one.
+        notice: editing
+          ? undefined
+          : {
+              title: t("get.widget.pickTitle"),
+              message: t("get.widget.pickCode"),
+              action: {
+                tool: REFERRAL_OVERVIEW_ALIAS,
+                label: t("get.widget.browseCodes"),
+              },
+            },
+      });
+    }
+    const preset = period ? sensePeriodRange(period) : null;
+    const report = await ReferralCodeReportRepository.getReport(
+      preset
+        ? {
+            ...data,
+            code,
+            range: AnalyticsRange.CUSTOM,
+            from: preset.from.toISOString().slice(0, 10),
+            to: new Date(preset.to.getTime() - 1).toISOString().slice(0, 10),
+          }
+        : { ...data, code },
+      logger,
+      t,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { window } = report.data;
+    const opened = await SenseDashboardRepository.open({
+      ...dashboard,
+      title: report.data.header.code,
+      defaultRange: {
+        from: new Date(window.from),
+        to: new Date(Date.parse(window.to) + 86_400_000),
+      },
+      defaultSourceParams: window.previousFrom ? undefined : { compare: false },
+      sourceParams: { code, granularity },
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  },
+
+  async getReport(
+    data: ReferralCodeReportGetRequestOutput & { code: string },
+    logger: EndpointLogger,
+    t: ReferralCodeReportT,
+  ): Promise<ResponseType<CodeReport>> {
     try {
       const header = await queryCodeHeader(data.code);
       if (!header) {
@@ -74,13 +151,10 @@ export const ReferralCodeReportRepository = {
           queryTotals(filters, range),
           prevRange ? queryTotals(filters, prevRange) : Promise.resolve(null),
           querySeries(filters, range, win.bucket),
-          queryEarningsByLevel(header.codeId, range),
-          queryReferredUsers(header.codeId, REFERRAL_CODE_REPORT_USERS_LIMIT),
+          queryEarningsByLevel(filters, range),
+          queryReferredUsers(filters, REFERRAL_CODE_REPORT_USERS_LIMIT),
           queryPartnerBalances([header.ownerUserId]),
-          queryOwnerPayouts(
-            header.ownerUserId,
-            REFERRAL_CODE_REPORT_PAYOUTS_LIMIT,
-          ),
+          queryOwnerPayouts(filters, REFERRAL_CODE_REPORT_PAYOUTS_LIMIT),
         ]);
       const balance = balances.get(header.ownerUserId);
       return success({

@@ -2,7 +2,8 @@
  * Referral Code Report (admin) - Definition
  * GET: one code end to end. Owner, KPIs with previous-period deltas, funnel,
  * trend, commission by level, referred users, owner balance and payouts.
- * Identified by the code text (`code`), case-insensitive.
+ * Identified by the code text (`code`), case-insensitive. Without a code the
+ * dashboard asks for one, so every number of a code is optional.
  * Client+server safe. No server imports.
  */
 
@@ -13,6 +14,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -189,6 +191,11 @@ const exampleResponse = {
   ],
 };
 
+const { view: codeView, ...dashboardRequests } = dashboardFields(
+  scopedTranslation,
+  { period: "get.response.window" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -224,59 +231,61 @@ const { GET } = createEndpoint({
         placeholder: "get.fields.code.placeholder",
         columns: 6,
         includeInCacheKey: true,
-        schema: z.string().trim().min(1).max(100),
+        schema: z.string().trim().min(1).max(100).optional(),
       }),
       ...analyticsWindowFields,
+      ...dashboardRequests,
+      view: { ...codeView, schema: codeView.schema.optional() },
 
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.window",
-        schema: analyticsWindowSchema,
+        schema: analyticsWindowSchema.optional(),
       }),
       header: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.header",
-        schema: headerSchema,
+        schema: headerSchema.optional(),
       }),
       kpis: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.kpis",
-        schema: kpisSchema,
+        schema: kpisSchema.optional(),
       }),
       funnel: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.funnel",
-        schema: funnelSchema,
+        schema: funnelSchema.optional(),
       }),
       trend: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.trend",
-        schema: timeSeriesSchema,
+        schema: timeSeriesSchema.optional(),
       }),
       balance: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.balance",
-        schema: balanceSchema,
+        schema: balanceSchema.optional(),
       }),
       earningsByLevel: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.earningsByLevel",
-        schema: z.array(levelRowSchema),
+        schema: z.array(levelRowSchema).optional(),
       }),
       referredUsers: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.referredUsers",
-        schema: z.array(referredUserSchema),
+        schema: z.array(referredUserSchema).optional(),
       }),
       referredTotal: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.referredTotal",
-        schema: z.number(),
+        schema: z.number().optional(),
       }),
       payouts: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.payouts",
-        schema: z.array(payoutRowSchema),
+        schema: z.array(payoutRowSchema).optional(),
       }),
     },
   }),

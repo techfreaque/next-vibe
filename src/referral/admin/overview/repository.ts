@@ -166,9 +166,11 @@ export const ReferralOverviewRepository = {
     data: ReferralOverviewGetRequestOutput,
     logger: EndpointLogger,
     t: ReferralOverviewT,
+    codeId?: string,
   ): Promise<ResponseType<ReferralOverviewGetResponseOutput>> {
     try {
       const filters: ReferralScopeFilters = {
+        codeId,
         search: data.search,
         ownerUserId: data.ownerUserId,
         activeOnly: data.activeOnly,

@@ -21,8 +21,8 @@ import {
 } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
-import type { SenseColumn, SenseLink } from "../../views/contracts/schema";
 import { cn } from "../../../unified-ui/_shared/cn";
+import type { SenseColumn, SenseLink } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import type { SenseDisplay } from "../schema";
 import {

@@ -53,6 +53,13 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean().optional(),
       }),
+      code: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.widget.table.dimension",
+        description: "figures.code",
+        schema: z.string().trim().min(1).max(100).optional(),
+      }),
       trafficOverTime: senseFigureField(scopedTranslation, "series", {
         label: "get.widget.chart.traffic",
       }),
@@ -91,6 +98,33 @@ const { GET } = createEndpoint({
       }),
       moneyOverTime: senseFigureField(scopedTranslation, "series", {
         label: "figures.moneyOverTime",
+      }),
+      balanceFree: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.balanceFree",
+      }),
+      balanceOpen: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.balanceOpen",
+      }),
+      balanceConfirmed: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.balanceConfirmed",
+      }),
+      balancePaidOut: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.balancePaidOut",
+      }),
+      balanceCheck: senseFigureField(scopedTranslation, "status", {
+        label: "figures.balanceCheck",
+      }),
+      commissionByLevel: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.commissionByLevel",
+      }),
+      referredAccounts: senseFigureField(scopedTranslation, "records", {
+        label: "figures.referredAccounts",
+      }),
+      partnerPayouts: senseFigureField(scopedTranslation, "records", {
+        label: "figures.partnerPayouts",
+      }),
+      conversionFunnel: senseFigureField(scopedTranslation, "funnel", {
+        label: "figures.conversionFunnel",
       }),
     },
   }),

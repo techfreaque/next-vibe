@@ -14,7 +14,7 @@ import { ReferralCodeReportRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, logger, t }) =>
-      ReferralCodeReportRepository.getReport(data, logger, t),
+    handler: ({ data, user, logger, t, locale }) =>
+      ReferralCodeReportRepository.openDashboard(data, user, logger, t, locale),
   },
 });

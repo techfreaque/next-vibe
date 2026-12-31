@@ -510,9 +510,9 @@ export interface ReferredUserRow {
   lastPaymentAt: Date | null;
 }
 
-/** Accounts credited to one code, biggest payers first (all time). */
+/** Accounts credited to the codes, biggest payers first (all time). */
 export async function queryReferredUsers(
-  codeId: string,
+  filters: ReferralScopeFilters,
   limit: number,
 ): Promise<{ rows: ReferredUserRow[]; total: number }> {
   const { rows } = await db.execute<
@@ -528,9 +528,10 @@ export async function queryReferredUsers(
       total: number;
     }
   >(sql`
-    WITH referred AS (
+    WITH scope AS (${scopeSql(filters)}),
+    referred AS (
       SELECT ur.referred_user_id AS user_id, ur.created_at
-      FROM user_referrals ur WHERE ur.referral_code_id = ${codeId}
+      FROM user_referrals ur JOIN scope s ON s.id = ur.referral_code_id
     ),
     pay AS (
       SELECT p.user_id, count(*)::int AS payments, coalesce(sum(${usdCentsSql()}), 0)::float8 AS cents,
@@ -579,9 +580,9 @@ export interface EarningsLevelRow {
   canceledCents: number;
 }
 
-/** Earnings caused by one code's referred accounts, per level, in a span. */
+/** Earnings caused by the codes' referred accounts, per level, in a span. */
 export async function queryEarningsByLevel(
-  codeId: string,
+  filters: ReferralScopeFilters,
   range: TimeSpan,
 ): Promise<EarningsLevelRow[]> {
   const { rows } = await db.execute<
@@ -593,13 +594,15 @@ export async function queryEarningsByLevel(
       canceled: number;
     }
   >(sql`
+    WITH scope AS (${scopeSql(filters)})
     SELECT e.level, count(*)::int AS count,
       coalesce(sum(e.amount_cents) FILTER (WHERE e.status = ${ReferralEarningStatus.PENDING}), 0)::float8 AS pending,
       coalesce(sum(e.amount_cents) FILTER (WHERE e.status = ${ReferralEarningStatus.CONFIRMED}), 0)::float8 AS confirmed,
       coalesce(sum(e.amount_cents) FILTER (WHERE e.status = ${ReferralEarningStatus.CANCELED}), 0)::float8 AS canceled
     FROM referral_earnings e
     JOIN user_referrals ur ON ur.referred_user_id = e.source_user_id
-    WHERE ur.referral_code_id = ${codeId} AND ${span(sql`e.created_at`, range)}
+    JOIN scope s ON s.id = ur.referral_code_id
+    WHERE ${span(sql`e.created_at`, range)}
     GROUP BY 1 ORDER BY 1
   `);
   return rows.map((row) => ({
@@ -703,6 +706,17 @@ export interface CodeHeaderRow {
   ownerName: string | null;
 }
 
+/** The partners who own the codes. */
+export async function queryCodeOwners(
+  filters: ReferralScopeFilters,
+): Promise<string[]> {
+  const { rows } = await db.execute<QueryResultRow & { id: string }>(sql`
+    WITH scope AS (${scopeSql(filters)})
+    SELECT DISTINCT owner_user_id AS id FROM scope
+  `);
+  return rows.map(({ id }) => id);
+}
+
 /** Look a code up by its text (case-insensitive). */
 export async function queryCodeHeader(
   code: string,
@@ -754,10 +768,12 @@ export interface OwnerPayoutRow {
   status: string;
   createdAt: Date;
   processedAt: Date | null;
+  ownerEmail: string;
 }
 
+/** Payout requests of the partners who own the codes, newest first. */
 export async function queryOwnerPayouts(
-  userId: string,
+  filters: ReferralScopeFilters,
   limit: number,
 ): Promise<OwnerPayoutRow[]> {
   const { rows } = await db.execute<
@@ -768,11 +784,14 @@ export async function queryOwnerPayouts(
       status: string;
       created_at: Date;
       processed_at: Date | null;
+      email: string;
     }
   >(sql`
-    SELECT id, amount_cents, currency, status, created_at, processed_at
-    FROM payout_requests WHERE user_id = ${userId}
-    ORDER BY created_at DESC LIMIT ${limit}
+    WITH scope AS (${scopeSql(filters)})
+    SELECT r.id, r.amount_cents, r.currency, r.status, r.created_at, r.processed_at, u.email
+    FROM payout_requests r JOIN users u ON u.id = r.user_id
+    WHERE r.user_id IN (SELECT owner_user_id FROM scope)
+    ORDER BY r.created_at DESC LIMIT ${limit}
   `);
   return rows.map((row) => ({
     id: row.id,
@@ -781,6 +800,7 @@ export async function queryOwnerPayouts(
     status: row.status,
     createdAt: new Date(row.created_at),
     processedAt: row.processed_at ? new Date(row.processed_at) : null,
+    ownerEmail: row.email,
   }));
 }
 

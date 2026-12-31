@@ -4,6 +4,8 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -30,6 +32,9 @@ import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import type { Kpi } from "next-vibe/unified-ui/analytics/schema";
 import { percentChange } from "next-vibe/unified-ui/analytics/window";
 
+import { LEADS_LIST_ALIAS } from "@/leads/list/constants";
+
+import { queryCodeHeader } from "../../analytics/queries";
 import { scopedTranslation as referralTranslation } from "../../i18n";
 import { REFERRAL_CODE_REPORT_ALIAS } from "../code/constants";
 import { REFERRAL_OVERVIEW_ALIAS } from "../overview/constants";
@@ -40,6 +45,9 @@ import type {
   ReferralProgramFiguresRequestOutput,
   ReferralProgramFiguresResponseOutput,
 } from "./definition";
+import { partnerFigures, wantsProgramFigures } from "./partners";
+
+const PAYOUTS_TOOL = "referral_admin_payouts_GET";
 
 type Figures = ReferralProgramFiguresResponseOutput;
 
@@ -67,6 +75,28 @@ export class ReferralProgramFiguresRepository {
   ): Promise<ResponseType<Figures>> {
     const { t } = scopedTranslation.scopedT(locale);
     const win = analyticsSourceWindow(data);
+    const header = data.code ? await queryCodeHeader(data.code) : undefined;
+    if (header === null) {
+      return fail({
+        message: t("errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    const partners = await partnerFigures({
+      asked: data.figures,
+      filters: {
+        codeId: header?.codeId,
+        search: data.search,
+        ownerUserId: data.ownerUserId,
+        activeOnly: data.activeOnly,
+      },
+      range: win,
+      payoutsTool: PAYOUTS_TOOL,
+      locale,
+    });
+    if (!wantsProgramFigures(data.figures)) {
+      return success(partners);
+    }
     const open = analyticsLink(win, data.granularity);
     const request = open(
       REFERRAL_OVERVIEW_ALIAS,
@@ -79,18 +109,25 @@ export class ReferralProgramFiguresRepository {
       },
       t("get.title"),
     );
-    const link = data.onOverview ? undefined : request;
+    const link = data.onOverview || header ? undefined : request;
+    const leads: SenseLink | undefined = header
+      ? {
+          tool: LEADS_LIST_ALIAS,
+          data: { acquisitionFilters: { refCode: header.code } },
+        }
+      : link;
     const answer = await ReferralOverviewRepository.getOverview(
       overviewDefinition.GET.requestSchema.parse(request.data),
       logger,
       t,
+      header?.codeId,
     );
     if (!answer.success) {
       return answer;
     }
     const { kpis, trend, payouts, codes, codesTotal } = answer.data;
     const { t: translateState } = referralTranslation.scopedT(locale);
-    const payoutQueue: SenseLink = { tool: "referral_admin_payouts_GET" };
+    const payoutQueue: SenseLink = { tool: PAYOUTS_TOOL };
     const wants = (name: keyof Figures): boolean =>
       wantsFigure(data.figures, name);
     const money = (value: number): string =>
@@ -120,11 +157,25 @@ export class ReferralProgramFiguresRepository {
             range: win,
             better,
             note,
-            link,
+            link: name === "clicks" || name === "leads" ? leads : link,
             trend: values(name),
           })
         : undefined;
     return success({
+      ...partners,
+      conversionFunnel: wants("conversionFunnel")
+        ? {
+            kind: "funnel",
+            range: coveredDays(win),
+            steps: (["clicks", "leads", "signups", "payers"] as const).map(
+              (key) => ({
+                key,
+                label: t(`get.widget.series.${key}`),
+                value: kpis[key].value ?? 0,
+              }),
+            ),
+          }
+        : undefined,
       clicks: number(
         "clicks",
         kpis.clicks,

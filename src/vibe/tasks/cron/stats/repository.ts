@@ -182,7 +182,8 @@ export class CronStatsRepository {
       title: t("get.title"),
       actor: { user, locale },
       companyId: null,
-      canShare: user.roles.includes(UserPermissionRole.ADMIN),
+      canShare:
+        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
       editing: data.editing,
       period: data.period,
       defaultRange: {
