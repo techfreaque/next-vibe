@@ -48,9 +48,7 @@ function bootstrapSite(): void {
     "problem" in chosen
       ? chosen.problem
       : chosen.side &&
-          !existsSync(
-            join(projectRoot ?? ".", siteDefinitionFile(chosen.site)),
-          )
+          !existsSync(join(projectRoot ?? ".", siteDefinitionFile(chosen.site)))
         ? `There is no ${siteDefinitionFile(chosen.site)}.`
         : undefined;
   if ("problem" in chosen || problem !== undefined) {

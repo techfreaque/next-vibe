@@ -4,12 +4,7 @@
  * No env singletons here: the CLI calls this before any of them is read.
  */
 
-import {
-  DEFAULT_SITE,
-  sideSite,
-  SITE_ENV_KEY,
-  type SiteEnv,
-} from "./site";
+import { DEFAULT_SITE, sideSite, SITE_ENV_KEY, type SiteEnv } from "./site";
 
 const SITE_ID = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -27,10 +22,7 @@ function argvSite(argv: readonly string[]): string | undefined {
 }
 
 /** Whether a command names another site than the side site it was started from. */
-export function leavesSideSite(
-  argv: readonly string[],
-  env: SiteEnv,
-): boolean {
+export function leavesSideSite(argv: readonly string[], env: SiteEnv): boolean {
   const parent = sideSite(env);
   const wanted = argvSite(argv);
   return parent !== undefined && wanted !== undefined && wanted !== parent;

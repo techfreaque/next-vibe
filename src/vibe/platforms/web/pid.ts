@@ -189,7 +189,9 @@ export function serverOfOtherSite(isPreviewMode: boolean): string | undefined {
   if (side === undefined) {
     return undefined;
   }
-  const names = isPreviewMode ? [HERMES_DEV_PID_FILE, VIBE_START_PID_FILE] : [ATLAS_PID_FILE];
+  const names = isPreviewMode
+    ? [HERMES_DEV_PID_FILE, VIBE_START_PID_FILE]
+    : [ATLAS_PID_FILE];
   const sitesDir = join(SHARED_TEMP_DIR, "sites");
   const others = existsSync(sitesDir)
     ? readdirSync(sitesDir).filter((site) => site !== side)
