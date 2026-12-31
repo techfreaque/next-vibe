@@ -98,6 +98,8 @@ it("names model and tools when an answer links to a file nobody stored", async (
     linkNamesShortName: false,
     linkFailure: "file-not-found",
     filenameShownInAnotherNamespace: false,
+    linkHasStorageId: true,
+    shownFileLikeness: 25,
     storedLinksShown: 1,
     turnTools: [{ tool: "execute-tool", target: "rename-thread", result: "json" }],
     occurrenceEvidence: {
@@ -106,8 +108,26 @@ it("names model and tools when an answer links to a file nobody stored", async (
       linkNamesShortName: false,
       linkFailure: "file-not-found",
       filenameShownInAnotherNamespace: false,
+      linkHasStorageId: true,
+      shownFileLikeness: 25,
       storedLinksShown: 1,
     },
+  });
+});
+
+it("tells a slip while copying an id from a name of the model's own", async () => {
+  const slip = SHOWN.replace("222222222222.png", "222222222232.png");
+  const slipped = await report(`![image](${slip})`, null);
+  expect(slipped.mock.calls[0]?.[1]?.occurrenceEvidence).toMatchObject({
+    linkHasStorageId: true,
+    shownFileLikeness: 98,
+  });
+  const named = await report(
+    `![image](${buildStorageFilePath(THREAD, "red-kite.png")})`,
+    null,
+  );
+  expect(named.mock.calls[0]?.[1]?.occurrenceEvidence).toMatchObject({
+    linkHasStorageId: false,
   });
 });
 
@@ -129,6 +149,8 @@ it("reports a copied filename in the wrong namespace", async () => {
       linkNamesShortName: false,
       linkFailure: "file-not-found",
       filenameShownInAnotherNamespace: true,
+      linkHasStorageId: true,
+      shownFileLikeness: 100,
       storedLinksShown: 1,
     },
   });
@@ -145,6 +167,8 @@ it("keeps a private invalid-namespace receipt without probing storage", async ()
     linkNamesShortName: false,
     linkFailure: "invalid-namespace",
     filenameShownInAnotherNamespace: false,
+    linkHasStorageId: true,
+    shownFileLikeness: 25,
     storedLinksShown: 1,
   });
   expect(JSON.stringify(evidence)).not.toContain(malformedNamespace);

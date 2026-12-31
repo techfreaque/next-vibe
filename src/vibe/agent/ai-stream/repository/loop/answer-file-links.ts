@@ -90,6 +90,20 @@ function shownFileLinks(
   return shown;
 }
 
+/**
+ * How many characters stand at the same place in the most similar file name the
+ * model was shown, in percent. Near 100 is a slip while copying, two unrelated
+ * ids share about a quarter.
+ */
+function likenessToShownFile(name: string, shown: Iterable<string>): number {
+  let best = 0;
+  for (const other of shown) {
+    const same = [...name].filter((char, at) => char === other[at]).length;
+    best = Math.max(best, same / Math.max(name.length, other.length));
+  }
+  return Math.round(best * 100);
+}
+
 export async function reportMissingFileLinks(params: {
   answer: string;
   promptMessages: readonly ModelMessage[];
@@ -136,6 +150,9 @@ export async function reportMissingFileLinks(params: {
         linkNamesShortName: isChatMediaName(name),
         linkFailure: validNamespace ? "file-not-found" : "invalid-namespace",
         filenameShownInAnotherNamespace: shown.has(name),
+        // False: the model gave the file a name of its own.
+        linkHasStorageId: isStorageThreadUuid(name.split(".")[0] ?? ""),
+        shownFileLikeness: likenessToShownFile(name, shown.keys()),
         // 0: the model had no stored link to copy or imitate.
         storedLinksShown: shown.size,
       };
