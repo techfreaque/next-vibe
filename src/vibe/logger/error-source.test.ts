@@ -17,6 +17,16 @@ import {
 const pageOrigin = "https://unbottled.ai";
 const pageUrl = "https://unbottled.ai/en-US/threads/private";
 
+it("keeps the digest of a Suspense boundary the server did not finish (prod rqkt0h1u1WSc1q2v)", () => {
+  const error = new Error("Minified React error #419; visit react.dev");
+  expect(
+    serverRenderErrorEvidence(Object.assign(error, { digest: "2951" })),
+  ).toEqual({ digest: "2951", serverRenderDigestStatus: "numeric" });
+  expect(
+    serverRenderErrorEvidence(Object.assign(error, { digest: undefined })),
+  ).toEqual({ serverRenderDigestStatus: "empty" });
+});
+
 it("distinguishes Flight error value shapes without retaining redirect data", () => {
   const message = "Minified React error #441; see the React error decoder";
   expect(

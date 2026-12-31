@@ -674,6 +674,13 @@ export function classifyErrorSource(
     : base;
 }
 
+/**
+ * #441: a Flight error chunk. #419: the server did not finish a Suspense
+ * boundary. React hangs the server's digest on both. A #419 with status
+ * "empty" had no failing component: its document ended before the boundary.
+ */
+const SERVER_RENDER_ERROR = /^Minified React error #(?:419|441);/;
+
 /** Record whether a masked Flight error can be joined to a server render row. */
 export function serverRenderErrorEvidence(error: Error):
   | {
@@ -681,7 +688,7 @@ export function serverRenderErrorEvidence(error: Error):
       serverRenderDigestStatus: "numeric" | "empty" | "unattached" | "redacted";
     }
   | undefined {
-  if (!error.message.startsWith("Minified React error #441;")) {
+  if (!SERVER_RENDER_ERROR.test(error.message)) {
     return undefined;
   }
   // The decoder attaches the digest property for an error chunk. A serialized
