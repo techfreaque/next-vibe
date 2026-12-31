@@ -54,9 +54,9 @@ export async function finalizeAssistant(
   );
 
   currentAssistantContent =
-    chatMediaNames(state.p.toolExecutionContext)?.answerText(
+    (await chatMediaNames(state.p.toolExecutionContext)?.answerText(
       currentAssistantContent,
-    ) ?? currentAssistantContent;
+    )) ?? currentAssistantContent;
 
   // If reasoning block is still open, close it
   if (isInReasoningBlock) {

@@ -1320,8 +1320,9 @@ export class ChatFileRepository {
    * The caller's own file under another thread id than the link names. Models
    * join the file name of one stored file with the thread id of another when
    * they write an image link (prod DijfGa0IbWgI1xun 2026-12-24: 26 broken
-   * images, the file sat in the same person's other thread). File ids are
-   * UUIDs, so the name alone identifies the file; only a file the caller owns
+   * images, the file sat in the same person's other thread), or put the short
+   * name they read for a file into a link. File ids are UUIDs and short names
+   * hashes, so the name alone identifies the file; only a file the caller owns
    * is served, never one of another person.
    */
   private static async findOwnFileElsewhere(
@@ -1337,7 +1338,10 @@ export class ChatFileRepository {
         userId: user.isPublic ? null : user.id,
         leadId: user.leadId ?? null,
       });
-      if (!owned || owned.threadId === data.threadId) {
+      if (
+        !owned ||
+        (owned.threadId === data.threadId && owned.filename === data.filename)
+      ) {
         return null;
       }
       const deleted = await findDeletedThreadNamespaces(db, [owned.threadId]);

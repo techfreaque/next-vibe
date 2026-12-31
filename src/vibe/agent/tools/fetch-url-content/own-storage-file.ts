@@ -13,10 +13,11 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getStorageAdapter } from "../../chat/storage/index";
+import { type FileMetadata, getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { mayReadStorageFile } from "../../chat/storage/url-utils";
 
@@ -26,6 +27,38 @@ export interface OwnStorageFile {
   mimeType: string;
   /** Name the file was uploaded with, else its stored name. */
   filename: string;
+}
+
+function storedMetadata(file: {
+  threadId: string;
+  filename: string;
+}): Promise<FileMetadata | null> {
+  const fileId = file.filename.split(".")[0];
+  return fileId
+    ? getStorageAdapter()
+        .getFileMetadata(fileId, file.threadId)
+        .catch(() => null)
+    : Promise.resolve(null);
+}
+
+/** The file route finds an own file by its name under any chat: so does this. */
+async function ownFileNamed(
+  filename: string,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): Promise<FileMetadata | null> {
+  try {
+    const { findOwnedStoredFile } =
+      await import("../../chat/storage/owner-index/index-store");
+    const owned = await findOwnedStoredFile(filename, {
+      userId: user.isPublic ? null : user.id,
+      leadId: user.leadId ?? null,
+    });
+    return owned && (await storedMetadata(owned));
+  } catch (error) {
+    logger.error("[Fetch URL] Own file lookup failed", parseError(error));
+    return null;
+  }
 }
 
 /**
@@ -40,17 +73,17 @@ export async function readOwnStorageFile(params: {
   logger: EndpointLogger;
 }): Promise<OwnStorageFile | "unreadable" | null> {
   const { url, user, locale, logger } = params;
-  const ref = parseStorageFileRef(url);
-  const fileId = ref?.filename.split(".")[0];
-  if (!ref || !fileId) {
+  const linked = parseStorageFileRef(url);
+  if (!linked) {
     return null;
   }
-  const metadata = await getStorageAdapter()
-    .getFileMetadata(fileId, ref.threadId)
-    .catch(() => null);
+  const metadata =
+    (await storedMetadata(linked)) ??
+    (await ownFileNamed(linked.filename, user, logger));
   if (!metadata || !(await mayReadStorageFile(metadata, user))) {
     return null;
   }
+  const ref = { threadId: metadata.threadId, filename: metadata.filename };
   const { ChatFileRepository } =
     await import("../../chat/threads/files/[threadId]/[filename]/repository");
   const file = await ChatFileRepository.getFile(

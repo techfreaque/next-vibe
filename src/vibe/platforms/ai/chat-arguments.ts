@@ -812,14 +812,7 @@ export function chatMediaLister(context: {
     }
     const names = chatMediaNames(context.toolExecutionContext);
     if (names) {
-      try {
-        await names.recall(named);
-      } catch (error) {
-        context.logger.error(
-          "Files of the user's other chats for a tool call",
-          parseError(error),
-        );
-      }
+      await names.recall(named);
       return names.files().map((file) => ({
         ...file,
         shortName: true,

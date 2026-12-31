@@ -95,6 +95,7 @@ it("names model and tools when an answer links to a file nobody stored", async (
     threadId: THREAD,
     isIncognito: true,
     linkUsesThisThread: true,
+    linkNamesShortName: false,
     linkFailure: "file-not-found",
     filenameShownInAnotherNamespace: false,
     storedLinksShown: 1,
@@ -102,6 +103,7 @@ it("names model and tools when an answer links to a file nobody stored", async (
     occurrenceEvidence: {
       contentStage: "published",
       linkUsesThisThread: true,
+      linkNamesShortName: false,
       linkFailure: "file-not-found",
       filenameShownInAnotherNamespace: false,
       storedLinksShown: 1,
@@ -118,11 +120,13 @@ it("reports a copied filename in the wrong namespace", async () => {
   expect(error).toHaveBeenCalledTimes(1);
   expect(error.mock.calls[0]?.[1]).toMatchObject({
     linkUsesThisThread: false,
+    linkNamesShortName: false,
     linkFailure: "file-not-found",
     filenameShownInAnotherNamespace: true,
     occurrenceEvidence: {
       contentStage: "published",
       linkUsesThisThread: false,
+      linkNamesShortName: false,
       linkFailure: "file-not-found",
       filenameShownInAnotherNamespace: true,
       storedLinksShown: 1,
@@ -138,6 +142,7 @@ it("keeps a private invalid-namespace receipt without probing storage", async ()
   expect(evidence).toEqual({
     contentStage: "published",
     linkUsesThisThread: false,
+    linkNamesShortName: false,
     linkFailure: "invalid-namespace",
     filenameShownInAnotherNamespace: false,
     storedLinksShown: 1,

@@ -101,7 +101,7 @@ describe("chat media names", () => {
         [`[View](${name})`, `[View](${path})`],
         [`[Download](${path}?download=old-name)`, `[Download](${path}?download=old-name)`],
       ]) {
-        expect(registry.answerText(source)).toBe(expected);
+        expect(await registry.answerText(source)).toBe(expected);
       }
     } finally {
       lookup.mockRestore();
@@ -141,9 +141,9 @@ describe("chat media names", () => {
         async () => registry.files(),
       );
       expect(result).toEqual({ input: { [field]: path }, issues: [] });
-      expect(registry.answerText(`![Picture](${shortName})`)).toBe(`![Picture](${path})`);
+      expect(await registry.answerText(`![Picture](${shortName})`)).toBe(`![Picture](${path})`);
       const prefixed = `https://example.test/gens/${shortName}`;
-      expect(registry.answerText(`![Picture](${prefixed})`)).toBe(`![Picture](${path})`);
+      expect(await registry.answerText(`![Picture](${prefixed})`)).toBe(`![Picture](${path})`);
       expect(await resolveChatMedia(tool, { [field]: prefixed }, async () => registry.files())).toEqual(result);
       expect(await names().modelText(path)).toBe(shortName);
     } finally {
@@ -542,6 +542,13 @@ describe("chat media names", () => {
       // The model reads the name and sends it back as the text to find.
       expect(withStoredLinks(`![Cover](${name})`, `# A\n![Cover](${path})`)).toBe(`![Cover](${path})`);
       expect(withStoredLinks(`![Cover](${name})`, "# A")).toBe(`![Cover](${name})`);
+
+      // An answer that shows the file by that name gets its link (prod
+      // GLM 5.3 Uncensored 2026-12-31), also when the model built one from it.
+      const fresh = new ChatMediaNames(member, "en-GLOBAL", logger, true);
+      expect(await fresh.answerText(`![Cover](${name}) ![B](${invented})`)).toBe(`![Cover](${path}) ![B](${invented})`);
+      const built = new ChatMediaNames(member, "en-GLOBAL", logger, true);
+      expect(await built.answerText(`![Cover](${buildStorageFilePath(origin, name)})`)).toBe(`![Cover](${path})`);
     } finally {
       lookup.mockRestore();
       owned.mockRestore();

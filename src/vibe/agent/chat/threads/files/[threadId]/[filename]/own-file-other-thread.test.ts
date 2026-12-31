@@ -39,6 +39,8 @@ import {
 import { ChatFileRepository } from "./repository";
 import { SignedChatFileUrlsRepository } from "../../signed-urls/repository";
 import { scopedTranslation } from "./i18n";
+import { ChatMediaNames } from "../../../../storage/chat-media-names";
+import { readOwnStorageFile } from "../../../../../tools/fetch-url-content/own-storage-file";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -125,6 +127,36 @@ describe("own file named under another thread id", () => {
         ),
       ).toMatchObject({ threadId: fileThreadId, filename: file.filename });
     }
+  });
+
+  it("finds it by the short name a model reads, under any thread id (prod sncwfMX1wwicOPpJ 2026-12-31)", async () => {
+    const shortName = await new ChatMediaNames(owner.user, defaultLocale, logger, true).modelText(
+      buildStorageFilePath(fileThreadId, file.filename),
+    );
+    expect(shortName).toMatch(/^[a-z]+-[a-z]+-[0-9a-f]{24}\.png$/);
+    for (const threadId of [fileThreadId, otherThreadId, crypto.randomUUID()]) {
+      const link = { threadId, filename: shortName };
+      expect(await ChatFileRepository.getFileSource(link, owner.user, logger, defaultLocale)).toMatchObject({
+        threadId: fileThreadId,
+        filename: file.filename,
+      });
+      const url = `https://unbottled.ai${buildStorageFilePath(threadId, shortName)}`;
+      const read = (user: E2EAccount["user"]): ReturnType<typeof readOwnStorageFile> =>
+        readOwnStorageFile({ url, user, locale: defaultLocale, logger });
+      // The seed wrote real local bytes.
+      Object.defineProperty(agentEnv, "CHAT_STORAGE_TYPE", { ...storageType, value: "filesystem" });
+      expect(await read(owner.user)).toMatchObject({ mimeType: "image/png" });
+      expect(await read(stranger.user)).toBeNull();
+      Object.defineProperty(agentEnv, "CHAT_STORAGE_TYPE", { ...storageType, value: "s3" });
+    }
+    expect(
+      await ChatFileRepository.getFileSource(
+        { threadId: strangerThreadId, filename: shortName },
+        stranger.user,
+        logger,
+        defaultLocale,
+      ),
+    ).toBeNull();
   });
 
   it("serves a signed download for a file found under its actual thread id", async () => {

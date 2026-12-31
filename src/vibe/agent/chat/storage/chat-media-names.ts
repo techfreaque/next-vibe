@@ -6,6 +6,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -364,18 +365,27 @@ export class ChatMediaNames {
     if (unknown.length === 0 || this.user.isPublic) {
       return;
     }
-    const { listStoredFilesByOwner } =
-      await import("./owner-index/index-store");
-    const own = await listStoredFilesByOwner({
-      userIds: [this.user.id],
-      leadIds: [],
-    });
-    await Promise.all(
-      own
-        .map((file) => buildStorageFilePath(file.threadId, file.filename))
-        .filter((path) => unknown.some((name) => isMediaNameOfPath(name, path)))
-        .map((path) => this.link(path)),
-    );
+    try {
+      const { listStoredFilesByOwner } =
+        await import("./owner-index/index-store");
+      const own = await listStoredFilesByOwner({
+        userIds: [this.user.id],
+        leadIds: [],
+      });
+      await Promise.all(
+        own
+          .map((file) => buildStorageFilePath(file.threadId, file.filename))
+          .filter((path) =>
+            unknown.some((name) => isMediaNameOfPath(name, path)),
+          )
+          .map((path) => this.link(path)),
+      );
+    } catch (error) {
+      this.logger.error(
+        "Files of the user's other chats could not be looked up",
+        parseError(error),
+      );
+    }
   }
 
   hasPath(path: string): boolean {
@@ -739,7 +749,8 @@ export class ChatMediaNames {
     });
   }
 
-  answerText(value: string): string {
+  async answerText(value: string): Promise<string> {
+    await this.recall(chatMediaNamesIn(value));
     return value.replace(
       /(\]\()(<[^<>\r\n]+>|[^\s<>()]+)(?=\)|[ \t]+["'])/g,
       (match: string, prefix: string, destination: string) => {

@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { getStorageAdapter, type StorageAdapter } from "../../../chat/storage";
+import { isChatMediaName } from "../../../chat/storage/chat-media-names";
 import {
   findStorageUrls,
   isStorageThreadUuid,
@@ -131,6 +132,8 @@ export async function reportMissingFileLinks(params: {
       }
       const linkEvidence = {
         linkUsesThisThread: namespace === threadId.toLowerCase(),
+        // A short name is a file the model read about, in this or another chat.
+        linkNamesShortName: isChatMediaName(name),
         linkFailure: validNamespace ? "file-not-found" : "invalid-namespace",
         filenameShownInAnotherNamespace: shown.has(name),
         // 0: the model had no stored link to copy or imitate.

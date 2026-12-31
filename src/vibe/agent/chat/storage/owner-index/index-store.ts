@@ -9,8 +9,10 @@ import "server-only";
 import { and, desc, eq, inArray, notExists, or, type SQL } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { isChatMediaName, isMediaNameOfPath } from "../chat-media-names";
 import { incognitoChatViewers } from "../chat-pass/db";
 import type { FileMetadata, StoredFileOwnerIndex } from "../index";
+import { buildStorageFilePath } from "../storage-url";
 import { type StoredFileOwner, storedFileOwners } from "./db";
 
 /** Insert or refresh the row of one owned file. Unowned files are skipped. */
@@ -91,7 +93,9 @@ export async function listStoredFilesByOwner(owners: {
 
 /**
  * The newest stored file with this exact name that the user or lead owns, in
- * any namespace.
+ * any namespace. The short name a model reads for a file finds it too: a note
+ * carries such names into other chats, where models build links from them
+ * (prod sncwfMX1wwicOPpJ 2026-12-31).
  */
 export async function findOwnedStoredFile(
   filename: string,
@@ -106,6 +110,21 @@ export async function findOwnedStoredFile(
   }
   if (owners.length === 0) {
     return null;
+  }
+  if (isChatMediaName(filename)) {
+    const own = await db
+      .select()
+      .from(storedFileOwners)
+      .where(or(...owners))
+      .orderBy(desc(storedFileOwners.updatedAt));
+    return (
+      own.find((file) =>
+        isMediaNameOfPath(
+          filename,
+          buildStorageFilePath(file.threadId, file.filename),
+        ),
+      ) ?? null
+    );
   }
   const [file] = await db
     .select({
