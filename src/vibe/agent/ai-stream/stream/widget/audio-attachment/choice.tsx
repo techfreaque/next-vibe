@@ -2,10 +2,10 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import { Music } from "next-vibe/ui/components/icons/Music";
 import { X } from "next-vibe/ui/components/icons/X";
-import { RadioGroup, RadioGroupItem } from "next-vibe/ui/components/radio-group";
 import { ScrollArea } from "next-vibe/ui/components/scroll-area";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
@@ -48,11 +48,6 @@ function AudioAttachmentChoice({
     } · ${use}`;
   };
 
-  const options = [
-    { value: AudioAttachmentMode.WORDS, use: t("wordsDescription") },
-    { value: AudioAttachmentMode.EVERYTHING, use: t("everythingDescription") },
-  ];
-
   return (
     <Div className="min-w-0 rounded-xl border border-border bg-muted/35 px-3 pb-3 pt-2">
       <Div className="mb-1 flex flex-row items-center gap-2">
@@ -74,38 +69,29 @@ function AudioAttachmentChoice({
           <X className="h-4 w-4" />
         </Button>
       </Div>
-      <Span id={`${id}-label`} className="mb-2 block text-sm font-medium">
-        {t("question")}
-      </Span>
-      <RadioGroup
-        aria-labelledby={`${id}-label`}
-        className="@sm:grid-cols-2"
+      <ChoiceCards
+        id={id}
+        label={t("question")}
+        columns
         value={mode}
-        onValueChange={(next) => {
-          const option = options.find((item) => item.value === next);
-          if (option) {
-            onChange(option.value);
-          }
-        }}
+        options={[
+          {
+            value: AudioAttachmentMode.WORDS,
+            title: tStream(AudioAttachmentMode.WORDS),
+            hint: describe(AudioAttachmentMode.WORDS, t("wordsDescription")),
+          },
+          {
+            value: AudioAttachmentMode.EVERYTHING,
+            title: tStream(AudioAttachmentMode.EVERYTHING),
+            hint: describe(
+              AudioAttachmentMode.EVERYTHING,
+              t("everythingDescription"),
+            ),
+          },
+        ]}
+        onChange={onChange}
         disabled={disabled}
-      >
-        {options.map((option) => (
-          <RadioGroupItem
-            key={option.value}
-            id={`${id}-${option.value}`}
-            value={option.value}
-            // Border and light background show the choice, so the dot stays out.
-            className="flex aspect-auto h-auto min-h-11 w-full cursor-pointer items-start rounded-md border-input bg-background px-3 py-3 text-start text-sm leading-5 text-foreground shadow-sm transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:font-medium data-[state=checked]:ring-1 data-[state=checked]:ring-inset data-[state=checked]:ring-primary sm:py-2.5 [&>span]:hidden"
-          >
-            <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <Span className="wrap-anywhere">{tStream(option.value)}</Span>
-              <Span className="font-normal text-muted-foreground">
-                {describe(option.value, option.use)}
-              </Span>
-            </Div>
-          </RadioGroupItem>
-        ))}
-      </RadioGroup>
+      />
     </Div>
   );
 }
