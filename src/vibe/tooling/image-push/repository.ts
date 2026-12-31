@@ -43,7 +43,6 @@ import { getRawEnv } from "../../env/env-source";
 import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../env/site";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
-import { pauseChecks } from "../check/repository/turn";
 import {
   beginReleaseJournal,
   markReleaseRolled,
@@ -895,7 +894,7 @@ export class ImagePushRepository {
       }
       ha = loaded.config;
     }
-    const { buildRoot, repoRoot } = ImagePushRepository.buildPaths();
+    const { buildRoot } = ImagePushRepository.buildPaths();
     const lane = await takeExportLane(buildRoot, data.browserTests, logger);
     if ("error" in lane) {
       return fail({
@@ -906,10 +905,6 @@ export class ImagePushRepository {
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }
-    // The browser tests run for hours and leave room for other checks.
-    const resumeChecks = data.browserTests
-      ? (): void => undefined
-      : pauseChecks(repoRoot);
     try {
       return await ImagePushRepository.runWithExportLane(
         data,
@@ -917,12 +912,10 @@ export class ImagePushRepository {
         transferTarget,
         startTime,
         ha,
-        resumeChecks,
         logger,
         t,
       );
     } finally {
-      resumeChecks();
       lane.release();
     }
   }
@@ -933,7 +926,6 @@ export class ImagePushRepository {
     transferTarget: string | undefined,
     startTime: number,
     ha: HaDeployConfig | undefined,
-    imageBuilt: () => void,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
@@ -973,7 +965,6 @@ export class ImagePushRepository {
       ha,
       journalPath,
       lockTargets,
-      imageBuilt,
     };
     let result: ResponseType<ImagePushResponseOutput>;
     try {
@@ -1019,8 +1010,6 @@ export class ImagePushRepository {
       startTime: number;
       journalPath: string | undefined;
       lockTargets: RolloutTarget[];
-      /** The rest needs little of this machine. */
-      imageBuilt: () => void;
       /** Set once the node locks are held. */
       unlock?: () => Promise<void>;
     },
@@ -1318,7 +1307,6 @@ export class ImagePushRepository {
       });
     }
 
-    build.imageBuilt();
     if (journalPath) {
       recordReleaseStep(journalPath, "built");
     }

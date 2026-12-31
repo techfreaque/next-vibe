@@ -450,7 +450,7 @@ export class VibeCheckRepository {
         baseDir,
         !pathsToCheck.some(Boolean),
         signal,
-        (reason) => logger.info(`vibe check waits: ${reason}`),
+        (reason) => logger.info(`vibe check waits for memory: ${reason}`),
       );
       if (Date.now() - asked >= 1000) {
         performanceTimings["Waited"] = Date.now() - asked;
