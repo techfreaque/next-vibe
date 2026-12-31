@@ -15,7 +15,10 @@ import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../../checkout/risk-hold";
 import { paymentTransactions } from "../../db";
 import { isFraudDecline } from "../attempt-rules";
 import { paymentCardIdentities } from "../card-identity/db";
-import { isAccountOwnName } from "../card-identity/names";
+import {
+  CHECKOUT_NAME_PREFILL_ENDED_AT,
+  isAccountOwnName,
+} from "../card-identity/names";
 import { resolveRelatedCardPaymentAnchors } from "../card-identity/resolver";
 import { knownCountry } from "../geography";
 import { loadWhopEvidence } from "../provider-evidence";
@@ -297,7 +300,9 @@ export async function loadAttemptReport(
       declineCode: event.failureCode,
       method: event.method,
       name,
-      nameFilledIn: isAccountOwnName({ rawName: name }, account?.name),
+      nameFilledIn:
+        event.attemptedAt < CHECKOUT_NAME_PREFILL_ENDED_AT &&
+        isAccountOwnName({ rawName: name }, account?.name),
       card: event.card,
       address: event.billing && {
         line1: event.billing.line1,

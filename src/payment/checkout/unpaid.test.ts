@@ -91,6 +91,29 @@ describe("toUnpaidCheckout", () => {
     ).toBeNull();
   });
 
+  it("keeps the retry screen for a crypto payment that ran out unpaid", () => {
+    const row = {
+      status: PaymentStatus.EXPIRED,
+      provider: PaymentProvider.NOWPAYMENTS,
+      metadata: {
+        ...planMetadata,
+        nowpayments: { payments: { "1": { status: "expired", actuallyPaid: "0" } } },
+      },
+      failureCode: null,
+      createdAt: minutesAgo(30),
+    };
+    expect(toUnpaidCheckout(row, now)).toMatchObject({ status: "pending" });
+    expect(
+      toUnpaidCheckout(
+        {
+          ...row,
+          metadata: { ...row.metadata, nowpaymentsCancelledAt: now.toISOString() },
+        },
+        now,
+      ),
+    ).toBeNull();
+  });
+
   it("ignores paid, expired, old and foreign checkouts", () => {
     const base = {
       provider: PaymentProvider.WHOP,

@@ -107,31 +107,25 @@ export function whopRedirectUrl(successUrl: string): string {
 }
 
 /**
- * Prefill the hosted checkout with the account's email and name. Whop reads
- * `email` and `name` query parameters on the purchase URL (verified on the
- * sandbox checkout 2026-11-27; not in the API docs). The buyer may still
- * edit them: the payment maps to our account through the checkout metadata
- * (userId), never through the email.
+ * Prefill the hosted checkout with the account's email (Whop reads the
+ * `email` query parameter of the purchase URL). Never the name: the risk rules
+ * need the cardholder name as the buyer types it. The buyer may still edit the
+ * email: the payment maps to our account through the checkout metadata.
  */
 export async function whopPrefilledUrl(
   purchaseUrl: string,
   userId: string,
 ): Promise<string> {
   const [account] = await db
-    .select({ email: users.email, privateName: users.privateName })
+    .select({ email: users.email })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!account) {
+  if (!account?.email) {
     return purchaseUrl;
   }
   const url = new URL(purchaseUrl);
-  if (account.email) {
-    url.searchParams.set("email", account.email);
-  }
-  if (account.privateName) {
-    url.searchParams.set("name", account.privateName);
-  }
+  url.searchParams.set("email", account.email);
   return url.toString();
 }
 

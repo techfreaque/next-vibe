@@ -39,6 +39,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
+import { isNowPaymentsCheckoutLapsed } from "../providers/nowpayments/payment-record";
 import {
   findDelayedWhopCheckout,
   isBankDebit,
@@ -84,6 +85,7 @@ const checkoutMetadataSchema = z.object({
   planId: z.string().optional(),
   billingInterval: z.string().optional(),
   quantity: z.coerce.string().optional(),
+  nowpaymentsCancelledAt: z.string().optional().catch(undefined),
   [PAY_ONCE_METADATA_KEY]: z.literal("true").optional().catch(undefined),
   [RISK_HOLD_METADATA_KEY]: z.string().optional().catch(undefined),
   [RISK_HOLD_PAYMENT_ID_KEY]: z.string().optional().catch(undefined),
@@ -112,8 +114,16 @@ export function toUnpaidCheckout(
     unsettled &&
     (riskHold === RiskHoldState.HELD || riskHold === RiskHoldState.CAPTURED);
   const failed = row.status === PaymentStatus.FAILED;
+  // A crypto payment that ran out unpaid still earns the retry screen, unless
+  // an admin closed the checkout.
+  const lapsed =
+    row.status === PaymentStatus.EXPIRED &&
+    row.provider === PaymentProvider.NOWPAYMENTS &&
+    !metadata.nowpaymentsCancelledAt &&
+    isNowPaymentsCheckoutLapsed(row.metadata);
   const pending =
-    row.status === PaymentStatus.PENDING && age >= UNPAID_CHECKOUT_GRACE_MS;
+    lapsed ||
+    (row.status === PaymentStatus.PENDING && age >= UNPAID_CHECKOUT_GRACE_MS);
   if (!confirming && !failed && !pending) {
     return null;
   }

@@ -84,6 +84,39 @@ function voidedMetadata(
   )}::jsonb`;
 }
 
+/** Void the open drafts of every checkout closed without payment and opened before `openedBefore` */
+export async function voidDraftsOfClosedCheckouts(
+  writer: Writer,
+  openedBefore: Date,
+  now: Date,
+): Promise<string[]> {
+  const closed = await writer
+    .select({ checkoutId: paymentTransactions.providerSessionId })
+    .from(paymentInvoices)
+    .innerJoin(
+      paymentTransactions,
+      and(
+        eq(
+          paymentTransactions.providerSessionId,
+          paymentInvoices.providerInvoiceId,
+        ),
+        eq(paymentTransactions.userId, paymentInvoices.userId),
+      ),
+    )
+    .where(
+      and(
+        openDraft,
+        inArray(paymentTransactions.status, [...CLOSED_CHECKOUT_STATUSES]),
+        lt(paymentTransactions.createdAt, openedBefore),
+      ),
+    );
+  return voidAbandonedCheckoutDrafts(
+    writer,
+    closed.flatMap(({ checkoutId }) => (checkoutId ? [checkoutId] : [])),
+    now,
+  );
+}
+
 /** Void the open drafts of closed checkouts; returns the voided row ids */
 export async function voidAbandonedCheckoutDrafts(
   writer: Writer,

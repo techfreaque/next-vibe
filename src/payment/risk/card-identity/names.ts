@@ -23,9 +23,12 @@ export interface CardholderNameEvidence {
   accountName?: string | null;
 }
 
+/** Until then the checkout filled in the account's name for the buyer. */
+export const CHECKOUT_NAME_PREFILL_ENDED_AT = new Date("2027-01-01T06:00:00Z");
+
 /**
- * True when a name is the account's own one. The checkout fills it in for the
- * buyer (whopPrefilledUrl), so it says nothing about who holds the card.
+ * True when a name is the account's own one. It is no sign of a second person,
+ * and older checkouts filled it in for the buyer.
  */
 export function isAccountOwnName(
   { rawName, tokens }: CardholderNameEvidence,

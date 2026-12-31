@@ -10,6 +10,7 @@ import { paymentInvoices, paymentTransactions } from "../../db";
 import { InvoiceStatus, PaymentProvider, PaymentStatus } from "../../enum";
 import type { WebhookEvent } from "../types";
 import {
+  isNowPaymentsCheckoutLapsed,
   readNowPaymentsRecords,
   readPartialCreditReceipts,
 } from "./payment-record";
@@ -86,7 +87,9 @@ export async function cancelPendingNowPaymentsInvoice(
 /**
  * Runs on both signed IPNs and reconciliation. The row lock orders an
  * arriving payment against admin cancellation. Once money starts arriving
- * the row leaves PENDING and can no longer be cancelled as unpaid.
+ * the row leaves PENDING and can no longer be cancelled as unpaid. Once every
+ * payment ran out unpaid it closes as EXPIRED. Its draft stays for a later
+ * payment on the same invoice until the expire-pending task voids it.
  */
 export async function withholdNowPaymentsEvent(
   event: WebhookEvent,
@@ -216,6 +219,14 @@ export async function withholdNowPaymentsEvent(
       await tx
         .update(paymentTransactions)
         .set({ status: PaymentStatus.PROCESSING, updatedAt: new Date() })
+        .where(eq(paymentTransactions.id, checkout.id));
+    } else if (
+      checkout.status === PaymentStatus.PENDING &&
+      isNowPaymentsCheckoutLapsed(checkout.metadata)
+    ) {
+      await tx
+        .update(paymentTransactions)
+        .set({ status: PaymentStatus.EXPIRED, updatedAt: new Date() })
         .where(eq(paymentTransactions.id, checkout.id));
     }
     return { withheld: false, review: false };

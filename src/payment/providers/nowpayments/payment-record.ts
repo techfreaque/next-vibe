@@ -134,6 +134,21 @@ export function readNowPaymentsRecords(
   return parsed.success ? parsed.data.nowpayments.payments : {};
 }
 
+/**
+ * Every payment of the invoice ran out and no money arrived. The hosted invoice
+ * stays payable: a payment that starts later moves the checkout on again.
+ */
+export function isNowPaymentsCheckoutLapsed(metadata: JsonValue): boolean {
+  const payments = Object.values(readNowPaymentsRecords(metadata));
+  return (
+    payments.length > 0 &&
+    payments.every(
+      ({ status, actuallyPaid }) =>
+        status === "expired" && !(Number(actuallyPaid) > 0),
+    )
+  );
+}
+
 function coinUnits(value: string): { units: bigint; scale: number } | null {
   const match = /^(\d{1,36})(?:\.(\d{1,36}))?(?:e([+-]?\d{1,2}))?$/iu.exec(
     value,

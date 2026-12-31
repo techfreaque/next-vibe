@@ -13,8 +13,13 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { paymentTransactions } from "../db";
-import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
+import { paymentInvoices, paymentTransactions } from "../db";
+import {
+  CheckoutMode,
+  InvoiceStatus,
+  PaymentProvider,
+  PaymentStatus,
+} from "../enum";
 import { scopedTranslation } from "./i18n";
 import { PaymentExpirePendingRepository } from "./repository";
 
@@ -101,5 +106,46 @@ describe("expire pending payments", () => {
       settling: PaymentStatus.PROCESSING,
       paid: PaymentStatus.SUCCEEDED,
     });
+  });
+
+  it("voids the draft of a checkout the provider closed only after the cutoff", async () => {
+    const statusAfter = async (ageHours: number): Promise<string | null> => {
+      const checkoutId = `np_closed_${crypto.randomUUID()}`;
+      const createdAt = new Date(Date.now() - ageHours * HOUR);
+      const checkout = {
+        userId,
+        amount: "8.00",
+        currency: "USD",
+        createdAt,
+      } as const;
+      await db.insert(paymentTransactions).values({
+        ...checkout,
+        providerSessionId: checkoutId,
+        provider: PaymentProvider.NOWPAYMENTS,
+        mode: CheckoutMode.PAYMENT,
+        status: PaymentStatus.EXPIRED,
+      });
+      const [draft] = await db
+        .insert(paymentInvoices)
+        .values({
+          ...checkout,
+          providerInvoiceId: checkoutId,
+          status: InvoiceStatus.DRAFT,
+        })
+        .returning({ id: paymentInvoices.id });
+      const result = await PaymentExpirePendingRepository.expire(
+        { olderThanHours: 24, dryRun: false },
+        logger,
+        t,
+      );
+      expect(result.success, JSON.stringify(result)).toBe(true);
+      const [after] = await db
+        .select({ status: paymentInvoices.status })
+        .from(paymentInvoices)
+        .where(inArray(paymentInvoices.id, [draft.id]));
+      return after.status;
+    };
+    expect(await statusAfter(2)).toBe(InvoiceStatus.DRAFT);
+    expect(await statusAfter(30)).toBe(InvoiceStatus.VOID);
   });
 });

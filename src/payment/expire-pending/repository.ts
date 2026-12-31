@@ -18,7 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentTransactions } from "../db";
 import { PaymentStatus } from "../enum";
-import { voidAbandonedCheckoutDrafts } from "../invoice/shared/checkout-drafts";
+import { voidDraftsOfClosedCheckouts } from "../invoice/shared/checkout-drafts";
 import type {
   PaymentExpirePendingRequestOutput,
   PaymentExpirePendingResponseOutput,
@@ -56,19 +56,13 @@ export class PaymentExpirePendingRepository {
           .update(paymentTransactions)
           .set({ status: PaymentStatus.EXPIRED, updatedAt: now })
           .where(stale)
-          .returning({
-            id: paymentTransactions.id,
-            checkoutId: paymentTransactions.providerSessionId,
-          });
-        // Their checkout drafts never become invoices
-        const voided = await voidAbandonedCheckoutDrafts(
-          tx,
-          rows.flatMap((row) => (row.checkoutId ? [row.checkoutId] : [])),
-          now,
-        );
+          .returning({ id: paymentTransactions.id });
+        // Also of checkouts the provider closed earlier: until the cutoff a
+        // later payment could still turn their draft into the invoice.
+        const voided = await voidDraftsOfClosedCheckouts(tx, cutoff, now);
         return { rows, voided };
       });
-      if (expired.rows.length > 0) {
+      if (expired.rows.length > 0 || expired.voided.length > 0) {
         logger.info("Expired stale pending payments", {
           count: expired.rows.length,
           voidedDrafts: expired.voided.length,

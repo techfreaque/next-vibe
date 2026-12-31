@@ -119,6 +119,40 @@ it("closes a pending crypto invoice in the app and makes retries idempotent", as
   ).toBeNull();
 });
 
+it("closes a checkout once every payment ran out unpaid and still takes a later one", async () => {
+  const { PaymentRepository } = await import("../../repository");
+  const { row, userId, invoiceId } = await checkout();
+  const send = async (paymentId: string, status: string, paid = "0") => {
+    const ipn = event(
+      invoiceId,
+      userId,
+      status,
+      status === "expired" ? "payment_intent.canceled" : "payment_intent.created",
+    );
+    ipn.id = `${paymentId}_${status}`;
+    ipn.data.metadata = { ...ipn.data.metadata, paymentId, actuallyPaid: paid };
+    const result = await PaymentRepository.processVerifiedEvent(
+      ipn,
+      "{}",
+      "en-US",
+      logger,
+      PaymentProvider.NOWPAYMENTS,
+    );
+    expect(result.success).toBe(true);
+    const [after] = await db
+      .select({ status: paymentTransactions.status })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, row.id));
+    return after?.status;
+  };
+  expect(await send("1", "waiting")).toBe(PaymentStatus.PENDING);
+  // The buyer switched the coin: the second payment is still open.
+  expect(await send("2", "waiting")).toBe(PaymentStatus.PENDING);
+  expect(await send("1", "expired")).toBe(PaymentStatus.PENDING);
+  expect(await send("2", "expired")).toBe(PaymentStatus.EXPIRED);
+  expect(await send("3", "confirming", "0.02")).toBe(PaymentStatus.PROCESSING);
+});
+
 it("lets settlement claim a pending payment before admin cancellation", async () => {
   const { cancelPendingNowPaymentsInvoice, withholdNowPaymentsEvent } =
     await import("./checkout-policy");

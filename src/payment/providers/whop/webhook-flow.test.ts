@@ -62,7 +62,7 @@ import { cardholderComparisonKey } from "./attempt-evidence";
 import { switchDelayedWhopCheckout } from "./card-switch";
 import { checkPendingBankDebit } from "./delayed-checkout";
 import * as whopConfig from "./config";
-import { WhopProvider } from "./repository";
+import { whopPrefilledUrl, WhopProvider } from "./repository";
 import { encodeWhopSignatureHeaders, signWhopPayload } from "./signature";
 
 const logger = createEndpointLogger(false, "en-US");
@@ -1618,3 +1618,19 @@ it("blocks mixed-currency partials locally and never dispatches an interrupted c
     await deleteTestUser(userId);
   }
 }, 30_000);
+
+it("prefills the hosted checkout with the email and never with the account name", async () => {
+  const email = `whop-prefill-${crypto.randomUUID()}@example.test`;
+  const buyer = await createTestUser(email);
+  if (!buyer.success) {
+    throw new Error("test user setup failed");
+  }
+  const { id } = buyer.data.user;
+  try {
+    await db.update(users).set({ privateName: "Alice Anders" }).where(eq(users.id, id));
+    const url = new URL(await whopPrefilledUrl("https://whop.com/checkout/ch_fixture?a=1", id));
+    expect(Object.fromEntries(url.searchParams)).toEqual({ a: "1", email });
+  } finally {
+    await deleteTestUser(id);
+  }
+});
