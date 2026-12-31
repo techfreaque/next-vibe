@@ -6,9 +6,13 @@ import "next-vibe/tooling/testing/env";
 
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, expect, it, mock } from "bun:test";
+import { getTableName } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { installationModuleIds } from "next-vibe/core/installation-modules/catalog";
+import {
+  installationModuleIds,
+  usedTables,
+} from "next-vibe/core/installation-modules/catalog";
 import {
   isCreditSalesOn,
   isWebsiteOn,
@@ -16,6 +20,7 @@ import {
 } from "next-vibe/core/installation-modules/store.server";
 import * as actualDatabase from "next-vibe/database";
 
+import { paymentTransactions } from "../../payment/db";
 import { LimitMode } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { CreditLimitsRepository } from "./repository";
@@ -55,6 +60,10 @@ beforeAll(async () => {
       VALUES ('{}', '${REVISION}');
     INSERT INTO credit_limit_settings (time_zone) VALUES ('Asia/Tokyo');
   `);
+});
+
+it("knows sales by the table that holds the payments", () => {
+  expect(usedTables).toEqual([getTableName(paymentTransactions)]);
 });
 
 it("leaves an unset default empty and changes one without the others", async () => {

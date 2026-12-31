@@ -39,6 +39,11 @@ const settingsFields = {
     label: "enabled",
     schema: z.array(moduleId),
   }),
+  setupSelection: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "enabled",
+    schema: z.array(moduleId),
+  }),
   revision: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "preview",
@@ -82,6 +87,7 @@ const base = {
 const settingsExample = {
   available: installationModuleIds,
   enabled: installationModuleIds,
+  setupSelection: installationModuleIds,
   revision: "initial" as const,
   locked: false,
 };

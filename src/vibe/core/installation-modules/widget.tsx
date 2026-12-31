@@ -29,7 +29,6 @@ import {
   installationModules,
   moduleRequirements,
   planModuleChange,
-  setupModuleIds,
 } from "./catalog";
 import endpoints from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -188,11 +187,10 @@ function ModuleEditor({
 
   let enabled = settings?.enabled;
   if (settings && setup && !settings.locked) {
-    if (draft?.revision === settings.revision) {
-      enabled = draft.enabled;
-    } else if (settings.revision === "initial") {
-      enabled = setupModuleIds;
-    }
+    enabled =
+      draft?.revision === settings.revision
+        ? draft.enabled
+        : settings.setupSelection;
   }
 
   const confirm = ({
@@ -294,7 +292,9 @@ function ModuleEditor({
               variant="ghost"
               size="lg"
               disabled={!settings || busy || pending !== undefined}
-              onClick={() => void save({ selection: setupModuleIds })}
+              onClick={() =>
+                settings && void save({ selection: settings.setupSelection })
+              }
             >
               {t("skip")}
             </Button>

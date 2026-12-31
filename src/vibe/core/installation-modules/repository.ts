@@ -8,25 +8,27 @@ import {
   type ResponseType,
   success,
 } from "../route/response.schema";
-import { planModuleChange, setupModuleIds } from "./catalog";
+import { planModuleChange } from "./catalog";
 import type endpoints from "./definition";
 import type { scopedTranslation } from "./i18n";
 import {
   type InstallationModulePolicy,
   readInstallationModulePolicy,
+  readSetupModules,
   saveModuleSelection,
   siteModuleIds,
 } from "./store.server";
 
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 
-function settingsResponse(
+async function settingsResponse(
   policy: InstallationModulePolicy,
-): typeof endpoints.GET.types.ResponseOutput {
+): Promise<typeof endpoints.GET.types.ResponseOutput> {
   const available = siteModuleIds();
   return {
     available,
     enabled: available.filter((id) => !policy.disabled.has(id)),
+    setupSelection: await readSetupModules(policy),
     revision: policy.revision ?? "initial",
     locked: policy.locked,
   };
@@ -36,7 +38,9 @@ export class InstallationModulesRepository {
   static async getSettings(): Promise<
     ResponseType<typeof endpoints.GET.types.ResponseOutput>
   > {
-    return success(settingsResponse(await readInstallationModulePolicy()));
+    return success(
+      await settingsResponse(await readInstallationModulePolicy()),
+    );
   }
 
   static async saveSetup(
@@ -49,9 +53,12 @@ export class InstallationModulesRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
+    const selection =
+      data.selection ??
+      (await readSetupModules(await readInstallationModulePolicy()));
     const result = await saveModuleSelection(
       data.expectedRevision === "initial" ? null : data.expectedRevision,
-      data.selection ?? setupModuleIds,
+      selection,
     );
     if (result === "changed") {
       return fail({
@@ -59,14 +66,18 @@ export class InstallationModulesRepository {
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }
-    return success(settingsResponse(await readInstallationModulePolicy()));
+    return success(
+      await settingsResponse(await readInstallationModulePolicy()),
+    );
   }
 
   static async change(
     data: typeof endpoints.PATCH.types.RequestOutput,
     t: ModuleT,
   ): Promise<ResponseType<typeof endpoints.PATCH.types.ResponseOutput>> {
-    const current = settingsResponse(await readInstallationModulePolicy());
+    const current = await settingsResponse(
+      await readInstallationModulePolicy(),
+    );
     if (current.locked) {
       return fail({
         message: t("locked"),
@@ -97,7 +108,7 @@ export class InstallationModulesRepository {
       });
     }
     return success({
-      ...settingsResponse(await readInstallationModulePolicy()),
+      ...(await settingsResponse(await readInstallationModulePolicy())),
       affected: plan.affected,
       applied: true,
     });

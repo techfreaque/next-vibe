@@ -5,11 +5,14 @@ interface ModuleDefinition {
   icon: IconKey;
   pathPrefixes: readonly string[];
   requires: readonly string[];
+  /** On in a new installation whose owner chooses nothing. */
   enabledAtSetup?: boolean;
   /** Reaches past the app. Screens show `modules.<id>.danger` before it is on. */
   dangerous?: boolean;
   /** What the makers of a site sell themselves. No setup template ticks it. */
   ownBusiness?: boolean;
+  /** Table whose rows prove that people already used the installation. */
+  usedTable?: string;
   /** Its pages, each with everything below it. Without a locale. */
   pages?: readonly string[];
   /** Where its pages lead while it is off. Without one they do not exist. */
@@ -76,8 +79,8 @@ export const installationModules = {
     pages: ["/pricing", "/subscription", "/tools/credits", "/user/referral"],
     pagesOffTo: "/user/limits",
     ownBusiness: true,
+    usedTable: "payment_transactions",
     requires: [],
-    enabledAtSetup: true,
   },
   invoicing: {
     icon: "receipt",
@@ -282,6 +285,10 @@ export function isTemplateModule(id: InstallationModuleId): boolean {
 
 export const setupModuleIds = installationModuleIds.filter(
   (id) => catalog[id].enabledAtSetup,
+);
+
+export const usedTables = installationModuleIds.flatMap(
+  (id) => catalog[id].usedTable ?? [],
 );
 
 const corePrefixes = [

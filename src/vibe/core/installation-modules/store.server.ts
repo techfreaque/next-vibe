@@ -1,11 +1,13 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, notExists, sql } from "drizzle-orm";
 
 import { SITE_MODULES } from "@/generated/site/pages";
 
 import { db } from "../../database";
 import { publishInstallationToolsChange } from "../../help-tool/list-invalidation";
+import { UserRole } from "../../identity/roles/enum";
+import { userRoles, users } from "../../identity/user/db";
 import type { EndpointLogger } from "../../logger/types";
 import { parseError } from "../utils/parse-error";
 import {
@@ -14,6 +16,7 @@ import {
   installationModuleIds,
   isInstallationModuleId,
   setupModuleIds,
+  usedTables,
 } from "./catalog";
 import { installationModuleSettings } from "./db";
 import { usesHostedModulePolicy } from "./hosted";
@@ -139,9 +142,65 @@ export async function saveModuleSelection(
   return "changed";
 }
 
+/** Seeds only use addresses of the reserved example domains. */
+const SEEDED_EMAIL = String.raw`[@.]example(\.(com|net|org))?$`;
+
+/** True once somebody besides the administrators has an account or paid. */
+async function isInstallationInUse(): Promise<boolean> {
+  const [person] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      and(
+        sql`${users.email} !~* ${SEEDED_EMAIL}`,
+        notExists(
+          db
+            .select({ id: userRoles.id })
+            .from(userRoles)
+            .where(
+              and(
+                eq(userRoles.userId, users.id),
+                eq(userRoles.role, UserRole.ADMIN),
+              ),
+            ),
+        ),
+      ),
+    )
+    .limit(1);
+  if (person) {
+    return true;
+  }
+  for (const table of usedTables) {
+    const { rows } = await db.execute(
+      sql`SELECT 1 FROM ${sql.identifier(table)} LIMIT 1`,
+    );
+    if (rows.length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * What the setup starts with and keeps when its owner skips the choice. An
+ * installation in use had every module so far and loses none unasked.
+ */
+export async function readSetupModules(
+  policy: InstallationModulePolicy,
+): Promise<InstallationModuleId[]> {
+  const available = siteModuleIds();
+  if (policy.revision !== null || policy.locked) {
+    return available.filter((id) => !policy.disabled.has(id));
+  }
+  return (await isInstallationInUse())
+    ? available
+    : available.filter((id) => setupModuleIds.includes(id));
+}
+
 /** Setup only supplies defaults when settings have not already been saved. */
-export async function initializeSetupModules(
-  enabled: readonly InstallationModuleId[] = setupModuleIds,
-): Promise<void> {
-  await saveModuleSelection(null, enabled);
+export async function initializeSetupModules(): Promise<void> {
+  const policy = await readInstallationModulePolicy();
+  if (policy.revision === null) {
+    await saveModuleSelection(null, await readSetupModules(policy));
+  }
 }
