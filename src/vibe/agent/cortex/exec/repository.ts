@@ -51,6 +51,7 @@ import {
   updateSessionCwd,
 } from "./pool";
 import { killProcesses, processClock, processesSince } from "./processes";
+import { shellEnv } from "./shell-env";
 import {
   commandInput,
   endLine,
@@ -455,12 +456,7 @@ export class CortexExecRepository {
           ]
         : [shell, []];
       const proc = spawn(command, args, {
-        env: {
-          ...process.env,
-          TERM: "xterm-256color",
-          PS1: "$ ",
-          PROMPT_COMMAND: "",
-        },
+        env: shellEnv(),
         stdio: ["pipe", "pipe", "pipe"],
         // Its own session: what it starts is told from this server's processes.
         detached: true,

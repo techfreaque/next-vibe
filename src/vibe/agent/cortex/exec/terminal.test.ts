@@ -296,6 +296,22 @@ it("leaves nothing in the background when a local command is stopped", async () 
   drainSessionPool();
 });
 
+it("shows a local command no key or password of this server", async () => {
+  drainSessionPool();
+  process.env["TERMINAL_TEST_API_KEY"] = "secret-value";
+  try {
+    const { output } = await run("local-machine", "env | cut -d= -f1 | sort");
+    const names = output.split("\n");
+    expect(names).toContain("PATH");
+    expect(names).toContain("HOME");
+    expect(names.filter((name) => /KEY|SECRET|TOKEN|PASS|DATABASE|NODE_ENV/.test(name))).toEqual([]);
+    console.info(`env names of a command: ${names.join(" ")}`);
+  } finally {
+    delete process.env["TERMINAL_TEST_API_KEY"];
+    drainSessionPool();
+  }
+});
+
 it("goes on after its turn as a task, until the chat is stopped", async () => {
   // Puts the signals on the in-process bus, as in the process with the hub.
   registerLocalBroadcast({
