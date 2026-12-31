@@ -10,6 +10,7 @@ import {
 } from "./constants";
 import {
   hourlySlot as computeHourlySlot,
+  newcomersFirstLimit,
   nextTierLimit,
   poolExhausted,
   SLOT_REOPEN_SPREAD_MS,
@@ -383,5 +384,100 @@ describe("stepwise slot release", () => {
       // Same total: both serve the whole hour budget (within one request).
       expect(Math.abs(stepped.served - once.served)).toBeLessThan(2);
     }
+  });
+});
+
+describe("newcomers first", () => {
+  const window = {
+    from: "2026-12-14T00:00:00.000Z",
+    until: "2026-12-15T00:00:00.000Z",
+    credits: 10,
+  };
+  const settings = { ...DEFAULT_PACING, newcomersFirst: window };
+  const step = 1000 / SLOT_RELEASE_STEPS;
+  /** 03:xx with nothing carried over, `minute` into the hour. */
+  const limitAt = (
+    minute: number,
+    slotSpend: number,
+    rules: typeof DEFAULT_PACING = settings,
+    now = at(3, minute),
+  ): number | null =>
+    newcomersFirstLimit(
+      computeHourlySlot({
+        capAmount: CAP,
+        spendToday: 3000 + slotSpend,
+        slotSpend,
+        now,
+        settings: rules,
+      }),
+      rules,
+      now,
+    );
+
+  it("keeps the newest step for newcomers and opens what earlier steps left", () => {
+    // Minute 12 is the third step: two earlier steps released 2/12.
+    expect(limitAt(12, 2 * step)).toBe(10);
+    expect(limitAt(12, 2.5 * step)).toBe(10);
+    expect(limitAt(12, 1.9 * step)).toBeNull();
+  });
+
+  it("applies only from the start up to the end, and never when off", () => {
+    const spent = 2 * step;
+    expect(limitAt(12, spent, DEFAULT_PACING)).toBeNull();
+    const until = (value: string): typeof DEFAULT_PACING => ({
+      ...DEFAULT_PACING,
+      newcomersFirst: { ...window, until: value },
+    });
+    expect(limitAt(12, spent, until("2026-12-14T03:12:00.001Z"))).toBe(10);
+    expect(limitAt(12, spent, until("2026-12-14T03:12:00.000Z"))).toBeNull();
+    const from = (value: string): typeof DEFAULT_PACING => ({
+      ...DEFAULT_PACING,
+      newcomersFirst: { ...window, from: value },
+    });
+    expect(limitAt(12, spent, from("2026-12-14T03:12:00.000Z"))).toBe(10);
+    expect(limitAt(12, spent, from("2026-12-14T03:12:00.001Z"))).toBeNull();
+  });
+
+  it("moves credits of a full hour to newcomers and serves the same total", () => {
+    /** One request a second in turn, `demand` credits an hour in all. */
+    const replay = (
+      demand: number,
+      rules: typeof DEFAULT_PACING,
+    ): { newcomers: number; heavy: number } => {
+      const served = { newcomers: 0, heavy: 0 };
+      for (let second = 0; second < 3600; second += 1) {
+        const now = new Date(at(3, 0).getTime() + second * 1000);
+        const slotSpend = served.newcomers + served.heavy;
+        const slot = computeHourlySlot({
+          capAmount: CAP,
+          spendToday: 3000 + slotSpend,
+          slotSpend,
+          now,
+          settings: rules,
+        });
+        const isHeavy = second % 3 === 0;
+        if (
+          slot.stage === "slotFull" ||
+          slot.releaseFull ||
+          (isHeavy && newcomersFirstLimit(slot, rules, now) !== null)
+        ) {
+          continue;
+        }
+        served[isHeavy ? "heavy" : "newcomers"] += demand / 3600;
+      }
+      return served;
+    };
+    const before = replay(3000, DEFAULT_PACING);
+    const during = replay(3000, settings);
+    expect(before.heavy).toBeGreaterThan(300);
+    expect(during.heavy).toBeLessThan(20);
+    expect(during.newcomers + during.heavy).toBeCloseTo(
+      before.newcomers + before.heavy,
+      -1,
+    );
+    // Too few newcomers to fill the hour: the others still get the rest.
+    const calm = replay(600, settings);
+    expect(calm.heavy).toBeGreaterThan(150);
+    expect(calm.newcomers).toBeCloseTo(400, 0);
   });
 });

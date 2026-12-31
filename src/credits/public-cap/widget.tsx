@@ -40,6 +40,7 @@ import {
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
@@ -50,6 +51,7 @@ import {
   DEFAULT_PACING,
   DEFAULT_PER_IP_CAP,
   DEFAULT_PER_LEAD_CAP,
+  NEWCOMER_CREDITS,
 } from "./constants";
 import definition from "./definition";
 import { hourlyBudgetShares } from "./pacing";
@@ -100,6 +102,10 @@ export function PublicCapUpdateContainer({
       perLeadCap: current.data.perLeadCap,
       perIpCap: current.data.perIpCap,
       ...current.data.pacing,
+      newcomersFirstFrom: current.data.newcomersFirst?.from ?? null,
+      newcomersFirstUntil: current.data.newcomersFirst?.until ?? null,
+      newcomersFirstCredits:
+        current.data.newcomersFirst?.credits ?? NEWCOMER_CREDITS,
       ...current.data.alerts,
       ...(draft.success
         ? Object.fromEntries(
@@ -117,6 +123,9 @@ export function PublicCapUpdateContainer({
       perLeadCap: DEFAULT_PER_LEAD_CAP,
       perIpCap: DEFAULT_PER_IP_CAP,
       ...DEFAULT_PACING,
+      newcomersFirstFrom: null,
+      newcomersFirstUntil: null,
+      newcomersFirstCredits: NEWCOMER_CREDITS,
       ...DEFAULT_ALERTS,
     };
     form.reset(defaults, { keepDefaultValues: true });
@@ -255,6 +264,25 @@ export function PublicCapUpdateContainer({
         <NumberFieldWidget
           field={children.newsletterDailyLimit}
           fieldName="newsletterDailyLimit"
+        />
+      </AdminFormSection>
+      <AdminFormSection title={t("settings.newcomersFirst")} columns={2}>
+        <Div className="@lg:col-span-2">
+          <Span className="text-sm text-muted-foreground">
+            {t("settings.newcomersFirstNote")}
+          </Span>
+        </Div>
+        <DateTimeFieldWidget
+          field={children.newcomersFirstFrom}
+          fieldName="newcomersFirstFrom"
+        />
+        <DateTimeFieldWidget
+          field={children.newcomersFirstUntil}
+          fieldName="newcomersFirstUntil"
+        />
+        <NumberFieldWidget
+          field={children.newcomersFirstCredits}
+          fieldName="newcomersFirstCredits"
         />
       </AdminFormSection>
       <AdminFormSection title={t("settings.pool")} columns={2}>

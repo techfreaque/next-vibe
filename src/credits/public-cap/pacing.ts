@@ -51,6 +51,8 @@ export interface HourlySlot {
   releaseSteps: number;
   /** Part of `available` released so far: steps up to and including this one. */
   released: number;
+  /** Part of `released` that earlier steps (and carry-over) released. */
+  releasedEarlier: number;
   /** When the next step opens (`nextSlotAt` in the last step). */
   nextReleaseAt: Date;
   /**
@@ -156,7 +158,11 @@ function releaseOf(
   carryOver: number,
 ): Pick<
   HourlySlot,
-  "releaseStep" | "releaseSteps" | "released" | "nextReleaseAt"
+  | "releaseStep"
+  | "releaseSteps"
+  | "released"
+  | "releasedEarlier"
+  | "nextReleaseAt"
 > {
   const releaseSteps = Math.max(1, Math.floor(SLOT_RELEASE_STEPS));
   const stepMs = HOUR_MS / releaseSteps;
@@ -166,11 +172,13 @@ function releaseOf(
     Math.max(0, Math.floor((now.getTime() - slotStartMs) / stepMs)),
   );
   const carried = Math.min(available, carryOver);
+  const releasedAfter = (steps: number): number =>
+    carried + ((available - carried) * steps) / releaseSteps;
   return {
     releaseStep,
     releaseSteps,
-    released:
-      carried + ((available - carried) * (releaseStep + 1)) / releaseSteps,
+    released: releasedAfter(releaseStep + 1),
+    releasedEarlier: releasedAfter(releaseStep),
     nextReleaseAt: new Date(slotStartMs + (releaseStep + 1) * stepMs),
   };
 }
@@ -195,6 +203,30 @@ function stageOf(
     return "limited";
   }
   return pressure >= settings.promptPercent / 100 ? "prompt" : "normal";
+}
+
+/**
+ * Free credits used today from which a visitor waits now, or null when
+ * everybody is served alike. In the window, the newest release step belongs
+ * to newcomers: the others get what earlier steps left over. In a full hour
+ * nothing is left over, in a calm one nobody waits, and no credit is lost
+ * because each step's rest opens to everyone with the next one.
+ */
+export function newcomersFirstLimit(
+  slot: HourlySlot,
+  settings: PublicCapPacing,
+  now: Date,
+): number | null {
+  const rule = settings.newcomersFirst;
+  if (
+    !rule ||
+    now < new Date(rule.from) ||
+    now >= new Date(rule.until) ||
+    slot.slotSpend < slot.releasedEarlier * (settings.slotFullPercent / 100)
+  ) {
+    return null;
+  }
+  return rule.credits;
 }
 
 /** Order of the stages, for "at or past" comparisons. */

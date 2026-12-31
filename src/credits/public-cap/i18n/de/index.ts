@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "Stundenkontingent aufgebraucht",
     slotStepFull: "Stundenanteil aufgebraucht",
     slotReopenWait: "Wartet auf eigene Startminute",
+    newcomersFirst: "Wartet hinter Erstnutzern",
     newcomerOnly: "Reserve für Erstnutzer",
     failClosed: "Blockiert, Limitprüfung fehlgeschlagen",
     poolReserved: "Credits reserviert",
@@ -94,6 +95,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "Stufe seit {{time}}",
     tierLimitsHint:
       "Tageslimits bei Auslastung: Gast {{guest}}, Konto {{account}}, Newsletter {{newsletter}}",
+    newcomersFirstHint:
+      "Erstnutzer zuerst von {{from}} bis {{until}}: In einer vollen Stunde wartet, wer heute schon {{credits}} oder mehr Credits verbraucht hat",
     funnelCols: {
       stage: "Stufe",
       visitors: "Besucher",
@@ -166,6 +169,14 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "Drosselung ab Tagesverbrauch (%)",
     taperRequestPercent: "Je Anfrage bei Drosselung (% vom Rest)",
     taperMinCredits: "Kleinste Drosselgrenze (Credits)",
+    newcomersFirst: "Erstnutzer zuerst",
+    newcomersFirstNote:
+      "Ist die Stunde voll, wartet, wer heute schon so viele Gratis-Credits verbraucht hat. Käufer warten nie. Ohne Start und Ende ist die Regel aus.",
+    newcomersFirstFrom: "Start",
+    newcomersFirstUntil: "Ende",
+    newcomersFirstCredits: "Erstnutzer bis unter (Credits heute)",
+    newcomersFirstError:
+      "Start und Ende angeben. Das Ende muss nach dem Start liegen.",
     dailyThresholds: "Schwellen für Tageswarnungen (%)",
     hourlyAlertEnabled: "E-Mail bei ausgeschöpftem Stundenbudget",
     hourlyDigestHours: "Stunden zwischen Zusammenfassungen",

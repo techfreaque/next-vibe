@@ -39,6 +39,7 @@ const KIND_KEYS = {
   "slot-full": "get.slotFull",
   "slot-step-full": "get.slotStepFull",
   "slot-reopen-wait": "get.slotReopenWait",
+  "newcomers-first": "get.newcomersFirst",
   "stage-prompt": "get.stagePrompt",
   "stage-limited": "get.stageLimited",
   "stage-slot-full": "get.stageSlotFull",
@@ -185,6 +186,13 @@ export function publicCapFigures(
                   account: credits.format(limits.account),
                   newsletter: credits.format(limits.accountNewsletter),
                 }),
+                cap.newcomersFirst
+                  ? t("get.newcomersFirstHint", {
+                      credits: credits.format(cap.newcomersFirst.credits),
+                      from: time.format(new Date(cap.newcomersFirst.from)),
+                      until: time.format(new Date(cap.newcomersFirst.until)),
+                    })
+                  : undefined,
               ]
                 .filter(Boolean)
                 .join(" · "),

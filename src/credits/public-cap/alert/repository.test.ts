@@ -544,7 +544,8 @@ it("sends a release-step alert when no hourly allowance was exhausted", async ()
   await spend(800);
   await pg.exec(`
     INSERT INTO public_cap_events (kind, hits, created_at)
-    VALUES ('slot-step-full', 5, '2026-12-02 18:08:10')
+    VALUES ('slot-step-full', 3, '2026-12-02 18:08:10'),
+      ('newcomers-first', 2, '2026-12-02 18:08:20')
   `);
 
   await PublicCapAlertRepository.check(logger, t, now);

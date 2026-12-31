@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "Franja agotada",
     slotStepFull: "Tramo de la hora agotado",
     slotReopenWait: "Espera su minuto de reapertura",
+    newcomersFirst: "Espera detrás de los recién llegados",
     newcomerOnly: "Reservado para recién llegados",
     failClosed: "Bloqueado, falló la comprobación del límite",
     poolReserved: "Créditos reservados",
@@ -96,6 +97,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "Etapa desde {{time}}",
     tierLimitsHint:
       "Límites diarios en horas punta: invitado {{guest}}, cuenta {{account}}, boletín {{newsletter}}",
+    newcomersFirstHint:
+      "Recién llegados primero del {{from}} al {{until}}: con la hora llena, espera quien ya usó {{credits}} créditos o más hoy",
     funnelCols: {
       stage: "Etapa",
       visitors: "Visitantes",
@@ -169,6 +172,13 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "Reducir al alcanzar el gasto diario (%)",
     taperRequestPercent: "Por solicitud con reducción (% del saldo)",
     taperMinCredits: "Tope mínimo de reducción (créditos)",
+    newcomersFirst: "Recién llegados primero",
+    newcomersFirstNote:
+      "Con la hora llena, espera quien ya gastó hoy esta cantidad de créditos gratis. Los compradores nunca esperan. Deja vacías ambas fechas para desactivarlo.",
+    newcomersFirstFrom: "Inicio",
+    newcomersFirstUntil: "Fin",
+    newcomersFirstCredits: "Recién llegado por debajo de (créditos hoy)",
+    newcomersFirstError: "Indica un inicio y un fin posterior al inicio.",
     dailyThresholds: "Umbrales de alerta diaria (%)",
     hourlyAlertEnabled: "Enviar correo cuando se agote una hora",
     hourlyDigestHours: "Horas entre resúmenes",

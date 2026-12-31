@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "Slot vyčerpaný",
     slotStepFull: "Časť hodiny vyčerpaná",
     slotReopenWait: "Čaká na svoju minútu otvorenia",
+    newcomersFirst: "Čaká za nováčikmi",
     newcomerOnly: "Vyhradené pre nováčikov",
     failClosed: "Zablokované, kontrola limitu zlyhala",
     poolReserved: "Kredity rezervované",
@@ -95,6 +96,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "Fáza od {{time}}",
     tierLimitsHint:
       "Denné limity v špičke: hosť {{guest}}, účet {{account}}, newsletter {{newsletter}}",
+    newcomersFirstHint:
+      "Nováčikovia majú prednosť od {{from}} do {{until}}: keď je hodina plná, čaká ten, kto dnes minul {{credits}} a viac kreditov",
     funnelCols: {
       stage: "Fáza",
       visitors: "Návštevníci",
@@ -167,6 +170,14 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "Obmedziť pri dennej spotrebe (%)",
     taperRequestPercent: "Na požiadavku počas obmedzenia (% zostatku)",
     taperMinCredits: "Minimálny strop požiadavky (kredity)",
+    newcomersFirst: "Nováčikovia majú prednosť",
+    newcomersFirstNote:
+      "Keď je hodina plná, čaká ten, kto dnes už minul toľkoto bezplatných kreditov. Kupujúci nikdy nečakajú. Ak chcete pravidlo vypnúť, nechajte oba dátumy prázdne.",
+    newcomersFirstFrom: "Začiatok",
+    newcomersFirstUntil: "Koniec",
+    newcomersFirstCredits: "Nováčik do (kredity dnes)",
+    newcomersFirstError:
+      "Zadajte začiatok aj koniec. Koniec musí byť po začiatku.",
     dailyThresholds: "Prahy denných upozornení (%)",
     hourlyAlertEnabled: "E-mail pri vyčerpaní hodinového rozpočtu",
     hourlyDigestHours: "Hodiny medzi súhrnmi",

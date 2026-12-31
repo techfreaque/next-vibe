@@ -20,6 +20,7 @@ export const translations = {
     stageSlotFull: "Slot used up",
     slotStepFull: "Hour step used up",
     slotReopenWait: "Waiting for its reopen minute",
+    newcomersFirst: "Waiting behind newcomers",
     newcomerOnly: "Reserved for newcomers",
     failClosed: "Blocked, cap check failed",
     poolReserved: "Credits reserved",
@@ -92,6 +93,8 @@ export const translations = {
     phaseSwitchedAt: "Stage since {{time}}",
     tierLimitsHint:
       "Daily limits while busy: guest {{guest}}, account {{account}}, newsletter {{newsletter}}",
+    newcomersFirstHint:
+      "Newcomers first from {{from}} to {{until}}: in a full hour, visitors with {{credits}} or more credits used today wait",
     funnelCols: {
       stage: "Stage",
       visitors: "Visitors",
@@ -164,6 +167,14 @@ export const translations = {
     taperStartPercent: "Start taper at daily spend (%)",
     taperRequestPercent: "Per request during taper (% of remaining)",
     taperMinCredits: "Minimum taper ceiling (credits)",
+    newcomersFirst: "Newcomers first",
+    newcomersFirstNote:
+      "When the hour is full, visitors who already used this many free credits today wait. Buyers never wait. Leave both dates empty to switch it off.",
+    newcomersFirstFrom: "Start",
+    newcomersFirstUntil: "End",
+    newcomersFirstCredits: "Counts as newcomer below (credits today)",
+    newcomersFirstError:
+      "Set a start and an end, with the end after the start.",
     dailyThresholds: "Daily alert thresholds (%)",
     hourlyAlertEnabled: "Email when an hourly slot fills",
     hourlyDigestHours: "Hours between hourly digests",

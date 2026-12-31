@@ -35,6 +35,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { hasPurchased } from "../anti-farming/quota";
 import {
   readRelatedFreePoolKeys,
   readRelatedFreeUsage,
@@ -46,7 +47,12 @@ import { poolHasConfirmedNewsletter } from "../free-allowance";
 import { notSignupCarryover } from "../usage-filter";
 import { scopedTranslation as alertScopedTranslation } from "./alert/i18n";
 import { PublicCapAlertRepository } from "./alert/repository";
-import { DEFAULT_CAP_AMOUNT, DEFAULT_PACING } from "./constants";
+import {
+  DEFAULT_CAP_AMOUNT,
+  DEFAULT_PACING,
+  NEWCOMER_CREDITS,
+  type NewcomersFirst,
+} from "./constants";
 import {
   publicCapEvents,
   publicCapReservations,
@@ -70,6 +76,7 @@ import {
   type FreeTierStage,
   type HourlySlot,
   hourlySlot,
+  newcomersFirstLimit,
   nextTierLimit,
   poolExhausted,
   slotOpensForCallerAt,
@@ -97,6 +104,7 @@ export type PublicCapEventKind =
   | "slot-full"
   | "slot-step-full"
   | "slot-reopen-wait"
+  | "newcomers-first"
   | "fail-closed"
   | "pool-reserved"
   | "threshold-80"
@@ -724,6 +732,13 @@ export class PublicCapRepository {
       },
       tierDailyLimits: slot.tierDailyLimits,
       pacing: row.pacing,
+      newcomersFirst: row.pacing.newcomersFirst
+        ? {
+            from: new Date(row.pacing.newcomersFirst.from),
+            until: new Date(row.pacing.newcomersFirst.until),
+            credits: row.pacing.newcomersFirst.credits,
+          }
+        : null,
       alerts: row.alerts,
       funnel,
       topSpenders: topRows.map((r) => ({
@@ -788,6 +803,33 @@ export class PublicCapRepository {
     });
   }
 
+  /** The stored window with the patch applied: null = incomplete or reversed. */
+  private static patchNewcomersFirst(
+    stored: NewcomersFirst | undefined,
+    patch: Omit<PublicCapPostRequestOutput, "capAmount">,
+  ): NewcomersFirst | undefined | null {
+    const from =
+      patch.newcomersFirstFrom === undefined
+        ? stored?.from
+        : patch.newcomersFirstFrom?.toISOString();
+    const until =
+      patch.newcomersFirstUntil === undefined
+        ? stored?.until
+        : patch.newcomersFirstUntil?.toISOString();
+    if (!from && !until) {
+      return undefined;
+    }
+    if (!from || !until || from >= until) {
+      return null;
+    }
+    return {
+      from,
+      until,
+      credits:
+        patch.newcomersFirstCredits ?? stored?.credits ?? NEWCOMER_CREDITS,
+    };
+  }
+
   /**
    * Update the supplied settings and validate the resulting configuration.
    */
@@ -815,7 +857,18 @@ export class PublicCapRepository {
             errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
+        const newcomersFirst = PublicCapRepository.patchNewcomersFirst(
+          row.pacing.newcomersFirst,
+          patch,
+        );
+        if (newcomersFirst === null) {
+          return fail({
+            message: t("settings.newcomersFirstError"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const pacing = {
+          newcomersFirst,
           hourlyWeights: patch.hourlyWeights ?? row.pacing.hourlyWeights,
           promptPercent: patch.promptPercent ?? row.pacing.promptPercent,
           limitedPercent: patch.limitedPercent ?? row.pacing.limitedPercent,
@@ -1271,8 +1324,11 @@ export class PublicCapRepository {
         // linked IP and related-account pools) may use at most their tier's
         // daily limit that UTC day. Credits already used today and live
         // reservations both count toward it.
-        const highDemandUsed =
-          slot.stage === "limited"
+        const newcomerLimit = slot.releaseFull
+          ? null
+          : newcomersFirstLimit(slot, row.pacing, now);
+        const usedToday =
+          slot.stage === "limited" || newcomerLimit !== null
             ? Math.max(
                 leadUsed,
                 ipUsed,
@@ -1287,6 +1343,7 @@ export class PublicCapRepository {
                   : 0) + reserved.pool,
               )
             : undefined;
+        const highDemandUsed = slot.stage === "limited" ? usedToday : undefined;
         // The tier only matters in the limit stage (read on this transaction's
         // own connection: never a second one while the lock is held).
         if (highDemandUsed !== undefined) {
@@ -1513,6 +1570,30 @@ export class PublicCapRepository {
               ...base,
               subCapSpend: reserved.pool,
               subCap: reservation?.spendable,
+            },
+          };
+        }
+
+        // Last, so only a request that would be served now is asked to wait.
+        if (
+          newcomerLimit !== null &&
+          usedToday !== undefined &&
+          usedToday >= newcomerLimit &&
+          !(actor?.userId && (await hasPurchased(actor.userId, tx)))
+        ) {
+          return {
+            ok: false as const,
+            refusal: "newcomersFirst" as const,
+            scope: "slot" as const,
+            paced: true as const,
+            left: 0,
+            resetsAt: slot.nextReleaseAt,
+            event: {
+              kind: "newcomers-first" as const,
+              ...base,
+              subCapSpend: usedToday,
+              subCap: newcomerLimit,
+              resetsAt: slot.nextReleaseAt,
             },
           };
         }

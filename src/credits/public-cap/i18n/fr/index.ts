@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "Créneau épuisé",
     slotStepFull: "Palier de l'heure épuisé",
     slotReopenWait: "Attend sa minute de réouverture",
+    newcomersFirst: "Attend derrière les nouveaux",
     newcomerOnly: "Réservé aux nouveaux",
     failClosed: "Bloqué, contrôle du plafond en échec",
     poolReserved: "Crédits réservés",
@@ -96,6 +97,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "Étape depuis {{time}}",
     tierLimitsHint:
       "Limites quotidiennes aux heures chargées : invité {{guest}}, compte {{account}}, newsletter {{newsletter}}",
+    newcomersFirstHint:
+      "Nouveaux d’abord du {{from}} au {{until}} : quand l’heure est pleine, ceux qui ont déjà utilisé {{credits}} crédits ou plus aujourd’hui attendent",
     funnelCols: {
       stage: "Étape",
       visitors: "Visiteurs",
@@ -168,6 +171,13 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "Limiter dès que la dépense atteint (%)",
     taperRequestPercent: "Par requête sous limitation (% du restant)",
     taperMinCredits: "Plafond minimal par requête (crédits)",
+    newcomersFirst: "Nouveaux d’abord",
+    newcomersFirstNote:
+      "Quand l’heure est pleine, ceux qui ont déjà utilisé autant de crédits gratuits aujourd’hui attendent. Les acheteurs n’attendent jamais. Laissez les deux dates vides pour désactiver.",
+    newcomersFirstFrom: "Début",
+    newcomersFirstUntil: "Fin",
+    newcomersFirstCredits: "Nouveau en dessous de (crédits du jour)",
+    newcomersFirstError: "Indiquez un début et une fin postérieure au début.",
     dailyThresholds: "Seuils d’alerte quotidienne (%)",
     hourlyAlertEnabled: "E-mail quand le quota horaire est épuisé",
     hourlyDigestHours: "Heures entre les récapitulatifs",

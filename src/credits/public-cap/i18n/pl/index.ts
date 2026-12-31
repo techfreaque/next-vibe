@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "Pula godzinowa zużyta",
     slotStepFull: "Etap godziny wyczerpany",
     slotReopenWait: "Czeka na swoją minutę startu",
+    newcomersFirst: "Czeka za nowymi",
     newcomerOnly: "Zarezerwowane dla nowych",
     failClosed: "Zablokowane, sprawdzenie limitu nie powiodło się",
     poolReserved: "Kredyty zarezerwowane",
@@ -96,6 +97,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "Etap od {{time}}",
     tierLimitsHint:
       "Limity dzienne przy obciążeniu: gość {{guest}}, konto {{account}}, newsletter {{newsletter}}",
+    newcomersFirstHint:
+      "Nowi mają pierwszeństwo od {{from}} do {{until}}: gdy godzina jest pełna, czeka ten, kto zużył dziś co najmniej {{credits}} kredytów",
     funnelCols: {
       stage: "Etap",
       visitors: "Odwiedzający",
@@ -169,6 +172,14 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "Zacznij ograniczać przy dziennym zużyciu (%)",
     taperRequestPercent: "Na żądanie po ograniczeniu (% reszty)",
     taperMinCredits: "Minimalny próg żądania (kredyty)",
+    newcomersFirst: "Nowi mają pierwszeństwo",
+    newcomersFirstNote:
+      "Gdy godzina jest pełna, czeka ten, kto zużył już dziś tyle darmowych kredytów. Kupujący nigdy nie czekają. Zostaw obie daty puste, aby wyłączyć.",
+    newcomersFirstFrom: "Początek",
+    newcomersFirstUntil: "Koniec",
+    newcomersFirstCredits: "Nowy poniżej (kredyty dzisiaj)",
+    newcomersFirstError:
+      "Podaj początek i koniec. Koniec musi być po początku.",
     dailyThresholds: "Progi alertów dziennych (%)",
     hourlyAlertEnabled: "E-mail po wyczerpaniu puli godzinowej",
     hourlyDigestHours: "Godziny między podsumowaniami",

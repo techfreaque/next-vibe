@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "Slot habis",
     slotStepFull: "Jatah tahap jam ini habis",
     slotReopenWait: "Menunggu menit pembukaannya",
+    newcomersFirst: "Menunggu di belakang pengguna baru",
     newcomerOnly: "Khusus pengguna baru",
     failClosed: "Diblokir, pemeriksaan batas gagal",
     poolReserved: "Kredit dicadangkan",
@@ -94,6 +95,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "Tahap sejak {{time}}",
     tierLimitsHint:
       "Batas harian saat ramai: tamu {{guest}}, akun {{account}}, newsletter {{newsletter}}",
+    newcomersFirstHint:
+      "Pengguna baru didahulukan dari {{from}} sampai {{until}}: saat jam penuh, yang hari ini sudah memakai {{credits}} kredit atau lebih menunggu",
     funnelCols: {
       stage: "Tahap",
       visitors: "Pengunjung",
@@ -166,6 +169,14 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "Mulai pembatasan saat pemakaian harian mencapai (%)",
     taperRequestPercent: "Per permintaan saat dibatasi (% dari sisa)",
     taperMinCredits: "Batas minimum per permintaan (kredit)",
+    newcomersFirst: "Pengguna baru didahulukan",
+    newcomersFirstNote:
+      "Saat jam penuh, yang hari ini sudah memakai kredit gratis sebanyak ini menunggu. Pembeli tidak pernah menunggu. Kosongkan kedua tanggal untuk mematikannya.",
+    newcomersFirstFrom: "Mulai",
+    newcomersFirstUntil: "Selesai",
+    newcomersFirstCredits: "Pengguna baru jika di bawah (kredit hari ini)",
+    newcomersFirstError:
+      "Isi waktu mulai dan selesai. Selesai harus setelah mulai.",
     dailyThresholds: "Ambang peringatan harian (%)",
     hourlyAlertEnabled: "Kirim email saat anggaran per jam habis",
     hourlyDigestHours: "Jeda antarringkasan (jam)",

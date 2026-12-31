@@ -207,7 +207,7 @@ export class PublicCapAlertRepository {
         extract(hour FROM created_at) AS utc_hour,
         bool_or(kind = 'stage-slot-full') AS recorded_crossing,
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-full'), 0) AS refusals,
-        coalesce(sum(hits) FILTER (WHERE kind = 'slot-step-full'), 0) AS step_waits,
+        coalesce(sum(hits) FILTER (WHERE kind IN ('slot-step-full', 'newcomers-first')), 0) AS step_waits,
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-reopen-wait'), 0) AS reopen_waits,
         count(DISTINCT lead_id) FILTER (WHERE ${inArray(publicCapEvents.kind, PUBLIC_CAP_WAIT_KINDS)}) AS delayed_leads
       FROM ${publicCapEvents}

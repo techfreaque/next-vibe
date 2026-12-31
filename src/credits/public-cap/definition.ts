@@ -45,6 +45,9 @@ const PublicCapUpdateContainer = lazyWidget(() =>
 
 const percentSchema = z.number().min(0).max(100);
 const tierLimitSchema = z.number().min(0).lt(PUBLIC_CAP_CREDIT_UPPER_BOUND);
+const windowDateSchema = dateSchema.refine((date) =>
+  Number.isFinite(date.getTime()),
+);
 const pacingSchemas = {
   hourlyWeights: z.array(percentSchema).length(HOURLY_SLOTS),
   promptPercent: percentSchema,
@@ -234,6 +237,17 @@ const { GET } = createEndpoint({
         label: "settings.pacing" as const,
         schema: z.object(pacingSchemas),
       }),
+      newcomersFirst: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "settings.newcomersFirst" as const,
+        schema: z
+          .object({
+            from: dateSchema,
+            until: dateSchema,
+            credits: z.number(),
+          })
+          .nullable(),
+      }),
       alerts: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "settings.alerts" as const,
@@ -378,6 +392,7 @@ const { GET } = createEndpoint({
           accountNewsletter: DEFAULT_PACING.newsletterDailyLimit,
         },
         pacing: DEFAULT_PACING,
+        newcomersFirst: null,
         alerts: DEFAULT_ALERTS,
         funnel: [
           {
@@ -526,6 +541,24 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.NUMBER,
         label: "settings.taperMinCredits" as const,
         schema: pacingSchemas.taperMinCredits.optional(),
+      }),
+      newcomersFirstFrom: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATETIME,
+        label: "settings.newcomersFirstFrom" as const,
+        schema: windowDateSchema.nullable().optional(),
+      }),
+      newcomersFirstUntil: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATETIME,
+        label: "settings.newcomersFirstUntil" as const,
+        schema: windowDateSchema.nullable().optional(),
+      }),
+      newcomersFirstCredits: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.newcomersFirstCredits" as const,
+        schema: tierLimitSchema.optional(),
       }),
       dailyThresholds: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

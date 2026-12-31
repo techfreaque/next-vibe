@@ -9,7 +9,10 @@ export const PUBLIC_CAP_WAIT_KINDS = [
   "slot-full",
   "slot-step-full",
   "slot-reopen-wait",
+  "newcomers-first",
 ] as const;
+/** Free credits used today from which a visitor is no newcomer any more. */
+export const NEWCOMER_CREDITS = 10;
 export const PUBLIC_CAP_OTHER_REFUSAL_KINDS = [
   "global-cap",
   "lead-cap",
@@ -76,6 +79,18 @@ export interface PublicCapPacing {
   taperStartPercent: number;
   taperRequestPercent: number;
   taperMinCredits: number;
+  /** Absent = off. The end is part of the setting, so it always stops itself. */
+  newcomersFirst?: NewcomersFirst;
+}
+
+/**
+ * While the hour is full, whoever already used `credits` free credits today
+ * waits behind newcomers. Applies from `from` up to, not including, `until`.
+ */
+export interface NewcomersFirst {
+  from: string;
+  until: string;
+  credits: number;
 }
 
 export interface PublicCapAlerts {

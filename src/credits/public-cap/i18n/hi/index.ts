@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     stageSlotFull: "स्लॉट ख़त्म",
     slotStepFull: "घंटे का यह हिस्सा ख़त्म",
     slotReopenWait: "अपने खुलने के मिनट का इंतज़ार",
+    newcomersFirst: "नए यूज़र्स के पीछे इंतज़ार",
     newcomerOnly: "नए यूज़र्स के लिए रिज़र्व",
     failClosed: "ब्लॉक किया गया, सीमा की जाँच विफल रही",
     poolReserved: "क्रेडिट रिज़र्व किए गए",
@@ -94,6 +95,8 @@ export const translations: typeof enTranslations = {
     phaseSwitchedAt: "चरण {{time}} से",
     tierLimitsHint:
       "व्यस्त समय में दैनिक सीमाएँ: गेस्ट {{guest}}, अकाउंट {{account}}, न्यूज़लेटर {{newsletter}}",
+    newcomersFirstHint:
+      "{{from}} से {{until}} तक नए यूज़र्स पहले: घंटा भर जाने पर आज {{credits}} या ज़्यादा क्रेडिट खर्च कर चुके यूज़र इंतज़ार करते हैं",
     funnelCols: {
       stage: "चरण",
       visitors: "विज़िटर",
@@ -166,6 +169,13 @@ export const translations: typeof enTranslations = {
     taperStartPercent: "दैनिक खर्च इतना होने पर कटौती शुरू करें (%)",
     taperRequestPercent: "कटौती के दौरान प्रति अनुरोध (% शेष का)",
     taperMinCredits: "प्रति अनुरोध न्यूनतम ऊपरी सीमा (क्रेडिट)",
+    newcomersFirst: "नए यूज़र्स पहले",
+    newcomersFirstNote:
+      "घंटा भर जाने पर वे यूज़र इंतज़ार करते हैं जो आज इतने मुफ़्त क्रेडिट खर्च कर चुके हैं। खरीदार कभी इंतज़ार नहीं करते। बंद करने के लिए दोनों तारीखें खाली छोड़ें।",
+    newcomersFirstFrom: "शुरुआत",
+    newcomersFirstUntil: "अंत",
+    newcomersFirstCredits: "इससे कम पर नया यूज़र (आज के क्रेडिट)",
+    newcomersFirstError: "शुरुआत और अंत दोनों भरें। अंत शुरुआत के बाद होना चाहिए।",
     dailyThresholds: "दैनिक अलर्ट की सीमाएँ (%)",
     hourlyAlertEnabled: "घंटे का बजट खत्म होने पर ईमेल",
     hourlyDigestHours: "सारांशों के बीच घंटे",
