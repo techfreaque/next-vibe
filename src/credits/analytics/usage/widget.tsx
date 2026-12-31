@@ -6,6 +6,10 @@
 
 import ownerUsage from "next-vibe/agent/usage-meter/summary/definition";
 import sourcePolicy from "next-vibe/agent/usage-policy/settings/definition";
+import {
+  useCreditSalesOn,
+  useWebsiteOn,
+} from "next-vibe/core/installation-modules/client-modules";
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import {
@@ -72,8 +76,8 @@ export function CreditUsageReportWidget({
   const user = useWidgetUser();
   const showSourceUsage = isInteractive && value?.sourceUsageAvailable === true;
   const isLoading = endpointMutations?.read?.isFetching ?? false;
-  const websiteOn = true;
-  const creditSalesOn = true;
+  const websiteOn = useWebsiteOn();
+  const creditSalesOn = useCreditSalesOn();
 
   // Interactive surfaces follow the form; CLI/MCP show what the server applied.
   const applied = isInteractive ? undefined : value?.appliedFilters;

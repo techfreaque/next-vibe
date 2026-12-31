@@ -110,10 +110,11 @@ export function ClaudeAccountQuota({
         </Span>
       )}
       {account.probeError && (
-        <Span className="text-xs text-destructive">
-          {t("usage.probeErrorSummary", {
-            error: account.probeError.detail ?? account.probeError.reason,
-          })}
+        <Span
+          className="text-xs text-destructive"
+          title={account.probeError.detail ?? account.probeError.reason}
+        >
+          {t("usage.probeError")}
         </Span>
       )}
     </Div>

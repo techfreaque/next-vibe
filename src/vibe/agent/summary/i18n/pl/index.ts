@@ -45,8 +45,8 @@ export const translations: typeof enTranslations = {
   title: "Przegląd AI",
   description:
     "Zobacz, co wymaga działania, kto korzysta z AI i ile to kosztuje.",
-  models: "Modele w katalogu",
-  providers: "Dostawcy modeli",
+  models: "Dostępne modele",
+  providers: "Podłączeni dostawcy",
   skills: "Opublikowane umiejętności społeczności",
   conversations: "Nowe rozmowy",
   reported: "Zgłoszone umiejętności",

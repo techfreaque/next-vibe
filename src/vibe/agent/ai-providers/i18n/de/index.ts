@@ -175,7 +175,6 @@ export const translations: typeof enTranslations = {
     snapshotAgeHours: "Alter der Messung in Stunden",
     stale: "Veraltete Messung",
     probeError: "Letzte Kontingentprüfung fehlgeschlagen",
-    probeErrorSummary: "Kontingentprüfung fehlgeschlagen: {{error}}",
     recommend: "Empfohlener Anbieter",
     unavailable: "Nicht verfügbar",
     windowSummary:

@@ -56,12 +56,7 @@ export function quotaFigure(
           evidence:
             [
               account.signedIn && account.stale ? t("accounts.unmeasured") : "",
-              account.probeError
-                ? t("usage.probeErrorSummary", {
-                    error:
-                      account.probeError.detail ?? account.probeError.reason,
-                  })
-                : "",
+              account.probeError ? t("usage.probeError") : "",
             ]
               .filter(Boolean)
               .join(" · ") || null,
@@ -155,8 +150,7 @@ export function policyFigure(
                 ? t("usage.overrideNone")
                 : null,
             error: probeError
-              ? t("usage.probeErrorSummary", {
-                  error: `${probeError.reason}${probeError.commandCode === null ? "" : ` (${probeError.commandCode})`}${probeError.detail ? `: ${probeError.detail}` : ""}`,
+              ? t("usage.probeError")`}${probeError.detail ? `: ${probeError.detail}` : ""}`,
                 })
               : null,
           },

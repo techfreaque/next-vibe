@@ -26,6 +26,10 @@ import { type SQL, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  isCreditSalesOn,
+  isWebsiteOn,
+} from "next-vibe/core/installation-modules/store.server";
+import {
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -427,8 +431,8 @@ export class CreditUsageReportRepository {
       await import("next-vibe/dataflow/dashboard/repository");
     const opened = await SenseDashboardRepository.open({
       shipped: creditUsageDashboard({
-        websiteOn: true,
-        creditSalesOn: true,
+        websiteOn: await isWebsiteOn(),
+        creditSalesOn: await isCreditSalesOn(),
       }),
       title: t("get.title"),
       actor: { user, locale },

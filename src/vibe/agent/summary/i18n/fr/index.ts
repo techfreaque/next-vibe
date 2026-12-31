@@ -47,8 +47,8 @@ export const translations: typeof enTranslations = {
   title: "Vue d’ensemble de l’IA",
   description:
     "Voyez ce qui vous attend, qui utilise l’IA et ce qu’elle coûte.",
-  models: "Modèles au catalogue",
-  providers: "Fournisseurs de modèles",
+  models: "Modèles utilisables",
+  providers: "Fournisseurs connectés",
   skills: "Compétences communautaires publiées",
   conversations: "Nouvelles conversations",
   reported: "Compétences signalées",

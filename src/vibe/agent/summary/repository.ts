@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, count, gte, lt } from "drizzle-orm";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { isWebsiteOn } from "next-vibe/core/installation-modules/store.server";
 import {
   ErrorResponseTypes,
   fail,
@@ -20,9 +21,12 @@ import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import { ERROR_LOGS_ALIAS } from "next-vibe/logger/error-monitor/logs/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getEnvAvailability } from "../availability/env-availability";
 import { chatThreads } from "../chat/db";
-import { allModelDefinitions } from "../models/all-models";
-import { ModelUtility } from "../models/enum";
+import {
+  approvalRows,
+  runningProviders,
+} from "../models/access/approval-list.server";
 import { customSkills, publishedCommunitySkillCondition } from "../skills/db";
 import { attentionFigure, failedTotal, readFailedAnswers } from "./attention";
 import type { AiSummaryOutput, AiSummaryRequest } from "./definition";
@@ -44,10 +48,16 @@ export async function aiSummary(
   const end = range?.to ?? new Date(today);
   const from = range?.from ?? new Date(today - 7 * day);
   const previousFrom = new Date(2 * from.getTime() - end.getTime());
-  const models = allModelDefinitions.filter(
-    (model) => !model.utilities.includes(ModelUtility.LEGACY),
-  );
   try {
+    const availability = await getEnvAvailability();
+    const approved = availability.installationModels?.approved ?? null;
+    // The same count as on the page that approves them.
+    const usable = approvalRows().flatMap((row) => {
+      const providers = runningProviders(row, availability);
+      const allowed =
+        approved === null || row.ids.some((id) => Object.hasOwn(approved, id));
+      return allowed && providers.length > 0 ? [providers] : [];
+    });
     const [published, reported, current, previous] = await Promise.all([
       db
         .select({ total: count() })
@@ -80,7 +90,9 @@ export async function aiSummary(
         to: new Date(end.getTime() - 1).toISOString().slice(0, 10),
         attentionAvailable: true,
         recent: [],
-        destinationCounts: [{ alias: "models", count: models.length }],
+        destinationCounts: [
+          { alias: "approved-models", count: usable.length },
+        ],
         attention: flagged
           ? [
               {
@@ -95,18 +107,14 @@ export async function aiSummary(
           {
             label: "models",
             format: "number",
-            value: models.length,
-            drill: { alias: "models" },
+            value: usable.length,
+            drill: { alias: "approved-models" },
           },
           {
             label: "providers",
             format: "number",
-            value: new Set(
-              models.flatMap((model) =>
-                model.providers.map((p) => p.apiProvider),
-              ),
-            ).size,
-            drill: { alias: "models" },
+            value: new Set(usable.flat()).size,
+            drill: { alias: "ai-providers" },
           },
           {
             label: "skills",
@@ -240,7 +248,7 @@ export async function openAiSummary(
     });
   }
   const dashboard = await SenseDashboardRepository.open({
-    shipped: aiSummaryDashboard(true),
+    shipped: aiSummaryDashboard(await isWebsiteOn()),
     title: t("title"),
     actor,
     companyId: null,

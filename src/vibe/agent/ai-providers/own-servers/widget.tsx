@@ -444,11 +444,9 @@ export function OwnServerForm({
         <TextFieldWidget fieldName="name" field={field.children.name} />
         <TextFieldWidget fieldName="baseUrl" field={field.children.baseUrl} />
         <PasswordFieldWidget fieldName="apiKey" field={field.children.apiKey} />
-        {serverId && (
-          <P className="-mt-2 text-xs text-muted-foreground">
-            {t("fields.apiKeyKeep")}
-          </P>
-        )}
+        <P className="-mt-2 text-xs text-muted-foreground">
+          {t(serverId ? "fields.apiKeyKeep" : "fields.apiKeyHint")}
+        </P>
         <Div className="flex">
           <Button
             type="button"

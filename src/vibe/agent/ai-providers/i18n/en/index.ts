@@ -169,7 +169,6 @@ export const translations = {
     snapshotAgeHours: "Snapshot age in hours",
     stale: "Stale snapshot",
     probeError: "Last quota check failed",
-    probeErrorSummary: "Quota check failed: {{error}}",
     recommend: "Recommended provider",
     unavailable: "Unavailable",
     windowSummary:

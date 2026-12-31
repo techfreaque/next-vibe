@@ -149,7 +149,7 @@ export function ProviderFactsForm({
     <WidgetShell>
       <BackButton label={t("back")} />
       <WidgetHeader title={name ?? t("title")} />
-      <Div className="flex max-w-xl flex-col gap-4">
+      <Div className="flex max-w-2xl flex-col gap-4">
         <P className="text-sm text-muted-foreground">{t("hint")}</P>
         <FormAlertWidget field={{}} />
         {!form.formState.defaultValues?.provider && (

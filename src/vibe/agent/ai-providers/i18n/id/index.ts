@@ -169,7 +169,6 @@ export const translations: typeof enTranslations = {
     snapshotAgeHours: "Usia hasil pengukuran dalam jam",
     stale: "Data kuota kedaluwarsa",
     probeError: "Pemeriksaan kuota terakhir gagal",
-    probeErrorSummary: "Pemeriksaan kuota gagal: {{error}}",
     recommend: "Penyedia yang disarankan",
     unavailable: "Tidak tersedia",
     windowSummary:

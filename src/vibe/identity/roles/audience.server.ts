@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isWebsiteOn } from "../../core/installation-modules/store.server";
 import { db } from "../../database";
 import { userRoles } from "../user/db";
 import { AUDIENCE_ROLES, type AudienceRole } from "./audience";
@@ -15,7 +16,8 @@ export async function audienceRolesInUse(): Promise<AudienceRole[]> {
     UserPermissionRole.ADMIN,
     ...held.map(({ role }) => role),
   ]);
+  const websiteOn = await isWebsiteOn();
   return AUDIENCE_ROLES.filter((role) =>
-    role === UserPermissionRole.PUBLIC || inUse.has(role),
+    role === UserPermissionRole.PUBLIC ? websiteOn : inUse.has(role),
   );
 }

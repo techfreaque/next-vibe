@@ -76,6 +76,12 @@ async function serverWords(response: Response): Promise<string> {
   return `${response.status} ${(message ?? text).replaceAll(/\s+/g, " ").slice(0, 200)}`.trim();
 }
 
+/** The short code an administrator can look up, such as ECONNREFUSED. */
+function failureCode(error: Error): string {
+  const code = "code" in error ? error.code : undefined;
+  return typeof code === "string" ? `(${code})` : "";
+}
+
 async function readModels(
   { baseUrl, apiKey }: OwnServerAddress,
   t: OwnServersT,
@@ -115,7 +121,7 @@ async function readModels(
     return fail({
       message: t("errors.unreachable", {
         address: baseUrl,
-        detail: parseError(error).message,
+        detail: failureCode(parseError(error)),
       }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
@@ -195,7 +201,7 @@ export async function tryModel(
       );
       return answer.success ? null : String(response.status);
     } catch (error) {
-      return parseError(error).message;
+      return failureCode(parseError(error));
     }
   };
   const failure = await ask("Reply with the word OK.");

@@ -4,6 +4,7 @@ import {
   formatCurrency,
   formatTimestamp,
 } from "next-vibe/core/i18n/core/localization-utils";
+import { useWebsiteOn } from "next-vibe/core/installation-modules/client-modules";
 import { findProviderKey } from "next-vibe/env/providers/catalog";
 import { scopedTranslation as providerTranslation } from "next-vibe/env/providers/i18n";
 import { PROVIDER_GROUPS } from "next-vibe/env/providers/types";
@@ -379,10 +380,11 @@ function SubscriptionSection({
                 />
               )}
               {quota.probeError && (
-                <Span className="text-xs text-destructive">
-                  {t("usage.probeErrorSummary", {
-                    error: quota.probeError.detail ?? quota.probeError.reason,
-                  })}
+                <Span
+                  className="text-xs text-destructive"
+                  title={quota.probeError.detail ?? quota.probeError.reason}
+                >
+                  {t("usage.probeError")}
                 </Span>
               )}
             </Div>
@@ -409,7 +411,7 @@ export function AiProvidersWidget(): JSX.Element {
   const { push } = useWidgetNavigation();
   const [checking, setChecking] = useState(false);
   const { t: tProvider } = providerTranslation.scopedT(locale);
-  const websiteOn = true;
+  const websiteOn = useWebsiteOn();
 
   if (isMcp && value) {
     return <Span>{JSON.stringify(value)}</Span>;
@@ -664,7 +666,7 @@ export function AiProviderKeyWidget({
       <BackButton label={t("list.back")} />
       <WidgetHeader title={key?.name ?? t("key.title")} />
       {!responseOnly && (
-        <Div className="flex flex-col gap-4">
+        <Div className="flex max-w-2xl flex-col gap-4">
           <FormAlertWidget field={{}} />
           {key ? (
             <ExternalLink

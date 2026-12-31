@@ -169,7 +169,6 @@ export const translations: typeof enTranslations = {
     snapshotAgeHours: "Vek merania v hodinách",
     stale: "Neaktuálne meranie",
     probeError: "Posledná kontrola kvóty zlyhala",
-    probeErrorSummary: "Kontrola kvóty zlyhala: {{error}}",
     recommend: "Odporúčaný poskytovateľ",
     unavailable: "Nedostupné",
     windowSummary:

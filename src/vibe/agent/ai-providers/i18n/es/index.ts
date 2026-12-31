@@ -174,7 +174,6 @@ export const translations: typeof enTranslations = {
     snapshotAgeHours: "Antigüedad de la lectura en horas",
     stale: "Lectura desactualizada",
     probeError: "Falló la última consulta de cuota",
-    probeErrorSummary: "La consulta de cuota falló: {{error}}",
     recommend: "Proveedor recomendado",
     unavailable: "Sin datos",
     windowSummary:

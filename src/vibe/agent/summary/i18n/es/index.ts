@@ -45,8 +45,8 @@ export const translations: typeof enTranslations = {
   title: "Resumen de IA",
   description:
     "Consulta qué tienes pendiente, quién usa la IA y cuánto cuesta.",
-  models: "Modelos en el catálogo",
-  providers: "Proveedores de modelos",
+  models: "Modelos disponibles",
+  providers: "Proveedores conectados",
   skills: "Habilidades de la comunidad publicadas",
   conversations: "Conversaciones nuevas",
   reported: "Habilidades denunciadas",

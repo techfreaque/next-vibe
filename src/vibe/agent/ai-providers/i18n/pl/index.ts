@@ -171,7 +171,6 @@ export const translations: typeof enTranslations = {
     snapshotAgeHours: "Wiek odczytu w godzinach",
     stale: "Nieaktualny odczyt",
     probeError: "Ostatni odczyt limitu się nie udał",
-    probeErrorSummary: "Odczyt limitu nieudany: {{error}}",
     recommend: "Polecany dostawca",
     unavailable: "Brak danych",
     windowSummary:

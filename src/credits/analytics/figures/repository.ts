@@ -5,6 +5,10 @@ import "server-only";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
+  isCreditSalesOn,
+  isWebsiteOn,
+} from "next-vibe/core/installation-modules/store.server";
+import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -145,8 +149,8 @@ export class CreditFiguresRepository {
       wants("creditsPurchased") || wants("creditsUnused")
         ? getCreditTotals(win)
         : undefined,
-      true,
-      true,
+      isWebsiteOn(),
+      isCreditSalesOn(),
     ]);
     if (!answer.success) {
       return answer;

@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
   title: "Ringkasan AI",
   description:
     "Lihat apa yang perlu Anda tangani, siapa yang memakai AI, dan berapa biayanya.",
-  models: "Model dalam katalog",
-  providers: "Penyedia model",
+  models: "Model yang bisa dipakai",
+  providers: "Penyedia yang terhubung",
   skills: "Skill komunitas yang sudah terbit",
   conversations: "Percakapan baru",
   reported: "Skill yang dilaporkan",
