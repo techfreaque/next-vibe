@@ -10,7 +10,7 @@ export const translations = {
     title: "Dev",
     titleShort: "Dev Server",
     description:
-      "Start the development server. Each folder has one Atlas and one Hermes server: a new start replaces it. Servers of other folders keep running.",
+      "Start the development server. Each folder has one Atlas and one Hermes server per site: a new start replaces it. Default port 3000 for Atlas, 3002 for Hermes. If another instance or program uses it, 10 more: 3010, 3020.",
     form: {
       title: "Dev Configuration",
       description: "Configure dev parameters",
@@ -41,7 +41,7 @@ export const translations = {
       port: {
         title: "Port",
         description:
-          "Wanted port. If it is taken, the server uses the next free one.",
+          "Port of this start. If it is taken, the server uses one 10 higher.",
       },
       skipGeneratorWatcher: {
         title: "Skip Generator Watcher",

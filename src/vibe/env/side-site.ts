@@ -1,23 +1,16 @@
 /**
- * Chooses the site of a command, and gives a site that runs beside the home site
- * its own port. The database is the same for all sites.
+ * Chooses the site of a command. The database is the same for all sites.
  *
  * No env singletons here: the CLI calls this before any of them is read.
  */
-
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 
 import {
   DEFAULT_SITE,
   sideSite,
   SITE_ENV_KEY,
   type SiteEnv,
-  siteFolder,
 } from "./site";
 
-/** 3000 to 3002 belong to the servers of the home site. */
-const FIRST_SIDE_PORT = 3003;
 const SITE_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 /** The id in `--site=<id>` or `--site <id>`, undefined without the option. */
@@ -66,28 +59,4 @@ export function chooseSite({
     };
   }
   return { site, side: site !== homeSite || sideSite(env) === site };
-}
-
-/** The port a side site's dev server took last, so it gets the same again. */
-export function sideSitePort(portFile: string): number {
-  const port = existsSync(portFile)
-    ? Number(readFileSync(portFile, "utf8"))
-    : Number.NaN;
-  return Number.isInteger(port) && port > 0 ? port : FIRST_SIDE_PORT;
-}
-
-export function rememberSideSitePort(portFile: string, port: number): void {
-  if (sideSite() !== undefined) {
-    mkdirSync(dirname(portFile), { recursive: true });
-    writeFileSync(portFile, String(port));
-  }
-}
-
-/** Where a role's dev server of the active site notes its port. */
-export function devPortFile(root: string, isPreview: boolean): string {
-  return join(
-    root,
-    siteFolder(".tmp"),
-    isPreview ? ".hermes-dev.port" : ".atlas.port",
-  );
 }

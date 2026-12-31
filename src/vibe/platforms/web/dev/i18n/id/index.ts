@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Dev",
     titleShort: "Server dev",
     description:
-      "Menjalankan server pengembangan. Setiap folder punya satu server Atlas dan satu Hermes: menjalankan ulang akan menggantikannya. Server di folder lain tetap berjalan.",
+      "Menjalankan server pengembangan. Setiap folder punya satu server Atlas dan satu Hermes per situs: menjalankan ulang akan menggantikannya. Port bawaan 3000 untuk Atlas dan 3002 untuk Hermes. Jika dipakai instance atau program lain, naik 10: 3010, 3020.",
     form: {
       title: "Konfigurasi dev",
       description: "Atur parameter pengembangan",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       port: {
         title: "Port",
         description:
-          "Port yang diinginkan. Jika sedang dipakai, server memakai port kosong berikutnya.",
+          "Port untuk kali ini. Jika sedang dipakai, server memakai port 10 lebih tinggi.",
       },
       skipGeneratorWatcher: {
         title: "Lewati pemantau generator",

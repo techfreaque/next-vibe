@@ -25,8 +25,9 @@ One checkout can hold several websites. Each is a group in `src/_pages/` that ha
 
 `--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`, `vibe check --site=<id> <files>`. `vibe image-push --site=<id> --push=false` builds its image. `vibe rebuild` and `vibe start` run the site in `.env` only.
 
-- Each site has its own dev server. A start replaces only the server of the same role (Atlas, Hermes) and site.
-- PID file, log, caches and generated pages of the second site lie in `.tmp/sites/<id>/`. Its port is the first free one from 3003 on and stays the same.
+- Each folder has one Atlas and one Hermes server per site. A new start replaces the running one of the same role and site, also with another `--port`. Where it cannot end that one, for example from a container, it refuses and names its PID.
+- Every site starts on port 3000 (Atlas) or 3002 (Hermes). If another site, folder or program uses it, the server takes 10 more: 3010, then 3020. The first line of its log names the address and what holds the default port.
+- PID file, log, caches and generated pages of the second site lie in `.tmp/sites/<id>/`.
 - All sites of a role use the same database. The server of the site in `.env` does migrations, seeds and scheduled tasks. A server beside it skips them, and takes over tasks that stay overdue when the first one stops.
 
 ## Links to pages a site may not have

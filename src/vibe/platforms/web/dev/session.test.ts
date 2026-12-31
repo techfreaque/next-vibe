@@ -15,6 +15,11 @@ import { z } from "zod";
 import { siteDefinitionFile } from "../../../env/site";
 
 const children: Subprocess[] = [];
+const BOX = ["unshare", "-Urmnpf", "--kill-child", "--mount-proc"];
+const hasBoxes =
+  process.platform === "linux" &&
+  Bun.spawnSync({ cmd: [...BOX, "true"], stdout: "ignore", stderr: "ignore" })
+    .exitCode === 0;
 
 afterEach(async () => {
   for (const child of children) {
@@ -38,20 +43,18 @@ function checkout(base: string, name: string): string {
       // The first import of the real CLI: it must choose the site before any path is read.
       import ${JSON.stringify(import.meta.resolve("../../cli/runtime/cli-bootstrap.ts"))};
       import { claimDevSession } from ${JSON.stringify(import.meta.resolve("./session.ts"))};
-      import { devPortFile, sideSitePort } from ${JSON.stringify(import.meta.resolve("../../../env/side-site.ts"))};
       import { sideSite } from ${JSON.stringify(import.meta.resolve("../../../env/site.ts"))};
       import { devPidFileFor, serverOfOtherSite } from ${JSON.stringify(import.meta.resolve("../pid.ts"))};
       const role = process.argv.includes("--hermes") ? "hermes" : "atlas";
-      const wanted = process.env.WANTED_PORT;
-      const portFile = devPortFile(process.cwd(), role === "hermes");
-      const remembered = sideSitePort(portFile);
+      const explicit = process.argv.find((arg) => arg.startsWith("--port="));
       const port = await claimDevSession({
+        id: { role: role === "hermes" ? "Hermes" : "Atlas", site: process.env.VIBE_SITE },
         pidFile: devPidFileFor(role === "hermes"),
-        portFile,
-        wantedPort: sideSite() && remembered > 3003 ? remembered : Number(wanted),
+        explicitPort: explicit && Number(explicit.slice(7)),
+        defaultPort: Number(process.env.DEFAULT_PORT),
         portsFor: (candidate) => [candidate, candidate + 100],
         onClaim: () => undefined,
-        logger: { debug() {}, info() {}, warn() {}, error() {}, vibe() {} },
+        logger: { debug() {}, info() {}, warn() {}, error() {}, vibe: (line) => console.log(line) },
       });
       if (typeof port === "string") {
         console.log("refused:" + port);
@@ -60,6 +63,8 @@ function checkout(base: string, name: string): string {
       for (const used of [port, port + 100]) {
         Bun.serve({ port: used, fetch: (request) => new Response(new URL(request.url).pathname === "/main" ? (serverOfOtherSite(role === "hermes") ?? "itself") : [process.cwd(), role, sideSite()].filter(Boolean).join(":")) });
       }
+      // The first process of a box gets no default signal handling.
+      process.on("SIGTERM", () => process.exit(0));
       console.log("listening:" + port);
     `,
   );
@@ -69,22 +74,35 @@ function checkout(base: string, name: string): string {
 async function start(
   folder: string,
   role: string,
-  wanted: number,
+  defaultPort: number,
   site?: string,
-): Promise<{ child: Subprocess; port: number }> {
+  { args = [], box = false }: { args?: string[]; box?: boolean } = {},
+): Promise<{ child: Subprocess; port: number; output: string }> {
+  const server = [
+    process.execPath,
+    "vibe-runtime.ts",
+    ...(role === "hermes" ? ["--hermes"] : []),
+    "dev",
+    ...(site ? [`--site=${site}`] : []),
+    ...args,
+  ];
   const child = Bun.spawn({
-    cmd: [
-      process.execPath,
-      "vibe-runtime.ts",
-      ...(role === "hermes" ? ["--hermes"] : []),
-      "dev",
-      ...(site ? [`--site=${site}`] : []),
-    ],
+    // A box has its own users, processes, network and `.tmp`.
+    cmd: box
+      ? [
+          ...BOX,
+          "sh",
+          "-c",
+          'mkdir -p .tmp ../box && mount --bind ../box .tmp && ip link set lo up; exec "$@"',
+          "sh",
+          ...server,
+        ]
+      : server,
     cwd: folder,
     env: {
       PATH: process.env["PATH"],
       HOME: process.env["HOME"],
-      WANTED_PORT: String(wanted),
+      DEFAULT_PORT: String(defaultPort),
     },
     stdin: "ignore",
     stdout: "pipe",
@@ -96,11 +114,10 @@ async function start(
     output += chunk;
     const port = /^listening:(\d+)$/mu.exec(output)?.[1];
     if (port) {
-      return { child, port: Number(port) };
+      return { child, port: Number(port), output };
     }
   }
-  expect(output).toBe("a listening server");
-  return { child, port: 0 };
+  return { child, port: 0, output };
 }
 
 async function answer(port: number, path = ""): Promise<string> {
@@ -108,12 +125,12 @@ async function answer(port: number, path = ""): Promise<string> {
   return (await fetch(`http://127.0.0.1:${port}${path}`)).text();
 }
 
-/** A port far from the shared servers, with its internal one free as well. */
+let nextBase = 20_000 + (process.pid % 50) * 200;
+
+/** A base far from the shared servers and below the ports clients get. */
 function wantedPort(): number {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() });
-  const port = server.port ?? 0;
-  void server.stop(true);
-  return Math.min(port, 65_000);
+  nextBase += 200;
+  return nextBase;
 }
 
 describe.skipIf(process.platform !== "linux")("development sessions", () => {
@@ -126,7 +143,11 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
     const atlas = await start(first, "atlas", wanted);
     const beside = await start(second, "atlas", wanted);
     expect(atlas.port).toBe(wanted);
-    expect(beside.port).toBeGreaterThan(wanted);
+    expect(beside.port).toBe(wanted + 10);
+    expect(beside.output).toContain(
+      `http://localhost:${wanted + 10}. Not ${wanted}: `,
+    );
+    expect(beside.output).toContain(`${first} (PID ${atlas.child.pid}) uses it`);
     expect(await answer(atlas.port)).toBe(`${first}:atlas`);
     expect(await answer(beside.port)).toBe(`${second}:atlas`);
     expect(readFileSync(join(second, ".tmp/.atlas.pid"), "utf8")).toBe(
@@ -135,7 +156,7 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
 
     // The other role of the same folder stays, too.
     const hermes = await start(first, "hermes", wanted);
-    expect(hermes.port).toBeGreaterThan(beside.port);
+    expect(hermes.port).toBe(wanted + 20);
     expect(atlas.child.exitCode).toBeNull();
 
     const replacement = await start(first, "atlas", wanted);
@@ -188,6 +209,57 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
     expect(oneAgain.child.exitCode).toBeNull();
     expect(await answer(oneAgain.port)).toBe(`${folder}:atlas:one`);
   }, 30_000);
+
+  it("never runs the same role and site twice, whatever --port says", async () => {
+    const folder = checkout(mkdtempSync(join(tmpdir(), "dev-twice-")), "app");
+    const wanted = wantedPort();
+    const first = await start(folder, "atlas", wanted);
+    const second = await start(folder, "atlas", wanted, undefined, {
+      args: [`--port=${wanted + 7}`],
+    });
+    await first.child.exited;
+    expect(second.port).toBe(wanted + 7);
+    // Without --port it goes back to its default.
+    const third = await start(folder, "atlas", wanted);
+    await second.child.exited;
+    expect(third.port).toBe(wanted);
+  }, 30_000);
+
+  it("steps over a foreign program and names it", async () => {
+    const folder = checkout(mkdtempSync(join(tmpdir(), "dev-foreign-")), "app");
+    const wanted = wantedPort();
+    // The inner port alone is reason enough.
+    const foreign = Bun.serve({ port: wanted + 100, fetch: () => new Response() });
+    try {
+      const atlas = await start(folder, "atlas", wanted);
+      expect(atlas.port).toBe(wanted + 10);
+      expect(atlas.output).toContain(
+        `(PID ${process.pid}) uses its inner port ${wanted + 100}`,
+      );
+    } finally {
+      await foreign.stop(true);
+    }
+  }, 30_000);
+
+  it.skipIf(!hasBoxes)("sees a server through the walls of a box", async () => {
+    const folder = checkout(mkdtempSync(join(tmpdir(), "dev-box-")), "app");
+    const wanted = wantedPort();
+    const outside = await start(folder, "atlas", wanted);
+    // The box cannot end it, and does not start beside it.
+    const refused = await start(folder, "atlas", wanted, undefined, { box: true });
+    expect(refused.port).toBe(0);
+    expect(refused.output).toContain(
+      `Atlas of the site unbottled already runs in this folder (PID ${outside.child.pid}, port ${wanted})`,
+    );
+    expect(await answer(wanted)).toBe(`${folder}:atlas`);
+    // Another site may run in there, and a start outside replaces that one.
+    const inside = await start(folder, "atlas", wanted, "one", { box: true });
+    expect(inside.port).toBe(wanted);
+    const replacement = await start(folder, "atlas", wanted, "one");
+    await inside.child.exited;
+    expect(replacement.port).toBe(wanted + 10);
+    expect(await answer(replacement.port)).toBe(`${folder}:atlas:one`);
+  }, 40_000);
 
   it("lets one server do the shared database work, and another take over", async () => {
     const folder = checkout(mkdtempSync(join(tmpdir(), "dev-main-")), "app");

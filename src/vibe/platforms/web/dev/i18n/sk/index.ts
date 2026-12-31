@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Vývoj",
     titleShort: "Vývojový server",
     description:
-      "Spustí vývojový server. Každý priečinok má jeden server Atlas a jeden Hermes: nový štart ho nahradí. Servery iných priečinkov bežia ďalej.",
+      "Spustí vývojový server. Každý priečinok má pre každý web jeden server Atlas a jeden Hermes: nový štart ho nahradí. Predvolený port je 3000 pre Atlas a 3002 pre Hermes. Ak ho používa iná inštancia alebo program, je o 10 vyšší: 3010, 3020.",
     form: {
       title: "Nastavenia vývojového servera",
       description: "Nastaviť parametre vývojového servera",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "Port",
-        description: "Želaný port. Ak je obsadený, server použije ďalší voľný.",
+        description: "Port pre tento štart. Ak je obsadený, server použije port o 10 vyšší.",
       },
       skipGeneratorWatcher: {
         title: "Nespúšťať sledovanie zmien pre generátor",

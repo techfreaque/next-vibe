@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Dev",
     titleShort: "Serveur de dev",
     description:
-      "Démarre le serveur de développement. Chaque dossier a un serveur Atlas et un serveur Hermes : un nouveau démarrage le remplace. Les serveurs des autres dossiers continuent de tourner.",
+      "Démarre le serveur de développement. Chaque dossier a un serveur Atlas et un serveur Hermes par site : un nouveau démarrage le remplace. Le port par défaut est 3000 pour Atlas et 3002 pour Hermes. Si une autre instance ou un autre programme l'utilise, c'est 10 de plus : 3010, 3020.",
     form: {
       title: "Configuration du dev",
       description: "Configurer les paramètres du dev",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       port: {
         title: "Port",
         description:
-          "Port souhaité. S'il est occupé, le serveur prend le prochain port libre.",
+          "Port de ce démarrage. S'il est occupé, le serveur prend le port 10 plus haut.",
       },
       skipGeneratorWatcher: {
         title: "Ignorer le watcher des générateurs",

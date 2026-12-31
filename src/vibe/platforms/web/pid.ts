@@ -35,13 +35,16 @@ export const VIBE_SUPERVISOR_PID_FILE = `${TEMP_DIR}/.vibe-supervisor.pid`;
 /** PID file for development server (vibe dev) */
 export const ATLAS_PID_FILE = `${TEMP_DIR}/.atlas.pid`;
 
-/** PID file for local-dev server (vibe --hermes dev, port 3002) */
+/** PID file for local-dev server (vibe --hermes dev) */
 export const HERMES_DEV_PID_FILE = `${TEMP_DIR}/.hermes-dev.pid`;
 
 /** The dev pid file of an instance: Hermes dev (preview) or Atlas dev. */
 export function devPidFileFor(isPreviewMode: boolean): string {
   return isPreviewMode ? HERMES_DEV_PID_FILE : ATLAS_PID_FILE;
 }
+
+/** Default port for vibe dev. */
+export const ATLAS_BASE_PORT = 3000;
 
 /** Default port for vibe --hermes dev (shares preview DB at 5433 with vibe start) */
 export const LOCAL_BASE_PORT = 3002;
@@ -215,6 +218,7 @@ export function serverOfOtherSite(isPreviewMode: boolean): string | undefined {
  * Reads the PID file, checks if the process is alive, sends SIGTERM, waits for exit.
  * Also kills any residual process on the old internal port (PORT + NEXT_PORT_OFFSET)
  * that may have been orphaned (e.g. Next.js child whose parent exited before it finished).
+ * Says whether the file named a running instance.
  */
 export function killPreviousInstance(
   pidFile: string,
@@ -222,7 +226,7 @@ export function killPreviousInstance(
   basePort?: number,
   reclaimUntrackedPort = true,
   graceMs = 5000,
-): void {
+): boolean {
   const foreign = foreignPidFileReason(pidFile);
   if (foreign !== undefined) {
     logger.error(foreign);
@@ -261,7 +265,7 @@ export function killPreviousInstance(
         }
       }
     }
-    return;
+    return false;
   }
 
   const pidFileMtimeMs = readMtimeMs(pidFile);
@@ -281,7 +285,7 @@ export function killPreviousInstance(
 
   if (pids.length === 0 && oldPort === undefined) {
     cleanupPidFile(pidFile);
-    return;
+    return false;
   }
 
   // All PIDs recorded in the old file are ours - build a set for port ownership checks.
@@ -384,6 +388,7 @@ export function killPreviousInstance(
   }
 
   cleanupPidFile(pidFile);
+  return running.length > 0;
 }
 
 /**

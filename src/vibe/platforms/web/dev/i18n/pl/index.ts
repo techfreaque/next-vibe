@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Tytuł",
     titleShort: "Serwer dev",
     description:
-      "Uruchamia serwer deweloperski. Każdy folder ma jeden serwer Atlas i jeden Hermes: ponowny start go zastępuje. Serwery innych folderów działają dalej.",
+      "Uruchamia serwer deweloperski. Każdy folder ma dla każdej witryny jeden serwer Atlas i jeden Hermes: ponowny start go zastępuje. Domyślny port to 3000 dla Atlas i 3002 dla Hermes. Gdy zajmuje go inna instancja lub program, port jest o 10 wyższy: 3010, 3020.",
     form: {
       title: "Konfiguracja",
       description: "Skonfiguruj parametry",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       port: {
         title: "Port",
         description:
-          "Żądany port. Jeśli jest zajęty, serwer użyje następnego wolnego.",
+          "Port dla tego startu. Jeśli jest zajęty, serwer użyje portu o 10 wyższego.",
       },
       skipGeneratorWatcher: {
         title: "Pomiń obserwator generatora",

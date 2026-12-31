@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Dev",
     titleShort: "Servidor Dev",
     description:
-      "Inicia el servidor de desarrollo. Cada carpeta tiene un servidor Atlas y uno Hermes: un nuevo inicio lo reemplaza. Los servidores de otras carpetas siguen activos.",
+      "Inicia el servidor de desarrollo. Cada carpeta tiene un servidor Atlas y uno Hermes por sitio: un nuevo inicio lo reemplaza. El puerto por defecto es 3000 para Atlas y 3002 para Hermes. Si lo usa otra instancia u otro programa, son 10 más: 3010, 3020.",
     form: {
       title: "Configuración de Dev",
       description: "Configurar parámetros dev",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       port: {
         title: "Port",
         description:
-          "Puerto deseado. Si está ocupado, el servidor usa el siguiente libre.",
+          "Puerto de este inicio. Si está ocupado, el servidor usa uno 10 más alto.",
       },
       skipGeneratorWatcher: {
         title: "Skip Generator Watcher",

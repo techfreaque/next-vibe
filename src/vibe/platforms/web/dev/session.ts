@@ -1,26 +1,30 @@
 /**
  * One dev server per role (Atlas, Hermes), site and folder. A new start replaces
- * the one this role and site's PID file names. Servers of other sites and folders
- * are never touched: the new one takes the next free port beside them.
+ * the running one. Servers of other sites and folders are never touched: the new
+ * one takes a port 10 higher beside them.
  */
 
 import { createServer } from "node:net";
 
 import { parseError } from "../../../core/utils/parse-error";
-import { rememberSideSitePort } from "../../../env/side-site";
 import type { EndpointLogger } from "../../../logger/types";
 import {
   DEV_VITE_SHUTDOWN_GRACE_MS,
   foreignPidFileReason,
+  getPidOnPort,
   killPreviousInstance,
-  LOCAL_BASE_PORT,
   readPidFilePort,
   writePidFile,
 } from "../pid";
+import {
+  describeProcess,
+  type DevServerId,
+  takeServerLock,
+} from "./server-lock";
 import { acquireDevStartupLock } from "./startup-lock";
 
-/** Defaults of `vibe start` and Hermes dev: another server does not move there. */
-const SIBLING_PORTS: readonly number[] = [3001, LOCAL_BASE_PORT];
+/** From one instance to the next: 3000, 3010, 3020. The inner ports move along. */
+const PORT_STEP = 10;
 /** A stopped server's sockets can stay for a moment. */
 const PORT_RELEASE_MS = 2000;
 
@@ -33,44 +37,53 @@ function isPortFree(port: number): Promise<boolean> {
   });
 }
 
-async function arePortsFree(ports: readonly number[]): Promise<boolean> {
+async function firstTakenPort(
+  ports: readonly number[],
+): Promise<number | undefined> {
   for (const port of ports) {
     if (!(await isPortFree(port))) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** The first port from `wanted` on where every port the server opens is free. */
-async function nextFreePort(
-  wanted: number,
-  portsFor: (port: number) => readonly number[],
-): Promise<number | undefined> {
-  for (let port = wanted; Math.max(...portsFor(port)) <= 65_535; port++) {
-    if (port !== wanted && SIBLING_PORTS.includes(port)) {
-      continue;
-    }
-    if (await arePortsFree(portsFor(port))) {
       return port;
     }
   }
   return undefined;
 }
 
-/** Take over this folder's PID file and choose the port. A string is the reason why not. */
+/** The first instance port from `wanted` on where every port the server opens is free. */
+async function choosePort(
+  wanted: number,
+  portsFor: (port: number) => readonly number[],
+): Promise<{ port: number; reason: string } | undefined> {
+  let reason = "";
+  for (let port = wanted; Math.max(...portsFor(port)) <= 65_535; ) {
+    const taken = await firstTakenPort(portsFor(port));
+    if (taken === undefined) {
+      return { port, reason };
+    }
+    reason ||= `. Not ${String(wanted)}: ${describeProcess(getPidOnPort(taken))} uses ${taken === wanted ? "it" : `its inner port ${String(taken)}`}`;
+    port += PORT_STEP;
+  }
+  return undefined;
+}
+
+/** Whether a server got this port by default, and not from --port. */
+function isInstancePort(port: number, defaultPort: number): boolean {
+  return port >= defaultPort && (port - defaultPort) % PORT_STEP === 0;
+}
+
+/** Take over this folder's server of the role and site, and choose the port. A string is the reason why not. */
 export async function claimDevSession(params: {
+  id: DevServerId;
   pidFile: string;
-  /** Where a side site notes its port, to get the same one next time. */
-  portFile: string;
-  wantedPort: number;
+  /** The port of --port. Without it a restart keeps the port it had. */
+  explicitPort: number | undefined;
+  defaultPort: number;
   /** All ports the server opens when its public one is `port`. */
   portsFor: (port: number) => readonly number[];
   /** Runs once the previous server has ended and written its last log line. */
   onClaim: () => void;
   logger: EndpointLogger;
 }): Promise<number | string> {
-  const { pidFile, wantedPort, portsFor, logger } = params;
+  const { id, pidFile, explicitPort, defaultPort, portsFor, logger } = params;
   const foreign = foreignPidFileReason(pidFile);
   if (foreign !== undefined) {
     return foreign;
@@ -82,9 +95,9 @@ export async function claimDevSession(params: {
       : `Could not claim ${pidFile}. ${lock.error.message}`;
   }
   try {
-    const previousPort = readPidFilePort(pidFile);
+    const pidFilePort = readPidFilePort(pidFile) ?? undefined;
     const warnings: Parameters<EndpointLogger["warn"]>[] = [];
-    killPreviousInstance(
+    const ended = killPreviousInstance(
       pidFile,
       {
         ...logger,
@@ -97,28 +110,42 @@ export async function claimDevSession(params: {
       false,
       DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
     );
+    const serverLock = await takeServerLock(
+      id,
+      DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
+    );
+    if (typeof serverLock === "string") {
+      return serverLock;
+    }
+    const previousPort = ended ? pidFilePort : serverLock.previousPort;
+    const wantedPort =
+      explicitPort ??
+      (previousPort !== undefined && isInstancePort(previousPort, defaultPort)
+        ? previousPort
+        : defaultPort);
     if (previousPort === wantedPort) {
       const deadline = Date.now() + PORT_RELEASE_MS;
       while (
-        !(await arePortsFree(portsFor(wantedPort))) &&
+        (await firstTakenPort(portsFor(wantedPort))) !== undefined &&
         Date.now() < deadline
       ) {
         await Bun.sleep(100);
       }
     }
-    const port = await nextFreePort(wantedPort, portsFor);
-    if (port === undefined) {
+    const chosen = await choosePort(wantedPort, portsFor);
+    if (chosen === undefined) {
       return `No free port from ${wantedPort} on. Choose another one with --port=N.`;
     }
+    const { port, reason } = chosen;
     params.onClaim();
     for (const args of warnings) {
       logger.warn(...args);
     }
     writePidFile(pidFile, logger, [], port);
-    rememberSideSitePort(params.portFile, port);
-    if (port !== wantedPort) {
-      logger.vibe(`Port ${wantedPort} is in use, taking ${port}`);
-    }
+    serverLock.note(port);
+    logger.vibe(
+      `${id.role} of the site ${id.site}: http://localhost:${String(port)}${reason}`,
+    );
     return port;
   } catch (error) {
     return `Could not start the dev server. ${parseError(error).message}`;

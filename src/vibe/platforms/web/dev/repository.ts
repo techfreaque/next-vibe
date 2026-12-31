@@ -23,7 +23,6 @@ import {
   PREFERRED_DB_HOST_ENV,
 } from "../../../core/utils/process-shutdown";
 import { recordDerivedEnvKeys } from "../../../env/derived-env";
-import { devPortFile } from "../../../env/side-site";
 import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../../env/site";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
@@ -50,6 +49,7 @@ import type { Task } from "../../../tasks/unified-runner/types";
 import { setupServerErrorHandlers } from "../../cli/runtime/execution-errors";
 import { ServerFramework } from "../enum";
 import {
+  ATLAS_BASE_PORT,
   ATLAS_PID_FILE,
   cleanupPidFile,
   DEV_VITE_SHUTDOWN_GRACE_MS,
@@ -120,20 +120,24 @@ export class DevRepository {
 
     const side = sideSite();
 
-    // Wanted port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
-    const wantedPort =
-      data.port ??
-      (isLocalDev && side === undefined ? LOCAL_BASE_PORT : undefined) ??
-      DevRepository.portFromUrl(coreEnv.NEXT_PUBLIC_APP_URL) ??
-      3000;
+    // NEXT_PUBLIC_APP_URL names the server of the home site's Atlas only.
+    const defaultPort = isLocalDev
+      ? LOCAL_BASE_PORT
+      : ((side === undefined
+          ? DevRepository.portFromUrl(coreEnv.NEXT_PUBLIC_APP_URL)
+          : undefined) ?? ATLAS_BASE_PORT);
     const tanstack = data.framework === ServerFramework.TANSTACK;
     const { resolveWebProxyPorts } = await import("../proxy");
 
     const pidFile = DevRepository.activePidFile;
     const port = await claimDevSession({
+      id: {
+        role: isLocalDev ? "Hermes" : "Atlas",
+        site: process.env[SITE_ENV_KEY] || DEFAULT_SITE,
+      },
       pidFile,
-      portFile: devPortFile(process.cwd(), isLocalDev),
-      wantedPort,
+      explicitPort: data.port,
+      defaultPort,
       portsFor: (candidate) => {
         const { appPort, wsPort, disableProxy } =
           resolveWebProxyPorts(candidate);

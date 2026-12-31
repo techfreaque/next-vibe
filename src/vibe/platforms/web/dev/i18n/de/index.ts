@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Titel",
     titleShort: "Dev-Server",
     description:
-      "Startet den Entwicklungsserver. Jeder Ordner hat einen Atlas- und einen Hermes-Server: Ein neuer Start ersetzt ihn. Server anderer Ordner laufen weiter.",
+      "Startet den Entwicklungsserver. Jeder Ordner hat je Website einen Atlas- und einen Hermes-Server: Ein neuer Start ersetzt ihn. Standardport ist 3000 für Atlas und 3002 für Hermes. Belegt ihn eine andere Instanz oder ein anderes Programm, sind es 10 mehr: 3010, 3020.",
     form: {
       title: "Konfiguration",
       description: "Parameter konfigurieren",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       port: {
         title: "Port",
         description:
-          "Gewünschter Port. Ist er belegt, nimmt der Server den nächsten freien.",
+          "Port für diesen Start. Ist er belegt, nimmt der Server einen um 10 höheren.",
       },
       skipGeneratorWatcher: {
         title: "Generator-Watcher überspringen",

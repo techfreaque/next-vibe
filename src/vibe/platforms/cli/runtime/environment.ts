@@ -14,9 +14,14 @@ import { config } from "dotenv";
 import { recordDerivedEnvKeys } from "../../../env/derived-env";
 import { argvPreviewMode, isStartCommand } from "../../../env/detect";
 import { findProjectEnvironment } from "../../../env/project-environment";
-import { devPortFile, sideSitePort } from "../../../env/side-site";
 import { sideSite } from "../../../env/site";
 import { Platform } from "../../platforms";
+import {
+  ATLAS_BASE_PORT,
+  devPidFileFor,
+  LOCAL_BASE_PORT,
+  readPidFilePort,
+} from "../../web/pid";
 import { runtimeEnvPlaceholder } from "./runtime-env-placeholders";
 
 /**
@@ -50,9 +55,10 @@ function applySideSite(root: string): void {
     );
     process.exit(1);
   }
-  const port = sideSitePort(
-    devPortFile(root, process.env["IS_PREVIEW_MODE"] === "true"),
-  );
+  const isHermes = process.env["IS_PREVIEW_MODE"] === "true";
+  const port =
+    readPidFilePort(join(root, devPidFileFor(isHermes))) ??
+    (isHermes ? LOCAL_BASE_PORT : ATLAS_BASE_PORT);
   process.env["NEXT_PUBLIC_APP_URL"] = `http://localhost:${String(port)}`;
   recordDerivedEnvKeys(process.env, ["NEXT_PUBLIC_APP_URL"]);
 }
