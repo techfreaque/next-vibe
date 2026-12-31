@@ -63032,6 +63032,7 @@ const chunk6: EndpointMeta[] = [
               running: { id: "own-model-1", name: "Qwen 3.6 27B" },
             },
           ],
+          audiences: ["enums.userRole.customer", "enums.userRole.admin"],
           revision: "initial",
         },
       },
@@ -63087,6 +63088,7 @@ const chunk6: EndpointMeta[] = [
               running: { id: "own-model-1", name: "Qwen 3.6 27B" },
             },
           ],
+          audiences: ["enums.userRole.customer", "enums.userRole.admin"],
           revision: "initial",
           decisions: {
             approved: { "own-model-1": [] },
@@ -66966,6 +66968,8 @@ const chunk6: EndpointMeta[] = [
       responses: {
         default: {
           available: [
+            "website",
+            "creditSales",
             "invoicing",
             "purchasing",
             "accounting",
@@ -66981,8 +66985,11 @@ const chunk6: EndpointMeta[] = [
             "documents",
             "ai",
             "reports",
+            "vibewerkCloud",
           ],
           enabled: [
+            "website",
+            "creditSales",
             "invoicing",
             "purchasing",
             "accounting",
@@ -66998,6 +67005,7 @@ const chunk6: EndpointMeta[] = [
             "documents",
             "ai",
             "reports",
+            "vibewerkCloud",
           ],
           revision: "initial",
           locked: false,
@@ -67029,6 +67037,8 @@ const chunk6: EndpointMeta[] = [
       responses: {
         default: {
           available: [
+            "website",
+            "creditSales",
             "invoicing",
             "purchasing",
             "accounting",
@@ -67044,8 +67054,11 @@ const chunk6: EndpointMeta[] = [
             "documents",
             "ai",
             "reports",
+            "vibewerkCloud",
           ],
           enabled: [
+            "website",
+            "creditSales",
             "invoicing",
             "purchasing",
             "accounting",
@@ -67061,6 +67074,7 @@ const chunk6: EndpointMeta[] = [
             "documents",
             "ai",
             "reports",
+            "vibewerkCloud",
           ],
           revision: "initial",
           locked: false,
@@ -67092,6 +67106,8 @@ const chunk6: EndpointMeta[] = [
       responses: {
         default: {
           available: [
+            "website",
+            "creditSales",
             "invoicing",
             "purchasing",
             "accounting",
@@ -67107,8 +67123,11 @@ const chunk6: EndpointMeta[] = [
             "documents",
             "ai",
             "reports",
+            "vibewerkCloud",
           ],
           enabled: [
+            "website",
+            "creditSales",
             "invoicing",
             "purchasing",
             "accounting",
@@ -67124,6 +67143,7 @@ const chunk6: EndpointMeta[] = [
             "documents",
             "ai",
             "reports",
+            "vibewerkCloud",
           ],
           revision: "initial",
           locked: false,
@@ -68568,6 +68588,7 @@ const chunk6: EndpointMeta[] = [
               roles: ["enums.userRole.customer"],
             },
           ],
+          audiences: ["enums.userRole.customer", "enums.userRole.admin"],
         },
       },
     },
@@ -68598,6 +68619,7 @@ const chunk6: EndpointMeta[] = [
               roles: ["enums.userRole.customer"],
             },
           ],
+          audiences: ["enums.userRole.customer", "enums.userRole.admin"],
         },
       },
     },
