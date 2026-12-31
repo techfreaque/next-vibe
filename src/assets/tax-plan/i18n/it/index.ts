@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
       totalTax: "Ammortamento fiscale",
       netDelta: "Differenza civilistico − fiscale",
       configured: "Cespiti configurati",
+      allAssets: "Cespiti in totale: {{count}}",
     },
     columns: {
       asset: "Cespite",

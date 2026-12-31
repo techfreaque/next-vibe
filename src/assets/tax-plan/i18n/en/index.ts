@@ -86,6 +86,7 @@ export const translations = {
       totalTax: "Annual tax depreciation",
       netDelta: "Book minus tax delta",
       configured: "Configured assets",
+      allAssets: "Assets in total: {{count}}",
     },
     columns: {
       asset: "Asset",

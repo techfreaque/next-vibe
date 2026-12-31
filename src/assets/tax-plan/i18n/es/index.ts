@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
       totalTax: "Depreciación fiscal",
       netDelta: "Diferencia contable − fiscal",
       configured: "Activos configurados",
+      allAssets: "Activos en total: {{count}}",
     },
     columns: {
       asset: "Activo",

@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
       totalTax: "Amortyzacja podatkowa",
       netDelta: "Różnica bilans − podatek",
       configured: "Skonfigurowane aktywa",
+      allAssets: "Wszystkie środki trwałe: {{count}}",
     },
     columns: {
       asset: "Środek trwały",

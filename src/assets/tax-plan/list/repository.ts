@@ -10,6 +10,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
@@ -37,6 +39,8 @@ import type {
   AssetTaxPlanListRequest,
   AssetTaxPlanListResponse,
 } from "./definition";
+import { taxPlanFigures } from "./figures";
+import { taxPlanDashboard } from "./layout";
 
 function canWriteTaxPlan(role: string): boolean {
   return (
@@ -47,6 +51,52 @@ function canWriteTaxPlan(role: string): boolean {
 }
 
 export class AssetTaxPlanListRepository {
+  /** The plan under its numbers, or as their source the numbers of one read. */
+  static async open(
+    data: AssetTaxPlanListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AssetTaxPlanListResponse>> {
+    const plan = await this.list(
+      {
+        ...data,
+        fiscalYear: data.fiscalYear ?? data.range?.from.getUTCFullYear(),
+      },
+      user.id,
+      logger,
+      locale,
+    );
+    if (!plan.success) {
+      return plan;
+    }
+    if (data.figures?.length) {
+      return success({ ...plan.data, ...taxPlanFigures(plan.data, locale) });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: taxPlanDashboard,
+      title: scopedTranslation.scopedT(locale).t("list.title"),
+      actor: { user, locale },
+      companyId: data.companyId,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        data.companyId,
+        logger,
+        locale,
+      ),
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        fiscalYear: plan.data.resolvedFiscalYear,
+        ...(data.assetId ? { assetId: data.assetId } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...plan.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async list(
     data: AssetTaxPlanListRequest,
     userId: string,
@@ -262,6 +312,7 @@ export class AssetTaxPlanListRepository {
         fiscalYear,
         assetItems.map((item) => ({
           hasProfile: item.profile !== null,
+          currency: item.currency,
           reconciliation: item.reconciliation,
         })),
       );

@@ -45,7 +45,6 @@ import {
   companies,
   companyMembers,
 } from "@/companies/db";
-import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { expenseLines, expenseReports } from "@/expenses/db";
 import {
@@ -79,12 +78,12 @@ import type {
   TaxReportResponseOutput,
 } from "./definition";
 import { TaxReportDirection, type TaxReportDirectionValue } from "./enum";
-import { taxReportDashboard } from "./layout";
 import {
   expenseInputVatDeducted,
   expensePostingJoin,
   postedExpenseScope,
 } from "./expense-vat";
+import { taxReportDashboard } from "./layout";
 import {
   billSettlementPostingJoin,
   billSettlementScope,
@@ -109,19 +108,17 @@ export class TaxReportRepository {
       return report;
     }
     const companyId = report.data.reportCompanyId;
-    const manager = await CompanyAuthRepository.requireMember(
-      user.id,
-      companyId,
-      CompanyMemberRole.ADMIN,
-      logger,
-      locale,
-    );
     const dashboard = await SenseDashboardRepository.open({
       shipped: taxReportDashboard,
       title: scopedTranslation.scopedT(locale).t("report.title"),
       actor: { user, locale },
       companyId,
-      canShare: manager.success,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        companyId,
+        logger,
+        locale,
+      ),
       defaultRange: {
         from: new Date(report.data.reportDateFrom),
         to: nextAccountingDay(new Date(report.data.reportDateTo)),

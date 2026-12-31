@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
       totalTax: "Penyusutan pajak tahunan",
       netDelta: "Selisih komersial − pajak",
       configured: "Aset terkonfigurasi",
+      allAssets: "Total aset: {{count}}",
     },
     columns: {
       asset: "Aset",

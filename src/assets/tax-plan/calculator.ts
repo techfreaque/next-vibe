@@ -564,55 +564,53 @@ export function reconcileAssetBookVsTax(params: {
   };
 }
 
+/** What one currency adds up to. Different currencies are never added. */
+export interface CurrencyReconciliation {
+  currency: string;
+  bookDepreciationCents: number;
+  taxDepreciationCents: number;
+  bookMinusTaxDeltaCents: number;
+  addBackCents: number;
+  deductionCents: number;
+}
+
 export interface CompanyReconciliationSummary {
   fiscalYear: number;
   totalAssets: number;
   configuredAssets: number;
-  totalBookDepreciationCents: number;
-  totalTaxDepreciationCents: number;
-  totalBookMinusTaxDeltaCents: number;
-  totalAddBackCents: number;
-  totalDeductionCents: number;
+  byCurrency: CurrencyReconciliation[];
 }
 
 export function summarizeCompanyReconciliation(
   fiscalYear: number,
   items: readonly {
     hasProfile: boolean;
+    currency: string;
     reconciliation: AssetAnnualReconciliation;
   }[],
 ): CompanyReconciliationSummary {
-  let configuredAssets = 0;
-  let totalBookDepreciationCents = 0;
-  let totalTaxDepreciationCents = 0;
-  let totalAddBackCents = 0;
-  let totalDeductionCents = 0;
-
-  for (const item of items) {
-    if (item.hasProfile) {
-      configuredAssets += 1;
-    }
-    totalBookDepreciationCents +=
-      item.reconciliation.annualBookDepreciationCents;
-    totalTaxDepreciationCents += item.reconciliation.annualTaxDepreciationCents;
-    if (item.reconciliation.bookMinusTaxDeltaCents > 0) {
-      totalAddBackCents += item.reconciliation.bookMinusTaxDeltaCents;
-    } else if (item.reconciliation.bookMinusTaxDeltaCents < 0) {
-      totalDeductionCents += Math.abs(
-        item.reconciliation.bookMinusTaxDeltaCents,
-      );
-    }
+  const byCurrency = new Map<string, CurrencyReconciliation>();
+  for (const { currency, reconciliation } of items) {
+    const delta = reconciliation.bookMinusTaxDeltaCents;
+    const total = byCurrency.get(currency) ?? {
+      currency,
+      bookDepreciationCents: 0,
+      taxDepreciationCents: 0,
+      bookMinusTaxDeltaCents: 0,
+      addBackCents: 0,
+      deductionCents: 0,
+    };
+    total.bookDepreciationCents += reconciliation.annualBookDepreciationCents;
+    total.taxDepreciationCents += reconciliation.annualTaxDepreciationCents;
+    total.bookMinusTaxDeltaCents += delta;
+    total.addBackCents += Math.max(delta, 0);
+    total.deductionCents += Math.max(-delta, 0);
+    byCurrency.set(currency, total);
   }
-
   return {
     fiscalYear,
     totalAssets: items.length,
-    configuredAssets,
-    totalBookDepreciationCents,
-    totalTaxDepreciationCents,
-    totalBookMinusTaxDeltaCents:
-      totalBookDepreciationCents - totalTaxDepreciationCents,
-    totalAddBackCents,
-    totalDeductionCents,
+    configuredAssets: items.filter(({ hasProfile }) => hasProfile).length,
+    byCurrency: [...byCurrency.values()],
   };
 }

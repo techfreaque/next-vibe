@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
       totalTax: "Ročné daňové odpisy",
       netDelta: "Rozdiel účtovné − daňové",
       configured: "Nastavený majetok",
+      allAssets: "Majetok spolu: {{count}}",
     },
     columns: {
       asset: "Majetok",

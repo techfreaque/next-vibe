@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
       totalTax: "वार्षिक कर मूल्यह्रास",
       netDelta: "पुस्तक − कर अंतर",
       configured: "कॉन्फ़िगर परिसंपत्तियाँ",
+      allAssets: "कुल परिसंपत्तियाँ: {{count}}",
     },
     columns: {
       asset: "परिसंपत्ति",

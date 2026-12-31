@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -293,14 +294,29 @@ describe("Tax depreciation calculator (pure integer-cent math)", () => {
     expect(deduction.adjustmentType).toBe("DEDUCTION");
 
     const summary = summarizeCompanyReconciliation(2026, [
-      { hasProfile: true, reconciliation: addBack },
-      { hasProfile: true, reconciliation: deduction },
+      { hasProfile: true, currency: "EUR", reconciliation: addBack },
+      { hasProfile: true, currency: "EUR", reconciliation: deduction },
+      { hasProfile: false, currency: "USD", reconciliation: deduction },
     ]);
-    expect(summary.totalBookDepreciationCents).toBe(450_000);
-    expect(summary.totalTaxDepreciationCents).toBe(400_000);
-    expect(summary.totalBookMinusTaxDeltaCents).toBe(50_000);
-    expect(summary.totalAddBackCents).toBe(100_000);
-    expect(summary.totalDeductionCents).toBe(50_000);
+    expect(summary).toMatchObject({ totalAssets: 3, configuredAssets: 2 });
+    expect(summary.byCurrency).toEqual([
+      {
+        currency: "EUR",
+        bookDepreciationCents: 450_000,
+        taxDepreciationCents: 400_000,
+        bookMinusTaxDeltaCents: 50_000,
+        addBackCents: 100_000,
+        deductionCents: 50_000,
+      },
+      {
+        currency: "USD",
+        bookDepreciationCents: 150_000,
+        taxDepreciationCents: 200_000,
+        bookMinusTaxDeltaCents: -50_000,
+        addBackCents: 0,
+        deductionCents: 50_000,
+      },
+    ]);
   });
 });
 
@@ -437,9 +453,46 @@ describe("Tax depreciation DB persistence, reconciliation, RBAC & company isolat
     expect(assetRow?.reconciliation.annualTaxDepreciationCents).toBe(200_000);
     expect(assetRow?.reconciliation.bookMinusTaxDeltaCents).toBe(99_795);
     expect(assetRow?.reconciliation.adjustmentType).toBe("ADD_BACK");
-    expect(listed2026.data.reconciliationSummary.totalAddBackCents).toBe(
-      99_795,
+    expect(
+      listed2026.data.reconciliationSummary.byCurrency[0]?.addBackCents,
+    ).toBe(99_795);
+
+    // The figures repeat the plan, for the year of the asked period.
+    const viewer = {
+      id: viewerId,
+      leadId: crypto.randomUUID(),
+      isPublic: false as const,
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const figures = await AssetTaxPlanListRepository.open(
+      {
+        companyId,
+        figures: ["taxPlanBook"],
+        range: { from: new Date("2026-04-01"), to: new Date("2026-07-01") },
+      },
+      viewer,
+      logger,
+      defaultLocale,
     );
+    expect(
+      figures.success && [
+        figures.data.taxPlanBook?.current.value,
+        figures.data.taxPlanTax?.current.value,
+        figures.data.taxPlanDifference?.current.value,
+        figures.data.taxPlanConfigured?.current.value,
+      ],
+    ).toEqual([2997.95, 2000, 997.95, 1]);
+    // A viewer arranges the numbers for themselves, not for the company.
+    const opened = await AssetTaxPlanListRepository.open(
+      { companyId, fiscalYear: 2026, editing: true },
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(opened.success && opened.data.view).toMatchObject({
+      canShare: false,
+      blocks: [{}, {}, {}, {}],
+    });
 
     // List for interrupted year 2027: tax charge = 0, book = 299,795 => delta = +299,795
     const listed2027 = await AssetTaxPlanListRepository.list(

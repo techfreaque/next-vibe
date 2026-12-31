@@ -6,6 +6,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -29,6 +35,7 @@ import {
   TAX_PLAN_VERIFICATION_STATUSES,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { ASSET_TAX_PLAN_ALIAS } from "./layout";
 
 const AssetTaxPlanListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AssetTaxPlanListWidget })),
@@ -129,20 +136,29 @@ export const reconciliationSummarySchema = z.object({
   fiscalYear: z.number().int(),
   totalAssets: z.number().int().nonnegative(),
   configuredAssets: z.number().int().nonnegative(),
-  totalBookDepreciationCents: z.number().int().nonnegative(),
-  totalTaxDepreciationCents: z.number().int().nonnegative(),
-  totalBookMinusTaxDeltaCents: z.number().int(),
-  totalAddBackCents: z.number().int().nonnegative(),
-  totalDeductionCents: z.number().int().nonnegative(),
+  byCurrency: z.array(
+    z.object({
+      currency: z.string(),
+      bookDepreciationCents: z.number().int().nonnegative(),
+      taxDepreciationCents: z.number().int().nonnegative(),
+      bookMinusTaxDeltaCents: z.number().int(),
+      addBackCents: z.number().int().nonnegative(),
+      deductionCents: z.number().int().nonnegative(),
+    }),
+  ),
 });
 
 const EXAMPLE_PROFILE_ID = "00000000-0000-4000-8000-000000000080";
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.fiscalYear",
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["assets", "tax-plan", "list"],
-  aliases: ["assets-tax-plan-list"],
+  aliases: [ASSET_TAX_PLAN_ALIAS],
   allowedRoles: assetRoles,
   title: "list.title" as const,
   titleShort: "list.titleShort" as const,
@@ -160,6 +176,24 @@ const { GET } = createEndpoint({
     render: AssetTaxPlanListWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "fields.fiscalYear",
+        figures: "fields.reconciliationSummary",
+      }),
+      taxPlanBook: senseFigureField(scopedTranslation, "scalar", {
+        label: "list.metrics.totalBook",
+      }),
+      taxPlanTax: senseFigureField(scopedTranslation, "scalar", {
+        label: "list.metrics.totalTax",
+      }),
+      taxPlanDifference: senseFigureField(scopedTranslation, "scalar", {
+        label: "list.metrics.netDelta",
+      }),
+      taxPlanConfigured: senseFigureField(scopedTranslation, "scalar", {
+        label: "list.metrics.configured",
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -255,11 +289,16 @@ const { GET } = createEndpoint({
           fiscalYear: 2026,
           totalAssets: 1,
           configuredAssets: 1,
-          totalBookDepreciationCents: 240_000,
-          totalTaxDepreciationCents: 200_000,
-          totalBookMinusTaxDeltaCents: 40_000,
-          totalAddBackCents: 40_000,
-          totalDeductionCents: 0,
+          byCurrency: [
+            {
+              currency: "EUR",
+              bookDepreciationCents: 240_000,
+              taxDepreciationCents: 200_000,
+              bookMinusTaxDeltaCents: 40_000,
+              addBackCents: 40_000,
+              deductionCents: 0,
+            },
+          ],
         },
         assets: [
           {

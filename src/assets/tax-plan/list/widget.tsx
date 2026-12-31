@@ -1,12 +1,12 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { Settings } from "next-vibe/ui/components/icons/Settings";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -86,7 +86,6 @@ export function AssetTaxPlanListWidget({
       : undefined;
   const assets = scoped?.assets ?? [];
   const currency = scoped?.currency ?? "EUR";
-  const summary = scoped?.reconciliationSummary;
 
   const activeAsset =
     assets.find((item) => item.assetId === selectedAssetId) ??
@@ -334,36 +333,7 @@ export function AssetTaxPlanListWidget({
         </Div>
       )}
 
-      <Div className="grid grid-cols-1 gap-3 @md:grid-cols-4">
-        <MetricCard
-          label={t("list.metrics.totalBook")}
-          value={formatMoney(
-            (summary?.totalBookDepreciationCents ?? 0) / 100,
-            currency,
-            locale,
-          )}
-        />
-        <MetricCard
-          label={t("list.metrics.totalTax")}
-          value={formatMoney(
-            (summary?.totalTaxDepreciationCents ?? 0) / 100,
-            currency,
-            locale,
-          )}
-        />
-        <MetricCard
-          label={t("list.metrics.netDelta")}
-          value={formatMoney(
-            (summary?.totalBookMinusTaxDeltaCents ?? 0) / 100,
-            currency,
-            locale,
-          )}
-        />
-        <MetricCard
-          label={t("list.metrics.configured")}
-          value={`${summary?.configuredAssets ?? 0} / ${summary?.totalAssets ?? 0}`}
-        />
-      </Div>
+      {scoped?.view && <SenseDashboardWidget inline filters={<></>} />}
 
       <SectionGroup title={t("list.reconciliationTitle")}>
         {reconciliationRows.length === 0 ? (

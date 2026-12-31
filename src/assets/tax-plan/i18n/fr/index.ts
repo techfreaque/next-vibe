@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
       totalTax: "Amortissement fiscal",
       netDelta: "Écart comptable − fiscal",
       configured: "Actifs configurés",
+      allAssets: "Actifs au total : {{count}}",
     },
     columns: {
       asset: "Immobilisation",

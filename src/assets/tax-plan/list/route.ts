@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      AssetTaxPlanListRepository.list(data, user.id, logger, locale),
+      AssetTaxPlanListRepository.open(data, user, logger, locale),
   },
 });

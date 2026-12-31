@@ -182,19 +182,17 @@ export class CashFlowRepository {
       return report;
     }
     const companyId = report.data.reportCompanyId;
-    const manager = await CompanyAuthRepository.requireMember(
-      user.id,
-      companyId,
-      CompanyMemberRole.ADMIN,
-      logger,
-      locale,
-    );
     const dashboard = await SenseDashboardRepository.open({
       shipped: cashFlowDashboard,
       title: scopedTranslation.scopedT(locale).t("title"),
       actor: { user, locale },
       companyId,
-      canShare: manager.success,
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        companyId,
+        logger,
+        locale,
+      ),
       defaultRange: {
         from: new Date(report.data.fromResponse),
         to: nextAccountingDay(new Date(report.data.toResponse)),

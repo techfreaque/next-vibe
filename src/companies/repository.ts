@@ -127,6 +127,26 @@ export class CompanyAuthRepository {
     }
   }
 
+  /** Owners and admins set layouts and defaults for everybody in the company. */
+  static async managesCompany(
+    userId: string,
+    companyId: string | null | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage = defaultLocale,
+  ): Promise<boolean> {
+    return companyId
+      ? (
+          await this.requireMember(
+            userId,
+            companyId,
+            CompanyMemberRole.ADMIN,
+            logger,
+            locale,
+          )
+        ).success
+      : false;
+  }
+
   /**
    * The company a screen shows: the chosen one, or the caller's first by name.
    * Null without any company.
