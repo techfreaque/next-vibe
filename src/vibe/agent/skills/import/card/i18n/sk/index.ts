@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       invalidCard:
         "Použi kartu postavy vo formáte .json alebo .png, ktorú si exportoval zo SillyTavern, Chub alebo RisuAI.",
       noCardInPng:
-        "V súbore PNG chýbajú údaje karty. Exportuj ho znova ako kartu postavy alebo použi súbor .json.",
+        "V súbore PNG chýbajú údaje karty. Aplikácie na fotky, messengery a snímky obrazovky ich odstraňujú. Stiahni si pôvodnú kartu a vyber ju zo súborov alebo použi súbor .json.",
       rateLimited:
         "Príliš veľa importov. Skús to znova po uplynutí čakacej doby ({{seconds}} s).",
     },

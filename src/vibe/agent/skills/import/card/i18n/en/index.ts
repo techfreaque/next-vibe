@@ -103,7 +103,7 @@ export const translations = {
       invalidCard:
         "Not a character card. Use the .json or .png file exported from SillyTavern, Chub or RisuAI.",
       noCardInPng:
-        "This PNG has no card data inside. Export it again as a character card, or use the .json file.",
+        "This PNG has no card data inside. Photo apps, messengers and screenshots remove it. Download the original card and pick it from your files, or use the .json file.",
       rateLimited: "Too many imports. Wait {{seconds}} seconds and try again.",
     },
     success: {

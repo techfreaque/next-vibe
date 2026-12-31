@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       invalidCard:
         "File ini bukan kartu karakter. Gunakan file .json atau .png yang diekspor dari SillyTavern, Chub, atau RisuAI.",
       noCardInPng:
-        "PNG ini tidak memuat data kartu. Ekspor ulang sebagai kartu karakter atau gunakan file .json.",
+        "PNG ini tidak memuat data kartu. Aplikasi foto, aplikasi chat, dan tangkapan layar menghapusnya. Unduh kartu aslinya lalu pilih dari file Anda, atau gunakan file .json.",
       rateLimited:
         "Terlalu banyak impor. Tunggu {{seconds}} detik, lalu coba lagi.",
     },

@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       invalidCard:
         "Keine Charakterkarte. Nutze die .json- oder .png-Datei, die SillyTavern, Chub oder RisuAI exportiert.",
       noCardInPng:
-        "Dieses PNG enthält keine Kartendaten. Exportiere es erneut als Charakterkarte oder nutze die .json-Datei.",
+        "Dieses PNG enthält keine Kartendaten. Foto-Apps, Messenger und Screenshots entfernen sie. Lade die Originalkarte herunter und wähle sie aus deinen Dateien, oder nutze die .json-Datei.",
       rateLimited:
         "Zu viele Importe. Warte {{seconds}} Sekunden und versuch es erneut.",
     },
