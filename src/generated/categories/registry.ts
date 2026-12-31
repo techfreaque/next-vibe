@@ -10750,6 +10750,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
           },
           {
+            alias: "refusal-index-saved-answers",
+            labels: {
+              "en-US": "Refusal Index answers",
+              "en-GLOBAL": "Refusal Index answers",
+              "de-DE": "Refusal-Index-Antworten",
+              "pl-PL": "Odpowiedzi Refusal Index",
+              "fr-FR": "Réponses du Refusal Index",
+              "it-IT": "Risposte del Refusal Index",
+              "es-ES": "Respuestas del Refusal Index",
+              "sk-SK": "Odpovede Refusal Index",
+              "hi-IN": "Refusal Index के जवाब",
+              "pt-BR": "Respostas do Refusal Index",
+              "id-ID": "Jawaban Refusal Index",
+            },
+          },
+          {
             alias: "refusal-index-runs",
             labels: {
               "en-US": "Refusal Index runs",
