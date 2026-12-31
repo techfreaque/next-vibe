@@ -20,6 +20,7 @@ import {
   documentationMediaUrl,
   findStorageUrls,
   parseStorageFileRef,
+  replaceStorageUrls,
 } from "./storage-url";
 
 const COLORS_AND_TEXTURES = [
@@ -574,7 +575,7 @@ export class ChatMediaNames {
         ? this.inlineName(uri, bareType)
         : inlineFilePlaceholder(bareType);
     }
-    let rewritten = typed
+    const rewritten = typed
       ? value
       : replaceInlineFiles(value, (uri, mimeType) =>
           inlineMediaType(uri)
@@ -596,17 +597,15 @@ export class ChatMediaNames {
         }
       }),
     );
+    const shown = new Map<string, string>();
     for (const url of urls) {
       const example = documentationMediaUrl(url);
       const file = example ? null : await this.link(url);
-      if (!typed) {
-        rewritten = rewritten.replaceAll(
-          url,
-          example ?? file?.name ?? "[Media unavailable]",
-        );
-      }
+      shown.set(url, example ?? file?.name ?? "[Media unavailable]");
     }
-    return rewritten;
+    return typed
+      ? rewritten
+      : replaceStorageUrls(rewritten, (url) => shown.get(url) ?? url);
   }
 
   async wireInput(

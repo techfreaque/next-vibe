@@ -246,6 +246,29 @@ describe("chat media names", () => {
     }
   });
 
+  it("names thousands of links in a long text without reading it once per link", async () => {
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: null,
+      denialCode: "attachment-no-thread-or-metadata",
+    });
+    const replaceAll = spyOn(String.prototype, "replaceAll");
+    try {
+      const links = Array.from({ length: 2000 }, () =>
+        buildStorageFilePath(origin, `${crypto.randomUUID()}.png`),
+      );
+      const line = (link: string): string => `![x](${link}) ${"word ".repeat(100)}`;
+      const text = links.map(line).join("\n");
+      replaceAll.mockClear();
+      const result = await names().modelText(text);
+      const passes = replaceAll.mock.contexts.filter((context) => String(context).length > 100_000);
+      expect(passes.length).toBeLessThan(5);
+      expect(result).toBe(links.map(() => line("[Media unavailable]")).join("\n"));
+    } finally {
+      replaceAll.mockRestore();
+      lookup.mockRestore();
+    }
+  });
+
   it("keeps media addresses pasted by the user and registers readable files", async () => {
     const filename = "44444444-4444-4444-8444-444444444444.webp";
     const path = buildStorageFilePath(origin, filename);
