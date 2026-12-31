@@ -235,7 +235,7 @@ export function SupportQueueControls({
                 <H2 className="text-base font-semibold">
                   {t("admin.workflow.replyHistory")}
                 </H2>
-                {value.view.origin === "default" && (
+                {value?.view?.origin === "default" && (
                   <Button
                     type="button"
                     size="sm"

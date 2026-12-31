@@ -20,17 +20,25 @@ import { Span } from "next-vibe/ui/components/span";
 import { type JSX, type ReactNode, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
-import type { SenseShape } from "../../views/contracts/schema";
+import type {
+  SenseResult,
+  SenseShape,
+  SenseUnit,
+} from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import {
+  DEFAULT_WINDOW_SIZE,
   displaysFor,
+  SENSE_COMPARISONS,
   SENSE_PERIODS,
   SENSE_STEP_INDICATORS,
   SENSE_WIDTHS,
+  SENSE_WINDOW_SIZES,
   type SenseBlock,
   type SenseStep,
   type ShownBlock,
 } from "../schema";
+import { isNumeric } from "./format";
 
 const NONE = "none";
 /** Place of a block behind "Show more". */
@@ -166,7 +174,29 @@ function BlockSettings({
   };
   const top = steps.find((step) => step.kind === "top");
   const limit = steps.find((step) => step.kind === "limit");
+  const compare = steps.find((step) => step.kind === "compare");
   const indicator = steps.find((step) => step.kind === "indicator");
+  const smoothing = SENSE_STEP_INDICATORS.find(
+    ({ tool }) => tool === indicator?.tool,
+  );
+  const windowSize =
+    (smoothing && indicator?.params?.[smoothing.param]) ?? DEFAULT_WINDOW_SIZE;
+  const smooth = (key: string, size: number): void => {
+    const chosen = SENSE_STEP_INDICATORS.find((item) => item.key === key);
+    put(
+      "indicator",
+      chosen && {
+        kind: "indicator",
+        tool: chosen.tool,
+        params: { [chosen.param]: size },
+      },
+    );
+  };
+  const numbers =
+    block.result?.kind === "groups" || block.result?.kind === "records"
+      ? block.result.columns.filter(isNumeric)
+      : [];
+  const limitScale = shownScale(limitUnit(block.result, limit?.column));
   return (
     <Div className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-muted/40 p-2 @md:grid-cols-2">
       <TextSetting
@@ -252,33 +282,70 @@ function BlockSettings({
       {shape === "series" && (
         <Choice
           label={t("edit.smooth")}
-          value={
-            SENSE_STEP_INDICATORS.find(({ tool }) => tool === indicator?.tool)
-              ?.key ?? NONE
-          }
+          value={smoothing?.key ?? NONE}
           options={[
             { value: NONE, label: t("edit.smoothNone") },
             ...SENSE_STEP_INDICATORS.map(({ key }) => ({
               value: key,
-              label: t(`edit.indicators.${key}`),
+              label: t(`edit.indicators.${key}`, { count: windowSize }),
             })),
           ]}
-          onSelect={(value) => {
-            const chosen = SENSE_STEP_INDICATORS.find(
-              ({ key }) => key === value,
-            );
-            put(
-              "indicator",
-              chosen && {
-                kind: "indicator",
-                tool: chosen.tool,
-                params: { [chosen.param]: 3 },
-              },
-            );
-          }}
+          onSelect={(value) => smooth(value, windowSize)}
         />
       )}
-      {acceptsLimit(shape) && (
+      {smoothing && (
+        <Choice
+          label={t("edit.windowSize")}
+          value={String(windowSize)}
+          options={[...new Set([...SENSE_WINDOW_SIZES, windowSize])]
+            .toSorted((a, b) => a - b)
+            .map((size) => ({ value: String(size), label: String(size) }))}
+          onSelect={(size) => smooth(smoothing.key, Number(size))}
+        />
+      )}
+      {shape === "scalar" && (block.result?.range || compare) && (
+        <Choice
+          label={t("edit.compare")}
+          value={compare?.with ?? NONE}
+          options={[
+            { value: NONE, label: t("edit.compareNone") },
+            ...SENSE_COMPARISONS.map((comparison) => ({
+              value: comparison,
+              label: t(`edit.comparisons.${comparison}`),
+            })),
+          ]}
+          onSelect={(comparison) =>
+            put(
+              "compare",
+              comparison === NONE
+                ? undefined
+                : { kind: "compare", with: comparison },
+            )
+          }
+        />
+      )}
+      {numbers.length > 0 && (
+        <Choice
+          label={t("edit.limitColumn")}
+          value={limit?.column ?? NONE}
+          options={[
+            { value: NONE, label: t("edit.noColumn") },
+            ...numbers.map((column) => ({
+              value: column.id,
+              label: column.label || column.id,
+            })),
+          ]}
+          onSelect={(column) =>
+            put(
+              "limit",
+              column === NONE
+                ? undefined
+                : { kind: "limit", when: limit?.when ?? "above", value: 0, column },
+            )
+          }
+        />
+      )}
+      {(acceptsLimit(shape) || limit?.column) && (
         <Choice
           label={t("edit.limit")}
           value={limit?.when ?? NONE}
@@ -291,7 +358,7 @@ function BlockSettings({
             put(
               "limit",
               when === "above" || when === "below"
-                ? { kind: "limit", when, value: limit?.value ?? 0 }
+                ? { ...limit, kind: "limit", when, value: limit?.value ?? 0 }
                 : undefined,
             )
           }
@@ -299,19 +366,46 @@ function BlockSettings({
       )}
       {limit && (
         <TextSetting
-          key={String(limit.value)}
+          key={`${limit.column ?? ""}:${limit.value}`}
           label={t("edit.limitValue")}
-          value={String(limit.value)}
+          value={String(limit.value / limitScale)}
           onCommit={(text) => {
             const value = Number(text.replace(",", "."));
             if (text.trim() && Number.isFinite(value)) {
-              put("limit", { ...limit, value });
+              put("limit", { ...limit, value: value * limitScale });
             }
           }}
         />
       )}
     </Div>
   );
+}
+
+function limitUnit(
+  result: SenseResult | null,
+  column: string | undefined,
+): SenseUnit | undefined {
+  switch (result?.kind) {
+    case "scalar":
+    case "goal":
+      return result.unit;
+    case "series":
+      return result.lines[0]?.unit;
+    case "groups":
+    case "records":
+      return result.columns.find(({ id }) => id === column)?.unit;
+    default:
+      return undefined;
+  }
+}
+
+/** Stored units per unit people read and type: cents per euro, shares per 1 %. */
+function shownScale(unit: SenseUnit | undefined): number {
+  return unit?.kind === "money" && unit.scale === "minor"
+    ? 10 ** unit.precision
+    : unit?.kind === "ratio"
+      ? 0.01
+      : 1;
 }
 
 function acceptsLimit(shape: SenseShape | undefined): boolean {

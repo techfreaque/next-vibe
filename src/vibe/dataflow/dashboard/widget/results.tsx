@@ -31,7 +31,12 @@ import {
 } from "../../../unified-ui/analytics/window";
 import type { SenseLink, SenseUnit } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
-import type { SenseDisplay, SensePeriod, ShownBlock } from "../schema";
+import type {
+  SenseComparison,
+  SenseDisplay,
+  SensePeriod,
+  ShownBlock,
+} from "../schema";
 import {
   formatCovered,
   formatUnit,
@@ -71,7 +76,7 @@ export function BlockResult({
   if (!result) {
     return (
       <Section heading={heading}>
-        <Note>{block.problem ?? t("view.failed")}</Note>
+        <Note>{block.problem ?? t("view.empty")}</Note>
       </Section>
     );
   }
@@ -81,7 +86,15 @@ export function BlockResult({
       return display === "alert" ? (
         <ScalarNotice result={result} {...shared} />
       ) : (
-        <ScalarTile result={result} {...shared} />
+        <ScalarTile
+          result={result}
+          comparison={
+            result.baseline
+              ? block.steps?.find((step) => step.kind === "compare")?.with
+              : undefined
+          }
+          {...shared}
+        />
       );
     case "goal":
       return <Goal result={result} display={display} {...shared} />;
@@ -126,8 +139,11 @@ function ScalarTile({
   alert,
   locale,
   onOpen,
-}: DisplayProps<"scalar">): JSX.Element {
+  comparison,
+}: DisplayProps<"scalar"> & { comparison?: SenseComparison }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
   const further = [
+    ...(comparison ? [t(`view.comparedWith.${comparison}`)] : []),
     ...(result.more ?? []).map(({ value, unit }) =>
       formatUnit(value, unit, locale),
     ),

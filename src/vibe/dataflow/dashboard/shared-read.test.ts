@@ -53,7 +53,7 @@ it("asks again after a failure", async () => {
     reads++;
     return reads === 1
       ? fail({
-          message: scopedTranslation.scopedT(props.locale).t("view.failed"),
+          message: scopedTranslation.scopedT(props.locale).t("view.empty"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         })
       : success(props.data);

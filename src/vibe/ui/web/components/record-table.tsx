@@ -31,6 +31,8 @@ export interface RecordTableProps {
     cells: Readonly<Record<string, ReactNode>>;
     onOpen?: () => void;
     expanded?: ReactNode;
+    /** Stands out among the other rows. */
+    marked?: boolean;
   }[];
   footer?: Readonly<Record<string, ReactNode>>;
   footerRows?: readonly {
@@ -113,7 +115,10 @@ export function RecordTable({
           <TableBody>
             {rows.map((row) => (
               <Fragment key={row.id}>
-                <TableRow onClick={row.onOpen} className="h-10">
+                <TableRow
+                  onClick={row.onOpen}
+                  className={cn("h-10", row.marked && "bg-warning/10")}
+                >
                   {columns.map(({ id, numeric }) => (
                     <TableCell
                       key={id}

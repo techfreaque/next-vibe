@@ -8,6 +8,7 @@ import "server-only";
 import { runOnLongRunningPool } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
 import {
+  comparedRange,
   type SenseBlock,
   type SensePeriod,
   sensePeriodRange,
@@ -45,6 +46,8 @@ interface RunBlocksInput {
   logger: EndpointLogger;
   now?: Date;
 }
+
+type SenseRow = Extract<SenseResult, { kind: "groups" }>["rows"][number];
 
 interface SourceNode {
   tool: string;
@@ -91,6 +94,27 @@ export async function runBlocks({
   };
 
   const nodes = new Map<string, SourceNode>();
+  const ask = (
+    { tool, figure }: SenseBlock["source"],
+    covered: TimeRange,
+    inheritsRange: boolean,
+  ): string => {
+    const nodeId = [
+      tool,
+      covered.from.toISOString(),
+      covered.to.toISOString(),
+      ...(defaultSourceParams && inheritsRange ? ["default"] : []),
+    ].join("|");
+    const node: SourceNode = nodes.get(nodeId) ?? {
+      tool,
+      range: covered,
+      figures: new Set(),
+      inheritsRange,
+    };
+    node.figures.add(figure);
+    nodes.set(nodeId, node);
+    return nodeId;
+  };
   const placed = blocks.map((block) => {
     const preset = period ?? block.period;
     const covered =
@@ -98,22 +122,14 @@ export async function runBlocks({
       (preset
         ? sensePeriodRange(preset, now)
         : (defaultRange ?? ctx.requestedRange));
-    const inheritsRange = !range && !preset;
-    const nodeId = [
-      block.source.tool,
-      covered.from.toISOString(),
-      covered.to.toISOString(),
-      ...(defaultSourceParams && inheritsRange ? ["default"] : []),
-    ].join("|");
-    const node: SourceNode = nodes.get(nodeId) ?? {
-      tool: block.source.tool,
-      range: covered,
-      figures: new Set(),
-      inheritsRange,
+    const compare = block.steps?.find((step) => step.kind === "compare");
+    return {
+      block,
+      nodeId: ask(block.source, covered, !range && !preset),
+      earlierId:
+        compare &&
+        ask(block.source, comparedRange(covered, compare.with, now), false),
     };
-    node.figures.add(block.source.figure);
-    nodes.set(nodeId, node);
-    return { block, nodeId };
   });
 
   const problems = new Map<string, string>();
@@ -146,12 +162,19 @@ export async function runBlocks({
   );
 
   const outcomes = await Promise.all(
-    placed.map(async ({ block, nodeId }): Promise<[string, BlockOutcome]> => {
+    placed.map(async (item): Promise<[string, BlockOutcome]> => {
+      const { block, nodeId, earlierId } = item;
       const source = results.get(`${nodeId}:${block.source.figure}`);
+      const earlier =
+        earlierId && results.get(`${earlierId}:${block.source.figure}`);
       return [
         block.id,
         source
-          ? await applySteps(block, source, ctx)
+          ? await applySteps(
+              block,
+              earlierId ? comparedWith(source, earlier || undefined) : source,
+              ctx,
+            )
           : { result: null, problem: problems.get(nodeId) },
       ];
     }),
@@ -159,21 +182,48 @@ export async function runBlocks({
   return new Map(outcomes);
 }
 
+/** The number of the earlier period, if it has the same unit. */
+function comparedWith(
+  result: SenseResult,
+  earlier: SenseResult | undefined,
+): SenseResult {
+  // A figure without a period is the same number at any time.
+  if (result.kind !== "scalar" || !result.range) {
+    return result;
+  }
+  const unit = JSON.stringify(result.unit);
+  const other = earlier?.kind === "scalar" ? earlier : undefined;
+  const further = other?.more?.find(
+    (amount) => JSON.stringify(amount.unit) === unit,
+  );
+  return {
+    ...result,
+    baseline:
+      other && JSON.stringify(other.unit) === unit
+        ? other.current
+        : further
+          ? { value: further.value, state: "ready" }
+          : null,
+  };
+}
+
 async function applySteps(
   block: SenseBlock,
   source: SenseResult,
   ctx: ExecutionContext,
 ): Promise<BlockOutcome> {
-  let result = source;
+  const steps = block.steps ?? [];
+  // Rows are marked first: a later step may hide the column with the limit.
+  let result = steps.reduce(markRows, source);
   let alert = false;
-  for (const [index, step] of (block.steps ?? []).entries()) {
+  for (const [index, step] of steps.entries()) {
     if (step.kind === "limit") {
       alert = passesLimit(result, step) || alert;
     } else if (step.kind === "top") {
       result = keepTop(result, step.count);
     } else if (step.kind === "columns") {
       result = keepColumns(result, step.ids);
-    } else if (result.kind === "series") {
+    } else if (step.kind === "indicator" && result.kind === "series") {
       result = await applyIndicator(`${block.id}#${index}`, step, result, ctx);
     }
   }
@@ -195,13 +245,33 @@ function newestValues(result: SenseResult): number[] {
   }
 }
 
-function passesLimit(
-  result: SenseResult,
-  step: Extract<SenseStep, { kind: "limit" }>,
-): boolean {
-  return newestValues(result).some((value) =>
-    step.when === "above" ? value > step.value : value < step.value,
-  );
+type LimitStep = Extract<SenseStep, { kind: "limit" }>;
+
+const isPast = (value: number, { when, value: limit }: LimitStep): boolean =>
+  when === "above" ? value > limit : value < limit;
+
+function passesLimit(result: SenseResult, step: LimitStep): boolean {
+  return newestValues(result).some((value) => isPast(value, step));
+}
+
+function markRows(result: SenseResult, step: SenseStep): SenseResult {
+  if (step.kind !== "limit" || !step.column) {
+    return result;
+  }
+  const { column } = step;
+  const mark = <TRow extends SenseRow>(row: TRow): TRow => {
+    const value = row.cells[column];
+    return (typeof value === "number" || typeof value === "string") &&
+      value !== "" &&
+      isPast(Number(value), step)
+      ? { ...row, marked: true }
+      : row;
+  };
+  return result.kind === "groups"
+    ? { ...result, rows: result.rows.map(mark) }
+    : result.kind === "records"
+      ? { ...result, rows: result.rows.map(mark) }
+      : result;
 }
 
 function keepTop(result: SenseResult, count: number): SenseResult {

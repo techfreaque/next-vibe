@@ -79,8 +79,10 @@ export const SENSE_PERIODS = [
   "this-month",
   "last-month",
   "this-quarter",
+  "last-quarter",
   "this-year",
   "last-year",
+  "last-7-days",
   "last-30-days",
   "last-12-months",
 ] as const;
@@ -108,10 +110,19 @@ export function sensePeriodRange(
       const start = month - (month % 3);
       return { from: day(year, start), to: day(year, start + 3) };
     }
+    case "last-quarter": {
+      const start = month - (month % 3);
+      return { from: day(year, start - 3), to: day(year, start) };
+    }
     case "this-year":
       return { from: day(year, 0), to: day(year + 1, 0) };
     case "last-year":
       return { from: day(year - 1, 0), to: day(year, 0) };
+    case "last-7-days":
+      return {
+        from: day(year, month, today - 6),
+        to: day(year, month, today + 1),
+      };
     case "last-30-days":
       return {
         from: day(year, month, today - 29),
@@ -124,14 +135,66 @@ export function sensePeriodRange(
   }
 }
 
+// ─── Comparison ──────────────────────────────────────────────────────────────
+
+/** What a number is measured against: the period before or a year earlier. */
+export const SENSE_COMPARISONS = ["previous", "last-year"] as const;
+export type SenseComparison = (typeof SENSE_COMPARISONS)[number];
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The days to compare a period with. A period that still runs is compared up
+ * to the same day, or its first days would always look like a slump.
+ */
+export function comparedRange(
+  { from, to }: { from: Date; to: Date },
+  comparison: SenseComparison,
+  now = new Date(),
+): { from: Date; to: Date } {
+  const wholeMonths = [from, to].every(
+    (date) => date.getUTCDate() === 1 && date.getTime() % DAY_MS === 0,
+  );
+  const months =
+    comparison === "last-year"
+      ? 12
+      : wholeMonths
+        ? (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+          to.getUTCMonth() -
+          from.getUTCMonth()
+        : 0;
+  const earlier = (date: Date): Date => {
+    if (months === 0) {
+      return new Date(date.getTime() + from.getTime() - to.getTime());
+    }
+    const shifted = new Date(date);
+    shifted.setUTCMonth(date.getUTCMonth() - months);
+    // A day the shorter month does not have: the end of that month.
+    if (shifted.getUTCDate() !== date.getUTCDate()) {
+      shifted.setUTCDate(1);
+    }
+    return shifted;
+  };
+  const tomorrow = day(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1,
+  );
+  const runs = tomorrow > from && tomorrow < to;
+  return { from: earlier(from), to: earlier(runs ? tomorrow : to) };
+}
+
 // ─── Steps ───────────────────────────────────────────────────────────────────
 
-/** Indicators the editor offers for values over time. */
+/** Indicators the editor offers for values over time, over so many values. */
 export const SENSE_STEP_INDICATORS = [
   { key: "average", tool: "vibe-sense-window-avg", param: "size" },
   { key: "sum", tool: "vibe-sense-window-sum", param: "size" },
   { key: "trend", tool: "vibe-sense-ema", param: "period" },
 ] as const;
+
+export const SENSE_WINDOW_SIZES = [2, 3, 4, 6, 7, 12, 14, 30] as const;
+export const DEFAULT_WINDOW_SIZE = 3;
 
 export const senseStepSchema = z.discriminatedUnion("kind", [
   /** An indicator endpoint, applied to every line of a series. */
@@ -150,9 +213,16 @@ export const senseStepSchema = z.discriminatedUnion("kind", [
     kind: z.literal("columns"),
     ids: z.array(z.string().min(1).max(80)).min(1).max(50),
   }),
+  /** Put one number next to the same number of an earlier period. */
+  z.object({
+    kind: z.literal("compare"),
+    with: z.enum(SENSE_COMPARISONS),
+  }),
   /** Evaluator: warn when the newest value passes a limit. */
   z.object({
     kind: z.literal("limit"),
+    /** Number column of a table: its rows past the limit are marked. */
+    column: z.string().min(1).max(80).optional(),
     when: z.enum(["above", "below"]),
     value: z.number(),
   }),
@@ -174,7 +244,7 @@ export const senseBlockSchema = z.object({
   title: z.string().trim().min(1).max(80).optional(),
   /** Used while the dashboard has no period of its own selected. */
   period: sensePeriodSchema.optional(),
-  steps: z.array(senseStepSchema).max(4).optional(),
+  steps: z.array(senseStepSchema).max(6).optional(),
   /** Rows of a table before "Show all". Such a table can be sorted. */
   preview: z.number().int().min(1).max(100).optional(),
   /** Stands behind "Show more" until somebody asks for it. */

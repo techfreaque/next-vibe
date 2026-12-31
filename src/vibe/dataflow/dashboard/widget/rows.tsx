@@ -22,6 +22,7 @@ import {
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { SenseColumn, SenseLink } from "../../views/contracts/schema";
+import { cn } from "../../../unified-ui/_shared/cn";
 import { scopedTranslation } from "../i18n";
 import type { SenseDisplay } from "../schema";
 import {
@@ -359,7 +360,10 @@ export function Rows({
         return (
           <Div
             key={row.key}
-            className={row === footer ? "bg-muted/30" : "flex min-w-0 flex-col"}
+            className={cn(
+              row === footer ? "bg-muted/30" : "flex min-w-0 flex-col",
+              row.marked && "bg-warning/10",
+            )}
           >
             <ListItem
               className={ROW}
@@ -455,6 +459,7 @@ export function Rows({
             id: row.key,
             onOpen: opener(row.link, onOpen),
             expanded: detail(row),
+            marked: row.marked,
             cells: {
               ...Object.fromEntries(
                 columns.map((column) => [
