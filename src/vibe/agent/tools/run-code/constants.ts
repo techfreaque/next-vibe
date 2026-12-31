@@ -68,16 +68,3 @@ export const RUN_CODE_LIMITS = {
   /** Output files saved per run. */
   outputFiles: 50,
 } as const;
-
-/** Python packages ready to import. */
-export const RUN_CODE_PACKAGES = [
-  "pandas",
-  "numpy",
-  "openpyxl",
-  "xlsxwriter",
-  "python-docx",
-  "pypdf",
-  "matplotlib",
-  "lxml",
-  "pillow",
-] as const;

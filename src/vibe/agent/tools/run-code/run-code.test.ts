@@ -83,6 +83,47 @@ describe("run_code sandbox isolation", () => {
     });
   }, 35_000);
 
+  it("loads the packages a mounted helper file imports, also through another one (prod IggRodsw)", async () => {
+    const file = (path: string, source: string): { path: string; bytes: Buffer } => ({
+      path,
+      bytes: Buffer.from(source),
+    });
+    const outcome = await runInSandbox(
+      {
+        code: [
+          "import sys",
+          'sys.path.insert(0, "/documents")',
+          "import seal",
+          'print(seal.pages(), "lxml" in sys.modules)',
+        ].join("\n"),
+        cwd: "/work",
+        files: [
+          file("/documents/seal.py", "import paper\ndef pages():\n    return paper.sealed()"),
+          file(
+            "/documents/paper.py",
+            [
+              "import io, pypdf, cryptography",
+              "def sealed():",
+              "    writer = pypdf.PdfWriter()",
+              "    writer.add_blank_page(72, 72)",
+              '    writer.encrypt("fixture", algorithm="AES-256")',
+              "    data = io.BytesIO()",
+              "    writer.write(data)",
+              '    return len(pypdf.PdfReader(data, password="fixture").pages)',
+            ].join("\n"),
+          ),
+          file("/documents/unused.py", "import lxml"),
+        ],
+        writableRoots: [],
+      },
+      logger,
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      result: { ok: true, error: null, stdout: "1 False" },
+    });
+  }, 35_000);
+
   it("says that a long printout has a gap, not the file (T-285)", async () => {
     const outcome = await runInSandbox(
       {

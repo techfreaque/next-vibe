@@ -397,6 +397,31 @@ function refuseUnsupportedCalls(
   });
 }
 
+/**
+ * The script and every mounted Python file it names, also through another
+ * one. Pyodide loads packages only for the imports of the text it is given, so
+ * a helper file that imports pypdf failed (prod IggRodsw).
+ */
+function usedSources(
+  code: string,
+  helpers: string[],
+  read: (path: string) => string,
+): string[] {
+  const unused = new Set(helpers);
+  const sources = [code];
+  for (const source of sources) {
+    const words = new Set(source.match(/\w+/g));
+    for (const path of unused) {
+      const name = path.slice(path.lastIndexOf("/") + 1, -".py".length);
+      if (name.match(/\w+/g)?.every((word) => words.has(word))) {
+        sources.push(read(path));
+        unused.delete(path);
+      }
+    }
+  }
+  return sources;
+}
+
 async function run(
   runtime: PyodideRuntime,
   request: RunRequest,
@@ -435,12 +460,16 @@ async function run(
   let error: string | null = null;
   try {
     enterPhase("packages");
-    const loaded = await runtime.loadPackagesFromImports(request.code, {
-      messageCallback: () => undefined,
-      errorCallback: (message) => stderr.push(message),
-    });
-    for (const pkg of loaded) {
-      packages.push(pkg.name);
+    for (const source of usedSources(
+      request.code,
+      [...originals.keys()].filter((path) => path.endsWith(".py")),
+      (path) => Buffer.from(fs.readFile(path)).toString("utf8"),
+    )) {
+      const loaded = await runtime.loadPackagesFromImports(source, {
+        messageCallback: () => undefined,
+        errorCallback: (message) => stderr.push(message),
+      });
+      packages.push(...loaded.map(({ name }) => name));
     }
     // CLOCK_REALTIME in Pyodide is Date.now(); CLOCK_MONOTONIC stays real,
     // so sleeps and the parent's limits keep working.

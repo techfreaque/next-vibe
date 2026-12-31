@@ -24,6 +24,8 @@ const PYODIDE_PACKAGES = [
   "matplotlib",
   "lxml",
   "pillow",
+  // Also what pypdf needs to open AES-protected PDFs.
+  "cryptography",
 ] as const;
 
 interface PinnedWheel {
