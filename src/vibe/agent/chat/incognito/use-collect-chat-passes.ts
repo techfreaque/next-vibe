@@ -11,6 +11,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
+import { subscribeToBrowserHistory } from "next-vibe/ui/lib/location";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEffect, useRef } from "react";
 
@@ -89,5 +90,18 @@ export function useCollectChatPasses(
     latest.current = { user, logger, locale };
   });
   const { leadId } = user;
-  useEffect(() => startCollecting(leadId, () => latest.current), [leadId]);
+  useEffect(() => {
+    let stop = startCollecting(leadId, () => latest.current);
+    // A chat started on this page gets its own address. Without another run it
+    // has no pass until it is opened again, and a guest id that changes before
+    // that (sign-up, sign-in, sign-out) closes its media for good.
+    const unsubscribe = subscribeToBrowserHistory(() => {
+      stop();
+      stop = startCollecting(leadId, () => latest.current);
+    });
+    return (): void => {
+      unsubscribe();
+      stop();
+    };
+  }, [leadId]);
 }
