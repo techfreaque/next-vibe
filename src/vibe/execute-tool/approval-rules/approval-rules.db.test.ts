@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import type { Server } from "bun";
 import { and, eq } from "drizzle-orm";
 import ownServers from "next-vibe/agent/ai-providers/own-servers/definition";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import runEndpoints from "next-vibe/agent/ai-stream/run/definition";
 import { HeadlessRun } from "next-vibe/agent/ai-stream/run/headless-run";
 import { scopedTranslation as streamTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
@@ -277,7 +278,7 @@ describe("a run nobody watches", () => {
         skillId: NO_SKILL_ID,
         modelSelection: {
           selectionType: ModelSelectionType.MANUAL,
-          manualModelId: "own-model-1",
+          manualModelId: ChatModelId.OWN_MODEL_1,
         },
       }),
       toolConfirmations: [{ messageId: parked.id, confirmed: true }],

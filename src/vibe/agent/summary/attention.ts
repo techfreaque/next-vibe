@@ -138,6 +138,9 @@ export function failedTotal(failed: readonly FailedModel[]): number {
 
 type StatusResult = Extract<SenseResult, { kind: "status" }>;
 
+type AttentionItem = StatusResult["items"][number];
+type SummaryText = Parameters<AiSummaryT>[0];
+
 /** What each failure asks for, and where. Without a tool: the error log. */
 const FAILED = {
   account: {
@@ -161,7 +164,15 @@ const FAILED = {
     link: { tool: "approved-models" },
     action: "openModels",
   },
-} as const satisfies Record<Failure, object>;
+} as const satisfies Record<
+  Failure,
+  Pick<AttentionItem, "state"> & {
+    text: SummaryText;
+    hint: SummaryText;
+    link: SenseLink | null;
+    action: SummaryText;
+  }
+>;
 
 function providerName(id: string | null): string | null {
   const known = z.enum(ApiProvider).safeParse(id);
