@@ -13,6 +13,7 @@ import { z } from "zod";
 import { chatModelDefinitions, ChatModelId } from "../../../ai-stream/models";
 import { getOpenRouterCatalogEndpoint } from "../../../ai-stream/providers/openrouter/routing";
 import { verifiedModelEndpoints } from "../../../ai-stream/providers/openrouter/verified-endpoints";
+import { agentEnv } from "../../../env";
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
@@ -166,12 +167,20 @@ const endpointsSchema = z.object({
 
 const ENDPOINT_REQUESTS_AT_ONCE = 8;
 
+/**
+ * With our key OpenRouter lists only the hosts that may serve this account.
+ * Without it the list also has hosts our privacy settings rule out, and their
+ * lower price became ours.
+ */
 async function fetchEndpoints(id: string): Promise<OpenRouterEndpoint[]> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external OpenRouter pricing API
     const response = await fetch(
       `https://openrouter.ai/api/v1/models/${id}/endpoints`,
       {
+        headers: agentEnv.OPENROUTER_API_KEY
+          ? { Authorization: `Bearer ${agentEnv.OPENROUTER_API_KEY}` }
+          : {},
         signal: AbortSignal.timeout(5000),
       },
     );
@@ -277,6 +286,9 @@ const nowhereDearer = (a: TokenRates, b: TokenRates): boolean =>
   Number(a.completion) <= Number(b.completion) &&
   Number(cachedRate(a)) <= Number(cachedRate(b));
 
+const affordableAt = ({ today }: LiveHost, ours: TokenRates): boolean =>
+  referencePrice(today) <= referencePrice(ours) * 1.000_001;
+
 /** "inference-net/fp4" and "inference-net/us" fill up together. */
 const operator = (host: string): string => host.split("/")[0] ?? host;
 
@@ -309,11 +321,7 @@ function newlyListedHost(
   if (fall) {
     return fall;
   }
-  return hosts.some(
-    ({ today }) => referencePrice(today) <= referencePrice(ours) * 1.000_001,
-  )
-    ? undefined
-    : hosts[0];
+  return hosts.some((host) => affordableAt(host, ours)) ? undefined : hosts[0];
 }
 
 export class OpenRouterTokenPriceFetcher extends PriceFetcher {
@@ -509,6 +517,27 @@ export class OpenRouterTokenPriceFetcher extends PriceFetcher {
               });
             }
           }
+        }
+        // Without its own rate a cache write counts as plain input, and we carry
+        // the rest. The price stays, so only the missing rate is added.
+        const writeRate = listed
+          ? undefined
+          : hosts.find((host) => affordableAt(host, ratesOf(providerConfig)))
+              ?.list.input_cache_write;
+        if (
+          writeRate &&
+          perMillion(writeRate) > (providerConfig.inputTokenCost ?? 0) &&
+          !("cacheWriteTokenCost" in providerConfig)
+        ) {
+          updates.push({
+            modelId: providerConfig.id,
+            name: def.name,
+            provider: ApiProvider.OPENROUTER,
+            field: "cacheWriteTokenCost",
+            value: perMillion(writeRate),
+            source: "openrouter-api",
+            providerModel: providerConfig.providerModel,
+          });
         }
         const maxOutputTokens = raw.top_provider?.max_completion_tokens;
         if (typeof maxOutputTokens === "number" && maxOutputTokens > 0) {

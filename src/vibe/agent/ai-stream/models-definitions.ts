@@ -6685,6 +6685,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 2, // updated: 2026-08-16 from openrouter-api
         outputTokenCost: 6, // updated: 2026-08-16 from openrouter-api
+        cacheWriteTokenCost: 2.5, // updated: 2026-12-31 from openrouter-api
         cacheReadTokenCost: 0.25, // updated: 2026-11-07 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
@@ -8054,6 +8055,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.15, // updated: 2026-12-12 from openrouter-endpoints
         outputTokenCost: 0.47, // updated: 2026-12-22 from openrouter-api
+        cacheWriteTokenCost: 0.2, // updated: 2026-12-31 from openrouter-api
         cacheReadTokenCost: 0.016, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
@@ -11307,9 +11309,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "mistralai/mistral-5-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.084, // updated: 2026-12-21 from openrouter-api
-        outputTokenCost: 0.24, // updated: 2026-12-21 from openrouter-api
-        cacheReadTokenCost: 0.01, // updated: 2026-12-21 from openrouter-api
+        inputTokenCost: 0.21, // updated: 2026-12-31 from openrouter-api
+        outputTokenCost: 0.6, // updated: 2026-12-31 from openrouter-api
+        cacheReadTokenCost: 0.025, // updated: 2026-12-31 from openrouter-api
         maxOutputTokens: 262144, // updated: 2026-12-21 from openrouter-api
       },
       {
@@ -11367,9 +11369,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "mistralai/mistral-5-nano",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.042, // updated: 2026-12-21 from openrouter-api
-        outputTokenCost: 0.12, // updated: 2026-12-21 from openrouter-api
-        cacheReadTokenCost: 0.005, // updated: 2026-12-21 from openrouter-api
+        inputTokenCost: 0.105, // updated: 2026-12-31 from openrouter-api
+        outputTokenCost: 0.3, // updated: 2026-12-31 from openrouter-api
+        cacheReadTokenCost: 0.0125, // updated: 2026-12-31 from openrouter-api
         maxOutputTokens: 262144, // updated: 2026-12-21 from openrouter-api
       },
       {

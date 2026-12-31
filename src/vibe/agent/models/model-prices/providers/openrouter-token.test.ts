@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { chatModelDefinitions, ChatModelId } from "../../../ai-stream/models";
+import { agentEnv } from "../../../env";
 import type { ProviderPriceResult } from "./base";
 import { OpenRouterTokenPriceFetcher } from "./openrouter-token";
 
@@ -10,7 +11,7 @@ interface Host {
   status: number;
   tag?: string;
   service_tier?: string;
-  pricing: { prompt: string; completion: string; input_cache_read?: string; discount?: number };
+  pricing: { prompt: string; completion: string; input_cache_read?: string; input_cache_write?: string; discount?: number };
 }
 
 /** Runs the fetcher against one listed model and the hosts of that model. */
@@ -187,5 +188,55 @@ describe("OpenRouter endpoint prices", () => {
     expect(result.failures.map((failure) => failure.reason)).toContain(
       `Host particle-ai/mxfp4 of ${id} is not listed as live`,
     );
+  });
+
+  it("asks with our key, so hosts closed to our account set no price", async () => {
+    const id = "mistralai/mistral-5-nano";
+    const ours = chatModelDefinitions[ChatModelId.MISTRAL_5_NANO].providers.find(
+      (candidate) => candidate.providerModel === id,
+    );
+    const rate = (factor: number): string =>
+      String(((ours?.inputTokenCost ?? 0) * factor) / 1_000_000);
+    const open = { status: 0, tag: "mistral/zdr", pricing: { prompt: rate(2), completion: "0.000001" } };
+    const closed = { status: 0, tag: "mistral/contributor", pricing: { prompt: rate(0.5), completion: "0" } };
+    const originalKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "test-key";
+    const fetchMock = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+          if (!String(input).endsWith("/endpoints")) {
+            return Response.json({ data: [{ id, name: "Fixture", context_length: 1, pricing: closed.pricing }] });
+          }
+          const signedIn = new Headers(init?.headers).get("Authorization") === "Bearer test-key";
+          return Response.json({ data: { endpoints: signedIn ? [open] : [closed, open] } });
+        },
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    try {
+      const result = await new OpenRouterTokenPriceFetcher().fetch(
+        createEndpointLogger(false, defaultLocale),
+      );
+      expect(result.updates.find(({ field }) => field === "inputTokenCost")?.source).toBe(
+        "openrouter-api mistral/zdr",
+      );
+    } finally {
+      fetchMock.mockRestore();
+      agentEnv.OPENROUTER_API_KEY = originalKey;
+    }
+  });
+
+  it("adds a missing cache-write rate above plain input while the price stays", async () => {
+    expect(route && "cacheWriteTokenCost" in route).toBe(false);
+    const input = route?.inputTokenCost ?? 0;
+    const written = async (factor: number): Promise<Record<string, number>> => {
+      const same = host("a", 1);
+      same.pricing.input_cache_write = String((input * factor) / 1_000_000);
+      return rates(await fetchPrices(id, { prompt: "0", completion: "0" }, [same]), id);
+    };
+    expect(await written(1.25)).toEqual({ cacheWriteTokenCost: expect.closeTo(input * 1.25, 4) });
+    // Free or plain writes need no rate of their own.
+    expect(await written(0)).toEqual({});
+    expect(await written(1)).toEqual({});
   });
 });
