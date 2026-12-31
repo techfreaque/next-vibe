@@ -163,7 +163,7 @@ One checkout can run two local instances and reach any number of connected ones.
 | Imports, dead code, wrong places  | \`vibe deps --mode=<unused\\|unused-symbols\\|unused-i18n\\|needs-move\\|cross-domain\\|boundaries\\|page-violations>\` |
 | Find a tool, see its fields       | \`vibe tool-help <query>\`                                                                                  |
 | Run any endpoint                  | \`vibe <alias> --field=value\` (\`-i\` interactive, \`-o json\`)                                                  |
-| Launch and steer agents           | \`vibe ai-run --name=<name> --provider=<subscription>\`, \`agent-list\`, \`agent-say\`, \`agent-stop\`, \`agent-follow\`, \`coding-agent-usage\`  |
+| Launch and steer agents           | \`vibe ai-run --name=<name> --provider=<subscription>\`, \`agent-list\`, \`agent-say\`, \`agent-stop\`, \`agent-follow\`, \`agent-usage\`  |
 | Build and roll out an image       | \`vibe image-push\` (\`ha/README.md\`)                                                                          |
 
 ## Workflow
