@@ -9,8 +9,10 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import {
   and,
+  asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -64,6 +66,7 @@ export function normalizeEmail(email: string): string {
 
 const CHUNK = 200;
 const NORMALIZE_YIELD_INTERVAL = 500;
+export const CANDIDATE_PAGE_SIZE = 500;
 
 function addIndex(
   map: Map<string, number[]>,
@@ -229,14 +232,37 @@ const BLOCKED_LEAD_STATUSES: readonly string[] = [
   LeadStatus.INVALID,
 ];
 
-/** Distinct lower-cased emails of everyone who could possibly be in a journey. */
-export async function listCandidateEmails(): Promise<string[]> {
-  const userRows = await db
-    .select({ email: sql<string>`lower(${users.email})` })
+interface CandidateRow {
+  id: string;
+  email: string;
+}
+
+/** Up to `limit` rows after the given id, in id order. */
+type CandidatePageReader = (
+  afterId: string | null,
+  limit: number,
+) => Promise<CandidateRow[]>;
+
+const readUserPage: CandidatePageReader = (afterId, limit) =>
+  db
+    .select({ id: users.id, email: sql<string>`lower(${users.email})` })
     .from(users)
-    .where(and(eq(users.isActive, true), eq(users.isBanned, false)));
-  const newsletterRows = await db
-    .select({ email: sql<string>`lower(${newsletterSubscriptions.email})` })
+    .where(
+      and(
+        eq(users.isActive, true),
+        eq(users.isBanned, false),
+        afterId === null ? undefined : gt(users.id, afterId),
+      ),
+    )
+    .orderBy(asc(users.id))
+    .limit(limit);
+
+const readSubscriberPage: CandidatePageReader = (afterId, limit) =>
+  db
+    .select({
+      id: newsletterSubscriptions.id,
+      email: sql<string>`lower(${newsletterSubscriptions.email})`,
+    })
     .from(newsletterSubscriptions)
     .where(
       and(
@@ -246,29 +272,40 @@ export async function listCandidateEmails(): Promise<string[]> {
           NewsletterSubscriptionStatus.SUBSCRIBED,
         ),
         isNotNull(newsletterSubscriptions.confirmedAt),
+        afterId === null ? undefined : gt(newsletterSubscriptions.id, afterId),
       ),
-    );
-  return collectCandidateEmails([userRows, newsletterRows]);
+    )
+    .orderBy(asc(newsletterSubscriptions.id))
+    .limit(limit);
+
+/** Distinct lower-cased emails of everyone who could possibly be in a journey. */
+export function listCandidateEmails(): Promise<string[]> {
+  return collectCandidateEmails([readUserPage, readSubscriberPage]);
 }
 
-/** Preserve source order while yielding during a full lifecycle cohort read. */
+/**
+ * Distinct emails of all sources, read in pages: the driver parses and maps a
+ * result in one go, and one result with every account held the event loop.
+ */
 export async function collectCandidateEmails(
-  sources: ReadonlyArray<ReadonlyArray<{ email: string }>>,
+  sources: readonly CandidatePageReader[],
 ): Promise<string[]> {
-  const seen = new Set<string>();
-  const emails: string[] = [];
-  for (const rows of sources) {
-    for (const [index, { email }] of rows.entries()) {
-      if (index > 0 && index % NORMALIZE_YIELD_INTERVAL === 0) {
-        await yieldToEventLoop();
+  const emails = new Set<string>();
+  for (const readPage of sources) {
+    let afterId: string | null = null;
+    for (;;) {
+      const page: CandidateRow[] = await readPage(afterId, CANDIDATE_PAGE_SIZE);
+      for (const { email } of page) {
+        emails.add(email);
       }
-      if (!seen.has(email)) {
-        seen.add(email);
-        emails.push(email);
+      const last = page.at(-1);
+      if (!last || page.length < CANDIDATE_PAGE_SIZE) {
+        break;
       }
+      afterId = last.id;
     }
   }
-  return emails;
+  return [...emails];
 }
 
 export async function loadSnapshots(

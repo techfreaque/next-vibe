@@ -6,11 +6,17 @@ import { ONE_TIME_INTERVAL } from "@/subscription/one-time-plan";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 import {
+  CANDIDATE_PAGE_SIZE,
   collectCandidateEmails,
   indexLeadsByContact,
   normalizeEmail,
   planState,
 } from "./snapshots";
+
+interface CandidateRow {
+  id: string;
+  email: string;
+}
 
 interface Row {
   id: number;
@@ -26,24 +32,41 @@ function naive(rows: readonly Row[], email: string, userId: string | null): Row[
   );
 }
 
-it("yields while collecting a large cohort and preserves source order", async () => {
-  const users = Array.from({ length: 1_000 }, (_, i) => ({
-    email: `user-${i}@example.test`,
-  }));
-  const subscriber = { email: "subscriber@example.test" };
-  let finished = false;
-  const collecting = collectCandidateEmails([
-    users,
-    [{ email: "user-0@example.test" }, subscriber],
-  ]).then((emails) => {
-    finished = true;
-    return emails;
-  });
-  await Promise.resolve();
-  expect(finished).toBe(false);
-  expect(await collecting).toEqual([
+it("reads a large cohort in pages and keeps each address once", async () => {
+  const rowsOf = (count: number, prefix: string): CandidateRow[] =>
+    Array.from({ length: count }, (_, i) => ({
+      id: String(i).padStart(6, "0"),
+      email: `${prefix}-${i}@example.test`,
+    }));
+  const pageSizes: number[] = [];
+  const readerOf =
+    (rows: readonly CandidateRow[]) =>
+    async (afterId: string | null, limit: number): Promise<CandidateRow[]> => {
+      const page = rows
+        .filter(({ id }) => afterId === null || id > afterId)
+        .slice(0, limit);
+      pageSizes.push(page.length);
+      return page;
+    };
+  const users = rowsOf(CANDIDATE_PAGE_SIZE * 2 + 1, "user");
+  // Exactly one full page: the end shows only on the empty page after it.
+  const subscribers = [
+    { id: "000000", email: "user-0@example.test" },
+    ...rowsOf(CANDIDATE_PAGE_SIZE, "subscriber").slice(1),
+  ];
+
+  expect(
+    await collectCandidateEmails([readerOf(users), readerOf(subscribers)]),
+  ).toEqual([
     ...users.map(({ email }) => email),
-    subscriber.email,
+    ...subscribers.slice(1).map(({ email }) => email),
+  ]);
+  expect(pageSizes).toEqual([
+    CANDIDATE_PAGE_SIZE,
+    CANDIDATE_PAGE_SIZE,
+    1,
+    CANDIDATE_PAGE_SIZE,
+    0,
   ]);
 });
 
