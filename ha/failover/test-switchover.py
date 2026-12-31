@@ -236,6 +236,7 @@ app_heal_check
         script += r'''
 APP_DB_URL_FILE="$STATE_DIR/url"; LOCAL_PG=db; INTERVAL=30
 role() { echo standby; }
+HA_WG_ENDPOINTS=x
 wg_path_check() { :; }
 pg_conn_check() { :; }
 app_heal_check() { :; }
@@ -291,37 +292,31 @@ fence_self && fence_proof
 
 
 class WireGuardReceiptTests(unittest.TestCase):
-    def test_switch_and_recovery_report_the_measured_values(self):
+    def run_path(self, steps):
+        """Runs `steps` against a fake tunnel. `answers` lists the addresses that reply."""
         script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
         script = script.replace('CONF=/etc/ha-failover/ha.env', 'CONF=/dev/null')
-        script += r'''
+        script += r"""
 set -e
-HA_WG_ENDPOINTS='192.0.2.1:51820 [2001:db8::1]:51820'
-HA_WG_FLIP_EVERY=30
-current='192.0.2.1:51820'
+HA_WG_ENDPOINTS='[2001:db8::1]:51820 192.0.2.1:51820'
+current='[2001:db8::1]:51820'
 test_now=1000
-handshake=856
-reachable=0
+answers=''
 date() { echo "$test_now"; }
 wg() {
   case "$1:$3" in
     show:peers) echo peer ;;
-    show:latest-handshakes) echo "peer $handshake" ;;
+    show:latest-handshakes) echo "peer 990" ;;
     show:endpoints) echo "peer $current" ;;
-    set:peer) current="$6" ;;
+    set:peer) current="$6"; echo "set $6" ;;
     *) return 90 ;;
   esac
 }
-ping() { [[ "$reachable" == 1 ]]; }
+ping() { [[ " $answers " == *" ${*: -1} "* ]]; }
+path_trace() { :; }
 alert() { printf '%s\n%s\n' "$1" "$2"; }
-echo 980 > "$STATE_DIR/wg-down-since"
-wg_path_check
-test_now=1044
-handshake=1035
-reachable=1
-wg_path_check
-wg_path_check
-'''
+round() { wg_path_check; wait; }
+""" + steps
         with tempfile.TemporaryDirectory() as tmp:
             env = {**os.environ, "HA_NODE": "s2", "HA_PEER_WG": "192.0.2.5",
                    "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
@@ -330,12 +325,41 @@ wg_path_check
                 ["bash", "-c", script], capture_output=True, text=True, env=env, timeout=5
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("wg-switch\n192.0.2.1:51820 → [2001:db8::1]:51820", result.stdout)
-        self.assertIn("data plane down 20s", result.stdout)
-        self.assertIn("handshakeAgeSeconds=144 endpointSwitchIntervalSeconds=30", result.stdout)
-        self.assertIn("WG path recovered via [2001:db8::1]:51820", result.stdout)
-        self.assertIn("wg-ok\npeerEndpoint=[2001:db8::1]:51820 handshakeAgeSeconds=9 fullMtuProbe=passed", result.stdout)
-        self.assertEqual(result.stdout.count("wg-ok\n"), 1)
+        return result.stdout
+
+    def test_a_dead_path_is_left_as_soon_as_the_other_one_answers(self):
+        out = self.run_path("""
+answers='192.0.2.1'
+round; echo first-miss; test_now=1001; round
+answers='192.0.2.1 192.0.2.5'; round; round
+""")
+        self.assertLess(out.index("first-miss"), out.index("set 192.0.2.1:51820"))
+        self.assertIn("wg-switch\n[2001:db8::1]:51820 → 192.0.2.1:51820", out)
+        self.assertIn("2 probes in a row lost to 192.0.2.5, 192.0.2.1 answers", out)
+        self.assertIn("downSeconds=1 handshakeAgeSeconds=11 endpointSwitchIntervalSeconds=30", out)
+        self.assertEqual(out.count("wg-ok\npeerEndpoint=192.0.2.1:51820 fullMtuProbe=passed"), 1)
+
+    def test_without_any_answer_it_waits_before_it_tries_the_other_path(self):
+        out = self.run_path("""
+round; test_now=1014; round; echo at-14s; test_now=1015; round; test_now=1016; round; round
+""")
+        self.assertLess(out.index("at-14s"), out.index("set 192.0.2.1:51820"))
+        self.assertEqual(out.count("set "), 1)
+
+    def test_a_peer_that_switched_first_is_not_switched_back(self):
+        out = self.run_path("""
+answers='2001:db8::1 192.0.2.1'
+round; current='192.0.2.1:51820'; round; answers="$answers 192.0.2.5"; round
+""")
+        self.assertNotIn("set ", out)
+
+    def test_a_pause_of_this_machine_is_no_dead_path(self):
+        out = self.run_path("""
+round
+ping() { [[ "${*: -1}" != 192.0.2.5 ]] || { misses=$((${misses:-0} + 1)); [ "$misses" -gt 1 ]; }; }
+round; round
+""")
+        self.assertNotIn("set ", out)
 
     def test_a_domain_at_hosttech_leaves_a_dead_node(self):
         script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]

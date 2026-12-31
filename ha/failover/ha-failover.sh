@@ -640,73 +640,82 @@ $(s2_role_ssh_alert_context)"
 }
 
 # WireGuard path failover: plain WG between the public IPv6 and IPv4
-# addresses (HA_WG_ENDPOINTS, preferred first). Switch to the next endpoint
-# either when:
-#   1. the active tunnel drops 100% of full-MTU pings to $PEER_WG for at least
-#      HA_WG_DEAD_AFTER seconds (default 15 s = two consecutive watch ticks) —
-#      recovers from a blackholed UDP 51820 path in ~15-20 s instead of waiting
-#      up to 5 min for a recent handshake to age out (2026-12-14); or
-#   2. the handshake is older than HA_WG_STALE_AFTER (default 300 s; a live
-#      link re-handshakes every 2-3 min, observed up to ~200 s under one-way
-#      bulk traffic, so 180 s false-triggered).
-# WG roams, so one side flipping and sending a probe packet moves both sides
+# addresses (HA_WG_ENDPOINTS, preferred first). One full-MTU ping a second goes
+# through the tunnel. After two misses the watcher switches to the other
+# endpoint as soon as that address answers and the tunnel still does not, so a
+# routing loop on one path costs about 2 s: on 2026-12-30 and 12-31 the carrier
+# looped our IPv6 packets for up to 8.5 s, less than the 15 s it took to switch.
+# If the other address does not answer either (peer down, or ICMP blocked), it
+# tries the next endpoint after HA_WG_DEAD_AFTER seconds, then every HA_WG_FLIP_EVERY.
+# WG roams, so one side switching and sending a probe packet moves both sides
 # onto the working path immediately. No tunnel, no new port.
+WG_MISSES=0
+WG_DOWN_SINCE=0
+WG_DOWN_VIA=""
+# 1200 B payload inside the 1280 MTU: also finds a path that drops large packets.
+wg_ping() { ping -q -n -c 1 -W "${HA_WG_PING_TIMEOUT:-0.5}" -s "${HA_WG_PATH_PING_SIZE:-1200}" "$1" >/dev/null 2>&1; }
+
 wg_path_check() {
-  [ -n "${HA_WG_ENDPOINTS:-}" ] || return 0
-  local peer hs now age last cur next first e found=0 ping_ok=0 down_since down_s=0 reason="" flip_every
-  peer="$(wg show wg0 peers 2>/dev/null | head -1)"; [ -n "$peer" ] || return 0
-  now=$(date +%s)
-  hs="$(wg show wg0 latest-handshakes 2>/dev/null | awk '{print $2}' | head -1)"
-  age=$((now - ${hs:-0}))
-  cur="$(wg show wg0 endpoints 2>/dev/null | awk '{print $2}' | head -1)"
-  # Probe the active tunnel with full-MTU packets (1200 B payload inside 1280
-  # MTU) so both total blackholes and large-packet MTU drops are detected.
-  if [ -n "${PEER_WG:-}" ]; then
-    if ping -q -n -c 3 -i 0.2 -W 1 -s "${HA_WG_PATH_PING_SIZE:-1200}" "$PEER_WG" >/dev/null 2>&1; then
-      ping_ok=1
-      rm -f "$STATE_DIR/wg-down-since"
-    else
-      if [ ! -f "$STATE_DIR/wg-down-since" ]; then
-        echo "$now" > "$STATE_DIR/wg-down-since"
-      fi
-      down_since=$(cat "$STATE_DIR/wg-down-since" 2>/dev/null || echo "$now")
-      down_s=$((now - down_since))
-    fi
-  else
-    ping_ok=1
-  fi
-  if [ "$age" -ge "${HA_WG_STALE_AFTER:-300}" ]; then
-    reason="handshake ${age}s old"
-  elif [ "$ping_ok" = 0 ] && [ "$down_s" -ge "${HA_WG_DEAD_AFTER:-15}" ]; then
-    reason="data plane down ${down_s}s (100% ping loss to $PEER_WG, handshake ${age}s old)"
-  else
-    if [ "$ping_ok" = 1 ]; then
-      if was_alerted wg-stale; then
-        log "WG path recovered via $cur: full-MTU probe passed, handshake ${age}s old"
-        alert wg-ok "peerEndpoint=$cur handshakeAgeSeconds=$age fullMtuProbe=passed"
-      fi
+  local peer hs now age last cur next="" first="" e found=0 host down_s reason flip_every
+  if wg_ping "$PEER_WG"; then
+    WG_MISSES=0
+    if was_alerted wg-stale; then
       clear_once wg-stale
+      cur="$(wg show wg0 endpoints 2>/dev/null | awk '{print $2}' | head -1)"
+      log "WG path recovered via $cur: full-MTU probe passed"
+      alert wg-ok "peerEndpoint=$cur fullMtuProbe=passed" &
     fi
     return 0
   fi
+  now=$(date +%s)
+  cur="$(wg show wg0 endpoints 2>/dev/null | awk '{print $2}' | head -1)"
+  # The peer switched first and WG roamed with it: judge the new path afresh.
+  if [ "$WG_MISSES" = 0 ] || [ "$cur" != "$WG_DOWN_VIA" ]; then
+    WG_MISSES=1 WG_DOWN_SINCE=$now WG_DOWN_VIA="$cur"
+    return 0
+  fi
+  WG_MISSES=$((WG_MISSES + 1))
   flip_every="${HA_WG_FLIP_EVERY:-30}"
   last=$(cat "$STATE_DIR/wg-flip-at" 2>/dev/null || echo 0)
   [ $((now - last)) -ge "$flip_every" ] || return 0
   for e in $HA_WG_ENDPOINTS; do
-    [ -z "${first:-}" ] && first="$e"
+    [ -n "$first" ] || first="$e"
     if [ "$found" = 1 ]; then next="$e"; break; fi
     [ "$e" = "$cur" ] && found=1
   done
   next="${next:-$first}"
-  [ "$next" = "$cur" ] && return 0
+  [ "$next" != "$cur" ] || return 0
+  host="${next%:*}"; host="${host#[}"; host="${host%]}"
+  down_s=$((now - WG_DOWN_SINCE))
+  if wg_ping "$host"; then
+    # A pause of this machine misses probes on every path: ask the tunnel again.
+    if wg_ping "$PEER_WG"; then WG_MISSES=0; return 0; fi
+    reason="$WG_MISSES probes in a row lost to $PEER_WG, $host answers"
+  elif [ "$down_s" -ge "${HA_WG_DEAD_AFTER:-15}" ]; then
+    reason="no answer from $PEER_WG for ${down_s}s, none from $host"
+  else
+    return 0
+  fi
+  peer="$(wg show wg0 peers 2>/dev/null | head -1)"; [ -n "$peer" ] || return 0
+  hs="$(wg show wg0 latest-handshakes 2>/dev/null | awk '{print $2}' | head -1)"
+  age=$((now - ${hs:-0}))
   wg set wg0 peer "$peer" endpoint "$next" && echo "$now" > "$STATE_DIR/wg-flip-at"
   # Send a probe packet right away so WG roams/re-handshakes on the new
   # endpoint immediately instead of waiting up to 25 s for PersistentKeepalive.
-  [ -n "${PEER_WG:-}" ] && ping -q -n -c 1 -W 1 "$PEER_WG" >/dev/null 2>&1 || true
+  wg_ping "$PEER_WG" || true
   log "WG path failed ($reason) via $cur: switched peer endpoint to $next"
+  path_trace "WireGuard path via $cur failed"
+  # The mail can take a minute, the next probe is due in a second.
   alert_once wg-stale wg-switch "$cur → $next
 $reason
-handshakeAgeSeconds=$age endpointSwitchIntervalSeconds=$flip_every"
+downSeconds=$down_s handshakeAgeSeconds=$age endpointSwitchIntervalSeconds=$flip_every" &
+}
+
+wg_path_watch() {
+  while :; do
+    wg_path_check
+    if [ "$WG_MISSES" = 0 ]; then sleep "${HA_WG_CHECK_EVERY:-1}"; else sleep 0.2; fi
+  done
 }
 
 # ---------------------------------------------------------------------------
@@ -990,7 +999,7 @@ $(printf '%s\n' "$rows" | sed 's/^/  /')"
 # unit signals only this shell (KillMode=mixed), so a round that is asking or
 # promoting a database always gets to read the answer of its `docker exec`.
 cmd_watch() {
-  local sample_after=0 sample_pid="" zones_pid="" stopping=0 pause=""
+  local sample_after=0 sample_pid="" zones_pid="" path_pid="" stopping=0 pause=""
   trap 'stopping=1' TERM
   log "watchdog start: role=$(role) auto=$AUTO interval=${INTERVAL}s failover_after=${FAILOVER_AFTER}s app_heal=$APP_HEAL"
   while [ "$stopping" = 0 ]; do
@@ -1008,7 +1017,11 @@ cmd_watch() {
       follow_hosttech_zones &
       zones_pid=$!
     fi
-    wg_path_check
+    # Its own loop: a round here takes up to a minute, a dead path is found in seconds.
+    if [ -n "${HA_WG_ENDPOINTS:-}" ] && { [ -z "$path_pid" ] || ! kill -0 "$path_pid" 2>/dev/null; }; then
+      wg_path_watch &
+      path_pid=$!
+    fi
     if [ "$NODE" = "s2" ]; then watch_s2; else watch_s1; fi
     pg_conn_check
     app_heal_check
@@ -1018,6 +1031,7 @@ cmd_watch() {
     wait "$pause"
   done
   [ -z "$pause" ] || kill "$pause" 2>/dev/null
+  [ -z "$path_pid" ] || kill "$path_pid" 2>/dev/null
   # The database sample or an app restart that still runs in the background.
   wait
   log "watchdog stopped after its last round"
