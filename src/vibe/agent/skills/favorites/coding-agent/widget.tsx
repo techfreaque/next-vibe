@@ -3,16 +3,13 @@
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Pre } from "next-vibe/ui/components/pre";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "next-vibe/ui/components/radio-group";
 import {
   Select,
   SelectContent,
@@ -38,7 +35,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { Subscription } from "../../../ai-stream/providers/native-agent/accounts/schema";
 import type {
@@ -75,39 +72,6 @@ function agentText(agent: SavedCodingAgent, t: CodingAgentT): string {
     `${t("fields.sandbox.label")} ${agent.sandbox ? t(`access.${agent.sandbox}.label`) : "-"}`,
     `${t("fields.effort.label")}: ${t(`effort.${agent.effort ?? AUTO_EFFORT}`)}`,
   ].join("\n");
-}
-
-/** One choice of a list: the whole row is the click target. */
-function ChoiceRow({
-  id,
-  value,
-  selected,
-  title,
-  hint,
-  aside,
-}: {
-  id: string;
-  value: string;
-  selected: boolean;
-  title: string;
-  hint: string;
-  aside?: ReactNode;
-}): JSX.Element {
-  return (
-    <Label
-      htmlFor={id}
-      className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors hover:bg-accent/50 ${selected ? "border-primary" : ""}`}
-    >
-      <RadioGroupItem id={id} value={value} className="mt-0.5 shrink-0" />
-      <Span className="flex min-w-0 flex-1 flex-col gap-1">
-        <Span className="text-sm font-medium">{title}</Span>
-        <Span className="text-xs font-normal leading-relaxed text-muted-foreground">
-          {hint}
-        </Span>
-      </Span>
-      {aside}
-    </Label>
-  );
 }
 
 function AgentForm({
@@ -186,29 +150,17 @@ function AgentForm({
           {t("fields.cwd.description")}
         </P>
       </Div>
-      <Div className="flex flex-col gap-2">
-        <Span className="text-sm font-medium">{t("fields.sandbox.label")}</Span>
-        <RadioGroup
-          value={sandbox}
-          onValueChange={(value) => {
-            const mode = sandboxes.find((item) => item === value);
-            if (mode) {
-              setSandbox(mode);
-            }
-          }}
-        >
-          {sandboxes.map((mode) => (
-            <ChoiceRow
-              key={mode}
-              id={`coding-agent-access-${mode}`}
-              value={mode}
-              selected={mode === sandbox}
-              title={t(`access.${mode}.label`)}
-              hint={t(`access.${mode}.description`)}
-            />
-          ))}
-        </RadioGroup>
-      </Div>
+      <ChoiceCards
+        id="coding-agent-access"
+        label={t("fields.sandbox.label")}
+        value={sandbox}
+        options={sandboxes.map((mode) => ({
+          value: mode,
+          title: t(`access.${mode}.label`),
+          hint: t(`access.${mode}.description`),
+        }))}
+        onChange={setSandbox}
+      />
       {efforts.length > 0 && (
         <Div className="flex flex-col gap-2">
           <Span className="text-sm font-medium">
@@ -350,38 +302,20 @@ export function CodingAgentWidget(): JSX.Element {
       <WidgetHeader size="page" title={t("get.title")} />
       <Div className="flex max-w-2xl flex-col gap-6">
         <P className="text-sm text-muted-foreground">{t("get.intro")}</P>
-        <Div className="flex flex-col gap-2">
-          <Span className="text-sm font-medium">
-            {t("fields.provider.label")}
-          </Span>
-          <RadioGroup
-            value={chosen?.provider}
-            onValueChange={(next) =>
-              setPicked(
-                value.subscriptions.find(({ provider }) => provider === next)
-                  ?.provider ?? null,
-              )
-            }
-          >
-            {value.subscriptions.map((item) => (
-              <ChoiceRow
-                key={item.provider}
-                id={`coding-agent-plan-${item.provider}`}
-                value={item.provider}
-                selected={item.provider === chosen?.provider}
-                title={t(`subscriptions.${item.provider}.name`)}
-                hint={`${t(`subscriptions.${item.provider}.plan`)} · ${stateText(item, t)}`}
-                aside={
-                  item.agent && (
-                    <Badge variant="outline" className="shrink-0">
-                      {t("post.saved")}
-                    </Badge>
-                  )
-                }
-              />
-            ))}
-          </RadioGroup>
-        </Div>
+        <ChoiceCards
+          id="coding-agent-plan"
+          label={t("fields.provider.label")}
+          value={chosen?.provider}
+          options={value.subscriptions.map((item) => ({
+            value: item.provider,
+            title: t(`subscriptions.${item.provider}.name`),
+            hint: `${t(`subscriptions.${item.provider}.plan`)} · ${stateText(item, t)}`,
+            aside: item.agent && (
+              <Badge variant="outline">{t("post.saved")}</Badge>
+            ),
+          }))}
+          onChange={setPicked}
+        />
         {chosen && (
           <SubscriptionSetup
             key={chosen.provider}
