@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     billInActiveBatch:
       "Rechnung {{billNumber}} ist schon im Zahlungslauf {{batchNumber}}.",
     missingDebtorIban:
-      "Das Konto für die Zahlung fehlt. Gib deine IBAN hier ein oder hinterlege sie in den Zahlungseinstellungen.",
+      "Das Konto für die Zahlung fehlt. Hinterlege deine IBAN beim Unternehmen unter „Zahlungseinstellungen“.",
     invalidDebtorIban:
       "Deine IBAN {{iban}} ist ungültig. Prüfe sie auf Tippfehler.",
     invalidDebtorBic: "Auftraggeber-BIC {{bic}} ist ungültig.",

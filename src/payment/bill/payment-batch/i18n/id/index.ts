@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     billInActiveBatch:
       "Tagihan {{billNumber}} sudah ada di batch {{batchNumber}}.",
     missingDebtorIban:
-      "Kami belum tahu rekening mana yang dipakai. Isi IBAN Anda di sini atau simpan sekali di pengaturan pembayaran.",
+      "Rekening untuk membayar belum ada. Simpan IBAN Anda di perusahaan pada “Pengaturan pembayaran”.",
     invalidDebtorIban: "IBAN Anda {{iban}} tidak valid. Periksa salah ketik.",
     invalidDebtorBic: "BIC pengirim {{bic}} tidak valid.",
     missingCreditorIban: "Isi IBAN pemasok untuk tagihan {{billNumber}}.",

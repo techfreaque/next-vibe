@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       "बिल {{billNumber}} के लिए अनुरोधित राशि {{requested}} इसके शेष {{open}} से अधिक है।",
     billInActiveBatch: "बिल {{billNumber}} पहले से पेमेंट रन {{batchNumber}} में है।",
     missingDebtorIban:
-      "हमें नहीं पता कि किस खाते से भुगतान करना है। अपना IBAN यहाँ भरें या भुगतान सेटिंग में एक बार सहेज लें।",
+      "भुगतान किस खाते से होगा, यह दर्ज नहीं है। कंपनी में “पेमेंट सेटिंग्स” के तहत अपना IBAN सहेजें।",
     invalidDebtorIban: "आपका IBAN {{iban}} सही नहीं है। कृपया टाइपिंग की गलती जाँचें।",
     invalidDebtorBic: "देनदार BIC {{bic}} अमान्य है।",
     missingCreditorIban: "बिल {{billNumber}} के लिए सप्लायर का IBAN भरें।",

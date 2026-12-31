@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
       "Požadovaná suma {{requested}} pre faktúru {{billNumber}} prekračuje jej otvorený zostatok {{open}}.",
     billInActiveBatch: "Faktúra {{billNumber}} je už v dávke {{batchNumber}}.",
     missingDebtorIban:
-      "Nevieme, z ktorého účtu platiť. Zadajte svoj IBAN tu alebo ho raz uložte v nastaveniach platieb.",
+      "Chýba účet, z ktorého sa má platiť. Uložte svoj IBAN vo firme v časti „Platobné nastavenia“.",
     invalidDebtorIban:
       "Váš IBAN {{iban}} nie je platný. Skontrolujte preklepy.",
     invalidDebtorBic: "BIC platiteľa {{bic}} je neplatný.",

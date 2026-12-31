@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     billInActiveBatch:
       "La fattura {{billNumber}} è già nel lotto {{batchNumber}}.",
     missingDebtorIban:
-      "Manca il conto da cui pagare. Inserisci qui il tuo IBAN o salvalo nelle impostazioni di pagamento.",
+      "Manca il conto da cui pagare. Salva il tuo IBAN nell'azienda, in «Impostazioni pagamenti».",
     invalidDebtorIban:
       "Il tuo IBAN {{iban}} non è valido. Controlla di averlo scritto bene.",
     invalidDebtorBic: "Il BIC ordinante {{bic}} non è valido.",

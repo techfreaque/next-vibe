@@ -79,7 +79,7 @@ export const translations = {
     billInActiveBatch:
       "Bill {{billNumber}} is already in payment run {{batchNumber}}.",
     missingDebtorIban:
-      "We do not know which account to pay from. Enter your IBAN here, or save it once in the payment settings.",
+      "The account to pay from is missing. Save your IBAN in the company under “Payment settings”.",
     invalidDebtorIban:
       "Your IBAN {{iban}} is not valid. Please check it for a typo.",
     invalidDebtorBic: "Debtor BIC {{bic}} is invalid.",
