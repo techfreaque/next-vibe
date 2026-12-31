@@ -35,6 +35,7 @@ import { LayoutsPreview } from "./layouts";
 import { NavigationPreview } from "./navigation";
 import { OverlaysPreview } from "./overlays";
 import { PaletteSwitcher } from "./palette-switcher";
+import { SetupPreview } from "./setup";
 import { SpecialPreview } from "./special";
 import { UnifiedWidgetsPreview } from "./unified-widgets";
 
@@ -171,6 +172,11 @@ export function DesignTestPageLayout({
                     icon={Box}
                     label="Unified Widgets (59)"
                   />
+                  <SidebarNavButton
+                    targetId="setup"
+                    icon={Sparkles}
+                    label="Setup"
+                  />
                 </Div>
               </ScrollArea>
             </Div>
@@ -250,6 +256,11 @@ export function DesignTestPageLayout({
           <Separator />
           <Div id="unified-widgets">
             <UnifiedWidgetsPreview />
+          </Div>
+
+          <Separator />
+          <Div id="setup">
+            <SetupPreview locale={locale} />
           </Div>
         </Container>
       </SidebarLayout>

@@ -191,7 +191,11 @@ function SetupFlow({ value }: { value: SetupGetResponseOutput }): JSX.Element {
         <TemplateStep onNext={() => move("templates", 1)} />
       )}
       {step === "ai" && (
-        <AiStep onBack={() => move("ai", -1)} onNext={() => move("ai", 1)} />
+        <AiStep
+          {...props}
+          onBack={() => move("ai", -1)}
+          onNext={() => move("ai", 1)}
+        />
       )}
       {step === "modules" && (
         <SetupModuleSettings

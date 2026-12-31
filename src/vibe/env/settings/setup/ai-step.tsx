@@ -4,25 +4,22 @@ import { Button } from "next-vibe/ui/components/button";
 import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
 import { H2, P } from "next-vibe/ui/components/typography";
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, useId, useMemo, useState } from "react";
 
 import aiProvidersEndpoints from "../../../agent/ai-providers/definition";
 import ownServerEndpoints from "../../../agent/ai-providers/own-servers/definition";
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import type { JwtPayloadType } from "../../../identity/auth/types";
+import type { EndpointLogger } from "../../../logger/types";
+import type { Platform } from "../../../platforms/platforms";
 import remoteConnectEndpoints from "../../../remote-connection/connect/definition";
 import remoteConnectionsEndpoints from "../../../remote-connection/list/definition";
 import { useRemoteConnections } from "../../../remote-connection/list/hooks";
-import {
-  useWidgetLocale,
-  useWidgetLogger,
-  useWidgetPlatform,
-  useWidgetTranslation,
-  useWidgetUser,
-} from "../../../unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "../../../unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "../../../unified-ui/renderers/web/EndpointsPage";
 import { PROVIDER_KEYS, type ProviderKey } from "../../providers/catalog";
 import { scopedTranslation as providerTranslation } from "../../providers/i18n";
-import type endpoints from "./definition";
+import { scopedTranslation } from "./i18n";
 
 const SOURCES = ["account", "key", "server", "all"] as const;
 type Source = (typeof SOURCES)[number];
@@ -32,22 +29,40 @@ const CHAT_KEYS = PROVIDER_KEYS.filter(
   ({ group }) => group === "chat" || group === "uncensored",
 );
 
-/** Where the answers come from: one question, then only the form it needs. */
-export function AiStep({
-  onBack,
-  onNext,
-}: {
+interface PageProps {
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  platform: Platform;
+}
+
+interface StepProps extends PageProps {
   onBack: () => void;
   onNext: () => void;
-}): JSX.Element {
-  const t = useWidgetTranslation<typeof endpoints.GET>();
-  const user = useWidgetUser();
-  const locale = useWidgetLocale();
-  const logger = useWidgetLogger();
-  const platform = useWidgetPlatform();
-  const props = { user, locale, logger, platform };
+}
+
+interface AiState {
+  /** Names of what answers already. */
+  connected: readonly string[];
+  /** Names of keys their provider refused. */
+  problems: readonly string[];
+}
+
+/** Where the answers come from: one question, then only the form it needs. */
+export function AiStep(props: StepProps): JSX.Element {
+  return <AiStepView {...props} {...useAiState(props)} />;
+}
+
+export function AiStepView({
+  connected,
+  problems,
+  onBack,
+  onNext,
+  ...props
+}: StepProps & AiState): JSX.Element {
+  const { t } = scopedTranslation.scopedT(props.locale);
+  const id = useId();
   const [source, setSource] = useState<Source>();
-  const { connected, problems } = useConnectedAi();
 
   return (
     <Div className="flex flex-col gap-5">
@@ -66,7 +81,7 @@ export function AiStep({
         )}
       </Div>
       <ChoiceCards
-        id="setup-ai-source"
+        id={`${id}-source`}
         label={t(connected.length > 0 ? "ai.another" : "ai.question")}
         value={source}
         options={SOURCES.map((value) => ({
@@ -79,7 +94,7 @@ export function AiStep({
       {source === "account" && (
         <EndpointsPage {...props} endpoint={remoteConnectEndpoints} />
       )}
-      {source === "key" && <KeyForm />}
+      {source === "key" && <KeyForm {...props} />}
       {source === "server" && (
         <EndpointsPage {...props} endpoint={ownServerEndpoints} />
       )}
@@ -106,11 +121,8 @@ export function AiStep({
   );
 }
 
-/** Names of what answers already, and of keys their provider refused. */
-function useConnectedAi(): { connected: string[]; problems: string[] } {
-  const t = useWidgetTranslation<typeof endpoints.GET>();
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
+function useAiState({ user, locale, logger }: PageProps): AiState {
+  const { t } = scopedTranslation.scopedT(locale);
   const { read } = useEndpoint(providerRead, undefined, logger, user);
   const remote = useRemoteConnections(logger, user);
   const providers = read.response?.success ? read.response.data : undefined;
@@ -134,13 +146,10 @@ function useConnectedAi(): { connected: string[]; problems: string[] } {
   };
 }
 
-function KeyForm(): JSX.Element {
-  const t = useWidgetTranslation<typeof endpoints.GET>();
-  const user = useWidgetUser();
-  const locale = useWidgetLocale();
-  const logger = useWidgetLogger();
-  const platform = useWidgetPlatform();
-  const { t: providerT } = providerTranslation.scopedT(locale);
+function KeyForm(props: PageProps): JSX.Element {
+  const { t } = scopedTranslation.scopedT(props.locale);
+  const { t: providerT } = providerTranslation.scopedT(props.locale);
+  const id = useId();
   const [envKey, setEnvKey] = useState<ProviderKey["envKey"]>();
   const endpointOptions = useMemo(
     () => ({ update: { autoPrefillData: { envKey } } }),
@@ -149,7 +158,7 @@ function KeyForm(): JSX.Element {
   return (
     <>
       <ChoiceCards
-        id="setup-ai-provider"
+        id={`${id}-provider`}
         label={t("ai.provider")}
         value={envKey}
         options={CHAT_KEYS.map((key) => ({
@@ -161,13 +170,10 @@ function KeyForm(): JSX.Element {
       />
       {envKey && (
         <EndpointsPage
+          {...props}
           key={envKey}
           endpoint={{ PATCH: aiProvidersEndpoints.PATCH }}
           endpointOptions={endpointOptions}
-          user={user}
-          locale={locale}
-          logger={logger}
-          platform={platform}
         />
       )}
     </>
