@@ -2,11 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Tvoj prvý deň v obchode",
-  intro: "Priprav obchod, zapíš, čo už máš, a vystav prvú faktúru.",
   start: "Nastaviť obchod",
   savedSetup: "Uložené nastavenie pre {{name}}",
   resume: "Pokračovať v nastavení",
-  review: "Pozrieť nastavenie",
   leave: "Späť k aplikáciám",
   done: "Hotovo",
   finished: "Tvoj obchod je pripravený",

@@ -7,6 +7,8 @@ export interface WorkspaceCompany {
   /** Where the company sits, as a code; new addresses start with it. */
   country?: string | null;
   role?: typeof CompanyMemberRoleValue;
+  /** False only when the company has no booking, invoice, bill or bank line. */
+  hasRecords?: boolean;
 }
 
 export const WORKSPACE_COMPANY_COOKIE = "erp-workspace-company";

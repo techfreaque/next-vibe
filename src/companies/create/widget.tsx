@@ -85,6 +85,7 @@ export function CompanyCreateContainer({
           name: company.name,
           currency: null,
           role: CompanyMemberRole.OWNER,
+          hasRecords: false,
         },
         true,
       );

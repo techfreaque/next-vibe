@@ -2,12 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Seu primeiro dia na loja",
-  intro:
-    "Prepare sua loja, registre o que você já tem e emita a primeira fatura.",
   start: "Configurar a loja",
   savedSetup: "Configuração guardada para {{name}}",
   resume: "Continuar a configuração",
-  review: "Revisar a configuração",
   leave: "Voltar aos aplicativos",
   done: "Concluído",
   finished: "Sua loja está pronta",

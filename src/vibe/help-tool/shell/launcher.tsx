@@ -2,7 +2,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
@@ -21,7 +21,15 @@ import { AppSelection, type LauncherAppPreferences } from "./app-selection";
 import { appTileTone } from "./app-tones";
 import { launcherGroupOrder, type ToolsApp } from "./apps";
 import { scopedTranslation } from "./i18n";
-import type { ToolsLauncherOptions } from "./launcher-context";
+import type {
+  ToolsLauncherOptions,
+  ToolsLauncherSlots,
+} from "./launcher-context";
+
+/** The selection opens from the end of the page, so its heading comes into view. */
+function focusHeading(element: DivRefObject | null): void {
+  element?.focus?.();
+}
 
 export function ToolsLauncherExtension({
   component: Component,
@@ -30,15 +38,15 @@ export function ToolsLauncherExtension({
   component: ComponentType<ToolsLauncherOptions>;
 }): JSX.Element {
   return (
-    <Suspense fallback={options.launcher}>
+    <Suspense fallback={options.launcher()}>
       <Component {...options} />
     </Suspense>
   );
 }
 
 /**
- * Home of /tools: what needs attention and one tile per permitted app, in sections by what the
- * work is about. Same grid for every role; permissions decide which tiles
+ * Home of /tools: what needs attention first, then one tile per app the
+ * viewer's permissions open, in sections by what the work is about. Same grid for every role; permissions decide which tiles
  * exist. With a single section the heading is left out.
  */
 export function ToolsAppLauncher({
@@ -48,7 +56,8 @@ export function ToolsAppLauncher({
   hrefOf,
   onOpen,
   attention,
-  companySetup,
+  notice,
+  setup,
   hiddenApps,
   onSaveApps,
   savingApps,
@@ -58,10 +67,10 @@ export function ToolsAppLauncher({
   /** Where a tile leads: a link, so a click before the script runs counts. */
   hrefOf: (app: ToolsApp) => string;
   onOpen: (app: ToolsApp) => void;
-  /** The "needs attention" panel for the active workspace. */
+  /** The "needs attention" panel shown above the tiles. */
   attention?: ReactNode;
-  companySetup?: ReactNode;
-} & LauncherAppPreferences): JSX.Element {
+} & ToolsLauncherSlots &
+  LauncherAppPreferences): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [choices, setChoices] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -75,28 +84,15 @@ export function ToolsAppLauncher({
       className="flex min-h-full w-full min-w-0 flex-1 flex-col items-center justify-start bg-muted/30 px-3 py-6 sm:py-10"
     >
       <Div className="flex w-full max-w-5xl flex-col gap-6 sm:gap-8">
-        <Div className="flex flex-wrap items-center justify-between gap-3">
-          <H1 className="m-0 text-xl">
-            {t(choices ? "appSelection.title" : "apps")}
-          </H1>
-          {!choices && (
-            <Div className="flex flex-wrap gap-2">
-              {companySetup}
-              {onSaveApps && (
-                <Button
-                  type="button"
-                  variant={companySetup ? "outline" : "default"}
-                  onClick={() => {
-                    setChoices(true);
-                    setSaved(false);
-                  }}
-                >
-                  {t("appSelection.title")}
-                </Button>
-              )}
-            </Div>
-          )}
-        </Div>
+        {choices ? (
+          <Div ref={focusHeading} tabIndex={-1} className="outline-none">
+            <H1 className="m-0 text-xl lg:text-xl">
+              {t("appSelection.title")}
+            </H1>
+          </Div>
+        ) : (
+          <H1 className="sr-only">{t("apps")}</H1>
+        )}
         {choices && (
           <AppSelection
             locale={locale}
@@ -114,6 +110,8 @@ export function ToolsAppLauncher({
         {saved && (
           <ResultBanner variant="success" title={t("appSelection.saved")} />
         )}
+        {!choices && notice}
+        {!choices && attention}
         {!choices &&
           sections.map(({ group, apps: groupApps }) => (
             <Div
@@ -132,9 +130,44 @@ export function ToolsAppLauncher({
               <AppGrid apps={groupApps} hrefOf={hrefOf} onOpen={onOpen} />
             </Div>
           ))}
-        {!choices && attention}
+        {!choices && (setup || onSaveApps) && (
+          <Div
+            data-tools-launcher-setup=""
+            className="flex flex-wrap gap-x-6 gap-y-1 px-1.5"
+          >
+            {setup}
+            {onSaveApps && (
+              <LauncherLink
+                onClick={() => {
+                  setChoices(true);
+                  setSaved(false);
+                }}
+              >
+                {t("appSelection.title")}
+              </LauncherLink>
+            )}
+          </Div>
+        )}
       </Div>
     </Div>
+  );
+}
+
+/** A quiet text link on the start page: it never competes with the apps. */
+export function LauncherLink(props: {
+  onClick: () => void;
+  disabled?: boolean;
+  title?: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <Button
+      {...props}
+      type="button"
+      variant="link"
+      size="unset"
+      className="min-h-11 font-normal text-muted-foreground underline decoration-border hover:text-foreground sm:min-h-8"
+    />
   );
 }
 
@@ -155,7 +188,6 @@ function AppGrid({
           app={app}
           href={hrefOf(app)}
           route={app.defaultRoute}
-          neutral
           onOpen={() => onOpen(app)}
         />
       ))}
@@ -169,7 +201,6 @@ interface LauncherAppTileProps {
   /** Opens the app inside the page that shows the tile. */
   onOpen?: () => void;
   route?: string;
-  neutral?: boolean;
 }
 
 export function LauncherAppTile({
@@ -177,7 +208,6 @@ export function LauncherAppTile({
   href,
   onOpen,
   route,
-  neutral,
 }: LauncherAppTileProps): JSX.Element {
   const className =
     "group h-auto min-w-0 flex-col items-center justify-start gap-2 rounded-lg p-1.5 text-center whitespace-normal hover:bg-transparent focus-visible:ring-offset-0 [&_svg]:size-8 sm:[&_svg]:size-9";
@@ -186,7 +216,7 @@ export function LauncherAppTile({
       <Span
         className={cn(
           "grid size-16 place-items-center rounded-xl shadow-sm transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md sm:size-[4.5rem]",
-          neutral ? "border bg-card text-primary" : appTileTone(app.key),
+          appTileTone(app.key),
         )}
       >
         <Icon icon={app.icon} className="size-8 sm:size-9" />

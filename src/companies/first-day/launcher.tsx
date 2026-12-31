@@ -1,8 +1,8 @@
 "use client";
 
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
-import { isSelfCatalogActor } from "next-vibe/help-tool/jobs";
 import { AppSelection } from "next-vibe/help-tool/shell/app-selection";
+import { LauncherLink } from "next-vibe/help-tool/shell/launcher";
 import type { ToolsLauncherOptions } from "next-vibe/help-tool/shell/launcher-context";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
@@ -62,7 +62,6 @@ export function FirstDayLauncher({
   locale,
   user,
   platform,
-  activeCompanyId,
   onCompanyScope,
   ...preferences
 }: ToolsLauncherOptions): JSX.Element {
@@ -125,55 +124,31 @@ export function FirstDayLauncher({
     ? t("savedSetup", { name: company.name })
     : undefined;
 
-  if (
-    isSelfCatalogActor(user) &&
-    (!loaded || (!open && !company && workspace?.companies.length !== 0))
-  ) {
-    return <>{launcher}</>;
-  }
-
   if (!open) {
-    return (
-      <>
-        <Div className="bg-muted/30 px-3 pt-5 sm:pt-8">
-          <Div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 sm:px-5">
-            <Div className="flex flex-col gap-1">
-              <P className="font-semibold">{t("title")}</P>
-              <P className="text-sm text-muted-foreground">
-                {company && company.id === activeCompanyId
-                  ? savedSetup
-                  : t("intro")}
-              </P>
-            </Div>
-            <Div className="flex flex-wrap gap-2">
-              {step === 4 && (
-                <Button
-                  type="button"
-                  className="min-h-11"
-                  onClick={startAnother}
-                >
-                  {t("newShop")}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant={step === 4 ? "outline" : "default"}
-                disabled={!loaded}
-                title={savedSetup}
-                className="min-h-11"
-                onClick={() => {
-                  setSessionItem(storageKey, "open", logger);
-                  setOpen(true);
-                }}
-              >
-                {t(step === 4 ? "review" : company ? "resume" : "start")}
-              </Button>
-            </Div>
-          </Div>
-        </Div>
-        {launcher}
-      </>
+    const start = (label: string): JSX.Element => (
+      <LauncherLink
+        disabled={!loaded}
+        title={savedSetup}
+        onClick={() => {
+          setSessionItem(storageKey, "open", logger);
+          setOpen(true);
+        }}
+      >
+        {label}
+      </LauncherLink>
     );
+    // Only a company that has booked nothing yet is asked to set up first.
+    if (workspace?.active?.hasRecords !== false || progress.bank) {
+      const setup = start(t("title"));
+      return launcher({ setup });
+    }
+    const notice = (
+      <Div className="flex flex-wrap items-center gap-x-3 px-1.5 text-sm text-muted-foreground">
+        <P>{t("title")}</P>
+        {start(t(company ? "resume" : "start"))}
+      </Div>
+    );
+    return launcher({ notice });
   }
 
   return (
@@ -364,6 +339,11 @@ export function FirstDayLauncher({
               >
                 {t("steps.apps")}
               </Button>
+              {activeStep === 4 && (
+                <Button type="button" variant="outline" onClick={startAnother}>
+                  {t("newShop")}
+                </Button>
+              )}
               {activeStep > 2 && (
                 <>
                   <Button variant="outline" asChild>

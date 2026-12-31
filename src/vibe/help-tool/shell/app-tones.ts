@@ -42,9 +42,9 @@ const glyphs = [
  * Fixed assignment for the apps we ship, per launcher section, so
  * neighbouring tiles never share a colour. Apps added later fall back to a stable hash.
  */
-const assigned: Partial<Record<string, number>> = {
+export const assignedTones: Partial<Record<string, number>> = {
   // Money
-  businessDocuments: 0,
+  businessDocuments: 11,
   bills: 4,
   bank: 1,
   accounting: 2,
@@ -56,6 +56,7 @@ const assigned: Partial<Record<string, number>> = {
   crm: 6,
   contacts: 10,
   pos: 12,
+  messenger: 7,
   usersDirectory: 0,
   subscriptions: 8,
   credits: 3,
@@ -67,13 +68,14 @@ const assigned: Partial<Record<string, number>> = {
   publishing: 10,
   // Operations
   purchasing: 9,
+  contracts: 10,
   inventory: 3,
   products: 6,
   projects: 8,
   documents: 0,
   // Team
   hr: 5,
-  messenger: 4,
+  payroll: 3,
   // AI
   aiChat: 2,
   ai: 8,
@@ -85,7 +87,7 @@ const assigned: Partial<Record<string, number>> = {
 };
 
 function toneIndex(appKey: string): number {
-  const fixed = assigned[appKey];
+  const fixed = assignedTones[appKey];
   if (fixed !== undefined) {
     return fixed;
   }

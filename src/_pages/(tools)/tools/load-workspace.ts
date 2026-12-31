@@ -35,7 +35,16 @@ export async function loadToolsWorkspace(
     async (userId, logger) => {
       const workspace = await Promise.all([
         import("@/companies/_shared/workspace-company.repository").then(
-          ({ listWorkspaceMemberships }) => listWorkspaceMemberships(userId),
+          async ({ listCompanyIdsWithRecords, listWorkspaceMemberships }) => {
+            const [memberships, withRecords] = await Promise.all([
+              listWorkspaceMemberships(userId),
+              listCompanyIdsWithRecords(userId),
+            ]);
+            return memberships.map((company) => ({
+              ...company,
+              hasRecords: withRecords.has(company.id),
+            }));
+          },
         ),
         cookies().then(
           (store) =>

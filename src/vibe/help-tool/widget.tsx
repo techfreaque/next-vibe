@@ -224,8 +224,15 @@ import {
 } from "./shell/app-visibility";
 import { buildToolsApps, findToolsApp, type ToolsApp } from "./shell/apps";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
-import { ToolsAppLauncher, ToolsLauncherExtension } from "./shell/launcher";
-import { ToolsLauncherContext } from "./shell/launcher-context";
+import {
+  LauncherLink,
+  ToolsAppLauncher,
+  ToolsLauncherExtension,
+} from "./shell/launcher";
+import {
+  ToolsLauncherContext,
+  type ToolsLauncherSlots,
+} from "./shell/launcher-context";
 import { ToolsShellPageContext } from "./shell/page-context";
 import { findParentList } from "./shell/parent-list";
 import {
@@ -3800,43 +3807,41 @@ export function HelpToolsWidget(): JSX.Element {
       openLabel: t("catalog.openRecord"),
       loadingLabel: t("aiTools.modal.loading"),
     };
-    const launcher =
-      isHome && libraryCatalog ? (
-        <ToolsAppLauncher
-          locale={locale}
-          hrefOf={appHref}
-          onOpen={openApp}
-          visibleApps={visibleApps}
-          companySetup={
-            !GuidedLauncher && hasLocalWorkspace && companyCreateRoute ? (
-              <Button asChild>
-                <Link href={toolHref(companyCreateRoute)}>
-                  {t("erp.createCompany")}
-                </Link>
-              </Button>
-            ) : undefined
-          }
-          {...launcherPreferences}
-          attention={
-            user.isPublic ? undefined : (
-              <CatalogOverview
-                alias={WORKSPACE_ATTENTION_ALIAS}
-                companyId={activeCompany?.id}
-                queryKey={JSON.stringify([
-                  "tools-attention",
-                  user.id,
-                  activeCompany?.id ?? "",
-                  locale,
-                ])}
-                pageProps={{
-                  ...toolPageProps,
-                  navigationOverride: catalogOverviewNavigation,
-                }}
-              />
-            )
-          }
-        />
-      ) : null;
+    const launcher = (slots?: ToolsLauncherSlots): JSX.Element => (
+      <ToolsAppLauncher
+        locale={locale}
+        hrefOf={appHref}
+        onOpen={openApp}
+        visibleApps={visibleApps}
+        setup={
+          !GuidedLauncher && hasLocalWorkspace && companyCreateRoute ? (
+            <LauncherLink onClick={() => openShellTool(companyCreateRoute)}>
+              {t("erp.createCompany")}
+            </LauncherLink>
+          ) : undefined
+        }
+        {...slots}
+        {...launcherPreferences}
+        attention={
+          user.isPublic ? undefined : (
+            <CatalogOverview
+              alias={WORKSPACE_ATTENTION_ALIAS}
+              companyId={activeCompany?.id}
+              queryKey={JSON.stringify([
+                "tools-attention",
+                user.id,
+                activeCompany?.id ?? "",
+                locale,
+              ])}
+              pageProps={{
+                ...toolPageProps,
+                navigationOverride: catalogOverviewNavigation,
+              }}
+            />
+          )
+        }
+      />
+    );
     const mainContent = (
       <Div
         id={
@@ -4012,11 +4017,10 @@ export function HelpToolsWidget(): JSX.Element {
                 locale={locale}
                 user={user}
                 platform={platform}
-                activeCompanyId={activeCompany?.id}
                 onCompanyScope={launcherExtension.onCompanyScope}
               />
             ) : (
-              launcher
+              launcher()
             )
           ) : catalogLoading ? (
             <LoadingBlock announce message={t("aiTools.modal.loading")} />
@@ -4127,23 +4131,6 @@ export function HelpToolsWidget(): JSX.Element {
         <DropdownMenuItem onSelect={openAccount}>
           {shellT("account")}
         </DropdownMenuItem>
-        {visibleApps.length > 0 && (
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{shellT("apps")}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-[65dvh] overflow-y-auto">
-              {visibleApps.map((app) => (
-                <DropdownMenuItem key={app.key} onSelect={() => openApp(app)}>
-                  {app.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        )}
-        {hasLocalWorkspace && companyCreateRoute && (
-          <DropdownMenuItem onSelect={() => openShellTool(companyCreateRoute)}>
-            {t("erp.createCompany")}
-          </DropdownMenuItem>
-        )}
         {hasLocalWorkspace && workspace && workspace.companies.length > 0 && (
           <>
             <DropdownMenuLabel>{shellT("company")}</DropdownMenuLabel>

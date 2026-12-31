@@ -98,6 +98,7 @@ export function CompanyStep({
         country,
         currency: null,
         role: CompanyMemberRole.OWNER,
+        hasRecords: false,
       },
       true,
     );

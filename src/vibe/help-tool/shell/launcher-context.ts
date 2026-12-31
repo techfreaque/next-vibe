@@ -7,17 +7,25 @@ import {
   type ComponentType,
   type Context,
   createContext,
+  type JSX,
   type ReactNode,
 } from "react";
 
 import type { LauncherAppPreferences } from "./app-selection";
 
+/** What a guide may add to the start page around the apps. */
+export interface ToolsLauncherSlots {
+  /** A plain line above everything else. */
+  notice?: ReactNode;
+  /** A quiet link beside "Choose your apps" at the end of the page. */
+  setup?: ReactNode;
+}
+
 export interface ToolsLauncherOptions extends LauncherAppPreferences {
-  launcher: ReactNode;
+  launcher: (slots?: ToolsLauncherSlots) => JSX.Element;
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
-  activeCompanyId?: string;
   onCompanyScope: (companyId?: string) => void;
 }
 
