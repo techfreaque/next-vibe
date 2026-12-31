@@ -68,7 +68,7 @@ function UserMessageBubbleInner({
   const { t } = scopedTranslation.scopedT(locale);
   const { group } = useMessageGroupName();
   const isQueued = message.metadata?.isQueued === true;
-  // Set by the server as it happens (chat/queue-delivery.ts).
+  // Set by the server as it happens (chat/threads/[threadId]/messages/queue-delivery.ts).
   const queueDelivery = message.metadata?.queueDelivery;
 
   const handleCancelQueued = useCallback(() => {

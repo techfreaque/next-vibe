@@ -1,14 +1,17 @@
 /**
  * Sitemap builder - every public, indexable page, once per locale, with
- * hreflang alternates. Pure: model registry, blog registry, comparison
- * pages, a fixed list of marketing pages, plus the public skill pages the caller passes in (those
- * live partly in the DB), so it is safe to build per request.
+ * hreflang alternates. Pure: model registry, blog registry, diary, comparison
+ * pages, a fixed list of marketing pages, plus the public skill pages the
+ * caller passes in (those live partly in the DB), so it is safe to build per request.
  *
- * App pages (threads, account, admin, tools) are deliberately absent.
+ * App pages (threads, account, admin, tools) are deliberately absent, and so
+ * is what the active site has no page for.
  */
 
-import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
+import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { canonicalComparisonPathForSlugs } from "next-vibe/agent/models/public-catalog/compare-canonical";
 import {
   CLAUDE_COMPARISON_ANCHORS,
@@ -28,7 +31,6 @@ import {
   suggestComparisons,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -36,16 +38,16 @@ import {
   SEO_LOCALES,
   seoLanguageAlternates,
 } from "next-vibe/core/i18n/core/seo-locales";
+import { hasPage } from "next-vibe/core/site/has-page";
 
-import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
-import { listDiaryEntries } from "@/diary/entries";
-import { DIARY_PATH, diaryEntryPath } from "@/diary/paths";
-import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
 import { FAQ_UPDATED_DATE } from "@/_pages/story/uncensored-ai-faq/faq-data";
+import { listDiaryEntries } from "@/diary/entries";
+import { DIARY_PATH, diaryEntryPath } from "@/diary/paths";
 import { configScopedTranslation } from "@/env/i18n";
+import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { AI_SERVICE_PAGES, aiServicePath } from "@/status/ai/services";
 
 import { COMPARE_PAIR_DEMAND } from "./compare-demand";
@@ -118,6 +120,7 @@ export function sitemapLocales(): readonly CountryLanguage[] {
 export function collectSitemapEntries(
   availability: AgentEnvAvailability,
   skillPages: readonly SitemapSkillPage[] = [],
+  onSite: (path: string) => boolean = hasPage,
 ): SitemapEntry[] {
   const entries: SitemapEntry[] = SITEMAP_STATIC_PATHS.map((path) => ({
     path,
@@ -169,7 +172,9 @@ export function collectSitemapEntries(
   }
 
   const model = modelSitemapEntries(availability);
-  return [...entries, ...model.pages, ...model.comparisons];
+  return [...entries, ...model.pages, ...model.comparisons].filter(
+    ({ path }) => onSite(path),
+  );
 }
 
 /**

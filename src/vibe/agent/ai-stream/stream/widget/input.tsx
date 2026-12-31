@@ -1213,7 +1213,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
             </Button>
           ) : needsImageOutput ? (
             <Link
-              href={`/${locale}/create/image`}
+              href={`/${locale}/media-studio/image`}
               className="text-sm font-medium underline"
             >
               {t("mediaCompatibility.openImageGenerator")}

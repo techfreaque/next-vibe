@@ -18,6 +18,7 @@ const publicPages = new Set([
   "docs/api",
   "models",
   "models/compare",
+  "status",
   "story",
   "story/abliterated-ai-chat",
   "story/about-us",
@@ -58,6 +59,7 @@ export function isPublicDocumentPath(path: string): boolean {
     /^models\/[\w.-]+$/.test(route) ||
     /^models\/compare\/[\w.-]+\/[\w.-]+$/.test(route) ||
     /^skill\/[\w.-]+$/.test(route) ||
+    /^status\/[\w-]+$/.test(route) ||
     /^story\/(?:blog|compare|diary)\/[\w-]+$/.test(route)
   );
 }
