@@ -519,9 +519,8 @@ export class VatReturnRepository {
           providerInvoiceId: paymentInvoices.providerInvoiceId,
           currency: paymentInvoices.currency,
           metadata: paymentInvoices.metadata,
-          date: documentDate.mapWith((value: string | Date) =>
-            new Date(value).toISOString().slice(0, 10),
-          ),
+          // The stored day as written: a Date would read it in the server's zone.
+          date: documentDate.mapWith((value: string) => value.slice(0, 10)),
           rate: paymentInvoiceLines.taxRate,
           base: sql<number>`sum(${paymentInvoiceLines.lineTotal} - ${paymentInvoiceLines.taxAmount})`.mapWith(
             Number,

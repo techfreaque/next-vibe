@@ -204,9 +204,14 @@ async function loadApiUnlockFacts(
   }
   const [cardRow] = await reader
     .select({
-      firstAt: sql<Date | null>`min(${paymentTransactions.createdAt})`,
+      firstAt: sql<Date | null>`min(${paymentTransactions.createdAt})`.mapWith(
+        paymentTransactions.createdAt,
+      ),
       // A refunded transaction carries its refund time in updatedAt.
-      refundedAt: sql<Date | null>`max(CASE WHEN ${paymentTransactions.status} = ${PaymentStatus.REFUNDED} THEN ${paymentTransactions.updatedAt} END)`,
+      refundedAt:
+        sql<Date | null>`max(CASE WHEN ${paymentTransactions.status} = ${PaymentStatus.REFUNDED} THEN ${paymentTransactions.updatedAt} END)`.mapWith(
+          paymentTransactions.updatedAt,
+        ),
     })
     .from(paymentTransactions)
     .where(
@@ -220,7 +225,11 @@ async function loadApiUnlockFacts(
       ),
     );
   const [refund] = await reader
-    .select({ at: sql<Date | null>`max(${paymentRefunds.createdAt})` })
+    .select({
+      at: sql<Date | null>`max(${paymentRefunds.createdAt})`.mapWith(
+        paymentRefunds.createdAt,
+      ),
+    })
     .from(paymentRefunds)
     .where(
       and(
@@ -233,7 +242,11 @@ async function loadApiUnlockFacts(
       ),
     );
   const [dispute] = await reader
-    .select({ at: sql<Date | null>`max(${paymentDisputes.createdAt})` })
+    .select({
+      at: sql<Date | null>`max(${paymentDisputes.createdAt})`.mapWith(
+        paymentDisputes.createdAt,
+      ),
+    })
     .from(paymentDisputes)
     .where(eq(paymentDisputes.userId, userId));
   const firstAt = cardRow?.firstAt ? new Date(cardRow.firstAt) : null;
@@ -247,7 +260,9 @@ async function loadApiUnlockFacts(
     // The next card purchase after a refund starts a fresh waiting period.
     const [after] = await reader
       .select({
-        at: sql<Date | null>`min(${paymentTransactions.createdAt})`,
+        at: sql<Date | null>`min(${paymentTransactions.createdAt})`.mapWith(
+          paymentTransactions.createdAt,
+        ),
       })
       .from(paymentTransactions)
       .where(
