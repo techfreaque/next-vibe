@@ -64,6 +64,8 @@ interface EventRow extends Record<string, string | null> {
   errorType: string | null;
   tool: string | null;
   finish: string | null;
+  /** What comes after an answer and its tool calls. */
+  next: ChatMessageRole | null;
 }
 
 function eventOf(row: EventRow): Pick<AgentEvent, "type" | "text"> | null {
@@ -85,7 +87,11 @@ function eventOf(row: EventRow): Pick<AgentEvent, "type" | "text"> | null {
       if (row.finish === "stop") {
         return { type: AgentEventType.COMPLETED, text };
       }
-      const status = endedStatus({ ...row, endRole: row.role });
+      // The error below it says how the turn ended, and why.
+      const status =
+        row.next === ChatMessageRole.ERROR
+          ? null
+          : endedStatus({ ...row, endRole: row.role });
       return status === AgentStatus.FAILED
         ? { type: AgentEventType.FAILED, text }
         : status === AgentStatus.INTERRUPTED
@@ -136,7 +142,13 @@ async function readRows(
       t.id AS "threadId", coalesce(n.name, t.id::text) AS name, t.title, m.role, m.content,
       m.error_message AS error, m.error_type AS "errorType",
       m.metadata->'toolCall'->>'toolName' AS tool,
-      m.metadata->>'finishReason' AS finish
+      m.metadata->>'finishReason' AS finish,
+      CASE WHEN m.role = ${ChatMessageRole.ASSISTANT} THEN (
+        SELECT later.role FROM ${chatMessages} later
+        WHERE later.thread_id = m.thread_id AND later.role <> ${ChatMessageRole.TOOL}
+          AND later.created_at > m.created_at
+        ORDER BY later.created_at LIMIT 1
+      ) END AS next
     FROM ${chatThreads} t
     LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
     JOIN ${chatMessages} m ON m.thread_id = t.id

@@ -36,7 +36,7 @@ import { ChatModelId } from "../models";
 import { StreamErrorType } from "../repository/run-state/constants";
 import { scopedTranslation as streamTranslation } from "../stream/i18n";
 import endpoints from "./definition";
-import { AgentStatus } from "./enum";
+import { AgentEventType, AgentStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import type { HeadlessRun } from "./headless-run";
 import { aiRunNames } from "./names/db";
@@ -978,6 +978,54 @@ it("shows a run that its step limit ended as interrupted, not failed", async () 
   expect(list.success && list.data.agents[0]).toMatchObject({
     status: AgentStatus.INTERRUPTED,
   });
+});
+
+it("follows a run that its step limit ended to one end, with the reason", async () => {
+  const { AgentFollowRepository } = await import("./follow/repository");
+  const [thread] = await db
+    .insert(chatThreads)
+    .values({
+      userId: admin.id,
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      title: "limited",
+    })
+    .returning({ id: chatThreads.id });
+  const ended = (offset: number) => ({
+    threadId: thread.id,
+    createdAt: new Date(Date.now() - 60_000 + offset),
+    updatedAt: new Date(Date.now() - 60_000 + offset),
+  });
+  const cutOff = { metadata: { finishReason: "other" as const } };
+  await db.insert(chatMessages).values([
+    { ...ended(0), ...cutOff, role: ChatMessageRole.ASSISTANT },
+    { ...ended(10), role: ChatMessageRole.TOOL },
+    {
+      ...ended(20),
+      role: ChatMessageRole.ERROR,
+      content: "Paused after 1 step",
+      errorType: StreamErrorType.RUN_STEP_LIMIT,
+    },
+    { ...ended(30), role: ChatMessageRole.USER, content: "continue" },
+    {
+      ...ended(40),
+      ...cutOff,
+      role: ChatMessageRole.ASSISTANT,
+      content: "Half an answer",
+    },
+  ]);
+  const followed = await AgentFollowRepository.follow({
+    ...verb(),
+    platform: Platform.MCP,
+    data: { name: thread.id, since: "0" },
+  });
+  expect(
+    followed.success && followed.data.events.map(({ type, text }) => [type, text]),
+  ).toEqual([
+    [AgentEventType.TOOL, null],
+    [AgentEventType.INTERRUPTED, "Paused after 1 step"],
+    [AgentEventType.START, "continue"],
+    [AgentEventType.INTERRUPTED, "Half an answer"],
+  ]);
 });
 
 it("knows a finished answer although its last tool call is the newer row", async () => {
