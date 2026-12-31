@@ -784,10 +784,16 @@ export function TimeSeriesChart({
                 <span
                   key={key}
                   className={cn(
-                    "absolute -translate-x-1/2 whitespace-nowrap",
+                    "absolute whitespace-nowrap",
+                    // The last date ends with the chart, a card cuts what is wider.
+                    i > 0 && i === n - 1 ? "end-0" : "-translate-x-1/2",
                     labelIndex % 2 === 1 && "hidden @lg:inline",
                   )}
-                  style={{ left: `${((i + 0.5) / n) * 100}%` }}
+                  style={
+                    i > 0 && i === n - 1
+                      ? undefined
+                      : { left: `${((i + 0.5) / n) * 100}%` }
+                  }
                 >
                   {formatBucketLabel(key, bucket, locale)}
                 </span>
@@ -1282,7 +1288,11 @@ export function AnalyticsSegmented<TValue extends string>({
           onSelect(option.value);
         }
       }}
-      className="inline-flex max-w-full overflow-x-auto rounded-md border bg-muted/40 p-0.5"
+      className={cn(
+        "inline-flex max-w-full rounded-md border bg-muted/40 p-0.5",
+        // In a form every choice is in view, on a phone in two lines.
+        size === "field" ? "flex-wrap" : "overflow-x-auto",
+      )}
     >
       {options.map((option) => (
         <RadioGroupPrimitive.Item
