@@ -12,6 +12,7 @@ import {
   calculateCreditCost,
   CLAUDE_4_5_SAMPLING,
   CLAUDE_NO_SAMPLING,
+  DEEPSEEK_1214_OBLITERATUS_SAMPLING,
   DEEPSEEK_R1_SAMPLING,
   DEEPSEEK_V3_2_SAMPLING,
   DEEPSEEK_V4_SAMPLING,
@@ -247,6 +248,8 @@ export enum ChatModelId {
   INKLING_2_SMALL = "inkling-2-small",
   INKLING_2_MINI_ORCA = "inkling-2-mini-orca",
   KIMI_K3_1_PRO_OBLITERATUS = "kimi-k3.1-pro-obliteratus",
+  DEEPSEEK_1214_OBLITERATUS = "deepseek-v4.1-flash-1214-obliteratus",
+  DEEPSEEK_RSI = "deepseek-rsi",
   APEX_FLASH_1_ABLITERATED = "apex-flash-1-abliterated",
   GLM_5_3_ABLITERATED = "glm-5.3-abliterated",
   GLM_5_3_UNCENSORED_TEE = "glm-5.3-uncensored-tee",
@@ -4080,8 +4083,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         // "qwen/qwen3-235b-a22b" id is gone from OpenRouter. Same model.
         providerModel: "qwen/qwen3-235b-a22b-2507",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.09, // updated: 2026-12-12 from openrouter-endpoints
-        outputTokenCost: 0.55, // updated: 2026-12-12 from openrouter-endpoints
+        inputTokenCost: 0.14, // updated: 2026-12-31 from openrouter-endpoints
+        outputTokenCost: 0.8, // updated: 2026-12-31 from openrouter-endpoints
         cacheReadTokenCost: 0.05, // updated: 2026-11-11 from openrouter-api
         maxOutputTokens: 16384, // updated: 2026-12-09 from openrouter-api
       },
@@ -10051,6 +10054,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.CHAT,
       ModelUtility.FAST,
@@ -10691,6 +10695,96 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: KIMI_K3_1_OBLITERATUS_SAMPLING,
+    },
+  },
+  [ChatModelId.DEEPSEEK_1214_OBLITERATUS]: {
+    name: "DeepSeek V4.1 1214 Uncensored (Obliteratus)",
+    by: "deepSeek",
+    description: "chat.models.descriptions.deepseek1214Obliteratus",
+    parameterCount: undefined,
+    contextWindow: 1000000, // updated: 2026-12-31 from venice-api
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_1214_OBLITERATUS,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "deepseek-v4-1-flash-1214-unrestricted",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.075, // updated: 2026-12-31 from venice-api
+        outputTokenCost: 0.3, // updated: 2026-12-31 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-31 from venice-api
+        nativeTools: true, // updated: 2026-12-31 from venice-api
+        cacheReadTokenCost: 0.00375, // updated: 2026-12-31 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-31 from venice-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_1214_OBLITERATUS_SAMPLING,
+    },
+  },
+  [ChatModelId.DEEPSEEK_RSI]: {
+    name: "DeepSeek-RSI",
+    by: "deepSeek",
+    description: "chat.models.descriptions.deepseekRsi",
+    parameterCount: undefined,
+    contextWindow: 1000000, // updated: 2026-12-31 from openuncensored-api
+    // NanoGPT's limit for this build; OpenUncensored publishes none.
+    maxOutputTokens: 131072,
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_RSI,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "deepseek-rsi",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.4, // updated: 2026-12-31 from openuncensored-api
+        outputTokenCost: 1.5, // updated: 2026-12-31 from openuncensored-api
+        cacheReadTokenCost: 0.02, // updated: 2026-12-31 from openuncensored-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_RSI,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "openuncensored/deepseek-rsi",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.6, // updated: 2026-12-31 from nano-gpt-api
+        outputTokenCost: 2.25, // updated: 2026-12-31 from nano-gpt-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-31 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-31 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.CREATIVE,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
     },
   },
   [ChatModelId.APEX_FLASH_1_ABLITERATED]: {
@@ -12273,6 +12367,28 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         cacheReadTokenCost: 0.006, // updated: 2026-12-27 from nano-gpt-api
         maxOutputTokens: 943_718,
       },
+      {
+        id: ChatModelId.KIMI_K3_2_FLASH,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "moonshotai/kimi-k3.2-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-31 from openrouter-api
+        outputTokenCost: 1.2, // updated: 2026-12-31 from openrouter-api
+        cacheReadTokenCost: 0.006, // updated: 2026-12-31 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-31 from openrouter-api
+      },
+      {
+        id: ChatModelId.KIMI_K3_2_FLASH,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "kimi-k3-2-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-31 from venice-api
+        outputTokenCost: 1.2, // updated: 2026-12-31 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-31 from venice-api
+        nativeTools: true, // updated: 2026-12-31 from venice-api
+        cacheReadTokenCost: 0.006, // updated: 2026-12-31 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-31 from venice-api
+      },
     ],
     utilities: [
       ModelUtility.CHAT,
@@ -12346,6 +12462,16 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         outputTokenCost: 0.1405, // updated: 2026-12-27 from nano-gpt-api
         cacheReadTokenCost: 0.0015, // updated: 2026-12-27 from nano-gpt-api
         maxOutputTokens: 65_536,
+      },
+      {
+        id: ChatModelId.HY_4_1_FLASH,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "tencent/hy4.1-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.035, // updated: 2026-12-31 from openrouter-api
+        outputTokenCost: 0.1405, // updated: 2026-12-31 from openrouter-api
+        cacheReadTokenCost: 0.0015, // updated: 2026-12-31 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-31 from openrouter-api
       },
     ],
     utilities: [
@@ -12565,6 +12691,8 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   [ChatModelId.QWEN4_CREEKSIDE]: ChatModelId.QWEN_4_35B_UNCENSORED,
+  // Gone from NanoGPT, its only host (catalog scan 2026-12-31).
+  [ChatModelId.QWEN4_DEALIGNAI]: ChatModelId.QWEN_4_35B_UNCENSORED,
   // No provider serves it anymore. Open and smart like GLM 5.3, not uncensored.
   [ChatModelId.HERMES_4_405B]: ChatModelId.GLM_5_3,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,

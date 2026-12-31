@@ -453,6 +453,10 @@ export const translations: typeof enTranslations = {
           "14 दिसंबर का सेंसरशिप-मुक्त DeepSeek संस्करण कहानियाँ लिखने, विश्लेषण करने और तस्वीरों के साथ काम करने के लिए है।",
         inkling2MiniOrca:
           "Orca का सेंसरशिप-मुक्त Inkling 2 Mini तस्वीरें समझता है, टूल चलाता है और तेज़ी से तर्क करता है।",
+        deepseek1214Obliteratus:
+          "14 दिसंबर का DeepSeek V4.1 Flash, जिसे Obliteratus ने सेंसरशिप-मुक्त बनाया है। साइबर सुरक्षा, टूल के साथ कोडिंग और तस्वीरों के लिए।",
+        deepseekRsi:
+          "OpenUncensored का अपना DeepSeek V4.1 Flash, आगे प्रशिक्षित और सेंसरशिप-मुक्त। कोड, कहानियों, विश्लेषण और तस्वीरों के लिए।",
         kimiK31ProObliteratus:
           "Obliteratus का सेंसरशिप-मुक्त Kimi K3.1 Pro टूल की मदद से कोड लिखता है और टेक्स्ट व तस्वीरों पर तर्क करता है।",
         gemini4Helium:

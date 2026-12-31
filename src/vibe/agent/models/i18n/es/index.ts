@@ -1166,6 +1166,8 @@ export const translations: typeof enTranslations = {
     INKLING_2_SMALL: "Inkling 2 Small",
     INKLING_2_MINI_ORCA: "Inkling 2 Mini Uncensored (Orca)",
     KIMI_K3_1_PRO_OBLITERATUS: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    DEEPSEEK_1214_OBLITERATUS: "DeepSeek V4.1 1214 Uncensored (Obliteratus)",
+    DEEPSEEK_RSI: "DeepSeek-RSI",
     GEMINI_4_HELIUM: "Gemini Helium",
     MISTRAL_5_FLASH: "Mistral 5 Flash",
     MISTRAL_5_NANO: "Mistral 5 Nano",

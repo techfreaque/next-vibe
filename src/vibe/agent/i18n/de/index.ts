@@ -455,6 +455,10 @@ export const translations: typeof enTranslations = {
           "Die unzensierte DeepSeek-Version vom 14. Dezember für Geschichten, Analysen und Aufgaben mit Bildern.",
         inkling2MiniOrca:
           "Orcas unzensiertes Inkling 2 Mini wertet Bilder aus, ruft Werkzeuge auf und zieht schnell Schlüsse.",
+        deepseek1214Obliteratus:
+          "DeepSeek V4.1 Flash vom 14. Dezember, von Obliteratus unzensiert gemacht. Für IT-Sicherheit, Programmieren mit Werkzeugen und Bilder.",
+        deepseekRsi:
+          "Das hauseigene DeepSeek V4.1 Flash von OpenUncensored, weitertrainiert und unzensiert. Für Code, Geschichten, Analysen und Bilder.",
         kimiK31ProObliteratus:
           "Obliteratus’ unzensiertes Kimi K3.1 Pro hilft beim Programmieren mit Werkzeugen und zieht Schlüsse aus Texten und Bildern.",
         gemini4Helium:

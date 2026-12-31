@@ -454,6 +454,10 @@ export const translations: typeof enTranslations = {
           "DeepSeek z 14 grudnia bez cenzury sprawdzi się w pisaniu fikcji, analizie i pracy z obrazami.",
         inkling2MiniOrca:
           "Inkling 2 Mini w wersji Orca bez cenzury analizuje obrazy, wywołuje narzędzia i szybko rozumuje.",
+        deepseek1214Obliteratus:
+          "DeepSeek V4.1 Flash z 14 grudnia bez cenzury, w wersji Obliteratus. Do cyberbezpieczeństwa, kodu z użyciem narzędzi i pracy z obrazami.",
+        deepseekRsi:
+          "Własny DeepSeek V4.1 Flash od OpenUncensored, dotrenowany i bez cenzury. Do kodu, opowiadań, analiz i obrazów.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro bez cenzury w wersji Obliteratus programuje z użyciem narzędzi i rozumuje na podstawie tekstu i obrazów.",
         gemini4Helium:

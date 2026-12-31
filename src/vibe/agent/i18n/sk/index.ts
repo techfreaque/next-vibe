@@ -453,6 +453,10 @@ export const translations: typeof enTranslations = {
           "Necenzurované vydanie DeepSeek zo 14. decembra na písanie príbehov, analýzu a prácu s obrázkami.",
         inkling2MiniOrca:
           "Necenzurovaný Inkling 2 Mini od Orcy rozumie obrázkom, používa nástroje a rýchlo uvažuje.",
+        deepseek1214Obliteratus:
+          "DeepSeek V4.1 Flash zo 14. decembra v necenzurovanej verzii od Obliteratus. Na kybernetickú bezpečnosť, programovanie s nástrojmi a prácu s obrázkami.",
+        deepseekRsi:
+          "Vlastný DeepSeek V4.1 Flash od OpenUncensored, dotrénovaný a bez cenzúry. Na kód, príbehy, analýzy a obrázky.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro v necenzurovanej verzii od Obliteratus pri programovaní používa nástroje a vyhodnocuje text aj obrázky.",
         gemini4Helium:

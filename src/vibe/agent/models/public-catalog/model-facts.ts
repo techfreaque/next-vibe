@@ -588,6 +588,8 @@ const UNCENSORED_SUFFIXES = ["uncensored", "abliterated"];
 /** Confirmed variants whose catalog names carry a checkpoint label. */
 const UNCENSORED_BASE_BY_VARIANT: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: ChatModelId.KIMI_K3_1_PRO,
+  [ChatModelId.DEEPSEEK_1214_OBLITERATUS]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+  [ChatModelId.DEEPSEEK_RSI]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
 };
 
 /** Match explicit catalog pairs before falling back to plain variant names. */

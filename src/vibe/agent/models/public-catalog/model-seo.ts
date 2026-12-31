@@ -398,6 +398,7 @@ const SHORT_COMPARE_NAMES: Partial<Record<ChatModelId, string>> = {
   [ChatModelId.MISTRAL_NEMO_TEE]: "Mistral Nemo 2407 TEE",
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE]: "Kimi K3.1 Uncensored TEE",
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: "Kimi K3.1 Pro Obliteratus",
+  [ChatModelId.DEEPSEEK_1214_OBLITERATUS]: "DeepSeek 1214 Obliteratus",
   [ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: "Gembrain 31B Heretic",
   [ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP]: "Gemma 31B SDFT RP",
   [ChatModelId.QWEN_3_8_27B_HEABSY]: "Heabsy Qwen 3.8 27B",

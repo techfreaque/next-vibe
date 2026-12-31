@@ -451,6 +451,10 @@ export const translations = {
           "The abliterated December 14 DeepSeek release for fiction, analysis and work with images.",
         inkling2MiniOrca:
           "Orca’s uncensored Inkling 2 Mini handles images, tool calls and quick reasoning.",
+        deepseek1214Obliteratus:
+          "DeepSeek V4.1 Flash of December 14 with its refusals removed by Obliteratus. For security work, coding with tools and images.",
+        deepseekRsi:
+          "OpenUncensored’s own DeepSeek V4.1 Flash, trained further and with its refusals removed. For code, stories, analysis and images.",
         kimiK31ProObliteratus:
           "Obliteratus’s uncensored Kimi K3.1 Pro for coding with tools and reasoning from text and images.",
         gemini4Helium:

@@ -258,6 +258,13 @@ export const VENICE_UNCENSORED_SAMPLING: ModelSampling = {
   checked: "2026-12-26",
 };
 /** OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED names its own values. */
+export const DEEPSEEK_1214_OBLITERATUS_SAMPLING: ModelSampling = {
+  temperature: 0.6,
+  topP: 0.95,
+  source:
+    "https://huggingface.co/OBLITERATUS/DeepSeek-V4.1-Flash-1214-OBLITERATED",
+  checked: "2026-12-31",
+};
 export const KIMI_K3_1_OBLITERATUS_SAMPLING: ModelSampling = {
   temperature: 0.95,
   topP: 0.95,

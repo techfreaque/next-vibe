@@ -329,6 +329,36 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     ApiProvider.NANO_GPT,
     "anthropic/claude-sonnet-5.6",
   ],
+  [
+    ChatModelId.DEEPSEEK_1214_OBLITERATUS,
+    ApiProvider.VENICE_AI,
+    "deepseek-v4-1-flash-1214-unrestricted",
+  ],
+  [
+    ChatModelId.DEEPSEEK_RSI,
+    ApiProvider.OPENUNCENSORED,
+    "deepseek-rsi",
+  ],
+  [
+    ChatModelId.DEEPSEEK_RSI,
+    ApiProvider.NANO_GPT,
+    "openuncensored/deepseek-rsi",
+  ],
+  [
+    ChatModelId.KIMI_K3_2_FLASH,
+    ApiProvider.VENICE_AI,
+    "kimi-k3-2-flash",
+  ],
+  [
+    ChatModelId.KIMI_K3_2_FLASH,
+    ApiProvider.OPENROUTER,
+    "moonshotai/kimi-k3.2-flash",
+  ],
+  [
+    ChatModelId.HY_4_1_FLASH,
+    ApiProvider.OPENROUTER,
+    "tencent/hy4.1-flash",
+  ],
 ];
 
 const veniceVideoRoutes: readonly (readonly [

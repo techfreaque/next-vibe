@@ -454,6 +454,10 @@ export const translations: typeof enTranslations = {
           "DeepSeek edisi 14 Desember tanpa sensor untuk menulis fiksi, menganalisis, dan mengolah gambar.",
         inkling2MiniOrca:
           "Inkling 2 Mini versi Orca tanpa sensor bisa membaca gambar, memanggil alat, dan bernalar cepat.",
+        deepseek1214Obliteratus:
+          "DeepSeek V4.1 Flash edisi 14 Desember tanpa sensor, garapan Obliteratus. Untuk keamanan siber, menulis kode dengan alat, dan mengolah gambar.",
+        deepseekRsi:
+          "DeepSeek V4.1 Flash racikan OpenUncensored, dilatih lebih lanjut dan tanpa sensor. Untuk kode, cerita, analisis, dan gambar.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro versi Obliteratus tanpa sensor bisa memakai alat untuk menulis kode dan bernalar dari teks maupun gambar.",
         gemini4Helium:
