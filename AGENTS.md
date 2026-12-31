@@ -144,18 +144,18 @@ One checkout can run two local instances and reach any number of connected ones.
 
 ## Commands
 
-| Task                             | Command                                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Check, lint and format           | `vibe check <touched files>`. Never start `tsgo`, `tsc` or `eslint` directly                                                         |
-| Codegen                          | `vibe gen` (`--force` ignores the cache, `--commit` commits generated output that HEAD lacks)                                        |
-| Migration                        | `vibe dgen`, review the SQL, then `vibe migrate` (Hermes only migrates: `vibe --hermes migrate`)                                     |
-| Seeds, SQL                       | `vibe seed`, `vibe sql "SELECT ..."` or `--queryFile=<path>`                                                                         |
-| Tests                            | `bun test --bail --isolate <file>`                                                                                                   |
-| Imports, dead code, wrong places | `vibe deps --mode=<unused\|unused-symbols\|unused-i18n\|needs-move\|cross-domain\|boundaries\|page-violations>`                      |
-| Find a tool, see its fields      | `vibe tool-help <query>`                                                                                                             |
-| Run any endpoint                 | `vibe <alias> --field=value` (`-i` interactive, `-o json`)                                                                           |
-| Launch and steer agents          | `vibe ai-run --name=<name> --provider=<subscription>`, `agent-list`, `agent-say`, `agent-stop`, `agent-follow`, `coding-agent-usage` |
-| Build and roll out an image      | `vibe image-push` (`ha/README.md`)                                                                                                   |
+| Task                             | Command                                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Check, lint and format           | `vibe check <touched files>`. Never start `tsgo`, `tsc` or `eslint` directly                                                  |
+| Codegen                          | `vibe gen` (`--force` ignores the cache, `--commit` commits generated output that HEAD lacks)                                 |
+| Migration                        | `vibe dgen`, review the SQL, then `vibe migrate` (Hermes only migrates: `vibe --hermes migrate`)                              |
+| Seeds, SQL                       | `vibe seed`, `vibe sql "SELECT ..."` or `--queryFile=<path>`                                                                  |
+| Tests                            | `bun test --bail --isolate <file>`                                                                                            |
+| Imports, dead code, wrong places | `vibe deps --mode=<unused\|unused-symbols\|unused-i18n\|needs-move\|cross-domain\|boundaries\|page-violations>`               |
+| Find a tool, see its fields      | `vibe tool-help <query>`                                                                                                      |
+| Run any endpoint                 | `vibe <alias> --field=value` (`-i` interactive, `-o json`)                                                                    |
+| Launch and steer agents          | `vibe ai-run --name=<name> --provider=<subscription>`, `agent-list`, `agent-say`, `agent-stop`, `agent-follow`, `agent-usage` |
+| Build and roll out an image      | `vibe image-push` (`ha/README.md`)                                                                                            |
 
 ## Workflow
 
