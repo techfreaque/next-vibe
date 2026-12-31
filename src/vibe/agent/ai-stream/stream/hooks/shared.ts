@@ -31,9 +31,14 @@ import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { DEFAULT_TTS_VOICE_ID } from "../../../media/text-to-speech/constants";
 import type { ChatModelId } from "../../models";
+import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { downscaleAttachmentsForUpload } from "./attachment-downscale";
 import { isBackingFileGone } from "./attachment-readability";
+import {
+  attachmentAudioModes,
+  getFileAudioMode,
+} from "./audio-attachment-preferences";
 import { hasCachedAdmission } from "./confirm-admitted-send";
 import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
 import {
@@ -260,8 +265,10 @@ export async function createAndSendUserMessage(
           const { convertFilesToIncognitoAttachments } =
             await import("../../../chat/incognito/file-utils");
           phase = "read-incognito-attachment";
-          const incognitoAttachments =
-            await convertFilesToIncognitoAttachments(inlineAttachments);
+          const incognitoAttachments = await convertFilesToIncognitoAttachments(
+            inlineAttachments,
+            getFileAudioMode,
+          );
           phase = "prepare-message";
           messageMetadata = {
             isUploadingAttachments: largeAttachments.length > 0,
@@ -286,6 +293,7 @@ export async function createAndSendUserMessage(
             filename: file.name,
             mimeType: file.type,
             size: file.size,
+            audioMode: getFileAudioMode(file),
           }));
           messageMetadata = {
             isUploadingAttachments: true,
@@ -491,7 +499,9 @@ export async function createAndSendUserMessage(
     // If the thread is already streaming, the server auto-queues the message.
     // favoriteConfig carries the full cascade config (models, tools, context).
     // Server uses it directly - no re-query needed.
-    const storedAttachments: Array<{ url: string }> = [];
+    const storedAttachments: NonNullable<
+      AiStreamPostRequestOutput["storedAttachments"]
+    > = [];
     if (largeAttachments.length > 0 && newMessageId) {
       phase = "upload-large-attachment";
       const stored: NonNullable<
@@ -536,13 +546,15 @@ export async function createAndSendUserMessage(
           });
           return false;
         }
-        storedAttachments.push({ url: uploaded.data.fileUrl });
+        const audioMode = getFileAudioMode(file);
+        storedAttachments.push({ url: uploaded.data.fileUrl, audioMode });
         stored.push({
           id: uploaded.data.fileId,
           url: uploaded.data.fileUrl,
           filename: uploaded.data.filename,
           mimeType: uploaded.data.mimeType,
           size: uploaded.data.size,
+          audioMode,
         });
       }
       if (incognitoUnsaved) {
@@ -588,6 +600,7 @@ export async function createAndSendUserMessage(
         attachments: inlineAttachments.length > 0 ? inlineAttachments : null,
         storedAttachments:
           storedAttachments.length > 0 ? storedAttachments : null,
+        attachmentAudioModes: attachmentAudioModes(inlineAttachments),
         voiceMode: effectiveVoiceMode,
         audioInput: audioInput
           ? { ...audioInput, language: languageSettings?.sttLanguage }

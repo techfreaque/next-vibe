@@ -88,7 +88,6 @@ import { UncensoredConsentGate } from "../../../models/uncensored-consent/widget
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../skills/favorites/repository-client";
 import {
-  DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   getDefaultImageVisionModel,
 } from "../../constants";
@@ -100,7 +99,6 @@ import {
   isRetiredChatModel,
 } from "../../models";
 import {
-  getBestAudioVisionModel,
   getBestImageVisionModel,
   getBestVideoVisionModel,
 } from "../../vision-models";
@@ -125,6 +123,8 @@ import { getDraftKey } from "../hooks/use-input-autosave";
 import { useVoiceRecording } from "../hooks/use-voice-recording";
 import { useVoiceRuntimeState } from "../hooks/voice-mode/store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
+import { AudioAttachmentChoices } from "./audio-attachment/choice";
+import { useAudioAttachments } from "./audio-attachment/use-audio-attachments";
 import { TOUR_DATA_ATTRS } from "./chat-ui/data-attrs";
 import { GuestTermsNotice } from "./guest-terms-notice";
 import { InferenceAccessCard } from "./inference-access-card";
@@ -521,18 +521,20 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       user,
       availability,
     );
-  const canAcceptAudio =
-    currentModel?.inputs?.includes("audio") === true ||
-    !!getBestAudioVisionModel(
-      favoriteConfig?.audioVisionModelSelection ??
-        DEFAULT_AUDIO_VISION_MODEL_SELECTION,
-      user,
-      availability,
-    );
+  const modelInputs = currentModel
+    ? getChatModelInputsForUser(currentModel, user, availability)
+    : [];
+  const audio = useAudioAttachments({
+    hearsAudio: currentModel ? modelInputs.includes("audio") : null,
+    files: attachments,
+    selectedSkill,
+    activeFavoriteId: effectiveSettings.activeFavoriteId,
+    guestFavorite: favoriteConfig,
+  });
 
   const acceptedMedia = {
     image: canAcceptImages,
-    audio: canAcceptAudio,
+    audio: audio.canAccept,
     video: canAcceptVideo,
   };
   const imageToolEnabled =
@@ -549,9 +551,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   ): ReturnType<typeof assessMediaRequest> =>
     assessMediaRequest({
       model: currentModel,
-      modelInputs: currentModel
-        ? getChatModelInputsForUser(currentModel, user, availability)
-        : [],
+      modelInputs,
       content,
       attachments: files,
       acceptedMedia,
@@ -564,8 +564,14 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     needsImageOutput,
     canSend: canSendDraft,
   } = checkMedia(input, attachments);
+  const onlyAudioChoice =
+    audio.choice !== null &&
+    canBridgeAttachments &&
+    attachedMedia.every(
+      (media) => media === "audio" || modelInputs.includes(media),
+    );
   const mediaMessage = currentModel
-    ? needsAttachmentSupport
+    ? needsAttachmentSupport && !onlyAudioChoice
       ? t(
           canBridgeAttachments
             ? "mediaCompatibility.attachmentBridge"
@@ -621,7 +627,10 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
 
   // Input handlers
   const inputHandlers = useInputHandlers({
-    sendMessage: sendMessageWithStreamNotify,
+    sendMessage: (params, onThreadCreated) => {
+      audio.settleModes(params.attachments);
+      return sendMessageWithStreamNotify(params, onThreadCreated);
+    },
     user,
     locale,
     logger,
@@ -657,13 +666,13 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     if (canAcceptVideo) {
       parts.push("video/*");
     }
-    if (canAcceptAudio) {
+    if (audio.canAccept) {
       parts.push("audio/*");
     }
     // Documents are always accepted (text modality)
     parts.push("application/pdf", "text/*", ".doc", ".docx", ".xls", ".xlsx");
     return parts.join(",");
-  }, [canAcceptImages, canAcceptVideo, canAcceptAudio]);
+  }, [canAcceptImages, canAcceptVideo, audio.canAccept]);
 
   const showFileUpload =
     !isGenerativeModel || currentModel?.inputs?.includes("image") === true;
@@ -960,6 +969,16 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         onDownloadAudio={voice.downloadSavedAudio}
         locale={locale}
       />
+
+      {showTextarea && audio.choice && (
+        <AudioAttachmentChoices
+          files={attachments}
+          choice={audio.choice}
+          locale={locale}
+          disabled={isInputDisabled}
+          onRemove={handleRemoveFile}
+        />
+      )}
 
       {/* Input area */}
       {showTextarea && (
