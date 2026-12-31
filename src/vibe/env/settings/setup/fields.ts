@@ -9,13 +9,6 @@ export const S3_REQUIRED_SETUP_KEYS = [
 ] as const satisfies readonly EnvKeyName[];
 
 export const EXTRA_SETUP_KEYS = [
-  "EMAIL_HOST",
-  "EMAIL_PORT",
-  "EMAIL_SECURE",
-  "EMAIL_USER",
-  "EMAIL_PASS",
-  "EMAIL_FROM_EMAIL",
-  "EMAIL_FROM_NAME",
   "STRIPE_SECRET_KEY",
   "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
   "STRIPE_WEBHOOK_SECRET",

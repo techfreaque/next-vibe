@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
     handover: {
       continueToSetup: "सेटअप विज़ार्ड पर आगे बढ़ें",
       openApp: "ऐप खोलें",
-      hint: "अगला: अपना unbottled.ai अकाउंट या अपनी API keys जोड़ें।",
+      hint: "अगला: चुनें कि आप क्या चलाना चाहते हैं।",
       completeHint: "इस इंस्टेंस पर शुरुआती सेटअप पहले ही पूरा हो चुका है।",
     },
   },

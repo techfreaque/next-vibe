@@ -127,17 +127,6 @@ describe("resolveSetupView", () => {
     ).toEqual({ kind: "welcome" });
   });
 
-  test("desktop setup starts at Modules after the installer configures AI and admin", () => {
-    expect(
-      resolveSetupView({
-        status: inProgress,
-        user: admin,
-        stepCookie: null,
-        installerManaged: true,
-      }),
-    ).toEqual({ kind: "wizard", step: "modules" });
-  });
-
   test("the admin resumes at the step from the cookie", () => {
     expect(
       resolveSetupView({ status: fresh, user: admin, stepCookie: null }),
@@ -151,7 +140,7 @@ describe("resolveSetupView", () => {
     ).toEqual({ kind: "wizard", step: "extras" });
     expect(
       resolveSetupView({ status: inProgress, user: admin, stepCookie: null }),
-    ).toEqual({ kind: "wizard", step: "ai" });
+    ).toEqual({ kind: "wizard", step: "templates" });
     expect(
       resolveSetupView({ status: fresh, user: admin, stepCookie: "bogus" }),
     ).toEqual({ kind: "wizard", step: "admin" });

@@ -54,6 +54,36 @@ export const translations: typeof enTranslations = {
       mismatch: "Kedua kata sandi tidak sama.",
     },
   },
+  ai: {
+    title: "Siapa yang menjawab di chat?",
+    body: "Chat butuh model yang menjawab. Satu cara sudah cukup, cara lain bisa ditambah kapan saja.",
+    question: "Pilih satu cara",
+    another: "Tambah cara lain",
+    connected: "Terhubung: {{names}}",
+    problem: "Tidak menjawab: {{names}}. Periksa kunci dan saldonya di sana.",
+    provider: "Penyedia yang mana?",
+    later: "Nanti saja",
+    account: {
+      title: "Akun unbottled.ai",
+      hint: "Sekali masuk, semua model, dibayar dengan kredit akun itu.",
+    },
+    key: {
+      title: "Kunci Anda sendiri dari penyedia",
+      hint: "Anda membayar langsung ke penyedia.",
+    },
+    server: {
+      title: "Server AI Anda sendiri",
+      hint: "Model berjalan di perangkat Anda. Tidak ada yang keluar dari jaringan Anda.",
+    },
+    all: {
+      title: "Tampilkan semua cara",
+      hint: "Kunci untuk gambar, suara, dan pencarian web, langganan, dan instans lain.",
+    },
+  },
+  mail: {
+    title: "Kotak surat mana yang mengirim email?",
+    body: "Tanpa itu, tidak ada yang menerima kata sandi baru atau faktur lewat email. Ini bisa dilakukan nanti.",
+  },
   extras: {
     skipFinish: "Lewati dan selesaikan",
     finish: "Selesaikan penyiapan",

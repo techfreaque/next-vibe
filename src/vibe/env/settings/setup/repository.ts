@@ -5,7 +5,6 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { scopedTranslation as loginTranslation } from "@/user/public/login/i18n";
 
-import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -25,7 +24,6 @@ import {
   hasSetupCode,
 } from "../../../identity/setup-code";
 import {
-  isInstallerManagedLocalCopy,
   SETUP_STEP_COOKIE,
 } from "../../../identity/setup-state";
 import type { EndpointLogger } from "../../../logger/types";
@@ -96,12 +94,6 @@ export class SetupRepository {
       status,
       user,
       stepCookie,
-      installerManaged: isInstallerManagedLocalCopy({
-        nodeEnv: coreEnv.NODE_ENV,
-        vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
-        setupState: identityEnv.VIBE_SETUP_STATE,
-        devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
-      }),
     });
     if (!view) {
       return fail({

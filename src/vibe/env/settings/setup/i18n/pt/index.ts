@@ -54,6 +54,36 @@ export const translations: typeof enTranslations = {
       mismatch: "As senhas não coincidem.",
     },
   },
+  ai: {
+    title: "Quem responde no chat?",
+    body: "O chat precisa de um modelo que responda. Uma opção basta, você pode adicionar outras quando quiser.",
+    question: "Escolha uma opção",
+    another: "Adicionar outra opção",
+    connected: "Conectado: {{names}}",
+    problem: "Não responde: {{names}}. Confira lá a chave e o saldo.",
+    provider: "Qual provedor?",
+    later: "Fazer isso depois",
+    account: {
+      title: "Uma conta do unbottled.ai",
+      hint: "Um login, todos os modelos, pagos com os créditos dessa conta.",
+    },
+    key: {
+      title: "Sua própria chave de um provedor",
+      hint: "Você paga direto ao provedor.",
+    },
+    server: {
+      title: "Seu próprio servidor de IA",
+      hint: "Os modelos rodam no seu hardware. Nada sai da sua rede.",
+    },
+    all: {
+      title: "Mostrar todas as opções",
+      hint: "Chaves para imagens, voz e busca na web, assinaturas e outras instâncias.",
+    },
+  },
+  mail: {
+    title: "Qual caixa de e-mail envia as mensagens?",
+    body: "Sem ela, ninguém recebe nova senha nem fatura por e-mail. Você pode fazer isso depois.",
+  },
   extras: {
     skipFinish: "Pular e concluir",
     finish: "Concluir configuração",

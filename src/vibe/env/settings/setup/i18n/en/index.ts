@@ -50,6 +50,36 @@ export const translations = {
       mismatch: "The passwords do not match.",
     },
   },
+  ai: {
+    title: "Who answers in the chat?",
+    body: "The chat needs a model that answers. One way is enough, you can add more at any time.",
+    question: "Choose one way",
+    another: "Add another way",
+    connected: "Connected: {{names}}",
+    problem: "Not answering: {{names}}. Check the key and the balance there.",
+    provider: "Which provider?",
+    later: "Do this later",
+    account: {
+      title: "An unbottled.ai account",
+      hint: "One sign-in, all models, paid with the credits of that account.",
+    },
+    key: {
+      title: "Your own key from a provider",
+      hint: "You pay the provider directly.",
+    },
+    server: {
+      title: "Your own AI server",
+      hint: "The models run on your hardware. Nothing leaves your network.",
+    },
+    all: {
+      title: "Show all ways",
+      hint: "Keys for images, voice and web search, subscriptions and other instances.",
+    },
+  },
+  mail: {
+    title: "Which mailbox sends the mails?",
+    body: "Without one, nobody gets a password reset or an invoice by mail. You can do this later.",
+  },
   extras: {
     skipFinish: "Skip and finish",
     finish: "Finish setup",

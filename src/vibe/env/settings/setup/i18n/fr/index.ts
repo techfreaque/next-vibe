@@ -54,6 +54,36 @@ export const translations: typeof enTranslations = {
       mismatch: "Les mots de passe ne correspondent pas.",
     },
   },
+  ai: {
+    title: "Qui répond dans le chat ?",
+    body: "Le chat a besoin d'un modèle qui répond. Une solution suffit, vous pourrez en ajouter d'autres à tout moment.",
+    question: "Choisissez une solution",
+    another: "Ajouter une autre solution",
+    connected: "Connecté : {{names}}",
+    problem: "Ne répond pas : {{names}}. Vérifiez-y la clé et le solde.",
+    provider: "Quel fournisseur ?",
+    later: "Plus tard",
+    account: {
+      title: "Un compte unbottled.ai",
+      hint: "Une seule connexion, tous les modèles, payés avec les crédits de ce compte.",
+    },
+    key: {
+      title: "Votre propre clé chez un fournisseur",
+      hint: "Vous payez directement le fournisseur.",
+    },
+    server: {
+      title: "Votre propre serveur IA",
+      hint: "Les modèles tournent sur votre matériel. Rien ne quitte votre réseau.",
+    },
+    all: {
+      title: "Voir toutes les solutions",
+      hint: "Clés pour les images, la voix et la recherche web, abonnements et autres instances.",
+    },
+  },
+  mail: {
+    title: "Quelle boîte envoie les e-mails ?",
+    body: "Sans elle, personne ne reçoit de nouveau mot de passe ni de facture par e-mail. Vous pouvez le faire plus tard.",
+  },
   extras: {
     skipFinish: "Passer et terminer",
     finish: "Terminer la configuration",

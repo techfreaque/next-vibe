@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
     handover: {
       continueToSetup: "Pokračovať do sprievodcu nastavením",
       openApp: "Otvoriť aplikáciu",
-      hint: "Ďalej: pripojte svoj účet unbottled.ai alebo vlastné API kľúče.",
+      hint: "Ďalej: vyberte, čo chcete prevádzkovať.",
       completeHint: "Úvodné nastavenie je na tejto inštancii už dokončené.",
     },
   },

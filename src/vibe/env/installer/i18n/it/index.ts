@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
     handover: {
       continueToSetup: "Continua nella configurazione guidata",
       openApp: "Apri l'app",
-      hint: "Prossimo passo: collega il tuo account unbottled.ai o le tue chiavi API.",
+      hint: "Prossimo passo: scegli che cosa vuoi gestire.",
       completeHint:
         "La configurazione iniziale è già completa su questa istanza.",
     },

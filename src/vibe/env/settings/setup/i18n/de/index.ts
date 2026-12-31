@@ -53,6 +53,36 @@ export const translations: typeof enTranslations = {
       mismatch: "Die Passwörter stimmen nicht überein.",
     },
   },
+  ai: {
+    title: "Wer antwortet im Chat?",
+    body: "Der Chat braucht ein Modell, das antwortet. Ein Weg reicht, weitere kannst du jederzeit ergänzen.",
+    question: "Such dir einen Weg aus",
+    another: "Noch einen Weg hinzufügen",
+    connected: "Verbunden: {{names}}",
+    problem: "Antwortet nicht: {{names}}. Prüf dort den Schlüssel und das Guthaben.",
+    provider: "Welcher Anbieter?",
+    later: "Später machen",
+    account: {
+      title: "Ein unbottled.ai-Konto",
+      hint: "Einmal anmelden, alle Modelle, bezahlt mit den Credits dieses Kontos.",
+    },
+    key: {
+      title: "Dein eigener Schlüssel von einem Anbieter",
+      hint: "Du zahlst direkt beim Anbieter.",
+    },
+    server: {
+      title: "Dein eigener KI-Server",
+      hint: "Die Modelle laufen auf deiner Hardware. Nichts verlässt dein Netz.",
+    },
+    all: {
+      title: "Alle Wege zeigen",
+      hint: "Schlüssel für Bilder, Stimme und Websuche, Abos und andere Instanzen.",
+    },
+  },
+  mail: {
+    title: "Welches Postfach verschickt die Mails?",
+    body: "Ohne Postfach bekommt niemand ein neues Passwort oder eine Rechnung per Mail. Du kannst das später nachholen.",
+  },
   extras: {
     skipFinish: "Überspringen und abschließen",
     finish: "Einrichtung abschließen",

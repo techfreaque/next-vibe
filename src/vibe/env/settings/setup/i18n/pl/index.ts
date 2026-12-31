@@ -51,6 +51,36 @@ export const translations: typeof enTranslations = {
       mismatch: "Hasła się nie zgadzają.",
     },
   },
+  ai: {
+    title: "Kto odpowiada na czacie?",
+    body: "Czat potrzebuje modelu, który odpowiada. Wystarczy jeden sposób, kolejne dodasz w każdej chwili.",
+    question: "Wybierz sposób",
+    another: "Dodaj kolejny sposób",
+    connected: "Połączono: {{names}}",
+    problem: "Nie odpowiada: {{names}}. Sprawdź tam klucz i saldo.",
+    provider: "Który dostawca?",
+    later: "Zrobię to później",
+    account: {
+      title: "Konto unbottled.ai",
+      hint: "Jedno logowanie, wszystkie modele, płacisz kredytami tego konta.",
+    },
+    key: {
+      title: "Własny klucz od dostawcy",
+      hint: "Płacisz bezpośrednio dostawcy.",
+    },
+    server: {
+      title: "Własny serwer AI",
+      hint: "Modele działają na twoim sprzęcie. Nic nie opuszcza twojej sieci.",
+    },
+    all: {
+      title: "Pokaż wszystkie sposoby",
+      hint: "Klucze do obrazów, głosu i wyszukiwania, subskrypcje i inne instancje.",
+    },
+  },
+  mail: {
+    title: "Która skrzynka wysyła maile?",
+    body: "Bez niej nikt nie dostanie mailem nowego hasła ani faktury. Możesz to zrobić później.",
+  },
   extras: {
     skipFinish: "Pomiń i zakończ",
     finish: "Zakończ konfigurację",

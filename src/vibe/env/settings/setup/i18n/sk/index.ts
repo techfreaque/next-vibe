@@ -51,6 +51,36 @@ export const translations: typeof enTranslations = {
       mismatch: "Heslá sa nezhodujú.",
     },
   },
+  ai: {
+    title: "Kto odpovedá v chate?",
+    body: "Chat potrebuje model, ktorý odpovedá. Stačí jeden spôsob, ďalšie môžete pridať kedykoľvek.",
+    question: "Vyberte spôsob",
+    another: "Pridať ďalší spôsob",
+    connected: "Pripojené: {{names}}",
+    problem: "Neodpovedá: {{names}}. Skontrolujte tam kľúč a zostatok.",
+    provider: "Ktorý poskytovateľ?",
+    later: "Urobím to neskôr",
+    account: {
+      title: "Účet unbottled.ai",
+      hint: "Jedno prihlásenie, všetky modely, platené kreditmi tohto účtu.",
+    },
+    key: {
+      title: "Vlastný kľúč od poskytovateľa",
+      hint: "Platíte priamo poskytovateľovi.",
+    },
+    server: {
+      title: "Vlastný AI server",
+      hint: "Modely bežia na vašom hardvéri. Nič neopustí vašu sieť.",
+    },
+    all: {
+      title: "Zobraziť všetky spôsoby",
+      hint: "Kľúče na obrázky, hlas a vyhľadávanie, predplatné a ďalšie inštancie.",
+    },
+  },
+  mail: {
+    title: "Ktorá schránka posiela e-maily?",
+    body: "Bez nej nikto nedostane e-mailom nové heslo ani faktúru. Môžete to urobiť neskôr.",
+  },
   extras: {
     skipFinish: "Preskočiť a dokončiť",
     finish: "Dokončiť nastavenie",

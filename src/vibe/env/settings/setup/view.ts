@@ -17,7 +17,6 @@ export function resolveSetupView({
   status,
   user,
   stepCookie,
-  installerManaged = false,
 }: {
   /** `firstRun`: nobody owns the installation yet. */
   status: Pick<
@@ -26,7 +25,6 @@ export function resolveSetupView({
   >;
   user: Pick<JwtPayloadType, "isPublic" | "roles">;
   stepCookie: string | null;
-  installerManaged?: boolean;
 }): SetupView | null {
   const isAdmin =
     !user.isPublic && user.roles.some((role) => role === UserRole.ADMIN);
@@ -47,7 +45,7 @@ export function resolveSetupView({
   }
   const step = parseSetupStep(stepCookie);
   if (step === "admin" || step === "done") {
-    return { kind: "wizard", step: installerManaged ? "modules" : "ai" };
+    return { kind: "wizard", step: "templates" };
   }
   return { kind: "wizard", step };
 }

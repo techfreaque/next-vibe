@@ -79,8 +79,11 @@ export const SETUP_STEP_COOKIE = "vibe-setup-step" as const;
 /** Setup steps in order. "welcome" is shown only to a visitor who is not signed in as admin yet. */
 export const SETUP_STEPS = [
   "admin",
-  "ai",
+  "templates",
   "modules",
+  "ai",
+  "mail",
+  "limits",
   "extras",
   "done",
 ] as const;
