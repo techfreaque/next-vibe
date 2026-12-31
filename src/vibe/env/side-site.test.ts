@@ -1,7 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
 import { chooseSite, leavesSideSite } from "./side-site";
-import { SIDE_SITE_ENV_KEY, SITE_ENV_KEY, siteFolder } from "./site";
+import {
+  SIDE_SITE_ENV_KEY,
+  SITE_ENV_KEY,
+  siteEnv,
+  siteFolder,
+} from "./site";
 
 const vibe = (...args: string[]): string[] => [
   "bun",
@@ -58,6 +63,15 @@ describe("the site of a command", () => {
 });
 
 describe("what a side site keeps for itself", () => {
+  it("names the site to a worker, and nothing it does not have", () => {
+    expect(siteEnv({ [SITE_ENV_KEY]: "one", PATH: "/bin" })).toEqual({
+      [SITE_ENV_KEY]: "one",
+    });
+    expect(
+      siteEnv({ [SITE_ENV_KEY]: "two", [SIDE_SITE_ENV_KEY]: "two" }),
+    ).toEqual({ [SITE_ENV_KEY]: "two", [SIDE_SITE_ENV_KEY]: "two" });
+  });
+
   it("has its own work folder, and the home site keeps the plain ones", () => {
     expect(siteFolder(".tmp", {})).toBe(".tmp");
     expect(siteFolder(".tmp", { [SIDE_SITE_ENV_KEY]: "two" })).toBe(

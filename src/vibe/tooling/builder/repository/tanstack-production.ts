@@ -169,7 +169,7 @@ export function stripTanstackClientPage(code: string, id: string): string {
 const META_PART_PREFIX = "virtual:vibe-endpoint-meta/";
 
 /** Keep the graph editor's full tool catalog without a single oversized module. */
-export function splitTanstackEndpointMeta(srcDir: string): Plugin {
+export function splitTanstackEndpointMeta(base: string): Plugin {
   const modules = new Map<string, string>();
   return {
     name: "tanstack-endpoint-meta-chunks",
@@ -184,7 +184,6 @@ export function splitTanstackEndpointMeta(srcDir: string): Plugin {
       return modules.get(id);
     },
     transform(code, id) {
-      const base = `${srcDir}/generated/endpoints/meta/`;
       const filename = id.slice(base.length);
       if (!id.startsWith(base) || !/^[a-z]{2}\.ts$/.test(filename)) {
         return undefined;

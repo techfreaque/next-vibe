@@ -44,7 +44,6 @@ import { sideGeneratedVitePlugin } from "../../../core/site/generated-files";
 import { rootLayoutDir } from "../../../core/site/route-files";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
-import { sideSite } from "../../../env/site";
 import { maybeColorize, semantic } from "../../../logger/colors";
 import { serverFileLog } from "../../../logger/file";
 import { createNextjsFormatter } from "../../../logger/formatters";
@@ -101,12 +100,14 @@ import {
   transformTanstackProductionLocales,
 } from "./tanstack-production";
 
+/** The generated output of the active site. */
+function siteGeneratedDir(): string {
+  return resolve(ROOT_DIR, getSiteGeneratedDir()).replaceAll("\\", "/");
+}
+
 /** The generated routes and route tree of the active site. */
 function generatedAppDir(): string {
-  return resolve(ROOT_DIR, getSiteGeneratedDir(), "app-tanstack").replaceAll(
-    "\\",
-    "/",
-  );
+  return `${siteGeneratedDir()}/app-tanstack`;
 }
 
 /** Generated routes work directly from the generator's output: formatting the tree blocks requests. */
@@ -1191,7 +1192,7 @@ class ViteCompiler {
       },
       plugins: [
         tailwindVite(),
-        splitTanstackEndpointMeta(srcDir),
+        splitTanstackEndpointMeta(`${siteGeneratedDir()}/endpoints/meta/`),
         tanstackStart({
           srcDirectory: fileConfig.input,
           server: {
@@ -1651,15 +1652,16 @@ class ViteCompiler {
       const tanstackSource = generatedAppDir();
       const tanstackRoutes = `${tanstackSource}/routes/`;
       const tanstackRouteTree = `${tanstackSource}/routeTree.gen.ts`;
-      const categoryRegistryDirectory = `${sourceWatchPrefix}generated/categories/`;
+      const generatedPrefix = `${siteGeneratedDir()}/`;
+      const categoryRegistryDirectory = `${generatedPrefix}categories/`;
       const categoryRegistry = `${categoryRegistryDirectory}registry.ts`;
-      const siteFactsDirectory = `${sourceWatchPrefix}generated/site/`;
-      const endpointRegistryDirectory = `${sourceWatchPrefix}generated/endpoints/`;
+      const siteFactsDirectory = `${generatedPrefix}site/`;
+      const endpointRegistryDirectory = `${generatedPrefix}endpoints/`;
       const endpointMetaDirectory = `${endpointRegistryDirectory}meta/`;
       // Browser lookup table of route-client.ts handlers. Unwatched, a new
       // client route (e.g. an Incognito-only mutation) stayed "unavailable"
       // until a dev restart: HMR only soft-invalidates importers.
-      const clientRoutesDirectory = `${sourceWatchPrefix}generated/routes/`;
+      const clientRoutesDirectory = `${generatedPrefix}routes/`;
       const watchedRouteRegistries = new Set(
         ["api-route-index", "client", "handlers", "handlers-dev"].map(
           (name) => `${clientRoutesDirectory}${name}.ts`,
@@ -2633,9 +2635,9 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
               // resolve entries lazily per lookup. The route tree itself has
               // a dependency accept handler in the TanStack router.
               const isRoute =
-                cleanId.includes("/app-tanstack/routes/") ||
-                cleanId.includes("/src/generated/endpoints/") ||
-                cleanId.includes("/src/generated/routes/") ||
+                cleanId.startsWith(tanstackRoutes) ||
+                cleanId.startsWith(endpointRegistryDirectory) ||
+                cleanId.startsWith(clientRoutesDirectory) ||
                 cleanId.endsWith("/__root.tsx") ||
                 cleanId.endsWith("/src/vibe/logger/report-render-error.ts") ||
                 (cleanId.includes("/src/_pages/") &&
@@ -2718,13 +2720,6 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                   const filePath = rawFilePath.replaceAll("\\", "/");
                   // Match the directory itself so chokidar never walks its children.
                   const directoryPath = `${filePath}/`;
-                  // A side site's routes lie in the ignored work folder.
-                  if (
-                    sideSite() !== undefined &&
-                    directoryPath.startsWith(`${tanstackSource}/`)
-                  ) {
-                    return false;
-                  }
                   return (
                     // NEXT_DIST_DIR can select a separate root, e.g. .next-perf.
                     filePath.startsWith(nextBuildRootPrefix) ||

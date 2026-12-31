@@ -347,7 +347,9 @@ it("gives a side site its own files and server, and the shared database, from th
   expect(home).toContain(".tmp/.atlas.pid");
   expect(home.filter((file) => file.includes("sites/"))).toEqual([]);
   expect(side).toContain(".tmp/sites/two/.atlas.pid");
-  expect(new Set(side.filter((file) => !file.includes("/sites/two")))).toEqual(
+  expect(home).toContain("src/generated");
+  expect(side).toContain("src/generated/two");
+  expect(new Set(side.filter((file) => !file.includes("/two")))).toEqual(
     new Set(home.filter((file) => /chat-data|^\.tmp$|pglite$/.test(file))),
   );
   expect(side).toHaveLength(home.length);

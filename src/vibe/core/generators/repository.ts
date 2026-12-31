@@ -29,6 +29,7 @@ import {
   type ResponseType as BaseResponseType,
   success,
 } from "../route/response.schema";
+import { keepSideGeneratedFilesOutOfGit } from "../site/generated-files";
 import { parseError } from "../utils/parse-error";
 import type {
   GenerateAllRequestOutput,
@@ -278,6 +279,7 @@ export class GeneratorRunner {
     opts: RunGeneratorsOptions,
   ): Promise<RunGeneratorsResult> {
     const { logger } = opts;
+    keepSideGeneratedFilesOutOfGit();
 
     const result: RunGeneratorsResult = {
       ran: [],

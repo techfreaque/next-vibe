@@ -8,7 +8,10 @@ export function devDataScope(
   if (!path?.startsWith(sourcePrefix)) {
     return undefined;
   }
-  if (path === `${sourcePrefix}generated/routes/api-route-index.ts`) {
+  if (
+    path.startsWith(`${sourcePrefix}generated/`) &&
+    path.endsWith("/routes/api-route-index.ts")
+  ) {
     return "route-index";
   }
   if (

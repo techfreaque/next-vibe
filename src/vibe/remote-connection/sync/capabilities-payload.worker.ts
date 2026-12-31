@@ -4,10 +4,11 @@ import { parentPort, workerData } from "node:worker_threads";
 
 import { z } from "zod";
 
-import { GENERATED_DIR } from "@/env/paths";
+import { getSiteGeneratedDir } from "@/env/paths";
 
 import { installationModuleIds } from "../../core/installation-modules/catalog";
 import { permissionsRegistry } from "../../core/permissions/registry";
+import { redirectToSideGeneratedFiles } from "../../core/site/generated-files";
 import { RemoteToolCapabilitySchema } from "../db";
 import { capabilityPieces } from "./capability-pieces";
 
@@ -35,7 +36,7 @@ async function prepareSnapshot(): Promise<void> {
         : await readFile(
             join(
               job.projectRoot,
-              GENERATED_DIR,
+              getSiteGeneratedDir(),
               "remote-capabilities",
               "en",
               `${job.role}.json`,
@@ -47,6 +48,7 @@ async function prepareSnapshot(): Promise<void> {
         ? capabilitiesSchema.parse(JSON.parse(snapshot))
         : snapshot;
     if (job.kind === "local" && job.disabledModules?.length && capabilities) {
+      redirectToSideGeneratedFiles();
       const { endpointsMeta } = await import("@/generated/endpoints/meta/en");
       const disabled = new Set(job.disabledModules);
       const paths = new Map(

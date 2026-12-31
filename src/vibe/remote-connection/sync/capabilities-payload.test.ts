@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+
 import { describe, expect, it } from "bun:test";
 import { sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
-import { GENERATED_DIR } from "@/env/paths";
+import { getSiteGeneratedDir } from "@/env/paths";
 
 import { RemoteToolCapabilitySchema } from "../db";
 import {
@@ -79,7 +80,7 @@ describe("sync capability payload", () => {
   for (const role of ["admin", "customer", "public"] as const) {
     it(`keeps the validated ${role} wire snapshot`, async () => {
       const source = await readFile(
-        join(GENERATED_DIR, "remote-capabilities", "en", `${role}.json`),
+        join(getSiteGeneratedDir(), "remote-capabilities", "en", `${role}.json`),
         "utf8",
       );
       const catalog = z.array(RemoteToolCapabilitySchema).parse(JSON.parse(source));

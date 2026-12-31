@@ -37,7 +37,7 @@ In a fork, add what you do not use to the ignore list in `check.config.ts`, for 
 
 - Each folder has one Atlas and one Hermes server per site. A new start replaces the running one of the same role and site, also with another `--port`. Where it cannot end that one, for example from a container, it refuses and names its PID.
 - Every site starts on port 3000 (Atlas) or 3002 (Hermes). If another site, folder or program uses it, the server takes 10 more: 3010, then 3020. The first line of its log names the address and what holds the default port.
-- PID file, log, caches and generated pages of the second site lie in `.tmp/sites/<id>/`.
+- Everything generated for the second site lies in `src/generated/<id>/`, which Git ignores. Its PID file, log and caches lie in `.tmp/sites/<id>/`. Starting or generating it changes no file of the first site.
 - All sites of a role use the same database. The server of the site in `.env` does migrations, seeds and scheduled tasks. A server beside it skips them, and takes over tasks that stay overdue when the first one stops.
 
 ## Links to pages a site may not have

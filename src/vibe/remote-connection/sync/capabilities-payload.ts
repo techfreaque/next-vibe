@@ -11,6 +11,7 @@ import { getVibeDir } from "@/env/paths";
 import type { InstallationModuleId } from "../../core/installation-modules/catalog";
 import { readInstallationModulePolicy } from "../../core/installation-modules/store.server";
 import type { DbTransaction } from "../../database/utils/repository-helpers";
+import { siteEnv } from "../../env/site";
 import type { SyncRequestOutput } from "./definition";
 
 type CapabilityRole = "admin" | "customer" | "public";
@@ -47,7 +48,10 @@ function runCapabilitiesWorker(
         getVibeDir(),
         "remote-connection/sync/capabilities-payload.worker.ts",
       ),
-      { workerData: request, env: {} },
+      {
+        workerData: request,
+        env: siteEnv(),
+      },
     );
     worker.on("message", (value: z.infer<typeof payloadSchema>) => {
       const piece = pieceSchema.safeParse(value);

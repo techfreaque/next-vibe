@@ -27,6 +27,19 @@ export function sideSite(env: SiteEnv = process.env): string | undefined {
   return env[SIDE_SITE_ENV_KEY] || undefined;
 }
 
+/**
+ * Only what names the site, for a worker that gets no other environment. An
+ * undefined value would arrive there as the text "undefined".
+ */
+export function siteEnv(env: SiteEnv = process.env): Record<string, string> {
+  return Object.fromEntries(
+    [SITE_ENV_KEY, SIDE_SITE_ENV_KEY].flatMap((key) => {
+      const value = env[key];
+      return value ? [[key, value]] : [];
+    }),
+  );
+}
+
 /** `base` for the home site, `base/sites/<id>` for a side site. */
 export function siteFolder(base: string, env: SiteEnv = process.env): string {
   const side = sideSite(env);

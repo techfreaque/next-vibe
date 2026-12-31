@@ -7,7 +7,7 @@
  * exists once and is shared.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import type { Plugin } from "vite";
@@ -15,9 +15,8 @@ import type { Plugin } from "vite";
 import { sideSite } from "../../env/site";
 import { getGeneratedDir, getSiteGeneratedDir } from "../project-paths";
 
-/** The generated paths that can differ by site, as they stand in an import. */
-const SITE_IMPORT =
-  /\/generated\/(?:site|seo|endpoints|routes|tasks|categories|remote-capabilities)\/|\/routeTree\.gen$/;
+/** Imports of generated files. The hand-kept router names its tree next to it. */
+const GENERATED_IMPORT = /\/generated\/|\/routeTree\.gen$/;
 
 function posix(path: string): string {
   return path.replaceAll("\\", "/");
@@ -36,18 +35,23 @@ export function sideGeneratedFile(file: string): string | undefined {
   return existsSync(own) ? own : undefined;
 }
 
+/** Only the home site's output is committed: Git skips a side site's folder. */
+export function keepSideGeneratedFilesOutOfGit(): void {
+  if (sideSite() === undefined) {
+    return;
+  }
+  const folder = resolve(getSiteGeneratedDir());
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, ".gitignore"), "*\n");
+}
+
 /** For the dev server and the bundler: an import resolves to the site's file. */
 export function sideGeneratedVitePlugin(): Plugin {
   return {
     name: "vibe-side-site-generated",
     enforce: "pre",
-    configureServer(server) {
-      if (sideSite() !== undefined) {
-        server.watcher.add(resolve(getSiteGeneratedDir(), "app-tanstack"));
-      }
-    },
     async resolveId(source, importer, options) {
-      if (!SITE_IMPORT.test(source)) {
+      if (sideSite() === undefined || !GENERATED_IMPORT.test(source)) {
         return undefined;
       }
       const home = await this.resolve(source, importer, {
@@ -72,10 +76,7 @@ export function redirectToSideGeneratedFiles(): void {
     name: "vibe-side-site-generated",
     setup(build) {
       build.onLoad(
-        {
-          filter:
-            /[\\/]src[\\/]generated[\\/](?:site|seo|endpoints|routes|tasks|categories|remote-capabilities)[\\/].+\.ts$/,
-        },
+        { filter: /[\\/]src[\\/]generated[\\/].+\.ts$/ },
         ({ path }) => {
           const own = sideGeneratedFile(path);
           return {
