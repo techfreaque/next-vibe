@@ -7,11 +7,17 @@
 import { describe, expect, it } from "bun:test";
 
 import { chatModelDefinitions, ChatModelId } from "../../ai-stream/models";
+import { OWN_MODEL_PLACES } from "../../ai-stream/models-definitions";
 import { chatSamplingParams } from "../../ai-stream/repository/loop/helpers";
 
 describe("vendor sampling", () => {
   it("is looked up for every chat model", () => {
-    const gaps = Object.values(ChatModelId).filter((id) => {
+    // The places for models on own servers are empty in the catalogue.
+    const ownPlaces = new Set<ChatModelId>(OWN_MODEL_PLACES);
+    const shipped = Object.values(ChatModelId).filter(
+      (id) => !ownPlaces.has(id),
+    );
+    const gaps = shipped.filter((id) => {
       const { sampling } = chatModelDefinitions[id].features;
       return (
         !sampling?.source.startsWith("https://") ||

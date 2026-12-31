@@ -142,6 +142,8 @@ it("decides the second paid call on the balance after the first", async () => {
   ).mockResolvedValue({
     ...(await envAvailability.getEnvAvailability()),
     openRouter: true,
+    // The balance stands next to the media models, and Chroma draws the boats.
+    veniceAI: true,
   });
   const provider = spyOn(
     ProviderFactory,

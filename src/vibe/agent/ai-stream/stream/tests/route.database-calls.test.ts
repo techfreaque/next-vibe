@@ -21,8 +21,10 @@ import { scopedTranslation } from "../i18n";
  * that exists. Behind the edge that is far from the writer every one of them
  * costs a round trip the person waits for. A higher number means a read was
  * added: hand on the row that was already read, or read beside the others.
+ * Nine of them read the switched-off modules and the credit limits: only an
+ * installation of one's own asks, the hosted site knows both without a read.
  */
-const MOST_CALLS = 67;
+const MOST_CALLS = 74;
 
 const cleanups: Array<() => Promise<void>> = [];
 let previousReplayMode: string | undefined;

@@ -95,6 +95,7 @@ const untouched: LimitSettings = {
 };
 let settings = untouched;
 mock.module("./settings", () => ({
+  readLimitMode: async (): Promise<LimitSettings["mode"]> => settings.mode,
   readLimitSettings: async (): Promise<LimitSettings> => settings,
 }));
 

@@ -26,6 +26,15 @@ export interface LimitSettings {
   locked: boolean;
 }
 
+/** Buying or asking, for callers that need no more: one read instead of three. */
+export async function readLimitMode(
+  reader: Reader = db,
+): Promise<LimitSettings["mode"]> {
+  return usesHostedModulePolicy() || (await isCreditSalesOn(reader))
+    ? LimitMode.BUY
+    : LimitMode.ASK;
+}
+
 export async function readLimitSettings(
   reader: Reader = db,
 ): Promise<LimitSettings> {
@@ -46,7 +55,7 @@ export async function readLimitSettings(
   const amountOf = (window: (typeof rows)[number]["window"]): number | null =>
     rows.find((row) => row.window === window)?.amount ?? null;
   return {
-    mode: (await isCreditSalesOn(reader)) ? LimitMode.BUY : LimitMode.ASK,
+    mode: await readLimitMode(reader),
     savedTimeZone: saved?.timeZone ?? null,
     timeZone: normalizeTimeZone(saved?.timeZone),
     defaults: {

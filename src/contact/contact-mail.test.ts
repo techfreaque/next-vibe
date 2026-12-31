@@ -4,6 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import {
   ErrorResponseTypes,
   fail,
@@ -19,6 +20,7 @@ import { HTTP_CALLER_ADDRESS_HEADER } from "next-vibe/logger/http-client-address
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { cliEnv } from "next-vibe/platforms/cli/env";
 import { serverSystemEnv } from "next-vibe/platforms/web/env";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import {
   afterAll,
@@ -74,6 +76,11 @@ const localizedSubjects: [CountryLanguage, string, string][] = [
   ["es-ES", "Informe de error", "Español (España)"],
   ["sk-SK", "Nahlásenie chyby", "Slovenčina (Slovensko)"],
 ];
+
+// A mail asks which modules are on before it links to their pages.
+beforeAll(async () => {
+  await pg.exec(looseTable(installationModuleSettings));
+});
 
 describe("contact mail", () => {
   it.each(localizedSubjects)(
@@ -275,11 +282,6 @@ describe("contact submission delivery", () => {
     await pg.exec(`
       CREATE TABLE users (
         id uuid PRIMARY KEY, email text NOT NULL, locale text NOT NULL DEFAULT 'de-AT'
-      );
-      CREATE TABLE installation_module_settings (
-        singleton boolean PRIMARY KEY DEFAULT true,
-        disabled text[] NOT NULL DEFAULT ARRAY[]::text[],
-        revision uuid NOT NULL DEFAULT gen_random_uuid()
       );
       CREATE TABLE contact (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

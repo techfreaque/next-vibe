@@ -27,7 +27,11 @@ import {
   type LimitWindowKey,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { type LimitSettings, readLimitSettings } from "./settings";
+import {
+  type LimitSettings,
+  readLimitMode,
+  readLimitSettings,
+} from "./settings";
 import { formatReset, limitPeriod } from "./windows";
 
 type Reader = Pick<typeof db, "select">;
@@ -53,8 +57,7 @@ export async function spendsFromLimits(
   reader: Reader = db,
 ): Promise<boolean> {
   return (
-    userId !== undefined &&
-    (await readLimitSettings(reader)).mode === LimitMode.ASK
+    userId !== undefined && (await readLimitMode(reader)) === LimitMode.ASK
   );
 }
 

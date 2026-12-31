@@ -67,8 +67,12 @@ export function AgentAvailabilityProvider({
     () => (saved ? { ...rendered, installationModels: saved } : rendered),
     [rendered, saved],
   );
-  // The model lists below are module data: they take the decisions first.
-  applyInstallationModels(availability);
+  // The model lists below are module data: they take the decisions first. On
+  // the server getEnvAvailability() did it, and a draft made from the keys
+  // alone would take the decisions back for everybody.
+  if (typeof window !== "undefined") {
+    applyInstallationModels(availability);
+  }
   if (agentAvailabilityStore.getState().availability === null) {
     agentAvailabilityStore.setState({ availability });
   }

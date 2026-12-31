@@ -69,8 +69,8 @@ it("reconnects after a failed credentials read and links back to the dropped soc
   }));
   const { RemoteConnectionRepository } =
     await import("../../remote-connection/repository");
-  const { CAPABILITIES_VERSION } =
-    await import("@/generated/remote-capabilities/version");
+  const { getInstalledCapabilityPolicy } =
+    await import("../../remote-connection/sync/capabilities-payload");
   const localId = spyOn(
     RemoteConnectionRepository,
     "getLocalInstanceId",
@@ -192,6 +192,8 @@ it("reconnects after a failed credentials read and links back to the dropped soc
         revision uuid NOT NULL DEFAULT gen_random_uuid()
       )
     `);
+    // This peer already has the capabilities: only the missed state is sent.
+    const { version } = await getInstalledCapabilityPolicy();
     // Connections of a suspended or banned owner are not served.
     await pg.query(`INSERT INTO users (id) VALUES ($1)`, [ownerId]);
     await pg.query(
@@ -204,7 +206,7 @@ it("reconnects after a failed credentials read and links back to the dropped soc
         crypto.randomUUID(),
         crypto.randomUUID(),
         JSON.stringify({ memories: oldCursor }),
-        CAPABILITIES_VERSION,
+        version,
       ],
     );
 

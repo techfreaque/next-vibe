@@ -2,7 +2,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { render } from "@react-email/render";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { TicketAuthorType } from "@/contact/tickets/enum";
 
@@ -46,6 +48,8 @@ const caseId = crypto.randomUUID();
 const logger = createEndpointLogger(false, "en-GB");
 
 beforeAll(async () => {
+  // A mail asks which modules are on before it links to their pages.
+  await pg.exec(looseTable(installationModuleSettings));
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY, email text, locale text);
     CREATE TABLE contact (id uuid PRIMARY KEY, user_id uuid);

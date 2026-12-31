@@ -291,6 +291,11 @@ it.each([
     code,
     type: "invalid_request_error",
     requestId: "req_1",
+    providerRoute: {
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "example/model:free",
+    },
   });
   // The provider wrapper wrote the row; the turn adds no second one.
   expect(logError).not.toHaveBeenCalled();

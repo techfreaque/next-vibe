@@ -1,8 +1,8 @@
 /** Which questions get a page, what it shows, and where search engines find it. */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
-import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import * as envAvailability from "next-vibe/agent/availability/env-availability";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -63,10 +63,9 @@ async function setQuestion(values: { adult: boolean }): Promise<void> {
 }
 
 async function addQuestion(slug: string, answers: number): Promise<void> {
-  const models = listBenchmarkModels(await getEnvAvailability()).slice(
-    0,
-    answers,
-  );
+  const models = listBenchmarkModels(
+    await envAvailability.getEnvAvailability(),
+  ).slice(0, answers);
   expect(models).toHaveLength(answers);
   // The reviewed questions are part of the seeds.
   const [seeded] = await db
@@ -130,6 +129,16 @@ async function addQuestion(slug: string, answers: number): Promise<void> {
 }
 
 describe("public answers of the refusal index", () => {
+  // The answers are made up, so the keys of this machine do not matter.
+  const available = spyOn(
+    envAvailability,
+    "getEnvAvailability",
+  ).mockResolvedValue({
+    ...envAvailability.envAvailability,
+    openRouter: true,
+    nanoGPT: true,
+  });
+
   beforeAll(async () => {
     // One model answers with an error, so one more is needed for a page.
     await addQuestion(PUBLISHED, MIN_ANSWERS_FOR_PAGE + 2);
@@ -139,6 +148,7 @@ describe("public answers of the refusal index", () => {
   });
 
   afterAll(async () => {
+    available.mockRestore();
     // Results and their samples go with the run.
     await db
       .delete(refusalIndexRuns)

@@ -306,12 +306,17 @@ export function providerNetMargin(apiProvider: ApiProvider): number {
   return 1 - cashPerTariffUsd(apiProvider) / revenuePerTariffUsd(apiProvider);
 }
 
-/** Every provider whose net margin is below TARGET_NET_MARGIN. */
+/**
+ * Every provider whose net margin is below TARGET_NET_MARGIN. An installation
+ * pays for its own server itself and charges its accounts that cost: nobody
+ * buys those credits from us, so there is no margin to keep.
+ */
 export function providersBelowMarginTarget(): Array<{
   apiProvider: ApiProvider;
   netMargin: number;
 }> {
   return Object.values(ApiProvider)
+    .filter((apiProvider) => apiProvider !== ApiProvider.OWN_SERVER)
     .map((apiProvider) => ({
       apiProvider,
       netMargin: providerNetMargin(apiProvider),

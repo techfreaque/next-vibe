@@ -15,6 +15,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import * as envAvailability from "../../../availability/env-availability";
 import { agentEnv } from "../../../env";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
@@ -37,8 +38,17 @@ it("marks the order of a run and never what a person typed", async () => {
   // Setup asks for a key. The model is never called.
   const originalKey = agentEnv.UNCENSORED_AI_API_KEY;
   agentEnv.UNCENSORED_AI_API_KEY = "never-called";
+  // The providers of this machine must not decide what the test sees.
+  const available = spyOn(
+    envAvailability,
+    "getEnvAvailability",
+  ).mockResolvedValue({
+    ...envAvailability.envAvailability,
+    uncensoredAI: true,
+  });
   cleanups.push(() => {
     agentEnv.UNCENSORED_AI_API_KEY = originalKey;
+    available.mockRestore();
   });
   const buyer = await createE2ECreditUser("run-order-mark", 50);
   cleanups.push(buyer.remove);

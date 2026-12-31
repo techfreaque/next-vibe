@@ -47,6 +47,8 @@ import { NewsletterSubscriptionStatus } from "../../newsletter/enum";
 const NEEDS_INPUT: readonly string[] = [
   "GET payment/estimate/[estimateId]/public-view",
   "GET payment/invoice/[invoiceId]/public-view",
+  // A picture of one question, 404 outside a dev server.
+  "GET refused.png",
   "GET user/public/reset-password/validate",
   "GET v1/media/[threadId]/[filename]",
   "GET v1/models",
@@ -145,6 +147,9 @@ const REVIEWED_WRITES: readonly string[] = [
   "POST vibe/agent/video-upscale",
   "POST vibe/agent/view-image",
   "POST vibe/env/installer",
+  // Refused after the first start and where settings cannot be written, else
+  // only with the one-time code. It looks up nobody.
+  "POST vibe/env/settings/setup",
   "POST vibe/execute-tool",
   "POST vibe/logger/error-monitor/client-log",
   "POST vibe/platforms/vibe-frame/mount",

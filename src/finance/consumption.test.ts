@@ -108,12 +108,15 @@ describe("valueConsumption", () => {
     .find((p) => p.apiProvider === ApiProvider.GAB_AI)?.id;
   const openRouterOnly =
     allModelDefinitions
-      .find((d) =>
-        d.providers.every(
-          (p) =>
-            p.apiProvider === ApiProvider.OPENROUTER ||
-            p.apiProvider === ApiProvider.UNBOTTLED,
-        ),
+      .find(
+        (d) =>
+          // The empty places for models on own servers have no provider.
+          d.providers.length > 0 &&
+          d.providers.every(
+            (p) =>
+              p.apiProvider === ApiProvider.OPENROUTER ||
+              p.apiProvider === ApiProvider.UNBOTTLED,
+          ),
       )
       ?.providers.find((p) => p.apiProvider === ApiProvider.OPENROUTER)?.id ??
     null;

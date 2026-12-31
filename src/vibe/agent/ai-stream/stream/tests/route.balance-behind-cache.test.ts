@@ -18,6 +18,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
+import * as envAvailability from "../../../availability/env-availability";
 import { agentEnv } from "../../../env";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
@@ -83,8 +84,19 @@ it("changes nothing in front of the trailing message when the balance changes", 
   // Setup asks for a key. The model is never called.
   const originalKey = agentEnv.UNCENSORED_AI_API_KEY;
   agentEnv.UNCENSORED_AI_API_KEY = "never-called";
+  // The providers of this machine must not decide what the test sees.
+  const available = spyOn(
+    envAvailability,
+    "getEnvAvailability",
+  ).mockResolvedValue({
+    ...envAvailability.envAvailability,
+    uncensoredAI: true,
+    // The balance stands next to the media models.
+    veniceAI: true,
+  });
   cleanups.push(() => {
     agentEnv.UNCENSORED_AI_API_KEY = originalKey;
+    available.mockRestore();
   });
   const buyer = await createE2ECreditUser("balance-cache", 500);
   cleanups.push(buyer.remove);

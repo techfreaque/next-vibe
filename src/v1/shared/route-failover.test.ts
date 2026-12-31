@@ -50,6 +50,7 @@ const availability: AgentEnvAvailability = {
   unbottledForce: false,
 };
 void mock.module("next-vibe/agent/availability/env-availability", () => ({
+  envAvailability: availability,
   getEnvAvailability: (): Promise<AgentEnvAvailability> =>
     Promise.resolve(availability),
 }));
