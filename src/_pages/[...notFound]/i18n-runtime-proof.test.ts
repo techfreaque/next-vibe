@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { scopedTranslation as browserT } from "next-vibe/agent/tools/browser/i18n";
+import { scopedTranslation as desktopT } from "next-vibe/agent/tools/desktop/i18n";
 
 import { scopedTranslation as pagesT } from "@/_pages/[...notFound]/i18n";
 import { scopedTranslation as smsT } from "@/sms/i18n";
-
-import { scopedTranslation as browserT } from "next-vibe/agent/tools/browser/i18n";
-import { scopedTranslation as desktopT } from "next-vibe/agent/tools/desktop/i18n";
 
 const LOCALES = [
   "en-US",
@@ -84,8 +83,10 @@ describe("browser, sms and pages keys render in every locale", () => {
   for (const locale of LOCALES) {
     test(`${locale} renders converted keys`, () => {
       assertRendered(
-        browserT.scopedT(locale).t("repository.mcp.tool.call.newPageFailed"),
-        [],
+        browserT
+          .scopedT(locale)
+          .t("repository.mcp.tool.call.newPageFailed", { error: "No target" }),
+        ["No target"],
       );
 
       const { t: ts } = smsT.scopedT(locale);
