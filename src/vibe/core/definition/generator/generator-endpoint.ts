@@ -9,17 +9,17 @@ import { z } from "zod";
 
 import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
-import type { PlatformMarkerValue } from "../../../identity/roles/enum";
-import {
-  filterPlatformMarkers,
-  PlatformMarker,
-} from "../../../identity/roles/enum";
+import { PlatformMarker } from "../../../identity/roles/enum";
 import { formatWarning } from "../../../logger/formatters";
 import type { EndpointLogger } from "../../../logger/types";
 import {
   endpointToToolName,
   getPreferredToolName,
 } from "../../core-utils/path";
+import {
+  hasMarker,
+  isApiEndpoint,
+} from "../../generators/shared/platform-markers";
 import type {
   GeneratorContext,
   GeneratorResult,
@@ -33,7 +33,7 @@ import {
   toProjectRelativePath,
   writeGeneratedFile,
 } from "../../generators/shared/utils";
-import type { ApiSection, CreateApiEndpointAny } from "../endpoint-base";
+import type { ApiSection } from "../endpoint-base";
 
 const OUTPUT_FILE = `${getSiteGeneratedDir()}/endpoints/endpoint.ts`;
 const DEV_OUTPUT_FILE = `${getSiteGeneratedDir()}/endpoints/endpoint-dev.ts`;
@@ -41,17 +41,6 @@ const DEV_OUTPUT_FILE = `${getSiteGeneratedDir()}/endpoints/endpoint-dev.ts`;
 const definitionModuleSchema = z.custom<{ default?: ApiSection }>(
   (val) => typeof val === "object" && val !== null,
 );
-
-function isApiEndpoint(
-  value: CreateApiEndpointAny | ApiSection | undefined,
-): value is CreateApiEndpointAny {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "allowedRoles" in value &&
-    Array.isArray(value.allowedRoles)
-  );
-}
 
 /**
  * Where CreateApiEndpointAny actually lives. The emitted import resolves from
@@ -65,27 +54,6 @@ const ENDPOINT_BASE_MODULE = `${VIBE_DIR}/core/definition/endpoint-base.ts`;
  * definition/route file lists. Byte-identical to the former
  * tooling/generators/endpoint.
  */
-/** Returns true when a definition carries the given platform marker. */
-function defHasMarker(
-  defFile: string,
-  definitionModules: Map<string, ApiSection | null>,
-  marker: typeof PlatformMarkerValue,
-): boolean {
-  const def = definitionModules.get(defFile);
-  if (!def) {
-    return false;
-  }
-  for (const method of Object.values(def)) {
-    if (!isApiEndpoint(method)) {
-      continue;
-    }
-    if (filterPlatformMarkers(method.allowedRoles).includes(marker)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 export async function generateEndpoint(
   ctx: GeneratorContext,
 ): Promise<GeneratorResult> {
@@ -107,7 +75,7 @@ export async function generateEndpoint(
 
   // Prod: exclude PRODUCTION_OFF definitions.
   const prodDefinitionFiles = validDefinitionFiles.filter(
-    (f) => !defHasMarker(f, definitionModules, PlatformMarker.PRODUCTION_OFF),
+    (f) => !hasMarker(f, definitionModules, PlatformMarker.PRODUCTION_OFF),
   );
 
   const {

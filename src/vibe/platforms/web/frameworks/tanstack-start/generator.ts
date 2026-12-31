@@ -26,6 +26,7 @@ import {
   getPublicApiRoutePath,
 } from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
+import { hasMarker } from "../../../../core/generators/shared/platform-markers";
 import {
   collectRootEndpoints,
   ROOT_ENDPOINTS_INPUT,
@@ -54,16 +55,8 @@ import { siteConfigProblem } from "../../../../core/site/site-config";
 import { parseError } from "../../../../core/utils/parse-error";
 import { Environment } from "../../../../env/env-util";
 import { sideSite } from "../../../../env/site";
-import {
-  filterPlatformMarkers,
-  PlatformMarker,
-  UserRole,
-} from "../../../../identity/roles/enum";
+import { PlatformMarker } from "../../../../identity/roles/enum";
 import { TANSTACK_ROUTER_TMP_DIR } from "../../../../working-paths";
-
-const RolesHolderSchema = z.object({
-  allowedRoles: z.array(z.enum(UserRole)),
-});
 
 /**
  * Where CountryLanguage actually lives. The emitted import resolves from the
@@ -258,40 +251,16 @@ function hasHttpExports(filePath: string): boolean {
 
 const IS_PROD = coreEnv.NODE_ENV === Environment.PRODUCTION;
 
-// Returns true when a route should be excluded from the TanStack generated app.
-// Reads allowedRoles from the evaluated definitionModules map. Unknown key or
-// null (failed import) is treated as not-excluded.
+/** Whether the generated app leaves this endpoint out. */
 function isWebExcluded(
-  routeFilePath: string,
+  routePath: string,
   definitionModules: Map<string, ApiSection | null>,
 ): boolean {
-  // routeFilePath may arrive OS-native (backslash on Windows) from the
-  // srcFile = join(api, relPath) call site below, but definitionModules keys
-  // are always POSIX (see shared-inputs.ts) — normalize first or the
-  // replace() below silently no-ops and every WEB_OFF/PRODUCTION_OFF endpoint
-  // falls through to the "unknown key -> not excluded" default.
-  const defPath = toPosixPath(routeFilePath).replace(
-    /\/route\.ts$/,
-    "/definition.ts",
+  return (
+    hasMarker(routePath, definitionModules, PlatformMarker.WEB_OFF) ||
+    (IS_PROD &&
+      hasMarker(routePath, definitionModules, PlatformMarker.PRODUCTION_OFF))
   );
-  const def = definitionModules.get(defPath);
-  if (def === undefined || def === null) {
-    return false;
-  }
-  for (const method of Object.values(def)) {
-    const parsedRoles = RolesHolderSchema.safeParse(method);
-    if (!parsedRoles.success) {
-      continue;
-    }
-    const markers = filterPlatformMarkers(parsedRoles.data.allowedRoles);
-    if (markers.includes(PlatformMarker.WEB_OFF)) {
-      return true;
-    }
-    if (IS_PROD && markers.includes(PlatformMarker.PRODUCTION_OFF)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 function getCatchAllParamName(dir: string): string | null {

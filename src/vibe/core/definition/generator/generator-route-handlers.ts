@@ -11,14 +11,15 @@ import { z } from "zod";
 
 import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
-import type { PlatformMarkerValue } from "../../../identity/roles/enum";
-import {
-  filterPlatformMarkers,
-  PlatformMarker,
-} from "../../../identity/roles/enum";
+import { PlatformMarker } from "../../../identity/roles/enum";
 import { formatCount, formatWarning } from "../../../logger/formatters";
 import type { EndpointLogger } from "../../../logger/types";
 import { PATH_SEPARATOR } from "../../core-utils/path";
+import {
+  hasMarker,
+  isApiEndpoint,
+  mixedMarkers,
+} from "../../generators/shared/platform-markers";
 import type {
   GeneratorContext,
   GeneratorResult,
@@ -34,7 +35,7 @@ import {
   toProjectRelativePath,
   writeGeneratedFile,
 } from "../../generators/shared/utils";
-import type { ApiSection, CreateApiEndpointAny } from "../endpoint-base";
+import type { ApiSection } from "../endpoint-base";
 import { WsChannelsGenerator } from "./generator-ws-channels";
 
 const stringArraySchema = z.array(z.string());
@@ -46,17 +47,6 @@ const apiSectionModuleSchema = z.custom<{ default?: ApiSection }>(
 const aliasesModuleSchema = z.custom<{
   default?: Record<string, { aliases?: string[] }>;
 }>((val) => typeof val === "object" && val !== null);
-
-function isApiEndpoint(
-  value: CreateApiEndpointAny | ApiSection | undefined,
-): value is CreateApiEndpointAny {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "allowedRoles" in value &&
-    Array.isArray(value.allowedRoles)
-  );
-}
 
 const OUTPUT_FILE = `${getSiteGeneratedDir()}/routes/handlers.ts`;
 const DEV_OUTPUT_FILE = `${getSiteGeneratedDir()}/routes/handlers-dev.ts`;
@@ -161,28 +151,6 @@ export async function generateRouteHandlers(
   return RouteHandlersGenerator.run(ctx, OUTPUT_FILE, DEV_OUTPUT_FILE);
 }
 
-/** Returns true when a route's definition carries the given marker. */
-function routeHasMarker(
-  routeFile: string,
-  definitionModules: Map<string, ApiSection | null>,
-  marker: typeof PlatformMarkerValue,
-): boolean {
-  const defPath = routeFile.replace(/\/route\.ts$/, "/definition.ts");
-  const def = definitionModules.get(defPath);
-  if (!def) {
-    return false;
-  }
-  for (const method of Object.values(def)) {
-    if (!isApiEndpoint(method)) {
-      continue;
-    }
-    if (filterPlatformMarkers(method.allowedRoles).includes(marker)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 class RouteHandlersGenerator {
   static async run(
     ctx: GeneratorContext,
@@ -195,6 +163,14 @@ class RouteHandlersGenerator {
     const definitionModules = ctx.computed.definitionModules;
 
     logger.debug(`Found ${routeFiles.length} route files`);
+
+    const mixed = mixedMarkers(routeFiles, definitionModules);
+    if (mixed.length > 0) {
+      return {
+        summary: `route handlers (${formatCount(mixed.length, "route")} with mixed markers)`,
+        failed: `A route file is in a build as a whole, so all its methods need the same platform markers. Set the marker on every method, or give the method a route of its own. ${mixed.join("; ")}`,
+      };
+    }
 
     // Filter routes that have no matching definition
     const definitionFilesSet = new Set(definitionFiles);
@@ -237,19 +213,13 @@ class RouteHandlersGenerator {
     const prodRouteFiles: string[] = [];
     const webIgnoredImportPaths = new Set<string>();
     for (const routeFile of validRouteFiles) {
-      if (
-        routeHasMarker(routeFile, definitionModules, PlatformMarker.WEB_OFF)
-      ) {
+      if (hasMarker(routeFile, definitionModules, PlatformMarker.WEB_OFF)) {
         webIgnoredImportPaths.add(
           generateAbsoluteImportPath(routeFile, "route"),
         );
       }
       if (
-        routeHasMarker(
-          routeFile,
-          definitionModules,
-          PlatformMarker.PRODUCTION_OFF,
-        )
+        hasMarker(routeFile, definitionModules, PlatformMarker.PRODUCTION_OFF)
       ) {
         continue; // omit from prod file entirely
       }

@@ -9,8 +9,6 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 
-import { z } from "zod";
-
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
 import { endpointHttpPath } from "../../../../core/definition/http-address";
 import {
@@ -18,6 +16,7 @@ import {
   getPublicApiRoutePath,
 } from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
+import { hasMarker } from "../../../../core/generators/shared/platform-markers";
 import {
   collectRootEndpoints,
   ROOT_ENDPOINTS_INPUT,
@@ -44,15 +43,7 @@ import {
 } from "../../../../core/site/route-files";
 import { siteConfigProblem } from "../../../../core/site/site-config";
 import { parseError } from "../../../../core/utils/parse-error";
-import {
-  filterPlatformMarkers,
-  PlatformMarker,
-  UserRole,
-} from "../../../../identity/roles/enum";
-
-const RolesHolderSchema = z.object({
-  allowedRoles: z.array(z.enum(UserRole)),
-});
+import { PlatformMarker } from "../../../../identity/roles/enum";
 
 const PROJECT_ROOT = process.cwd();
 const API_DIR = getApiDir();
@@ -72,42 +63,15 @@ const OUT_API = join(OUT_ROOT, endpointHttpPath({ path: [] }, "[locale]"));
 // Special files Next.js only accepts as client modules.
 const CLIENT_REQUIRED = new Set(["error.tsx", "global-error.tsx"]);
 
-// Returns true when a route should be excluded from the Next.js generated app.
-// Reads allowedRoles from the evaluated definitionModules map (populated by the
-// generator context after importing every definition.ts). Null entry (failed
-// import) is treated as not-excluded to avoid silently dropping routes.
+/** Whether the generated app leaves this endpoint out. */
 function isWebExcluded(
   routePath: string,
   definitionModules: Map<string, ApiSection | null>,
 ): boolean {
-  // routePath may arrive OS-native (backslash on Windows) from the local
-  // findFiles()/cleanupStaleShells() walkers below, but definitionModules
-  // keys are always POSIX (see shared-inputs.ts) — normalize first or the
-  // replace() below silently no-ops and every PRODUCTION_OFF/WEB_OFF
-  // endpoint falls through to the "unknown key -> not excluded" default.
-  const defPath = toPosixPath(routePath).replace(
-    /\/route\.ts$/,
-    "/definition.ts",
+  return (
+    hasMarker(routePath, definitionModules, PlatformMarker.WEB_OFF) ||
+    hasMarker(routePath, definitionModules, PlatformMarker.PRODUCTION_OFF)
   );
-  const def = definitionModules.get(defPath);
-  // Unknown key → not in scan scope → treat as not excluded.
-  if (def === undefined || def === null) {
-    return false;
-  }
-  for (const method of Object.values(def)) {
-    const parsedRoles = RolesHolderSchema.safeParse(method);
-    if (!parsedRoles.success) {
-      continue;
-    }
-    const markers = filterPlatformMarkers(parsedRoles.data.allowedRoles);
-    if (
-      markers.includes(PlatformMarker.WEB_OFF) ||
-      markers.includes(PlatformMarker.PRODUCTION_OFF)
-    ) {
-      return true;
-    }
-  }
-  return false;
 }
 
 function sourceAlias(absSrc: string, outPath: string): string {
