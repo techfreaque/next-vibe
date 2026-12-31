@@ -249,6 +249,7 @@ export const translations = {
     },
   },
   widget: {
+    cloudSync: "Cloud Sync",
     loading: "Loading connections…",
     refresh: "Refresh connections",
     back: "Back",
@@ -316,7 +317,7 @@ export const translations = {
       step1Body: "Open source. Runs on a laptop, a home server or a VPS.",
       step2Title: "Link it from your instance",
       step2Body:
-        "On your instance open Subscription, then Cloud Sync, then Connect to Cloud. Enter {{appUrl}} and the login of this account.",
+        "On your instance open Settings, then Cloud Sync, then Connect to Cloud. Enter {{appUrl}} and the login of this account.",
       step3Title: "Pick what syncs",
       step3Body:
         "Memories, documents, skills, favorites, chats. One switch each, changed any time on your instance.",

@@ -254,6 +254,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cloudSync: "Sincronización en la nube",
     loading: "Cargando conexiones…",
     refresh: "Actualizar conexiones",
     back: "Atrás",
@@ -322,7 +323,7 @@ export const translations: typeof enTranslations = {
         "Fuente abierta. Se ejecuta en un portátil, un servidor de casa o un VPS.",
       step2Title: "Vincúlala desde tu instancia",
       step2Body:
-        "En tu instancia abre Suscripción, luego Sincronización en la nube y luego Conectarse a Cloud. Introduce {{appUrl}} y las credenciales de esta cuenta.",
+        "En tu instancia abre Configuración, luego Sincronización en la nube y luego Conectarse a Cloud. Introduce {{appUrl}} y las credenciales de esta cuenta.",
       step3Title: "Escoge qué sincronizaciones",
       step3Body:
         "Memorias, documentos, habilidades, favoritos, chats. Un interruptor cada uno, cambió en cualquier momento de su instancia.",

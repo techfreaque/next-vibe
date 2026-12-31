@@ -2,17 +2,8 @@
 
 import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
-import { ModelCatalog } from "next-vibe/agent/models/public-catalog/model-catalog";
-import {
-  CATALOG_TYPE_ORDER,
-  type CatalogEntry,
-  type CatalogType,
-  listAllCatalogEntries,
-} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { Div } from "next-vibe/ui/components/div";
 import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
@@ -22,22 +13,19 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import {
-  useWidgetLocale,
-  useWidgetUser,
-} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
+import { useState } from "react";
 
 import { scopedTranslation as subscriptionT } from "@/_pages/subscription/i18n";
+import { usePriceLocale } from "@/products/account-currency";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { formatModelMarkupRange } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
-  FEATURE_COSTS,
   getPricingParams,
   getSubscriptionTiers,
   ProductIds,
@@ -45,14 +33,13 @@ import {
 } from "@/products/repository-client";
 
 import { CreditsTabHeader } from "./credits-tab-header";
+import { PriceCatalog, type PriceList, PriceNote } from "./price-catalog";
 
 export function CreditsBalanceContainer(): JSX.Element {
   const locale = useWidgetLocale();
-  const user = useWidgetUser();
   return (
     <CreditsOverview
       locale={locale}
-      user={user}
       header={<CreditsTabHeader activeTab="overview" />}
     />
   );
@@ -60,11 +47,9 @@ export function CreditsBalanceContainer(): JSX.Element {
 
 export function CreditsOverview({
   locale,
-  user,
   header,
 }: {
   locale: CountryLanguage;
-  user: JwtPayloadType;
   header: ReactNode;
 }): JSX.Element {
   const availability = useProviderAvailability();
@@ -72,48 +57,15 @@ export function CreditsOverview({
   const { t: tSub } = subscriptionT.scopedT(currentLocale);
   const { t: tProducts } = productsScopedTranslation.scopedT(currentLocale);
 
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
-  const totalModelCount = getAvailableChatModelCount(isAdmin, availability);
+  const totalModelCount = getAvailableChatModelCount(false, availability);
 
-  const products = productsRepository.getProducts(locale);
+  const priceLocale = usePriceLocale(locale);
+  const [list, setList] = useState<PriceList>("text");
+  const products = productsRepository.getProducts(priceLocale);
   const subscriptionProduct = products[ProductIds.SUBSCRIPTION];
   const packProduct = products[ProductIds.CREDIT_PACK];
-  const planTiers = getSubscriptionTiers(locale);
-  const markupRange = formatModelMarkupRange(currentLocale);
-
-  const allEntries = listAllCatalogEntries({ isAdmin, availability });
-  const entriesByType: Partial<Record<CatalogType, CatalogEntry[]>> = {};
-  for (const type of CATALOG_TYPE_ORDER) {
-    const entries = allEntries[type] ?? [];
-    if (entries.length > 0) {
-      entriesByType[type] = entries;
-    }
-  }
-
-  const pricing = getPricingParams(locale);
-  const creditsUnit = tSub("subscription.overview.costs.features.creditsUnit");
-  const featureCosts = [
-    {
-      label: tSub("subscription.overview.costs.features.braveSearchLabel"),
-      value: FEATURE_COSTS.BRAVE_SEARCH,
-    },
-    {
-      label: tSub("subscription.overview.costs.features.mojeekSearchLabel"),
-      value: FEATURE_COSTS.MOJEEK_SEARCH,
-    },
-    {
-      label: tSub("subscription.overview.costs.features.yepSearchLabel"),
-      value: FEATURE_COSTS.YEP_SEARCH,
-    },
-    {
-      label: tSub("subscription.overview.costs.features.kagiSearchLabel"),
-      value: FEATURE_COSTS.KAGI_SEARCH,
-    },
-    {
-      label: tSub("subscription.overview.costs.features.fetchUrlLabel"),
-      value: FEATURE_COSTS.FETCH_URL_CONTENT,
-    },
-  ];
+  const planTiers = getSubscriptionTiers(priceLocale);
+  const pricing = getPricingParams(priceLocale);
 
   const howItWorks = [
     {
@@ -121,15 +73,17 @@ export function CreditsOverview({
       icon: <Calendar className="h-4 w-4" />,
       tone: "bg-warning/10 text-warning",
       title: tSub("subscription.overview.howItWorks.expiring.title"),
-      description: tSub(
-        "subscription.overview.howItWorks.expiring.description",
-        {
-          minPrice: pricing.planPriceMin,
-          maxPrice: pricing.planPriceMax,
-          maxCredits: pricing.planCreditsMax,
-          modelCount: totalModelCount,
-        },
-      ),
+      description:
+        totalModelCount > 0
+          ? tSub("subscription.overview.howItWorks.expiring.description", {
+              minPrice: pricing.planPriceMin,
+              maxPrice: pricing.planPriceMax,
+              maxCredits: pricing.planCreditsMax,
+              modelCount: totalModelCount,
+            })
+          : tSub("subscription.overview.howItWorks.description", {
+              subCredits: subscriptionProduct.credits,
+            }),
     },
     {
       key: "permanent",
@@ -245,55 +199,18 @@ export function CreditsOverview({
         id="model-costs"
         className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
       >
-        <Div className="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <Div className="flex items-center gap-3">
-            <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Coins className="h-4 w-4" />
-            </Span>
-            <Div className="flex flex-col gap-0.5">
-              <H2 className="m-0 border-0 pb-0 text-lg font-semibold tracking-tight">
-                {tSub("subscription.overview.costs.title")}
-              </H2>
-              <P className="m-0 text-sm text-muted-foreground">
-                {tSub("subscription.overview.costs.description", {
-                  markupRange,
-                })}
-              </P>
-            </Div>
+        <Div className="flex items-center gap-3 border-b p-5 sm:p-6">
+          <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Coins className="h-4 w-4" />
+          </Span>
+          <Div className="flex flex-col gap-0.5">
+            <H2 className="m-0 border-0 pb-0 text-lg font-semibold tracking-tight">
+              {tSub("subscription.overview.costs.title")}
+            </H2>
+            <PriceNote locale={locale} list={list} className="text-sm" />
           </Div>
         </Div>
-
-        <ModelCatalog
-          locale={locale}
-          entriesByType={entriesByType}
-          linkModels
-          extraTab={{
-            label: tSub("subscription.overview.costs.features.title"),
-            content: (
-              <Div className="flex flex-col gap-2 p-5 sm:p-6">
-                <Div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-                  {featureCosts.map((feature) => (
-                    <Div
-                      key={feature.label}
-                      className="flex items-center justify-between gap-3 border-b border-border/60 py-2 text-sm last:border-b-0"
-                    >
-                      <Span className="min-w-0">{feature.label}</Span>
-                      <Span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                        {tSub(
-                          "subscription.overview.costs.features.costFormat",
-                          {
-                            value: feature.value,
-                            unit: creditsUnit,
-                          },
-                        )}
-                      </Span>
-                    </Div>
-                  ))}
-                </Div>
-              </Div>
-            ),
-          }}
-        />
+        <PriceCatalog locale={locale} onShow={setList} />
       </Div>
     </WidgetShell>
   );

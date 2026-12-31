@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
       label: "पेमेंट का तरीका चुनें",
       description: "चुनें कि आप अपने क्रेडिट पैक का पेमेंट कैसे करना चाहते हैं।",
       placeholder: "पेमेंट प्रोवाइडर चुनें",
-      stripe: "कार्ड, PayPal और वॉलेट",
       stripeDescription: "Stripe से कार्ड, PayPal, Apple Pay, Google Pay",
       nowpayments: "क्रिप्टोकरेंसी",
       nowpaymentsDescription: "Bitcoin, Ethereum और दूसरे से पेमेंट करें",

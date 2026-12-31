@@ -80,6 +80,7 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/story/security",
   "/docs/api",
   "/subscription/overview",
+  "/subscription/prices",
   "/help",
   "/status",
   ...AI_SERVICE_PAGES.map(({ id }) => aiServicePath(id)),

@@ -96,6 +96,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
+import { REMOTE_CONNECTIONS_ALIAS } from "../../../../remote-connection/list/constants";
 import { isDefaultFolderId } from "../../config";
 import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../enum";
 import createFolderDefinition from "../../folders/[rootFolderId]/create/definition";
@@ -2024,7 +2025,7 @@ export function FolderContentsWidget({
             </Span>
           </Div>
           <Link
-            href={`/${locale}/subscription/remote`}
+            href={`/${locale}/user/settings?view=${REMOTE_CONNECTIONS_ALIAS}`}
             className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90"
           >
             {tThreads("widget.emptyState.remoteSidebar.cta")}

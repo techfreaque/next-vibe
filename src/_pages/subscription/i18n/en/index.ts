@@ -1,9 +1,18 @@
 export const translations = {
+  plansPage: {
+    other: "Other payment methods",
+    benefits:
+      "Get more credits each month, buy packs that never expire and use the API. Spend the same balance on chat, including uncensored models, images, video and voice where available.",
+    renews: "Renews on {{date}} for {{price}}.",
+    renewsOn: "Renews on {{date}}.",
+    ends: "Ends on {{date}}. Nothing more will be charged.",
+    chatBack: "Back to your chat",
+    chatUnsent: "What you wrote is still there. You only have to send it.",
+  },
   buyHeading: "Plans and credit packs",
   subscription: {
     title: "Credits & Subscription",
     description: "Manage your credits and monthly subscription",
-    backToChat: "Back to Chat",
     billingInterval: "Billing Interval",
     currentPeriodStart: "Current Period Start",
     nextBillingDate: "Next Billing Date",
@@ -17,8 +26,6 @@ export const translations = {
     },
     canceled: {
       title: "Subscription Canceled",
-      description:
-        "Your subscription has been canceled. You can resubscribe at any time to regain access to monthly credits.",
     },
     manage: {
       stripe: {
@@ -30,31 +37,6 @@ export const translations = {
       },
       portal: {
         error: "Couldn't open the billing portal. Try again.",
-      },
-    },
-    balance: {
-      title: "Credit Balance",
-      description:
-        "Your available credits for AI conversations with {{modelCount}} models",
-      credit: "{{count}} credit",
-      credits: "{{count}} credits",
-      nextExpiration: "Next Expiration",
-      expiring: {
-        title: "Subscription Credits",
-        description: "From your monthly plan",
-      },
-      permanent: {
-        title: "Permanent Credits",
-        description: "Credits purchased in packs never expire",
-      },
-      free: {
-        title: "Free Monthly Credits",
-        description:
-          "Guests can use up to {{guest}} free credits per month. Up to {{signedIn}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus.",
-      },
-      earned: {
-        title: "Earned Credits",
-        description: "Earn by inviting friends →",
       },
     },
     overview: {
@@ -75,7 +57,7 @@ export const translations = {
         free: {
           title: "Free credits",
           description:
-            "Guests can use up to {{guest}} free credits per month. Up to {{signedIn}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus. Free credits do not unlock API keys or credit pack purchases.",
+            "Guests can use up to {{guest}} free credits per month. Up to {{signedIn}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus. Free credits alone do not include API keys or credit packs.",
         },
       },
       plans: {
@@ -87,29 +69,6 @@ export const translations = {
       },
       costs: {
         title: "What things cost",
-        description:
-          "Live per-model rates generated from the catalog (already including our {{markupRange}}% markup on funded provider cost depending on route). OpenRouter models bill real provider cost plus route markup. Click any model for full per-token rates.",
-        models: {
-          title: "AI Models (per message)",
-          gpt4: "GPT-4",
-          claude: "Claude Sonnet",
-          gpt35: "GPT-3.5",
-          llama: "Llama 3",
-          cost: "{{count}} credits",
-          showLegacy: "Show Legacy Models",
-          hideLegacy: "Hide Legacy Models",
-          free: "Free",
-          approxCost: "~credits",
-          legacyBadge: "Legacy",
-          types: {
-            text: "Chat",
-            tts: "Text to Voice",
-            stt: "Voice to Text",
-            image: "Image Generation",
-            audio: "Music Generation",
-            video: "Video Generation",
-          },
-        },
         features: {
           title: "Features",
           braveSearchLabel: "Brave Search (per search)",
@@ -117,129 +76,14 @@ export const translations = {
           yepSearchLabel: "Yep Search (per search)",
           kagiSearchLabel: "Kagi Search (per search)",
           fetchUrlLabel: "Get Website as Text (per fetch)",
-          costFormat: "{{value}} {{unit}}",
-          creditsUnit: "credits",
         },
-      },
-      cta: {
-        title: "Unlock every model.",
-        description:
-          "Monthly credits across all {{modelCount}} models. Top up with packs anytime.",
-        button: "Subscribe",
-      },
-    },
-    buy: {
-      signInRequired: {
-        title: "Sign In Required",
-        description:
-          "Please sign in or create an account to purchase credits or subscribe.",
-      },
-      provider: {
-        stripe: {
-          description: "Credit/Debit Cards",
-        },
-        nowpayments: {
-          description: "Cryptocurrency",
-        },
-        cryptoMinimumPacks:
-          "Cryptocurrency payments require a minimum of {{minPacks}} credit packs ({{minValue}}) due to minimum transaction value requirements.",
-      },
-      subscription: {
-        badge: "Best Value",
-        title: "Monthly Subscription",
-        description:
-          "{{subPrice}}/month: {{subCredits}} credits per month with all {{modelCount}} AI models",
-        perMonth: "/month",
-        perYear: "/year",
-        features: {
-          credits: "{{count}} credits per month",
-          expiry: "Access all {{modelCount}} AI models",
-          bestFor: "Perfect for regular AI users",
-        },
-        button: "Subscribe Now",
-        buttonAlreadySubscribed: "Already Subscribed",
-      },
-      pack: {
-        title: "Extra Credit Packs",
-        description: "Top up your plan. Credits never expire.",
-        badge: "Top-up",
-        perPack: "/pack",
-        quantity: "Quantity",
-        total: "{{count}} credits",
-        features: {
-          credits: "{{count}} credits per pack",
-          permanent: "Never expires",
-          expiry: "Never expires",
-          bestFor: "Perfect for power users who need more",
-        },
-        button: {
-          submit: "Buy Credit Pack",
-        },
-        totalPrice: "Total: {{price}}",
-        pack: "Pack",
-        packs: "Packs",
-      },
-    },
-    history: {
-      title: "Transaction History",
-      description: "Your recent credit transactions",
-      empty: {
-        title: "No transactions yet",
-        description: "Your credit transaction history will appear here",
-      },
-      balance: "Balance: {{count}}",
-      loadMore: "Load More",
-      types: {
-        purchase: "Purchase",
-        subscription: "Subscription",
-        usage: "Usage",
-        expiry: "Expiry",
-        free_tier: "Free Tier",
-        monthly_reset: "Monthly Reset",
-        free_grant: "Free Grant",
-        free_reset: "Free Reset",
-        refund: "Refund",
-        transfer: "Transfer",
-        other_devices: "Spending from other devices",
-        referral_earning: "Referral Earning",
-        referral_payout: "Referral Payout",
       },
     },
     tabs: {
       overview: "Overview",
       buy: "Buy Credits",
-      adminBuy: "Manage Credits",
-      billing: "Billing",
       history: "History",
       plans: "Plans",
-      remote: "Cloud Sync",
-    },
-    admin: {
-      title: "Credits & Limits",
-      description: "Manage credit allocations and usage caps for this instance",
-      allocate: {
-        title: "Allocate Credits",
-        description:
-          "Add credits to any user account. Credits act as a spending cap. They control how much AI usage is allowed. For self-hosted instances, set this to the budget you want to allow.",
-        howItWorks: {
-          title: "How Credit Limits Work",
-          freePool: {
-            title: "Free Pool (Shared)",
-            description:
-              "All users share a pool of free credits that resets monthly. Configure the pool size in your environment settings.",
-          },
-          bonus: {
-            title: "Bonus Credits (Per User)",
-            description:
-              "Bonus credits are permanent. They never expire and stack on top of free pool credits. Use these to grant individual users extra capacity.",
-          },
-          apiKeys: {
-            title: "Remove All Limits",
-            description:
-              "Configure your own LLM API keys in settings to bypass credits entirely. Each user can also bring their own API key.",
-          },
-        },
-      },
     },
     purchaseSuccess: {
       planHeadline: "Your plan is active",
@@ -264,13 +108,6 @@ export const translations = {
         credits:
           "Your credit pack purchase was successful! Your credits will be available shortly.",
       },
-      canceled: {
-        title: "Payment Canceled",
-        subscription:
-          "Your subscription payment was canceled. You can try again anytime.",
-        credits:
-          "Your credit pack purchase was canceled. You can try again anytime.",
-      },
     },
   },
   meta: {
@@ -289,26 +126,15 @@ export const translations = {
       description:
         "Plans start at {{subPrice}} for {{subCredits}} monthly credits. An active subscription is required to buy credit packs.",
     },
+    prices: {
+      title: "AI Model Prices in Credits | {{appName}}",
+      description:
+        "What each of {{modelCount}} AI models costs in credits: chat, pictures, video, music and voice. {{subCredits}} credits a month from {{subPrice}}.",
+    },
     history: {
       title: "Credit history | {{appName}}",
       description:
         "Every credit in and out: purchases, monthly grants, referral earnings and what each chat cost.",
-    },
-  },
-  payment: {
-    success: {
-      title: "Payment Successful",
-      subscription:
-        "Your monthly subscription has been activated! You now get {{subCredits}} credits per month with all {{modelCount}} models.",
-      credits:
-        "Your credit pack purchase was successful! Credits never expire.",
-    },
-    canceled: {
-      title: "Payment Canceled",
-      subscription:
-        "Your subscription payment was canceled. You can try again anytime.",
-      credits:
-        "Your credit pack purchase was canceled. You can try again anytime.",
     },
   },
 };

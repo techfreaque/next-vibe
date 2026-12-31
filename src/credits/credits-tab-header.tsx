@@ -6,14 +6,12 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { useCloudSyncAccess } from "next-vibe/remote-connection/list/hooks";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
 import { History } from "next-vibe/ui/components/icons/History";
-import { Link2 } from "next-vibe/ui/components/icons/Link2";
 import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
@@ -37,28 +35,36 @@ import { lazy, Suspense, useContext } from "react";
 import { scopedTranslation as subscriptionScopedT } from "@/_pages/subscription/i18n";
 import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
+import { usePriceLocale } from "@/products/account-currency";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { formatCreditBalance } from "@/products/credit-money";
+import { formatCreditRounded } from "@/products/credit-money";
 import {
   getPricingParams,
   ProductIds,
   productsRepository,
 } from "@/products/repository-client";
+import { PlansPageContext } from "@/subscription/create/plans-page-context";
+import { SubscriptionStatus } from "@/subscription/enum";
 import { useSubscription } from "@/subscription/hooks";
 import { getPlanOfferState } from "@/subscription/plan-offers";
 import { PlanUnknownNotice } from "@/subscription/plan-unknown-notice";
 import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-prompt";
 
+import { scopedTranslation as accountTranslation } from "./account/i18n";
+import { useViewerDay } from "./account/viewer-time-zone";
 import { InitialCreditBalanceContext } from "./balance-context";
 import creditsDefinition, { type CreditsGetResponseOutput } from "./definition";
 import { FreeCreditsStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { LowCreditPackNudgeContext } from "./low-credit-pack-nudge-context";
-import type { LowCreditPackNudgeData } from "./low-credit-pack-nudge-threshold";
+import {
+  LOW_CREDIT_BALANCE,
+  type LowCreditPackNudgeData,
+} from "./low-credit-pack-nudge-threshold";
 const DeferredCreditOffers = lazy(() =>
   import("@/subscription/create/credit-offers").then(({ CreditOffers }) => ({
     default: CreditOffers,
@@ -70,7 +76,7 @@ const DeferredSubscriptionStatusCard = lazy(() =>
   })),
 );
 
-type TabId = "overview" | "buy" | "history" | "remote";
+type TabId = "overview" | "buy" | "history";
 
 interface CreditsTabHeaderProps {
   activeTab: TabId;
@@ -99,9 +105,6 @@ export function CreditsTabHeader({
         navigation.push(def.default.GET, {
           data: { paginationInfo: { page: 1, limit: 20 } },
         });
-      } else if (tab === "remote") {
-        const def = await import("next-vibe/remote-connection/list/definition");
-        navigation.push(def.default.GET, {});
       }
     })();
   };
@@ -136,19 +139,25 @@ export function CreditsTabHeaderContent({
   packNudge?: LowCreditPackNudgeData | null;
   onTabChange: (tab: TabId) => void;
 }): JSX.Element {
+  const viewerDay = useViewerDay(locale);
   const { locale: currentLocale } = useTranslation();
   const { t } = scopedTranslation.scopedT(currentLocale);
   const { t: tSub } = subscriptionScopedT.scopedT(currentLocale);
+  const { t: accountT } = accountTranslation.scopedT(currentLocale);
+  const page = useContext(PlansPageContext) !== null;
 
   const isAdmin =
     !widgetUser.isPublic && widgetUser.roles.includes(UserRole.ADMIN);
   const isAuthenticated = !widgetUser.isPublic;
   const showBalance = isAuthenticated || activeTab !== "buy";
   const availability = useProviderAvailability();
-  const totalModelCount = getAvailableChatModelCount(isAdmin, availability);
+  const totalModelCount = getAvailableChatModelCount(false, availability);
 
-  const subscriptionEndpoint = useSubscription(logger, widgetUser, showBalance);
-  const showRemoteTab = useCloudSyncAccess(logger, widgetUser);
+  const subscriptionEndpoint = useSubscription(
+    logger,
+    widgetUser,
+    isAuthenticated,
+  );
   const currentSubscription = showBalance
     ? subscriptionEndpoint.read?.data
     : undefined;
@@ -169,7 +178,9 @@ export function CreditsTabHeaderContent({
       read: {
         initialData: initialBalance,
         queryOptions: {
-          enabled: showBalance,
+          enabled:
+            showBalance &&
+            !(page && widgetUser.isPublic && initialBalance === undefined),
           staleTime: 10_000,
           refetchOnWindowFocus: true,
         },
@@ -192,15 +203,19 @@ export function CreditsTabHeaderContent({
     void endpoint.read?.refetch();
   };
 
+  const priceLocale = usePriceLocale(
+    locale,
+    currentSubscription?.accountCurrency,
+  );
   const subProduct = productsRepository.getProduct(
     ProductIds.SUBSCRIPTION,
-    locale,
+    priceLocale,
   );
   const packProduct = productsRepository.getProduct(
     ProductIds.CREDIT_PACK,
-    locale,
+    priceLocale,
   );
-  const pricing = getPricingParams(locale);
+  const pricing = getPricingParams(priceLocale);
   // Monthly free allowance by tier (guest / signed-in / +newsletter)
   const freeTiers = {
     guest: FREE_CREDIT_ALLOWANCE.guest,
@@ -209,16 +224,14 @@ export function CreditsTabHeaderContent({
   };
 
   const formatCredits = (amount: number): string =>
-    formatCreditBalance(amount, locale);
+    formatCreditRounded(amount, locale);
   const totalFormatted = data ? formatCredits(data.total) : "—";
   const totalLabel = data
     ? data.total === 1
       ? t("get.balance.credit", { count: totalFormatted })
       : t("get.balance.credits", { count: totalFormatted })
     : "—";
-  // Under a fifth of the signed-in monthly allowance counts as running low.
-  const lowBalanceThreshold = FREE_CREDIT_SIGNED_IN_TOTAL / 5;
-  const isLowBalance = data !== undefined && data.total < lowBalanceThreshold;
+  const isLowBalance = data !== undefined && data.total < LOW_CREDIT_BALANCE;
   const isEmptyBalance = data !== undefined && data.total <= 0;
   // Server-assigned treatment for Experiment #9 (low-credit-pack-nudge-v1).
   const showPackNudge =
@@ -231,11 +244,18 @@ export function CreditsTabHeaderContent({
   });
   const showOffersInHeader =
     activeTab !== "buy" &&
+    (!page || activeTab === "overview") &&
     (showPackNudge || (isAuthenticated && !isAdmin && isLowBalance));
   const showHeaderCardBlockedNotice =
     isAuthenticated &&
     activeTab !== "buy" &&
     !showOffersInHeader &&
+    // The failed payment above the balance says it already.
+    !(
+      page &&
+      activeTab === "overview" &&
+      currentSubscription?.status === SubscriptionStatus.PAST_DUE
+    ) &&
     cardCheckoutVisibility.cardPaymentsBlocked;
   const packNudgeRemaining = formatCredits(
     data ? data.total : (packNudge?.remainingCredits ?? 0),
@@ -245,7 +265,9 @@ export function CreditsTabHeaderContent({
     : t("get.balance.title");
   const headerDescription = isAdmin
     ? t("get.balance.adminDescription")
-    : t("get.balance.description", { modelCount: totalModelCount });
+    : totalModelCount > 0
+      ? t("get.balance.description", { modelCount: totalModelCount })
+      : t("get.response.description");
 
   interface TabDef {
     id: TabId;
@@ -260,18 +282,268 @@ export function CreditsTabHeaderContent({
     },
     { id: "buy", label: tSub("subscription.tabs.buy"), icon: ShoppingCart },
     { id: "history", label: tSub("subscription.tabs.history"), icon: History },
-    // Hidden until the list says this account may use it (it used to render
-    // a 403 for customers: prod 2026-11-14 21:25, /subscription/buy on iPhone).
-    ...(showRemoteTab || activeTab === "remote"
-      ? [
-          {
-            id: "remote" as TabId,
-            label: tSub("subscription.tabs.remote"),
-            icon: Link2,
-          },
-        ]
-      : []),
   ];
+
+  const noticeClass = page
+    ? cn("pt-6 sm:pt-8", activeTab === "buy" && "pb-5 sm:pb-0")
+    : "px-5 pb-5 sm:px-6";
+  const noticeTitleClass = page
+    ? "text-lg font-semibold tracking-tight"
+    : "text-sm font-semibold";
+  const noticeTextClass = page
+    ? "text-[15px] text-muted-foreground"
+    : "text-sm text-muted-foreground";
+  const notices = (
+    <>
+      {/* State first: what this account needs right now sits above the numbers. */}
+      {/* Free credits held back: say why, and what lifts it */}
+      {!isAdmin && data?.freeStatus === FreeCreditsStatus.VERIFY_EMAIL && (
+        <Div className={noticeClass}>
+          <VerifyEmailCreditsPrompt
+            locale={locale}
+            user={widgetUser}
+            logger={logger}
+            variant={page ? "plain" : "banner"}
+            credits={formatCredits(
+              data.monthlyFreeAllowance || FREE_CREDIT_SIGNED_IN_TOTAL,
+            )}
+            // On Plans the main button is the one that buys.
+            primary={activeTab !== "buy"}
+          />
+        </Div>
+      )}
+      {!isAdmin && data?.freeStatus === FreeCreditsStatus.SUBNET_LIMIT && (
+        <Div className={noticeClass}>
+          <Div
+            className={
+              page
+                ? "rounded-xl border bg-card p-5 text-[15px] sm:p-7"
+                : "rounded-lg border border-primary/25 bg-primary/5 px-4 py-3.5 text-sm"
+            }
+            data-testid="free-credits-status"
+          >
+            <Span className="font-semibold">{t(data.freeStatus)}</Span>
+            <P className="m-0 mt-1 text-muted-foreground">
+              {t("get.freeStatus.subnetLimit")}
+            </P>
+          </Div>
+        </Div>
+      )}
+
+      {/* Guests: what they get now and the free step up */}
+      {!isAuthenticated && !(page && activeTab === "buy") && (
+        <Div className={noticeClass}>
+          <Div
+            className={cn(
+              "flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between",
+              page && "rounded-xl border-border bg-card p-5 sm:p-7",
+            )}
+          >
+            <Div className="flex flex-col gap-0.5">
+              <Span className={noticeTitleClass}>
+                {isEmptyBalance
+                  ? t("get.balance.lowBalance.emptyTitle")
+                  : t("get.balance.guestPlan")}
+              </Span>
+              <Span className={noticeTextClass}>
+                {t("get.balance.free.descriptionGuest", freeTiers)}
+              </Span>
+            </Div>
+            <Link
+              href={`/${locale}/user/signup`}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90 sm:h-10"
+            >
+              {t("get.balance.signUp")}
+            </Link>
+          </Div>
+        </Div>
+      )}
+
+      {/* Experiment #9: usage-based low-credit pack nudge for active subscribers (no auto-buy). */}
+      {showPackNudge && !page && (
+        <Div className={noticeClass}>
+          <Div
+            data-testid="low-credit-pack-nudge"
+            className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3.5"
+          >
+            <Div className="flex flex-col gap-0.5">
+              <Span className={noticeTitleClass}>
+                {isEmptyBalance
+                  ? t("get.balance.lowBalance.emptyTitle")
+                  : t("get.balance.packNudge.title", {
+                      count: packNudgeRemaining,
+                    })}
+              </Span>
+              <Span className={noticeTextClass}>
+                {activeTab === "buy"
+                  ? t("get.balance.packNudge.buyTabDescription", {
+                      packCredits: packProduct.credits,
+                      packPrice: pricing.packPrice,
+                    })
+                  : t("get.balance.packNudge.description", {
+                      packCredits: packProduct.credits,
+                      packPrice: pricing.packPrice,
+                    })}
+              </Span>
+            </Div>
+            {activeTab !== "buy" && (
+              <Suspense fallback={null}>
+                <DeferredCreditOffers
+                  locale={locale}
+                  user={widgetUser}
+                  logger={logger}
+                  className="mt-4"
+                />
+              </Suspense>
+            )}
+          </Div>
+        </Div>
+      )}
+
+      {/* Low or empty balance: the moment to top up, with the real pack. */}
+      {isAuthenticated &&
+        !isAdmin &&
+        isLowBalance &&
+        !showPackNudge &&
+        // The credits overview offers more right under its number.
+        !page && (
+          <Div className={noticeClass}>
+            <Div
+              data-testid="credits-low-balance"
+              className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3.5"
+            >
+              <Div className="flex flex-col gap-0.5">
+                <Span className={noticeTitleClass}>
+                  {isEmptyBalance
+                    ? t("get.balance.lowBalance.emptyTitle")
+                    : t("get.balance.lowBalance.title", {
+                        count: totalFormatted,
+                      })}
+                </Span>
+                {offerState.mode !== "unknown" && (
+                  <Span className={noticeTextClass}>
+                    {activeTab === "buy"
+                      ? hasPlan
+                        ? t("get.balance.lowBalance.hint", {
+                            packCredits: packProduct.credits,
+                            packPrice: pricing.packPrice,
+                          })
+                        : t("get.balance.lowBalance.hintPlans")
+                      : hasPlan
+                        ? t("get.balance.lowBalance.offersHint")
+                        : t("get.balance.lowBalance.offersHintPlans")}
+                  </Span>
+                )}
+              </Div>
+              {/* One tap to card checkout; the buy tab below already has it all. */}
+              {activeTab !== "buy" && (
+                <Suspense fallback={null}>
+                  <DeferredCreditOffers
+                    locale={locale}
+                    user={widgetUser}
+                    logger={logger}
+                    className="mt-4"
+                  />
+                </Suspense>
+              )}
+            </Div>
+          </Div>
+        )}
+
+      {/* No plan yet: what they're on and the one step up */}
+      {isAuthenticated &&
+        !isAdmin &&
+        !page &&
+        !isLowBalance &&
+        currentSubscription !== undefined &&
+        offerState.mode === "plans" && (
+          <Div className={noticeClass}>
+            <Div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <Div className="flex flex-col gap-0.5">
+                <Span className={noticeTitleClass}>
+                  {leftoverPlanCredits
+                    ? t("get.balance.noPlanWithCredits")
+                    : t("get.balance.freePlan")}
+                </Span>
+                <Span className={noticeTextClass}>
+                  {leftoverPlanCredits
+                    ? t("get.balance.noPlanWithCreditsHint", {
+                        count: formatCredits(data?.expiring ?? 0),
+                        planPrice: pricing.planPriceMin,
+                      })
+                    : t("get.balance.freePlanHint", {
+                        count: freeTiers.signedIn,
+                        max: freeTiers.max,
+                        planPrice: pricing.planPriceMin,
+                        subCredits: subProduct.credits,
+                      })}
+                </Span>
+              </Div>
+              {activeTab !== "buy" && (
+                <Button
+                  type="button"
+                  className="h-11 shrink-0 sm:h-10"
+                  onClick={() => onTabChange("buy")}
+                >
+                  {t("get.balance.subscribe")}
+                </Button>
+              )}
+            </Div>
+          </Div>
+        )}
+
+      {showHeaderCardBlockedNotice && (
+        <Div className={noticeClass}>
+          <CardPaymentsBlockedNotice
+            locale={currentLocale}
+            cryptoAvailable={cardCheckoutVisibility.showCryptoOption}
+          />
+        </Div>
+      )}
+    </>
+  );
+
+  // Inside the credits pages the frame has the tabs and the overview has the
+  // balance: what is left is one line and what needs attention.
+  if (page) {
+    return (
+      <Div>
+        {activeTab !== "overview" && data && (
+          <Div
+            data-testid="credits-line"
+            className="pt-3 text-[15px] text-muted-foreground sm:pt-6 sm:text-base"
+          >
+            <Link
+              href={`/${locale}/subscription/overview`}
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              {totalLabel}
+            </Link>
+            {activeTab !== "buy" && (isLowBalance || showPackNudge) && (
+              <>
+                {` · `}
+                <Link
+                  href={`/${locale}/subscription/buy`}
+                  className="text-primary underline underline-offset-4"
+                >
+                  {accountT("more")}
+                </Link>
+              </>
+            )}
+            {data.expiring > 0 && data.expiresAt && (
+              <>
+                {` · ${accountT("planLine", {
+                  count: formatCredits(data.expiring),
+                  date: viewerDay(new Date(data.expiresAt)),
+                })}`}
+              </>
+            )}
+          </Div>
+        )}
+        {notices}
+      </Div>
+    );
+  }
 
   return (
     <Div className="overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -313,190 +585,7 @@ export function CreditsTabHeaderContent({
         ) : null}
       </Div>
 
-      {/* State first: what this account needs right now sits above the numbers. */}
-      {/* Free credits held back: say why, and what lifts it */}
-      {!isAdmin && data?.freeStatus === FreeCreditsStatus.VERIFY_EMAIL && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <VerifyEmailCreditsPrompt
-            locale={locale}
-            user={widgetUser}
-            logger={logger}
-          />
-        </Div>
-      )}
-      {!isAdmin && data?.freeStatus === FreeCreditsStatus.SUBNET_LIMIT && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <Div
-            className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-3.5 text-sm"
-            data-testid="free-credits-status"
-          >
-            <Span className="font-semibold">{t(data.freeStatus)}</Span>
-            <P className="m-0 mt-1 text-muted-foreground">
-              {t("get.freeStatus.subnetLimit")}
-            </P>
-          </Div>
-        </Div>
-      )}
-
-      {/* Guests: what they get now and the free step up */}
-      {!isAuthenticated && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <Div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <Div className="flex flex-col gap-0.5">
-              <Span className="text-sm font-semibold">
-                {isEmptyBalance
-                  ? t("get.balance.lowBalance.emptyTitle")
-                  : t("get.balance.guestPlan")}
-              </Span>
-              <Span className="text-sm text-muted-foreground">
-                {t("get.balance.free.descriptionGuest", freeTiers)}
-              </Span>
-            </Div>
-            <Link
-              href={`/${locale}/user/signup`}
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90 sm:h-10"
-            >
-              {t("get.balance.signUp")}
-            </Link>
-          </Div>
-        </Div>
-      )}
-
-      {/* Experiment #9: usage-based low-credit pack nudge for active subscribers (no auto-buy). */}
-      {showPackNudge && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <Div
-            data-testid="low-credit-pack-nudge"
-            className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3.5"
-          >
-            <Div className="flex flex-col gap-0.5">
-              <Span className="text-sm font-semibold">
-                {isEmptyBalance
-                  ? t("get.balance.lowBalance.emptyTitle")
-                  : t("get.balance.packNudge.title", {
-                      count: packNudgeRemaining,
-                    })}
-              </Span>
-              <Span className="text-sm text-muted-foreground">
-                {activeTab === "buy"
-                  ? t("get.balance.packNudge.buyTabDescription", {
-                      packCredits: packProduct.credits,
-                      packPrice: pricing.packPrice,
-                    })
-                  : t("get.balance.packNudge.description", {
-                      packCredits: packProduct.credits,
-                      packPrice: pricing.packPrice,
-                    })}
-              </Span>
-            </Div>
-            {activeTab !== "buy" && (
-              <Suspense fallback={null}>
-                <DeferredCreditOffers
-                  locale={locale}
-                  user={widgetUser}
-                  logger={logger}
-                  className="mt-3"
-                />
-              </Suspense>
-            )}
-          </Div>
-        </Div>
-      )}
-
-      {/* Low or empty balance: the moment to top up, with the real pack. */}
-      {isAuthenticated && !isAdmin && isLowBalance && !showPackNudge && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <Div
-            data-testid="credits-low-balance"
-            className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3.5"
-          >
-            <Div className="flex flex-col gap-0.5">
-              <Span className="text-sm font-semibold">
-                {isEmptyBalance
-                  ? t("get.balance.lowBalance.emptyTitle")
-                  : t("get.balance.lowBalance.title", {
-                      count: totalFormatted,
-                    })}
-              </Span>
-              {offerState.mode !== "unknown" && (
-                <Span className="text-sm text-muted-foreground">
-                  {activeTab === "buy"
-                    ? hasPlan
-                      ? t("get.balance.lowBalance.hint", {
-                          packCredits: packProduct.credits,
-                          packPrice: pricing.packPrice,
-                        })
-                      : t("get.balance.lowBalance.hintPlans")
-                    : hasPlan
-                      ? t("get.balance.lowBalance.offersHint")
-                      : t("get.balance.lowBalance.offersHintPlans")}
-                </Span>
-              )}
-            </Div>
-            {/* One tap to card checkout; the buy tab below already has it all. */}
-            {activeTab !== "buy" && (
-              <Suspense fallback={null}>
-                <DeferredCreditOffers
-                  locale={locale}
-                  user={widgetUser}
-                  logger={logger}
-                  className="mt-3"
-                />
-              </Suspense>
-            )}
-          </Div>
-        </Div>
-      )}
-
-      {/* No plan yet: what they're on and the one step up */}
-      {isAuthenticated &&
-        !isAdmin &&
-        !isLowBalance &&
-        currentSubscription !== undefined &&
-        offerState.mode === "plans" && (
-          <Div className="px-5 pb-5 sm:px-6">
-            <Div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <Div className="flex flex-col gap-0.5">
-                <Span className="text-sm font-semibold">
-                  {leftoverPlanCredits
-                    ? t("get.balance.noPlanWithCredits")
-                    : t("get.balance.freePlan")}
-                </Span>
-                <Span className="text-sm text-muted-foreground">
-                  {leftoverPlanCredits
-                    ? t("get.balance.noPlanWithCreditsHint", {
-                        count: formatCredits(data?.expiring ?? 0),
-                        planPrice: pricing.planPriceMin,
-                      })
-                    : t("get.balance.freePlanHint", {
-                        count: freeTiers.signedIn,
-                        max: freeTiers.max,
-                        planPrice: pricing.planPriceMin,
-                        subCredits: subProduct.credits,
-                      })}
-                </Span>
-              </Div>
-              {activeTab !== "buy" && (
-                <Button
-                  type="button"
-                  className="h-11 shrink-0 sm:h-10"
-                  onClick={() => onTabChange("buy")}
-                >
-                  {t("get.balance.subscribe")}
-                </Button>
-              )}
-            </Div>
-          </Div>
-        )}
-
-      {showHeaderCardBlockedNotice && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <CardPaymentsBlockedNotice
-            locale={currentLocale}
-            cryptoAvailable={cardCheckoutVisibility.showCryptoOption}
-          />
-        </Div>
-      )}
+      {notices}
 
       {/* Metric cards */}
       <Div className={showBalance ? "px-5 pb-5 sm:px-6" : undefined}>
@@ -566,16 +655,18 @@ export function CreditsTabHeaderContent({
       </Div>
 
       {/* The buy tab and the low-balance offers say it themselves. */}
-      {planUnknown && activeTab !== "buy" && (isAdmin || !isLowBalance) && (
-        <Div className="px-5 pb-5 sm:px-6">
-          <PlanUnknownNotice
-            locale={locale}
-            user={widgetUser}
-            logger={logger}
-          />
-        </Div>
-      )}
-
+      {planUnknown &&
+        !page &&
+        activeTab !== "buy" &&
+        (isAdmin || !isLowBalance) && (
+          <Div className={noticeClass}>
+            <PlanUnknownNotice
+              locale={locale}
+              user={widgetUser}
+              logger={logger}
+            />
+          </Div>
+        )}
       {/* Subscription status card */}
       {currentSubscription?.hasSubscription && (
         <Div className="px-5 pb-5 sm:px-6">
@@ -583,6 +674,7 @@ export function CreditsTabHeaderContent({
             <DeferredSubscriptionStatusCard
               locale={locale}
               initialSubscription={currentSubscription}
+              showPlanPicker={activeTab === "overview"}
               user={widgetUser}
               logger={logger}
             />

@@ -15,16 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "next-vibe/ui/components/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
-import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { ExternalLink as ExternalLinkIcon } from "next-vibe/ui/components/icons/ExternalLink";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
@@ -34,7 +26,6 @@ import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetForm,
   useWidgetLogger,
@@ -54,14 +45,16 @@ import {
   resolveCheckoutMethodVisibility,
 } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
-import { CryptoCheckoutOption } from "@/payment/checkout/crypto-checkout-option";
 import {
   CRYPTO_FALLBACK_MIN_USD,
   cryptoAmountUsd,
+  minCryptoPacks,
 } from "@/payment/checkout/crypto-coins";
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
-import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { PaymentMethodDialog } from "@/payment/checkout/payment-method-dialog";
+import type { PaymentProviderValue } from "@/payment/enum";
 import { navigateToCheckout } from "@/payment/utils/redirect";
+import { usePriceLocale } from "@/products/account-currency";
 import {
   getPricingParams,
   ProductIds,
@@ -109,15 +102,16 @@ export function CreditsPurchaseContainer({
   const children = field.children;
 
   const logger = useWidgetLogger();
-  const subscriptionRead = useSubscription(logger, user).read;
+  const subscriptionRead = useSubscription(logger, user, !user.isPublic).read;
   const subscription = subscriptionRead?.data;
   const subscriptionLoading = subscriptionRead.isLoading;
   const offerState = getPlanOfferState({
     isPublic: user.isPublic,
     subscription,
   });
-  const pricing = getPricingParams(locale);
-  const products = productsRepository.getProducts(locale);
+  const priceLocale = usePriceLocale(locale, subscription?.accountCurrency);
+  const pricing = getPricingParams(priceLocale);
+  const products = productsRepository.getProducts(priceLocale);
   const packProduct = products[ProductIds.CREDIT_PACK];
   const packPrice = packProduct.price;
   const packCredits = packProduct.credits;
@@ -150,8 +144,6 @@ export function CreditsPurchaseContainer({
   // Crypto floor from the live NOWPayments minimums: below it no coin takes
   // the amount. The coin itself is picked on the NOWPayments page.
   const cryptoMinUsd = subscription?.cryptoMinUsd ?? CRYPTO_FALLBACK_MIN_USD;
-  const packUsd = cryptoAmountUsd(ProductIds.CREDIT_PACK, "one_time");
-  const minCryptoPacks = Math.max(MIN_QTY, Math.ceil(cryptoMinUsd / packUsd));
 
   function handleProviderSelect(
     provider: typeof PaymentProviderValue,
@@ -173,103 +165,22 @@ export function CreditsPurchaseContainer({
   return (
     <>
       {/* Payment Provider Selection Modal */}
-      <Dialog open={isProviderModalOpen} onOpenChange={setIsProviderModalOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("post.provider.label")}</DialogTitle>
-            <DialogDescription>
-              {t("post.provider.description")} {tCheckout("guardianConsent")}
-            </DialogDescription>
-          </DialogHeader>
-          <Div className="grid gap-4 py-4">
-            {visibility.cardPaymentsBlocked && (
-              <CardPaymentsBlockedNotice
-                locale={locale}
-                cryptoAvailable={visibility.showCryptoOption}
-              />
-            )}
-            {visibility.showCardPausedNotice && (
-              <Div
-                data-testid="card-checkout-paused"
-                className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/15 p-3 text-sm text-warning"
-              >
-                <Info className="h-4 w-4 mt-0.5 shrink-0" />
-                {tCheckout("availability.cardPaused")}
-              </Div>
-            )}
-            {visibility.showWhopOption && (
-              <Button
-                type="button"
-                variant="outline"
-                data-testid="whop-card-option"
-                className="h-auto p-4 justify-start whitespace-normal"
-                onClick={() => handleProviderSelect(PaymentProvider.WHOP, true)}
-              >
-                <CreditCard className="h-6 w-6 text-primary mr-3" />
-                <Div className="min-w-0 text-left">
-                  <Div className="font-semibold">
-                    {tCheckout("availability.whopCardLabel")}
-                  </Div>
-                  <Div className="text-sm text-muted-foreground">
-                    {tCheckout("availability.whopCardDescription")}
-                  </Div>
-                </Div>
-              </Button>
-            )}
-            {visibility.showStripeOption && (
-              <Button
-                type="button"
-                variant="outline"
-                className={cn(
-                  "h-auto p-4 justify-start whitespace-normal",
-                  visibility.showCardPausedNotice && "order-last",
-                )}
-                onClick={() =>
-                  handleProviderSelect(PaymentProvider.STRIPE, true)
-                }
-                disabled={visibility.showCardPausedNotice}
-              >
-                <CreditCard className="h-6 w-6 text-primary mr-3" />
-                <Div className="min-w-0 text-left">
-                  <Div className="font-semibold">
-                    {t("post.provider.stripe")}
-                  </Div>
-                  <Div className="text-sm text-muted-foreground">
-                    {t("post.provider.stripeDescription")}
-                  </Div>
-                </Div>
-              </Button>
-            )}
-            {visibility.showCryptoOption && (
-              <CryptoCheckoutOption
-                locale={locale}
-                amountUsd={packUsd * quantity}
-                minimumUsd={cryptoMinUsd}
-                acceptsCards={visibility.cryptoAcceptsCards}
-                title={
-                  visibility.cryptoAcceptsCards
-                    ? tCheckout("availability.nowpaymentsCardLabel")
-                    : t("post.provider.nowpayments")
-                }
-                description={
-                  visibility.cryptoAcceptsCards
-                    ? tCheckout("availability.nowpaymentsCardDescription")
-                    : t("post.provider.nowpaymentsDescription")
-                }
-                belowMinimumNotice={t("post.provider.cryptoMinimumDisabled", {
-                  min: minCryptoPacks,
-                })}
-                onSelect={(prefillEmail) =>
-                  handleProviderSelect(
-                    PaymentProvider.NOWPAYMENTS,
-                    prefillEmail,
-                  )
-                }
-              />
-            )}
-          </Div>
-        </DialogContent>
-      </Dialog>
+      <PaymentMethodDialog
+        open={isProviderModalOpen}
+        onOpenChange={setIsProviderModalOpen}
+        locale={locale}
+        visibility={visibility}
+        amountUsd={cryptoAmountUsd(
+          ProductIds.CREDIT_PACK,
+          "one_time",
+          quantity,
+        )}
+        cryptoMinUsd={cryptoMinUsd}
+        belowMinimumNotice={t("post.provider.cryptoMinimumDisabled", {
+          min: minCryptoPacks(cryptoMinUsd),
+        })}
+        onSelect={handleProviderSelect}
+      />
 
       <Card className="relative overflow-hidden">
         <CardHeader>

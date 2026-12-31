@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Vyber fakturačný interval",
         },
         provider: {
-          label: "Poskytovateľ platby",
-          description: "Vyber spôsob platby",
           placeholder: "Vyber poskytovateľa platby",
         },
         metadata: {
@@ -722,7 +720,7 @@ export const translations: typeof enTranslations = {
       turnOff: "Vypnúť automatické obnovenie",
       title: "Vypnúť automatické obnovenie?",
       description:
-        "Prístup vám zostane do konca aktuálneho fakturačného obdobia. Predplatné sa už neobnoví.",
+        "Prístup ti zostane do konca aktuálneho fakturačného obdobia. Predplatné sa už neobnoví.",
       keep: "Ponechať automatické obnovenie zapnuté",
     },
     back: "Späť",
@@ -772,9 +770,12 @@ export const translations: typeof enTranslations = {
       "Banka platbu často podrží, kým ju neschváliš (3D Secure alebo OTP kód).",
     indiaMandate:
       "Tvoja karta je z Indie: indické banky povoľujú opakované platby kartou len so schváleným e-mandátom a sumy nad 15 000 ₹ zakaždým vyžadujú OTP kód. Pred každým obnovením sleduj SMS alebo upozornenie v aplikácii banky.",
-    retry: "Schváliť alebo zopakovať platbu",
+    retry: "Zopakovať platbu",
     buyPack: "Dobiť balíkom kreditov",
     payCrypto: "Zaplatiť kryptom",
+    packOnly:
+      "Predplatné máš aktívne do {{date}}. Balík ti hneď pridá kredity, ale predplatné nepredĺži.",
+    packCrypto: "Balík za krypto",
   },
   checkoutTip: {
     title: "Karta pýta kód?",
@@ -784,14 +785,14 @@ export const translations: typeof enTranslations = {
     other: "Stále to nejde? Skús inú kartu alebo zaplať kryptom.",
   },
   planUnknown: {
-    title: "Váš plán sa teraz nedá načítať",
-    body: "Vo vašom pláne sa nič nezmenilo. Nakupovať môžete hneď, ako sa načíta.",
+    title: "Tvoj plán sa teraz nedá načítať",
+    body: "V tvojom pláne sa nič nezmenilo. Nakupovať môžeš hneď, ako sa načíta.",
     retry: "Skúsiť znova",
   },
   noSubscription: {
-    title: "Žiadny aktívny plán",
+    title: "Žiadne aktívne predplatné",
     description:
-      "Plán pridáva každý mesiac kredity na všetky modely. Kredity, ktoré už máte, zostávajú do vypršania.",
+      "Plán pridáva každý mesiac kredity na všetky modely. Kredity, ktoré už máš, zostávajú do vypršania.",
     cta: "Zobraziť plány",
   },
   manage: {
@@ -887,8 +888,6 @@ export const translations: typeof enTranslations = {
       confirm:
         "Rozdiel za zvyšok obdobia zaplatíš teraz. Kredity navyše dostaneš ihneď.",
       confirmButton: "Prejsť na vyšší plán",
-      confirmCheckout:
-        "Otvorí sa platba kartou za nový plán. Začína dnes so všetkými kreditmi a tie, ktoré máš, ostávajú.",
       cancel: "Zrušiť",
       working: "Prebieha prechod na vyšší plán…",
     },
@@ -908,39 +907,35 @@ export const translations: typeof enTranslations = {
       replacesSchedule: "Prechod na platbu zruší už naplánovanú zmenu.",
       checking: "Overujeme cenu pri obnovení…",
       laterUpgrade: "Prejsť na vyšší plán {{date}}",
-      heading: "Kedy chcete zmeniť plán?",
+      heading: "Kedy chceš zmeniť predplatné?",
       downgradeHeading:
-        "Nový plán začne platiť po skončení aktuálneho fakturačného obdobia.",
+        "Nové predplatné sa začne, keď sa skončí zaplatené obdobie.",
       now: "Prejsť na vyšší plán hneď",
+      nowTitle: "Hneď: dnes {{price}}",
       nowBody:
-        "Dnes zaplatíte {{price}}. Nové fakturačné obdobie sa začne dnes s {{credits}} kreditmi. Nevyužité dni aktuálneho plánu prepadnú. Doterajším kreditom zostáva pôvodná platnosť.",
+        "Nové obdobie sa začne dnes s {{credits}} kreditmi mesačne. Nevyužité dni súčasného predplatného prepadnú. Kredity, ktoré už máš, platia dovtedy ako doteraz.",
       later: "Zmeniť plán {{date}}",
+      laterTitle: "{{date}}: dnes neplatíš nič",
       laterBody:
-        "Dnes neplatíte nič. Dňa {{date}} zaplatíte {{price}} a získate {{credits}} kreditov. Dovtedy vám zostáva aktuálny plán aj kredity.",
-      planned: "Prechod na {{plan}} dňa {{date}} · {{price}}",
+        "Dňa {{date}} zaplatíš {{price}} a dostaneš {{credits}} kreditov mesačne. Dovtedy ti zostáva súčasné predplatné aj kredity.",
+      planned: "Prechod na {{plan}} dňa {{date}} za\u00a0{{price}}",
       nowInstead: "Prejsť na vyšší plán už teraz",
-      cancel: "Zrušiť zmenu",
-      canceled: "Naplánovaná zmena bola zrušená.",
-      unavailable: "Zmena pri obnovení momentálne nie je dostupná.",
+      cancel: "Vziať zmenu späť",
+      canceled: "Zmena je zrušená. Nechávaš si svoje predplatné.",
+      unavailable:
+        "Teraz sa to nepodarilo. Nič sa nezmenilo. Skús to o chvíľu znova.",
       notPossible:
         "Toto predplatné sa nevie zmeniť samo. Zruš ho: bude ti platiť do posledného zaplateného dňa. Potom si tu vyber nové. Dovtedy nič neplatíš.",
       cancelFailed:
         "Teraz sa to nepodarilo. Zmena je stále naplánovaná. Skús to o chvíľu znova.",
-      keepCurrent: "Ponechať aktuálny plán",
-    },
-    examples: {
-      heading: "Na čo stačia mesačné kredity ({{credits}})",
-      subheading: "Počet správ za mesiac pri niekoľkých obľúbených modeloch.",
-      perMessage: "Cena správy v kreditoch: približne {{credits}}",
-      messages: "Približný počet správ: {{amount}}",
-      note: "Zmerané na skutočných chatoch našich predplatiteľov. Dlhé chaty stoja viac, krátke otázky menej.",
+      keepCurrent: "Nechať si súčasné predplatné",
     },
     faq: {
       heading: "Otázky pred nákupom",
       credit: {
         question: "Koľko stojí jeden kredit?",
         answer:
-          "Jeden kredit stojí {{unitPrice}}. Úsporné modely spotrebujú na správu menej než kredit, najvýkonnejšie viac. Príklady vyššie používajú skutočné ceny modelov.",
+          "Jeden kredit stojí {{unitPrice}}. Krátka otázka úspornému modelu spotrebuje menej než kredit, odpoveď v dlhom chate s najvýkonnejším modelom mnohonásobne viac.",
       },
       unused: {
         question: "Čo sa stane s nevyužitými kreditmi?",
@@ -958,9 +953,9 @@ export const translations: typeof enTranslations = {
           "Bez účtu môžeš mesačne použiť až {{freeCreditsGuest}} bezplatných kreditov. S overeným účtom až {{freeCreditsSignedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{freeCreditsMax}}.",
       },
       api: {
-        question: "Odomkne mi plán prístup k API?",
+        question: "Môžem s plánom používať API?",
         answer:
-          "Áno. Každý plán alebo balík kreditov odomkne kľúče API pre klientov kompatibilných s OpenAI a Anthropic. Bezplatné kredity prístup neodomykajú.",
+          "Áno. S každým plánom alebo balíkom kreditov si vytvoríš kľúče API pre klientov kompatibilných s OpenAI a Anthropic. Samotné bezplatné kredity nestačia.",
       },
       pay: {
         question: "Ako môžem zaplatiť?",
@@ -997,9 +992,10 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Rozdiel za zvyšok obdobia zaplatíš teraz a kredity navyše dostaneš ihneď. Od najbližšieho obnovenia zaplatíš {{price}} mesačne. Mesačné kredity: {{credits}}.",
       upgradeButton: "Zaplatiť a prejsť na vyšší plán",
-      downgradeAt: "Zmeniť program {{date}}",
+      downgradeTo: "Prejsť na {{plan}}",
+      downgradeAt: "Zmeniť predplatné {{date}}",
       downgradeAtBody:
-        "Do {{date}} ti zostane súčasný program aj kredity. Dnes ti nič nenaúčtujeme. Od tohto dátumu zaplatíš {{price}} {{period}} a mesačne dostaneš {{credits}} namiesto {{previousCredits}} kreditov. Prístup k funkciám ti zostane.",
+        "Do {{date}} ti zostane súčasné predplatné aj kredity. Dnes ti nič nenaúčtujeme. Od tohto dátumu zaplatíš {{price}} {{period}} a mesačne dostaneš {{credits}} namiesto {{previousCredits}} kreditov. Prístup k funkciám ti zostane.",
       downgradeTitle: "Prejsť na {{plan}}?",
       downgradeBody:
         "Nový plán začne pri najbližšom obnovení {{date}}. Dovtedy si ponecháš aktuálny plán aj kredity. Potom zaplatíš {{price}} mesačne. Mesačné kredity: {{credits}}.",
@@ -1009,9 +1005,9 @@ export const translations: typeof enTranslations = {
         "Dnes začne nové fakturačné obdobie a Stripe vyrovná pomerný rozdiel. Nový plán: {{plan}}, cena {{price}}{{period}}. Mesačné kredity: {{credits}}.",
       intervalButton: "Zmeniť fakturáciu",
       checkoutNowBody:
-        "Kartou zaplatíš {{price}} {{period}}. Program {{plan}} začne platiť dnes a zahŕňa {{credits}} kreditov mesačne. Platnosť doterajších kreditov sa nemení a pôvodný program sa už neobnoví.",
+        "Kartou zaplatíš {{price}} {{period}}. {{plan}} začne platiť dnes a zahŕňa {{credits}} kreditov mesačne. Platnosť doterajších kreditov sa nemení a pôvodné predplatné sa už neobnoví.",
       checkoutLaterBody:
-        "Dnes kartou zaplatíš {{price}} {{period}}. Program {{plan}} začne platiť {{date}}, po skončení zaplateného obdobia. Dovtedy ti zostane súčasný program aj kredity.",
+        "Dnes kartou zaplatíš {{price}} {{period}}. {{plan}} začne platiť {{date}}, po skončení zaplateného obdobia. Dovtedy ti zostane súčasné predplatné aj kredity.",
       checkoutButton: "Pokračovať na platbu",
       cancel: "Teraz nie",
       working: "Plán sa mení…",
@@ -1028,11 +1024,6 @@ export const translations: typeof enTranslations = {
   },
   buy: {
     provider: {
-      stripe: "Karta, PayPal a digitálne peňaženky",
-      stripeDescription: "Karta, PayPal, Apple Pay a Google Pay cez Stripe",
-      nowpayments: "Kryptomeny (NowPayments)",
-      nowpaymentsDescription:
-        "Zaplať bitcoinom, etherom alebo inou kryptomenou",
       cryptoAmountTooLow:
         "Táto suma je pod minimom pre kryptomeny. Vyber si ročnú platbu alebo väčší plán.",
     },

@@ -2,11 +2,14 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
+import { dayInTimeZone, previousDay } from "next-vibe/core/utils/time-zone";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EarlyTaps } from "next-vibe/ui/components/early-taps";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
@@ -35,7 +38,7 @@ import {
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
@@ -46,9 +49,16 @@ import {
   formatUtc,
   SegmentGroup,
 } from "@/payment/processor/list-controls";
+import {
+  formatCreditColumn,
+  formatCreditSigned,
+} from "@/products/credit-money";
+import { PageFormError } from "@/subscription/create/plans-page/page-error";
+import { PlansPageContext } from "@/subscription/create/plans-page-context";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 import { scopedTranslation as userViewTranslation } from "@/users/view/i18n";
 
+import { useViewerTimeZone } from "../account/viewer-time-zone";
 import { CreditsTabHeader } from "../credits-tab-header";
 import {
   CreditHistoryDirection,
@@ -67,6 +77,7 @@ import {
 } from "../usage-channel";
 import type definition from "./definition";
 import { CreditHistoryExportButton } from "./export/export-button";
+import { LedgerList } from "./ledger-list";
 
 function usageTrace(
   attribution: CreditUsageAttribution | undefined,
@@ -158,7 +169,21 @@ export function CreditHistoryContainer({
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const { endpointMutations } = useWidgetContext();
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+  const adminViewer = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+  const page = useContext(PlansPageContext) !== null;
+  // The admin ledger: compact among the tools, easy to read on the page.
+  const small = page ? "text-[15px]" : "text-xs";
+  const normal = page ? "text-[15px]" : "text-sm";
+  const cell = page ? "text-[15px]" : "text-xs @2xl:text-sm";
+  const headButton = page ? "h-10 px-3.5 text-[15px]" : undefined;
+  const { timeZone } = useViewerTimeZone();
+  // On the credits pages an admin's own ledger reads like everyone else's.
+  const ownLedger =
+    page &&
+    adminViewer &&
+    !user.isPublic &&
+    form?.watch("targetUserId") === user.id;
+  const isAdmin = adminViewer && !ownLedger;
   const onSubmit = useWidgetOnSubmit();
   const platform = useWidgetPlatform();
   const isText = isCliPlatform(platform) || platform === Platform.MCP;
@@ -172,6 +197,7 @@ export function CreditHistoryContainer({
     : undefined;
   const deletedUserRef = resolved?.deletedUserRef;
   const isTargeted = Boolean(targetUserId || targetLeadId || deletedUserRef);
+  // Dims the list; the filters stay usable, the newest choice is the one read.
   const isFetching = endpointMutations?.read?.isFetching ?? false;
   const canFilter =
     isAdmin && interactive && !responseOnly && Boolean(onSubmit);
@@ -198,6 +224,28 @@ export function CreditHistoryContainer({
     minimumFractionDigits: 2,
     maximumFractionDigits: CREDIT_DECIMAL_PLACES,
   });
+  // The credits pages round for reading; /tools and the CSV stay exact.
+  const rounded = page && !isText;
+  const total = (credits: number): string =>
+    rounded
+      ? formatCreditColumn(credits, locale)
+      : ledgerNumbers.format(credits);
+  /** Plain words for the sums: used, received, and what went unused. */
+  const sums = (
+    totals: NonNullable<NonNullable<typeof value>["totals"]>,
+    format: (credits: number) => string,
+  ): string[] => {
+    const gone = totals.gone ?? 0;
+    return [
+      `${t("history.get.spent")} ${format(totals.spent - gone)}`,
+      ...(gone > 0 ? [`${t("history.get.gone")} ${format(gone)}`] : []),
+      `${t("history.get.granted")} ${format(totals.granted)}`,
+    ];
+  };
+  const signed = (credits: number): string =>
+    rounded
+      ? formatCreditSigned(credits, locale)
+      : signedNumbers.format(credits);
   const grantedByLabel = (
     grantedBy: NonNullable<(typeof transactions)[number]["grantedBy"]>,
   ): string => {
@@ -245,8 +293,46 @@ export function CreditHistoryContainer({
     if (patch.to !== undefined) {
       form.setValue("to", patch.to || undefined, { shouldDirty: true });
     }
+    // The admin ledger shows UTC times; everyone's own ledger their own.
+    if (!isAdmin) {
+      form.setValue("timeZone", timeZone, { shouldDirty: true });
+    }
     resubmit();
   };
+  // Days of the person's own calendar; the admin ledger counts in UTC.
+  const [now] = useState(() => new Date());
+  const today = dayInTimeZone(now, isAdmin ? "UTC" : timeZone);
+  const yesterday = previousDay(today);
+  const periods = [
+    { key: "today", from: today, to: today },
+    { key: "yesterday", from: yesterday, to: yesterday },
+    { key: "month", from: `${today.slice(0, 8)}01`, to: today },
+  ] as const;
+  // On the first of a month "today" and "this month" are the same days.
+  const period = periods.find(
+    (entry) => entry.from === from && entry.to === to,
+  )?.key;
+  const periodButtons = (large: boolean): React.JSX.Element => (
+    <SegmentGroup
+      label={t("history.get.period.label")}
+      value={period}
+      wrap
+      large={large}
+      onSelect={(next) => {
+        const picked = periods.find(({ key }) => key === next);
+        // A second tap takes the choice back.
+        setDays(
+          picked && next !== period
+            ? { from: picked.from, to: picked.to }
+            : { from: "", to: "" },
+        );
+      }}
+      options={periods.map(({ key }) => ({
+        value: key,
+        label: t(`history.get.period.${key}`),
+      }))}
+    />
+  );
   const setDirection = (
     next: typeof CreditHistoryDirectionValue | undefined,
   ): void => {
@@ -271,6 +357,11 @@ export function CreditHistoryContainer({
   ): void => {
     form.setValue("source", next, { shouldDirty: true });
     resubmit();
+  };
+  const clearOwnFilters = (): void => {
+    form.setValue("from", undefined, { shouldDirty: true });
+    form.setValue("to", undefined, { shouldDirty: true });
+    setDirection(undefined);
   };
   const ownChips: FilterChip[] = [];
   if (direction) {
@@ -302,7 +393,7 @@ export function CreditHistoryContainer({
     dayChips.push({
       key: "from",
       label: t("history.get.from"),
-      value: formatDate(new Date(`${from}T00:00:00Z`), locale, "PP"),
+      value: formatDate(new Date(`${from}T00:00:00`), locale, "PP"),
       onRemove: () => setDays({ from: "" }),
     });
   }
@@ -310,7 +401,7 @@ export function CreditHistoryContainer({
     dayChips.push({
       key: "to",
       label: t("history.get.to"),
-      value: formatDate(new Date(`${to}T00:00:00Z`), locale, "PP"),
+      value: formatDate(new Date(`${to}T00:00:00`), locale, "PP"),
       onRemove: () => setDays({ to: "" }),
     });
   }
@@ -336,13 +427,14 @@ export function CreditHistoryContainer({
     });
   }
   chips.push(...dayChips);
+  const exportable = interactive && !responseOnly && !isText;
   const pager = interactive &&
     !responseOnly &&
     pagination &&
     (pagination.totalCount > 0 || form.watch("paginationInfo.page") > 1) && (
       <PaginationWidget
         field={withValue(
-          { ...children.paginationInfo, className: "flex-wrap gap-3" },
+          { ...children.paginationInfo, className: "gap-3 sm:flex-wrap" },
           pagination,
           value,
         )}
@@ -353,7 +445,11 @@ export function CreditHistoryContainer({
   // ---- Admin without a target: ledger lookup, never the admin's own wallet
   if (isAdmin && !isTargeted) {
     return (
-      <WidgetShell className="gap-4">
+      <WidgetShell
+        className={page ? "gap-6 pt-6" : "gap-4"}
+        padding={page ? "none" : undefined}
+        scroll={!page}
+      >
         {isText ? (
           <Span>{t("history.get.lookupHint")}</Span>
         ) : (
@@ -364,7 +460,12 @@ export function CreditHistoryContainer({
                 <Span className="text-base font-semibold">
                   {t("history.get.lookupTitle")}
                 </Span>
-                <Span className="text-sm text-muted-foreground">
+                <Span
+                  className={cn(
+                    "text-muted-foreground",
+                    page ? "text-[15px]" : "text-sm",
+                  )}
+                >
                   {t("history.get.lookupHint")}
                 </Span>
               </Div>
@@ -377,7 +478,12 @@ export function CreditHistoryContainer({
                     field={{ ...children.target, hidden: false }}
                   />
                 </Div>
-                <Button type="submit" size="sm" onClick={resubmit}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className={page ? "h-10 px-4 text-[15px]" : undefined}
+                  onClick={resubmit}
+                >
                   {t("history.get.openLedger")}
                 </Button>
               </Div>
@@ -408,10 +514,20 @@ export function CreditHistoryContainer({
         {!isText && value?.recent && value.recent.length > 0 && (
           <Div className="flex min-w-0 flex-col gap-2">
             <Div className="flex flex-wrap items-baseline gap-x-2">
-              <Span className="text-sm font-semibold">
+              <Span
+                className={cn(
+                  "font-semibold",
+                  page ? "text-xl tracking-tight" : "text-sm",
+                )}
+              >
                 {t("history.get.recentTitle")}
               </Span>
-              <Span className="text-xs text-muted-foreground">
+              <Span
+                className={cn(
+                  "text-muted-foreground",
+                  page ? "text-[15px]" : "text-xs",
+                )}
+              >
                 {t("history.get.guestGrantsHidden")}
               </Span>
             </Div>
@@ -419,14 +535,27 @@ export function CreditHistoryContainer({
               {value.recent.map((entry) => (
                 <Div
                   key={entry.id}
-                  className="flex min-w-0 flex-col gap-1 px-3 py-2 @md:flex-row @md:items-center @md:gap-4 @md:px-4"
+                  className={cn(
+                    "flex min-w-0 flex-col gap-1 px-3 py-2 @md:flex-row @md:items-center @md:gap-4 @md:px-4",
+                    page && "px-4 py-3.5 @2xl:px-6",
+                  )}
                 >
                   <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <Span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+                    <Span
+                      className={cn(
+                        "min-w-0 font-medium [overflow-wrap:anywhere]",
+                        page ? "text-base" : "text-sm",
+                      )}
+                    >
                       {entry.deletedUserRef
                         ? t("usageChannel.deletedAccount")
                         : (entry.email ?? t("history.get.guestDevice"))}
-                      <Span className="ms-2 font-mono text-xs font-normal text-muted-foreground">
+                      <Span
+                        className={cn(
+                          "ms-2 font-mono font-normal text-muted-foreground",
+                          page ? "text-[15px]" : "text-xs",
+                        )}
+                      >
                         {(
                           entry.deletedUserRef ??
                           entry.userId ??
@@ -435,7 +564,12 @@ export function CreditHistoryContainer({
                         ).slice(0, 8)}
                       </Span>
                     </Span>
-                    <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    <Span
+                      className={cn(
+                        "text-muted-foreground [overflow-wrap:anywhere]",
+                        page ? "text-[15px]" : "text-xs",
+                      )}
+                    >
                       {[
                         formatUtc(entry.createdAt, locale),
                         entry.label,
@@ -446,18 +580,22 @@ export function CreditHistoryContainer({
                   </Div>
                   <Span
                     className={cn(
-                      "text-sm font-semibold tabular-nums",
-                      entry.amount > 0 && "text-success",
+                      "font-semibold tabular-nums",
+                      page ? "text-base" : "text-sm",
+                      // The credits pages mark a plus by its sign alone.
+                      !page && entry.amount > 0 && "text-success",
                     )}
                   >
-                    {signedNumbers.format(entry.amount)}
+                    {signed(entry.amount)}
                   </Span>
                   {canFilter && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 px-2 text-xs"
+                      className={
+                        page ? "h-10 px-4 text-[15px]" : "h-7 px-2 text-xs"
+                      }
                       onClick={() => {
                         form.setValue(
                           "targetUserId",
@@ -501,7 +639,11 @@ export function CreditHistoryContainer({
     const { t: tSubscription } = subscriptionTranslation.scopedT(locale);
     const { t: tUserView } = userViewTranslation.scopedT(locale);
     return (
-      <WidgetShell className="min-w-0 gap-4">
+      <WidgetShell
+        className={cn("min-w-0 gap-4", page && "pt-6")}
+        padding={page ? "none" : undefined}
+        scroll={!page}
+      >
         {isText ? (
           <Span>{t("history.get.showing", { who })}</Span>
         ) : (
@@ -523,7 +665,9 @@ export function CreditHistoryContainer({
                   variant={targetUserId ? "info" : "muted"}
                 />
               </Div>
-              <Span className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
+              <Span
+                className={`font-mono ${small} text-muted-foreground [overflow-wrap:anywhere]`}
+              >
                 {deletedUserRef ?? targetUserId ?? targetLeadId}
               </Span>
             </Div>
@@ -534,6 +678,7 @@ export function CreditHistoryContainer({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className={headButton}
                     onClick={() =>
                       navigate(
                         () =>
@@ -552,6 +697,7 @@ export function CreditHistoryContainer({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className={headButton}
                     onClick={() =>
                       navigate(
                         () =>
@@ -570,6 +716,7 @@ export function CreditHistoryContainer({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className={headButton}
                     onClick={() =>
                       navigate(
                         () =>
@@ -585,6 +732,7 @@ export function CreditHistoryContainer({
                 )}
                 {!deletedUserRef && (
                   <CreditHistoryExportButton
+                    large={page}
                     scope={{
                       targetUserId,
                       targetLeadId: targetUserId ? undefined : targetLeadId,
@@ -602,6 +750,7 @@ export function CreditHistoryContainer({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    className={headButton}
                     onClick={clearTarget}
                   >
                     {t("history.get.changeTarget")}
@@ -622,8 +771,7 @@ export function CreditHistoryContainer({
                     free: ledgerNumbers.format(value.currentBalance.free),
                   })})`
                 : "",
-              `${t("history.get.spent")} ${ledgerNumbers.format(value.totals.spent)}`,
-              `${t("history.get.granted")} ${ledgerNumbers.format(value.totals.granted)}`,
+              ...sums(value.totals, (credits) => ledgerNumbers.format(credits)),
               `${t("history.get.entries")} ${pagination?.totalCount ?? 0}`,
             ].join(" · ")}
           </Span>
@@ -635,14 +783,12 @@ export function CreditHistoryContainer({
                 key: "balance",
                 label: t("history.get.currentBalance"),
                 value: value.currentBalance
-                  ? ledgerNumbers.format(
-                      value.currentBalance.paid + value.currentBalance.free,
-                    )
+                  ? total(value.currentBalance.paid + value.currentBalance.free)
                   : "",
                 hint: value.currentBalance
                   ? t("history.get.currentBalanceHint", {
-                      paid: ledgerNumbers.format(value.currentBalance.paid),
-                      free: ledgerNumbers.format(value.currentBalance.free),
+                      paid: total(value.currentBalance.paid),
+                      free: total(value.currentBalance.free),
                     })
                   : "",
                 tone: "text-foreground",
@@ -650,16 +796,18 @@ export function CreditHistoryContainer({
               {
                 key: "spent",
                 label: t("history.get.spent"),
-                value: ledgerNumbers.format(value.totals.spent),
-                hint: t("history.get.periodHint"),
-                tone: "text-destructive",
+                value: total(value.totals.spent - (value.totals.gone ?? 0)),
+                hint: value.totals.gone
+                  ? `${t("history.get.gone")}: ${total(value.totals.gone)}`
+                  : t("history.get.periodHint"),
+                tone: page ? "text-foreground" : "text-destructive",
               },
               {
                 key: "granted",
                 label: t("history.get.granted"),
-                value: ledgerNumbers.format(value.totals.granted),
+                value: total(value.totals.granted),
                 hint: t("history.get.periodHint"),
-                tone: "text-success",
+                tone: page ? "text-foreground" : "text-success",
               },
               {
                 key: "entries",
@@ -675,7 +823,7 @@ export function CreditHistoryContainer({
                 key={card.key}
                 className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-2.5 @md:p-4"
               >
-                <Span className="text-xs text-muted-foreground">
+                <Span className={`${small} text-muted-foreground`}>
                   {card.label}
                 </Span>
                 <Span
@@ -686,7 +834,7 @@ export function CreditHistoryContainer({
                 >
                   {card.value}
                 </Span>
-                <Span className="text-xs text-muted-foreground">
+                <Span className={`${small} text-muted-foreground`}>
                   {card.hint}
                 </Span>
               </Div>
@@ -694,11 +842,13 @@ export function CreditHistoryContainer({
           </Div>
         )}
         {!isText && pagination && pagination.totalCount > 0 && (
-          <Span className="text-xs text-muted-foreground tabular-nums">
+          <Span className={`${small} text-muted-foreground tabular-nums`}>
             {t("history.get.showingRange", {
-              from: rangeFrom,
-              to: rangeFrom + transactions.length - 1,
-              total: pagination.totalCount,
+              from: new Intl.NumberFormat(lang).format(rangeFrom),
+              to: new Intl.NumberFormat(lang).format(
+                rangeFrom + transactions.length - 1,
+              ),
+              total: new Intl.NumberFormat(lang).format(pagination.totalCount),
             })}
           </Span>
         )}
@@ -721,14 +871,16 @@ export function CreditHistoryContainer({
             </Button>
             <Div
               className={cn(
-                "min-w-0 grid-cols-1 gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto]",
+                "min-w-0 grid-cols-1 gap-3 @3xl:grid",
+                !page && "@3xl:grid-cols-[minmax(0,1fr)_auto]",
                 showFilters ? "grid" : "hidden",
               )}
             >
               <SegmentGroup
+                large={page}
+                wrap={page}
                 label={t("history.get.colType")}
                 value={typeFilter}
-                disabled={isFetching}
                 onSelect={setType}
                 options={[
                   { value: undefined, label: t("history.get.allTypes") },
@@ -738,21 +890,23 @@ export function CreditHistoryContainer({
                   })),
                 ]}
               />
-              <DayRangeInputs
-                fromLabel={t("history.get.from")}
-                toLabel={t("history.get.to")}
-                from={from}
-                to={to}
-                disabled={isFetching}
-                onChange={setDays}
-              />
+              <Div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
+                {periodButtons(page)}
+                <DayRangeInputs
+                  large={page}
+                  fromLabel={t("history.get.from")}
+                  toLabel={t("history.get.to")}
+                  from={from}
+                  to={to}
+                  onChange={setDays}
+                />
+              </Div>
             </Div>
             <FilterChips
               title={t("history.get.filteredBy")}
               chips={chips}
               clearLabel={t("history.get.clearFilters")}
               removeLabel={t("history.get.removeFilter")}
-              disabled={isFetching}
               onClear={() => {
                 form.setValue("typeFilter", undefined, { shouldDirty: true });
                 form.setValue("packId", undefined, { shouldDirty: true });
@@ -770,12 +924,14 @@ export function CreditHistoryContainer({
           <EmptyBlock
             className="rounded-xl border"
             icon={<Receipt className="size-6" />}
-            title={t("history.get.emptyState")}
-            message={
-              chips.length > 0
-                ? t("history.get.emptyFiltered")
-                : t("history.get.emptyHint")
-            }
+            title={t(
+              chips.length === 0
+                ? "history.get.emptyState"
+                : dayChips.length === chips.length
+                  ? "history.get.emptyPeriod"
+                  : "history.get.emptyFiltered",
+            )}
+            message={chips.length > 0 ? undefined : t("history.get.emptyHint")}
           />
         )}
         {billing && (
@@ -786,7 +942,7 @@ export function CreditHistoryContainer({
                   {tUserView("billing.paymentsTitle")}
                 </Span>
                 {billing.payments.map((payment) => (
-                  <Span key={payment.id} className="text-sm">
+                  <Span key={payment.id} className={normal}>
                     {[
                       formatUtc(payment.createdAt, locale),
                       tPayment(payment.provider),
@@ -797,7 +953,7 @@ export function CreditHistoryContainer({
                   </Span>
                 ))}
                 {billing.refunds.map((refund) => (
-                  <Span key={refund.id} className="text-sm">
+                  <Span key={refund.id} className={normal}>
                     {[
                       formatUtc(refund.createdAt, locale),
                       tUserView("kpi.refunded"),
@@ -815,7 +971,7 @@ export function CreditHistoryContainer({
                   {tUserView("billing.subscriptionsTitle")}
                 </Span>
                 {billing.subscriptions.map((plan) => (
-                  <Span key={plan.id} className="text-sm">
+                  <Span key={plan.id} className={normal}>
                     {[
                       tSubscription(plan.planId),
                       tSubscription(plan.status),
@@ -859,7 +1015,9 @@ export function CreditHistoryContainer({
               isFetching && "opacity-60",
             )}
           >
-            <Div className="hidden gap-3 px-4 py-2 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[11.5rem_10rem_minmax(0,1fr)_7rem_8rem]">
+            <Div
+              className={`hidden gap-3 px-4 py-2 ${small} font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[13rem_12rem_minmax(0,1fr)_7rem_8rem]`}
+            >
               <Span>{t("history.get.colDate")}</Span>
               <Span>{t("history.get.colType")}</Span>
               <Span>{t("history.get.colDetail")}</Span>
@@ -875,21 +1033,29 @@ export function CreditHistoryContainer({
               return (
                 <Div
                   key={transaction.id}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-3 py-2 @2xl:grid-cols-[11.5rem_10rem_minmax(0,1fr)_7rem_8rem] @2xl:items-center @2xl:px-4"
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-3 py-2 @2xl:grid-cols-[13rem_12rem_minmax(0,1fr)_7rem_8rem] @2xl:items-center @2xl:px-4"
                 >
-                  <Span className="order-3 text-xs tabular-nums text-muted-foreground @2xl:order-none @2xl:whitespace-nowrap">
+                  <Span
+                    className={`order-3 ${small} tabular-nums text-muted-foreground @2xl:order-none @2xl:whitespace-nowrap`}
+                  >
                     {formatUtc(transaction.createdAt, locale)}
                   </Span>
                   <Div className="order-1 flex min-w-0 flex-wrap @2xl:order-none">
-                    <StatusPill
-                      status={label}
-                      variant={typeKey ? typeVariants[typeKey] : "muted"}
-                    />
+                    {page ? (
+                      <Span className="text-[15px] font-medium">{label}</Span>
+                    ) : (
+                      <StatusPill
+                        status={label}
+                        variant={typeKey ? typeVariants[typeKey] : "muted"}
+                      />
+                    )}
                   </Div>
-                  <Span className="order-5 col-span-2 min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere] @2xl:order-none @2xl:col-span-1 @2xl:text-sm">
+                  <Span
+                    className={`order-5 col-span-2 min-w-0 ${cell} text-muted-foreground [overflow-wrap:anywhere] @2xl:order-none @2xl:col-span-1`}
+                  >
                     {transaction.detail ?? ""}
                     {transaction.channel && (
-                      <Span className="block text-xs">
+                      <Span className={`block ${small}`}>
                         {t(transaction.channel)}
                         {trace && (
                           <Span className="ms-2 font-mono">{trace}</Span>
@@ -897,7 +1063,7 @@ export function CreditHistoryContainer({
                       </Span>
                     )}
                     {transaction.grantedBy && (
-                      <Span className="block text-xs text-muted-foreground">
+                      <Span className={`block ${small} text-muted-foreground`}>
                         {grantedByLabel(transaction.grantedBy)}
                       </Span>
                     )}
@@ -906,7 +1072,7 @@ export function CreditHistoryContainer({
                         type="button"
                         variant="link"
                         size="sm"
-                        className="ms-2 h-auto p-0 text-xs"
+                        className={`ms-2 h-auto p-0 ${small}`}
                         onClick={() =>
                           navigate(
                             () =>
@@ -928,21 +1094,26 @@ export function CreditHistoryContainer({
                   </Span>
                   <Span
                     className={cn(
-                      "order-2 text-right text-sm font-semibold @2xl:order-none",
-                      transaction.amount > 0
+                      "order-2 text-right font-semibold @2xl:order-none",
+                      normal,
+                      transaction.amount > 0 && !page
                         ? "text-success"
-                        : transaction.amount < 0
+                        : transaction.amount !== 0
                           ? "text-foreground"
                           : "text-muted-foreground",
                     )}
                   >
-                    {signedNumbers.format(transaction.amount)}
+                    {signed(transaction.amount)}
                   </Span>
-                  <Span className="order-4 text-right text-xs tabular-nums text-muted-foreground @2xl:order-none @2xl:text-sm">
+                  <Span
+                    className={`order-4 text-right ${cell} tabular-nums text-muted-foreground @2xl:order-none`}
+                  >
                     <Span className="@2xl:hidden">
                       {t("history.get.colBalance")}{" "}
                     </Span>
-                    {numbers.format(transaction.balanceAfter)}
+                    {rounded
+                      ? formatCreditColumn(transaction.balanceAfter, locale)
+                      : numbers.format(transaction.balanceAfter)}
                   </Span>
                 </Div>
               );
@@ -955,112 +1126,205 @@ export function CreditHistoryContainer({
   }
 
   // ---- Customer: own history
-  return (
-    <WidgetShell className="gap-4">
+  const foldable = page && canFilterOwn;
+  // The most exact choice speaks for the ones above it.
+  const kindShown = usageKind ?? source ?? direction;
+  const daysShown = period
+    ? t(`history.get.period.${period}`)
+    : dayChips.map((chip) => `${chip.label} ${chip.value}`).join(" ");
+  const shownNow =
+    [kindShown ? t(kindShown) : "", daysShown].filter(Boolean).join(", ") ||
+    t("history.get.direction.all");
+  const own = (
+    <WidgetShell
+      className={page ? "gap-5 pt-2" : "gap-4"}
+      padding={page ? "none" : "md"}
+      scroll={!page}
+    >
       {interactive && !responseOnly && <CreditsTabHeader activeTab="history" />}
-      {interactive && !responseOnly && !isText && (
-        <Div className="flex justify-end">
-          <CreditHistoryExportButton
-            scope={{}}
-            user={user}
-            logger={logger}
-            locale={locale}
-          />
-        </Div>
-      )}
-      {canFilterOwn && (
+      {(canFilterOwn || exportable) && (
         <Div className="flex min-w-0 flex-col gap-3">
-          <Div className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2">
-            <SegmentGroup
-              label={t("history.get.direction.label")}
-              value={direction}
-              disabled={isFetching}
-              wrap
-              onSelect={setDirection}
-              options={[
-                { value: undefined, label: t("history.get.direction.all") },
-                ...DIRECTIONS.map((option) => ({
-                  value: option,
-                  label: t(option),
-                })),
-              ]}
-            />
-            {direction === CreditHistoryDirection.OUT && (
-              <SegmentGroup
-                label={t("history.get.usageKind.label")}
-                value={usageKind}
-                disabled={isFetching}
-                wrap
-                onSelect={setUsageKind}
-                options={[
-                  { value: undefined, label: t("history.get.usageKind.all") },
-                  ...USAGE_KINDS.map((option) => ({
-                    value: option,
-                    label: t(option),
-                  })),
-                ]}
+          {/* On a phone one line says what is shown; the choices open below. */}
+          {foldable && (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="history-filters"
+              aria-expanded={showFilters}
+              className="h-11 w-full justify-between gap-3 px-3.5 text-[15px] font-normal @2xl:hidden"
+              onClick={() => setShowFilters((shown) => !shown)}
+            >
+              <Span className="min-w-0 truncate">
+                <Span className="text-muted-foreground">
+                  {t("history.get.filters")}:
+                </Span>{" "}
+                {shownNow}
+              </Span>
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 shrink-0 transition-transform",
+                  showFilters && "rotate-180",
+                )}
               />
+            </Button>
+          )}
+          <Div
+            className={cn(
+              "min-w-0 flex-col gap-3",
+              foldable && !showFilters ? "hidden @2xl:flex" : "flex",
             )}
-            {direction === CreditHistoryDirection.IN && (
-              <SegmentGroup
-                label={t("history.get.source.label")}
-                value={source}
-                disabled={isFetching}
-                wrap
-                onSelect={setSource}
-                options={[
-                  { value: undefined, label: t("history.get.source.all") },
-                  ...SOURCES.map((option) => ({
-                    value: option,
-                    label: t(option),
-                  })),
-                ]}
-              />
+          >
+            {canFilterOwn && (
+              <Div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
+                <SegmentGroup
+                  label={t("history.get.direction.label")}
+                  value={direction}
+                  wrap
+                  large={page}
+                  onSelect={setDirection}
+                  options={[
+                    { value: undefined, label: t("history.get.direction.all") },
+                    ...DIRECTIONS.map((option) => ({
+                      value: option,
+                      label: t(option),
+                    })),
+                  ]}
+                />
+                {periodButtons(page)}
+              </Div>
+            )}
+            <Div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
+              {canFilterOwn && (
+                <DayRangeInputs
+                  fromLabel={t("history.get.from")}
+                  toLabel={t("history.get.to")}
+                  from={from}
+                  to={to}
+                  large={page}
+                  onChange={setDays}
+                />
+              )}
+              {exportable && (
+                <Div className="flex flex-wrap items-center gap-2 @3xl:ml-auto">
+                  {ownLedger && (
+                    <Button
+                      type="button"
+                      variant={page ? "outline" : "ghost"}
+                      size="sm"
+                      className={page ? "h-10 px-3.5 text-[15px]" : undefined}
+                      onClick={clearTarget}
+                    >
+                      {t("history.get.changeTarget")}
+                    </Button>
+                  )}
+                  <CreditHistoryExportButton
+                    large={page}
+                    scope={{
+                      targetUserId: ownLedger ? user.id : undefined,
+                      direction,
+                      usageKind,
+                      source,
+                      from,
+                      to,
+                      timeZone,
+                    }}
+                    user={user}
+                    logger={logger}
+                    locale={locale}
+                  />
+                </Div>
+              )}
+            </Div>
+            {canFilterOwn && (
+              <>
+                {direction === CreditHistoryDirection.OUT && (
+                  <SegmentGroup
+                    label={t("history.get.usageKind.label")}
+                    value={usageKind}
+                    wrap
+                    large={page}
+                    onSelect={setUsageKind}
+                    options={[
+                      {
+                        value: undefined,
+                        label: t("history.get.usageKind.all"),
+                      },
+                      ...USAGE_KINDS.map((option) => ({
+                        value: option,
+                        label: t(option),
+                      })),
+                    ]}
+                  />
+                )}
+                {direction === CreditHistoryDirection.IN && (
+                  <SegmentGroup
+                    label={t("history.get.source.label")}
+                    value={source}
+                    wrap
+                    large={page}
+                    onSelect={setSource}
+                    options={[
+                      { value: undefined, label: t("history.get.source.all") },
+                      ...SOURCES.map((option) => ({
+                        value: option,
+                        label: t(option),
+                      })),
+                    ]}
+                  />
+                )}
+                {/* On the credits pages the controls show every choice already. */}
+                {!page && (
+                  <FilterChips
+                    title={t("history.get.filteredBy")}
+                    chips={ownChips}
+                    clearLabel={t("history.get.clearFilters")}
+                    removeLabel={t("history.get.removeFilter")}
+                    onClear={clearOwnFilters}
+                  />
+                )}
+              </>
             )}
           </Div>
-          <DayRangeInputs
-            fromLabel={t("history.get.from")}
-            toLabel={t("history.get.to")}
-            from={from}
-            to={to}
-            disabled={isFetching}
-            onChange={setDays}
-          />
-          <FilterChips
-            title={t("history.get.filteredBy")}
-            chips={ownChips}
-            clearLabel={t("history.get.clearFilters")}
-            removeLabel={t("history.get.removeFilter")}
-            disabled={isFetching}
-            onClear={() => {
-              form.setValue("from", undefined, { shouldDirty: true });
-              form.setValue("to", undefined, { shouldDirty: true });
-              setDirection(undefined);
-            }}
-          />
         </Div>
       )}
       {value?.totals && (ownChips.length > 0 || isText) && (
-        <Span className="text-sm tabular-nums text-muted-foreground">
-          {[
-            `${t("history.get.spent")} ${numbers.format(value.totals.spent)}`,
-            `${t("history.get.granted")} ${numbers.format(value.totals.granted)}`,
-          ].join(" · ")}
-        </Span>
+        <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <Span
+            className={cn(
+              "tabular-nums text-muted-foreground",
+              page ? "text-base" : "text-sm",
+            )}
+          >
+            {sums(value.totals, total).join(" · ")}
+          </Span>
+          {page && canFilterOwn && ownChips.length > 0 && (
+            <Button
+              type="button"
+              variant="link"
+              data-testid="history-clear-filters"
+              className="h-10 px-0 text-base underline"
+              onClick={clearOwnFilters}
+            >
+              {t("history.get.clearFilters")}
+            </Button>
+          )}
+        </Div>
       )}
-      <FormAlertWidget field={{}} />
+      {page ? <PageFormError /> : <FormAlertWidget field={{}} />}
       {!value && !response && (
         <LoadingBlock message={t("history.get.loading")} />
       )}
       {value && transactions.length === 0 && (
         <EmptyBlock
           icon={<Receipt className="size-6" />}
-          title={t("history.get.emptyState")}
-          message={
-            ownChips.length > 0
-              ? t("history.get.emptyFiltered")
-              : t("history.get.emptyHint")
-          }
+          title={t(
+            ownChips.length === 0
+              ? "history.get.emptyState"
+              : dayChips.length === ownChips.length
+                ? "history.get.emptyPeriod"
+                : "history.get.emptyFiltered",
+          )}
+          message={ownChips.length > 0 ? undefined : t("history.get.emptyHint")}
         />
       )}
       {transactions.length > 0 && (
@@ -1070,61 +1334,28 @@ export function CreditHistoryContainer({
             isFetching && "opacity-60",
           )}
         >
-          {transactions.map((transaction) => {
-            const typeKey = CreditTransactionTypeDB.find(
-              (key) => key === transaction.type,
-            );
-            const typeLabel =
-              transaction.type === "history.get.bonusGrant"
-                ? t("history.get.bonusGrant")
-                : typeKey
-                  ? t(typeKey)
-                  : transaction.type;
-            return (
-              <Div
-                key={transaction.id}
-                className="grid min-w-0 gap-2 p-3 @sm:grid-cols-2 @sm:px-4"
-              >
-                <Div className="flex min-w-0 flex-col gap-1">
-                  <Span className="break-words text-sm font-medium">
-                    {typeLabel}
-                  </Span>
-                  {transaction.channel && (
-                    <Span className="text-xs text-muted-foreground">
-                      {t(transaction.channel)}
-                    </Span>
-                  )}
-                  <Span className="text-xs text-muted-foreground">
-                    {formatDate(
-                      new Date(transaction.createdAt),
-                      locale,
-                      "PP p",
-                    )}
-                  </Span>
-                </Div>
-                <Div className="flex min-w-0 flex-col gap-1">
-                  <Span
-                    className={cn(
-                      "text-sm font-semibold tabular-nums",
-                      transaction.amount > 0 && "text-success",
-                    )}
-                  >
-                    {t("history.get.delta", {
-                      amount: signedNumbers.format(transaction.amount),
-                    })}
-                  </Span>
-                  <Span className="text-xs tabular-nums text-muted-foreground">
-                    {t("history.get.entryBalance", {
-                      count: numbers.format(transaction.balanceAfter),
-                    })}
-                  </Span>
-                </Div>
-              </Div>
-            );
-          })}
+          <LedgerList
+            entries={transactions}
+            locale={locale}
+            user={user}
+            request={{
+              targetUserId: ownLedger ? user.id : undefined,
+              direction,
+              usageKind,
+              source,
+              from,
+              to,
+              timeZone: form?.watch("timeZone"),
+            }}
+            showLeft
+            full={isText}
+            rowClassName="px-4 py-3.5 @2xl:px-6"
+          />
         </Div>
       )}
       {pager}
     </WidgetShell>
   );
+  // A tap on a row or a filter counts from the first paint.
+  return page ? <EarlyTaps>{own}</EarlyTaps> : own;
 }

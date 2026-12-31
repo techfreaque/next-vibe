@@ -1,12 +1,14 @@
 export const dynamic = "force-dynamic";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { AuthRepository } from "next-vibe/identity/auth/repository";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
+import { REMOTE_CONNECTIONS_ALIAS } from "next-vibe/remote-connection/list/constants";
+import { redirect } from "next-vibe/ui/lib/redirect";
+import { NAV_VIEW_PARAM } from "next-vibe/unified-ui/hooks/navigation-url-state";
 import type { JSX } from "react";
-
-import { subscriptionLoader } from "../shared-loader";
-import { RemotePageClient } from "./page-client";
 
 interface PageProps {
   params: Promise<{ locale: CountryLanguage }>;
@@ -15,40 +17,49 @@ interface PageProps {
 
 export interface RemotePageData {
   locale: CountryLanguage;
-  user: JwtPayloadType;
-  platform: Platform;
+}
+
+/** Cloud Sync moved to the profile settings; saved links keep their view. */
+async function openInSettings({
+  params,
+  searchParams,
+}: PageProps): Promise<never> {
+  const { locale } = await params;
+  const target = new URLSearchParams({
+    [NAV_VIEW_PARAM]: REMOTE_CONNECTIONS_ALIAS,
+  });
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") {
+      target.set(key, value);
+    }
+  }
+  const settings = `/${locale}/user/settings?${target}`;
+  const user = await AuthRepository.getAuthMinimalUser(
+    [UserRole.CUSTOMER, UserRole.PUBLIC, UserRole.ADMIN],
+    { platform: Platform.NEXT_PAGE, locale },
+    createEndpointLogger(false, locale),
+  );
+  return redirect(
+    user.isPublic
+      ? `/${locale}/user/login?callbackUrl=${encodeURIComponent(settings)}`
+      : settings,
+  );
 }
 
 export async function tanstackLoader({
   params,
   searchParams,
 }: PageProps): Promise<RemotePageData> {
-  const { locale } = await params;
-  const query = await searchParams;
-  const {
-    locale: l,
-    user,
-    platform,
-  } = await subscriptionLoader({
-    locale,
-    requireAuth: true,
-    searchParams: query,
-  });
-  return { locale: l, user, platform };
+  return openInSettings({ params, searchParams });
 }
 
-export function TanstackPage({
-  locale,
-  user,
-  platform,
-}: RemotePageData): JSX.Element {
-  return <RemotePageClient locale={locale} user={user} platform={platform} />;
+export function TanstackPage(): JSX.Element | null {
+  return null;
 }
 
 export default async function RemotePage({
   params,
   searchParams,
-}: PageProps): Promise<JSX.Element> {
-  const data = await tanstackLoader({ params, searchParams });
-  return <TanstackPage {...data} />;
+}: PageProps): Promise<never> {
+  return openInSettings({ params, searchParams });
 }

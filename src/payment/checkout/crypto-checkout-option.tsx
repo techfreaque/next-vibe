@@ -1,10 +1,11 @@
 /**
- * Crypto option of the buy dialogs (plans and credit packs).
+ * Crypto in the payment dialogs (plans, credit packs, retry).
  *
- * Selecting this option reveals email prefill before continuing to NOWPayments.
- * Switched off with a notice only when the amount is below what every coin
- * accepts (same floor as the server guard). With NOWPayments card payments on
- * no coin floor applies.
+ * As a row it opens its own step: the amount that must arrive, the email box
+ * and the button to NOWPayments. With `direct` (someone tapped "Pay with
+ * crypto") only that step shows. The row is switched off, with the reason,
+ * when the amount is below what every coin accepts (same floor as the server
+ * guard). With NOWPayments card payments on no coin floor applies.
  *
  * The "fill in my email" box (on by default) decides whether the invoice
  * carries the buyer's email for the ChangeNOW payment page; see the privacy
@@ -18,12 +19,12 @@ import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
 import { Bitcoin } from "next-vibe/ui/components/icons/Bitcoin";
-import { Info } from "next-vibe/ui/components/icons/Info";
 import { Label } from "next-vibe/ui/components/label";
 import { type JSX, useId, useState } from "react";
 
 import { cryptoAcceptsAmount } from "./crypto-coins";
 import { scopedTranslation } from "./i18n";
+import { PaymentMethodRow } from "./payment-method-row";
 
 interface CryptoCheckoutOptionProps {
   locale: CountryLanguage;
@@ -34,9 +35,11 @@ interface CryptoCheckoutOptionProps {
   /** NOWPayments takes cards too: no coin floor. */
   acceptsCards: boolean;
   title: string;
-  description: string;
+  description: string | null;
   /** Shown when no coin accepts the amount. */
   belowMinimumNotice: string;
+  /** Leave the row out: crypto is already chosen. */
+  direct?: boolean;
   /** prefillEmail: the buyer kept "fill in my email" ticked. */
   onSelect: (prefillEmail: boolean) => void;
 }
@@ -49,37 +52,51 @@ export function CryptoCheckoutOption({
   title,
   description,
   belowMinimumNotice,
+  direct = false,
   onSelect,
 }: CryptoCheckoutOptionProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const blocked = !acceptsCards && !cryptoAcceptsAmount(minimumUsd, amountUsd);
-  const [expanded, setExpanded] = useState(false);
+  const [picked, setPicked] = useState(false);
   const [prefillEmail, setPrefillEmail] = useState(true);
   const prefillId = useId();
+  const expanded = direct || picked;
 
   return (
-    <Div className="grid gap-3" data-testid="crypto-checkout-option">
-      <Button
-        type="button"
-        variant="outline"
-        className="h-auto p-4 justify-start whitespace-normal"
-        aria-expanded={expanded && !blocked}
-        onClick={() => setExpanded(!expanded)}
-        disabled={blocked}
-      >
-        <Bitcoin className="h-6 w-6 shrink-0 text-orange-500 mr-3" />
-        <Div className="min-w-0 text-left">
-          <Div className="font-semibold">{title}</Div>
-          <Div className="text-sm text-muted-foreground">{description}</Div>
+    <Div data-testid="crypto-checkout-option">
+      {!direct && (
+        <PaymentMethodRow
+          icon={Bitcoin}
+          title={title}
+          description={
+            blocked ? (
+              <Div data-testid="crypto-below-minimum">{belowMinimumNotice}</Div>
+            ) : (
+              description
+            )
+          }
+          disabled={blocked}
+          expanded={expanded && !blocked}
+          onSelect={() => setPicked(!picked)}
+        />
+      )}
+      {direct && blocked && (
+        <Div
+          data-testid="crypto-below-minimum"
+          className="text-[15px] text-muted-foreground"
+        >
+          {belowMinimumNotice}
         </Div>
-      </Button>
+      )}
       {expanded && !blocked && (
-        <Div className="grid gap-3">
-          <Div className="px-1 text-sm text-muted-foreground">
+        <Div
+          className={direct ? "flex flex-col gap-5" : "flex flex-col gap-5 p-4"}
+        >
+          <Div className="text-[15px] leading-relaxed text-muted-foreground">
             {t("partialCrypto.sendExact")}
           </Div>
           <Div
-            className="flex items-start gap-2 px-1"
+            className="flex items-start gap-3"
             data-testid="crypto-prefill-email"
           >
             <Checkbox
@@ -90,23 +107,19 @@ export function CryptoCheckoutOption({
             />
             <Label
               htmlFor={prefillId}
-              className="text-sm font-normal leading-5 text-muted-foreground"
+              className="cursor-pointer text-[15px] font-normal leading-snug"
             >
               {t("availability.prefillEmail")}
             </Label>
           </Div>
-          <Button type="button" onClick={() => onSelect(prefillEmail)}>
+          <Button
+            type="button"
+            size="lg"
+            className="h-auto min-h-12 w-full whitespace-normal text-base"
+            onClick={() => onSelect(prefillEmail)}
+          >
             {t("availability.continueToPayment")}
           </Button>
-        </Div>
-      )}
-      {blocked && (
-        <Div
-          data-testid="crypto-below-minimum"
-          className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/15 p-3 text-sm text-warning"
-        >
-          <Info className="h-4 w-4 mt-0.5 shrink-0" />
-          {belowMinimumNotice}
         </Div>
       )}
     </Div>

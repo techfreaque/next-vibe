@@ -16,12 +16,17 @@ import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import type { JSX } from "react";
 import { useState } from "react";
 
+import { useViewerTimeZone } from "@/credits/account/viewer-time-zone";
+import {
+  PAGE_DIALOG,
+  PAGE_DIALOG_HEADER,
+} from "@/payment/checkout/dialog-class";
 import { navigateToCheckout } from "@/payment/utils/redirect";
+import { usePriceLocale } from "@/products/account-currency";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -35,10 +40,43 @@ import { planChangeStartsNow } from "../plan-offers";
 import {
   estimateCheckoutRenewalDate,
   formatPlannedChange,
+  formatPlanPrice,
 } from "../planned-change-format";
 import type { PlannedChange } from "../planned-change-schema";
 import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
+import { PageError } from "./plans-page/page-error";
+
+/** What sets the two choices apart, readable before the rest. */
+const CHOICE = "mb-1 block text-base font-semibold text-foreground";
+
+export function NowTerms({
+  price,
+  credits,
+  locale,
+  interval,
+  replacesSchedule,
+}: {
+  price: string;
+  credits: string;
+  locale: CountryLanguage;
+  interval: string;
+  replacesSchedule?: boolean;
+}): JSX.Element {
+  const { timeZone } = useViewerTimeZone();
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <>
+      <Span className={CHOICE}>{t("tiers.timing.nowTitle", { price })}</Span>
+      {t("tiers.timing.nowBody", { credits })}{" "}
+      {t("tiers.timing.nextAfterCheckout", {
+        price,
+        date: estimateCheckoutRenewalDate(interval, locale, timeZone),
+      })}
+      {replacesSchedule && ` ${t("tiers.timing.replacesSchedule")}`}
+    </>
+  );
+}
 
 export function PlanTimingOptions({
   change,
@@ -66,33 +104,55 @@ export function PlanTimingOptions({
   onSchedule: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { date, price } = formatPlannedChange(change, locale);
+  const { timeZone } = useViewerTimeZone();
+  const { date, price } = formatPlannedChange(
+    change,
+    locale,
+    formatPlanPrice,
+    timeZone,
+  );
   return (
     <Div className="grid gap-2" data-testid="plan-timing-options">
       {onNow && (
-        <Div className="flex flex-col gap-2 rounded-lg border p-3">
+        <Div className="flex flex-col gap-3 rounded-lg border p-4">
+          <P className="m-0 text-[15px] leading-normal text-muted-foreground">
+            <NowTerms
+              price={nowPrice}
+              credits={credits}
+              locale={locale}
+              interval={interval}
+              replacesSchedule={replacesSchedule}
+            />
+          </P>
           <Button
             type="button"
-            variant="outline"
+            className="h-auto min-h-11 whitespace-normal text-base"
             disabled={busy}
             onClick={onNow}
           >
             {t("tiers.timing.now")}
           </Button>
-          <P className="m-0 text-sm text-muted-foreground">
-            {t("tiers.timing.nowBody", { price: nowPrice, credits })}{" "}
-            {t("tiers.timing.nextAfterCheckout", {
-              price: nowPrice,
-              date: estimateCheckoutRenewalDate(interval, locale),
-            })}
-            {replacesSchedule && ` ${t("tiers.timing.replacesSchedule")}`}
-          </P>
         </Div>
       )}
-      <Div className="flex flex-col gap-2 rounded-lg border p-3">
+      <Div className="flex flex-col gap-3 rounded-lg border p-4">
+        <P className="m-0 text-[15px] leading-normal text-muted-foreground">
+          <Span className={CHOICE}>
+            {t("tiers.timing.laterTitle", { date })}
+          </Span>
+          {downgradeFrom
+            ? t("tiers.confirm.downgradeAtBody", {
+                price,
+                period: periodLabel,
+                date,
+                credits,
+                previousCredits: downgradeFrom,
+              })
+            : t("tiers.timing.laterBody", { price, date, credits })}
+        </P>
         <Button
           type="button"
-          variant="outline"
+          variant={onNow ? "outline" : "default"}
+          className="h-auto min-h-11 whitespace-normal text-base"
           disabled={busy}
           onClick={onSchedule}
         >
@@ -105,17 +165,6 @@ export function PlanTimingOptions({
             { date },
           )}
         </Button>
-        <P className="m-0 text-sm text-muted-foreground">
-          {downgradeFrom
-            ? t("tiers.confirm.downgradeAtBody", {
-                price,
-                period: periodLabel,
-                date,
-                credits,
-                previousCredits: downgradeFrom,
-              })
-            : t("tiers.timing.laterBody", { price, date, credits })}
-        </P>
       </Div>
     </Div>
   );
@@ -123,14 +172,21 @@ export function PlanTimingOptions({
 
 export function PlanChangeConfirmation({
   message,
+  plain = false,
 }: {
   message: string;
+  /** Inside the bar of the plan list: a line, not one more box. */
+  plain?: boolean;
 }): JSX.Element {
   return (
     <Div
       aria-live="polite"
       data-testid="plan-change-result"
-      className="flex items-start gap-2 rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm"
+      className={
+        plain
+          ? "flex items-start gap-2 text-[15px]"
+          : "flex items-start gap-2 rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm"
+      }
     >
       <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success" />
       <Span>{message}</Span>
@@ -143,6 +199,7 @@ function PlannedChangeSummary({
   name,
   locale,
   busy,
+  error,
   onNow,
   onCancel,
 }: {
@@ -150,21 +207,25 @@ function PlannedChangeSummary({
   name: string;
   locale: CountryLanguage;
   busy: boolean;
+  /** Why the last try failed, right above the buttons. */
+  error?: string;
   onNow?: () => void;
   onCancel: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { timeZone } = useViewerTimeZone();
   return (
     <Div
       data-testid="planned-plan-change"
       className="mt-4 flex flex-col gap-2 rounded-lg border p-4"
     >
-      <P className="m-0 text-sm font-medium">
+      <P className="m-0 text-[15px] font-medium">
         {t("tiers.timing.planned", {
           plan: name,
-          ...formatPlannedChange(change, locale),
+          ...formatPlannedChange(change, locale, formatPlanPrice, timeZone),
         })}
       </P>
+      {error && <PageError message={error} />}
       <Div className="flex flex-wrap gap-2">
         {onNow && (
           <Button
@@ -215,6 +276,7 @@ function PlannedChangeControls({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: productsT } = productsScopedTranslation.scopedT(locale);
   const { billingInterval } = subscription;
+  const priceLocale = usePriceLocale(locale, subscription.accountCurrency);
   const planChange = useApiMutation(updateDefinitions.PUT, logger, user);
   const [confirmImmediate, setConfirmImmediate] = useState(false);
   const [changeMessage, setChangeMessage] = useState<{
@@ -236,13 +298,10 @@ function PlannedChangeControls({
   const planned = subscription.plannedChange;
   const plannedTier = planned ? getTierProductForPlan(planned.plan) : undefined;
   const plannedProduct = plannedTier
-    ? getSubscriptionTiers(locale).find(
+    ? getSubscriptionTiers(priceLocale).find(
         (entry) => entry.productId === plannedTier,
       )
     : undefined;
-  const plannedPrice = plannedProduct
-    ? formatMoney(plannedProduct.price, plannedProduct.currency, locale)
-    : "";
   const canUpgradeNow =
     Boolean(
       plannedTier &&
@@ -285,6 +344,7 @@ function PlannedChangeControls({
           name={productsT(plannedProduct.name)}
           locale={locale}
           busy={planChange.isPending}
+          error={changeMessage?.error ? changeMessage.text : undefined}
           onNow={canUpgradeNow ? () => setConfirmImmediate(true) : undefined}
           onCancel={() => {
             void changePlan("cancel");
@@ -293,22 +353,26 @@ function PlannedChangeControls({
       )}
       {plannedProduct && (
         <Dialog open={confirmImmediate} onOpenChange={setConfirmImmediate}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("tiers.timing.nowInstead")}</DialogTitle>
-              <DialogDescription>
-                {t("tiers.timing.nowBody", {
-                  price: plannedPrice,
-                  credits: plannedProduct.creditsLabel,
-                })}{" "}
-                {t("tiers.timing.nextAfterCheckout", {
-                  price: plannedPrice,
-                  date: estimateCheckoutRenewalDate(billingInterval, locale),
-                })}{" "}
-                {t("tiers.timing.replacesSchedule")}
+          <DialogContent className={PAGE_DIALOG}>
+            <DialogHeader className={PAGE_DIALOG_HEADER}>
+              <DialogTitle className="text-xl">
+                {t("tiers.timing.nowInstead")}
+              </DialogTitle>
+              <DialogDescription className="text-base">
+                <NowTerms
+                  price={formatPlanPrice(
+                    plannedProduct.price,
+                    plannedProduct.currency,
+                    locale,
+                  )}
+                  credits={plannedProduct.creditsLabel}
+                  locale={locale}
+                  interval={billingInterval}
+                  replacesSchedule
+                />
               </DialogDescription>
             </DialogHeader>
-            <DialogFooter>
+            <DialogFooter className="gap-2 sm:space-x-0">
               <Button
                 type="button"
                 variant="outline"
@@ -329,11 +393,8 @@ function PlannedChangeControls({
           </DialogContent>
         </Dialog>
       )}
-      {changeMessage && (
-        <P
-          className="mt-2 text-sm"
-          role={changeMessage.error ? "alert" : "status"}
-        >
+      {changeMessage && !changeMessage.error && (
+        <P className="mt-2 text-[15px]" aria-live="polite" aria-atomic="true">
           {changeMessage.text}
         </P>
       )}

@@ -13,7 +13,9 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import {
@@ -30,29 +32,40 @@ import { ArrowUp } from "next-vibe/ui/components/icons/ArrowUp";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
+import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
+import { Switch } from "next-vibe/ui/components/switch";
 import { H3, P } from "next-vibe/ui/components/typography";
-import {
-  useWidgetLogger,
-  useWidgetUser,
-} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import type { JSX } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { scopedTranslation as accountTranslation } from "@/credits/account/i18n";
+import {
+  useViewerDay,
+  useViewerTimeZone,
+} from "@/credits/account/viewer-time-zone";
 import { isCardPaymentsBlockedError } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
-import { navigateToCheckout } from "@/payment/utils/redirect";
+import {
+  PAGE_DIALOG,
+  PAGE_DIALOG_HEADER,
+} from "@/payment/checkout/dialog-class";
 import { PaymentProvider } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
+import { usePriceLocale } from "@/products/account-currency";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
+  formatPriceLabel,
   getSubscriptionTiers,
+  getTierProductForPlan,
   type SubscriptionTier,
   type SubscriptionTierProductId,
 } from "@/products/repository-client";
+import { authPageHref } from "@/user/public/login/callback-url";
 
 import type { SubscriptionGetResponseOutput } from "../definition";
 import {
@@ -71,29 +84,38 @@ import {
   RECOMMENDED_TIER,
   type TierChangeKind,
 } from "../plan-offers";
-import {
-  estimateCheckoutRenewalDate,
-  formatPlannedChange,
-} from "../planned-change-format";
+import { formatPlannedChange, formatPlanPrice } from "../planned-change-format";
 import type { PlannedChange } from "../planned-change-schema";
 import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
-import { CreditExamples } from "./credit-examples";
-import { PlanChangeConfirmation, PlanTimingOptions } from "./plan-timing";
+import {
+  NowTerms,
+  PlanChangeConfirmation,
+  PlanTimingOptions,
+} from "./plan-timing";
+import { scopedTranslation as plansPageTranslation } from "./plans-page/i18n";
+import { PageError } from "./plans-page/page-error";
+import { UsageHint } from "./plans-page/plan-fit";
+import { planRowId, PlanRows } from "./plans-page/plan-rows";
 
 export type PlanInterval =
   | typeof BillingInterval.MONTHLY
   | typeof BillingInterval.YEARLY;
 
 interface PlanPickerProps {
+  user: JwtPayloadType;
+  logger: EndpointLogger;
   locale: CountryLanguage;
   state: PlanOfferState;
   subscription: SubscriptionGetResponseOutput | undefined;
-  modelCount: number;
+  modelCount?: number;
   /** Non-subscribers: open checkout for the picked plan. */
-  onStart: (plan: typeof SubscriptionPlanValue, interval: PlanInterval) => void;
+  onStart?: (
+    plan: typeof SubscriptionPlanValue,
+    interval: PlanInterval,
+  ) => void;
   /** Pay the next days of a plan that was paid once and ends soon. */
-  onPayAgain: (plan: typeof SubscriptionPlanValue) => void;
+  onPayAgain?: (plan: typeof SubscriptionPlanValue) => void;
   /** UPI is offered for the monthly plans (visitor in India). */
   upiAvailable?: boolean;
   /** Checkout is opening (keeps the button busy). */
@@ -104,8 +126,12 @@ interface PlanPickerProps {
   cryptoAvailable?: boolean;
   /** Called if a tier-change request hits the typed card-block refusal. */
   onCardPaymentsBlocked?: () => void;
+  /** Another plan is picked, its button is the main one now. */
+  onChoice?: (chosen: boolean) => void;
   /** Checkout error to show under the action. */
   startError?: JSX.Element | null;
+  /** Rows of one block instead of cards, for the credits pages. */
+  rows?: boolean;
 }
 
 type ChangeResult =
@@ -115,6 +141,8 @@ type ChangeResult =
 
 export function PlanPicker({
   locale,
+  user,
+  logger,
   state,
   subscription,
   modelCount,
@@ -125,16 +153,22 @@ export function PlanPicker({
   cardPaymentsBlocked = false,
   cryptoAvailable = true,
   onCardPaymentsBlocked,
+  onChoice,
   startError,
+  rows = false,
 }: PlanPickerProps): JSX.Element {
+  const viewerDay = useViewerDay(locale);
+  const { timeZone } = useViewerTimeZone();
   const { t } = scopedTranslation.scopedT(locale);
   const { t: productsT } = productsScopedTranslation.scopedT(locale);
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
+  const { t: pageT } = plansPageTranslation.scopedT(locale);
+  const { t: accountT } = accountTranslation.scopedT(locale);
   const update = useApiMutation(updateDefinitions.PUT, logger, user);
   const quoteChange = useApiMutation(updateDefinitions.PUT, logger, user);
 
-  const tiers = getSubscriptionTiers(locale);
+  const tiers = getSubscriptionTiers(
+    usePriceLocale(locale, subscription?.accountCurrency),
+  );
   const canScheduleWhop =
     subscription?.provider === PaymentProvider.WHOP &&
     subscription.status === SubscriptionStatus.ACTIVE &&
@@ -143,21 +177,47 @@ export function PlanPicker({
     !subscription.cancelAt &&
     !cardPaymentsBlocked &&
     (state.changePath === "checkout" || state.changePath === "yearlyAtRenewal");
-  const [picked, setPicked] = useState<SubscriptionTierProductId>(() =>
+  // A yearly plan can't change today, but it can be booked for the renewal.
+  const blockedReason = canScheduleWhop
+    ? null
+    : changeBlockedReason(state.changePath);
+  const canChoosePlan =
+    state.mode !== "topUp" || state.canSwitchTier || canScheduleWhop;
+  // On the credits pages a member picks the plan to move to: nothing is
+  // chosen for them, and no pick (null) means the plan they have.
+  const ownFirst = rows && state.currentTier !== null;
+  const [picked, setPicked] = useState<SubscriptionTierProductId | null>(() =>
     subscription?.canPayAgain && state.currentTier
       ? state.currentTier
-      : getDefaultPickedTier(tiers, state.currentTier),
+      : ownFirst
+        ? null
+        : getDefaultPickedTier(tiers, state.currentTier),
   );
   const [interval, setBillingInterval] = useState<PlanInterval>(
     state.currentInterval ?? BillingInterval.MONTHLY,
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [quotedChange, setPlannedQuote] = useState<PlannedChange>();
+  const [quoteError, setQuoteError] = useState<string>();
   const [result, setResult] = useState<ChangeResult>({ kind: "idle" });
   // Checkout path: the browser is leaving for the card checkout.
   const [redirecting, setRedirecting] = useState(false);
 
-  const tier = tiers.find((entry) => entry.productId === picked) ?? tiers[0];
+  const eligibleTiers = tiers.filter((entry) => {
+    if (!state.currentTier || entry.productId === state.currentTier) {
+      return true;
+    }
+    return planChangeStartsNow(entry.productId, state.currentTier)
+      ? canScheduleWhop
+      : state.canSwitchTier || canScheduleWhop;
+  });
+  const tier =
+    eligibleTiers.find(
+      (entry) =>
+        entry.productId === (picked ?? (ownFirst ? state.currentTier : null)),
+    ) ??
+    eligibleTiers[0] ??
+    tiers[0];
   const plannedQuote =
     quotedChange?.plan === tier.planId ? quotedChange : undefined;
   const paidOnce = subscription?.oneTime === true && state.mode === "topUp";
@@ -173,7 +233,7 @@ export function PlanPicker({
   const planName = productsT(tier.name);
   const priceLabel =
     isYearly && tier.yearlyPriceLabel ? tier.yearlyPriceLabel : tier.priceLabel;
-  const checkoutPrice = formatMoney(
+  const checkoutPrice = formatPlanPrice(
     (isYearly ? tier.yearlyPrice : tier.price) ?? tier.price,
     tier.currency,
     locale,
@@ -191,13 +251,41 @@ export function PlanPicker({
       : null;
 
   const renewalDate = subscription?.currentPeriodEnd
-    ? formatSimpleDate(new Date(subscription.currentPeriodEnd), locale)
+    ? viewerDay(new Date(subscription.currentPeriodEnd))
+    : "";
+  // On a button or in a row the year goes without saying: one line stays one.
+  const dayOnly = (day: Date): string =>
+    new Intl.DateTimeFormat(toIntlLocale(locale), {
+      day: "numeric",
+      month: "long",
+      timeZone,
+    }).format(day);
+  const renewalDay = subscription?.currentPeriodEnd
+    ? dayOnly(new Date(subscription.currentPeriodEnd))
     : "";
   const currentTierData = state.currentTier
     ? tiers.find((entry) => entry.productId === state.currentTier)
     : undefined;
 
+  // The change this member has asked for already: its row says when, and the
+  // button takes it back instead of offering it again.
+  const planned = subscription?.plannedChange;
+  const plannedTier = planned ? getTierProductForPlan(planned.plan) : null;
+  const plannedDate = planned ? dayOnly(new Date(planned.at)) : "";
+  const isPlanned =
+    planned !== undefined &&
+    tier.productId === plannedTier &&
+    effectiveInterval === state.currentInterval;
+  const endDay =
+    subscription?.cancelAtPeriodEnd || subscription?.cancelAt
+      ? (subscription.cancelAt ?? subscription.currentPeriodEnd)
+      : null;
+
   const viaCheckout = state.changePath === "checkout";
+  const cancelBeforeInterval =
+    viaCheckout &&
+    changeKind === "interval" &&
+    Boolean(subscription?.plannedChange);
   // Checkout path: upgrades start today, everything else at period end.
   const checkoutStartsNow =
     viaCheckout && state.currentTier
@@ -206,36 +294,40 @@ export function PlanPicker({
   const isDowngrade =
     state.currentTier !== null &&
     planChangeStartsNow(tier.productId, state.currentTier);
-  const requiresSchedule =
-    (viaCheckout && isDowngrade) || state.changePath === "yearlyAtRenewal";
-  const cancelBeforeInterval =
-    viaCheckout &&
-    changeKind === "interval" &&
-    Boolean(subscription?.plannedChange);
-  const canScheduleSelection =
-    canScheduleWhop &&
-    tier.productId !== state.currentTier &&
-    effectiveInterval === state.currentInterval;
+  const isUpgrade =
+    state.currentTier !== null &&
+    planChangeStartsNow(state.currentTier, tier.productId);
+  // These changes only exist as a booking for the renewal: without a quote
+  // there is nothing to confirm.
+  const renewalOnly = isDowngrade || state.changePath === "yearlyAtRenewal";
   const busy = update.isPending || redirecting;
 
-  const openConfirmation = async (): Promise<void> => {
+  const openConfirmation = async (
+    target: SubscriptionTier,
+    targetInterval: PlanInterval,
+  ): Promise<void> => {
     if (quoteChange.isPending) {
       return;
     }
+    setPicked(target.productId);
+    setBillingInterval(targetInterval);
     setPlannedQuote(undefined);
+    setQuoteError(undefined);
     setConfirmOpen(true);
-    if (!canScheduleSelection) {
+    if (!canScheduleWhop || targetInterval !== state.currentInterval) {
       return;
     }
     const response = await quoteChange.mutateAsync({
       requestData: {
-        plan: tier.planId,
-        billingInterval: effectiveInterval,
+        plan: target.planId,
+        billingInterval: targetInterval,
         changeAction: "quote",
       },
     });
     if (response.success) {
       setPlannedQuote(response.data.plannedChange);
+    } else {
+      setQuoteError(response.message);
     }
   };
 
@@ -269,7 +361,12 @@ export function PlanPicker({
         message: response.data.plannedChange
           ? t("tiers.timing.planned", {
               plan: planName,
-              ...formatPlannedChange(response.data.plannedChange, locale),
+              ...formatPlannedChange(
+                response.data.plannedChange,
+                locale,
+                formatPlanPrice,
+                timeZone,
+              ),
             })
           : response.data.message,
       });
@@ -283,178 +380,433 @@ export function PlanPicker({
     setResult({ kind: "error", message: response.message });
   };
 
+  const cancelPlanned = async (): Promise<void> => {
+    if (!planned || !state.currentInterval) {
+      return;
+    }
+    setResult({ kind: "idle" });
+    const response = await update.mutateAsync({
+      requestData: {
+        plan: planned.plan,
+        billingInterval: state.currentInterval,
+        changeAction: "cancel",
+        quoteKey: planned.quoteKey,
+      },
+    });
+    if (!response.success) {
+      setResult({ kind: "error", message: response.message });
+      return;
+    }
+    setPicked(ownFirst ? null : picked);
+    setResult({ kind: "done", message: response.data.message });
+    await refreshAfterTierChange(logger);
+  };
+
+  // With a change on its way their own plan is a choice again: keeping it.
+  const canPickOwn = subscription?.canPayAgain === true || Boolean(planned);
+  const pickTier = (productId: SubscriptionTierProductId): void => {
+    setResult({ kind: "idle" });
+    setPicked(
+      ownFirst && productId === state.currentTier && !canPickOwn
+        ? null
+        : productId,
+    );
+    if (
+      state.currentInterval !== null &&
+      state.currentTier !== null &&
+      (planChangeStartsNow(productId, state.currentTier) ||
+        (ownFirst && productId === state.currentTier))
+    ) {
+      setBillingInterval(state.currentInterval);
+    }
+  };
+  const canSwitchInterval =
+    sellsYearly &&
+    !isDowngrade &&
+    canChoosePlan &&
+    (state.mode !== "topUp" || state.canSwitchTier);
+  const saving =
+    tier.yearlyPrice === null ? 0 : tier.price * 12 - tier.yearlyPrice;
+  const listed = eligibleTiers.length > 0 ? eligibleTiers : tiers;
+  const keepsPlan =
+    rows &&
+    planned !== undefined &&
+    picked !== null &&
+    picked === state.currentTier &&
+    changeKind === "current";
+  // Nothing to say under the rows while the member's own plan is the pick.
+  const hasBar =
+    keepsPlan ||
+    result.kind !== "idle" ||
+    (canSwitchInterval && saving > 0) ||
+    paidOnce ||
+    changeKind !== "current" ||
+    blockedReason !== null;
+
+  // Another billing period for the plan they have is a choice too.
+  const shownPick =
+    picked ?? (ownFirst && changeKind === "interval" ? tier.productId : null);
+
+  const choiceOpen =
+    keepsPlan ||
+    (shownPick !== null &&
+      changeKind !== null &&
+      changeKind !== "current" &&
+      blockedReason === null);
+
+  useEffect(() => onChoice?.(choiceOpen), [onChoice, choiceOpen]);
+
+  // The bar comes up over the lower edge: the picked row moves above it (its
+  // scroll margin is the height of the bar).
+  useEffect(() => {
+    if (rows && choiceOpen && shownPick) {
+      getElementById(planRowId(shownPick))?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [rows, choiceOpen, shownPick]);
+
+  const action = (
+    <PlanAction
+      locale={locale}
+      blocked={blockedReason}
+      state={state}
+      changeKind={changeKind}
+      planName={planName}
+      label={
+        rows && isUpgrade
+          ? pageT(isYearly ? "upgradeYear" : "upgradeMonth", {
+              plan: planName,
+              price: priceLabel,
+            })
+          : rows && changeKind === "interval"
+            ? pageT(isYearly ? "switchYear" : "switchMonth", {
+                plan: planName,
+                price: priceLabel,
+              })
+            : undefined
+      }
+      plain={rows}
+      offerPath={`/${locale}/subscription/buy?offer=${tier.productId}&interval=${isYearly ? "year" : "month"}`}
+      startPending={startPending}
+      cardPaymentsBlocked={cardPaymentsBlocked}
+      cryptoAvailable={cryptoAvailable}
+      onStart={(): void => onStart?.(tier.planId, effectiveInterval)}
+      payAgain={
+        subscription?.canPayAgain && !cardPaymentsBlocked && onPayAgain
+          ? {
+              date: renewalDate,
+              onSelect: (): void => onPayAgain(tier.planId),
+            }
+          : null
+      }
+      onChange={(): void => {
+        void openConfirmation(tier, effectiveInterval);
+      }}
+    />
+  );
+
   return (
-    <Div data-testid="plan-picker" className="flex flex-col gap-4">
-      <Div className="flex flex-col gap-0.5 px-1">
-        <H3 className="m-0 text-lg font-semibold tracking-tight">
+    <Div data-testid="plan-picker" className="@container flex flex-col gap-4">
+      <Div className="flex flex-col gap-0.5">
+        <H3 className="m-0 text-2xl font-semibold tracking-tight md:text-3xl">
           {state.mode === "topUp"
-            ? t("tiers.changeHeading")
+            ? // Paid once: nothing to change to before it ends.
+              rows && listed.length < 2
+              ? pageT("yourPlan")
+              : t("tiers.changeHeading")
             : t("tiers.heading")}
         </H3>
-        <P className="m-0 text-sm text-muted-foreground">
-          {state.mode === "topUp" && currentTierData
-            ? t("tiers.changeSubheading", {
-                plan: productsT(currentTierData.name),
-                credits: currentTierData.creditsLabel,
-              })
-            : t("tiers.subheading", { modelCount })}
-        </P>
-      </Div>
-
-      <Div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        {tiers.map((entry) => (
-          <TierCard
-            key={entry.productId}
-            tier={entry}
-            name={productsT(entry.name)}
-            selected={entry.productId === tier.productId}
-            badge={
-              entry.productId === state.currentTier
-                ? { label: t("tiers.current"), tone: "current" }
-                : !state.currentTier && entry.productId === RECOMMENDED_TIER
-                  ? { label: t("tiers.recommended"), tone: "recommended" }
-                  : null
-            }
-            yearly={isYearly}
-            periodLabel={
-              entry.yearlyPriceLabel === null
-                ? t("tiers.perMonth")
-                : periodLabel
-            }
-            creditsUnit={t("tiers.creditsPerMonth")}
-            onSelect={(): void => {
-              setResult({ kind: "idle" });
-              setPicked(entry.productId);
-            }}
+        {rows && (
+          <UsageHint
+            locale={locale}
+            tiers={tiers}
+            current={currentTierData}
+            className="mt-1"
           />
-        ))}
+        )}
+        {/* The row itself says which plan is theirs. */}
+        {!rows && (
+          <P className="m-0 text-base text-muted-foreground">
+            {state.mode === "topUp" && currentTierData
+              ? t("tiers.changeSubheading", {
+                  plan: productsT(currentTierData.name),
+                  credits: currentTierData.creditsLabel,
+                })
+              : !modelCount
+                ? null
+                : t("tiers.subheading", { modelCount })}
+          </P>
+        )}
       </Div>
 
-      {/* The action for the picked tier */}
-      <Div className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5 md:flex-row md:items-center md:justify-between md:gap-6">
-        <Div className="flex min-w-0 flex-col gap-3">
-          <Div className="flex min-w-0 flex-col gap-0.5">
-            <Span className="text-base font-semibold leading-tight">
-              {paidOnceMonth
-                ? t("payOnce.picked", {
-                    plan: planName,
-                    credits: tier.creditsLabel,
-                    days: ONE_TIME_PLAN_DAYS,
-                  })
-                : t("tiers.picked", {
-                    plan: planName,
-                    credits: tier.creditsLabel,
-                  })}
-            </Span>
-            {!paidOnceMonth && (
-              <Span className="text-sm text-muted-foreground">
-                {t("tiers.pickedNote", { modelCount })}
-              </Span>
+      {rows ? (
+        // Clipped, not hidden: hidden would hold the sticky bar in place.
+        <Div className="overflow-clip rounded-xl border bg-card">
+          <PlanRows
+            locale={locale}
+            tiers={listed}
+            value={shownPick}
+            onChange={ownFirst && listed.length < 2 ? undefined : pickTier}
+            yearly={isYearly}
+            current={state.currentTier}
+            currentYearly={state.currentInterval === BillingInterval.YEARLY}
+            currentOpen={canPickOwn}
+            ends={endDay ? dayOnly(new Date(endDay)) : null}
+            next={
+              plannedTier ? { productId: plannedTier, date: plannedDate } : null
+            }
+          />
+          <Div
+            className={cn(
+              "flex flex-col gap-3 border-t bg-card px-4 py-3 sm:gap-4 sm:px-7 sm:py-6 md:flex-row md:items-center md:justify-between",
+              // The button, and what it answered, come into view by themselves.
+              (choiceOpen || result.kind !== "idle") && "sticky bottom-0 z-10",
+              !hasBar && "hidden",
             )}
-            {upiAvailable && !isYearly && state.mode === "plans" && (
-              <Span
-                className="text-sm text-muted-foreground"
-                data-testid="upi-note"
-              >
-                {t("payOnce.note", { days: ONE_TIME_PLAN_DAYS })}
-              </Span>
-            )}
-            {paidOnce && (
-              <Span
-                className="text-sm text-muted-foreground"
-                data-testid="paid-once-status"
-              >
-                {t("payOnce.status", { date: renewalDate })}
-              </Span>
-            )}
+          >
+            <Div className="flex min-w-0 flex-col gap-1.5 text-[15px] text-muted-foreground empty:hidden">
+              {canSwitchInterval && saving > 0 && (
+                <Div className="flex items-center gap-3">
+                  <Switch
+                    id="change-yearly"
+                    checked={isYearly}
+                    onCheckedChange={(yearly) => {
+                      setResult({ kind: "idle" });
+                      setBillingInterval(
+                        yearly
+                          ? BillingInterval.YEARLY
+                          : BillingInterval.MONTHLY,
+                      );
+                    }}
+                  />
+                  <Label
+                    htmlFor="change-yearly"
+                    className="cursor-pointer text-[15px] font-normal text-foreground sm:text-base"
+                  >
+                    {pageT("yearly", {
+                      price: tier.yearlyPriceLabel ?? "",
+                      regular: formatPriceLabel(
+                        tier.price * 12,
+                        tier.currency,
+                        locale,
+                      ),
+                    })}
+                  </Label>
+                </Div>
+              )}
+              {paidOnce && (
+                <Span data-testid="paid-once-status">
+                  {t("payOnce.status", { date: renewalDate })}
+                </Span>
+              )}
+            </Div>
+            <Div
+              className={cn(
+                "flex flex-col gap-2 empty:hidden",
+                // A reason reads on from the left, a button stands on the right.
+                blockedReason === null && "md:ml-auto md:min-w-80 md:max-w-md",
+              )}
+            >
+              {/* What went wrong stands right above the button it is about. */}
+              {startError}
+              {result.kind === "error" && (
+                <PageError message={result.message} />
+              )}
+              {result.kind === "done" && (
+                <PlanChangeConfirmation message={result.message} plain />
+              )}
+              {isPlanned && isDowngrade ? null : isDowngrade &&
+                canScheduleWhop &&
+                state.currentInterval ? (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="h-auto min-h-12 w-full whitespace-normal text-balance px-3 text-[15px] sm:text-base"
+                  data-testid={`plan-downgrade-${tier.productId}`}
+                  onClick={() => {
+                    if (state.currentInterval !== null) {
+                      void openConfirmation(tier, state.currentInterval);
+                    }
+                  }}
+                >
+                  {pageT("switchOn", { plan: planName, date: renewalDay })}
+                </Button>
+              ) : (
+                action
+              )}
+              {(isPlanned || keepsPlan) && (
+                <Button
+                  type="button"
+                  size="lg"
+                  // Beside "upgrade now" it is the second choice.
+                  variant={isDowngrade || keepsPlan ? "default" : "outline"}
+                  className="h-12 w-full px-3 text-[15px] sm:text-base"
+                  data-testid="plan-cancel-change"
+                  disabled={busy}
+                  onClick={() => void cancelPlanned()}
+                >
+                  {keepsPlan
+                    ? pageT("member.keep", { plan: planName })
+                    : t("tiers.timing.cancel")}
+                </Button>
+              )}
+            </Div>
           </Div>
-          {sellsYearly && (
-            <Div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Div className="inline-grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-                {[BillingInterval.MONTHLY, BillingInterval.YEARLY].map(
-                  (option) => (
+        </Div>
+      ) : (
+        <>
+          <Div className="grid grid-cols-2 gap-2.5 @md:gap-3 @3xl:grid-cols-4">
+            {listed.map((entry) => {
+              const smaller =
+                state.currentTier !== null &&
+                planChangeStartsNow(entry.productId, state.currentTier);
+              const name = productsT(entry.name);
+              const entryYearly = smaller
+                ? state.currentInterval === BillingInterval.YEARLY
+                : isYearly;
+              const offerDowngrade =
+                smaller && canScheduleWhop && state.currentInterval !== null;
+              return (
+                <Div
+                  key={entry.productId}
+                  className="flex min-w-0 flex-col gap-2"
+                >
+                  <TierCard
+                    tier={entry}
+                    name={name}
+                    selected={entry.productId === tier.productId}
+                    badge={
+                      entry.productId === state.currentTier
+                        ? { label: t("tiers.current"), tone: "current" }
+                        : !state.currentTier &&
+                            entry.productId === RECOMMENDED_TIER
+                          ? {
+                              label: t("tiers.recommended"),
+                              tone: "recommended",
+                            }
+                          : null
+                    }
+                    yearly={entryYearly}
+                    periodLabel={
+                      entryYearly && entry.yearlyPriceLabel !== null
+                        ? t("tiers.perYear")
+                        : t("tiers.perMonth")
+                    }
+                    creditsUnit={t("tiers.creditsPerMonth")}
+                    onSelect={(): void => pickTier(entry.productId)}
+                  />
+                  {offerDowngrade && state.currentInterval !== null && (
                     <Button
-                      key={option}
                       type="button"
-                      size="sm"
-                      variant={
-                        effectiveInterval === option ? "default" : "ghost"
-                      }
-                      aria-pressed={effectiveInterval === option}
-                      onClick={(): void => {
-                        setResult({ kind: "idle" });
-                        setBillingInterval(option);
+                      variant="outline"
+                      className="h-auto min-h-9 whitespace-normal"
+                      data-testid={`plan-downgrade-${entry.productId}`}
+                      onClick={() => {
+                        if (state.currentInterval !== null) {
+                          void openConfirmation(entry, state.currentInterval);
+                        }
                       }}
-                      className="h-8 px-4"
                     >
-                      {option === BillingInterval.YEARLY
-                        ? t("billing.yearly")
-                        : t("billing.monthly")}
+                      {t("tiers.confirm.downgradeTo", { plan: name })}
                     </Button>
-                  ),
+                  )}
+                </Div>
+              );
+            })}
+          </Div>
+
+          {/* The action for the picked tier */}
+          <Div className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5 md:flex-row md:items-center md:justify-between md:gap-6">
+            <Div className="flex min-w-0 flex-col gap-3">
+              <Div className="flex min-w-0 flex-col gap-0.5">
+                <Span className="text-base font-semibold leading-tight">
+                  {paidOnceMonth
+                    ? t("payOnce.picked", {
+                        plan: planName,
+                        credits: tier.creditsLabel,
+                        days: ONE_TIME_PLAN_DAYS,
+                      })
+                    : t("tiers.picked", {
+                        plan: planName,
+                        credits: tier.creditsLabel,
+                      })}
+                </Span>
+                {!paidOnceMonth &&
+                  modelCount !== undefined &&
+                  modelCount > 0 && (
+                    <Span className="text-[15px] text-muted-foreground">
+                      {t("tiers.pickedNote", { modelCount })}
+                    </Span>
+                  )}
+                {upiAvailable && !isYearly && state.mode === "plans" && (
+                  <Span
+                    className="text-[15px] text-muted-foreground"
+                    data-testid="upi-note"
+                  >
+                    {t("payOnce.note", { days: ONE_TIME_PLAN_DAYS })}
+                  </Span>
+                )}
+                {paidOnce && (
+                  <Span
+                    className="text-[15px] text-muted-foreground"
+                    data-testid="paid-once-status"
+                  >
+                    {t("payOnce.status", { date: renewalDate })}
+                  </Span>
                 )}
               </Div>
+              {canSwitchInterval && (
+                <Div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <Div className="inline-grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                    {[BillingInterval.MONTHLY, BillingInterval.YEARLY].map(
+                      (option) => (
+                        <Button
+                          key={option}
+                          type="button"
+                          size="sm"
+                          variant={
+                            effectiveInterval === option ? "default" : "ghost"
+                          }
+                          aria-pressed={effectiveInterval === option}
+                          onClick={(): void => {
+                            setResult({ kind: "idle" });
+                            setBillingInterval(option);
+                          }}
+                          className="h-8 px-4"
+                        >
+                          {option === BillingInterval.YEARLY
+                            ? t("billing.yearly")
+                            : t("billing.monthly")}
+                        </Button>
+                      ),
+                    )}
+                  </Div>
+                </Div>
+              )}
             </Div>
-          )}
-        </Div>
 
-        <Div className="flex shrink-0 flex-col gap-2 md:items-end">
-          <Div className="flex items-baseline gap-1 md:justify-end">
-            <Span className="text-3xl font-semibold tabular-nums tracking-tight">
-              {priceLabel}
-            </Span>
-            <Span className="text-sm text-muted-foreground">{periodLabel}</Span>
+            <Div className="flex shrink-0 flex-col gap-2 md:items-end">
+              <Div className="flex items-baseline gap-1 md:justify-end">
+                <Span className="text-3xl font-semibold tabular-nums tracking-tight">
+                  {priceLabel}
+                </Span>
+                <Span className="text-[15px] text-muted-foreground">
+                  {periodLabel}
+                </Span>
+              </Div>
+              {!isDowngrade && action}
+            </Div>
           </Div>
-          <PlanAction
-            locale={locale}
-            state={state}
-            changeKind={changeKind}
-            planName={planName}
-            startPending={startPending}
-            cardPaymentsBlocked={cardPaymentsBlocked}
-            cryptoAvailable={cryptoAvailable}
-            onStart={(): void => onStart(tier.planId, effectiveInterval)}
-            payAgain={
-              subscription?.canPayAgain && !cardPaymentsBlocked
-                ? {
-                    date: renewalDate,
-                    onSelect: (): void => onPayAgain(tier.planId),
-                  }
-                : null
-            }
-            canSchedule={canScheduleSelection}
-            onChange={(): void => {
-              void openConfirmation();
-            }}
-          />
-        </Div>
-      </Div>
+        </>
+      )}
 
-      <CreditExamples
-        locale={locale}
-        monthlyCredits={tier.credits}
-        creditsLabel={tier.creditsLabel}
-      />
-
-      {state.mode === "plans" &&
-        (!cardPaymentsBlocked ? (
-          <Div className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
-            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-            <Span>
-              {t("quickCheckout.secure")} {t("tiers.cryptoHint")}
-            </Span>
-          </Div>
-        ) : cryptoAvailable ? (
-          <Div className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
-            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-            <Span>{t("tiers.cryptoHint")}</Span>
-          </Div>
-        ) : null)}
-      {startError}
-      {result.kind === "done" && (
+      {!rows && startError}
+      {!rows && result.kind === "done" && (
         <PlanChangeConfirmation message={result.message} />
       )}
-      {result.kind === "error" && (
+      {!rows && result.kind === "error" && (
         <Div
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
@@ -464,10 +816,24 @@ export function PlanPicker({
         </Div>
       )}
 
+      {state.mode === "plans" &&
+        (!cardPaymentsBlocked ? (
+          <Div className="flex items-start gap-2 px-1 text-[15px] text-muted-foreground">
+            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
+            <Span>
+              {t("quickCheckout.secure")} {t("tiers.cryptoHint")}
+            </Span>
+          </Div>
+        ) : cryptoAvailable ? (
+          <Div className="flex items-start gap-2 px-1 text-[15px] text-muted-foreground">
+            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
+            <Span>{t("tiers.cryptoHint")}</Span>
+          </Div>
+        ) : null)}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
+        <DialogContent className={PAGE_DIALOG}>
+          <DialogHeader className={PAGE_DIALOG_HEADER}>
+            <DialogTitle className="text-xl">
               {isDowngrade
                 ? t("tiers.confirm.downgradeTitle", { plan: planName })
                 : changeKind === "upgrade"
@@ -476,65 +842,65 @@ export function PlanPicker({
                     ? t("tiers.confirm.downgradeTitle", { plan: planName })
                     : t("tiers.confirm.intervalTitle")}
             </DialogTitle>
-            <DialogDescription>
-              {quoteChange.isPending
-                ? t("tiers.timing.checking")
-                : plannedQuote
-                  ? t(
-                      isDowngrade
-                        ? "tiers.timing.downgradeHeading"
-                        : "tiers.timing.heading",
-                    )
-                  : requiresSchedule
-                    ? t("tiers.timing.unavailable")
-                    : cancelBeforeInterval
-                      ? t("tiers.timing.cancelBeforeInterval")
-                      : checkoutStartsNow && changeKind !== "interval"
-                        ? t("tiers.timing.nowBody", {
-                            price: checkoutPrice,
-                            credits: tier.creditsLabel,
-                          }) +
-                          " " +
-                          t("tiers.timing.nextAfterCheckout", {
-                            price: checkoutPrice,
-                            date: estimateCheckoutRenewalDate(
-                              effectiveInterval,
-                              locale,
-                            ),
-                          }) +
-                          (subscription?.plannedChange
-                            ? ` ${t("tiers.timing.replacesSchedule")}`
-                            : "")
-                        : viaCheckout
-                          ? t(
-                              checkoutStartsNow
-                                ? "tiers.confirm.checkoutNowBody"
-                                : "tiers.confirm.checkoutLaterBody",
-                              {
-                                plan: planName,
-                                price: checkoutPrice,
-                                period: periodLabel,
-                                credits: tier.creditsLabel,
-                                date: renewalDate,
-                              },
-                            )
-                          : changeKind === "upgrade"
-                            ? t("tiers.confirm.upgradeBody", {
-                                price: tier.priceLabel,
-                                credits: tier.creditsLabel,
-                              })
-                            : changeKind === "downgrade"
-                              ? t("tiers.confirm.downgradeBody", {
-                                  date: renewalDate,
-                                  price: tier.priceLabel,
-                                  credits: tier.creditsLabel,
-                                })
-                              : t("tiers.confirm.intervalBody", {
-                                  plan: planName,
-                                  price: priceLabel,
-                                  period: periodLabel,
-                                  credits: tier.creditsLabel,
-                                })}
+            <DialogDescription className="text-base">
+              {quoteChange.isPending ? (
+                t("tiers.timing.checking")
+              ) : plannedQuote ? (
+                t(
+                  isDowngrade
+                    ? "tiers.timing.downgradeHeading"
+                    : "tiers.timing.heading",
+                )
+              ) : cancelBeforeInterval ? (
+                t("tiers.timing.cancelBeforeInterval")
+              ) : checkoutStartsNow && changeKind !== "interval" ? (
+                <NowTerms
+                  price={checkoutPrice}
+                  credits={tier.creditsLabel}
+                  locale={locale}
+                  interval={effectiveInterval}
+                  replacesSchedule={Boolean(subscription?.plannedChange)}
+                />
+              ) : renewalOnly ? (
+                t(
+                  !quoteError
+                    ? "tiers.timing.notPossible"
+                    : isDowngrade
+                      ? "tiers.timing.downgradeHeading"
+                      : "tiers.timing.heading",
+                )
+              ) : viaCheckout ? (
+                t(
+                  checkoutStartsNow
+                    ? "tiers.confirm.checkoutNowBody"
+                    : "tiers.confirm.checkoutLaterBody",
+                  {
+                    plan: planName,
+                    price: checkoutPrice,
+                    period: periodLabel,
+                    credits: tier.creditsLabel,
+                    date: renewalDate,
+                  },
+                )
+              ) : changeKind === "upgrade" ? (
+                t("tiers.confirm.upgradeBody", {
+                  price: tier.priceLabel,
+                  credits: tier.creditsLabel,
+                })
+              ) : changeKind === "downgrade" ? (
+                t("tiers.confirm.downgradeBody", {
+                  date: renewalDate,
+                  price: tier.priceLabel,
+                  credits: tier.creditsLabel,
+                })
+              ) : (
+                t("tiers.confirm.intervalBody", {
+                  plan: planName,
+                  price: priceLabel,
+                  period: periodLabel,
+                  credits: tier.creditsLabel,
+                })
+              )}
             </DialogDescription>
           </DialogHeader>
           {plannedQuote && (
@@ -542,9 +908,9 @@ export function PlanPicker({
               change={plannedQuote}
               credits={tier.creditsLabel}
               locale={locale}
-              nowPrice={checkoutPrice}
               interval={effectiveInterval}
               replacesSchedule={Boolean(subscription?.plannedChange)}
+              nowPrice={checkoutPrice}
               downgradeFrom={
                 isDowngrade ? currentTierData?.creditsLabel : undefined
               }
@@ -562,7 +928,10 @@ export function PlanPicker({
               }}
             />
           )}
-          <DialogFooter className="gap-2">
+          {renewalOnly && quoteError && !quoteChange.isPending && (
+            <PageError message={quoteError} />
+          )}
+          <DialogFooter className="gap-2 sm:space-x-0">
             <Button
               type="button"
               variant="outline"
@@ -570,12 +939,33 @@ export function PlanPicker({
               onClick={(): void => setConfirmOpen(false)}
             >
               {t(
-                plannedQuote
+                plannedQuote || renewalOnly
                   ? "tiers.timing.keepCurrent"
                   : "tiers.confirm.cancel",
               )}
             </Button>
-            {!plannedQuote && !requiresSchedule && !cancelBeforeInterval && (
+            {renewalOnly &&
+              !plannedQuote &&
+              !quoteChange.isPending &&
+              (quoteError ? (
+                <Button
+                  type="button"
+                  data-testid="plan-quote-again"
+                  onClick={(): void => {
+                    void openConfirmation(tier, effectiveInterval);
+                  }}
+                >
+                  {pageT("tryAgain")}
+                </Button>
+              ) : (
+                // The way that works: end this plan, then pick the other one.
+                <Button asChild>
+                  <Link href={`/${locale}/subscription/overview`}>
+                    {accountT("cancel")}
+                  </Link>
+                </Button>
+              ))}
+            {!plannedQuote && !renewalOnly && !cancelBeforeInterval && (
               <Button
                 type="button"
                 data-testid="plan-change-confirm"
@@ -647,7 +1037,7 @@ function TierCard({
       )}
     >
       <Span className="flex min-h-6 items-center justify-between gap-2">
-        <Span className="text-sm font-semibold text-foreground">{name}</Span>
+        <Span className="text-lg font-semibold text-foreground">{name}</Span>
         <Span
           aria-hidden
           className={cn(
@@ -666,13 +1056,13 @@ function TierCard({
         <Span className="text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
           {(yearly ? tier.yearlyPriceLabel : null) ?? tier.priceLabel}
         </Span>
-        <Span className="text-xs text-muted-foreground">{periodLabel}</Span>
+        <Span className="text-[15px] text-muted-foreground">{periodLabel}</Span>
       </Span>
       <Span className="flex flex-col border-t border-border/60 pt-2.5">
-        <Span className="text-base font-semibold tabular-nums text-primary">
+        <Span className="text-base font-semibold tabular-nums">
           {tier.creditsLabel}
         </Span>
-        <Span className="text-xs text-muted-foreground">{creditsUnit}</Span>
+        <Span className="text-[15px] text-muted-foreground">{creditsUnit}</Span>
       </Span>
       {badge && (
         <Badge
@@ -688,16 +1078,22 @@ function TierCard({
 
 interface PlanActionProps {
   locale: CountryLanguage;
+  /** Why this plan can't change here, as a text key; null = it can. */
+  blocked: ReturnType<typeof changeBlockedReason>;
   state: PlanOfferState;
   changeKind: TierChangeKind | null;
   planName: string;
+  /** Says what the change costs; left out for the short standard text. */
+  label?: string;
+  /** On the credits pages the row says "your plan", not the button. */
+  plain?: boolean;
+  offerPath: string;
   startPending: boolean;
   cardPaymentsBlocked: boolean;
   cryptoAvailable: boolean;
   onStart: () => void;
   /** Set when the current plan was paid once and ends soon. */
   payAgain: { date: string; onSelect: () => void } | null;
-  canSchedule: boolean;
   onChange: () => void;
 }
 
@@ -705,31 +1101,41 @@ interface PlanActionProps {
 function PlanAction({
   locale,
   state,
+  blocked,
   changeKind,
   planName,
+  label: givenLabel,
+  plain = false,
+  offerPath,
   startPending,
   cardPaymentsBlocked,
   cryptoAvailable,
   onStart,
   payAgain,
-  canSchedule,
   onChange,
-}: PlanActionProps): JSX.Element {
+}: PlanActionProps): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
-  const buttonClass = "h-11 w-full md:w-auto md:min-w-48";
+  const { t: pageT } = plansPageTranslation.scopedT(locale);
+  const buttonClass = plain
+    ? "h-auto min-h-12 w-full whitespace-normal px-3 text-[15px] sm:text-base"
+    : "h-11 w-full md:w-auto md:min-w-48";
 
   if (state.mode === "guest") {
     return (
       <Div className="flex flex-col gap-2 md:items-end">
-        <Span className="text-xs text-muted-foreground">
+        <Span className="text-[15px] text-muted-foreground">
           {t("tiers.signInHint")}
         </Span>
         <Div className="flex w-full gap-2 md:w-auto">
           <Button variant="outline" asChild className="h-11 flex-1">
-            <Link href={`/${locale}/user/login`}>{t("buy.login")}</Link>
+            <Link href={authPageHref(locale, "login", offerPath)}>
+              {t("buy.login")}
+            </Link>
           </Button>
           <Button asChild className="h-11 flex-1">
-            <Link href={`/${locale}/user/signup`}>{t("buy.signup")}</Link>
+            <Link href={authPageHref(locale, "signup", offerPath)}>
+              {t("buy.signup")}
+            </Link>
           </Button>
         </Div>
       </Div>
@@ -766,7 +1172,7 @@ function PlanAction({
           {startPending && <Loader2 className="h-4 w-4 animate-spin" />}
           {t("payOnce.payAgain", { days: ONE_TIME_PLAN_DAYS })}
         </Button>
-        <Span className="max-w-sm text-xs text-muted-foreground md:text-right">
+        <Span className="max-w-sm text-[15px] text-muted-foreground md:text-right">
           {t("payOnce.payAgainHint", {
             days: ONE_TIME_PLAN_DAYS,
             date: payAgain.date,
@@ -776,12 +1182,23 @@ function PlanAction({
     );
   }
 
-  const blocked = canSchedule ? null : changeBlockedReason(state.changePath);
   if (blocked) {
+    if (plain && blocked === "errors.tierChange.oneTime") {
+      // The line above has said that it was paid once.
+      return <Span className="text-[15px]">{pageT("afterPaidOnce")}</Span>;
+    }
     if (
       cardPaymentsBlocked &&
       blocked === "errors.tierChange.cardUnavailable"
     ) {
+      // The credits page has said that cards are off, above.
+      if (plain) {
+        return (
+          <Span className="text-[15px]" data-testid="plan-change-blocked">
+            {pageT("changeNeedsCard")}
+          </Span>
+        );
+      }
       return (
         <CardPaymentsBlockedNotice
           locale={locale}
@@ -791,6 +1208,13 @@ function PlanAction({
       );
     }
     // Never a dead button: say why, and what works instead.
+    if (plain) {
+      return (
+        <Span className="text-[15px]" data-testid="plan-change-blocked">
+          {t(blocked)}
+        </Span>
+      );
+    }
     return (
       <Div
         data-testid="plan-change-blocked"
@@ -803,6 +1227,9 @@ function PlanAction({
   }
 
   if (changeKind === "current" || changeKind === null) {
+    if (plain) {
+      return null;
+    }
     return (
       <Div className="flex h-11 items-center justify-center gap-2 rounded-md border border-success/30 bg-success/10 px-4 text-sm font-medium md:justify-end">
         <CheckCircle className="h-4 w-4 text-success" />
@@ -824,13 +1251,13 @@ function PlanAction({
     <Button
       type="button"
       size="lg"
-      variant={changeKind === "upgrade" ? "default" : "outline"}
+      variant={changeKind === "upgrade" || plain ? "default" : "outline"}
       data-testid="plan-change"
       onClick={onChange}
       className={buttonClass}
     >
-      {changeKind === "upgrade" && <ArrowUp className="h-4 w-4" />}
-      {label}
+      {changeKind === "upgrade" && !plain && <ArrowUp className="h-4 w-4" />}
+      {givenLabel ?? label}
     </Button>
   );
 }

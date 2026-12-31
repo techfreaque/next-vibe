@@ -13,6 +13,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
+import { usePriceLocale } from "@/products/account-currency";
 import { formatCreditUnitPrice } from "@/products/credit-money";
 import { getPricingParams } from "@/products/repository-client";
 
@@ -22,20 +23,26 @@ const FAQ_KEYS = ["credit", "unused", "cancel", "free", "api", "pay"] as const;
 
 export function PricingFaq({
   locale,
+  titled = true,
 }: {
   locale: CountryLanguage;
+  /** False where the surrounding row already carries the heading. */
+  titled?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const priceLocale = usePriceLocale(locale);
   const params = {
-    ...getPricingParams(locale),
-    unitPrice: formatCreditUnitPrice(locale),
+    ...getPricingParams(priceLocale),
+    unitPrice: formatCreditUnitPrice(priceLocale),
   };
 
   return (
     <Div data-testid="pricing-faq" className="flex flex-col gap-4 px-1">
-      <H3 className="m-0 text-lg font-semibold tracking-tight">
-        {t("tiers.faq.heading")}
-      </H3>
+      {titled && (
+        <H3 className="m-0 text-lg font-semibold tracking-tight">
+          {t("tiers.faq.heading")}
+        </H3>
+      )}
       <Div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
         {FAQ_KEYS.map((key) => (
           <Div key={key} className="flex flex-col gap-1">

@@ -37,7 +37,6 @@ export const translations: typeof enTranslations = {
       label: "Choisissez un moyen de paiement",
       description: "Choisissez comment payer votre pack de crédits.",
       placeholder: "Choisir un prestataire de paiement",
-      stripe: "Carte, PayPal et portefeuilles",
       stripeDescription: "Carte, PayPal, Apple Pay, Google Pay via Stripe",
       nowpayments: "Cryptomonnaie",
       nowpaymentsDescription: "Payez en Bitcoin, Ethereum et plus encore",
@@ -61,7 +60,7 @@ export const translations: typeof enTranslations = {
       removePack: "Retirer un pack",
       qtyCredits: "{{count}} crédits",
       title: "Pack de crédits",
-      description: "Rechargez votre formule. Les crédits n'expirent jamais.",
+      description: "Rechargez votre offre. Les crédits n'expirent jamais.",
       perPack: "/ pack",
       features: {
         credits: "{{count}} crédits inclus",
@@ -69,14 +68,14 @@ export const translations: typeof enTranslations = {
         bestFor: "S'ajoute à vos crédits mensuels",
       },
       planRequired: {
-        title: "Les packs rechargent une formule",
-        body: "Démarrez d'abord une formule, puis ajoutez des packs quand vous êtes à court. Formules dès {{price}} par mois.",
-        cta: "Voir les formules",
+        title: "Les packs rechargent une offre",
+        body: "Démarrez d'abord une offre, puis ajoutez des packs quand vous êtes à court. Offres dès {{price}} par mois.",
+        cta: "Voir les offres",
       },
       logIn: "Se connecter",
       signUp: "S'inscrire",
       signInToBuy:
-        "Les packs rechargent une formule. Créez un compte gratuit et démarrez d'abord une formule.",
+        "Les packs rechargent une offre. Créez un compte gratuit et démarrez d'abord une offre.",
       totalSummary:
         "{{totalCredits}} crédits au total · {{totalPrice}} au total",
     },
@@ -99,9 +98,9 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       planRequired: {
-        title: "Formule requise",
+        title: "Offre requise",
         description:
-          "Les packs de crédits rechargent une formule active. Choisissez d'abord une formule, puis ajoutez des packs quand vous voulez.",
+          "Les packs de crédits rechargent une offre active. Choisissez d'abord une offre, puis ajoutez des packs quand vous voulez.",
       },
       validation: {
         title: "Erreur de validation",

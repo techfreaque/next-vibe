@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
       label: "Pilih metode pembayaran",
       description: "Pilih cara membayar paket kredit Anda.",
       placeholder: "Pilih penyedia pembayaran",
-      stripe: "Kartu, PayPal, dan dompet digital",
       stripeDescription:
         "Kartu, PayPal, Apple Pay, dan Google Pay lewat Stripe",
       nowpayments: "Aset kripto",

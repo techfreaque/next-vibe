@@ -9,30 +9,13 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { Button } from "next-vibe/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "next-vibe/ui/components/dialog";
-import { Div } from "next-vibe/ui/components/div";
-import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
-import { Info } from "next-vibe/ui/components/icons/Info";
-import { Smartphone } from "next-vibe/ui/components/icons/Smartphone";
-import { Span } from "next-vibe/ui/components/span";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
-import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
-import { CryptoCheckoutOption } from "@/payment/checkout/crypto-checkout-option";
-import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
-import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { PaymentMethodDialog } from "@/payment/checkout/payment-method-dialog";
+import type { PaymentProviderValue } from "@/payment/enum";
 
 import { scopedTranslation } from "../i18n";
-import { ONE_TIME_PLAN_DAYS } from "../one-time-plan";
 
 interface PlanProviderDialogProps {
   open: boolean;
@@ -44,9 +27,13 @@ interface PlanProviderDialogProps {
   /** True when card payments are blocked on the viewer's account. */
   cardPaymentsBlocked?: boolean;
   cryptoMinUsd: number;
+  /** The plan and its price, shown above the methods. */
+  summary?: string;
   /** US list price of the plan being bought (crypto floor check). */
   amountUsd: number;
   allowStripe?: boolean;
+  /** The buyer tapped "Pay with crypto": no list of methods. */
+  cryptoOnly?: boolean;
   /** Offer UPI: the visitor is in India and buys a monthly plan. */
   upiAvailable?: boolean;
   /** prefillEmail: NOWPayments "fill in my email" box; true for card picks. */
@@ -65,13 +52,14 @@ export function PlanProviderDialog({
   nowPaymentsAcceptsCards,
   cardPaymentsBlocked = false,
   cryptoMinUsd,
+  summary,
   amountUsd,
   allowStripe = true,
+  cryptoOnly = false,
   upiAvailable = false,
   onSelect,
 }: PlanProviderDialogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: tCheckout } = checkoutScopedTranslation.scopedT(locale);
 
   const visibility = resolveCheckoutMethodVisibility({
     checkoutProviders,
@@ -81,119 +69,18 @@ export function PlanProviderDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("checkout.form.fields.provider.label")}</DialogTitle>
-          <DialogDescription>
-            {t("checkout.form.fields.provider.description")}
-            <Span className="mt-1 block">{tCheckout("guardianConsent")}</Span>
-          </DialogDescription>
-        </DialogHeader>
-        <Div className="grid gap-4 py-4">
-          {visibility.cardPaymentsBlocked && (
-            <CardPaymentsBlockedNotice
-              locale={locale}
-              cryptoAvailable={visibility.showCryptoOption}
-            />
-          )}
-          {visibility.showCardPausedNotice && (
-            <Div
-              data-testid="card-checkout-paused"
-              className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/15 p-3 text-sm text-warning"
-            >
-              <Info className="h-4 w-4 mt-0.5 shrink-0" />
-              {tCheckout("availability.cardPaused")}
-            </Div>
-          )}
-          {visibility.showWhopOption && upiAvailable && (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="upi-option"
-              className="h-auto p-4 justify-start whitespace-normal"
-              onClick={() => onSelect(PaymentProvider.WHOP, true, true)}
-            >
-              <Smartphone className="h-6 w-6 text-primary mr-3" />
-              <Div className="min-w-0 text-left">
-                <Div className="font-semibold">
-                  {tCheckout("availability.upiLabel")}
-                </Div>
-                <Div className="text-sm text-muted-foreground">
-                  {tCheckout("availability.upiDescription", {
-                    days: ONE_TIME_PLAN_DAYS,
-                  })}
-                </Div>
-              </Div>
-            </Button>
-          )}
-          {visibility.showWhopOption && (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="whop-card-option"
-              className="h-auto p-4 justify-start whitespace-normal"
-              onClick={() => onSelect(PaymentProvider.WHOP, true)}
-            >
-              <CreditCard className="h-6 w-6 text-primary mr-3" />
-              <Div className="min-w-0 text-left">
-                <Div className="font-semibold">
-                  {tCheckout("availability.whopCardLabel")}
-                </Div>
-                <Div className="text-sm text-muted-foreground">
-                  {tCheckout(
-                    upiAvailable
-                      ? "availability.cardRenewsDescription"
-                      : "availability.whopCardDescription",
-                  )}
-                </Div>
-              </Div>
-            </Button>
-          )}
-          {visibility.showStripeOption && (
-            <Button
-              type="button"
-              variant="outline"
-              className={cn(
-                "h-auto p-4 justify-start whitespace-normal",
-                visibility.showCardPausedNotice && "order-last",
-              )}
-              onClick={() => onSelect(PaymentProvider.STRIPE, true)}
-              disabled={visibility.showCardPausedNotice}
-            >
-              <CreditCard className="h-6 w-6 text-primary mr-3" />
-              <Div className="min-w-0 text-left">
-                <Div className="font-semibold">{t("buy.provider.stripe")}</Div>
-                <Div className="text-sm text-muted-foreground">
-                  {t("buy.provider.stripeDescription")}
-                </Div>
-              </Div>
-            </Button>
-          )}
-          {visibility.showCryptoOption && (
-            <CryptoCheckoutOption
-              locale={locale}
-              amountUsd={amountUsd}
-              minimumUsd={cryptoMinUsd}
-              acceptsCards={visibility.cryptoAcceptsCards}
-              title={
-                visibility.cryptoAcceptsCards
-                  ? tCheckout("availability.nowpaymentsCardLabel")
-                  : t("buy.provider.nowpayments")
-              }
-              description={
-                visibility.cryptoAcceptsCards
-                  ? tCheckout("availability.nowpaymentsCardDescription")
-                  : t("buy.provider.nowpaymentsDescription")
-              }
-              belowMinimumNotice={t("buy.provider.cryptoAmountTooLow")}
-              onSelect={(prefillEmail) =>
-                onSelect(PaymentProvider.NOWPAYMENTS, prefillEmail)
-              }
-            />
-          )}
-        </Div>
-      </DialogContent>
-    </Dialog>
+    <PaymentMethodDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      locale={locale}
+      visibility={visibility}
+      cryptoOnly={cryptoOnly}
+      upiAvailable={upiAvailable}
+      summary={summary}
+      amountUsd={amountUsd}
+      cryptoMinUsd={cryptoMinUsd}
+      belowMinimumNotice={t("buy.provider.cryptoAmountTooLow")}
+      onSelect={onSelect}
+    />
   );
 }

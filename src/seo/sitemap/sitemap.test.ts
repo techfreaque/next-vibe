@@ -210,6 +210,7 @@ describe("sitemap.xml", () => {
       "/story/business",
       "/story/build-a-skill",
       "/subscription/overview",
+      "/subscription/prices",
       "/skills",
       "/models",
       "/models/changelog",

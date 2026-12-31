@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Escolha a frequência de cobrança",
         },
         provider: {
-          label: "Provedor de pagamento",
-          description: "Escolha como você quer pagar",
           placeholder: "Selecione o provedor de pagamento",
         },
         metadata: {
@@ -755,8 +753,7 @@ export const translations: typeof enTranslations = {
       "Sua assinatura será cancelada em {{date}}. Seu acesso continua até essa data.",
     keep: {
       button: "Continuar com {{plan}}",
-      note:
-        "Se você mantiver, hoje não paga nada. Depois ela renova em {{date}}.",
+      note: "Se você mantiver, hoje não paga nada. Depois ela renova em {{date}}.",
       notePrice:
         "Se você mantiver, hoje não paga nada e em {{date}} paga {{price}}.",
       failed:
@@ -777,9 +774,12 @@ export const translations: typeof enTranslations = {
       "É comum o banco aguardar sua confirmação por 3D Secure ou por código de uso único (OTP).",
     indiaMandate:
       "Seu cartão é da Índia. Bancos indianos exigem uma autorização eletrônica aprovada (e-mandate) para cobranças recorrentes no cartão. Acima de ₹15,000, você precisa confirmar cada cobrança com um código de uso único (OTP). Confira os avisos por SMS ou no app do banco antes de cada renovação.",
-    retry: "Aprovar ou tentar pagar novamente",
-    buyPack: "Comprar pacote de créditos",
+    retry: "Tentar pagar de novo",
+    buyPack: "Comprar um pacote",
     payCrypto: "Pagar com cripto",
+    packOnly:
+      "Seu plano continua ativo até {{date}}. Um pacote adiciona créditos na hora, mas não renova o plano.",
+    packCrypto: "Pacote com cripto",
   },
   checkoutTip: {
     title: "O banco pediu um código?",
@@ -893,8 +893,6 @@ export const translations: typeof enTranslations = {
       confirm:
         "Você paga agora a diferença até o fim deste período. Os créditos extras entram na hora.",
       confirmButton: "Mudar de plano agora",
-      confirmCheckout:
-        "Abre o pagamento com cartão do novo plano. Ele começa hoje com todos os créditos, e os que você já tem ficam.",
       cancel: "Cancelar",
       working: "Mudando de plano...",
     },
@@ -919,36 +917,31 @@ export const translations: typeof enTranslations = {
       downgradeHeading:
         "Seu novo plano começa quando o período de cobrança atual terminar.",
       now: "Fazer upgrade agora",
+      nowTitle: "Agora: {{price}} hoje",
       nowBody:
-        "Pague {{price}} hoje. O novo ciclo de cobrança começa hoje com {{credits}} créditos. Você perde os dias restantes do plano atual. Seus créditos atuais mantêm as datas de vencimento.",
+        "O novo ciclo de cobrança começa hoje com {{credits}} créditos por mês. Você perde os dias restantes do plano atual. Seus créditos atuais mantêm as datas de vencimento.",
       later: "Mudar em {{date}}",
+      laterTitle: "Em {{date}}: hoje você não paga nada",
       laterBody:
-        "Você não paga nada hoje. Em {{date}}, você paga {{price}} e recebe {{credits}} créditos. Até lá, você mantém seu plano e seus créditos atuais.",
-      planned: "Mudança para {{plan}} em {{date}} · {{price}}",
+        "Em {{date}}, você paga {{price}} e recebe {{credits}} créditos por mês. Até lá, você mantém seu plano e seus créditos atuais.",
+      planned: "Mudança para {{plan}} em {{date}} por\u00a0{{price}}",
       nowInstead: "Fazer upgrade agora",
-      cancel: "Cancelar mudança",
-      canceled: "Sua mudança agendada foi cancelada.",
-      unavailable: "A mudança na renovação está indisponível no momento.",
+      cancel: "Desfazer a mudança",
+      canceled: "A mudança foi desfeita. Você continua com o plano atual.",
+      unavailable:
+        "Não deu certo agora. Nada mudou. Tente de novo daqui a pouco.",
       notPossible:
         "Este plano não muda sozinho. Cancele: ele continua seu até o último dia pago. Depois, escolha o novo aqui. Até lá, você não paga nada.",
       cancelFailed:
         "Não deu certo agora. A mudança continua agendada. Tente de novo daqui a pouco.",
       keepCurrent: "Manter meu plano atual",
     },
-    examples: {
-      heading: "O que dá para fazer com {{credits}} créditos por mês?",
-      subheading:
-        "Veja quantas mensagens você pode enviar por mês em alguns dos modelos mais usados.",
-      perMessage: "cerca de {{credits}} créditos por mensagem",
-      messages: "cerca de {{amount}} mensagens",
-      note: "Medido em conversas reais dos nossos assinantes. Conversas longas custam mais; perguntas curtas, menos.",
-    },
     faq: {
       heading: "Dúvidas antes de pagar",
       credit: {
         question: "Quanto vale um crédito?",
         answer:
-          "Um crédito vale {{unitPrice}}. Modelos leves custam menos de um crédito por mensagem. Os mais avançados custam mais. Os exemplos acima usam os preços reais de cada modelo.",
+          "Um crédito vale {{unitPrice}}. Uma pergunta curta a um modelo leve custa menos de um crédito. Uma resposta em um chat longo com um modelo avançado custa muito mais.",
       },
       unused: {
         question: "O que acontece com os créditos que sobram?",
@@ -1005,6 +998,7 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Você paga agora a diferença até o fim deste período e recebe os créditos extras na hora. A partir da próxima renovação, serão {{price}} por mês por {{credits}} créditos.",
       upgradeButton: "Pagar e mudar de plano",
+      downgradeTo: "Mudar para o plano {{plan}}",
       downgradeAt: "Mudar em {{date}}",
       downgradeAtBody:
         "Você mantém seu plano e seus créditos atuais até {{date}}. Hoje não haverá cobrança. A partir dessa data, você paga {{price}} {{period}} e recebe {{credits}} créditos por mês em vez de {{previousCredits}}. Você mantém acesso aos mesmos recursos.",
@@ -1036,11 +1030,6 @@ export const translations: typeof enTranslations = {
   },
   buy: {
     provider: {
-      stripe: "Cartão, PayPal e carteiras digitais",
-      stripeDescription: "Cartão, PayPal, Apple Pay e Google Pay pelo Stripe",
-      nowpayments: "Cripto (NowPayments)",
-      nowpaymentsDescription:
-        "Pague com Bitcoin, Ethereum e outras criptomoedas",
       cryptoAmountTooLow:
         "O valor está abaixo do mínimo para cripto. Escolha a cobrança anual ou um plano de valor maior.",
     },

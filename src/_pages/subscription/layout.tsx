@@ -17,14 +17,18 @@ import type { JSX, ReactNode } from "react";
 
 import Footer from "@/_pages/story/_components/footer";
 import { Navbar } from "@/_pages/story/_components/nav/navbar";
+import { ViewerTimeZoneProvider } from "@/credits/account/viewer-time-zone-provider";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { AnswerAveragesProvider } from "@/credits/answer-averages-context";
 import { readAnswerAverages } from "@/credits/answer-averages-repository";
 import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-status-provider";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
+import { AccountCurrencyProvider } from "@/products/account-currency";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { accountNavItems } from "@/user/private/account-nav-items";
+
+import { readViewerTimeZone } from "./shared-loader";
 
 export interface SubscriptionLayoutData {
   locale: CountryLanguage;
@@ -35,6 +39,10 @@ export interface SubscriptionLayoutData {
   projectUrl: string;
   /** Visitor's own newsletter status, so footer promos render right on SSR */
   newsletterStatus: StatusGetResponseOutput | undefined;
+  /** The browser's time zone from its cookie, null on a first visit. */
+  timeZone: string | null;
+  /** What this account is billed in, null while it never paid for a plan. */
+  accountCurrency: string | null;
   /** What answers cost members; null when it could not be read. */
   answerAverages: AnswerAverages | null;
   children?: ReactNode;
@@ -56,6 +64,7 @@ export async function tanstackLoader({
 
   let userProfile: StandardUserType | undefined = undefined;
   let hasSubscription = false;
+  let accountCurrency: string | null = null;
   if (!user.isPublic) {
     // DB state only: webhooks keep it current. A live Stripe check here ran
     // on every page view of every subscriber.
@@ -76,16 +85,19 @@ export async function tanstackLoader({
       subscriptionResponse.success &&
       subscriptionResponse.data.status === SubscriptionStatus.ACTIVE;
 
+    accountCurrency = subscriptionResponse.success
+      ? (subscriptionResponse.data.accountCurrency ?? null)
+      : null;
+
     userProfile = userProfileResponse.success
       ? userProfileResponse.data
       : undefined;
   }
 
-  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
   const { getEnvAvailability } =
     await import("next-vibe/agent/availability/env-availability");
   const totalModelCount = getAvailableChatModelCount(
-    isAdmin,
+    false,
     await getEnvAvailability(),
   );
 
@@ -93,8 +105,6 @@ export async function tanstackLoader({
     user,
     logger,
   );
-
-  const answerAverages = await readAnswerAverages(logger);
 
   return {
     locale,
@@ -104,7 +114,9 @@ export async function tanstackLoader({
     totalModelCount,
     projectUrl: coreClientEnv.NEXT_PUBLIC_PROJECT_URL,
     newsletterStatus,
-    answerAverages,
+    timeZone: await readViewerTimeZone(),
+    accountCurrency,
+    answerAverages: await readAnswerAverages(logger),
   };
 }
 
@@ -116,6 +128,8 @@ export function TanstackPage({
   totalModelCount,
   projectUrl,
   newsletterStatus,
+  timeZone,
+  accountCurrency,
   answerAverages,
   children,
 }: SubscriptionLayoutData): JSX.Element {
@@ -131,9 +145,13 @@ export function TanstackPage({
             navigationItems={accountNavItems}
             totalModelCount={totalModelCount}
           />
-          <AnswerAveragesProvider value={answerAverages}>
-            {children}
-          </AnswerAveragesProvider>
+          <ViewerTimeZoneProvider timeZone={timeZone}>
+            <AccountCurrencyProvider currency={accountCurrency}>
+              <AnswerAveragesProvider value={answerAverages}>
+                {children}
+              </AnswerAveragesProvider>
+            </AccountCurrencyProvider>
+          </ViewerTimeZoneProvider>
           <Footer
             locale={locale}
             projectUrl={projectUrl}

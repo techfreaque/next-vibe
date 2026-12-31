@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
       label: "Vybrať spôsob platby",
       description: "Vyber si, ako chceš zaplatiť za balík kreditov.",
       placeholder: "Vybrať poskytovateľa platby",
-      stripe: "Karta, PayPal a digitálne peňaženky",
       stripeDescription: "Karta, PayPal, Apple Pay a Google Pay cez Stripe",
       nowpayments: "Kryptomena",
       nowpaymentsDescription:

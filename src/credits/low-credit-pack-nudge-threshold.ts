@@ -7,6 +7,11 @@
  * 50% of the monthly plan allowance).
  */
 
+import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
+
+/** Under a fifth of the signed-in monthly allowance counts as running low. */
+export const LOW_CREDIT_BALANCE = FREE_CREDIT_SIGNED_IN_TOTAL / 5;
+
 export interface LowCreditPackNudgeData {
   remainingCredits: number;
   thresholdCredits: number;

@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
           description: "Ressourcenkonflikt aufgetreten",
         },
         noActiveSubscription: {
-          title: "Aktives Abonnement erforderlich",
+          title: "Aktives Abo erforderlich",
           description: "Credit-Pakete gibt es nur mit aktivem Abo",
         },
       },
@@ -142,21 +142,21 @@ export const translations: typeof enTranslations = {
       web: "Webchat",
       incognito: "Inkognito-Chat",
       guest: "Web als Gast",
-      native: "Native App",
-      cliMcp: "CLI oder MCP",
+      native: "App",
+      cliMcp: "Terminal oder verknüpfte App",
       api: "API-Schlüssel",
-      remote: "Verbundene Instanz",
+      remote: "Cloud-Sync",
       task: "Hintergrundaufgabe",
-      aiTool: "KI-Tool-Aufruf",
+      aiTool: "Werkzeug im Chat",
       unknown: "Unbekannt",
     },
     freeStatus: {
       active: "Gratis-Credits aktiv",
-      verifyEmail: "E-Mail bestätigen, um die Konto-Credits freizuschalten",
+      verifyEmail: "E-Mail bestätigen und Konto-Credits erhalten",
       subnetLimit: "Geteilte Gratis-Credits",
     },
     creditType: {
-      userSubscription: "Benutzer-Abonnement-Credits",
+      userSubscription: "Benutzer-Abo-Credits",
       leadFree: "Lead-Gratis-Credits",
     },
     creditFeature: {
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
       memoryEmbedding: "Gedächtnis-Einbettung",
     },
     historyDirection: {
-      in: "Gutschriften",
+      in: "Erhalten",
       out: "Verbrauch",
     },
     historyUsageKind: {
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
     },
     transactionType: {
       purchase: "Kauf",
-      subscription: "Abonnement",
+      subscription: "Abo",
       usage: "Verbrauch",
       expiry: "Ablauf",
       freeTier: "Kostenlos",
@@ -225,7 +225,7 @@ export const translations: typeof enTranslations = {
       packUnknown: "Paket, Herkunft nicht erfasst",
     },
     packType: {
-      subscription: "Abonnement",
+      subscription: "Abo",
       permanent: "Dauerhaft",
       bonus: "Bonus",
       earned: "Verdient",
@@ -264,7 +264,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Credits abgelaufen",
-        description: "Alte Abonnement-Credits erfolgreich abgelaufen",
+        description: "Alte Abo-Credits erfolgreich abgelaufen",
       },
       errors: {
         unauthorized: {
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
       },
     },
     task: {
-      description: "Lässt täglich alte Abonnement-Credits verfallen.",
+      description: "Lässt täglich alte Abo-Credits verfallen.",
       error: "Fehler beim Ablaufen von Credits",
     },
   },
@@ -356,7 +356,7 @@ export const translations: typeof enTranslations = {
     balance: {
       subscribe: "Abos ansehen",
       freePlanHint:
-        "Mit einem bestätigten Konto sind bis zu {{count}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}. Tarife starten bei {{planPrice}} für {{subCredits}} Credits im Monat.",
+        "Mit einem bestätigten Konto sind bis zu {{count}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}. Abos gibt es ab {{planPrice}} für {{subCredits}} Credits im Monat.",
       lowBalance: {
         title: "Noch {{count}} Credits",
         emptyTitle: "Deine Credits sind aufgebraucht",
@@ -374,7 +374,7 @@ export const translations: typeof enTranslations = {
         buyTabDescription:
           "Unten einmalig zubuchen: {{packCredits}} dauerhafte Credits für {{packPrice}}. Verfallen nie, kein automatischer Kauf.",
       },
-      freePlan: "Du nutzt den Gratis-Tarif",
+      freePlan: "Du nutzt das Gratis-Konto",
       noPlanWithCredits: "Kein aktives Abo",
       noPlanWithCreditsHint:
         "Deine {{count}} Abo-Credits bleiben bis zu ihrem Ablauf. Ein Abo füllt sie jeden Monat wieder auf, ab {{planPrice}}.",
@@ -393,7 +393,7 @@ export const translations: typeof enTranslations = {
         title: "Ablaufende Credits",
         description: "Abo-Credits, jeden Abrechnungszyklus neu",
         descriptionNoPlan: "Befristet. Gerade füllt kein Abo sie auf",
-        adminDescription: "Zeitlich begrenzte Credits (Abonnementzyklus)",
+        adminDescription: "Zeitlich begrenzte Credits (Abo-Zyklus)",
       },
       permanent: {
         title: "Permanente Credits",
@@ -424,7 +424,7 @@ export const translations: typeof enTranslations = {
       content: "Gesamt-Credits",
     },
     expiring: {
-      content: "Ablaufende Credits (Abonnement)",
+      content: "Ablaufende Credits (Abo)",
     },
     permanent: {
       content: "Permanente Credits (Pakete)",
@@ -480,7 +480,7 @@ export const translations: typeof enTranslations = {
         description: "Ein unerwarteter Fehler ist aufgetreten",
       },
       noActiveSubscription: {
-        title: "Aktives Abonnement erforderlich",
+        title: "Aktives Abo erforderlich",
         description: "Credit-Pakete gibt es nur mit aktivem Abo",
       },
       unsavedChanges: {
@@ -492,7 +492,7 @@ export const translations: typeof enTranslations = {
         description: "Ressourcenkonflikt aufgetreten",
       },
       no_active_subscription: {
-        title: "Aktives Abonnement erforderlich",
+        title: "Aktives Abo erforderlich",
         description: "Credit-Pakete gibt es nur mit aktivem Abo",
       },
     },
@@ -531,13 +531,22 @@ export const translations: typeof enTranslations = {
       totals: "Summen",
       allTypes: "Alle Arten",
       filteredBy: "Gefiltert nach",
-      clearFilters: "Alle entfernen",
+      period: {
+        label: "Zeitraum",
+        today: "Heute",
+        yesterday: "Gestern",
+        month: "Dieser Monat",
+      },
+      clearFilters: "Filter zurücksetzen",
+      filters: "Filter",
       removeFilter: "Filter entfernen",
-      spent: "Credit-Abgänge",
-      granted: "Credit-Zugänge",
+      spent: "Verbraucht",
+      granted: "Erhalten",
+      gone: "Verfallen oder abgezogen",
       entries: "Einträge",
       periodHint: "Im gefilterten Zeitraum",
       emptyFiltered: "Keine Einträge für diese Filter.",
+      emptyPeriod: "Keine Einträge in diesem Zeitraum",
       direction: {
         label: "Anzeigen",
         all: "Alles",
@@ -580,8 +589,6 @@ export const translations: typeof enTranslations = {
       openLead: "Lead öffnen",
       openPayouts: "Partnerauszahlungen ansehen",
       loading: "Credit-Verlauf wird geladen…",
-      delta: "{{amount}} Credits",
-      entryBalance: "Saldo nach Buchung: {{count}} Credits",
       emptyHint: "Jeder Credit, der rein- oder rausgeht, landet hier.",
       title: "Credit-Verlauf abrufen",
       titleShort: "Credit-Verlauf",
@@ -756,7 +763,7 @@ export const translations: typeof enTranslations = {
       },
       amount: {
         label: "Betrag in Credits",
-        description: "Geben Sie mindestens 1 Credit als ganze Zahl ein.",
+        description: "Gib mindestens 1 Credit als ganze Zahl ein.",
         placeholder: "z. B. 25",
       },
       paymentReference: {

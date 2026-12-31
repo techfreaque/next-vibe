@@ -45,6 +45,7 @@ import type { JSX, ReactNode } from "react";
 import {
   AUTH_TOKEN_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
+  TIME_ZONE_COOKIE_NAME,
 } from "@/env/constants";
 import { scopedTranslation } from "@/seo/i18n";
 import { buildSiteStructuredData } from "@/seo/page-structured-data";
@@ -65,6 +66,12 @@ export const viewport: Viewport = rootViewport;
  * navigation Server-Timing (proxy.ts).
  */
 const DOCUMENT_HINTS_SCRIPT = `(function(){try{var d=document;if(new RegExp("(?:^|;\\\\s*)"+${JSON.stringify(SESSION_HINT_COOKIE_NAME)}+"=1(?:;|$)").test(d.cookie))d.documentElement.setAttribute("data-signed-in","");var t=(performance.getEntriesByType("navigation")[0]||{}).serverTiming||[],n=null;for(var i=0;i<t.length;i++){if(t[i].name===${JSON.stringify(VERIFIED_CRAWLER_TIMING_METRIC)})n=${JSON.stringify(VERIFIED_CRAWLER_META_NAME)};else if(t[i].name===${JSON.stringify(DOCUMENT_LEAD_TIMING_METRIC)}&&t[i].description==="degraded")n=${JSON.stringify(LEADLESS_DOCUMENT_META_NAME)}}if(n&&!d.querySelector('meta[name="'+n+'"]')){var e=d.createElement("meta");e.name=n;e.content="1";d.head.appendChild(e)}}catch(e){}})();`;
+
+/**
+ * Tells the server the browser's time zone, for the times it renders. Only
+ * for people who are signed in: nobody else has times to read here.
+ */
+const TIME_ZONE_SCRIPT = `(function(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(/^[\\w+\\-/]+$/.test(z||""))document.cookie=${JSON.stringify(TIME_ZONE_COOKIE_NAME)}+"="+z+";path=/;max-age=31536000;samesite=lax"+(location.protocol==="https:"?";secure":"")}catch(e){}})();`;
 
 interface RootLayoutMetaProps {
   params: Promise<{ locale: CountryLanguage }>;
@@ -212,6 +219,12 @@ export function TanstackPage({
             __html: `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)theme_v2=(light|dark|system)/);if(m)localStorage.setItem('theme_v2',m[1]);}catch(e){}})();`,
           }}
         />
+        {sessionCookie && (
+          <Script
+            id="time-zone"
+            dangerouslySetInnerHTML={{ __html: TIME_ZONE_SCRIPT }}
+          />
+        )}
         {/* Static pages are one HTML for everyone: restore the visitor's
             session chrome and document markers before first paint. */}
         <Script

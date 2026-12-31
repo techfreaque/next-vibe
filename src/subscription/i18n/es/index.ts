@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Elige la frecuencia de facturación",
         },
         provider: {
-          label: "Proveedor de pagos",
-          description: "Elige cómo pagar",
           placeholder: "Selecciona el proveedor de pagos",
         },
         metadata: {
@@ -771,9 +769,12 @@ export const translations: typeof enTranslations = {
       "Muchas veces el banco retiene el pago hasta que lo apruebes (3D Secure o código OTP).",
     indiaMandate:
       "Tu tarjeta es de India: los bancos indios solo permiten cobros recurrentes con tarjeta si hay un e-mandato aprobado, y por encima de 15.000 ₹ cada cobro pide tu OTP. Antes de cada renovación, atento al SMS o aviso de la app de tu banco.",
-    retry: "Aprobar o reintentar el pago",
-    buyPack: "Recargar con un paquete de créditos",
+    retry: "Reintentar el pago",
+    buyPack: "Comprar un paquete",
     payCrypto: "Pagar con cripto",
+    packOnly:
+      "Tu suscripción sigue activa hasta el {{date}}. Un paquete te da créditos al momento, pero no renueva la suscripción.",
+    packCrypto: "Paquete con cripto",
   },
   checkoutTip: {
     title: "¿Tu tarjeta pide un código?",
@@ -885,8 +886,6 @@ export const translations: typeof enTranslations = {
       confirm:
         "Pagas la diferencia por lo que queda del período y recibes los créditos extra al instante.",
       confirmButton: "Cambiar de plan ahora",
-      confirmCheckout:
-        "Se abre el pago con tarjeta del nuevo plan. Empieza hoy con todos sus créditos y conservas los que ya tienes.",
       cancel: "Cancelar",
       working: "Cambiando de plan…",
     },
@@ -911,35 +910,31 @@ export const translations: typeof enTranslations = {
       downgradeHeading:
         "Tu nuevo plan empieza al terminar el periodo de facturación actual.",
       now: "Mejorar el plan ahora",
+      nowTitle: "Ahora: {{price}} hoy",
       nowBody:
-        "Paga {{price}} hoy. El nuevo período de facturación empieza hoy con {{credits}} créditos. Los días que queden del plan actual se pierden. Los créditos que ya tienes conservan su fecha de vencimiento.",
+        "El nuevo período de facturación empieza hoy con {{credits}} créditos al mes. Los días que queden del plan actual se pierden. Los créditos que ya tienes conservan su fecha de vencimiento.",
       later: "Cambiar el {{date}}",
+      laterTitle: "El {{date}}: hoy no pagas nada",
       laterBody:
-        "Hoy no pagas nada. El {{date}} pagarás {{price}} y recibirás {{credits}} créditos. Hasta entonces conservas tu plan y tus créditos actuales.",
-      planned: "Cambio a {{plan}} el {{date}} · {{price}}",
+        "El {{date}} pagarás {{price}} y recibirás {{credits}} créditos al mes. Hasta entonces conservas tu plan y tus créditos actuales.",
+      planned: "Cambio a {{plan}} el {{date}} por\u00a0{{price}}",
       nowInstead: "Mejorar el plan ahora",
-      cancel: "Cancelar el cambio",
-      canceled: "Se canceló el cambio programado.",
-      unavailable: "El cambio al renovar no está disponible en este momento.",
+      cancel: "Deshacer el cambio",
+      canceled: "El cambio queda anulado. Sigues con tu plan actual.",
+      unavailable:
+        "Ahora mismo no ha funcionado. No ha cambiado nada. Inténtalo de nuevo en un momento.",
       notPossible:
         "Este plan no puede cambiar solo. Cancélalo: lo conservas hasta el último día pagado. Después eliges aquí el nuevo. Hasta entonces no pagas nada.",
       cancelFailed:
         "Ahora mismo no ha funcionado. El cambio sigue programado. Inténtalo de nuevo en un momento.",
       keepCurrent: "Conservar mi plan actual",
     },
-    examples: {
-      heading: "Lo que te dan {{credits}} créditos al mes",
-      subheading: "Mensajes al mes con algunos modelos populares.",
-      perMessage: "unos {{credits}} créditos por mensaje",
-      messages: "unos {{amount}} mensajes",
-      note: "Medido en chats reales de nuestros suscriptores. Los chats largos cuestan más; las preguntas cortas, menos.",
-    },
     faq: {
       heading: "Preguntas antes de pagar",
       credit: {
         question: "¿Cuánto vale un crédito?",
         answer:
-          "Un crédito vale {{unitPrice}}. Los modelos ligeros cuestan menos de un crédito por mensaje; los punteros, más. Los ejemplos de arriba usan los precios reales de los modelos.",
+          "Un crédito vale {{unitPrice}}. Una pregunta corta a un modelo ligero gasta menos de un crédito; una respuesta en un chat largo con un modelo puntero, muchos más.",
       },
       unused: {
         question: "¿Qué pasa con los créditos que no uso?",
@@ -997,6 +992,7 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Pagas la diferencia por lo que queda del período y recibes los créditos extra al instante. Desde la próxima renovación pagarás {{price}} al mes por {{credits}} créditos.",
       upgradeButton: "Pagar y cambiar de plan",
+      downgradeTo: "Cambiar al plan {{plan}}",
       downgradeAt: "Cambiar el {{date}}",
       downgradeAtBody:
         "Conservas tu plan y tus créditos actuales hasta el {{date}}. Hoy no se cobra nada. A partir de esa fecha pagas {{price}} {{period}} y recibes {{credits}} créditos al mes en lugar de {{previousCredits}}. Mantienes el acceso a las mismas funciones.",
@@ -1028,12 +1024,6 @@ export const translations: typeof enTranslations = {
   },
   buy: {
     provider: {
-      stripe: "Tarjeta, PayPal y billeteras digitales",
-      stripeDescription:
-        "Tarjeta, PayPal, Apple Pay y Google Pay a través de Stripe",
-      nowpayments: "Criptomonedas (NowPayments)",
-      nowpaymentsDescription:
-        "Paga con Bitcoin, Ethereum y otras criptomonedas",
       cryptoAmountTooLow:
         "Este importe no llega al mínimo para cripto. Elige facturación anual o un plan mayor.",
     },

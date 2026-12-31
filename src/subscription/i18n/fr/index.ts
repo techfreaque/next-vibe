@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "La protection contre la fraude à la carte a mis fin à cet abonnement. Excluez-le des résiliations et évitez tout e-mail de satisfaction ou de reconquête.",
     disputedIntro:
       "L’émetteur de la carte a signalé ou contesté le paiement. Le montant a été remboursé et l’abonnement a pris fin. Évitez les e-mails de satisfaction ou de reconquête. Cette alerte remplace toute alerte précédente qui ne mentionnait pas le motif.",
-    plan: "Formule",
+    plan: "Offre",
     provider: "Prestataire",
     status: "Statut",
     accessEnds: "Fin de l’accès",
@@ -54,9 +54,9 @@ export const translations: typeof enTranslations = {
       description: "Configurer les paramètres de la session de paiement",
       fields: {
         planId: {
-          label: "Formule d'abonnement",
-          description: "Choisissez la formule d'abonnement",
-          placeholder: "Choisir une formule",
+          label: "Offre d'abonnement",
+          description: "Choisissez l’offre d'abonnement",
+          placeholder: "Choisir une offre",
         },
         billingInterval: {
           label: "Périodicité de facturation",
@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Choisir la périodicité",
         },
         provider: {
-          label: "Prestataire de paiement",
-          description: "Choisissez comment payer",
           placeholder: "Choisir un prestataire de paiement",
         },
         metadata: {
@@ -153,7 +151,7 @@ export const translations: typeof enTranslations = {
           description: "Paramètres de paiement invalides",
           reason: {
             enterpriseCustomPricing:
-              "La formule ENTERPRISE nécessite un tarif sur mesure",
+              "L’offre ENTERPRISE nécessite un tarif sur mesure",
           },
         },
         network: {
@@ -228,16 +226,16 @@ export const translations: typeof enTranslations = {
   // Subscription plans
   plans: {
     starter: {
-      title: "Formule Starter",
+      title: "Offre Starter",
     },
     professional: {
-      title: "Formule Professional",
+      title: "Offre Professional",
     },
     premium: {
-      title: "Formule Premium",
+      title: "Offre Premium",
     },
     enterprise: {
-      title: "Formule Enterprise",
+      title: "Offre Enterprise",
     },
   },
 
@@ -265,7 +263,7 @@ export const translations: typeof enTranslations = {
     description: "Créer un nouvel abonnement",
     form: {
       title: "Création d'abonnement",
-      description: "Créer un nouvel abonnement avec la formule choisie",
+      description: "Créer un nouvel abonnement avec l’offre choisie",
     },
     errors: {
       validation: {
@@ -285,8 +283,8 @@ export const translations: typeof enTranslations = {
         description: "Vous n'avez pas l'autorisation de créer un abonnement",
       },
       notFound: {
-        title: "Formule introuvable",
-        description: "La formule d'abonnement choisie est introuvable",
+        title: "Offre introuvable",
+        description: "L’offre d'abonnement choisie est introuvable",
       },
       server: {
         title: "Un problème est survenu",
@@ -318,7 +316,7 @@ export const translations: typeof enTranslations = {
     description: "Modifier un abonnement existant",
     form: {
       title: "Modification de l'abonnement",
-      description: "Modifiez votre formule ou votre périodicité de facturation",
+      description: "Modifiez votre offre ou votre périodicité de facturation",
     },
     errors: {
       validation: {
@@ -436,9 +434,9 @@ export const translations: typeof enTranslations = {
   form: {
     fields: {
       planId: {
-        label: "Formule d'abonnement",
-        description: "Choisissez votre formule d'abonnement",
-        placeholder: "Choisir une formule",
+        label: "Offre d'abonnement",
+        description: "Choisissez votre offre d'abonnement",
+        placeholder: "Choisir une offre",
       },
       billingInterval: {
         label: "Périodicité de facturation",
@@ -448,7 +446,7 @@ export const translations: typeof enTranslations = {
       payOnce: {
         label: "Payer une fois pour 30 jours",
         description:
-          "UPI, en Inde uniquement. Un paiement couvre 30 jours d'une formule mensuelle et ne se renouvelle jamais.",
+          "UPI, en Inde uniquement. Un paiement couvre 30 jours d'une offre mensuelle et ne se renouvelle jamais.",
       },
       prefillPaymentEmail: {
         label: "Pré-remplir mon e-mail sur la page de paiement",
@@ -488,7 +486,7 @@ export const translations: typeof enTranslations = {
     id: "ID d'abonnement",
     userId: "ID utilisateur",
     status: "Statut de l'abonnement",
-    planId: "ID de formule",
+    planId: "ID d’offre",
     billingInterval: "Périodicité de facturation",
     currentPeriodStart: "Début de la période en cours",
     currentPeriodEnd: "Fin de la période en cours",
@@ -529,27 +527,26 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       pastDue:
-        "Votre dernier renouvellement est encore en attente. Renouvelez d'abord votre formule, puis changez-en.",
-      notActive:
-        "Votre formule n'est pas active. Démarrez une nouvelle formule.",
+        "Votre dernier renouvellement est encore en attente. Renouvelez d'abord votre offre, puis changez-en.",
+      notActive: "Votre offre n'est pas active. Démarrez une nouvelle offre.",
       oneTime:
-        "Cette formule a été payée en une fois. Choisissez la nouvelle quand elle se termine.",
+        "Cette offre a été payée en une fois. Choisissez la nouvelle quand elle se termine.",
       cryptoNotSupported:
-        "Une formule payée en crypto ne change pas en cours de période. Choisissez la nouvelle quand celle-ci se termine.",
+        "Une offre payée en crypto ne change pas en cours de période. Choisissez la nouvelle quand celle-ci se termine.",
       paymentRequired:
         "Votre banque demande une confirmation pour la mise à niveau. Ouvrez la facture pour la terminer : {{url}}",
-      failed: "Le changement de formule a échoué : {{error}}",
+      failed: "Le changement d’offre a échoué : {{error}}",
       upgraded:
         "Passage à {{plan}}. {{credits}} crédits en plus pour cette période.",
-      changed: "Formule changée : {{plan}}.",
+      changed: "Offre changée : {{plan}}.",
       downgraded:
         "Passage à {{plan}} au prochain renouvellement. Vous gardez vos crédits actuels jusque-là.",
-      unchanged: "Vous avez déjà cette formule.",
+      unchanged: "Vous avez déjà cette offre.",
       yearlyAtRenewal:
-        "Une formule annuelle change au renouvellement, ainsi aucun mois payé n'est perdu. Choisissez la nouvelle à la fin de l'année, ou écrivez au support pour changer plus tôt.",
+        "Une offre annuelle change au renouvellement, ainsi aucun mois payé n'est perdu. Choisissez la nouvelle à la fin de l'année, ou écrivez au support pour changer plus tôt.",
       cardUnavailable:
-        "Le paiement par carte est indisponible pour le moment. Réessayez plus tard, ou écrivez au support et nous changeons votre formule.",
-      checkoutOpened: "Ouverture du paiement de votre nouvelle formule...",
+        "Le paiement par carte est indisponible pour le moment. Réessayez plus tard, ou écrivez au support et nous changeons votre offre.",
+      checkoutOpened: "Ouverture du paiement de votre nouvelle offre...",
     },
     validation: {
       title: "Erreur de validation",
@@ -642,14 +639,14 @@ export const translations: typeof enTranslations = {
   payOnce: {
     picked: "{{plan}} : {{credits}} crédits pour {{days}} jours",
     credits: "{{credits}} crédits pour {{days}} jours",
-    note: "Avec UPI, vous payez une fois pour {{days}} jours, sans renouvellement automatique. Par carte, la formule se renouvelle chaque mois.",
+    note: "Avec UPI, vous payez une fois pour {{days}} jours, sans renouvellement automatique. Par carte, l’offre se renouvelle chaque mois.",
     status:
       "Payé en une fois, actif jusqu'au {{date}}. Pas de renouvellement automatique.",
     payAgain: "Payer les {{days}} prochains jours",
     payAgainHint:
       "Les {{days}} nouveaux jours commencent le {{date}} : vous n'en perdez aucun.",
     nothingToCancel:
-      "Cette formule a été payée en une fois et s'arrête d'elle-même. Il n'y a rien à résilier.",
+      "Cette offre a été payée en une fois et s'arrête d'elle-même. Il n'y a rien à résilier.",
   },
   email: {
     success: {
@@ -690,7 +687,7 @@ export const translations: typeof enTranslations = {
         description:
           "Si vous avez besoin de crédits supplémentaires, vous pouvez acheter {{packCredits}} crédits pour {{packPrice}} à tout moment. Ils s'ajoutent à votre solde mensuel et n'expirent pas.",
       },
-      manageOnce: "Retrouvez votre formule à tout moment dans",
+      manageOnce: "Retrouvez votre offre à tout moment dans",
       manage: "Gérez ou résiliez votre abonnement à tout moment dans",
       manageLink: "les paramètres de votre compte",
       signoff: "Bonnes discussions,\nL'équipe {{appName}}",
@@ -718,8 +715,8 @@ export const translations: typeof enTranslations = {
           description: "L'identifiant du lead associé",
         },
         planName: {
-          label: "Nom de la formule",
-          description: "Le nom de la formule d'abonnement",
+          label: "Nom de l’offre",
+          description: "Le nom de l’offre d'abonnement",
         },
       },
     },
@@ -761,8 +758,7 @@ export const translations: typeof enTranslations = {
       "Votre abonnement sera résilié le {{date}}. Vous gardez l'accès jusque-là.",
     keep: {
       button: "Garder {{plan}}",
-      note:
-        "Si vous le gardez, rien à payer aujourd’hui. Il se renouvellera le {{date}}.",
+      note: "Si vous le gardez, rien à payer aujourd’hui. Il se renouvellera le {{date}}.",
       notePrice:
         "Si vous le gardez, rien à payer aujourd’hui, puis {{price}} le {{date}}.",
       failed:
@@ -778,14 +774,17 @@ export const translations: typeof enTranslations = {
     renewalPaused: "Votre abonnement par carte n’a pas été renouvelé",
     title: "Votre dernier paiement n'est pas passé",
     description:
-      "Votre forfait reste actif jusqu’au {{date}}. D’ici là, vous pouvez acheter un pack de crédits.",
+      "Votre offre reste active jusqu’au {{date}}. D’ici là, vous pouvez acheter un pack de crédits.",
     reason:
       "Souvent, la banque bloque le paiement en attendant votre accord (3D Secure ou code OTP).",
     indiaMandate:
       "Votre carte est indienne : les banques indiennes n'autorisent les prélèvements récurrents par carte qu'avec un e-mandat validé, et au-delà de 15 000 ₹ chaque prélèvement demande votre code OTP. Surveillez le SMS ou la notification de votre banque avant chaque renouvellement.",
-    retry: "Valider ou relancer le paiement",
-    buyPack: "Recharger avec un pack de crédits",
+    retry: "Relancer le paiement",
+    buyPack: "Acheter un pack",
     payCrypto: "Payer en crypto",
+    packOnly:
+      "Votre offre reste active jusqu’au {{date}}. Un pack ajoute des crédits tout de suite, mais ne renouvelle pas l’offre.",
+    packCrypto: "Pack en crypto",
   },
   checkoutTip: {
     title: "Votre carte demande un code ?",
@@ -803,7 +802,7 @@ export const translations: typeof enTranslations = {
     title: "Aucun abonnement actif",
     description:
       "Un abonnement ajoute des crédits chaque mois pour tous les modèles. Vos crédits actuels restent jusqu'à leur expiration.",
-    cta: "Voir les formules",
+    cta: "Voir les offres",
   },
   manage: {
     nowpayments: {
@@ -898,15 +897,13 @@ export const translations: typeof enTranslations = {
       confirm:
         "Vous payez maintenant la différence pour le reste de la période. Les crédits en plus arrivent tout de suite.",
       confirmButton: "Confirmer",
-      confirmCheckout:
-        "Le paiement par carte s'ouvre pour la nouvelle formule. Elle démarre aujourd'hui avec tous ses crédits, et vous gardez ceux que vous avez.",
       cancel: "Annuler",
       working: "Changement en cours...",
     },
     opening: "Ouverture du paiement...",
     secure: "Carte ou crypto.",
     secureCard: "Paiement par carte, réglé en quelques secondes.",
-    allPlans: "Toutes les formules et la crypto",
+    allPlans: "Toutes les offres et la crypto",
     moreOptions: "Crypto et autres options",
     error: "Le paiement ne s'est pas ouvert. Réessayez.",
   },
@@ -922,48 +919,43 @@ export const translations: typeof enTranslations = {
       laterUpgrade: "Passer à l’offre supérieure le {{date}}",
       heading: "Quand souhaitez-vous changer d’abonnement ?",
       downgradeHeading:
-        "Votre nouvelle formule prendra effet à la fin de la période de facturation en cours.",
+        "Votre nouvelle offre prendra effet à la fin de la période de facturation en cours.",
       now: "Passer à l’offre supérieure",
+      nowTitle: "Maintenant : {{price}} aujourd’hui",
       nowBody:
-        "Vous payez {{price}} aujourd’hui. La nouvelle période de facturation commence aujourd’hui avec {{credits}} crédits. Les jours restants de l’offre actuelle sont perdus. Vos crédits actuels gardent leur date d’expiration.",
+        "La nouvelle période de facturation commence aujourd’hui avec {{credits}} crédits par mois. Les jours restants de l’offre actuelle sont perdus. Vos crédits actuels gardent leur date d’expiration.",
       later: "Changer le {{date}}",
+      laterTitle: "Le {{date}} : rien à payer aujourd’hui",
       laterBody:
-        "Vous ne payez rien aujourd’hui. Le {{date}}, vous paierez {{price}} et recevrez {{credits}} crédits. D’ici là, vous gardez votre offre et vos crédits actuels.",
-      planned: "Passage à {{plan}} le {{date}} · {{price}}",
+        "Le {{date}}, vous paierez {{price}} et recevrez {{credits}} crédits par mois. D’ici là, vous gardez votre offre et vos crédits actuels.",
+      planned: "Passage à {{plan}} le {{date}} pour\u00a0{{price}}",
       nowInstead: "Passer à l’offre supérieure maintenant",
-      cancel: "Annuler le changement",
-      canceled: "Votre changement programmé a été annulé.",
+      cancel: "Annuler ce changement",
+      canceled: "Le changement est annulé. Vous gardez votre offre actuelle.",
       unavailable:
-        "Le changement au renouvellement est actuellement indisponible.",
+        "Cela n’a pas marché. Rien n’a changé. Réessayez dans un instant.",
       notPossible:
         "Cette offre ne peut pas changer toute seule. Résiliez-la : vous la gardez jusqu’au dernier jour payé. Ensuite, choisissez la nouvelle ici. D’ici là, vous ne payez rien.",
       cancelFailed:
         "Cela n’a pas marché. Le changement est toujours prévu. Réessayez dans un instant.",
       keepCurrent: "Garder mon offre actuelle",
     },
-    examples: {
-      heading: "Ce que {{credits}} crédits par mois vous offrent",
-      subheading: "Messages par mois avec quelques modèles populaires.",
-      perMessage: "env. {{credits}} crédits par message",
-      messages: "env. {{amount}} messages",
-      note: "Mesuré sur les vraies conversations de nos abonnés. Les longues conversations coûtent plus, les questions courtes moins.",
-    },
     faq: {
       heading: "Questions avant de payer",
       credit: {
         question: "Combien vaut un crédit ?",
         answer:
-          "Un crédit vaut {{unitPrice}}. Les modèles légers coûtent moins d’un crédit par message, les modèles de pointe davantage. Les exemples ci-dessus utilisent les vrais prix des modèles.",
+          "Un crédit vaut {{unitPrice}}. Une question courte à un modèle léger coûte moins d’un crédit, une réponse dans un long chat avec un modèle de pointe bien davantage.",
       },
       unused: {
         question: "Que deviennent les crédits non utilisés ?",
         answer:
-          "Les crédits de la formule couvrent votre mois de facturation et se rechargent au renouvellement. Les packs de crédits n’expirent jamais.",
+          "Les crédits de l’offre couvrent votre mois de facturation et se rechargent au renouvellement. Les packs de crédits n’expirent jamais.",
       },
       cancel: {
         question: "Puis-je résilier ?",
         answer:
-          "Oui, à tout moment, ici même. Vous gardez votre formule et ses crédits jusqu’à la fin de la période payée.",
+          "Oui, à tout moment, ici même. Vous gardez votre offre et ses crédits jusqu’à la fin de la période payée.",
       },
       free: {
         question: "Qu’est-ce qui reste gratuit ?",
@@ -971,9 +963,9 @@ export const translations: typeof enTranslations = {
           "Sans compte, vous pouvez utiliser jusqu’à {{freeCreditsGuest}} crédits gratuits par mois. Jusqu’à {{freeCreditsSignedIn}} crédits gratuits par mois avec un compte vérifié, ou {{freeCreditsMax}} avec le bonus de la newsletter.",
       },
       api: {
-        question: "Une formule débloque-t-elle l’API ?",
+        question: "Puis-je utiliser l’API avec une offre ?",
         answer:
-          "Oui. Toute formule ou tout pack de crédits débloque les clés API pour les clients compatibles OpenAI et Anthropic. Les crédits gratuits, non.",
+          "Oui. Avec toute offre ou tout pack de crédits, vous créez des clés API pour les clients compatibles OpenAI et Anthropic. Les crédits gratuits n’y donnent pas accès.",
       },
       pay: {
         question: "Comment payer ?",
@@ -981,13 +973,13 @@ export const translations: typeof enTranslations = {
       },
       more: "Plus de réponses dans le centre d’aide",
     },
-    heading: "Choisissez votre formule",
+    heading: "Choisissez votre offre",
     subheading:
       "Des crédits neufs chaque mois pour les {{modelCount}} modèles. Sans engagement.",
-    changeHeading: "Changer de formule",
+    changeHeading: "Changer d’offre",
     changeSubheading: "Vous êtes sur {{plan}} : {{credits}} crédits par mois.",
     recommended: "Recommandé",
-    current: "Votre formule",
+    current: "Votre offre",
     perMonth: "/ mois",
     perYear: "/ an",
     creditsPerMonth: "crédits / mois",
@@ -1000,9 +992,9 @@ export const translations: typeof enTranslations = {
       downgrade: "Passer à {{plan}} au renouvellement",
       intervalYearly: "Passer à {{plan}} en annuel",
       intervalMonthly: "Passer à {{plan}} en mensuel",
-      current: "Votre formule actuelle",
+      current: "Votre offre actuelle",
     },
-    signInHint: "Créez un compte gratuit pour démarrer une formule.",
+    signInHint: "Créez un compte gratuit pour démarrer une offre.",
     cryptoHint:
       "Payer en crypto ? Plus, Pro et Ultra au mois ou à l'année, Starter à l'année.",
     confirm: {
@@ -1010,16 +1002,17 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Vous payez maintenant la différence pour le reste de la période, et les crédits en plus arrivent tout de suite. Dès le prochain renouvellement : {{price}} par mois pour {{credits}} crédits.",
       upgradeButton: "Payer et changer",
+      downgradeTo: "Passer à l’offre {{plan}}",
       downgradeAt: "Changer le {{date}}",
       downgradeAtBody:
         "Vous conservez votre offre et vos crédits actuels jusqu’au {{date}}. Aucun prélèvement aujourd’hui. À partir de cette date, vous payez {{price}} {{period}} et recevez {{credits}} crédits par mois au lieu de {{previousCredits}}. Vous gardez accès aux mêmes fonctionnalités.",
       downgradeTitle: "Passer à {{plan}} ?",
       downgradeBody:
-        "Prend effet à votre prochain renouvellement, le {{date}}. D'ici là, vous gardez votre formule et vos crédits. Ensuite : {{price}} par mois pour {{credits}} crédits.",
+        "Prend effet à votre prochain renouvellement, le {{date}}. D'ici là, vous gardez votre offre et vos crédits. Ensuite : {{price}} par mois pour {{credits}} crédits.",
       downgradeButton: "Changer au renouvellement",
       intervalTitle: "Changer de facturation ?",
       intervalBody:
-        "Votre période de facturation repart aujourd'hui et Stripe règle la différence au prorata. Nouvelle formule : {{plan}}, {{price}}{{period}}, {{credits}} crédits par mois.",
+        "Votre période de facturation repart aujourd'hui et Stripe règle la différence au prorata. Nouvelle offre : {{plan}}, {{price}}{{period}}, {{credits}} crédits par mois.",
       intervalButton: "Changer la facturation",
       checkoutNowBody:
         "Vous payez {{price}} {{period}} par carte. L’offre {{plan}} commence aujourd’hui et comprend {{credits}} crédits par mois. Vos crédits actuels gardent leur date d’expiration et votre ancien abonnement cesse de se renouveler.",
@@ -1031,22 +1024,18 @@ export const translations: typeof enTranslations = {
     },
     packsLocked: {
       title: "Packs de crédits : {{price}} les {{credits}} crédits",
-      body: "Les packs rechargent une formule active. Démarrez une formule, puis ajoutez des packs quand vous êtes à court. Ils n'expirent jamais.",
+      body: "Les packs rechargent une offre active. Démarrez une offre, puis ajoutez des packs quand vous êtes à court. Ils n'expirent jamais.",
     },
     topUp: {
       heading: "Recharger",
       subheading:
-        "À court avant le renouvellement ? Les packs s'ajoutent à votre formule et n'expirent jamais.",
+        "À court avant le renouvellement ? Les packs s'ajoutent à votre offre et n'expirent jamais.",
     },
   },
   buy: {
     provider: {
-      stripe: "Carte, PayPal et portefeuilles",
-      stripeDescription: "Carte, PayPal, Apple Pay, Google Pay via Stripe",
-      nowpayments: "Crypto (NowPayments)",
-      nowpaymentsDescription: "Payez en Bitcoin, Ethereum et plus encore",
       cryptoAmountTooLow:
-        "Ce montant est sous le minimum crypto. Choisissez la facturation annuelle ou un plan plus grand.",
+        "Ce montant est sous le minimum crypto. Choisissez la facturation annuelle ou une offre plus grande.",
     },
     login: "Se connecter",
     signup: "S'inscrire gratuitement",

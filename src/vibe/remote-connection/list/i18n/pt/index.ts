@@ -260,6 +260,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cloudSync: "Sincronização na nuvem",
     loading: "Carregando conexões…",
     refresh: "Atualizar conexões",
     back: "Voltar",
@@ -328,7 +329,7 @@ export const translations: typeof enTranslations = {
         "É de código aberto e roda em um notebook, servidor doméstico ou VPS.",
       step2Title: "Vincule pela sua instância",
       step2Body:
-        "Na sua instância, abra Assinatura, depois Sincronização na nuvem e Conectar à nuvem. Informe {{appUrl}} e os dados de acesso desta conta.",
+        "Na sua instância, abra Configurações, depois Sincronização na nuvem e Conectar à nuvem. Informe {{appUrl}} e os dados de acesso desta conta.",
       step3Title: "Escolha o que sincronizar",
       step3Body:
         "Ative a sincronização de memórias, documentos, habilidades, favoritos e conversas separadamente. Você pode mudar essas opções na sua instância quando quiser.",

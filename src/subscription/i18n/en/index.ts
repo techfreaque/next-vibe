@@ -61,8 +61,6 @@ export const translations = {
           placeholder: "Choose billing interval",
         },
         provider: {
-          label: "Payment Provider",
-          description: "Choose how you want to pay",
           placeholder: "Select payment provider",
         },
         metadata: {
@@ -494,7 +492,7 @@ export const translations = {
     retryPaymentUrl: "Retry Payment URL",
     cardCountry: "Card Country",
     recentCardAuthFailure: "Recent Card Authentication Failure",
-    oneTime: "Paid Once",
+    oneTime: "Paid once",
     canPayAgain: "Can Pay Again",
     canKeep: "Can Be Kept",
     upiAvailable: "UPI Available",
@@ -764,9 +762,12 @@ export const translations = {
     reason: "Often the bank held it back for your approval (3D Secure or OTP).",
     indiaMandate:
       "Your card is from India: Indian banks only allow recurring card charges with an approved e-mandate, and charges over ₹15,000 need your OTP every time. Watch for your bank's SMS or app notice before each renewal.",
-    retry: "Approve or retry payment",
+    retry: "Retry the payment",
     buyPack: "Top up with a credit pack",
     payCrypto: "Pay with crypto",
+    packOnly:
+      "Your plan runs until {{date}}. A credit pack adds credits now but doesn’t renew the plan.",
+    packCrypto: "Credit pack with crypto",
   },
   checkoutTip: {
     title: "Card asked for a code?",
@@ -878,8 +879,6 @@ export const translations = {
       confirm:
         "You pay the difference for the rest of this period now. The extra credits land right away.",
       confirmButton: "Upgrade now",
-      confirmCheckout:
-        "Card checkout opens for the new plan. It starts today with its full credits, and the credits you have stay.",
       cancel: "Cancel",
       working: "Upgrading...",
     },
@@ -904,35 +903,31 @@ export const translations = {
       downgradeHeading:
         "Your new plan starts when your current billing period ends.",
       now: "Upgrade now",
+      nowTitle: "Now: {{price}} today",
       nowBody:
-        "Pay {{price}} today. A new billing period starts today with {{credits}} credits. You give up the unused days of your current plan. Credits you already have keep their expiry dates.",
+        "A new billing period starts today with {{credits}} credits a month. You give up the unused days of your current plan. Credits you already have keep their expiry dates.",
       later: "Change on {{date}}",
+      laterTitle: "On {{date}}: nothing today",
       laterBody:
-        "Pay nothing today. Pay {{price}} on {{date}} and get {{credits}} credits. Until then, keep your current plan and credits.",
-      planned: "Changes to {{plan}} on {{date}} · {{price}}",
+        "Pay {{price}} on {{date}} and get {{credits}} credits a month. Until then, keep your current plan and credits.",
+      planned: "Changes to {{plan}} on {{date}} for\u00a0{{price}}",
       nowInstead: "Upgrade now instead",
-      cancel: "Cancel the change",
-      canceled: "Your planned change was canceled.",
-      unavailable: "This change at renewal is currently unavailable.",
+      cancel: "Undo the change",
+      canceled: "The change is off. You keep your current plan.",
+      unavailable:
+        "That didn’t work just now. Nothing has changed. Try again in a moment.",
       notPossible:
         "This plan can’t change by itself. Cancel it: you keep it until the last day you paid for. Then pick the new plan here. Until then you pay nothing.",
       cancelFailed:
         "That didn’t work just now. Your change is still planned. Try again in a moment.",
       keepCurrent: "Keep my current plan",
     },
-    examples: {
-      heading: "What {{credits}} credits a month buy",
-      subheading: "Messages per month with a few popular models.",
-      perMessage: "about {{credits}} credits per message",
-      messages: "about {{amount}} messages",
-      note: "Measured on our members' real chats. Long chats cost more, short questions less.",
-    },
     faq: {
       heading: "Questions before you pay",
       credit: {
         question: "What is a credit worth?",
         answer:
-          "One credit is {{unitPrice}}. Light models cost less than a credit per message, frontier models more. The examples above use the real model prices.",
+          "One credit is {{unitPrice}}. A short question to a light model costs less than a credit, an answer in a long chat with a frontier model many times that.",
       },
       unused: {
         question: "What happens to unused credits?",
@@ -950,9 +945,9 @@ export const translations = {
           "Guests can use up to {{freeCreditsGuest}} free credits per month. Up to {{freeCreditsSignedIn}} free credits per month for a verified account, or up to {{freeCreditsMax}} with the newsletter bonus.",
       },
       api: {
-        question: "Does a plan unlock the API?",
+        question: "Can I use the API with a plan?",
         answer:
-          "Yes. Any plan or credit pack unlocks API keys for OpenAI and Anthropic compatible clients. Free credits don’t.",
+          "Yes. With any plan or credit pack you can create API keys for OpenAI and Anthropic compatible clients. Free credits don’t include the API.",
       },
       pay: {
         question: "How can I pay?",
@@ -989,6 +984,7 @@ export const translations = {
       upgradeBody:
         "You pay the difference for the rest of this period now, and the extra credits land right away. From your next renewal: {{price}} a month for {{credits}} credits.",
       upgradeButton: "Pay and upgrade",
+      downgradeTo: "Downgrade to {{plan}}",
       downgradeAt: "Downgrade on {{date}}",
       downgradeAtBody:
         "You keep your current plan and credits until {{date}}. There’s no charge today. From that date you pay {{price}} {{period}} and receive {{credits}} credits a month instead of {{previousCredits}}. You keep access to the same features.",
@@ -1020,10 +1016,6 @@ export const translations = {
   },
   buy: {
     provider: {
-      stripe: "Card, PayPal & wallets",
-      stripeDescription: "Card, PayPal, Apple Pay, Google Pay via Stripe",
-      nowpayments: "Crypto (NowPayments)",
-      nowpaymentsDescription: "Pay with Bitcoin, Ethereum, and more",
       cryptoAmountTooLow:
         "This amount is below the crypto minimum. Pick yearly billing or a bigger plan.",
     },

@@ -11,6 +11,8 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import type { CreditsGetResponseOutput } from "@/credits/definition";
+import { RECENT_ROWS } from "@/credits/history/constants";
+import type { CreditsHistoryGetResponseOutput } from "@/credits/history/definition";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { resolveBillingLowCreditPackNudge } from "@/credits/low-credit-pack-nudge";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
@@ -27,9 +29,15 @@ import {
 import { LOCAL_WHOP_CHECKOUT_PARAM } from "@/payment/providers/whop/local-checkout/urls";
 import { WhopLocalCheckoutWait } from "@/payment/providers/whop/local-checkout/widget";
 import { buildPricingStructuredData } from "@/seo/page-structured-data";
+import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 
 import { generateSubscriptionMetadata } from "../metadata";
-import { subscriptionLoader } from "../shared-loader";
+import {
+  loadCreditsUsed,
+  loadInitialHistory,
+  loadInitialSubscription,
+  subscriptionLoader,
+} from "../shared-loader";
 import { OverviewPageClient } from "./page-client";
 
 interface PageProps {
@@ -48,6 +56,9 @@ export interface OverviewPageData {
   locale: CountryLanguage;
   user: Awaited<ReturnType<typeof subscriptionLoader>>["user"];
   initialCredits: CreditsGetResponseOutput | null;
+  initialSubscription: SubscriptionGetResponseOutput | null;
+  initialHistory: CreditsHistoryGetResponseOutput | null;
+  usedThisMonth: number | null;
   packNudge: LowCreditPackNudgeData | null;
   underpayments: NowPaymentsUnderpayment[];
   /** Service and Offer JSON-LD for the public pricing page. */
@@ -65,6 +76,13 @@ export async function tanstackLoader({
 }: PageProps): Promise<OverviewPageData | LocalWhopCheckoutPageData> {
   const { locale } = await params;
   const query = await searchParams;
+  // Sign-in links sent before the plans moved to their own tab.
+  if (typeof query.offer === "string") {
+    const interval = query.interval === "year" ? "year" : "month";
+    redirect(
+      `/${locale}/subscription/buy?offer=${encodeURIComponent(query.offer)}&interval=${interval}`,
+    );
+  }
   const [data, availability] = await Promise.all([
     subscriptionLoader({ locale, searchParams: query }),
     getEnvAvailability(),
@@ -92,7 +110,13 @@ export async function tanstackLoader({
   }
   const { t } = creditsScopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
-  const [balance, underpayments] = await Promise.all([
+  const [
+    balance,
+    underpayments,
+    initialSubscription,
+    initialHistory,
+    usedThisMonth,
+  ] = await Promise.all([
     CreditRepository.getCreditBalanceForUser(data.user, locale, logger, t),
     data.user.isPublic
       ? []
@@ -106,6 +130,13 @@ export async function tanstackLoader({
           });
           return [];
         }),
+    loadInitialSubscription(data.user, locale),
+    data.user.isPublic
+      ? null
+      : loadInitialHistory(data.user, locale, RECENT_ROWS),
+    data.user.isPublic
+      ? null
+      : loadCreditsUsed(data.user, locale, "monthStart"),
   ]);
   const initialCredits = balance.success ? balance.data : null;
   const packNudge = await resolveBillingLowCreditPackNudge({
@@ -118,6 +149,9 @@ export async function tanstackLoader({
   return {
     ...data,
     initialCredits,
+    initialSubscription,
+    initialHistory,
+    usedThisMonth,
     packNudge,
     underpayments,
     structuredData: buildPricingStructuredData({
@@ -142,6 +176,9 @@ export function TanstackPage(
     locale,
     user,
     initialCredits,
+    initialSubscription,
+    initialHistory,
+    usedThisMonth,
     packNudge,
     underpayments,
     structuredData,
@@ -153,6 +190,9 @@ export function TanstackPage(
         locale={locale}
         user={user}
         initialCredits={initialCredits}
+        initialSubscription={initialSubscription}
+        initialHistory={initialHistory}
+        usedThisMonth={usedThisMonth}
         packNudge={packNudge}
         underpayments={underpayments}
       />

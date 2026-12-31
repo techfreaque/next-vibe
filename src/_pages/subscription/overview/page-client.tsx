@@ -12,22 +12,27 @@ import { Container } from "next-vibe/ui/components/container";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Link } from "next-vibe/ui/components/link";
-import { H1 } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRouter, useSearchParams } from "next-vibe/ui/hooks/use-navigation";
-import type { JSX } from "react";
-import { useEffect } from "react";
+import type { JSX, ReactNode } from "react";
+import { useEffect, useState } from "react";
 
+import { AccountOverview } from "@/credits/account/account-overview";
+import { GuestBalanceLine } from "@/credits/account/guest-balance-line";
 import { CreditsTabHeaderContent } from "@/credits/credits-tab-header";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
+import { FreeCreditsStatus } from "@/credits/enum";
+import type { CreditsHistoryGetResponseOutput } from "@/credits/history/definition";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
-import { CreditsOverview } from "@/credits/widget";
 import { CryptoUnderpaymentNotice } from "@/payment/checkout/crypto-underpayment-notice";
 import type { NowPaymentsUnderpayment } from "@/payment/providers/nowpayments/payment-record";
 import { CheckoutRetry } from "@/subscription/checkout-retry";
 import { CheckoutReturnSuccess } from "@/subscription/checkout-return-success";
+import { PlanOffer } from "@/subscription/create/plans-page/plan-offer";
+import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 
 import { scopedTranslation as storyScopedTranslation } from "../../story/_components/i18n";
+import { SubscriptionFrame } from "../_components/frame";
 import { scopedTranslation } from "../i18n";
 import { PurchaseSuccessView } from "./purchase-success";
 
@@ -35,6 +40,9 @@ interface Props {
   locale: CountryLanguage;
   user: JwtPayloadType;
   initialCredits: CreditsGetResponseOutput | null;
+  initialSubscription: SubscriptionGetResponseOutput | null;
+  initialHistory: CreditsHistoryGetResponseOutput | null;
+  usedThisMonth: number | null;
   packNudge: LowCreditPackNudgeData | null;
   underpayments: NowPaymentsUnderpayment[];
 }
@@ -151,6 +159,7 @@ function PaymentResultBanner({
               : "canceled"
             : null
         }
+        compact
         returnKind={paymentType}
         returnPaymentId={providerPaymentId}
       />
@@ -167,7 +176,7 @@ function PaymentResultBanner({
       paymentId={providerPaymentId}
       whopSubscription={whopSubscription}
       success={
-        <Alert variant="success" icon={CheckCircle} className="mx-4 mb-4">
+        <Alert variant="success" icon={CheckCircle} className="mb-4">
           <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Div className="min-w-0">
               <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>
@@ -194,6 +203,9 @@ export function OverviewPageClient({
   locale,
   user,
   initialCredits,
+  initialSubscription,
+  initialHistory,
+  usedThisMonth,
   packNudge,
   underpayments,
 }: Props): JSX.Element {
@@ -204,6 +216,7 @@ export function OverviewPageClient({
   const partialReturn =
     paymentReturn.paymentStatus === "partial" ||
     underpayments.some(({ returnedCheckout }) => returnedCheckout);
+  const [againDismissed, setAgainDismissed] = useState(false);
   const underpaymentNotice = !user.isPublic && (
     <CryptoUnderpaymentNotice
       locale={locale}
@@ -243,34 +256,84 @@ export function OverviewPageClient({
     );
   }
 
-  return (
-    <Container className="max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
-      <H1 className="mx-4 mb-4 text-2xl font-semibold">
-        {t("meta.overview.heading")}
-      </H1>
-      {underpaymentNotice}
-      {!partialReturn && (
-        <PaymentResultBanner
-          locale={locale}
-          user={user}
-          paymentReturn={paymentReturn}
-        />
-      )}
-      <CreditsOverview
-        user={user}
+  const showReturnNotice =
+    !partialReturn && paymentReturn.paymentStatus !== null;
+  // What can be tried again waits below the balance. A payment on its way
+  // comes first.
+  const checkoutNotice = (only: "again" | "running"): ReactNode =>
+    !user.isPublic &&
+    !showReturnNotice &&
+    !(only === "again" && againDismissed) && (
+      <CheckoutRetry
         locale={locale}
-        header={
-          <CreditsTabHeaderContent
-            activeTab="overview"
-            initialBalance={initialCredits ?? undefined}
-            packNudge={packNudge}
-            user={user}
-            locale={locale}
-            logger={logger}
-            onTabChange={(tab) => router.push(`/${locale}/subscription/${tab}`)}
-          />
+        user={user}
+        logger={logger}
+        compact
+        only={only}
+        onDismiss={() => setAgainDismissed(only === "again")}
+        cardNoticeShown
+        emailFirst={
+          initialCredits?.freeStatus === FreeCreditsStatus.VERIFY_EMAIL
         }
       />
-    </Container>
+    );
+  return (
+    <SubscriptionFrame
+      locale={locale}
+      active="overview"
+      returnNotice={showReturnNotice}
+      subscription={initialSubscription}
+    >
+      {(showReturnNotice || underpayments.length > 0) && (
+        <Div className="pt-6 empty:hidden">
+          {underpaymentNotice && (
+            <Div className="-mx-4 empty:hidden">{underpaymentNotice}</Div>
+          )}
+          {showReturnNotice && (
+            <PaymentResultBanner
+              locale={locale}
+              user={user}
+              paymentReturn={paymentReturn}
+            />
+          )}
+        </Div>
+      )}
+      <Div className="pt-6 empty:hidden">{checkoutNotice("running")}</Div>
+      {/* Visitors come for the price: the offer first, then how it works. */}
+      {user.isPublic && (
+        <>
+          {initialCredits && (
+            <GuestBalanceLine locale={locale} credits={initialCredits} />
+          )}
+          <PlanOffer
+            locale={locale}
+            heading={t("meta.overview.heading")}
+            guest
+            lineAbove={initialCredits !== null}
+          />
+        </>
+      )}
+      <CreditsTabHeaderContent
+        activeTab="overview"
+        initialBalance={initialCredits ?? undefined}
+        packNudge={packNudge}
+        user={user}
+        locale={locale}
+        logger={logger}
+        onTabChange={(tab) => router.push(`/${locale}/subscription/${tab}`)}
+      />
+      {!user.isPublic && (
+        <AccountOverview
+          locale={locale}
+          user={user}
+          logger={logger}
+          initialCredits={initialCredits}
+          initialHistory={initialHistory}
+          usedThisMonth={usedThisMonth}
+          packNudge={packNudge}
+          checkoutNotice={checkoutNotice("again")}
+        />
+      )}
+    </SubscriptionFrame>
   );
 }

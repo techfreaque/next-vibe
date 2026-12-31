@@ -9,7 +9,6 @@
 "use client";
 
 import { Methods } from "next-vibe/core/definition/enums";
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -22,6 +21,7 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetEndpoint,
   useWidgetForm,
@@ -38,8 +38,9 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useContext, useState } from "react";
 
+import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import {
   filterProvidersForCardBlock,
   isCardPaymentsBlockedError,
@@ -55,6 +56,7 @@ import { navigateToCheckout } from "@/payment/utils/redirect";
 import { getTierProductForPlan } from "@/products/repository-client";
 
 import { PlanProviderDialog } from "../create/plan-provider-dialog";
+import { PlansPageContext } from "../create/plans-page-context";
 import { BillingInterval } from "../enum";
 import { PROVIDER_SWITCH_ANCHOR } from "./anchor";
 import definitions from "./definition";
@@ -178,7 +180,11 @@ function ProviderSwitchCard(): JSX.Element {
   const t = useWidgetTranslation<typeof definitions.GET>();
   const data = useWidgetValue<typeof definitions.GET>();
   const locale = useWidgetLocale();
+  const viewerDay = useViewerDay(locale);
   const logger = useWidgetLogger();
+  // On the credits pages it is one of the page's own notices.
+  const page = useContext(PlansPageContext) !== null;
+  const textSize = page ? "text-[15px] leading-snug" : "text-sm";
   const user = useWidgetUser();
   const mutation = useApiMutation(definitions.POST, logger, user);
   const [error, setError] = useState<string | null>(null);
@@ -194,7 +200,7 @@ function ProviderSwitchCard(): JSX.Element {
   }
 
   const fmt = (value: Date | string | undefined): string =>
-    value ? formatSimpleDate(new Date(value), locale) : "";
+    value ? viewerDay(new Date(value)) : "";
   const tierProductId = data.plan ? getTierProductForPlan(data.plan) : null;
   const planUsd = tierProductId
     ? cryptoAmountUsd(
@@ -253,27 +259,36 @@ function ProviderSwitchCard(): JSX.Element {
   return (
     <Div
       id={PROVIDER_SWITCH_ANCHOR}
-      className="mb-4 w-full min-w-0 max-w-full scroll-mt-24 rounded-lg border-2 border-warning/50 bg-warning/10 p-4 sm:p-5"
+      className={cn(
+        "w-full min-w-0 max-w-full scroll-mt-24",
+        page
+          ? "rounded-xl border bg-card p-4 sm:p-6"
+          : "mb-4 rounded-lg border-2 border-warning/50 bg-warning/10 p-4 sm:p-5",
+      )}
     >
       <Div className="flex min-w-0 flex-col gap-3">
-        <Div className="flex flex-wrap items-center gap-2">
-          <Badge className="bg-warning text-warning-foreground">
-            {t("widget.badge")}
-          </Badge>
-        </Div>
+        {!page && (
+          <Div className="flex flex-wrap items-center gap-2">
+            <Badge className="bg-warning text-warning-foreground">
+              {t("widget.badge")}
+            </Badge>
+          </Div>
+        )}
         <Div className="flex min-w-0 flex-col gap-1">
           <P className="m-0 break-words text-lg font-semibold text-foreground">
             {t("widget.title")}
           </P>
           {!data.pastDue && (
-            <P className="m-0 break-words text-sm text-foreground">
+            <P className={cn("m-0 break-words text-foreground", textSize)}>
               {t("widget.description")}
             </P>
           )}
         </Div>
 
         {data.pastDue ? (
-          <Div className="flex items-start gap-2 text-sm text-foreground">
+          <Div
+            className={cn("flex items-start gap-2 text-foreground", textSize)}
+          >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <P className="m-0 min-w-0 break-words leading-5">
               {t("widget.pastDue")}
@@ -281,20 +296,25 @@ function ProviderSwitchCard(): JSX.Element {
           </Div>
         ) : (
           data.deadline && (
-            <P className="m-0 break-words text-sm font-medium text-foreground">
+            <P
+              className={cn(
+                "m-0 break-words font-medium text-foreground",
+                textSize,
+              )}
+            >
               {t("widget.deadline", { date: fmt(data.deadline) })}
             </P>
           )
         )}
 
         {carryLine && (
-          <P className="m-0 break-words text-sm text-muted-foreground">
+          <P className={cn("m-0 break-words text-muted-foreground", textSize)}>
             {carryLine}
           </P>
         )}
 
         {data.offer === SwitchOfferState.PLAN_NOT_SUPPORTED && (
-          <P className="m-0 break-words text-sm text-muted-foreground">
+          <P className={cn("m-0 break-words text-muted-foreground", textSize)}>
             {t("widget.unsupportedPlan")}
           </P>
         )}
@@ -307,7 +327,9 @@ function ProviderSwitchCard(): JSX.Element {
         )}
 
         {error && (
-          <Div className="flex items-start gap-2 text-sm text-destructive">
+          <Div
+            className={cn("flex items-start gap-2 text-destructive", textSize)}
+          >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <P className="m-0 min-w-0 break-words leading-5">{error}</P>
           </Div>
@@ -322,7 +344,10 @@ function ProviderSwitchCard(): JSX.Element {
                   setChoiceOpen(true);
                 }}
                 disabled={mutation.isPending}
-                className="h-auto min-h-10 whitespace-normal"
+                className={cn(
+                  "h-auto whitespace-normal",
+                  page ? "min-h-11 text-base" : "min-h-10",
+                )}
               >
                 {mutation.isPending ? t("widget.ctaLoading") : t("widget.cta")}
                 {!mutation.isPending && <ArrowRight className="ml-2 h-4 w-4" />}
@@ -345,7 +370,12 @@ function ProviderSwitchCard(): JSX.Element {
           }}
         />
 
-        <Div className="flex items-start gap-2 text-xs text-muted-foreground">
+        <Div
+          className={cn(
+            "flex items-start gap-2 text-muted-foreground",
+            page ? "text-[15px]" : "text-xs",
+          )}
+        >
           <Shield className="mt-0.5 h-4 w-4 shrink-0" />
           <P className="m-0 min-w-0 break-words leading-5">
             {t("widget.noDoubleCharge")}

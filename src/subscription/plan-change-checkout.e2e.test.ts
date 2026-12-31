@@ -33,16 +33,19 @@ import { getSubscriptionTiers, ProductIds } from "@/products/repository-client";
 
 import { subscriptions } from "./db";
 import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "./enum";
+import { scopedTranslation as plansPageTranslation } from "./create/plans-page/i18n";
 import { scopedTranslation } from "./i18n";
 import { subscriptionProviderSwitches } from "./provider-switch/db";
 import updateDefinitions from "./update/definition";
 
 const BUY_PAGE = "/subscription/buy";
-const WHOP_CHECKOUT = /^https:\/\/(sandbox\.)?whop\.com\//;
+/** Our own page with the card form for a Whop checkout. */
+const CARD_FORM = /\/checkout\/ch_\w+$/;
 const SHOT_DIR = process.env.PLAN_CHANGE_SHOT_DIR;
 const DAY_MS = 86_400_000;
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
+const { t: planT } = plansPageTranslation.scopedT(defaultLocale);
 const { t: tProducts } = productsScopedTranslation.scopedT(defaultLocale);
 const plus = getSubscriptionTiers(defaultLocale).find(
   (tier) => tier.productId === ProductIds.SUBSCRIPTION_PLUS,
@@ -80,8 +83,7 @@ describe("E2E: plan change through checkout", () => {
       providerSubscriptionId: `mem_e2e_${crypto.randomUUID().slice(0, 12)}`,
       currentPeriodStart: new Date(now - 2 * DAY_MS),
       currentPeriodEnd: new Date(
-        now +
-          (billingInterval === BillingInterval.YEARLY ? 360 : 28) * DAY_MS,
+        now + (billingInterval === BillingInterval.YEARLY ? 360 : 28) * DAY_MS,
       ),
     });
     await fixtures.loginAs(created.data.user);
@@ -96,24 +98,32 @@ describe("E2E: plan change through checkout", () => {
       if (!userId || !plus) {
         return;
       }
-      await page.route(WHOP_CHECKOUT, (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "text/html",
-          body: "<!doctype html><title>whop stub</title>",
-        }),
-      );
-      const picker = page.getByTestId("plan-picker");
+      const picker = page.locator("[data-hydrated]").getByTestId("plan-picker");
       await fixtures.gotoReady(BUY_PAGE, () =>
         picker.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS / 2 }),
       );
       const planName = tProducts(plus.name);
 
-      // Opens on the next tier up (Plus): the change button works.
+      // Nothing is picked for a member: the button comes with their choice.
       const change = page.getByTestId("plan-change");
+      expect(await change.count()).toBe(0);
+      // Yearly for the plan they have: chosen, with its price on the button,
+      // and on their own row, which also says what they pay today.
+      const own = page.getByTestId(`plan-tier-${ProductIds.SUBSCRIPTION}`);
+      await page.locator("#change-yearly").click();
+      await change.waitFor();
+      expect(await own.getByRole("radio").getAttribute("aria-checked")).toBe(
+        "true",
+      );
+      expect(await own.innerText()).toContain(planT("perYear"));
+      expect(await own.getByTestId("plan-pays-now").innerText()).toContain(
+        planT("perMonth"),
+      );
+      await page.locator("#change-yearly").click();
+      await page.getByTestId(`plan-tier-${plus.productId}`).click();
       await change.waitFor();
       expect(await change.textContent()).toContain(
-        t("tiers.cta.upgrade", { plan: planName }),
+        planT("upgradeMonth", { plan: planName, price: plus.priceLabel }),
       );
       expect(await change.isEnabled()).toBe(true);
       if (SHOT_DIR) {
@@ -121,19 +131,18 @@ describe("E2E: plan change through checkout", () => {
       }
 
       // Yearly toggled: the label names what happens.
-      await picker
-        .getByRole("button", { name: t("billing.yearly"), exact: true })
-        .click();
+      await page.locator("#change-yearly").click();
       expect(await change.textContent()).toContain(
-        t("tiers.cta.intervalYearly", { plan: planName }),
+        planT("upgradeYear", {
+          plan: planName,
+          price: plus.yearlyPriceLabel ?? "",
+        }),
       );
       expect(await change.isEnabled()).toBe(true);
       if (SHOT_DIR) {
         await picker.screenshot({ path: `${SHOT_DIR}/whop-yearly-plus.png` });
       }
-      await picker
-        .getByRole("button", { name: t("billing.monthly"), exact: true })
-        .click();
+      await page.locator("#change-yearly").click();
 
       await change.click();
       const confirm = page.getByTestId("plan-change-confirm");
@@ -151,8 +160,8 @@ describe("E2E: plan change through checkout", () => {
       if (!call.response.success) {
         return;
       }
-      expect(call.response.data.checkoutUrl).toMatch(WHOP_CHECKOUT);
-      await page.waitForURL(WHOP_CHECKOUT);
+      expect(call.response.data.checkoutUrl).toMatch(CARD_FORM);
+      await page.waitForURL(CARD_FORM, { waitUntil: "commit" });
 
       // One pending plan change, starting today (upgrade), Whop to Whop.
       const [row] = await db
@@ -168,25 +177,28 @@ describe("E2E: plan change through checkout", () => {
   );
 
   e2e.it(
-    "Whop yearly: says why the plan changes at renewal, no dead button",
+    "Whop yearly: another plan can be booked for the renewal",
     async (fixtures) => {
       const { page } = fixtures;
       const userId = await subscriber(fixtures, BillingInterval.YEARLY);
-      if (!userId) {
+      if (!userId || !plus) {
         return;
       }
-      const picker = page.getByTestId("plan-picker");
+      const picker = page.locator("[data-hydrated]").getByTestId("plan-picker");
       await fixtures.gotoReady(BUY_PAGE, () =>
         picker.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS / 2 }),
       );
-      const blocked = page.getByTestId("plan-change-blocked");
-      await blocked.waitFor();
-      expect(await blocked.textContent()).toContain(
-        t("errors.tierChange.yearlyAtRenewal"),
-      );
-      expect(await page.getByTestId("plan-change").count()).toBe(0);
+      // A paid year is not cut short: the change is booked for its last day.
+      expect(await page.getByTestId("plan-change-blocked").count()).toBe(0);
+      await page
+        .getByTestId(`plan-tier-${plus.productId}`)
+        .getByRole("radio")
+        .click();
+      await page.getByTestId("plan-change").waitFor();
       if (SHOT_DIR) {
-        await picker.screenshot({ path: `${SHOT_DIR}/whop-yearly-blocked.png` });
+        await picker.screenshot({
+          path: `${SHOT_DIR}/whop-yearly-change.png`,
+        });
       }
     },
   );

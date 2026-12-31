@@ -260,6 +260,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cloudSync: "Sinkronisasi cloud",
     loading: "Memuat koneksi…",
     refresh: "Muat ulang koneksi",
     back: "Kembali",
@@ -328,7 +329,7 @@ export const translations: typeof enTranslations = {
         "Kode sumber terbuka. Bisa berjalan di laptop, server rumah, atau VPS.",
       step2Title: "Tautkan dari instans Anda",
       step2Body:
-        "Di instans Anda, buka menu Langganan, pilih Sinkronisasi cloud, lalu Hubungkan ke cloud. Masukkan {{appUrl}} dan informasi masuk akun ini.",
+        "Di instans Anda, buka menu Pengaturan, pilih Sinkronisasi cloud, lalu Hubungkan ke cloud. Masukkan {{appUrl}} dan informasi masuk akun ini.",
       step3Title: "Pilih yang ingin disinkronkan",
       step3Body:
         "Memori, dokumen, keahlian, favorit, dan chat bisa diaktifkan satu per satu. Ubah kapan saja dari instans Anda.",

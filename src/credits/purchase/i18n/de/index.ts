@@ -33,9 +33,8 @@ export const translations: typeof enTranslations = {
     },
     provider: {
       label: "Zahlungsmethode wählen",
-      description: "Wählen Sie, wie Sie für Ihr Credit-Paket bezahlen möchten.",
+      description: "Wähle, wie du dein Credit-Paket bezahlen möchtest.",
       placeholder: "Zahlungsanbieter auswählen",
-      stripe: "Karte, PayPal & Wallets",
       stripeDescription: "Karte, PayPal, Apple Pay, Google Pay über Stripe",
       nowpayments: "Kryptowährung",
       nowpaymentsDescription: "Mit Bitcoin, Ethereum und mehr bezahlen",
@@ -110,11 +109,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Sie müssen angemeldet sein, um Credits zu kaufen",
+        description: "Melde dich an, um Credits zu kaufen",
       },
       forbidden: {
         title: "Verboten",
-        description: "Sie haben keine Berechtigung, Credits zu kaufen",
+        description: "Du darfst mit diesem Konto keine Credits kaufen",
       },
       notFound: {
         title: "Nicht gefunden",

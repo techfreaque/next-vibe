@@ -21,21 +21,19 @@ import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
+import { scopedTranslation as purchaseTranslation } from "@/credits/purchase/i18n";
 import { PaymentProvider } from "@/payment/enum";
-import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers, ProductIds } from "@/products/repository-client";
 
 import subscriptionCreateEndpoints from "./create/definition";
 import { BillingInterval, SubscriptionPlan } from "./enum";
-import { scopedTranslation } from "./i18n";
 
 const BUY_PAGE = "/subscription/buy";
 const NOWPAYMENTS_CHECKOUT = /^https:\/\/(sandbox\.)?nowpayments\.io\//;
 const SUBSCRIPTION_READ = /\/api\/[^/]+\/subscription(\?.*)?$/;
 
-const { t } = scopedTranslation.scopedT(defaultLocale);
-const { t: tProducts } = productsScopedTranslation.scopedT(defaultLocale);
 const { t: tCheckout } = checkoutScopedTranslation.scopedT(defaultLocale);
+const { t: tPurchase } = purchaseTranslation.scopedT(defaultLocale);
 const tiers = getSubscriptionTiers(defaultLocale);
 
 /**
@@ -86,8 +84,8 @@ describe("E2E: card checkout paused", () => {
 
       await fixtures.gotoReady(BUY_PAGE, () =>
         page
-          .getByTestId("plan-picker")
-          .getByRole("heading", { name: t("tiers.heading"), exact: true })
+          .locator("[data-hydrated]")
+          .getByTestId("plan-start")
           .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS / 2 }),
       );
       const starter = tiers.find(
@@ -99,17 +97,9 @@ describe("E2E: card checkout paused", () => {
       }
 
       // Starter takes crypto yearly; pick yearly so crypto is selectable.
-      const picker = page.getByTestId("plan-picker");
-      await picker.getByTestId(`plan-tier-${starter.productId}`).click();
-      await picker
-        .getByRole("button", { name: t("billing.yearly"), exact: true })
-        .click();
-      await picker
-        .getByRole("button", {
-          name: t("tiers.cta.start", { plan: tProducts(starter.name) }),
-          exact: true,
-        })
-        .click();
+      await page.getByTestId(`plan-tier-${starter.productId}`).click();
+      await page.locator("#plan-yearly").click();
+      await page.getByTestId("plan-start").click();
 
       const dialog = page.getByRole("dialog");
       const note = dialog.getByTestId("card-checkout-paused");
@@ -117,16 +107,22 @@ describe("E2E: card checkout paused", () => {
       expect(await note.innerText()).toContain(
         tCheckout("availability.cardPaused"),
       );
-      const card = dialog.getByRole("button", {
-        name: t("buy.provider.stripe"),
-      });
-      expect(await card.isDisabled()).toBe(true);
+      // A paused card is not offered at all: the note says why.
+      expect(await dialog.getByTestId("stripe-card-option").count()).toBe(0);
+      expect(await dialog.getByTestId("whop-card-option").count()).toBe(0);
 
       const call = await fixtures.capture(
         subscriptionCreateEndpoints.POST,
         async () => {
           await dialog
-            .getByRole("button", { name: t("buy.provider.nowpayments") })
+            .getByRole("button", {
+              name: tPurchase("post.provider.nowpayments"),
+            })
+            .click();
+          await dialog
+            .getByRole("button", {
+              name: tCheckout("availability.continueToPayment"),
+            })
             .click();
         },
       );

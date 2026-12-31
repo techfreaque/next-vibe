@@ -26,16 +26,17 @@ import { PaymentProvider } from "@/payment/enum";
 
 import subscriptionCreateEndpoints from "./create/definition";
 import { BillingInterval } from "./enum";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation as plansPageTranslation } from "./create/plans-page/i18n";
 import { ONE_TIME_PLAN_DAYS } from "./one-time-plan";
 
 const BUY_PAGE = "/subscription/buy";
-const WHOP_CHECKOUT = /^https:\/\/(sandbox\.)?whop\.com\//;
+/** UPI is paid on Whop's own page, which localhost opens from the overview. */
+const UPI_CHECKOUT = /\/subscription\/overview\?whop_checkout=ch_\w+$/;
 /** An address of an Indian mobile network; the lookup is offline. */
 const INDIA_IP = "49.36.10.10";
 const GERMANY_IP = "91.0.0.10";
 
-const { t } = scopedTranslation.scopedT(defaultLocale);
+const { t: planT } = plansPageTranslation.scopedT(defaultLocale);
 const { t: tCheckout } = checkoutScopedTranslation.scopedT(defaultLocale);
 const days = ONE_TIME_PLAN_DAYS;
 
@@ -51,15 +52,9 @@ async function openPlansFrom(ip: string, fixtures: E2EFixtures): Promise<void> {
   await fixtures.loginAs(user);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
-  await page.route(WHOP_CHECKOUT, (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "text/html",
-      body: "<!doctype html><title>whop stub</title>",
-    }),
-  );
   await fixtures.gotoReady(BUY_PAGE, () =>
     page
+      .locator("[data-hydrated]")
       .getByTestId("plan-start")
       .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
   );
@@ -71,11 +66,7 @@ describe("E2E: UPI checkout", () => {
   e2e.it("sells 30 days with UPI to a buyer in India", async (fixtures) => {
     const { page } = fixtures;
     await openPlansFrom(INDIA_IP, fixtures);
-    const note = page.getByTestId("upi-note");
-    await note.waitFor();
-    expect(await note.innerText()).toBe(t("payOnce.note", { days }));
-
-    await page.getByTestId("plan-start").click();
+    await page.getByRole("button", { name: planT("upi"), exact: true }).click();
     const dialog = page.getByRole("dialog");
     const upi = dialog.getByTestId("upi-option");
     await upi.waitFor();
@@ -98,20 +89,27 @@ describe("E2E: UPI checkout", () => {
       payOnce: true,
     });
     expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-    await page.waitForURL(WHOP_CHECKOUT);
+    await page.waitForURL(UPI_CHECKOUT, { waitUntil: "commit" });
   });
 
   e2e.it("offers only the renewing card elsewhere", async (fixtures) => {
     const { page } = fixtures;
     await openPlansFrom(GERMANY_IP, fixtures);
-    await page.getByTestId("plan-start").click();
-    const dialog = page.getByRole("dialog");
-    const card = dialog.getByTestId("whop-card-option");
-    await card.waitFor();
-    expect(await card.innerText()).toContain(
-      tCheckout("availability.whopCardDescription"),
+    expect(
+      await page
+        .getByRole("button", { name: planT("upi"), exact: true })
+        .count(),
+    ).toBe(0);
+    const call = await fixtures.capture(
+      subscriptionCreateEndpoints.POST,
+      async () => {
+        await page.getByTestId("plan-start").click();
+      },
     );
-    expect(await dialog.getByTestId("upi-option").count()).toBe(0);
-    expect(await page.getByTestId("upi-note").count()).toBe(0);
+    expect(call.requestBody).toMatchObject({
+      billingInterval: BillingInterval.MONTHLY,
+      provider: PaymentProvider.WHOP,
+      payOnce: false,
+    });
   });
 });

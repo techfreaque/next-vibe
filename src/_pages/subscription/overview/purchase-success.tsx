@@ -12,7 +12,6 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
@@ -25,16 +24,20 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
+import { useEffect, useState } from "react";
 
+import { useViewerDay } from "@/credits/account/viewer-time-zone";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { useCredits } from "@/credits/hooks";
 import { RENEWAL_REMINDER_DAYS } from "@/payment/customer-notice/renewal-reminder/constants";
 import { PaymentProvider } from "@/payment/enum";
+import { formatCreditRounded } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
   getTierProductForPlan,
 } from "@/products/repository-client";
+import { type ChatReturn, readChatReturn } from "@/subscription/chat-return";
 import { BillingInterval, SubscriptionStatus } from "@/subscription/enum";
 import { useSubscription } from "@/subscription/hooks";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
@@ -55,7 +58,7 @@ function Row({
 }): JSX.Element {
   return (
     <Div className="flex flex-col gap-0.5 border-b py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <Span className="text-sm text-muted-foreground">{label}</Span>
+      <Span className="text-[15px] text-muted-foreground">{label}</Span>
       <Div className="text-base font-medium sm:text-right">{children}</Div>
     </Div>
   );
@@ -74,6 +77,7 @@ export function PurchaseSuccessView({
   paymentType: "subscription" | "credits";
   initialCredits: CreditsGetResponseOutput | null;
 }): JSX.Element {
+  const viewerDay = useViewerDay(locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: subscriptionT } = subscriptionScopedTranslation.scopedT(locale);
   const { t: productsT } = productsScopedTranslation.scopedT(locale);
@@ -88,6 +92,11 @@ export function PurchaseSuccessView({
     credits?.read?.response?.success === true
       ? credits.read.response.data
       : undefined;
+
+  const [chat, setChat] = useState<ChatReturn | null>(null);
+  useEffect(() => {
+    void (async (): Promise<void> => setChat(await readChatReturn(logger)))();
+  }, [logger]);
 
   const isPlan = paymentType === "subscription";
   const planActive =
@@ -112,7 +121,7 @@ export function PurchaseSuccessView({
       )
     : undefined;
   const periodEnd = subscription?.currentPeriodEnd
-    ? formatSimpleDate(new Date(subscription.currentPeriodEnd), locale)
+    ? viewerDay(new Date(subscription.currentPeriodEnd))
     : null;
   const renews =
     subscription?.cancelAtPeriodEnd !== true && !subscription?.oneTime;
@@ -122,12 +131,12 @@ export function PurchaseSuccessView({
     isPlan && renews && subscription?.provider === PaymentProvider.WHOP;
 
   return (
-    <Card className="mx-4 border-2 border-success/40">
+    <Card className="mx-4 shadow-none">
       <CardContent className="flex flex-col gap-5 p-5 sm:p-8">
         <Div className="flex items-center gap-3">
-          <CheckCircle className="h-8 w-8 shrink-0 text-success" />
+          <CheckCircle className="h-8 w-8 shrink-0" />
           <Div className="min-w-0">
-            <P className="m-0 text-sm text-muted-foreground">
+            <P className="m-0 text-[15px] text-muted-foreground">
               {t("subscription.payment.success.title")}
             </P>
             <H2 className="m-0 border-0 p-0 text-2xl font-semibold">
@@ -162,7 +171,7 @@ export function PurchaseSuccessView({
                 )}
                 {creditsBooked ? (
                   <Span
-                    className="flex items-center gap-1 text-sm font-normal text-success"
+                    className="flex items-center gap-1 text-[15px] font-normal"
                     data-testid="purchase-credits-booked"
                   >
                     <CheckCircle className="h-4 w-4" />
@@ -170,7 +179,7 @@ export function PurchaseSuccessView({
                   </Span>
                 ) : (
                   <Span
-                    className="flex items-center gap-1 text-sm font-normal text-muted-foreground"
+                    className="flex items-center gap-1 text-[15px] font-normal text-muted-foreground"
                     data-testid="purchase-credits-pending"
                   >
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -182,7 +191,7 @@ export function PurchaseSuccessView({
           ) : (
             balance && (
               <Row label={t("subscription.purchaseSuccess.balance")}>
-                {balance.total.toLocaleString(locale)}
+                {formatCreditRounded(balance.total, locale)}
               </Row>
             )
           )}
@@ -201,7 +210,7 @@ export function PurchaseSuccessView({
 
         {isPlan && subscription?.oneTime && periodEnd && (
           <Span
-            className="text-sm text-muted-foreground"
+            className="text-[15px] text-muted-foreground"
             data-testid="purchase-paid-once"
           >
             {subscriptionT("payOnce.status", { date: periodEnd })}
@@ -209,7 +218,7 @@ export function PurchaseSuccessView({
         )}
         {showReminder && (
           <Div
-            className="flex items-start gap-2 text-sm text-muted-foreground"
+            className="flex items-start gap-2 text-[15px] text-muted-foreground"
             data-testid="purchase-renewal-reminder"
           >
             <Mail className="mt-0.5 h-4 w-4 shrink-0" />
@@ -222,19 +231,33 @@ export function PurchaseSuccessView({
         )}
 
         <Div className="flex flex-col items-center gap-3">
-          <Button
-            asChild
-            size="lg"
-            className="h-auto min-h-11 w-full whitespace-normal sm:w-auto sm:min-w-64"
-          >
-            <Link href={`/${locale}/threads/private/new`}>
-              {t("subscription.purchaseSuccess.startChatting")}
-            </Link>
-          </Button>
+          {chat?.unsent && (
+            <Div
+              data-testid="purchase-chat-unsent"
+              className="m-0 text-center text-[15px] text-muted-foreground"
+            >
+              {t("plansPage.chatUnsent")}
+            </Div>
+          )}
+          <Div data-testid="purchase-continue" className="w-full sm:w-auto">
+            <Button
+              asChild
+              size="lg"
+              className="h-auto min-h-12 w-full whitespace-normal text-base sm:w-auto sm:min-w-64"
+            >
+              <Link href={chat?.path ?? `/${locale}/threads/private/new`}>
+                {t(
+                  chat
+                    ? "plansPage.chatBack"
+                    : "subscription.purchaseSuccess.startChatting",
+                )}
+              </Link>
+            </Button>
+          </Div>
           {isPlan && (
             <Link
               href={`/${locale}/subscription/overview`}
-              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+              className="text-[15px] text-muted-foreground underline-offset-4 hover:underline"
             >
               {t("subscription.purchaseSuccess.manage")}
             </Link>

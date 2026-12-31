@@ -18,11 +18,16 @@ import { getPricingParams } from "@/products/repository-client";
 
 import { scopedTranslation } from "./i18n";
 
-export type SubscriptionMetaPage = "overview" | "buyCredits" | "history";
+export type SubscriptionMetaPage =
+  | "overview"
+  | "buyCredits"
+  | "prices"
+  | "history";
 
 const PAGE_PATHS: Record<SubscriptionMetaPage, string> = {
   overview: "subscription/overview",
   buyCredits: "subscription/buy",
+  prices: "subscription/prices",
   history: "subscription/history",
 };
 
@@ -47,12 +52,17 @@ export async function generateSubscriptionMetadata(
   return metadataGenerator(locale, {
     path: PAGE_PATHS[page],
     title: t(`meta.${page}.title`, values),
-    description: t(`meta.${page}.description`, values),
+    description:
+      values.modelCount > 0 || page === "history"
+        ? t(`meta.${page}.description`, values)
+        : t("plansPage.benefits"),
     category: t("meta.category"),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
-    // Balances and history are per-user; only the pricing overview is indexable.
+    // Balances and history are per-user; only the public price pages are indexable.
     additionalMetadata:
-      page === "overview" ? {} : { robots: { index: false, follow: true } },
+      page === "overview" || page === "prices"
+        ? {}
+        : { robots: { index: false, follow: true } },
   });
 }

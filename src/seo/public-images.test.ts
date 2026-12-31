@@ -25,8 +25,6 @@ import {
 const ROOT = join(import.meta.dir, "../..");
 const PUBLIC = join(ROOT, "public");
 const IMAGE_FILE = "png,jpg,jpeg,webp,svg,gif,avif,ico";
-/** Local drafts for the owner, not in git and never served by an edge. */
-const DRAFTS = "images/home-drafts/";
 
 /**
  * Original of a logo the web icon carries inline; provider-logos.test.tsx
@@ -51,7 +49,6 @@ const pictures = ["*", "images/**/*"]
   .flatMap((where) => [
     ...new Bun.Glob(`${where}.{${IMAGE_FILE}}`).scanSync(PUBLIC),
   ])
-  .filter((name) => !name.startsWith(DRAFTS))
   .toSorted();
 
 const sources = new Map<string, string>();

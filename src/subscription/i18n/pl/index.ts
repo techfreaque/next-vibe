@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Wybierz okres rozliczeniowy",
         },
         provider: {
-          label: "Dostawca płatności",
-          description: "Wybierz sposób płatności",
           placeholder: "Wybierz dostawcę płatności",
         },
         metadata: {
@@ -764,17 +762,20 @@ export const translations: typeof enTranslations = {
       "Twoja subskrypcja dobiegła końca. Odnów ją, aby odzyskać dostęp do wszystkich funkcji.",
   },
   pastDue: {
-    renewalPaused: "Nie udało się odnowić abonamentu kartą",
+    renewalPaused: "Nie udało się odnowić planu kartą",
     title: "Ostatnia płatność nie przeszła",
     description:
-      "Twój abonament jest aktywny do {{date}}. Do tego czasu możesz dokupić pakiet kredytów.",
+      "Twój plan jest aktywny do {{date}}. Do tego czasu możesz dokupić pakiet kredytów.",
     reason:
       "Często bank wstrzymuje płatność do Twojej akceptacji (3D Secure lub kod OTP).",
     indiaMandate:
       "Twoja karta jest z Indii: indyjskie banki pozwalają na płatności cykliczne kartą tylko z zatwierdzonym e-mandatem, a kwoty powyżej 15 000 ₹ za każdym razem wymagają kodu OTP. Przed każdym odnowieniem wypatruj SMS-a lub powiadomienia z aplikacji banku.",
-    retry: "Zatwierdź lub ponów płatność",
-    buyPack: "Doładuj pakietem kredytów",
+    retry: "Ponów płatność",
+    buyPack: "Kup pakiet kredytów",
     payCrypto: "Zapłać kryptowalutą",
+    packOnly:
+      "Twój plan jest aktywny do {{date}}. Pakiet od razu dodaje kredyty, ale nie przedłuża planu.",
+    packCrypto: "Pakiet za kryptowaluty",
   },
   checkoutTip: {
     title: "Karta prosi o kod?",
@@ -886,8 +887,6 @@ export const translations: typeof enTranslations = {
       confirm:
         "Teraz płacisz różnicę za resztę tego okresu. Dodatkowe kredyty wpadają od razu.",
       confirmButton: "Przejdź teraz",
-      confirmCheckout:
-        "Otworzy się płatność kartą za nowy plan. Startuje dziś z pełną pulą kredytów, a obecne kredyty zostają.",
       cancel: "Anuluj",
       working: "Zmieniam...",
     },
@@ -912,36 +911,31 @@ export const translations: typeof enTranslations = {
       downgradeHeading:
         "Nowy plan zacznie obowiązywać po zakończeniu bieżącego okresu rozliczeniowego.",
       now: "Zmień plan teraz",
+      nowTitle: "Teraz: dziś {{price}}",
       nowBody:
-        "Zapłacisz dziś {{price}}. Nowy okres rozliczeniowy zacznie się dziś z pulą {{credits}} kredytów. Niewykorzystane dni obecnego planu przepadną. Dotychczasowe kredyty zachowają daty ważności.",
+        "Nowy okres rozliczeniowy zacznie się dziś z pulą {{credits}} kredytów miesięcznie. Niewykorzystane dni obecnego planu przepadną. Dotychczasowe kredyty zachowają daty ważności.",
       later: "Zmień plan {{date}}",
+      laterTitle: "{{date}}: dziś nic nie płacisz",
       laterBody:
-        "Dziś nic nie płacisz. Zapłacisz {{price}} w dniu {{date}} i otrzymasz {{credits}} kredytów. Do tego czasu zachowasz obecny plan i kredyty.",
-      planned: "Zmiana na {{plan}} w dniu {{date}} · {{price}}",
+        "Zapłacisz {{price}} w dniu {{date}} i otrzymasz {{credits}} kredytów miesięcznie. Do tego czasu zachowasz obecny plan i kredyty.",
+      planned: "Zmiana na {{plan}} w dniu {{date}} za\u00a0{{price}}",
       nowInstead: "Zmień plan od razu",
-      cancel: "Anuluj zmianę",
-      canceled: "Zaplanowana zmiana została anulowana.",
-      unavailable: "Zmiana przy odnowieniu jest obecnie niedostępna.",
+      cancel: "Cofnij zmianę",
+      canceled: "Zmiana cofnięta. Zostajesz przy obecnym planie.",
+      unavailable:
+        "Nie udało się. Nic się nie zmieniło. Spróbuj ponownie za chwilę.",
       notPossible:
         "Ten plan nie zmieni się sam. Zrezygnuj z niego: będzie działał do ostatniego opłaconego dnia. Potem wybierzesz tu nowy. Do tego czasu nic nie płacisz.",
       cancelFailed:
         "Nie udało się. Zmiana jest nadal zaplanowana. Spróbuj ponownie za chwilę.",
       keepCurrent: "Zachowaj obecny plan",
     },
-    examples: {
-      heading: "Co dają {{credits}} kredytów miesięcznie",
-      subheading:
-        "Liczba wiadomości miesięcznie z kilkoma popularnymi modelami.",
-      perMessage: "ok. {{credits}} kredytów za wiadomość",
-      messages: "ok. {{amount}} wiadomości",
-      note: "Zmierzone na prawdziwych rozmowach naszych subskrybentów. Długie rozmowy kosztują więcej, krótkie pytania mniej.",
-    },
     faq: {
       heading: "Pytania przed zakupem",
       credit: {
         question: "Ile jest wart kredyt?",
         answer:
-          "Jeden kredyt to {{unitPrice}}. Lekkie modele kosztują mniej niż kredyt za wiadomość, czołowe więcej. Przykłady powyżej liczą prawdziwe ceny modeli.",
+          "Jeden kredyt to {{unitPrice}}. Krótkie pytanie do lekkiego modelu kosztuje mniej niż kredyt, a odpowiedź w długim czacie z czołowym modelem wielokrotnie więcej.",
       },
       unused: {
         question: "Co z niewykorzystanymi kredytami?",
@@ -959,9 +953,9 @@ export const translations: typeof enTranslations = {
           "Goście mogą wykorzystać do {{freeCreditsGuest}} darmowych kredytów miesięcznie. Do {{freeCreditsSignedIn}} darmowych kredytów miesięcznie dla zweryfikowanego konta, a z premią za newsletter do {{freeCreditsMax}}.",
       },
       api: {
-        question: "Czy plan odblokowuje API?",
+        question: "Czy z planem mogę korzystać z API?",
         answer:
-          "Tak. Każdy plan i każdy pakiet kredytów odblokowuje klucze API dla klientów zgodnych z OpenAI i Anthropic. Darmowe kredyty nie.",
+          "Tak. Z każdym planem i pakietem kredytów utworzysz klucze API dla klientów zgodnych z OpenAI i Anthropic. Same darmowe kredyty nie wystarczą.",
       },
       pay: {
         question: "Jak mogę zapłacić?",
@@ -998,6 +992,7 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Teraz płacisz różnicę za resztę tego okresu, a dodatkowe kredyty wpadają od razu. Od następnego odnowienia: {{price}} miesięcznie za {{credits}} kredytów.",
       upgradeButton: "Zapłać i przejdź",
+      downgradeTo: "Przejdź na plan {{plan}}",
       downgradeAt: "Zmień plan {{date}}",
       downgradeAtBody:
         "Do {{date}} zachowasz obecny plan i kredyty. Dziś nie pobierzemy opłaty. Od tego dnia zapłacisz {{price}} {{period}} i otrzymasz co miesiąc {{credits}} kredytów zamiast {{previousCredits}}. Zachowasz dostęp do tych samych funkcji.",
@@ -1029,10 +1024,6 @@ export const translations: typeof enTranslations = {
   },
   buy: {
     provider: {
-      stripe: "Karta, PayPal i portfele",
-      stripeDescription: "Karta, PayPal, Apple Pay, Google Pay przez Stripe",
-      nowpayments: "Krypto (NowPayments)",
-      nowpaymentsDescription: "Zapłać Bitcoinem, Ethereum i innymi",
       cryptoAmountTooLow:
         "Ta kwota jest poniżej minimum dla krypto. Wybierz płatność roczną albo większy plan.",
     },

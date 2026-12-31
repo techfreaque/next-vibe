@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cloudSync: "Synchronizácia s cloudom",
     loading: "Načítavajú sa pripojenia…",
     refresh: "Obnoviť pripojenia",
     back: "Späť",
@@ -326,7 +327,7 @@ export const translations: typeof enTranslations = {
         "Otvorený zdrojový kód. Beží na notebooku, domácom serveri aj VPS.",
       step2Title: "Spusť prepojenie zo svojej inštancie",
       step2Body:
-        "Vo svojej inštancii otvor Predplatné, potom Synchronizácia s cloudom a Pripojiť sa k cloudu. Zadaj {{appUrl}} a prihlasovacie údaje tohto účtu.",
+        "Vo svojej inštancii otvor Nastavenia, potom Synchronizácia s cloudom a Pripojiť sa k cloudu. Zadaj {{appUrl}} a prihlasovacie údaje tohto účtu.",
       step3Title: "Vyber, čo sa má synchronizovať",
       step3Body:
         "Spomienky, dokumenty, zručnosti, obľúbené konfigurácie a čety. Každý typ má vlastný prepínač, ktorý môžeš na svojej inštancii kedykoľvek zmeniť.",

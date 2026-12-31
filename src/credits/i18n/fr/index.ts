@@ -69,18 +69,18 @@ export const translations: typeof enTranslations = {
       web: "Chat web",
       incognito: "Chat en mode incognito",
       guest: "Web en mode invité",
-      native: "Application native",
-      cliMcp: "CLI ou MCP",
+      native: "Application",
+      cliMcp: "Terminal ou appli liée",
       api: "Clé API",
-      remote: "Instance connectée",
+      remote: "Synchro",
       task: "Tâche en arrière-plan",
-      aiTool: "Exécution d’un outil IA",
+      aiTool: "Outil du chat",
       unknown: "Inconnu",
     },
     freeStatus: {
       active: "Crédits gratuits actifs",
       verifyEmail:
-        "Vérifiez votre e-mail pour débloquer les crédits de votre compte",
+        "Vérifiez votre e-mail pour recevoir les crédits de votre compte",
       subnetLimit: "Crédits gratuits partagés",
     },
     creditType: {
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
       memoryEmbedding: "Embedding de la mémoire",
     },
     historyDirection: {
-      in: "Crédits reçus",
+      in: "Reçus",
       out: "Consommation",
     },
     historyUsageKind: {
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
       subscription: "Abonnement",
       usage: "Utilisation",
       expiry: "Expiration",
-      freeTier: "Formule gratuite",
+      freeTier: "Offre gratuite",
       monthlyReset: "Réinitialisation mensuelle",
       freeGrant: "Crédits offerts",
       freeReset: "Réinitialisation gratuite",
@@ -286,19 +286,19 @@ export const translations: typeof enTranslations = {
       description: "Votre solde de crédits actuel et son détail",
     },
     balance: {
-      subscribe: "Voir les formules",
+      subscribe: "Voir les offres",
       freePlanHint:
-        "Jusqu’à {{count}} crédits gratuits par mois avec un compte vérifié, ou {{max}} avec le bonus de la newsletter. Les forfaits démarrent à {{planPrice}} pour {{subCredits}} crédits par mois.",
+        "Jusqu’à {{count}} crédits gratuits par mois avec un compte vérifié, ou {{max}} avec le bonus de la newsletter. Les offres démarrent à {{planPrice}} pour {{subCredits}} crédits par mois.",
       lowBalance: {
         title: "Plus que {{count}} crédits",
         emptyTitle: "Vous n'avez plus de crédits",
         hint: "Rechargez ci-dessous : {{packCredits}} crédits pour {{packPrice}}, sans expiration.",
         hintPlans:
-          "Choisissez une formule ci-dessous. Les crédits arrivent dès le paiement.",
+          "Choisissez une offre ci-dessous. Les crédits arrivent dès le paiement.",
         offersHint:
           "Rechargez, vous repartez en quelques secondes. Les crédits du pack n'expirent jamais.",
         offersHintPlans:
-          "Choisissez une formule, vous repartez en quelques secondes.",
+          "Choisissez une offre, vous repartez en quelques secondes.",
       },
       packNudge: {
         title: "Solde bas : plus que {{count}} crédits",
@@ -307,7 +307,7 @@ export const translations: typeof enTranslations = {
         buyTabDescription:
           "Ajoutez un pack ponctuel ci-dessous : {{packCredits}} crédits permanents pour {{packPrice}}. Sans expiration, sans achat automatique.",
       },
-      freePlan: "Vous êtes sur la formule gratuite",
+      freePlan: "Vous êtes sur l’offre gratuite",
       noPlanWithCredits: "Aucun abonnement actif",
       noPlanWithCreditsHint:
         "Vos {{count}} crédits d'abonnement restent jusqu'à leur expiration. Un abonnement les recharge chaque mois, dès {{planPrice}}.",
@@ -325,7 +325,7 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "Crédits à durée limitée",
         description:
-          "Crédits du forfait, renouvelés à chaque cycle de facturation",
+          "Crédits de l’offre, renouvelés à chaque cycle de facturation",
         descriptionNoPlan:
           "Temporaires. Aucun abonnement ne les recharge pour l'instant",
         adminDescription: "Crédits à durée limitée (cycle d'abonnement)",
@@ -365,7 +365,7 @@ export const translations: typeof enTranslations = {
       content: "Crédits permanents (packs)",
     },
     free: {
-      content: "Crédits de la formule gratuite",
+      content: "Crédits de l’offre gratuite",
     },
     earned: {
       content: "Crédits gagnés (parrainage)",
@@ -470,13 +470,22 @@ export const translations: typeof enTranslations = {
       totals: "Totaux",
       allTypes: "Tous les types",
       filteredBy: "Filtré par",
-      clearFilters: "Tout effacer",
+      period: {
+        label: "Période",
+        today: "Aujourd’hui",
+        yesterday: "Hier",
+        month: "Ce mois-ci",
+      },
+      clearFilters: "Effacer les filtres",
+      filters: "Filtres",
       removeFilter: "Retirer le filtre",
-      spent: "Crédits débités",
-      granted: "Crédits crédités",
+      spent: "Utilisés",
+      granted: "Reçus",
+      gone: "Expirés ou retirés",
       entries: "Entrées",
       periodHint: "Sur la période filtrée",
       emptyFiltered: "Aucune entrée pour ces filtres.",
+      emptyPeriod: "Aucune entrée sur cette période",
       direction: {
         label: "Afficher",
         all: "Tout",
@@ -519,8 +528,6 @@ export const translations: typeof enTranslations = {
       openLead: "Ouvrir le prospect",
       openPayouts: "Voir les versements du partenaire",
       loading: "Chargement de l’historique des crédits…",
-      delta: "{{amount}} crédits",
-      entryBalance: "Solde après opération : {{count}} crédits",
       emptyHint: "Chaque crédit entrant et sortant apparaît ici.",
       title: "Voir l'historique des crédits",
       titleShort: "Historique des crédits",

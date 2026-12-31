@@ -134,7 +134,7 @@ export const systemContextFragment: SystemPromptFragment = {
         );
       }
       lines.push(
-        `**Hermes** = local dev instance for code execution. Not set up? Suggest it — Settings → Remote Connection. **You have no direct code execution** — delegate to Hermes.`,
+        `**Hermes** = local dev instance for code execution. Not set up? Suggest it — Settings → Cloud Sync. **You have no direct code execution** — delegate to Hermes.`,
       );
     } else {
       lines.push(``);
@@ -221,7 +221,7 @@ export const sshConnectionsFragment: SystemPromptFragment = {
 
 No SSH connections configured. To run commands on a remote server, add one via **Settings → SSH Connections**.
 
-Note: for dev workflow (code execution, codebase changes on a remote machine), the recommended path is **Settings → Remote Connection** (cloud sync / remote instance) rather than raw SSH. SSH is for connecting arbitrary servers not running next-vibe.`;
+Note: for dev workflow (code execution, codebase changes on a remote machine), the recommended path is **Settings → Cloud Sync** (links the other instance) rather than raw SSH. SSH is for connecting arbitrary servers not running next-vibe.`;
     }
 
     return `## SSH / Machines

@@ -15,13 +15,13 @@
  * checkout needs an account).
  */
 
-import { useReaderTimeZone } from "next-vibe/agent/ai-stream/free-use-notice/use-notice";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EarlyTaps } from "next-vibe/ui/components/early-taps";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { ArrowUp } from "next-vibe/ui/components/icons/ArrowUp";
@@ -34,15 +34,17 @@ import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useOptionalWidgetLogger,
   useOptionalWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import type { JSX } from "react";
 import { useState } from "react";
 
+import { startOfNextMonth } from "@/credits/account/start-of-next-month";
+import { useViewerTimeZone } from "@/credits/account/viewer-time-zone";
 import purchaseDefinitions from "@/credits/purchase/definition";
 import {
   isCardPaymentsBlockedError,
@@ -65,6 +67,10 @@ import {
   type SubscriptionTierProductId,
 } from "@/products/repository-client";
 
+import { rememberChat } from "../chat-return";
+import subscriptionDefinitions, {
+  type SubscriptionGetResponseOutput,
+} from "../definition";
 import { BillingInterval, SubscriptionStatus } from "../enum";
 import { useSubscription } from "../hooks";
 import { scopedTranslation } from "../i18n";
@@ -74,27 +80,19 @@ import {
   getUpgradeTier,
 } from "../plan-offers";
 import { PlanUnknownNotice } from "../plan-unknown-notice";
-import {
-  estimateCheckoutRenewalDate,
-  formatPlannedChange,
-} from "../planned-change-format";
+import { formatPlannedChange, formatPlanPrice } from "../planned-change-format";
 import type { PlannedChange } from "../planned-change-schema";
 import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
 import subscriptionCreateDefinitions from "./definition";
-import { PlanTimingOptions } from "./plan-timing";
+import { NowTerms, PlanTimingOptions } from "./plan-timing";
+import { scopedTranslation as plansPageTranslation } from "./plans-page/i18n";
 
 /** What a free account gets every month. */
 const ACCOUNT_CREDITS = {
   monthly: FREE_CREDIT_SIGNED_IN_TOTAL,
   withNewsletter: FREE_CREDIT_MAX_TOTAL,
 };
-
-/** Free credits come back when the month turns on the server, in UTC. */
-function startOfNextMonth(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-}
 
 interface CreditRecoveryOffer {
   account: typeof ACCOUNT_CREDITS;
@@ -115,7 +113,7 @@ export function useCreditRecoveryOffer(
   logger: EndpointLogger,
   isGuest: boolean,
 ): CreditRecoveryOffer {
-  const timeZone = useReaderTimeZone();
+  const { timeZone } = useViewerTimeZone();
   const [now] = useState(Date.now);
   const read = useSubscription(logger, user, !isGuest).read;
   const subscription = read?.data;
@@ -178,6 +176,10 @@ interface CreditOffersProps {
   user?: JwtPayloadType;
   /** Passed by standalone pages rendered outside WidgetContextStoreProvider. */
   logger?: EndpointLogger;
+  /** Calm rows for the credits pages: no icons, one coloured button. */
+  plain?: boolean;
+  /** Started and not paid: shown next to this, so it is not offered again. */
+  waiting?: SubscriptionGetResponseOutput["unpaidCheckout"] | null;
   /** Tiles side by side from this container width up. */
   className?: string;
 }
@@ -186,9 +188,13 @@ export function CreditOffers({
   locale,
   user: propUser,
   logger: propLogger,
+  plain = false,
+  waiting = null,
   className,
 }: CreditOffersProps): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
+  const { timeZone } = useViewerTimeZone();
+  const { t: pageT } = plansPageTranslation.scopedT(locale);
   const { t: productsT } = productsScopedTranslation.scopedT(locale);
   const ctxUser = useOptionalWidgetUser();
   const ctxLogger = useOptionalWidgetLogger();
@@ -201,6 +207,10 @@ export function CreditOffers({
   };
   const logger = propLogger ?? ctxLogger ?? fallbackLogger;
   const subscriptionRead = useSubscription(logger, user).read;
+  const priceLocale = usePriceLocale(
+    locale,
+    subscriptionRead?.data?.accountCurrency,
+  );
   const packCheckout = useApiMutation(purchaseDefinitions.POST, logger, user);
   const planCheckout = useApiMutation(
     subscriptionCreateDefinitions.POST,
@@ -244,23 +254,19 @@ export function CreditOffers({
     isPublic: false,
     subscription: subscriptionRead?.data,
   });
-  const pricing = getPricingParams(locale);
-  const tiers = getSubscriptionTiers(locale);
+  const pricing = getPricingParams(priceLocale);
+  const tiers = getSubscriptionTiers(priceLocale);
   const upgradeTier =
     state.mode === "topUp" && state.currentTier && state.canSwitchTier
       ? getUpgradeTier(tiers, state.currentTier)
       : null;
-
-  const upgradeInterval = state.currentInterval ?? BillingInterval.MONTHLY;
-  const upgradePrice = upgradeTier
-    ? formatMoney(upgradeTier.price, upgradeTier.currency, locale)
-    : "";
 
   const leaveForCheckout = <TData extends { checkoutUrl?: string }>(
     result: ResponseType<TData>,
   ): void => {
     if (result.success && result.data.checkoutUrl) {
       // Keep the spinner up while the browser leaves for checkout.
+      void rememberChat(logger);
       navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
@@ -288,27 +294,50 @@ export function CreditOffers({
   // Card checkout paused or blocked: quick tiles route to the buy page when
   // crypto is available, or hide when no checkout rail is open.
   const cardProvider = visibility.cardProvider;
-  const cardCheckoutPaused = cardProvider === null;
   const showOfferTiles = !cardPaymentsBlocked || visibility.showCryptoOption;
+  // A page that arrives with its data shows the offers before the payment
+  // methods are checked: a tap that early asks for them itself.
+  const readCardProvider = async (): Promise<typeof cardProvider> => {
+    if (subscriptionRead?.data?.checkoutProviders) {
+      return cardProvider;
+    }
+    const fresh = await executeQuery({
+      endpoint: subscriptionDefinitions.GET,
+      logger,
+      user,
+      locale,
+      requestData: undefined,
+      pathParams: undefined,
+    });
+    return fresh.success
+      ? resolveCheckoutMethodVisibility({
+          checkoutProviders: fresh.data.checkoutProviders,
+          nowPaymentsAcceptsCards: fresh.data.nowPaymentsAcceptsCards === true,
+          cardPaymentsBlocked: fresh.data.cardPaymentsBlocked === true,
+        }).cardProvider
+      : null;
+  };
   const openBuyPage = (pendingKey: Pending): void => {
     setPending(pendingKey);
+    void rememberChat(logger);
     assignUrl(`/${locale}/subscription/buy`);
   };
 
   const buyPack = async (): Promise<void> => {
     setNotice({ kind: "none" });
-    if (cardCheckoutPaused) {
+    setPending("pack");
+    const provider = await readCardProvider();
+    if (provider === null) {
       openBuyPage("pack");
       return;
     }
-    setPending("pack");
     // mutateAsync resolves with the ErrorResponseType on failure
     leaveForCheckout(
       await packCheckout.mutateAsync({
         requestData: {
           quantity: 1,
           productId: ProductIds.CREDIT_PACK,
-          provider: cardProvider ?? PaymentProvider.STRIPE,
+          provider,
           prefillPaymentEmail: true,
         },
       }),
@@ -317,17 +346,18 @@ export function CreditOffers({
 
   const startPlan = async (tier: SubscriptionTier): Promise<void> => {
     setNotice({ kind: "none" });
-    if (cardCheckoutPaused) {
+    setPending(tier.productId);
+    const provider = await readCardProvider();
+    if (provider === null) {
       openBuyPage(tier.productId);
       return;
     }
-    setPending(tier.productId);
     leaveForCheckout(
       await planCheckout.mutateAsync({
         requestData: {
           plan: tier.planId,
           billingInterval: BillingInterval.MONTHLY,
-          provider: cardProvider ?? PaymentProvider.STRIPE,
+          provider,
           prefillPaymentEmail: true,
           payOnce: false,
         },
@@ -351,7 +381,7 @@ export function CreditOffers({
     const result = await quoteChange.mutateAsync({
       requestData: {
         plan: tier.planId,
-        billingInterval: upgradeInterval,
+        billingInterval: state.currentInterval ?? BillingInterval.MONTHLY,
         changeAction: "quote",
       },
     });
@@ -370,7 +400,7 @@ export function CreditOffers({
       requestData: {
         plan: tier.planId,
         // Same interval: an upgrade, never a silent billing change.
-        billingInterval: upgradeInterval,
+        billingInterval: state.currentInterval ?? BillingInterval.MONTHLY,
         ...(planAtRenewal && plannedQuote
           ? { changeAction: "schedule", quoteKey: plannedQuote.quoteKey }
           : subscriptionRead?.data?.plannedChange
@@ -383,6 +413,7 @@ export function CreditOffers({
     });
     if (result.success && result.data.checkoutUrl) {
       // Card plan moving through checkout: keep the spinner while leaving.
+      void rememberChat(logger);
       navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
@@ -394,7 +425,12 @@ export function CreditOffers({
         message: result.data.plannedChange
           ? t("tiers.timing.planned", {
               plan: productsT(tier.name),
-              ...formatPlannedChange(result.data.plannedChange, locale),
+              ...formatPlannedChange(
+                result.data.plannedChange,
+                locale,
+                formatPlanPrice,
+                timeZone,
+              ),
             })
           : result.data.message,
       });
@@ -417,6 +453,7 @@ export function CreditOffers({
           <OfferTile
             key="pack"
             testId="credit-offer-pack"
+            look={plain ? (waiting ? "row" : "first") : "tile"}
             icon={<Coins className="h-4 w-4" />}
             title={t("quickCheckout.pack.title", {
               credits: pricing.packCredits,
@@ -440,6 +477,7 @@ export function CreditOffers({
                 <OfferTile
                   key="upgrade"
                   testId="credit-offer-upgrade"
+                  look={plain ? "row" : "tile"}
                   icon={<ArrowUp className="h-4 w-4" />}
                   title={t("quickCheckout.upgrade.title", {
                     plan: productsT(upgradeTier.name),
@@ -465,32 +503,42 @@ export function CreditOffers({
               ]
             : []),
         ]
-      : getCompactTiers(tiers).map((tier) => (
-          <OfferTile
-            key={tier.productId}
-            testId={`credit-offer-tier-${tier.productId}`}
-            icon={<RefreshCw className="h-4 w-4" />}
-            title={t("quickCheckout.plan.title", {
-              credits: tier.creditsLabel,
-            })}
-            note={t("quickCheckout.plan.note", {
-              plan: productsT(tier.name),
-            })}
-            price={tier.priceLabel}
-            priceSuffix={t("quickCheckout.plan.perMonth")}
-            loadingLabel={t("quickCheckout.opening")}
-            loading={pending === tier.productId}
-            disabled={busy}
-            ariaLabel={t("quickCheckout.plan.aria", {
-              plan: productsT(tier.name),
-              credits: tier.creditsLabel,
-              price: tier.priceLabel,
-            })}
-            onSelect={(): void => {
-              void startPlan(tier);
-            }}
-          />
-        ));
+      : getCompactTiers(tiers)
+          .filter(
+            (tier) =>
+              waiting?.kind !== "subscription" ||
+              waiting.planId !== tier.planId ||
+              waiting.billingInterval === BillingInterval.YEARLY,
+          )
+          .map((tier, index) => (
+            <OfferTile
+              key={tier.productId}
+              testId={`credit-offer-tier-${tier.productId}`}
+              look={
+                plain ? (index === 0 && !waiting ? "first" : "row") : "tile"
+              }
+              icon={<RefreshCw className="h-4 w-4" />}
+              title={t("quickCheckout.plan.title", {
+                credits: tier.creditsLabel,
+              })}
+              note={t("quickCheckout.plan.note", {
+                plan: productsT(tier.name),
+              })}
+              price={tier.priceLabel}
+              priceSuffix={t("quickCheckout.plan.perMonth")}
+              loadingLabel={t("quickCheckout.opening")}
+              loading={pending === tier.productId}
+              disabled={busy}
+              ariaLabel={t("quickCheckout.plan.aria", {
+                plan: productsT(tier.name),
+                credits: tier.creditsLabel,
+                price: tier.priceLabel,
+              })}
+              onSelect={(): void => {
+                void startPlan(tier);
+              }}
+            />
+          ));
 
   return (
     <Div
@@ -504,20 +552,25 @@ export function CreditOffers({
         />
       )}
       {showOfferTiles && (
-        <Div
+        <EarlyTaps
           className={cn(
-            "grid grid-cols-1 gap-2",
-            tiles.length > 1 && "@md/offers:grid-cols-2",
+            plain
+              ? "flex flex-col divide-y border-y"
+              : "grid grid-cols-1 gap-2",
+            !plain && tiles.length > 1 && "@md/offers:grid-cols-2",
           )}
         >
           {tiles}
-        </Div>
+        </EarlyTaps>
       )}
       {showOfferTiles && confirmUpgrade && upgradeTier && (
         <Div
           data-testid="credit-offer-upgrade-confirm"
           className={cn(
-            "flex flex-col gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5",
+            "flex flex-col gap-2.5",
+            plain
+              ? "border-b pb-4"
+              : "rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5",
             !plannedQuote &&
               "@md/offers:flex-row @md/offers:items-center @md/offers:justify-between",
           )}
@@ -527,9 +580,13 @@ export function CreditOffers({
               change={plannedQuote}
               credits={upgradeTier.creditsLabel}
               locale={locale}
-              nowPrice={upgradePrice}
-              interval={upgradeInterval}
+              interval={state.currentInterval ?? BillingInterval.MONTHLY}
               replacesSchedule={Boolean(subscriptionRead?.data?.plannedChange)}
+              nowPrice={formatPlanPrice(
+                upgradeTier.price,
+                upgradeTier.currency,
+                locale,
+              )}
               busy={busy}
               onNow={() => {
                 void upgrade(upgradeTier);
@@ -539,26 +596,31 @@ export function CreditOffers({
               }}
             />
           ) : (
-            <Span className="text-xs leading-snug text-foreground">
-              {quoteChange.isPending
-                ? t("tiers.timing.checking")
-                : state.changePath === "checkout"
-                  ? t("tiers.timing.nowBody", {
-                      price: upgradePrice,
-                      credits: upgradeTier.creditsLabel,
-                    }) +
-                    " " +
-                    t("tiers.timing.nextAfterCheckout", {
-                      price: upgradePrice,
-                      date: estimateCheckoutRenewalDate(
-                        upgradeInterval,
-                        locale,
-                      ),
-                    }) +
-                    (subscriptionRead?.data?.plannedChange
-                      ? ` ${t("tiers.timing.replacesSchedule")}`
-                      : "")
-                  : t("quickCheckout.upgrade.confirm")}
+            <Span
+              className={cn(
+                "leading-snug text-foreground",
+                plain ? "text-[15px]" : "text-xs",
+              )}
+            >
+              {quoteChange.isPending ? (
+                t("tiers.timing.checking")
+              ) : state.changePath === "checkout" ? (
+                <NowTerms
+                  price={formatPlanPrice(
+                    upgradeTier.price,
+                    upgradeTier.currency,
+                    locale,
+                  )}
+                  credits={upgradeTier.creditsLabel}
+                  locale={locale}
+                  interval={state.currentInterval ?? BillingInterval.MONTHLY}
+                  replacesSchedule={Boolean(
+                    subscriptionRead?.data?.plannedChange,
+                  )}
+                />
+              ) : (
+                t("quickCheckout.upgrade.confirm")
+              )}
             </Span>
           )}
           <Div className="flex shrink-0 gap-2">
@@ -593,22 +655,45 @@ export function CreditOffers({
       {notice.kind === "error" && (
         <Div
           role="alert"
-          className="flex items-start gap-1.5 text-xs text-destructive"
+          className={cn(
+            "flex items-start gap-1.5 text-destructive",
+            plain ? "text-[15px]" : "text-xs",
+          )}
         >
           <AlertCircle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
           <Span className="break-words">{notice.message}</Span>
         </Div>
       )}
+      {plain && notice.kind === "error" && visibility.showCryptoOption && (
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="credit-offer-crypto"
+          className="h-auto min-h-11 w-fit whitespace-normal text-base"
+          disabled={busy}
+          onClick={(): void => openBuyPage(null)}
+        >
+          {pageT("crypto")}
+        </Button>
+      )}
       {notice.kind === "done" && (
         <Div
           aria-live="polite"
-          className="flex items-start gap-1.5 text-xs text-success"
+          className={cn(
+            "flex items-start gap-1.5",
+            plain ? "text-[15px]" : "text-xs text-success",
+          )}
         >
           <CheckCircle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
           <Span>{notice.message}</Span>
         </Div>
       )}
-      <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <Div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-muted-foreground",
+          plain ? "pt-1 text-[15px]" : "text-xs",
+        )}
+      >
         {/* Name only the methods the live card checkout offers. */}
         {cardProvider === PaymentProvider.STRIPE ? (
           <Span>{t("quickCheckout.secure")}</Span>
@@ -633,6 +718,7 @@ export function CreditOffers({
 
 interface OfferTileProps {
   testId: string;
+  look: "tile" | "row" | "first";
   icon: JSX.Element;
   title: string;
   note: string;
@@ -650,6 +736,7 @@ interface OfferTileProps {
 /** One offer: what you get on the left, the price as the tap target's end. */
 function OfferTile({
   testId,
+  look,
   icon,
   title,
   note,
@@ -662,6 +749,32 @@ function OfferTile({
   ariaLabel,
   onSelect,
 }: OfferTileProps): JSX.Element {
+  if (look !== "tile") {
+    return (
+      <Div className="flex items-center justify-between gap-4 py-3.5">
+        <Div className="flex min-w-0 flex-col">
+          <Span className="text-base font-medium sm:text-lg">{title}</Span>
+          <Span className="text-[15px] leading-snug text-muted-foreground">
+            {loading ? loadingLabel : note}
+          </Span>
+        </Div>
+        <Button
+          type="button"
+          variant={look === "first" ? "default" : "outline"}
+          data-testid={testId}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          aria-expanded={selected || undefined}
+          onClick={onSelect}
+          className="h-11 min-w-28 shrink-0 gap-1 px-4 text-base tabular-nums"
+        >
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {price}
+          {priceSuffix}
+        </Button>
+      </Div>
+    );
+  }
   return (
     <Button
       type="button"

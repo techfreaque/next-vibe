@@ -56,7 +56,6 @@ const SKIP_ROUTE_PREFIXES = [
   "/pricing",
   "/setup",
   "/shared",
-  "/story/home-drafts",
   "/story/newsletter/confirm",
   "/story/newsletter/unsubscribe",
   "/subscription/buy",

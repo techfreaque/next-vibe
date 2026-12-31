@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Der Schutz vor Kartenbetrug hat das Abo beendet. Diesen Fall bei der Kündigungsstatistik ausschließen und keine Feedback- oder Rückgewinnungsmail senden.",
     disputedIntro:
       "Der Kartenanbieter hat die Zahlung gemeldet oder angefochten. Der Betrag wurde erstattet und das Abo beendet. Keine Feedback- oder Rückgewinnungsmail senden. Diese Meldung ersetzt frühere Meldungen ohne Kündigungsgrund.",
-    plan: "Tarif",
+    plan: "Abo",
     provider: "Anbieter",
     status: "Status",
     accessEnds: "Zugriff endet",
@@ -37,9 +37,9 @@ export const translations: typeof enTranslations = {
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions
-    title: "Abonnement-Checkout erstellen",
-    description: "Eine Stripe-Checkout-Sitzung für Abonnements erstellen",
-    category: "Abonnement",
+    title: "Abo-Checkout erstellen",
+    description: "Eine Stripe-Checkout-Sitzung für Abos erstellen",
+    category: "Abo",
 
     // Tags
     tags: {
@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Abrechnungsintervall auswählen",
         },
         provider: {
-          label: "Zahlungsanbieter",
-          description: "Wähl aus, wie du bezahlen willst",
           placeholder: "Zahlungsanbieter auswählen",
         },
         metadata: {
@@ -133,7 +131,7 @@ export const translations: typeof enTranslations = {
     // POST endpoint specific translations
     post: {
       title: "Checkout-Sitzung erstellen",
-      description: "Eine neue Abonnement-Checkout-Sitzung erstellen",
+      description: "Eine neue Abo-Checkout-Sitzung erstellen",
       form: {
         title: "Checkout-Sitzungs-Konfiguration",
         description: "Checkout-Sitzungsparameter konfigurieren",
@@ -248,23 +246,23 @@ export const translations: typeof enTranslations = {
 
   // GET endpoint
   get: {
-    title: "Abonnement abrufen",
+    title: "Abo abrufen",
     titleShort: "Mein Abo",
-    description: "Aktuelle Abonnement-Details abrufen",
+    description: "Aktuelle Abo-Details abrufen",
     form: {
-      title: "Abonnement-Details",
+      title: "Abo-Details",
       description: "Deine aktuellen Abo-Infos ansehen",
     },
   },
 
   // POST endpoint
   post: {
-    title: "Abonnement erstellen",
+    title: "Abo erstellen",
     titleShort: "Checkout erstellen",
-    description: "Ein neues Abonnement erstellen",
+    description: "Ein neues Abo erstellen",
     form: {
-      title: "Abonnement-Erstellung",
-      description: "Ein neues Abonnement mit dem gewählten Abo erstellen",
+      title: "Abo-Erstellung",
+      description: "Ein neues Abo mit dem gewählten Abo erstellen",
     },
     errors: {
       validation: {
@@ -301,23 +299,23 @@ export const translations: typeof enTranslations = {
         description: "Du hast Änderungen, die noch nicht gespeichert sind",
       },
       conflict: {
-        title: "Abonnement existiert bereits",
+        title: "Abo existiert bereits",
         description: "Du hast schon ein aktives Abo",
       },
     },
     success: {
-      title: "Abonnement erstellt",
+      title: "Abo erstellt",
       description: "Dein Abo ist aktiv",
     },
   },
 
   // PUT endpoint
   put: {
-    title: "Abonnement aktualisieren",
+    title: "Abo aktualisieren",
     titleShort: "Abo ändern",
-    description: "Vorhandenes Abonnement aktualisieren",
+    description: "Vorhandenes Abo aktualisieren",
     form: {
-      title: "Abonnement-Update",
+      title: "Abo-Update",
       description: "Abo oder Abrechnungsintervall deines Abos ändern",
     },
     errors: {
@@ -339,7 +337,7 @@ export const translations: typeof enTranslations = {
         description: "Du hast keine Berechtigung, dieses Abo zu ändern",
       },
       notFound: {
-        title: "Abonnement nicht gefunden",
+        title: "Abo nicht gefunden",
         description: "Wir finden dein Abo nicht",
       },
       server: {
@@ -362,24 +360,24 @@ export const translations: typeof enTranslations = {
       },
     },
     submit: {
-      label: "Abonnement aktualisieren",
+      label: "Abo aktualisieren",
       loading: "Aktualisierung...",
     },
     success: {
-      title: "Abonnement aktualisiert",
+      title: "Abo aktualisiert",
       description: "Dein Abo ist aktualisiert",
     },
   },
 
   // DELETE endpoint
   delete: {
-    title: "Abonnement kündigen",
+    title: "Abo kündigen",
     titleShort: "Abo kündigen",
     description: "Dein Abo kündigen",
     warning:
       "Kündigst du, bleibt dein Zugang bis zum Ende des Abrechnungszeitraums bestehen und endet dann.",
     form: {
-      title: "Abonnement-Kündigung",
+      title: "Abo-Kündigung",
       description: "Dein Abo kündigen, mit optionalen Einstellungen",
     },
     errors: {
@@ -400,7 +398,7 @@ export const translations: typeof enTranslations = {
         description: "Du hast keine Berechtigung, dieses Abo zu kündigen",
       },
       notFound: {
-        title: "Abonnement nicht gefunden",
+        title: "Abo nicht gefunden",
         description: "Wir finden dein Abo nicht",
       },
       server: {
@@ -423,11 +421,11 @@ export const translations: typeof enTranslations = {
       },
     },
     submit: {
-      label: "Abonnement kündigen",
+      label: "Abo kündigen",
       loading: "Kündigung...",
     },
     success: {
-      title: "Abonnement gekündigt",
+      title: "Abo gekündigt",
       description: "Dein Abo ist gekündigt",
     },
   },
@@ -461,11 +459,11 @@ export const translations: typeof enTranslations = {
       },
       catalogProductId: {
         label: "Katalogprodukt",
-        description: "Dieses Abonnement mit einem Katalogprodukt verknüpfen",
+        description: "Dieses Abo mit einem Katalogprodukt verknüpfen",
       },
       cancelAtPeriodEnd: {
         label: "Am Periodenende kündigen",
-        description: "Abonnement am Ende der aktuellen Periode kündigen",
+        description: "Abo am Ende der aktuellen Periode kündigen",
       },
       reason: {
         label: "Warum kündigst du?",
@@ -485,9 +483,9 @@ export const translations: typeof enTranslations = {
     checkoutUrl: "Checkout-URL",
     sessionId: "Session-ID",
     hasSubscription: "Abo vorhanden",
-    id: "Abonnement-ID",
+    id: "Abo-ID",
     userId: "Benutzer-ID",
-    status: "Abonnement-Status",
+    status: "Abo-Status",
     planId: "Abo-ID",
     billingInterval: "Abrechnungsintervall",
     currentPeriodStart: "Aktuelle Periode Start",
@@ -515,14 +513,14 @@ export const translations: typeof enTranslations = {
     trialEnd: "Testphase Ende",
     success: "Vorgang erfolgreich",
     message: "Statusmeldung",
-    subscriptionId: "Abonnement-ID",
+    subscriptionId: "Abo-ID",
     stripeCustomerId: "Stripe-Kunden-ID",
     updatedFields: "Aktualisierte Felder",
     endsAt: "Endet am",
     createdAt: "Erstellt am",
     updatedAt: "Aktualisiert am",
     provider: "Zahlungsanbieter",
-    providerSubscriptionId: "Anbieter-Abonnement-ID",
+    providerSubscriptionId: "Anbieter-Abo-ID",
   },
 
   // Error types
@@ -552,7 +550,7 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Validierungsfehler",
-      description: "Ungültige Abonnement-Parameter",
+      description: "Ungültige Abo-Parameter",
     },
     network: {
       title: "Netzwerkfehler",
@@ -568,11 +566,10 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Nicht gefunden",
-      description: "Abonnement nicht gefunden",
+      description: "Abo nicht gefunden",
     },
-    not_found: "Abonnement nicht gefunden",
-    not_found_description:
-      "Das angeforderte Abonnement konnte nicht gefunden werden",
+    not_found: "Abo nicht gefunden",
+    not_found_description: "Das angeforderte Abo konnte nicht gefunden werden",
     server: {
       title: "Serverfehler",
       description: "Interner Serverfehler aufgetreten",
@@ -596,11 +593,10 @@ export const translations: typeof enTranslations = {
     use_checkout_flow: "Abos kaufst du über den Checkout",
     use_checkout_flow_description:
       "Abos lassen sich nicht direkt anlegen. Nutz den Checkout.",
-    sync_failed:
-      "Synchronisierung des Abonnements mit Datenbank fehlgeschlagen",
+    sync_failed: "Synchronisierung des Abos mit Datenbank fehlgeschlagen",
     database_error: "Datenbankfehler aufgetreten: {{error}}",
-    create_crashed: "Erstellung des Abonnements fehlgeschlagen",
-    cancel_failed: "Kündigung des Abonnements fehlgeschlagen: {{error}}",
+    create_crashed: "Erstellung des Abos fehlgeschlagen",
+    cancel_failed: "Kündigung des Abos fehlgeschlagen: {{error}}",
     user_not_found: "Benutzer nicht gefunden",
     stripe_customer_creation_failed:
       "Stripe-Kunde konnte nicht erstellt werden",
@@ -610,14 +606,14 @@ export const translations: typeof enTranslations = {
   },
 
   sync: {
-    failed: "Synchronisierung des Abonnements fehlgeschlagen: {{error}}",
+    failed: "Synchronisierung des Abos fehlgeschlagen: {{error}}",
     stripe_error: "Stripe-Synchronisierungsfehler: {{error}}",
-    success: "Abonnement erfolgreich synchronisiert",
+    success: "Abo erfolgreich synchronisiert",
   },
 
   // Cancel operation
   cancel: {
-    success: "Abonnement erfolgreich gekündigt",
+    success: "Abo erfolgreich gekündigt",
   },
 
   // Success types
@@ -698,8 +694,8 @@ export const translations: typeof enTranslations = {
   // Email template metadata (for preview registry)
   emailTemplates: {
     success: {
-      name: "Abonnement-Bestätigungs-E-Mail",
-      description: "Bestätigungs-E-Mail bei Aktivierung eines Abonnements",
+      name: "Abo-Bestätigungs-E-Mail",
+      description: "Bestätigungs-E-Mail bei Aktivierung eines Abos",
       category: "abonnement",
       preview: {
         privateName: {
@@ -716,7 +712,7 @@ export const translations: typeof enTranslations = {
         },
         planName: {
           label: "Abo-Name",
-          description: "Der Name des Abonnementplans",
+          description: "Der Name des Abos",
         },
       },
     },
@@ -734,10 +730,10 @@ export const translations: typeof enTranslations = {
     },
     back: "Zurück",
     confirm: {
-      title: "Abonnement wirklich kündigen?",
+      title: "Abo wirklich kündigen?",
       description:
         "Der Zugriff endet am Ende des Abrechnungszeitraums. Dieser Schritt kann nicht rückgängig gemacht werden.",
-      cancel: "Abonnement behalten",
+      cancel: "Abo behalten",
       proceed: "Ja, kündigen",
     },
   },
@@ -745,7 +741,7 @@ export const translations: typeof enTranslations = {
   // Widget display keys
   title: "Dein Abo",
   description: "Abo und Abrechnung verwalten",
-  notAvailable: "N/A",
+  notAvailable: "N/V",
   canceledOn: "Gekündigt am",
   endedOn: "Beendet am",
   billingInterval: "Abrechnungsintervall",
@@ -753,7 +749,7 @@ export const translations: typeof enTranslations = {
   endsOn: "Endet am",
   nextBillingDate: "Nächster Abrechnungstermin",
   cancellation: {
-    title: "Abonnementkündigung geplant",
+    title: "Abo-Kündigung geplant",
     description:
       "Dein Abo endet am {{date}}. Bis dahin hast du vollen Zugriff.",
     keep: {
@@ -765,7 +761,7 @@ export const translations: typeof enTranslations = {
     },
   },
   canceled: {
-    title: "Abonnement beendet",
+    title: "Abo beendet",
     description:
       "Dein Abo ist beendet. Schließ es neu ab, um wieder alles nutzen zu können.",
   },
@@ -778,9 +774,12 @@ export const translations: typeof enTranslations = {
       "Oft hält die Bank die Zahlung zur Freigabe zurück (3D Secure oder OTP).",
     indiaMandate:
       "Deine Karte stammt aus Indien: Indische Banken erlauben wiederkehrende Kartenzahlungen nur mit freigegebenem E-Mandat, Beträge über 15.000 ₹ brauchen jedes Mal deinen OTP-Code. Achte vor jeder Verlängerung auf die SMS oder App-Meldung deiner Bank.",
-    retry: "Zahlung freigeben oder neu versuchen",
+    retry: "Zahlung erneut versuchen",
     buyPack: "Mit Credit-Paket aufladen",
     payCrypto: "Mit Krypto zahlen",
+    packOnly:
+      "Dein Abo läuft noch bis zum {{date}}. Ein Credit-Paket bringt dir sofort Credits, verlängert das Abo aber nicht.",
+    packCrypto: "Credit-Paket mit Krypto",
   },
   checkoutTip: {
     title: "Karte will einen Code?",
@@ -804,10 +803,10 @@ export const translations: typeof enTranslations = {
   manage: {
     nowpayments: {
       info: "Dein NowPayments-Abo verwaltest du über den Support. Schreib uns einfach.",
-      button: "Abonnement verwalten",
+      button: "Abo verwalten",
     },
     stripe: {
-      button: "Abonnement verwalten",
+      button: "Abo verwalten",
     },
     whop: {
       button: "Zahlungsmethode & Rechnungen",
@@ -893,8 +892,6 @@ export const translations: typeof enTranslations = {
       confirm:
         "Du zahlst jetzt die Differenz für den Rest dieses Zeitraums. Die zusätzlichen Credits sind sofort da.",
       confirmButton: "Jetzt upgraden",
-      confirmCheckout:
-        "Der Karten-Checkout für das neue Abo öffnet sich. Er startet heute mit allen Credits, deine vorhandenen Credits bleiben.",
       cancel: "Abbrechen",
       working: "Upgrade läuft...",
     },
@@ -915,40 +912,35 @@ export const translations: typeof enTranslations = {
         "Sobald du zur Kasse gehst, wird die bisherige geplante Änderung storniert.",
       checking: "Preis für die Verlängerung wird geprüft…",
       laterUpgrade: "Am {{date}} upgraden",
-      heading: "Wann möchtest du deinen Tarif wechseln?",
+      heading: "Wann möchtest du dein Abo wechseln?",
       downgradeHeading:
-        "Dein neuer Tarif beginnt am Ende deines aktuellen Abrechnungszeitraums.",
+        "Dein neues Abo beginnt, wenn der bezahlte Zeitraum endet.",
       now: "Jetzt upgraden",
+      nowTitle: "Jetzt: {{price}} heute",
       nowBody:
-        "Du zahlst heute {{price}}. Dein neuer Abrechnungszeitraum beginnt heute mit {{credits}} Credits. Die restlichen Tage deines aktuellen Tarifs verfallen. Deine bisherigen Credits behalten ihr Ablaufdatum.",
+        "Dein neuer Abrechnungszeitraum beginnt heute mit {{credits}} Credits im Monat. Die restlichen Tage deines aktuellen Abos verfallen. Deine bisherigen Credits behalten ihr Ablaufdatum.",
       later: "Am {{date}} wechseln",
+      laterTitle: "Am {{date}}: heute nichts",
       laterBody:
-        "Heute zahlst du nichts. Am {{date}} zahlst du {{price}} und erhältst {{credits}} Credits. Bis dahin behältst du deinen aktuellen Tarif und deine Credits.",
-      planned: "Wechsel zu {{plan}} am {{date}} · {{price}}",
+        "Am {{date}} zahlst du {{price}} und erhältst {{credits}} Credits im Monat. Bis dahin behältst du dein aktuelles Abo und deine Credits.",
+      planned: "Wechsel zu {{plan}} am {{date}} für\u00a0{{price}}",
       nowInstead: "Stattdessen jetzt upgraden",
-      cancel: "Wechsel stornieren",
-      canceled: "Dein geplanter Wechsel wurde storniert.",
+      cancel: "Wechsel zurücknehmen",
+      canceled: "Der Wechsel ist zurückgenommen. Dein Abo bleibt, wie es ist.",
       unavailable:
-        "Ein Wechsel bei der nächsten Verlängerung ist derzeit nicht möglich.",
+        "Das hat gerade nicht geklappt. Es hat sich nichts geändert. Versuch es gleich noch mal.",
       notPossible:
         "Dieses Abo kann nicht von selbst wechseln. So geht es: Du kündigst und behältst es bis zum letzten bezahlten Tag. Danach wählst du hier das neue. Bis dahin zahlst du nichts.",
       cancelFailed:
         "Das hat gerade nicht geklappt. Der Wechsel ist weiter geplant. Versuch es gleich noch mal.",
-      keepCurrent: "Aktuellen Tarif behalten",
-    },
-    examples: {
-      heading: "Was {{credits}} Credits im Monat bringen",
-      subheading: "Nachrichten pro Monat mit ein paar beliebten Modellen.",
-      perMessage: "ca. {{credits}} Credits pro Nachricht",
-      messages: "ca. {{amount}} Nachrichten",
-      note: "Gemessen an echten Chats unserer Mitglieder. Lange Chats kosten mehr, kurze Fragen weniger.",
+      keepCurrent: "Aktuelles Abo behalten",
     },
     faq: {
       heading: "Fragen vor dem Kauf",
       credit: {
         question: "Was ist ein Credit wert?",
         answer:
-          "Ein Credit kostet {{unitPrice}}. Leichte Modelle brauchen weniger als einen Credit pro Nachricht, Spitzenmodelle mehr. Die Beispiele oben rechnen mit den echten Modellpreisen.",
+          "Ein Credit kostet {{unitPrice}}. Eine kurze Frage an ein leichtes Modell braucht weniger als einen Credit, eine Antwort im langen Chat mit einem Spitzenmodell ein Vielfaches.",
       },
       unused: {
         question: "Was passiert mit ungenutzten Credits?",
@@ -966,9 +958,9 @@ export const translations: typeof enTranslations = {
           "Ohne Konto sind bis zu {{freeCreditsGuest}} Gratis-Credits im Monat möglich. Mit einem bestätigten Konto sind bis zu {{freeCreditsSignedIn}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{freeCreditsMax}}.",
       },
       api: {
-        question: "Schaltet ein Abo die API frei?",
+        question: "Kann ich mit einem Abo die API nutzen?",
         answer:
-          "Ja. Jedes Abo und jedes Credit-Paket schaltet API-Schlüssel für OpenAI- und Anthropic-kompatible Clients frei. Gratis-Credits nicht.",
+          "Ja. Mit jedem Abo und jedem Credit-Paket erstellst du API-Schlüssel für Clients, die mit OpenAI oder Anthropic kompatibel sind. Gratis-Credits reichen dafür nicht.",
       },
       pay: {
         question: "Wie kann ich bezahlen?",
@@ -1005,6 +997,7 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Du zahlst jetzt die Differenz für den Rest dieses Zeitraums, die zusätzlichen Credits sind sofort da. Ab der nächsten Verlängerung: {{price}} im Monat für {{credits}} Credits.",
       upgradeButton: "Zahlen und upgraden",
+      downgradeTo: "Zu {{plan}} wechseln",
       downgradeAt: "Am {{date}} wechseln",
       downgradeAtBody:
         "Bis zum {{date}} behältst du dein aktuelles Abo und deine Credits. Heute wird nichts abgebucht. Ab diesem Datum zahlst du {{price}} {{period}} und erhältst monatlich {{credits}} statt {{previousCredits}} Credits. Deine Funktionen bleiben verfügbar.",
@@ -1036,10 +1029,6 @@ export const translations: typeof enTranslations = {
   },
   buy: {
     provider: {
-      stripe: "Karte, PayPal & Wallets",
-      stripeDescription: "Karte, PayPal, Apple Pay, Google Pay über Stripe",
-      nowpayments: "Krypto (NowPayments)",
-      nowpaymentsDescription: "Mit Bitcoin, Ethereum u.v.m. bezahlen",
       cryptoAmountTooLow:
         "Der Betrag liegt unter dem Krypto-Minimum. Wähle jährliche Zahlung oder ein größeres Abo.",
     },
@@ -1050,7 +1039,7 @@ export const translations: typeof enTranslations = {
   // Page metadata
   meta: {
     subscription: {
-      title: "Abonnement",
+      title: "Abo",
       description: "Abo und Abrechnung verwalten",
     },
     buyCredits: {
@@ -1062,7 +1051,7 @@ export const translations: typeof enTranslations = {
       description: "Deine Abrechnungen und Transaktionen ansehen",
     },
     overview: {
-      title: "Abonnementübersicht",
+      title: "Abo-Übersicht",
       description: "Status und Details deines Abos ansehen",
     },
   },

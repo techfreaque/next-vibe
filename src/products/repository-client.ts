@@ -658,11 +658,13 @@ function currencySymbol(c: string): string {
 }
 
 /**
- * "$5", "€8", "19 zł": the złoty sign follows the amount, and so does the
- * euro sign on German, French, Italian, Spanish and Slovak pages ("8 €"), the way
- * those readers write prices (and how Intl formats the same amounts).
+ * "$5", "€8", "19 zł": the złoty sign follows the amount, and so do the euro
+ * and dollar signs on German, French, Italian and Slovak pages ("8 €", "8 $"),
+ * the euro on Spanish and the dollar on Polish ones, the way those readers
+ * write prices (and how Intl formats the same amounts). The space never
+ * breaks, so a sign cannot land alone on the next line.
  */
-function formatPriceLabel(
+export function formatPriceLabel(
   price: number,
   currency: Currencies,
   locale: CountryLanguage,
@@ -677,10 +679,16 @@ function formatPriceLabel(
   }
   const symbolAfter =
     currency === "PLN" ||
-    (currency === "EUR" && /^(de|fr|it|es|sk)-/.test(locale));
+    (currency === "EUR" && /^(de|fr|it|es|sk)-/.test(locale)) ||
+    (currency === "USD" && /^(de|fr|it|sk|pl)-/.test(locale));
+  // "$1,100", "$18.33": cents only where there are any.
+  const amount = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(price);
   return symbolAfter
-    ? `${price} ${currencySymbol(currency)}`
-    : `${currencySymbol(currency)}${price}`;
+    ? `${amount}\u00A0${currencySymbol(currency)}`
+    : `${currencySymbol(currency)}${amount}`;
 }
 
 /**

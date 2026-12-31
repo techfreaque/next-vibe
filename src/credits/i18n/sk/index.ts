@@ -67,17 +67,17 @@ export const translations: typeof enTranslations = {
       web: "Webový chat",
       incognito: "Chat inkognito",
       guest: "Web v režime hosťa",
-      native: "Natívna aplikácia",
-      cliMcp: "CLI alebo MCP",
+      native: "Aplikácia",
+      cliMcp: "Terminál alebo prepojená aplikácia",
       api: "Kľúč API",
-      remote: "Pripojená inštancia",
+      remote: "Sync",
       task: "Úloha na pozadí",
-      aiTool: "Spustenie nástroja AI",
+      aiTool: "Nástroj v čete",
       unknown: "Neznámy",
     },
     freeStatus: {
       active: "Bezplatné kredity sú aktívne",
-      verifyEmail: "Over si e-mail a odomkni kredity na účte",
+      verifyEmail: "Over si e-mail a získaj kredity na účte",
       subnetLimit: "Zdieľané bezplatné kredity",
     },
     creditType: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       memoryEmbedding: "Vektorová reprezentácia pamäte",
     },
     historyDirection: {
-      in: "Prijaté kredity",
+      in: "Získané",
       out: "Spotreba",
     },
     historyUsageKind: {
@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
     balance: {
       subscribe: "Zobraziť plány",
       freePlanHint:
-        "S overeným účtom až {{count}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}. Programy začínajú od {{planPrice}} za {{subCredits}} kreditov mesačne.",
+        "S overeným účtom až {{count}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}. Plány začínajú od {{planPrice}} za {{subCredits}} kreditov mesačne.",
       lowBalance: {
         title: "Zostávajúce kredity: {{count}}",
         emptyTitle: "Minuli sa ti kredity",
@@ -299,9 +299,9 @@ export const translations: typeof enTranslations = {
           "Dokúp si jednorazový balík nižšie: {{packCredits}} trvalých kreditov za {{packPrice}}. Nikdy neexspirujú, bez automatického nákupu.",
       },
       freePlan: "Máš bezplatný plán",
-      noPlanWithCredits: "Žiadny aktívny plán",
+      noPlanWithCredits: "Žiadne aktívne predplatné",
       noPlanWithCreditsHint:
-        "Vašich {{count}} kreditov z plánu zostáva do ich vypršania. Plán ich každý mesiac dopĺňa, už od {{planPrice}}.",
+        "Tvojich {{count}} kreditov z predplatného zostáva do ich vypršania. Predplatné ich každý mesiac dopĺňa, už od {{planPrice}}.",
       guestPlan: "Zostatok bez účtu",
       signUp: "Zaregistrovať sa zadarmo",
       loadFailed: "Zostatok sa nepodarilo načítať.",
@@ -315,8 +315,10 @@ export const translations: typeof enTranslations = {
       credits: "Počet kreditov: {{count}}",
       expiring: {
         title: "Kredity s obmedzenou platnosťou",
-        description: "Kredity z plánu sa obnovujú v každom fakturačnom období",
-        descriptionNoPlan: "Časovo obmedzené. Teraz ich žiadny plán nedopĺňa",
+        description:
+          "Kredity z predplatného sa obnovujú v každom fakturačnom období",
+        descriptionNoPlan:
+          "Časovo obmedzené. Teraz ich žiadne predplatné nedopĺňa",
         adminDescription: "Časovo obmedzené kredity (obdobie predplatného)",
       },
       permanent: {
@@ -452,13 +454,22 @@ export const translations: typeof enTranslations = {
       totals: "Súhrn",
       allTypes: "Všetky typy",
       filteredBy: "Použité filtre",
-      clearFilters: "Zrušiť všetky filtre",
+      period: {
+        label: "Obdobie",
+        today: "Dnes",
+        yesterday: "Včera",
+        month: "Tento mesiac",
+      },
+      clearFilters: "Zrušiť filtre",
+      filters: "Filtre",
       removeFilter: "Odstrániť filter",
-      spent: "Odpočítané kredity",
-      granted: "Pripísané kredity",
+      spent: "Minuté",
+      granted: "Získané",
+      gone: "Prepadnuté alebo odobraté",
       entries: "Záznamy",
       periodHint: "Vo vybranom období",
-      emptyFiltered: "Žiadne záznamy nezodpovedajú filtrom.",
+      emptyFiltered: "Týmto filtrom nezodpovedá žiaden záznam.",
+      emptyPeriod: "V tomto období nie sú žiadne záznamy",
       direction: {
         label: "Zobraziť",
         all: "Všetko",
@@ -501,8 +512,6 @@ export const translations: typeof enTranslations = {
       openLead: "Otvoriť kontakt",
       openPayouts: "Zobraziť výplaty partnerom",
       loading: "Načítava sa história kreditov…",
-      delta: "{{amount}} kred.",
-      entryBalance: "Zostatok po transakcii: {{count}} kred.",
       emptyHint: "Tu vidíš všetky pripísané aj odpočítané kredity.",
       title: "Získať históriu kreditov",
       titleShort: "História kreditov",
@@ -756,7 +765,7 @@ export const translations: typeof enTranslations = {
       },
       amount: {
         label: "Počet kreditov",
-        description: "Zadajte aspoň 1 kredit. Použite celé číslo.",
+        description: "Zadaj aspoň 1 kredit. Použi celé číslo.",
         placeholder: "napr. 25",
       },
       paymentReference: {

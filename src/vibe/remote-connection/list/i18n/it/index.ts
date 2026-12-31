@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cloudSync: "Sincronizzazione cloud",
     loading: "Caricamento delle connessioni…",
     refresh: "Aggiorna connessioni",
     back: "Indietro",
@@ -326,7 +327,7 @@ export const translations: typeof enTranslations = {
         "Open source. Funziona su un computer portatile, un server di casa o uno VPS.",
       step2Title: "Collegala dalla tua istanza",
       step2Body:
-        "Sulla tua istanza apri Abbonamento, poi Sincronizzazione cloud e poi Connettiti a Cloud. Inserisci {{appUrl}} e le credenziali di questo account.",
+        "Sulla tua istanza apri Impostazioni, poi Sincronizzazione cloud e poi Connettiti a Cloud. Inserisci {{appUrl}} e le credenziali di questo account.",
       step3Title: "Scegli quali sincronizzazioni",
       step3Body:
         "Memorie, documenti, competenze, favoriti, chat. Un interruttore ciascuno, cambiato in qualsiasi momento sulla vostra istanza.",

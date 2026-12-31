@@ -4,8 +4,6 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
-import { Container } from "next-vibe/ui/components/container";
-import { H1 } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import type { UseNavigationStackReturn } from "next-vibe/unified-ui/hooks/use-navigation-stack";
@@ -17,33 +15,39 @@ import { InitialCreditBalanceContext } from "@/credits/balance-context";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { LowCreditPackNudgeContext } from "@/credits/low-credit-pack-nudge-context";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
+import type { PublicCapGetResponseOutput } from "@/credits/public-cap/definition";
 import subscriptionCreateDefinition from "@/subscription/create/definition";
+import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 
-import { scopedTranslation } from "../i18n";
+import { SubscriptionFrame } from "../_components/frame";
 
 interface Props {
   locale: CountryLanguage;
   user: JwtPayloadType;
   initialCredits: CreditsGetResponseOutput | null;
+  initialSubscription: SubscriptionGetResponseOutput | null;
   packNudge: LowCreditPackNudgeData | null;
+  publicCap: PublicCapGetResponseOutput | null;
+  usedLast30Days: number | null;
   platform: Platform;
 }
 
 const PATH_TO_TAB: Record<string, string> = {
   "credits/history": "history",
-  "remote-connection/list": "remote",
 };
 
 export function BuyPageClient({
   locale,
   user,
   initialCredits,
+  initialSubscription,
   packNudge,
+  publicCap,
+  usedLast30Days,
   platform,
 }: Props): JSX.Element {
   const logger = useLogger();
   const router = useRouter();
-  const { t } = scopedTranslation.scopedT(locale);
 
   const navigationOverride = useMemo(
     () => ({
@@ -68,8 +72,13 @@ export function BuyPageClient({
   );
 
   return (
-    <Container className="min-h-[calc(100dvh-4rem)] max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
-      <H1 className="mx-4 mb-4 text-2xl font-semibold">{t("buyHeading")}</H1>
+    <SubscriptionFrame
+      locale={locale}
+      active="buy"
+      subscription={initialSubscription}
+      publicCap={publicCap}
+      usedLast30Days={usedLast30Days}
+    >
       <InitialCreditBalanceContext.Provider value={initialCredits ?? undefined}>
         <LowCreditPackNudgeContext.Provider value={packNudge}>
           <EndpointsPage
@@ -83,6 +92,6 @@ export function BuyPageClient({
           />
         </LowCreditPackNudgeContext.Provider>
       </InitialCreditBalanceContext.Provider>
-    </Container>
+    </SubscriptionFrame>
   );
 }

@@ -22,7 +22,6 @@ const ENDPOINT_PAGE_ROUTES: Readonly<Record<string, string>> = {
   "subscription/GET": "subscription/overview",
   "credits/history/GET": "subscription/history",
   "subscription/create/POST": "subscription/buy",
-  "vibe/remote-connection/list/GET": "subscription/remote",
 };
 
 export function endpointPageKey(endpoint: {

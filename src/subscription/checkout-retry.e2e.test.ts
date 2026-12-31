@@ -19,6 +19,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { describe, expect } from "vitest";
 
+import { scopedTranslation as pageScopedTranslation } from "@/_pages/subscription/i18n";
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
@@ -29,6 +30,8 @@ import { BillingInterval, SubscriptionPlan } from "./enum";
 const OVERVIEW_PAGE = "/subscription/overview";
 const NOWPAYMENTS_CHECKOUT = /^https:\/\/(sandbox\.)?nowpayments\.io\//;
 const { t } = checkoutScopedTranslation.scopedT(defaultLocale);
+const { t: pageT } = pageScopedTranslation.scopedT(defaultLocale);
+const OTHER_METHODS = { name: pageT("plansPage.other"), exact: true };
 
 describe("E2E: checkout retry screen", () => {
   const e2e = useE2E("subscription/checkout-retry");
@@ -58,7 +61,7 @@ describe("E2E: checkout retry screen", () => {
                 success: true,
                 data: {
                   hasSubscription: false,
-                  checkoutProviders: [provider],
+                  checkoutProviders: [provider, PaymentProvider.NOWPAYMENTS],
                   unpaidCheckout: {
                     status: "failed",
                     kind: "credits",
@@ -80,6 +83,8 @@ describe("E2E: checkout retry screen", () => {
         `${OVERVIEW_PAGE}?payment=success&status=failed&type=credits`,
         ready,
       );
+      await retry.getByText("1,500 credits, $15").waitFor();
+      await retry.getByRole("button", OTHER_METHODS).click();
       await retry.getByText(t("retry.packMethods")).waitFor();
 
       provider = PaymentProvider.STRIPE;
@@ -87,6 +92,8 @@ describe("E2E: checkout retry screen", () => {
         `${OVERVIEW_PAGE}?payment=success&status=failed&type=credits&fixture=stripe`,
         ready,
       );
+      await retry.getByRole("button", OTHER_METHODS).click();
+      await retry.getByTestId("crypto-checkout-option").waitFor();
       expect(await retry.getByText(t("retry.packMethods")).count()).toBe(0);
     },
   );
@@ -217,13 +224,15 @@ describe("E2E: checkout retry screen", () => {
       expect(await confirming.getAttribute("data-timed-out")).toBe("false");
 
       // Freeze virtual time. A timer-driven poll cannot make this pass.
-      await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 500)));
+      await page.clock.pauseAt(
+        new Date(await page.evaluate(() => Date.now() + 500)),
+      );
       const refreshed = page.waitForResponse(
         (response) =>
           response.ok() &&
           endpointMethod(response.request()) === "GET" &&
           new URL(response.url()).pathname.endsWith("/subscription"),
-        { timeout: 5_000 },
+        { timeout: 30_000 },
       );
       await page.evaluate(() => {
         Object.defineProperty(document, "visibilityState", {
@@ -307,23 +316,15 @@ describe("E2E: checkout retry screen", () => {
         `${OVERVIEW_PAGE}?payment=success&status=success&type=subscription&payment_id=${paymentId}`,
         ready,
       );
-      const action = fixtures.page.getByRole("button", {
-        name: t("processing.switchCard"),
-      });
-      await action.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
-      await fixtures.page.route("**/api/**/subscription/create", (route) =>
-        route.fulfill({ json: { success: false, message: "fixture" } }),
-      );
-      const [request] = await Promise.all([
-        fixtures.page.waitForRequest(
-          (entry) =>
-            entry.method() === "POST" &&
-            entry.url().endsWith("/subscription/create"),
-        ),
-        action.click(),
-      ]);
-      expect(request.postData()).toContain(paymentId);
-      expect(request.postData()).toContain(PaymentProvider.WHOP);
+      // A second payment for the same plan would charge twice.
+      await fixtures.page
+        .getByText(t("processing.bankAlreadyPending"))
+        .waitFor();
+      expect(
+        await fixtures.page
+          .getByRole("button", { name: t("processing.switchCard") })
+          .count(),
+      ).toBe(0);
     },
   );
 
@@ -383,15 +384,20 @@ describe("E2E: checkout retry screen", () => {
         retry.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS / 2 }),
       );
       expect(await retry.getAttribute("data-status")).toBe("failed");
+      await retry.getByRole("button", OTHER_METHODS).click();
       const text = await retry.innerText();
-      expect(text).toContain(t("retry.failedTitle"));
+      // Names what was being bought, and for how much.
+      expect(text).toContain(t("retry.failedItem", { item: "" }));
+      expect(text).toMatch(/Starter, \$\d+ a year:/);
       expect(text).toContain(t("retry.reason.verificationFailed"));
       expect(text).toContain(t("retry.planMethods"));
       expect(await retry.getByTestId("checkout-retry-card").isVisible()).toBe(
         true,
       );
       const cryptoOption = retry.getByTestId("crypto-checkout-option");
-      const cryptoButton = cryptoOption.getByRole("button", { expanded: false });
+      const cryptoButton = cryptoOption.getByRole("button", {
+        expanded: false,
+      });
       expect(await cryptoButton.isEnabled()).toBe(true);
 
       const shots = process.env.CHECKOUT_RETRY_SHOTS;

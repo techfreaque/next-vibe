@@ -62,12 +62,11 @@ describe("E2E: credit history CSV export", () => {
       await goto(HISTORY_PAGE);
       await page
         .locator("[data-hydrated]")
-        .first()
+        .getByRole("button", { name: t("get.widget.button") })
         .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
       recordPage(e2eEndpointId(endpoint), HISTORY_PAGE);
 
       const button = page.getByRole("button", { name: t("get.widget.button") });
-      await button.waitFor();
       const [download] = await Promise.all([
         page.waitForEvent("download"),
         button.click(),
@@ -78,9 +77,12 @@ describe("E2E: credit history CSV export", () => {
       const path = await download.path();
       const csv = await readFile(path, "utf8");
       const lines = csv.replace(CSV_BOM, "").split("\r\n");
+      const timeZone = await page.evaluate(
+        () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      );
       expect(lines[0]).toBe(
         [
-          t("get.csv.date", { zone: "UTC" }),
+          t("get.csv.date", { zone: timeZone }),
           t("get.csv.type"),
           t("get.csv.detail"),
           t("get.csv.amount"),

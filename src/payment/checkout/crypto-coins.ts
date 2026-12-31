@@ -17,7 +17,7 @@
  */
 
 import {
-  type ProductIds,
+  ProductIds,
   productsRepository,
 } from "../../products/repository-client";
 import type { PaymentInterval } from "../providers/types";
@@ -73,6 +73,14 @@ export function cryptoAcceptsAmount(
   amountUsd: number,
 ): boolean {
   return amountUsd >= minimumUsd;
+}
+
+/** The fewest credit packs crypto accepts. */
+export function minCryptoPacks(minimumUsd: number): number {
+  return Math.max(
+    1,
+    Math.ceil(minimumUsd / cryptoAmountUsd(ProductIds.CREDIT_PACK, "one_time")),
+  );
 }
 
 /** US list price of `quantity` x product, the amount crypto checks compare. */

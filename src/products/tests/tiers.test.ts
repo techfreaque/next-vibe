@@ -139,8 +139,8 @@ describe("subscription tiers", () => {
       "£1,100",
       "£2,200",
     ]);
-    expect(getSubscriptionTiers("pl-PL")[2].priceLabel).toBe("375 zł");
-    expect(getSubscriptionTiers("fr-FR")[1].priceLabel).toBe("20 €");
+    expect(getSubscriptionTiers("pl-PL")[2].priceLabel).toBe("375\u00A0zł");
+    expect(getSubscriptionTiers("fr-FR")[1].priceLabel).toBe("20\u00a0€");
   });
 
   test("plan <-> product mapping, including legacy prefixed plan ids", () => {

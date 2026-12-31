@@ -16,7 +16,7 @@ import definitions from "./definition";
  * Hook for listing the current user's remote connections (GET).
  * Used to detect the system inference provider and drive connection UI.
  * Signed-in accounts only: customers read their own rows + whether they may
- * connect (access.canConnect), which decides the Cloud Sync tab.
+ * connect (access.canConnect), which decides the Cloud Sync row in the profile settings.
  */
 export function useRemoteConnections(
   logger: EndpointLogger,

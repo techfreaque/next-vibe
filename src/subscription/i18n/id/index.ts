@@ -64,8 +64,6 @@ export const translations: typeof enTranslations = {
           placeholder: "Pilih periode tagihan",
         },
         provider: {
-          label: "Penyedia pembayaran",
-          description: "Pilih cara bayar",
           placeholder: "Pilih penyedia pembayaran",
         },
         metadata: {
@@ -498,7 +496,7 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "URL untuk mencoba bayar lagi",
     cardCountry: "Negara penerbit kartu",
     recentCardAuthFailure: "Gagal autentikasi kartu baru-baru ini",
-    oneTime: "Dibayar Sekali",
+    oneTime: "Dibayar sekali",
     canPayAgain: "Bisa Dibayar Lagi",
     canKeep: "Bisa Dilanjutkan",
     upiAvailable: "UPI Tersedia",
@@ -751,8 +749,7 @@ export const translations: typeof enTranslations = {
       "Langganan Anda akan dibatalkan pada {{date}}. Akses tetap tersedia hingga tanggal tersebut.",
     keep: {
       button: "Lanjutkan {{plan}}",
-      note:
-        "Jika Anda lanjutkan, hari ini tidak ada tagihan. Langganan lalu diperpanjang pada {{date}}.",
+      note: "Jika Anda lanjutkan, hari ini tidak ada tagihan. Langganan lalu diperpanjang pada {{date}}.",
       notePrice:
         "Jika Anda lanjutkan, hari ini tidak ada tagihan, lalu {{price}} pada {{date}}.",
       failed:
@@ -773,9 +770,12 @@ export const translations: typeof enTranslations = {
       "Bank sering menahan pembayaran sampai Anda mengonfirmasi lewat 3D Secure atau OTP.",
     indiaMandate:
       "Untuk kartu terbitan India, bank hanya mengizinkan pembayaran berkala dengan kartu jika e-mandate sudah disetujui. Setiap tagihan di atas ₹15,000 memerlukan OTP. Cek SMS atau notifikasi aplikasi bank sebelum setiap perpanjangan.",
-    retry: "Konfirmasi atau coba bayar lagi",
+    retry: "Coba bayar lagi",
     buyPack: "Beli paket kredit",
     payCrypto: "Bayar dengan kripto",
+    packOnly:
+      "Paket Anda tetap aktif hingga {{date}}. Paket kredit langsung menambah kredit, tetapi tidak memperpanjang langganan.",
+    packCrypto: "Paket kredit dengan kripto",
   },
   checkoutTip: {
     title: "Diminta kode saat bayar dengan kartu?",
@@ -888,8 +888,6 @@ export const translations: typeof enTranslations = {
       confirm:
         "Bayar selisih untuk sisa periode ini. Kredit tambahan langsung masuk.",
       confirmButton: "Naikkan paket sekarang",
-      confirmCheckout:
-        "Pembayaran kartu untuk paket baru akan terbuka. Paket mulai hari ini dengan kredit penuh, dan kredit yang kamu punya tetap ada.",
       cancel: "Batal",
       working: "Menaikkan paket…",
     },
@@ -914,35 +912,31 @@ export const translations: typeof enTranslations = {
       downgradeHeading:
         "Paket baru mulai berlaku saat periode penagihan saat ini berakhir.",
       now: "Upgrade sekarang",
+      nowTitle: "Sekarang: {{price}} hari ini",
       nowBody:
-        "Bayar {{price}} hari ini. Periode tagihan baru dimulai hari ini dengan {{credits}} kredit. Sisa hari pada paket saat ini hangus. Kredit yang sudah Anda miliki tetap berlaku hingga tanggal kedaluwarsanya.",
+        "Periode tagihan baru dimulai hari ini dengan {{credits}} kredit per bulan. Sisa hari pada paket saat ini hangus. Kredit yang sudah Anda miliki tetap berlaku hingga tanggal kedaluwarsanya.",
       later: "Ganti pada {{date}}",
+      laterTitle: "{{date}}: hari ini tidak bayar apa pun",
       laterBody:
-        "Tidak ada tagihan hari ini. Pada {{date}}, Anda membayar {{price}} dan mendapat {{credits}} kredit. Sampai saat itu, paket dan kredit Anda saat ini tetap berlaku.",
-      planned: "Beralih ke {{plan}} pada {{date}} · {{price}}",
+        "Pada {{date}}, Anda membayar {{price}} dan mendapat {{credits}} kredit per bulan. Sampai saat itu, paket dan kredit Anda saat ini tetap berlaku.",
+      planned: "Beralih ke {{plan}} pada {{date}} seharga {{price}}",
       nowInstead: "Upgrade sekarang saja",
-      cancel: "Batalkan perubahan",
-      canceled: "Perubahan yang dijadwalkan telah dibatalkan.",
-      unavailable: "Perubahan saat perpanjangan belum tersedia.",
+      cancel: "Batalkan pergantian",
+      canceled: "Pergantian dibatalkan. Paket Anda tetap seperti sekarang.",
+      unavailable:
+        "Belum berhasil. Tidak ada yang berubah. Coba lagi sebentar lagi.",
       notPossible:
         "Paket ini tidak bisa berganti sendiri. Hentikan paketnya: Anda tetap memakainya sampai hari terakhir yang sudah dibayar. Setelah itu, pilih paket baru di sini. Sampai saat itu tidak ada tagihan.",
       cancelFailed:
         "Belum berhasil. Pergantian paket masih dijadwalkan. Coba lagi sebentar lagi.",
       keepCurrent: "Pertahankan paket saat ini",
     },
-    examples: {
-      heading: "Cukup untuk apa {{credits}} kredit per bulan?",
-      subheading: "Perkiraan jumlah pesan per bulan di beberapa model populer.",
-      perMessage: "sekitar {{credits}} kredit per pesan",
-      messages: "sekitar {{amount}} pesan",
-      note: "Diukur dari obrolan nyata para pelanggan kami. Obrolan panjang lebih mahal, pertanyaan singkat lebih murah.",
-    },
     faq: {
       heading: "Pertanyaan sebelum berlangganan",
       credit: {
         question: "Berapa harga satu kredit?",
         answer:
-          "Satu kredit seharga {{unitPrice}}. Model ringan memakai kurang dari satu kredit per pesan, sedangkan model teratas memakai lebih banyak. Contoh di atas memakai tarif tiap model.",
+          "Satu kredit seharga {{unitPrice}}. Pertanyaan singkat ke model ringan memakai kurang dari satu kredit, sedangkan jawaban di chat panjang dengan model teratas bisa berkali-kali lipat.",
       },
       unused: {
         question: "Bagaimana dengan sisa kredit?",
@@ -1000,6 +994,7 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Bayar selisih untuk sisa periode ini dan kredit tambahan langsung masuk. Mulai perpanjangan berikutnya, biayanya {{price}} per bulan untuk {{credits}} kredit.",
       upgradeButton: "Bayar dan naikkan paket",
+      downgradeTo: "Turun ke paket {{plan}}",
       downgradeAt: "Ubah paket pada {{date}}",
       downgradeAtBody:
         "Paket dan kredit saat ini tetap berlaku sampai {{date}}. Tidak ada tagihan hari ini. Mulai tanggal itu, Anda membayar {{price}} {{period}} dan menerima {{credits}} kredit per bulan, dari sebelumnya {{previousCredits}}. Akses ke fitur tetap sama.",
@@ -1031,12 +1026,6 @@ export const translations: typeof enTranslations = {
   },
   buy: {
     provider: {
-      stripe: "Kartu, PayPal, dan dompet digital",
-      stripeDescription:
-        "Kartu, PayPal, Apple Pay, dan Google Pay lewat Stripe",
-      nowpayments: "Kripto (NowPayments)",
-      nowpaymentsDescription:
-        "Bayar dengan Bitcoin, Ethereum, dan mata uang kripto lainnya",
       cryptoAmountTooLow:
         "Jumlah ini di bawah minimum pembayaran kripto. Pilih tagihan tahunan atau paket yang lebih tinggi.",
     },

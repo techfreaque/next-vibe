@@ -7,13 +7,21 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
+import type { CreditsGetResponseOutput } from "@/credits/definition";
+import type { CreditsHistoryGetResponseOutput } from "@/credits/history/definition";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { resolveBillingLowCreditPackNudge } from "@/credits/low-credit-pack-nudge";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
 import { CreditRepository } from "@/credits/repository";
+import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 
 import { generateSubscriptionMetadata } from "../metadata";
-import { subscriptionLoader } from "../shared-loader";
+import {
+  loadInitialHistory,
+  loadInitialSubscription,
+  subscriptionLoader,
+} from "../shared-loader";
+import { HISTORY_PAGE_SIZE } from "./constants";
 import { HistoryPageClient } from "./page-client";
 
 interface PageProps {
@@ -32,6 +40,11 @@ export interface HistoryPageData {
   locale: CountryLanguage;
   user: JwtPayloadType;
   packNudge: LowCreditPackNudgeData | null;
+  /** False for a visitor who has no balance, and so no entries, yet. */
+  hasLedger: boolean;
+  initialCredits: CreditsGetResponseOutput | null;
+  initialSubscription: SubscriptionGetResponseOutput | null;
+  initialHistory: CreditsHistoryGetResponseOutput | null;
   platform: Platform;
 }
 
@@ -57,6 +70,11 @@ export async function tanstackLoader({
     logger,
     t,
   );
+  const hasLedger = !user.isPublic || balance.success;
+  const [initialSubscription, initialHistory] = await Promise.all([
+    loadInitialSubscription(user, locale),
+    hasLedger ? loadInitialHistory(user, locale, HISTORY_PAGE_SIZE) : null,
+  ]);
   const packNudge = await resolveBillingLowCreditPackNudge({
     user,
     locale,
@@ -64,13 +82,26 @@ export async function tanstackLoader({
     balanceTotal: balance.success ? balance.data.total : null,
     logger,
   });
-  return { locale: l, user, packNudge, platform };
+  return {
+    locale: l,
+    user,
+    packNudge,
+    hasLedger,
+    initialCredits: balance.success ? balance.data : null,
+    initialSubscription,
+    initialHistory,
+    platform,
+  };
 }
 
 export function TanstackPage({
   locale,
   user,
   packNudge,
+  hasLedger,
+  initialCredits,
+  initialSubscription,
+  initialHistory,
   platform,
 }: HistoryPageData): JSX.Element {
   return (
@@ -78,6 +109,10 @@ export function TanstackPage({
       locale={locale}
       user={user}
       packNudge={packNudge}
+      hasLedger={hasLedger}
+      initialCredits={initialCredits}
+      initialSubscription={initialSubscription}
+      initialHistory={initialHistory}
       platform={platform}
     />
   );

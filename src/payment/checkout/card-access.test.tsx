@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JSX, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { scopedTranslation as purchaseTranslation } from "@/credits/purchase/i18n";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
 import { SubscriptionPastDueNotice } from "@/subscription/past-due-notice";
 import { scopedTranslation as providerSwitchScopedTranslation } from "@/subscription/provider-switch/i18n";
@@ -97,18 +98,25 @@ describe("card checkout access helpers", () => {
   });
 
   it.each([
-    { providers: [PaymentProvider.WHOP], pack: "retry.packMethods", plan: null },
+    {
+      providers: [PaymentProvider.WHOP],
+      pack: "retry.packMethods",
+      plan: null,
+    },
     { providers: ALL_PROVIDERS, pack: null, plan: "retry.planMethods" },
     { providers: [PaymentProvider.NOWPAYMENTS], pack: null, plan: null },
-  ])("discloses methods only for the matching checkout action", ({ providers, pack, plan }) => {
-    const visibility = resolveCheckoutMethodVisibility({
-      checkoutProviders: providers,
-      nowPaymentsAcceptsCards: false,
-      cardPaymentsBlocked: false,
-    });
-    expect(checkoutRetryMethodsKey("credits", visibility)).toBe(pack);
-    expect(checkoutRetryMethodsKey("subscription", visibility)).toBe(plan);
-  });
+  ])(
+    "discloses methods only for the matching checkout action",
+    ({ providers, pack, plan }) => {
+      const visibility = resolveCheckoutMethodVisibility({
+        checkoutProviders: providers,
+        nowPaymentsAcceptsCards: false,
+        cardPaymentsBlocked: false,
+      });
+      expect(checkoutRetryMethodsKey("credits", visibility)).toBe(pack);
+      expect(checkoutRetryMethodsKey("subscription", visibility)).toBe(plan);
+    },
+  );
 
   it("detects only the typed CARD_PAYMENTS_BLOCKED refusal", () => {
     expect(
@@ -160,7 +168,6 @@ describe("CardPaymentsBlockedNotice and checkout widgets", () => {
   it("renders PlanProviderDialog with crypto-only for blocked viewers and hides NOWPayments when mixed-fiat is on", async () => {
     const { PlanProviderDialog } =
       await import("@/subscription/create/plan-provider-dialog");
-    const { t } = subscriptionScopedTranslation.scopedT(defaultLocale);
     const { t: tCheckout } = checkoutScopedTranslation.scopedT(defaultLocale);
 
     const blockedCryptoOnly = renderToStaticMarkup(
@@ -180,9 +187,11 @@ describe("CardPaymentsBlockedNotice and checkout widgets", () => {
       'data-testid="card-payments-blocked-notice"',
     );
     expect(blockedCryptoOnly).toContain('data-testid="crypto-checkout-option"');
-    expect(blockedCryptoOnly).toContain(t("buy.provider.nowpayments"));
+    expect(blockedCryptoOnly).toContain(
+      purchaseTranslation.scopedT(defaultLocale).t("post.provider.nowpayments"),
+    );
     expect(blockedCryptoOnly).not.toContain('data-testid="whop-card-option"');
-    expect(blockedCryptoOnly).not.toContain(t("buy.provider.stripe"));
+    expect(blockedCryptoOnly).not.toContain('data-testid="stripe-card-option"');
     expect(blockedCryptoOnly).not.toContain(
       'data-testid="card-checkout-paused"',
     );
@@ -213,7 +222,7 @@ describe("CardPaymentsBlockedNotice and checkout widgets", () => {
       'data-testid="crypto-checkout-option"',
     );
     expect(blockedMixedFiat).not.toContain('data-testid="whop-card-option"');
-    expect(blockedMixedFiat).not.toContain(t("buy.provider.stripe"));
+    expect(blockedMixedFiat).not.toContain('data-testid="stripe-card-option"');
   });
 
   it("hides card retry actions in SubscriptionPastDueNotice when card payments are blocked", () => {

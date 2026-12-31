@@ -1,62 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  plansPage: {
+    other: "Weitere Zahlungsarten",
+    benefits:
+      "Hol dir jeden Monat mehr Credits, kaufe Pakete ohne Verfallsdatum und nutze die API. Dasselbe Guthaben gilt für Chats, auch mit unzensierten Modellen, sowie für Bilder, Videos und Sprache, soweit verfügbar.",
+    renews: "Verlängert sich am {{date}} für {{price}}.",
+    renewsOn: "Verlängert sich am {{date}}.",
+    ends: "Endet am {{date}}. Danach wird nichts mehr abgebucht.",
+    chatBack: "Zurück zu deinem Chat",
+    chatUnsent:
+      "Was du geschrieben hast, steht noch da. Du musst es nur noch abschicken.",
+  },
   buyHeading: "Abos und Credit-Pakete",
   subscription: {
-    title: "Credits & Abonnement",
-    description: "Verwalten Sie Ihre Credits und monatliches Abonnement",
-    backToChat: "Zurück zum Chat",
+    title: "Credits & Abo",
+    description: "Verwalte deine Credits und dein Monatsabo",
     billingInterval: "Abrechnungsintervall",
     currentPeriodStart: "Aktueller Zeitraum Start",
     nextBillingDate: "Nächstes Abrechnungsdatum",
-    endsOn: "Abonnement endet am",
+    endsOn: "Abo endet am",
     canceledOn: "Gekündigt am",
     endedOn: "Beendet am",
     cancellation: {
-      title: "Abonnement zur Kündigung vorgemerkt",
+      title: "Abo zur Kündigung vorgemerkt",
       description:
-        "Ihr Abonnement endet am {{date}}. Sie behalten bis dahin den Zugriff.",
+        "Dein Abo endet am {{date}}. Bis dahin kannst du alles weiter nutzen.",
     },
     canceled: {
-      title: "Abonnement gekündigt",
-      description:
-        "Ihr Abonnement wurde gekündigt. Sie können jederzeit erneut abonnieren, um wieder Zugriff auf monatliche Credits zu erhalten.",
+      title: "Abo gekündigt",
     },
     manage: {
       stripe: {
-        button: "Abonnement verwalten",
+        button: "Abo verwalten",
       },
       nowpayments: {
-        button: "Abonnement-Details anzeigen",
-        info: "Ihr Abonnement wird per E-Mail verwaltet. Bitte überprüfen Sie Ihren Posteingang auf Zahlungslinks und Abonnementdetails von NOWPayments.",
+        button: "Abo-Details anzeigen",
+        info: "Dein Abo läuft per E-Mail. Zahlungslinks und Details stehen in den Mails von NOWPayments.",
       },
       portal: {
         error: "Zahlungsportal ließ sich nicht öffnen. Erneut versuchen.",
-      },
-    },
-    balance: {
-      title: "Credit-Guthaben",
-      description:
-        "Ihre verfügbaren Credits für KI-Gespräche mit {{modelCount}} Modellen",
-      credit: "{{count}} Credit",
-      credits: "{{count}} Credits",
-      nextExpiration: "Nächster Ablauf",
-      expiring: {
-        title: "Abonnement-Credits",
-        description: "Aus deinem Monatsabo",
-      },
-      permanent: {
-        title: "Permanente Credits",
-        description: "Credits, die in Paketen gekauft wurden, laufen nie ab",
-      },
-      free: {
-        title: "Kostenlose monatliche Credits",
-        description:
-          "Ohne Konto sind bis zu {{guest}} Gratis-Credits im Monat möglich. Mit einem bestätigten Konto sind bis zu {{signedIn}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}.",
-      },
-      earned: {
-        title: "Verdiente Credits",
-        description: "Verdiene durch Freunde einladen →",
       },
     },
     overview: {
@@ -89,29 +72,6 @@ export const translations: typeof enTranslations = {
       },
       costs: {
         title: "Was es kostet",
-        description:
-          "Aktuelle Preise pro Modell direkt aus dem Katalog (inklusive {{markupRange}} % Aufschlag auf die finanzierten Anbieterkosten je nach Route). OpenRouter-Modelle rechnen die echten Anbieterkosten plus Routen-Aufschlag ab. Klicke ein Modell für alle Token-Preise.",
-        models: {
-          title: "KI-Modelle (pro Nachricht)",
-          gpt4: "GPT-4",
-          claude: "Claude Sonnet",
-          gpt35: "GPT-3.5",
-          llama: "Llama 3",
-          cost: "{{count}} Credits",
-          showLegacy: "Legacy-Modelle anzeigen",
-          hideLegacy: "Legacy-Modelle ausblenden",
-          free: "Kostenlos",
-          approxCost: "~Credits",
-          legacyBadge: "Legacy",
-          types: {
-            text: "Chat",
-            tts: "Text zu Sprache",
-            stt: "Sprache zu Text",
-            image: "Bildgenerierung",
-            audio: "Musikgenerierung",
-            video: "Videogenerierung",
-          },
-        },
         features: {
           title: "Funktionen",
           braveSearchLabel: "Brave-Suche (pro Suche)",
@@ -119,130 +79,14 @@ export const translations: typeof enTranslations = {
           yepSearchLabel: "Yep-Suche (pro Suche)",
           kagiSearchLabel: "Kagi-Suche (pro Suche)",
           fetchUrlLabel: "Website als Text (pro Abruf)",
-          costFormat: "{{value}} {{unit}}",
-          creditsUnit: "Credits",
         },
-      },
-      cta: {
-        title: "Alle Modelle freischalten.",
-        description:
-          "Monatliche Credits für alle {{modelCount}} Modelle. Jederzeit mit Paketen aufstocken.",
-        button: "Jetzt abonnieren",
-      },
-    },
-    buy: {
-      signInRequired: {
-        title: "Anmeldung erforderlich",
-        description:
-          "Bitte melden Sie sich an oder erstellen Sie ein Konto, um Credits und Abonnements zu kaufen.",
-      },
-      provider: {
-        stripe: {
-          description: "Kredit-/Debitkarten",
-        },
-        nowpayments: {
-          description: "Kryptowährung",
-        },
-        cryptoMinimumPacks:
-          "Kryptowährungszahlungen erfordern mindestens {{minPacks}} Credit-Pakete ({{minValue}}) aufgrund von Mindesttransaktionswertanforderungen.",
-      },
-      subscription: {
-        badge: "Für alle zugänglich",
-        title: "Monatsabonnement",
-        description:
-          "{{subPrice}}/Monat: {{subCredits}} Credits pro Monat mit allen {{modelCount}} KI-Modellen",
-        perMonth: "/Monat",
-        perYear: "/Jahr",
-        features: {
-          credits: "{{count}} Credits pro Monat",
-          expiry: "Zugriff auf alle {{modelCount}} KI-Modelle",
-          bestFor: "Perfekt für regelmäßige KI-Nutzer",
-        },
-        button: "Jetzt abonnieren",
-        buttonAlreadySubscribed: "Bereits abonniert",
-      },
-      pack: {
-        title: "Credit-Pakete",
-        description: "Lädt dein Abo auf. Credits verfallen nie.",
-        badge: "Aufladung",
-        perPack: "/Paket",
-        quantity: "Menge",
-        total: "{{count}} Credits",
-        features: {
-          credits: "{{count}} Credits pro Paket",
-          permanent: "Läuft nie ab",
-          expiry: "Läuft nie ab",
-          bestFor: "Für Power-User, die zusätzliche Credits benötigen",
-        },
-        button: {
-          submit: "Credit Pack kaufen",
-        },
-        totalPrice: "Gesamt: {{price}}",
-        pack: "Paket",
-        packs: "Pakete",
-      },
-    },
-    history: {
-      title: "Transaktionsverlauf",
-      description: "Ihre letzten Credit-Transaktionen",
-      empty: {
-        title: "Noch keine Transaktionen",
-        description: "Ihr Credit-Transaktionsverlauf wird hier angezeigt",
-      },
-      balance: "Guthaben: {{count}}",
-      loadMore: "Mehr laden",
-      types: {
-        purchase: "Kauf",
-        subscription: "Abonnement",
-        usage: "Nutzung",
-        expiry: "Ablauf",
-        free_tier: "Kostenlose Stufe",
-        monthly_reset: "Monatliche Zurücksetzung",
-        free_grant: "Kostenlose Gewährung",
-        free_reset: "Kostenlose Zurücksetzung",
-        refund: "Rückerstattung",
-        transfer: "Übertragung",
-        other_devices: "Verbrauch von anderen Geräten",
-        referral_earning: "Empfehlungsvergütung",
-        referral_payout: "Empfehlungsauszahlung",
       },
     },
     tabs: {
       overview: "Übersicht",
       buy: "Credits kaufen",
-      adminBuy: "Credits verwalten",
-      billing: "Abrechnung",
       history: "Verlauf",
       plans: "Abos",
-      remote: "Cloud-Sync",
-    },
-    admin: {
-      title: "Credits & Limits",
-      description:
-        "Kreditkontingente und Nutzungslimits für diese Instanz verwalten",
-      allocate: {
-        title: "Credits zuweisen",
-        description:
-          "Fügen Sie einem Benutzerkonto Credits hinzu. Credits wirken als Ausgabenlimit. Sie steuern, wie viel KI-Nutzung erlaubt ist.",
-        howItWorks: {
-          title: "Wie Credit-Limits funktionieren",
-          freePool: {
-            title: "Freier Pool (Geteilt)",
-            description:
-              "Alle Benutzer teilen sich einen Pool kostenloser Credits, der monatlich zurückgesetzt wird.",
-          },
-          bonus: {
-            title: "Bonus-Credits (Pro Benutzer)",
-            description:
-              "Bonus-Credits sind dauerhaft. Sie laufen nie ab und stapeln sich auf den freien Pool-Credits.",
-          },
-          apiKeys: {
-            title: "Alle Limits entfernen",
-            description:
-              "Konfigurieren Sie eigene LLM-API-Schlüssel in den Einstellungen, um Credits vollständig zu umgehen.",
-          },
-        },
-      },
     },
     purchaseSuccess: {
       planHeadline: "Dein Abo ist aktiv",
@@ -263,17 +107,8 @@ export const translations: typeof enTranslations = {
     payment: {
       success: {
         title: "Zahlung erfolgreich",
-        subscription:
-          "Ihr Abonnement wurde erfolgreich aktiviert! Ihre Credits sind in Kürze verfügbar.",
-        credits:
-          "Ihr Credit-Paket-Kauf war erfolgreich! Ihre Credits sind in Kürze verfügbar.",
-      },
-      canceled: {
-        title: "Zahlung abgebrochen",
-        subscription:
-          "Ihre Abonnement-Zahlung wurde abgebrochen. Sie können es jederzeit erneut versuchen.",
-        credits:
-          "Ihr Credit-Paket-Kauf wurde abgebrochen. Sie können es jederzeit erneut versuchen.",
+        subscription: "Dein Abo ist aktiv. Deine Credits sind gleich da.",
+        credits: "Dein Credit-Paket ist bezahlt. Deine Credits sind gleich da.",
       },
     },
   },
@@ -293,22 +128,15 @@ export const translations: typeof enTranslations = {
       description:
         "Abos ab {{subPrice}} für {{subCredits}} Credits pro Monat. Für den Kauf von Credit-Paketen brauchst du ein aktives Abo.",
     },
+    prices: {
+      title: "Preise aller KI-Modelle | {{appName}}",
+      description:
+        "Was jedes der {{modelCount}} KI-Modelle in Credits kostet: Chat, Bilder, Video, Musik und Sprache. {{subCredits}} Credits im Monat ab {{subPrice}}.",
+    },
     history: {
       title: "Credit-Verlauf | {{appName}}",
       description:
         "Jeder Credit rein und raus: Käufe, monatliche Gutschriften, Empfehlungsprovisionen und was jeder Chat gekostet hat.",
-    },
-  },
-  payment: {
-    success: {
-      title: "Zahlung erfolgreich",
-      subscription: "Ihr Abonnement wurde erfolgreich aktiviert!",
-      credits: "Ihr Credit Pack-Kauf war erfolgreich!",
-    },
-    canceled: {
-      title: "Zahlung abgebrochen",
-      subscription: "Ihre Abonnementzahlung wurde abgebrochen.",
-      credits: "Ihr Credit Pack-Kauf wurde abgebrochen.",
     },
   },
 };

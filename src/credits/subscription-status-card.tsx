@@ -1,7 +1,6 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -20,39 +19,43 @@ import { Bitcoin } from "next-vibe/ui/components/icons/Bitcoin";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { P } from "next-vibe/ui/components/typography";
-import { assignUrl, getCurrentOrigin } from "next-vibe/ui/lib/location";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
-import { scopedTranslation as appScopedTranslation } from "@/_pages/i18n";
 import { scopedTranslation as pageSubscriptionScopedTranslation } from "@/_pages/subscription/i18n";
 import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
 import type { PaymentProviderValue } from "@/payment/enum";
 import { PaymentProvider } from "@/payment/enum";
 import { scopedTranslation as paymentScopedTranslation } from "@/payment/i18n";
-import { useCustomerPortal } from "@/payment/portal/hooks";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
   getTierProductForPlan,
 } from "@/products/repository-client";
 import { SubscriptionAutoRenewSwitch } from "@/subscription/cancel/widget";
+import { PlanPicker } from "@/subscription/create/plan-picker";
 import { PlannedSubscriptionChange } from "@/subscription/create/plan-timing";
+import { scopedTranslation as plansPageTranslation } from "@/subscription/create/plans-page/i18n";
 import { type SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
 import { KeepPlanButton } from "@/subscription/keep-plan-button";
 import { PaidOnceNotice } from "@/subscription/paid-once-notice";
 import { SubscriptionPastDueNotice } from "@/subscription/past-due-notice";
+import { getPlanOfferState } from "@/subscription/plan-offers";
 import providerSwitchDefinitions from "@/subscription/provider-switch/definition";
 import { useProviderSwitchOffer } from "@/subscription/provider-switch/hooks";
 import { scopedTranslation as providerSwitchScopedTranslation } from "@/subscription/provider-switch/i18n";
+
+import { useManageSubscription } from "./account/manage-billing";
+import { useViewerDay } from "./account/viewer-time-zone";
 
 interface SubscriptionStatusCardProps {
   locale: CountryLanguage;
   initialSubscription: SubscriptionGetResponseOutput;
   user: JwtPayloadType;
   logger: EndpointLogger;
+  showPlanPicker: boolean;
 }
 
 function getSubscriptionProviderIcon(
@@ -69,14 +72,21 @@ export function SubscriptionStatusCard({
   initialSubscription,
   user,
   logger,
+  showPlanPicker,
 }: SubscriptionStatusCardProps): JSX.Element {
+  const viewerDay = useViewerDay(locale);
   const { t } = pageSubscriptionScopedTranslation.scopedT(locale);
-  const { t: appT } = appScopedTranslation.scopedT(locale);
   const { t: subscriptionT } = subscriptionScopedTranslation.scopedT(locale);
   const { t: paymentT } = paymentScopedTranslation.scopedT(locale);
   const { t: productsT } = productsScopedTranslation.scopedT(locale);
   const { t: switchT } = providerSwitchScopedTranslation.scopedT(locale);
-  const portal = useCustomerPortal(logger, user);
+  const { t: pageT } = plansPageTranslation.scopedT(locale);
+  const { manage: handleManageSubscription, note } = useManageSubscription({
+    locale,
+    user,
+    logger,
+    subscription: initialSubscription,
+  });
 
   const { status, billingInterval, currentPeriodStart } = initialSubscription;
 
@@ -127,6 +137,17 @@ export function SubscriptionStatusCard({
     cardPaymentsBlocked: initialSubscription.cardPaymentsBlocked === true,
   });
 
+  const offerState = getPlanOfferState({
+    isPublic: user.isPublic,
+    subscription: initialSubscription,
+  });
+  const canShowPlanPicker =
+    showPlanPicker &&
+    !isCanceling &&
+    offerState.mode === "topUp" &&
+    (offerState.canSwitchTier ||
+      (isWhop && offerState.changePath === "yearlyAtRenewal"));
+
   const getProviderName = (provider?: string): string => {
     if (provider === PaymentProvider.NOWPAYMENTS) {
       return paymentT(PaymentProvider.NOWPAYMENTS);
@@ -137,27 +158,25 @@ export function SubscriptionStatusCard({
     return paymentT(PaymentProvider.STRIPE);
   };
 
-  const handleManageSubscription = async (): Promise<void> => {
-    if (initialSubscription.provider === PaymentProvider.NOWPAYMENTS) {
-      alert(t("subscription.manage.nowpayments.info"));
-      return;
-    }
-
-    portal.create.setValue(
-      "returnUrl",
-      `${getCurrentOrigin()}/${locale}/subscription`,
-    );
-    await portal.create.submitForm({
-      onSuccess: ({ responseData }) => {
-        if (responseData.customerPortalUrl) {
-          assignUrl(responseData.customerPortalUrl);
-        }
-      },
-      onError: ({ error }) => {
-        alert(error.message ?? t("subscription.manage.portal.error"));
-      },
-    });
-  };
+  const picker = canShowPlanPicker && (
+    <PlanPicker
+      locale={locale}
+      user={user}
+      logger={logger}
+      state={offerState}
+      subscription={initialSubscription}
+      cardPaymentsBlocked={checkoutVisibility.cardPaymentsBlocked}
+      cryptoAvailable={checkoutVisibility.showCryptoOption}
+    />
+  );
+  const renewalSwitch = canTurnOffRenewal && (
+    <SubscriptionAutoRenewSwitch
+      locale={locale}
+      user={user}
+      logger={logger}
+      platform={Platform.NEXT_PAGE}
+    />
+  );
 
   return (
     <>
@@ -224,10 +243,7 @@ export function SubscriptionStatusCard({
                     {t("subscription.canceledOn")}
                   </Div>
                   <Div className="text-lg font-semibold">
-                    {formatSimpleDate(
-                      new Date(initialSubscription.canceledAt),
-                      locale,
-                    )}
+                    {viewerDay(new Date(initialSubscription.canceledAt))}
                   </Div>
                 </Div>
               )}
@@ -237,16 +253,12 @@ export function SubscriptionStatusCard({
                 </Div>
                 <Div className="text-lg font-semibold">
                   {initialSubscription.endedAt
-                    ? formatSimpleDate(
-                        new Date(initialSubscription.endedAt),
-                        locale,
-                      )
+                    ? viewerDay(new Date(initialSubscription.endedAt))
                     : initialSubscription.currentPeriodEnd
-                      ? formatSimpleDate(
+                      ? viewerDay(
                           new Date(initialSubscription.currentPeriodEnd),
-                          locale,
                         )
-                      : appT("common.notAvailable")}
+                      : subscriptionT("notAvailable")}
                 </Div>
               </Div>
             </Div>
@@ -274,8 +286,8 @@ export function SubscriptionStatusCard({
                 </Div>
                 <Div className="text-lg font-semibold">
                   {currentPeriodStart
-                    ? formatSimpleDate(new Date(currentPeriodStart), locale)
-                    : appT("common.notAvailable")}
+                    ? viewerDay(new Date(currentPeriodStart))
+                    : subscriptionT("notAvailable")}
                 </Div>
               </Div>
               {showEndDate && (
@@ -288,25 +300,15 @@ export function SubscriptionStatusCard({
                   <Div className="text-lg font-semibold">
                     {isCanceling
                       ? cancelAt
-                        ? formatSimpleDate(new Date(cancelAt), locale)
-                        : appT("common.notAvailable")
+                        ? viewerDay(new Date(cancelAt))
+                        : subscriptionT("notAvailable")
                       : initialSubscription.currentPeriodEnd
-                        ? formatSimpleDate(
+                        ? viewerDay(
                             new Date(initialSubscription.currentPeriodEnd),
-                            locale,
                           )
-                        : appT("common.notAvailable")}
+                        : subscriptionT("notAvailable")}
                   </Div>
-                  {canTurnOffRenewal && (
-                    <Div className="mt-2">
-                      <SubscriptionAutoRenewSwitch
-                        locale={locale}
-                        user={user}
-                        logger={logger}
-                        platform={Platform.NEXT_PAGE}
-                      />
-                    </Div>
-                  )}
+                  {renewalSwitch && <Div className="mt-2">{renewalSwitch}</Div>}
                 </Div>
               )}
             </Div>
@@ -318,6 +320,7 @@ export function SubscriptionStatusCard({
             user={user}
             logger={logger}
           />
+          {picker && <Div className="mt-6 border-t pt-4">{picker}</Div>}
 
           {isCanceling && (
             <Div className="mt-4 p-4 rounded-lg bg-warning/10 border border-warning/30">
@@ -330,8 +333,8 @@ export function SubscriptionStatusCard({
                   <Div>
                     {t("subscription.cancellation.description", {
                       date: cancelAt
-                        ? formatSimpleDate(new Date(cancelAt), locale)
-                        : appT("common.notAvailable"),
+                        ? viewerDay(new Date(cancelAt))
+                        : subscriptionT("notAvailable"),
                     })}
                   </Div>
                   {tier && initialSubscription.canKeep && (
@@ -369,24 +372,21 @@ export function SubscriptionStatusCard({
               cardPaymentsBlocked={checkoutVisibility.cardPaymentsBlocked}
               cryptoAvailable={checkoutVisibility.showCryptoOption}
               onUpdatePaymentMethod={handleManageSubscription}
+              note={note}
             />
           )}
 
           {isCanceled && (
-            <Div className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
+            <Div className="mt-4 p-4 rounded-lg border">
               <Div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                <Div className="text-sm text-destructive">
+                <AlertCircle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                <Div className="text-sm">
                   <Div className="font-semibold mb-1">
                     {ranOut
                       ? subscriptionT("canceled.title")
                       : t("subscription.canceled.title")}
                   </Div>
-                  <Div>
-                    {ranOut
-                      ? subscriptionT("canceled.description")
-                      : t("subscription.canceled.description")}
-                  </Div>
+                  <Div>{pageT("member.endedNote")}</Div>
                 </Div>
               </Div>
             </Div>
@@ -399,6 +399,7 @@ export function SubscriptionStatusCard({
                   {switchT("manage.moveFirst")}
                 </P>
               )}
+              {!isPastDue && note}
               <Button
                 type="button"
                 onClick={handleManageSubscription}

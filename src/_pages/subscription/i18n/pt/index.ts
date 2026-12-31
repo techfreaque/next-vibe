@@ -1,11 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  plansPage: {
+    other: "Outras formas de pagamento",
+    benefits:
+      "Ganhe mais créditos todo mês, compre pacotes sem prazo de validade e use a API. O mesmo saldo vale para conversar, inclusive com modelos sem censura, e para usar os recursos de imagem, vídeo e voz disponíveis.",
+    renews: "Renova em {{date}} por {{price}}.",
+    renewsOn: "Renova em {{date}}.",
+    ends: "Termina em {{date}}. Nada mais será cobrado.",
+    chatBack: "Voltar à sua conversa",
+    chatUnsent: "O que você escreveu ainda está lá. É só enviar.",
+  },
   buyHeading: "Planos e pacotes de créditos",
   subscription: {
     title: "Créditos e assinatura",
     description: "Gerencie seus créditos e sua assinatura mensal",
-    backToChat: "Voltar ao chat",
     billingInterval: "Período de cobrança",
     currentPeriodStart: "Início do período atual",
     nextBillingDate: "Próxima cobrança",
@@ -19,8 +28,6 @@ export const translations: typeof enTranslations = {
     },
     canceled: {
       title: "Assinatura cancelada",
-      description:
-        "Sua assinatura foi cancelada. Assine de novo quando quiser para voltar a receber créditos mensais.",
     },
     manage: {
       stripe: {
@@ -32,31 +39,6 @@ export const translations: typeof enTranslations = {
       },
       portal: {
         error: "Não deu para abrir o portal de cobrança. Tente de novo.",
-      },
-    },
-    balance: {
-      title: "Saldo de créditos",
-      description:
-        "Seus créditos disponíveis para conversar com {{modelCount}} modelos de IA",
-      credit: "{{count}} crédito",
-      credits: "{{count}} créditos",
-      nextExpiration: "Próximo vencimento",
-      expiring: {
-        title: "Créditos da assinatura",
-        description: "Do seu plano mensal",
-      },
-      permanent: {
-        title: "Créditos permanentes",
-        description: "Créditos comprados em pacotes nunca vencem",
-      },
-      free: {
-        title: "Créditos grátis por mês",
-        description:
-          "Sem conta, você pode usar até {{guest}} créditos gratuitos por mês. Até {{signedIn}} créditos gratuitos por mês com uma conta verificada, ou até {{max}} com o bônus da newsletter.",
-      },
-      earned: {
-        title: "Créditos ganhos",
-        description: "Ganhe convidando amigos →",
       },
     },
     overview: {
@@ -77,7 +59,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Créditos grátis",
           description:
-            "Sem conta, você pode usar até {{guest}} créditos gratuitos por mês. Até {{signedIn}} créditos gratuitos por mês com uma conta verificada, ou até {{max}} com o bônus da newsletter. Créditos gratuitos não liberam chaves de API nem a compra de pacotes.",
+            "Sem conta, você pode usar até {{guest}} créditos gratuitos por mês. Até {{signedIn}} créditos gratuitos por mês com uma conta verificada, ou até {{max}} com o bônus da newsletter. Os créditos gratuitos não dão acesso a chaves de API nem à compra de pacotes.",
         },
       },
       plans: {
@@ -89,29 +71,6 @@ export const translations: typeof enTranslations = {
       },
       costs: {
         title: "Quanto custa cada coisa",
-        description:
-          "Tarifas ao vivo por modelo geradas do catálogo (já incluem nossa margem de {{markupRange}}% sobre o custo financiado do provedor conforme a rota). Modelos do OpenRouter cobram o custo real mais a margem da rota. Clique em qualquer modelo para ver tarifas por token.",
-        models: {
-          title: "Modelos de IA (por mensagem)",
-          gpt4: "GPT-4",
-          claude: "Claude Sonnet",
-          gpt35: "GPT-3.5",
-          llama: "Llama 3",
-          cost: "{{count}} créditos",
-          showLegacy: "Mostrar modelos antigos",
-          hideLegacy: "Ocultar modelos antigos",
-          free: "Grátis",
-          approxCost: "~créditos",
-          legacyBadge: "Antigo",
-          types: {
-            text: "Chat",
-            tts: "Texto para voz",
-            stt: "Voz para texto",
-            image: "Geração de imagens",
-            audio: "Geração de música",
-            video: "Geração de vídeos",
-          },
-        },
         features: {
           title: "Recursos",
           braveSearchLabel: "Busca Brave (por busca)",
@@ -119,130 +78,14 @@ export const translations: typeof enTranslations = {
           yepSearchLabel: "Busca Yep (por busca)",
           kagiSearchLabel: "Busca Kagi (por busca)",
           fetchUrlLabel: "Site como texto (por leitura)",
-          costFormat: "{{value}} {{unit}}",
-          creditsUnit: "créditos",
         },
-      },
-      cta: {
-        title: "Todos os modelos, uma assinatura.",
-        description:
-          "Créditos mensais para todos os {{modelCount}} modelos. Recarregue com pacotes quando quiser.",
-        button: "Assinar",
-      },
-    },
-    buy: {
-      signInRequired: {
-        title: "Entre para continuar",
-        description:
-          "Entre ou crie uma conta para comprar créditos ou assinar.",
-      },
-      provider: {
-        stripe: {
-          description: "Cartão de crédito ou débito",
-        },
-        nowpayments: {
-          description: "Criptomoedas",
-        },
-        cryptoMinimumPacks:
-          "Pagamentos em cripto exigem no mínimo {{minPacks}} pacotes de créditos ({{minValue}}) por causa do valor mínimo por transação.",
-      },
-      subscription: {
-        badge: "Melhor custo",
-        title: "Assinatura mensal",
-        description:
-          "{{subPrice}}/mês: {{subCredits}} créditos por mês com todos os {{modelCount}} modelos de IA",
-        perMonth: "/mês",
-        perYear: "/ano",
-        features: {
-          credits: "{{count}} créditos por mês",
-          expiry: "Acesso a todos os {{modelCount}} modelos de IA",
-          bestFor: "Ideal para quem usa IA com frequência",
-        },
-        button: "Assinar agora",
-        buttonAlreadySubscribed: "Você já assina",
-      },
-      pack: {
-        title: "Pacotes extras de créditos",
-        description: "Recarregue seu plano. Os créditos nunca vencem.",
-        badge: "Recarga",
-        perPack: "/pacote",
-        quantity: "Quantidade",
-        total: "{{count}} créditos",
-        features: {
-          credits: "{{count}} créditos por pacote",
-          permanent: "Nunca vence",
-          expiry: "Nunca vence",
-          bestFor: "Ideal para quem usa muito e precisa de mais",
-        },
-        button: {
-          submit: "Comprar pacote",
-        },
-        totalPrice: "Total: {{price}}",
-        pack: "Pacote",
-        packs: "Pacotes",
-      },
-    },
-    history: {
-      title: "Histórico de transações",
-      description: "Suas transações de créditos mais recentes",
-      empty: {
-        title: "Nenhuma transação ainda",
-        description: "Seu histórico de créditos aparece aqui",
-      },
-      balance: "Saldo: {{count}}",
-      loadMore: "Carregar mais",
-      types: {
-        purchase: "Compra",
-        subscription: "Assinatura",
-        usage: "Uso",
-        expiry: "Vencimento",
-        free_tier: "Plano grátis",
-        monthly_reset: "Renovação mensal",
-        free_grant: "Créditos de cortesia",
-        free_reset: "Renovação grátis",
-        refund: "Reembolso",
-        transfer: "Transferência",
-        other_devices: "Gastos em outros dispositivos",
-        referral_earning: "Ganho por indicação",
-        referral_payout: "Saque de indicação",
       },
     },
     tabs: {
       overview: "Visão geral",
       buy: "Comprar créditos",
-      adminBuy: "Gerenciar créditos",
-      billing: "Cobrança",
       history: "Histórico",
       plans: "Planos",
-      remote: "Sincronização na nuvem",
-    },
-    admin: {
-      title: "Créditos e limites",
-      description:
-        "Gerencie a distribuição de créditos e os limites de uso desta instância",
-      allocate: {
-        title: "Distribuir créditos",
-        description:
-          "Adicione créditos a qualquer conta. Os créditos funcionam como teto de gastos e definem quanto uso de IA é permitido. Em instâncias auto-hospedadas, defina aqui o orçamento que você quer liberar.",
-        howItWorks: {
-          title: "Como funcionam os limites de créditos",
-          freePool: {
-            title: "Cota grátis (compartilhada)",
-            description:
-              "Todos os usuários dividem uma cota de créditos grátis que se renova todo mês. Defina o tamanho da cota nas configurações de ambiente.",
-          },
-          bonus: {
-            title: "Créditos bônus (por usuário)",
-            description:
-              "Créditos bônus são permanentes. Nunca vencem e se somam aos créditos da cota grátis. Use-os para dar mais capacidade a usuários específicos.",
-          },
-          apiKeys: {
-            title: "Remover todos os limites",
-            description:
-              "Configure suas próprias chaves de API de LLM nas configurações para dispensar os créditos. Cada usuário também pode usar a própria chave de API.",
-          },
-        },
-      },
     },
     purchaseSuccess: {
       planHeadline: "Seu plano está ativo",
@@ -267,13 +110,6 @@ export const translations: typeof enTranslations = {
         credits:
           "Compra do pacote de créditos concluída! Seus créditos ficam disponíveis em instantes.",
       },
-      canceled: {
-        title: "Pagamento cancelado",
-        subscription:
-          "O pagamento da assinatura foi cancelado. Tente de novo quando quiser.",
-        credits:
-          "A compra do pacote de créditos foi cancelada. Tente de novo quando quiser.",
-      },
     },
   },
   meta: {
@@ -292,26 +128,15 @@ export const translations: typeof enTranslations = {
       description:
         "Planos a partir de {{subPrice}} com {{subCredits}} créditos por mês. Para comprar pacotes de créditos, é preciso ter uma assinatura ativa.",
     },
+    prices: {
+      title: "Preços dos modelos de IA | {{appName}}",
+      description:
+        "Quanto custa em créditos cada um dos {{modelCount}} modelos de IA: chat, imagens, vídeo, música e voz. {{subCredits}} créditos por mês a partir de {{subPrice}}.",
+    },
     history: {
       title: "Histórico de créditos | {{appName}}",
       description:
         "Cada crédito que entra e sai: compras, créditos mensais, ganhos por indicação e quanto custou cada chat. Tudo em um só lugar, em ordem.",
-    },
-  },
-  payment: {
-    success: {
-      title: "Pagamento aprovado",
-      subscription:
-        "Sua assinatura mensal está ativa! Agora você recebe {{subCredits}} créditos por mês com todos os {{modelCount}} modelos.",
-      credits:
-        "Compra do pacote de créditos concluída! Os créditos nunca vencem.",
-    },
-    canceled: {
-      title: "Pagamento cancelado",
-      subscription:
-        "O pagamento da assinatura foi cancelado. Tente de novo quando quiser.",
-      credits:
-        "A compra do pacote de créditos foi cancelada. Tente de novo quando quiser.",
     },
   },
 };

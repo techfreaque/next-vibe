@@ -15,21 +15,31 @@ describe("E2E: guest buy", () => {
         const url = new URL(request.url());
         if (
           url.origin === origin &&
-          /^\/api\/(?:[^/]+\/)?(?:subscription|credits)(?:\/|$)/.test(url.pathname)
+          /^\/api\/(?:[^/]+\/)?(?:subscription|credits)(?:\/|$)/.test(
+            url.pathname,
+          )
         ) {
           billingRequests.push(`${request.method()} ${url.pathname}`);
         }
       });
 
-      const picker = page.locator("[data-hydrated]").getByTestId("plan-picker");
-      const starter = picker.getByTestId(`plan-tier-${ProductIds.SUBSCRIPTION}`);
+      // The link carries the choice, whatever the page around it looks like.
+      const starter = page
+        .locator("[data-hydrated]")
+        .locator(`a[href*="offer%3D${ProductIds.SUBSCRIPTION}%26"]`)
+        .first();
       await gotoReady("/subscription/buy", () => starter.waitFor());
-      await starter.click();
-      await picker.locator('a[href$="/user/signup"]').waitFor();
-
-      expect(await starter.getAttribute("aria-pressed")).toBe("true");
-      expect(new URL(page.url()).pathname).toMatch(/\/subscription\/buy$/);
+      // Let late requests of this page arrive before leaving it.
+      await page.waitForLoadState("networkidle");
       expect(billingRequests).toEqual([]);
+      await starter.click();
+      await page.waitForURL(/\/user\/(?:login|signup)\?/);
+
+      // Signing in leads back to the plan the guest picked.
+      const back = new URL(page.url()).searchParams.get("callbackUrl") ?? "";
+      expect(new URL(back, page.url()).searchParams.get("offer")).toBe(
+        ProductIds.SUBSCRIPTION,
+      );
     },
   );
 });

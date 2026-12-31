@@ -34,7 +34,6 @@ export const translations: typeof enTranslations = {
       label: "Wybierz metodę płatności",
       description: "Wybierz sposób płatności za pakiet kredytów.",
       placeholder: "Wybierz dostawcę płatności",
-      stripe: "Karta, PayPal i portfele",
       stripeDescription: "Karta, PayPal, Apple Pay, Google Pay przez Stripe",
       nowpayments: "Kryptowaluta",
       nowpaymentsDescription: "Zapłać Bitcoinem, Ethereum i innymi",

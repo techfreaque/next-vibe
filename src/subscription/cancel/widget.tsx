@@ -26,9 +26,9 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -53,6 +53,14 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 import { useId, useState } from "react";
 
+import { scopedTranslation as accountTranslation } from "@/credits/account/i18n";
+import {
+  PAGE_DIALOG,
+  PAGE_DIALOG_HEADER,
+} from "@/payment/checkout/dialog-class";
+
+import { scopedTranslation as plansPageTranslation } from "../create/plans-page/i18n";
+import { PageFormError } from "../create/plans-page/page-error";
 import { scopedTranslation } from "../i18n";
 import definition from "./definition";
 
@@ -83,36 +91,55 @@ function CancellationFeedbackFields({
   );
 }
 
-function CancelRenewalForm(): JSX.Element {
+/** What the credits pages know about the plan that would end. */
+interface EndingPlan {
+  name: string;
+  /** The day plan and credits end. */
+  until: string;
+}
+
+function CancelRenewalForm({
+  locale,
+  plan,
+}: {
+  locale: CountryLanguage;
+  plan: EndingPlan | undefined;
+}): JSX.Element {
+  const { t: pageT } = plansPageTranslation.scopedT(locale);
+  const { t: accountT } = accountTranslation.scopedT(locale);
   const t = useWidgetTranslation<typeof definition.DELETE>();
   const submit = useWidgetOnSubmit();
   const submitting = useWidgetIsSubmitting();
 
   return (
     <Div className="flex flex-col gap-4">
-      <FormAlertWidget field={{}} />
       <CancellationFeedbackFields field={definition.DELETE.fields} />
-      <DialogFooter>
+      <PageFormError />
+      {/* The safe way out first; both full width on phones, well apart. */}
+      <Div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-between">
         <DialogClose asChild>
           <Button
             type="button"
-            variant="outline"
-            className="h-auto min-h-9 whitespace-normal"
+            data-testid="cancel-keep"
+            className="h-auto min-h-12 whitespace-normal px-6 text-base"
             disabled={submitting}
           >
-            {t("widget.renewal.keep")}
+            {plan
+              ? pageT("member.keep", { plan: plan.name })
+              : t("widget.renewal.keep")}
           </Button>
         </DialogClose>
         <Button
           type="button"
-          variant="destructive"
-          className="h-auto min-h-9 whitespace-normal"
+          variant="outline"
+          data-testid="cancel-confirm"
+          className="h-auto min-h-12 whitespace-normal px-6 text-base"
           disabled={!submit || submitting}
           onClick={() => submit?.()}
         >
-          {t("widget.renewal.turnOff")}
+          {plan ? accountT("cancel") : t("widget.renewal.turnOff")}
         </Button>
-      </DialogFooter>
+      </Div>
     </Div>
   );
 }
@@ -126,48 +153,79 @@ export function SubscriptionAutoRenewSwitch({
   user,
   logger,
   platform,
+  compact = false,
+  label,
+  plan,
 }: {
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
   platform: Platform;
+  compact?: boolean;
+  /** Text of the compact button. */
+  label?: string;
+  /** Names the plan and its last day in the dialog. */
+  plan?: EndingPlan;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: pageT } = plansPageTranslation.scopedT(locale);
   const [open, setOpen] = useState(false);
   const switchId = useId();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Div
-        className="flex items-center gap-2"
-        data-testid="subscription-auto-renew"
-      >
-        <Switch
-          id={switchId}
-          checked={!open}
-          onCheckedChange={(checked) => {
-            if (!checked) {
-              setOpen(true);
-            }
-          }}
-        />
-        <Label
-          htmlFor={switchId}
-          className="cursor-pointer font-normal text-muted-foreground"
+      {compact ? (
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            className="h-auto min-h-11 whitespace-normal px-0 text-base text-muted-foreground underline"
+            variant="link"
+            data-testid="subscription-auto-renew"
+          >
+            {label ?? t("widget.renewal.turnOff")}
+          </Button>
+        </DialogTrigger>
+      ) : (
+        <Div
+          className="flex items-center gap-2"
+          data-testid="subscription-auto-renew"
         >
-          {t("widget.renewal.label")}
-        </Label>
-      </Div>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("widget.renewal.title")}</DialogTitle>
-          <DialogDescription>
-            {t("widget.renewal.description")}
+          <Switch
+            id={switchId}
+            checked={!open}
+            onCheckedChange={(checked) => {
+              if (!checked) {
+                setOpen(true);
+              }
+            }}
+          />
+          <Label
+            htmlFor={switchId}
+            className="cursor-pointer font-normal text-muted-foreground"
+          >
+            {t("widget.renewal.label")}
+          </Label>
+        </Div>
+      )}
+      <DialogContent className={PAGE_DIALOG}>
+        <DialogHeader className={PAGE_DIALOG_HEADER}>
+          <DialogTitle className="text-xl">
+            {plan
+              ? pageT("member.cancelTitle", { plan: plan.name })
+              : t("widget.renewal.title")}
+          </DialogTitle>
+          <DialogDescription className="text-base">
+            {plan
+              ? pageT("member.cancelBody", {
+                  plan: plan.name,
+                  date: plan.until,
+                })
+              : t("widget.renewal.description")}
           </DialogDescription>
         </DialogHeader>
         <EndpointsPage
           endpoint={definition}
-          widget={<CancelRenewalForm />}
+          widget={<CancelRenewalForm locale={locale} plan={plan} />}
           locale={locale}
           user={user}
           logger={logger}
@@ -297,8 +355,8 @@ export function SubscriptionCancelContainer({
 
       {/* Two-step confirmation dialog */}
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
+        <AlertDialogContent className={PAGE_DIALOG}>
+          <AlertDialogHeader className="text-left">
             <AlertDialogTitle>{t("widget.confirm.title")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("widget.confirm.description")}

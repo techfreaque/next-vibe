@@ -45,12 +45,14 @@ import {
 } from "@/products/repository-client";
 
 import { SubscriptionAutoRenewSwitch } from "./cancel/widget";
-import { PlannedSubscriptionChange } from "./create/plan-timing";
 import { CheckoutProcessing } from "./checkout-processing";
+import { PlanPicker } from "./create/plan-picker";
+import { PlannedSubscriptionChange } from "./create/plan-timing";
 import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
 import { PaidOnceNotice } from "./paid-once-notice";
 import { SubscriptionPastDueNotice } from "./past-due-notice";
+import { getPlanOfferState } from "./plan-offers";
 import providerSwitchDefinitions from "./provider-switch/definition";
 import { useProviderSwitchOffer } from "./provider-switch/hooks";
 import { scopedTranslation as providerSwitchScopedTranslation } from "./provider-switch/i18n";
@@ -184,6 +186,15 @@ export function SubscriptionOverviewContainer(_props: {
     !isCanceling &&
     Boolean(subscription.providerSubscriptionId);
   const showEndDate = isCanceling || !isPastDue || canTurnOffRenewal;
+  const offerState = getPlanOfferState({
+    isPublic: user.isPublic,
+    subscription,
+  });
+  const showPlanPicker =
+    offerState.mode === "topUp" &&
+    !isCanceling &&
+    (offerState.canSwitchTier ||
+      (isWhop && offerState.changePath === "yearlyAtRenewal"));
 
   const getProviderName = (provider?: string): string => {
     if (provider === PaymentProvider.NOWPAYMENTS) {
@@ -377,6 +388,20 @@ export function SubscriptionOverviewContainer(_props: {
             user={user}
             logger={logger}
           />
+
+          {showPlanPicker && (
+            <Div className="mt-6 border-t pt-4">
+              <PlanPicker
+                locale={locale}
+                user={user}
+                logger={logger}
+                state={offerState}
+                subscription={subscription}
+                cardPaymentsBlocked={checkoutVisibility.cardPaymentsBlocked}
+                cryptoAvailable={checkoutVisibility.showCryptoOption}
+              />
+            </Div>
+          )}
 
           {/* Cancellation Warning */}
           {isCanceling && (
