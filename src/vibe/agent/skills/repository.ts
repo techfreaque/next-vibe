@@ -1149,6 +1149,7 @@ export class SkillsRepository {
         );
         const containsWhitespace = /\s/.test(skillId);
         const containsPathSeparator = /[/\\]/.test(skillId);
+        const leadingId = /^[a-z0-9-]+/.exec(skillId)?.[0] ?? "";
         let requestHeaders: Pick<Headers, "get"> | undefined = request?.headers;
         if (!requestHeaders && source === "skill-landing-page") {
           try {
@@ -1265,6 +1266,16 @@ export class SkillsRepository {
                     hasUnderscore: skillId.includes("_"),
                     hasNonAscii: /[^\x20-\x7e]/.test(skillId),
                     hasPunctuation: /[^a-zA-Z0-9_\s/-]/.test(skillId),
+                  },
+                  // Names what was glued to an address without keeping its text.
+                  invalidIdParts: {
+                    punctuation: [
+                      ...new Set(skillId.match(/[!-,.:-@[-^`{-~]/g) ?? []),
+                    ].join(""),
+                    leadingIdLength: leadingId.length,
+                    leadingSkillId: buildDefaultSkillFacts(leadingId, locale)
+                      ? leadingId
+                      : null,
                   },
                 }
               : {}),
