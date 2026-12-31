@@ -46,10 +46,7 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
-import {
-  getDocumentCompanies,
-  managesCompany,
-} from "@/finance/document-company-scope";
+import { getDocumentCompanies } from "@/finance/document-company-scope";
 import {
   documentAmountMatch,
   documentPage,
@@ -115,7 +112,7 @@ export class EstimateListRepository {
       shipped: estimateListDashboard,
       title: t("widget.title"),
       companyId: report.data.selectedCompanyId ?? null,
-      canShare: await managesCompany(user.id, report.data.selectedCompanyId),
+      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
       range,
       defaultRange: report.data.estimateWindow,
       sourceParams: {

@@ -53,7 +53,6 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
-import { managesCompany } from "@/finance/document-company-scope";
 
 import { salesOrders } from "../../db";
 import { SalesInvoiceStatus, SalesOrderStatus } from "../../enum";
@@ -128,7 +127,7 @@ export class SalesOrderListRepository {
       shipped: salesOrdersDashboard,
       title: t("orderList.title"),
       companyId: report.data.selectedCompanyId,
-      canShare: await managesCompany(user.id, report.data.selectedCompanyId),
+      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
       range,
       defaultRange: report.data.orderWindow,
       sourceParams: {

@@ -18,7 +18,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { managesCompany } from "@/finance/document-company-scope";
 import { catalogProducts } from "@/products/db";
 
 import { warehouseBins } from "../bins/db";
@@ -54,7 +53,7 @@ export class InventoryValuationRepository {
       title: t("report.title"),
       actor: { user, locale },
       companyId: data.companyId,
-      canShare: await managesCompany(user.id, data.companyId),
+      canShare: await CompanyAuthRepository.managesCompany(user.id, data.companyId, logger, locale),
       period: data.period,
       editing: data.editing,
       defaultRange: sensePeriodRange("today"),

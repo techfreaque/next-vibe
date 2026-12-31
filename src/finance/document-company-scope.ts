@@ -64,31 +64,6 @@ export async function getDocumentAccess(
     : null;
 }
 
-/** Whether this person may set a dashboard layout for the whole company. */
-export async function managesCompany(
-  userId: string | undefined,
-  companyId: string | null | undefined,
-): Promise<boolean> {
-  if (!userId || !companyId) {
-    return false;
-  }
-  const rows = await db
-    .select({ role: companyMembers.role })
-    .from(companyMembers)
-    .innerJoin(companies, eq(companyMembers.companyId, companies.id))
-    .where(
-      and(
-        activeMembership(userId, companyId),
-        inArray(companyMembers.role, [
-          CompanyMemberRole.OWNER,
-          CompanyMemberRole.ADMIN,
-        ]),
-      ),
-    )
-    .limit(1);
-  return rows.length > 0;
-}
-
 export async function getDocumentCompanies(
   userId: string,
   companyId?: string,

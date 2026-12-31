@@ -49,7 +49,6 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
-import { managesCompany } from "@/finance/document-company-scope";
 import { documentSearchPattern } from "@/finance/document-list";
 
 import { purchaseOrderLines, purchaseOrders } from "../../db";
@@ -149,7 +148,7 @@ export class OrderListRepository {
       shipped: purchaseOrderDashboard,
       title: t("orderList.get.title"),
       companyId: report.data.selectedCompanyId ?? null,
-      canShare: await managesCompany(user.id, report.data.selectedCompanyId),
+      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
       defaultRange:
         first && last
           ? { from: utcDay(first), to: nextBucket(utcDay(last), "day") }

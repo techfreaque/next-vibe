@@ -10,7 +10,7 @@ import {
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { managesCompany } from "@/finance/document-company-scope";
+import { CompanyAuthRepository } from "@/companies/repository";
 import { CAMPAIGN_FIGURES_ALIAS } from "@/leads/campaigns/figures/constants";
 import { CAMPAIGN_STATS_ALIAS } from "@/leads/campaigns/stats/constants";
 
@@ -59,7 +59,8 @@ export async function openNewsletterOverview(
       title: t("title"),
       actor: { user, locale },
       companyId,
-      canShare: companyId === null || (await managesCompany(user.id, companyId)),
+      canShare:
+        companyId === null || (await CompanyAuthRepository.managesCompany(user.id, companyId, logger, locale)),
       period: data.period,
       editing: data.editing,
       actions: [],

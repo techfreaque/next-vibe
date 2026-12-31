@@ -38,7 +38,6 @@ import {
 } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { managesCompany } from "@/finance/document-company-scope";
 import { documentPage } from "@/finance/document-list";
 import { PaymentProvider } from "@/payment/enum";
 
@@ -152,7 +151,7 @@ export class SalesRegisterRepository {
       shipped: salesRegisterDashboard,
       title: t("list.title"),
       companyId: report.data.selectedCompanyId,
-      canShare: await managesCompany(user.id, report.data.selectedCompanyId),
+      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
       range,
       defaultRange: report.data.salesWindow,
       defaultSourceParams: {
