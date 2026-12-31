@@ -134,6 +134,10 @@ export const translations: typeof enTranslations = {
         title:
           "Pengiriman ke {{group}} diatur jaraknya, slot berikutnya dalam {{seconds}} dtk",
       },
+      app_hold: {
+        title:
+          "Email ini tidak terkirim. Terlalu banyak email terkirim dalam satu jam terakhir, dan sisa kuota disimpan untuk kode masuk. Kirim lagi beberapa menit lagi.",
+      },
       bulk_hold: {
         title:
           "Terlalu banyak email terkirim dalam satu jam terakhir. Newsletter dan email kampanye menunggu dan dikirim nanti.",

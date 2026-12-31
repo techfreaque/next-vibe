@@ -38,6 +38,15 @@ export const translations: typeof enTranslations = {
     description:
       "Akun dari satu gelombang pendaftaran otomatis berbagi satu jatah gratis bulanan. Kredit yang dibeli tetap di akun masing-masing dan tidak ada yang diblokir.",
   },
+  mail: {
+    subject: "{{count}} pendaftaran otomatis: {{wave}}",
+    summary:
+      "Sejauh ini {{count}} akun dari satu gelombang otomatis. Hanya email ini yang membahasnya, akun berikutnya muncul di alat dan laporan harian.",
+    effect:
+      "Semuanya berbagi satu jatah gratis bulanan. Mereka hanya menerima kode pendaftaran, tanpa email lain: tanpa sambutan, tanpa newsletter, tanpa pemberitahuan per pendaftaran. Akun yang membayar atau dipakai dua hari keluar dari gelombang.",
+    action:
+      "Pastikan tidak ada orang sungguhan di dalamnya. Jika ada, batalkan gelombang itu di sana.",
+  },
   errors: {
     validation: {
       title: "Input tidak valid",

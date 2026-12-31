@@ -7,6 +7,7 @@ import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 
+import { waveMemberEmails } from "@/credits/anti-farming/signup-waves/members";
 import { lifecycleSends } from "@/leads/lifecycle/db";
 import { outreachContacts } from "@/leads/outreach/db";
 import { OutreachContactStatus } from "@/leads/outreach/enum";
@@ -60,6 +61,7 @@ export async function loadAutomatedMailSuppression(
       failures,
       lead,
       newsletter,
+      wave,
     ] = await Promise.all([
       listSystemMailboxSuppressedEmails(batch),
       db
@@ -138,8 +140,9 @@ export async function loadAutomatedMailSuppression(
             ]),
           ),
         ),
+      waveMemberEmails(batch),
     ]);
-    for (const email of shared) {
+    for (const email of [...shared, ...wave]) {
       blocked.add(email);
     }
     for (const row of [

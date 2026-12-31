@@ -86,6 +86,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE recipient_delivery_failures (email text PRIMARY KEY, first_failed_at timestamptz NOT NULL);
     CREATE TABLE system_mailbox_suppression_rules (digest text PRIMARY KEY);
     CREATE TABLE outreach_contacts (email text, status text);
+    CREATE TABLE free_pool_claims (id uuid, kind text, subnet text, period text, pool_key text);
     CREATE TABLE account_email_challenges (
       user_id uuid PRIMARY KEY, email text, message_id text, sent_at timestamp,
       bounced bool, delivery_failed bool

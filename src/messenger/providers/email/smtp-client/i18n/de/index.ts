@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
         title:
           "Versand an {{group}} wird gedrosselt, nächster Versand in {{seconds}} s möglich",
       },
+      app_hold: {
+        title:
+          "Diese E-Mail wurde nicht gesendet. In der letzten Stunde gingen zu viele E-Mails raus, die letzten Plätze sind für Anmeldecodes reserviert. Bitte in ein paar Minuten noch einmal senden.",
+      },
       bulk_hold: {
         title:
           "In der letzten Stunde gingen zu viele E-Mails raus. Newsletter und Kampagnen-Mails warten und gehen später raus.",

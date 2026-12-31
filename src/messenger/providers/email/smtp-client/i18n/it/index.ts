@@ -134,6 +134,10 @@ export const translations: typeof enTranslations = {
         title:
           "Gli invii a {{group}} sono distanziati, il prossimo slot tra {{seconds}} s",
       },
+      app_hold: {
+        title:
+          "Questa email non è stata inviata. Nell'ultima ora sono partite troppe email e gli ultimi posti sono riservati ai codici di accesso. Inviala di nuovo tra qualche minuto.",
+      },
       bulk_hold: {
         title:
           "Nell'ultima ora sono partite troppe email. Newsletter e campagne aspettano e partiranno più tardi.",

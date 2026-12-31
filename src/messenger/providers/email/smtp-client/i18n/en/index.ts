@@ -130,6 +130,10 @@ export const translations = {
         title:
           "Sending to {{group}} is paced, the next slot opens in {{seconds}} s",
       },
+      app_hold: {
+        title:
+          "This mail was not sent. Too many mails left in the last hour, and the last places are kept for sign-in codes. Send it again in a few minutes.",
+      },
       bulk_hold: {
         title:
           "Too many mails left in the last hour. Newsletters and campaign mails wait and go out later.",

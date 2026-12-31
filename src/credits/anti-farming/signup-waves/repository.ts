@@ -10,6 +10,9 @@
  *   inbox and mail server pools already share and are never replaced.
  * - An account that paid or was used on two days is never pooled. One that does
  *   so later leaves by itself: here, and on its next credit read.
+ * - Every account of a wave is marked (kind wave), whatever pool it draws from:
+ *   members.ts keeps mails it did not ask for away from it.
+ * - The first run that finds a wave reports it in one mail (wave-mail.ts).
  * - Undo removes a wave's claims and keeps the rule from finding it again.
  */
 
@@ -44,6 +47,7 @@ import {
 import { lockRelatedFreePool } from "../related-pool";
 import type { SignupWavesRequest, SignupWavesResponse } from "./definition";
 import type { SignupWavesT } from "./i18n";
+import { type FoundWave, sendWaveMail } from "./wave-mail";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -56,6 +60,8 @@ interface WaveAccount {
   inUse: boolean;
   /** The rule already shares this account's credits, this month or before. */
   pooledBefore: boolean;
+  /** Only marked in an earlier run: it draws from another shared pool. */
+  onlyMarked: boolean;
 }
 
 const member = (userId: string): string => `user:${userId}`;
@@ -80,9 +86,22 @@ export class SignupWavesRepository {
           undone: 0,
         });
       }
-      const result = await db.transaction(
+      const { result, newWaves } = await db.transaction(
         async (tx) => await this.sync(tx, data, now),
       );
+      for (const wave of newWaves) {
+        if (!(await sendWaveMail(wave, logger))) {
+          // The next run reports it.
+          await db
+            .delete(antiFarmingEvents)
+            .where(
+              and(
+                eq(antiFarmingEvents.kind, "signup_wave_alert"),
+                eq(antiFarmingEvents.subnet, wave.wave),
+              ),
+            );
+        }
+      }
       if (!data.dryRun && result.pooled + result.released > 0) {
         logger.info("Automated signup waves share their free credits", {
           pooled: result.pooled,
@@ -105,7 +124,7 @@ export class SignupWavesRepository {
     tx: Tx,
     lookbackDays: number,
     now: Date,
-  ): Promise<Map<string, WaveAccount>> {
+  ): Promise<{ accounts: Map<string, WaveAccount>; recent: Set<string> }> {
     const from = new Date(now.getTime() - lookbackDays * DAY_MS).toISOString();
     const { rows: found } = await tx.execute<{
       userId: string;
@@ -123,13 +142,16 @@ export class SignupWavesRepository {
       member: string;
       wave: string;
       inUse: boolean;
+      linked: boolean;
     }>(sql`
-      SELECT claims.pool_key AS member, claims.subnet AS wave,
+      SELECT claims.pool_key AS member, claims.subnet AS wave, claims.linked,
         ${sql.raw(accountInRealUseSql("substring(claims.pool_key FROM 6)::uuid"))} AS "inUse"
       FROM (
-        SELECT DISTINCT ON (pool_key) pool_key, subnet FROM ${freePoolClaims}
+        SELECT pool_key, bool_or(kind <> 'wave') AS linked,
+          (array_agg(subnet ORDER BY period DESC))[1] AS subnet
+        FROM ${freePoolClaims}
         WHERE ${waveClaims} AND pool_key LIKE 'user:%'
-        ORDER BY pool_key, period DESC
+        GROUP BY pool_key
       ) claims`);
     const accounts = new Map<string, WaveAccount>();
     for (const row of found) {
@@ -138,24 +160,67 @@ export class SignupWavesRepository {
         wave: row.wave,
         inUse: row.inUse,
         pooledBefore: false,
+        onlyMarked: false,
       });
     }
-    for (const row of pooled) {
-      accounts.set(row.member, { ...row, pooledBefore: true });
+    for (const { linked, ...row } of pooled) {
+      accounts.set(row.member, {
+        ...row,
+        pooledBefore: linked,
+        onlyMarked: !linked,
+      });
     }
-    return accounts;
+    return { accounts, recent: new Set(found.map(({ wave }) => wave)) };
+  }
+
+  /** Waves of the look-back that no mail has reported yet, now marked as reported. */
+  private static async claimNewWaves(
+    tx: Tx,
+    waves: WaveRow[],
+  ): Promise<FoundWave[]> {
+    const candidates = waves.filter((wave) => wave.accounts > wave.inUse);
+    if (candidates.length === 0) {
+      return [];
+    }
+    const reported = await tx
+      .select({ wave: antiFarmingEvents.subnet })
+      .from(antiFarmingEvents)
+      .where(
+        and(
+          eq(antiFarmingEvents.kind, "signup_wave_alert"),
+          inArray(
+            antiFarmingEvents.subnet,
+            candidates.map(({ wave }) => wave),
+          ),
+        ),
+      );
+    const known = new Set(reported.map(({ wave }) => wave));
+    const fresh = candidates.filter(({ wave }) => !known.has(wave));
+    if (fresh.length > 0) {
+      await tx.insert(antiFarmingEvents).values(
+        fresh.map<typeof antiFarmingEvents.$inferInsert>(({ wave }) => ({
+          kind: "signup_wave_alert",
+          subnet: wave,
+        })),
+      );
+    }
+    return fresh.map(({ wave, label, accounts, inUse }) => ({
+      wave,
+      label,
+      accounts: accounts - inUse,
+    }));
   }
 
   private static async sync(
     tx: Tx,
     { dryRun, lookbackDays }: SignupWavesRequest,
     now: Date,
-  ): Promise<SignupWavesResponse> {
+  ): Promise<{ result: SignupWavesResponse; newWaves: FoundWave[] }> {
     const period = monthPeriod(now);
     if (!dryRun) {
       await lockRelatedMembership(tx, period);
     }
-    const accounts = await this.readAccounts(tx, lookbackDays, now);
+    const { accounts, recent } = await this.readAccounts(tx, lookbackDays, now);
     const members = [...accounts.keys()];
     const current = new Map(
       members.length === 0
@@ -221,12 +286,13 @@ export class SignupWavesRepository {
       const anchor = current.get(account.member);
       if (account.inUse) {
         row.inUse++;
-        if (account.pooledBefore) {
+        if (account.pooledBefore || account.onlyMarked) {
           leaving.push(account.member);
         }
       } else if (
-        anchor === undefined ||
-        (anchor.startsWith("user:") && !sharedWithOthers.has(anchor))
+        // Its other pool forms again by itself next month.
+        (anchor === undefined && !account.onlyMarked) ||
+        (anchor?.startsWith("user:") && !sharedWithOthers.has(anchor))
       ) {
         row.toPool++;
         joining.push(account);
@@ -235,7 +301,30 @@ export class SignupWavesRepository {
       }
     }
 
+    let newWaves: FoundWave[] = [];
     if (!dryRun) {
+      const unmarked = [...accounts.values()].filter(
+        (account) =>
+          !account.inUse && !account.pooledBefore && !account.onlyMarked,
+      );
+      if (unmarked.length > 0) {
+        await tx
+          .insert(freePoolClaims)
+          .values(
+            unmarked.map<typeof freePoolClaims.$inferInsert>((account) => ({
+              kind: "wave",
+              subnet: account.wave,
+              period,
+              poolKey: account.member,
+              granted: true,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+      newWaves = await this.claimNewWaves(
+        tx,
+        [...waves.values()].filter(({ wave }) => recent.has(wave)),
+      );
       const anchors = new Set(joining.map(({ wave }) => wave));
       for (const key of [...joining.map((a) => a.member), ...leaving]) {
         const anchor = current.get(key);
@@ -296,13 +385,16 @@ export class SignupWavesRepository {
       }
     }
     return {
-      dryRunResult: dryRun,
-      waves: [...waves.values()].toSorted((a, b) =>
-        a.wave.localeCompare(b.wave),
-      ),
-      pooled: joining.length,
-      released: leaving.length,
-      undone: 0,
+      result: {
+        dryRunResult: dryRun,
+        waves: [...waves.values()].toSorted((a, b) =>
+          a.wave.localeCompare(b.wave),
+        ),
+        pooled: joining.length,
+        released: leaving.length,
+        undone: 0,
+      },
+      newWaves,
     };
   }
 

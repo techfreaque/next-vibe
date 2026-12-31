@@ -1,12 +1,20 @@
 import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditTransactionType } from "@/credits/enum";
 import { PaymentStatus } from "@/payment/enum";
+
+import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
+import * as emailGuard from "@/user/public/signup/email-guard";
 
 import type { SignupWavesResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -21,11 +29,14 @@ void mock.module("@/user/public/signup/disposable-mx", () => ({
   mailNetworkKey: (): Promise<null> => Promise.resolve(null),
   forwardingMailNetworkKey: (): Promise<null> => Promise.resolve(null),
 }));
+const realEmailGuard = { ...emailGuard };
 void mock.module("@/user/public/signup/email-guard", () => ({
+  ...realEmailGuard,
   findAliasAccounts: (): Promise<[]> => Promise.resolve([]),
 }));
 
 const logger = createEndpointLogger(false, defaultLocale);
+const sendEmail = spyOn(EmailSendingRepository, "sendEmail");
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const now = new Date("2026-11-10T14:00:00Z");
 const id = (n: number): string =>
@@ -112,6 +123,18 @@ async function run(
 beforeAll(async () => {
   pg = await createTestDatabase();
   void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+  sendEmail.mockResolvedValue(
+    success({
+      result: {
+        messageId: "<wave@example.com>",
+        accountId: "",
+        accountName: "Fixture",
+        accepted: [],
+        rejected: [],
+        response: "250 Ok",
+      },
+    }),
+  );
   await pg.exec(`
     -- The fixtures below only vary the attributes used by these queries.
     ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
@@ -143,7 +166,23 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  sendEmail.mockRestore();
   await pg.close();
+});
+
+const address = (n: number): string => `member@seed-${n}.invalid`;
+
+it("knows a wave account at signup, before the job ran", async () => {
+  const { signedUpInWave } = await import("./members");
+  const inWave = async (n: number): Promise<boolean> =>
+    await signedUpInWave(id(n), logger);
+  // The first ones look like anybody else, the tenth makes the wave.
+  expect(await inWave(103)).toBe(false);
+  expect(await inWave(110)).toBe(true);
+  expect(await inWave(115)).toBe(true);
+  // Same count on a current browser over two days: people.
+  expect(await inWave(12)).toBe(false);
+  expect(await inWave(999)).toBe(false);
 });
 
 it("pools a wave, lets people leave and can be undone", async () => {
@@ -162,7 +201,13 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect(await anchorOf(105)).toBeUndefined();
   expect(await events("signup_wave_pool")).toBe(0);
 
+  // A mail that did not leave is sent by the next run.
+  expect(sendEmail).not.toHaveBeenCalled();
+  sendEmail.mockResolvedValueOnce(
+    fail({ message: t("title"), errorType: ErrorResponseTypes.EMAIL_ERROR }),
+  );
   expect((await run({ dryRun: false })).pooled).toBe(12);
+  expect(await events("signup_wave_alert")).toBe(0);
   expect(await anchorOf(100)).toBeUndefined();
   expect(await anchorOf(101)).toBeUndefined();
   expect(await anchorOf(102)).toBe("asn:64500");
@@ -172,6 +217,19 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect(await events("signup_wave_pool")).toBe(12);
   // The next run finds them again and changes nothing.
   expect((await run({ dryRun: false })).pooled).toBe(0);
+  expect((await run({ dryRun: false })).pooled).toBe(0);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail.mock.lastCall?.[0].subject).toBe(
+    "14 automated signups: Chrome 141, windows, 2026-11-10",
+  );
+  // No mail they did not ask for, whatever pool they draw from.
+  const { waveMemberEmails } = await import("./members");
+  const { loadAutomatedMailSuppression } =
+    await import("@/messenger/system-mailbox/suppression/automated-mail");
+  expect(await waveMemberEmails()).toHaveLength(14);
+  expect(
+    await loadAutomatedMailSuppression([1, 100, 101, 102, 104, 105].map(address)),
+  ).toEqual(new Set([102, 104, 105].map(address)));
   expect(await events("signup_wave_pool")).toBe(12);
 
   // Someone on the network of a pooled account keeps a pool of their own.
@@ -186,6 +244,7 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect(await pool(106)).toBe(key);
   await use(106, "2026-11-12 13:00:00");
   expect(await pool(106)).toBe(`user:${id(106)}`);
+  expect(await waveMemberEmails([address(106)])).toEqual([]);
   // A payment does the same without waiting for the account's next read.
   await pg.query("INSERT INTO payment_transactions (user_id, status, amount, currency) VALUES ($1, $2, 1, 'USD')", [
     id(107),
@@ -211,9 +270,10 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect(await events("signup_wave_pool")).toBe(12);
 
   // One step undoes the group, and the rule leaves it alone afterwards.
-  expect((await run({ dryRun: true, undo: key })).undone).toBe(10);
+  expect((await run({ dryRun: true, undo: key })).undone).toBe(12);
   expect(await anchorOf(105)).toBe(key);
-  expect((await run({ dryRun: false, undo: key })).undone).toBe(10);
+  expect((await run({ dryRun: false, undo: key })).undone).toBe(12);
+  expect(await waveMemberEmails()).toEqual([]);
   expect(await anchorOf(105)).toBeUndefined();
   expect(await anchorOf(105, "2026-12")).toBeUndefined();
   expect((await run({ dryRun: false })).waves).toEqual([]);

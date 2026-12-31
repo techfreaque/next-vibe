@@ -46,6 +46,33 @@ export function accountInRealUseSql(userId: string): string {
   )`;
 }
 
+/** SQL text: the visitor who created the account, `ua` and `last_engagement_at`. */
+function signupVisitorSql(userId: string): string {
+  return `
+        SELECT coalesce(nullif(l.user_agent, ''), l.metadata->>'userAgent') AS ua,
+          l.last_engagement_at
+        FROM user_lead_links link JOIN leads l ON l.id = link.lead_id
+        WHERE link.user_id = ${userId}
+        ORDER BY (link.link_reason = 'signup') DESC, link.created_at
+        LIMIT 1`;
+}
+
+/**
+ * SQL text: whether enough accounts signed up with the browser identifier of
+ * this one in the hour before it. Without that there is no wave to look for,
+ * and `signupWavesSql` reads a month of accounts to tell.
+ */
+export function signupCrowdSql(userId: string): string {
+  return `
+    SELECT count(*) >= ${MIN_SIGNUPS} AS crowd
+    FROM users account
+    CROSS JOIN LATERAL (${signupVisitorSql("account.id")}) visitor
+    JOIN users other ON other.created_at > account.created_at - interval '1 hour'
+      AND other.created_at <= account.created_at
+    CROSS JOIN LATERAL (${signupVisitorSql("other.id")}) other_visitor
+    WHERE account.id = ${userId} AND other_visitor.ua = visitor.ua`;
+}
+
 /**
  * Accounts created by an automated sign-up wave:
  * `user_id, created_at, wave, in_use`.
@@ -71,14 +98,7 @@ export function signupWavesSql(from: string, to: string): string {
       SELECT u.id AS user_id, u.created_at, signup.ua, signup.last_engagement_at,
         substring(signup.ua FROM 'Chrome/([0-9]{1,4})')::int AS chrome
       FROM users u
-      CROSS JOIN LATERAL (
-        SELECT coalesce(nullif(l.user_agent, ''), l.metadata->>'userAgent') AS ua,
-          l.last_engagement_at
-        FROM user_lead_links link JOIN leads l ON l.id = link.lead_id
-        WHERE link.user_id = u.id
-        ORDER BY (link.link_reason = 'signup') DESC, link.created_at
-        LIMIT 1
-      ) signup
+      CROSS JOIN LATERAL (${signupVisitorSql("u.id")}) signup
       WHERE u.created_at >= ${from} - interval '29 days'
         AND u.created_at < ${to} + interval '1 hour'
     ), current_chrome AS MATERIALIZED (

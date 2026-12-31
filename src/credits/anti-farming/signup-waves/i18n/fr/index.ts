@@ -38,6 +38,15 @@ export const translations: typeof enTranslations = {
     description:
       "Les comptes d'une vague d'inscriptions automatisées partagent un seul quota gratuit mensuel. Les crédits achetés restent sur chaque compte et personne n'est bloqué.",
   },
+  mail: {
+    subject: "{{count}} inscriptions automatisées : {{wave}}",
+    summary:
+      "{{count}} comptes issus d'une même vague automatisée pour l'instant. C'est le seul e-mail à ce sujet ; les suivants figurent dans l'outil et dans le rapport quotidien.",
+    effect:
+      "Ils partagent une seule allocation gratuite par mois. Ils reçoivent leur code d'inscription et aucun autre e-mail : ni bienvenue, ni newsletter, ni alerte pour chaque inscription. Un compte qui paie ou qui sert deux jours quitte la vague.",
+    action:
+      "Vérifiez qu'aucune vraie personne n'en fait partie. Si c'est le cas, annulez la vague à cet endroit.",
+  },
   errors: {
     validation: {
       title: "Saisie non valide",

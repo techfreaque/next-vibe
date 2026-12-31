@@ -20,6 +20,7 @@ import type { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type {
   EmailRenderSkip,
@@ -162,6 +163,18 @@ function opsMeta(
   };
 }
 
+/** One mail reports a whole wave of automated signups (signup-waves/wave-mail.ts). */
+async function renderSignup(
+  address: string,
+  logger: EndpointLogger,
+  recipient = 0,
+): ReturnType<typeof renderForUser> {
+  const userId = await userIdByEmail(address);
+  return userId && (await signedUpInWave(userId, logger))
+    ? success({ skip: true as const, reason: "Automated signup wave" })
+    : renderForUser(ConversionKind.SIGNUP, userId, logger, recipient);
+}
+
 async function userIdByEmail(email: string): Promise<string | undefined> {
   const [found] = await db
     .select({ id: users.id })
@@ -211,11 +224,7 @@ export const signupOpsEmailTemplate: EmailTemplateDefinition<
   },
   render: async ({ responseData, logger }) =>
     responseData.redirectTo && responseData.address
-      ? renderForUser(
-          ConversionKind.SIGNUP,
-          await userIdByEmail(responseData.address),
-          logger,
-        )
+      ? renderSignup(responseData.address, logger)
       : success({ skip: true as const, reason: "Pending signup" }),
 };
 
@@ -235,12 +244,7 @@ export const signupOpsCopyEmailTemplate: EmailTemplateDefinition<
   },
   render: async ({ responseData, logger }) =>
     responseData.redirectTo && responseData.address
-      ? renderForUser(
-          ConversionKind.SIGNUP,
-          await userIdByEmail(responseData.address),
-          logger,
-          1,
-        )
+      ? renderSignup(responseData.address, logger, 1)
       : success({ skip: true as const, reason: "Pending signup" }),
 };
 

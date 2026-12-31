@@ -10,6 +10,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { configScopedTranslation } from "@/env/i18n";
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -42,7 +43,10 @@ export async function sendNewsletterWelcomeMail(
   logger: EndpointLogger,
 ): Promise<boolean> {
   try {
-    if (await hasRecipientDeliveryFailure(email)) {
+    if (
+      (await hasRecipientDeliveryFailure(email)) ||
+      (await signedUpInWave(userId, logger))
+    ) {
       return false;
     }
     const confirmationToken =

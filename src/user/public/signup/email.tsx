@@ -30,6 +30,7 @@ import type { ReactElement } from "react";
 import React from "react";
 import { z } from "zod";
 
+import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { configScopedTranslation } from "@/env/i18n";
 import type {
   EmailRenderSkip,
@@ -56,6 +57,7 @@ import {
   type SignupPostRequestOutput,
   type SignupPostResponseOutput,
 } from "./definition";
+import { findUserByEmail } from "./email-guard";
 import {
   scopedTranslation as signupScopedTranslation,
   type SignupT,
@@ -494,6 +496,10 @@ export async function resolveSignupWelcomeEmail(
       skip: true as const,
       reason: "Recipient email delivery failed",
     });
+  }
+  const account = await findUserByEmail(responseData.address, null);
+  if (account && (await signedUpInWave(account.id, logger))) {
+    return success({ skip: true as const, reason: "Automated signup wave" });
   }
   return renderWelcomeEmailByEmail(responseData.address, locale, logger, false);
 }

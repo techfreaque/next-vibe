@@ -70,6 +70,7 @@ import { resolvePlainText } from "./plain-text";
 import {
   asksForPause,
   bulkPerHour,
+  type MailKind,
   mailLogin,
   pauseBulkMail,
   readBulkRoom,
@@ -123,6 +124,8 @@ export interface SmtpSendParams {
   reply?: { messageId: string; references: string[] } | undefined;
   replyTo?: string;
   unsubscribeUrl?: string;
+  /** A code or link someone waits for to sign up, sign in or reset. */
+  carriesCode?: boolean;
   senderName: string;
   selectionCriteria: SmtpSelectionCriteria;
   /** Explicit messenger account selected by the caller. */
@@ -720,17 +723,20 @@ export class SmtpRepository {
 
   /**
    * Bulk mail is what a reader can unsubscribe from, or what a campaign sends.
-   * Everything else is app mail: somebody waits for it.
+   * Everything else is app mail; its sender says when it carries a code.
    */
-  private static isBulkMail(params: SmtpSendParams): boolean {
+  private static mailKind(params: SmtpSendParams): MailKind {
     const type = SmtpRepository.getEmailTypeFromCampaign(
       params.selectionCriteria.campaignType,
     );
-    return (
+    if (
       params.unsubscribeUrl !== undefined ||
       type === MessageType.MARKETING ||
       type === MessageType.LEAD_CAMPAIGN
-    );
+    ) {
+      return "bulk";
+    }
+    return params.carriesCode ? "code" : "app";
   }
 
   /**
@@ -1459,17 +1465,30 @@ export class SmtpRepository {
     try {
       const budget = await SmtpRepository.sendBudget(account);
       login = budget.login;
-      budgetId = await takeFromBudget(
-        budget,
-        SmtpRepository.isBulkMail(params),
-      );
+      const kind = SmtpRepository.mailKind(params);
+      budgetId = await takeFromBudget(budget, kind);
       if (!budgetId) {
-        logger.info(OperationalOutcome.MAIL_BULK_HELD, {
+        const held = {
           accountId: account.id,
           limitPerHour: budget.limitPerHour,
-        });
+        };
+        if (kind === "bulk") {
+          logger.info(OperationalOutcome.MAIL_BULK_HELD, held);
+        } else {
+          logger.error(
+            "App mail not sent: the hour's last mails are for codes",
+            {
+              ...held,
+              template: params.templateId ?? null,
+            },
+          );
+        }
         return fail({
-          message: t("sending.errors.bulk_hold.title"),
+          message: t(
+            kind === "bulk"
+              ? "sending.errors.bulk_hold.title"
+              : "sending.errors.app_hold.title",
+          ),
           errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
         });
       }

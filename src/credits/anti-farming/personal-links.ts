@@ -153,19 +153,22 @@ const isWave = (anchor: string): boolean =>
 /** A pool row with a personal anchor is a link as well, remembered or not. */
 const linkKinds = inArray(freePoolClaims.kind, ["related", "personal"]);
 
-/** Rows that keep an account in its signup wave: this month's pool and the link. */
+/** Rows that keep an account in its signup wave: the mark, this month's pool and the link. */
 export const waveClaims = and(
-  linkKinds,
+  inArray(freePoolClaims.kind, ["wave", "related", "personal"]),
   like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
 );
 
-/** The same for these pool keys. The index starts with kind and month, so without the months it reads every claim. */
-export function waveClaimsOf(poolKeys: string[], now: Date): SQL | undefined {
+/** The same with the months named. The index starts with kind and month, so without them it reads every claim. */
+export function waveClaimsIn(now: Date): SQL | undefined {
   return and(
     waveClaims,
     inArray(freePoolClaims.period, [monthPeriod(now), ...earlierPeriods(now)]),
-    inArray(freePoolClaims.poolKey, poolKeys),
   );
+}
+
+export function waveClaimsOf(poolKeys: string[], now: Date): SQL | undefined {
+  return and(waveClaimsIn(now), inArray(freePoolClaims.poolKey, poolKeys));
 }
 
 /** Serializes every change of account pool membership in a month. */

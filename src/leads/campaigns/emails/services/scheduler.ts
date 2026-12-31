@@ -41,6 +41,7 @@ import {
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { waveMemberEmails } from "../../../../credits/anti-farming/signup-waves/members";
 import {
   CampaignType,
   type CampaignTypeValue,
@@ -796,12 +797,12 @@ export class CampaignSchedulerService {
    * opt-outs / bounces / complaints, and leads that are bounced, unsubscribed,
    * invalid or carry an unsubscribedAt stamp. Checked by address, not by the
    * lead a campaign row happens to point at, so an opt-out recorded on any row
-   * for that address wins.
+   * for that address wins. Accounts of an automated signup wave are in it too.
    */
   private async getSuppressedEmails(
     keys: readonly string[] | undefined,
   ): Promise<Set<string>> {
-    const [optOuts, badLeads] = await Promise.all([
+    const [optOuts, badLeads, waveMembers] = await Promise.all([
       db
         .select({ email: newsletterSubscriptions.email })
         .from(newsletterSubscriptions)
@@ -834,8 +835,9 @@ export class CampaignSchedulerService {
             ),
           ),
         ),
+      waveMemberEmails(keys),
     ]);
-    const suppressed = new Set<string>();
+    const suppressed = new Set<string>(waveMembers);
     for (const row of [...optOuts, ...badLeads]) {
       if (row.email) {
         suppressed.add(row.email.trim().toLowerCase());

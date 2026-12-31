@@ -134,6 +134,10 @@ export const translations: typeof enTranslations = {
         title:
           "Los envíos a {{group}} van espaciados, el próximo hueco llega en {{seconds}} s",
       },
+      app_hold: {
+        title:
+          "Este correo no se ha enviado. Han salido demasiados correos en la última hora y los últimos huecos se reservan para los códigos de acceso. Vuelve a enviarlo en unos minutos.",
+      },
       bulk_hold: {
         title:
           "Han salido demasiados correos en la última hora. Los boletines y las campañas esperan y se envían más tarde.",

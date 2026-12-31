@@ -193,6 +193,7 @@ async function buildVerificationEmail(
     toName: recipient.name,
     subject: t("email.subject", subjectParams),
     leadId: recipient.leadId,
+    carriesCode: true,
     jsx: template.component({
       props: {
         name: recipient.name,

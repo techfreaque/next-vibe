@@ -67,6 +67,7 @@ type SendEmailParams = SendEmailContent & {
   replyToEmail?: string;
   replyToName?: string;
   unsubscribeUrl?: string;
+  carriesCode?: SmtpSendParams["carriesCode"];
   leadId?: string;
   campaignId?: string;
   selectionCriteriaOverride?: SmtpSelectionCriteria;
@@ -222,6 +223,7 @@ export class EmailSendingRepository {
               : params.replyToEmail,
           reply: params.reply,
           unsubscribeUrl: params.unsubscribeUrl,
+          carriesCode: params.carriesCode,
           senderName: params.senderName ?? configT("appName"),
           selectionCriteria,
           singleAttempt: params.singleAttempt,

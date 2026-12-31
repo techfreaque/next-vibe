@@ -176,6 +176,7 @@ export const emailChangeConfirmEmailTemplate: EmailTemplateDefinition<
       toName: row.name,
       subject: t("emailChange.subject", { appName: globalT("appName") }),
       leadId: user.leadId,
+      carriesCode: true,
       jsx: EmailChangeConfirm({
         props: { name: row.name, confirmUrl, currentEmail: row.email },
         t,

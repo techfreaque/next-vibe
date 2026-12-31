@@ -12,6 +12,8 @@
  *   - related: the pool whose allowance an account or guest shares this month
  *   - personal: the accounts it belongs together with; carried into the next
  *     month (personal-links.ts)
+ *   - wave: an account of an automated signup wave, whatever pool it draws
+ *     from (signup-waves/)
  * - anti_farming_events: blocked attempts (subnet budget hit, disposable
  *   email, per-subnet signup rate limit) and signals (an alias of another
  *   account's inbox, linked pools) for the admin report and alerts.
@@ -36,6 +38,7 @@ export const FreePoolClaimKindDB = [
   "account_revoked",
   "related",
   "personal",
+  "wave",
 ] as const;
 
 /** Observed, not enforced (yet) */
@@ -78,6 +81,8 @@ export const markerEventKinds = [
   /** An automated signup wave now shares one free pool, one row per account;
    * subnet holds the wave (signup-waves/) */
   "signup_wave_pool",
+  /** The one mail about a wave went out; subnet holds the wave */
+  "signup_wave_alert",
   /** An admin undid a wave: it is not pooled or counted as automated again */
   "signup_wave_undone",
 ] as const;
