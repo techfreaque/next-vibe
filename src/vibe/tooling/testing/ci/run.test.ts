@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 
+import { getProjectRoot } from "@/env/paths";
+
 import { createTestTempDirectory } from "../test-temp-directory";
 
 const runner = join(import.meta.dir, "run.ts");
@@ -69,4 +71,19 @@ describe("release shard process results", () => {
     );
     expect(result.code).toBe(1);
   });
+});
+
+// A script nobody starts before the release fails only there, after all shards.
+it("has no shell script that Bash cannot read", () => {
+  const listed = Bun.spawnSync(["git", "ls-files", "*.sh"], {
+    cwd: getProjectRoot(),
+  });
+  const files = listed.stdout.toString().trim().split("\n");
+  expect(files).toContain("src/vibe/tooling/testing/ci/run-app-replays.sh");
+  const broken = files.flatMap((file) =>
+    Bun.spawnSync(["bash", "-n", file], { cwd: getProjectRoot() })
+      .stderr.toString()
+      .trim(),
+  );
+  expect(broken.filter(Boolean)).toEqual([]);
 });
