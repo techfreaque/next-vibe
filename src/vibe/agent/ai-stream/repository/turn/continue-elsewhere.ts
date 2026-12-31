@@ -16,14 +16,8 @@ import type { ToolExecutionContextImpl } from "../run-state/stream";
 import { recordTurn } from "../run-state/turn-record";
 import type { Turn } from "./turn";
 
-function canBeRestored({
-  asked,
-  data,
-  ready,
-  lease,
-  isPersonTurn,
-}: Turn): boolean {
-  const { apiProvider } = ready.modelConfig;
+function canBeRestored({ asked, ready, lease, isPersonTurn }: Turn): boolean {
+  const { apiProvider, outputs } = ready.modelConfig;
   return (
     (isPersonTurn || Boolean(asked.isRevival)) &&
     asked.subAgentDepth === 0 &&
@@ -46,9 +40,9 @@ function canBeRestored({
     // Not part of every build yet; its turn must not come back with memory on.
     !("memoryDisabled" in asked && asked.memoryDisabled) &&
     !asked.cronTaskId &&
-    !data.imageSize &&
-    !data.imageQuality &&
-    !data.musicDuration
+    // Every message from the page names a picture size, a quality and a length.
+    // Only a model that makes media reads them, and the record holds none.
+    !outputs.some((output) => output !== "text")
   );
 }
 
