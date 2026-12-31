@@ -37,6 +37,7 @@ export const installationModules = {
       "llms-full.txt",
       "llms.txt",
       "models-changelog.xml",
+      "refused.png",
       "sitemap.xml",
       "user/public/signup",
       "vibe/agent/chat/moderation",

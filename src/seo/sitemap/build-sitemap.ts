@@ -1,8 +1,8 @@
 /**
  * Sitemap builder - every public, indexable page, once per locale, with
  * hreflang alternates. Pure: model registry, blog registry, diary, comparison
- * pages, a fixed list of marketing pages, plus the public skill pages the
- * caller passes in (those live partly in the DB), so it is safe to build per request.
+ * pages, a fixed list of marketing pages, plus the public pages the caller
+ * passes in (those live in the DB), so it is safe to build per request.
  *
  * App pages (threads, account, admin, tools) are deliberately absent, and so
  * is what the active site has no page for.
@@ -108,6 +108,9 @@ export interface SitemapSkillPage {
   updatedAt: Date | null;
 }
 
+/** A public page that lives in the DB: a skill, or any page with its path. */
+export type SitemapStoredPage = SitemapSkillPage | SitemapEntry;
+
 /** Indexable locales - shared with page canonical/hreflang tags. */
 export function sitemapLocales(): readonly CountryLanguage[] {
   return SEO_LOCALES;
@@ -119,7 +122,7 @@ export function sitemapLocales(): readonly CountryLanguage[] {
  */
 export function collectSitemapEntries(
   availability: AgentEnvAvailability,
-  skillPages: readonly SitemapSkillPage[] = [],
+  storedPages: readonly SitemapStoredPage[] = [],
   onSite: (path: string) => boolean = hasPage,
 ): SitemapEntry[] {
   const entries: SitemapEntry[] = SITEMAP_STATIC_PATHS.map((path) => ({
@@ -154,7 +157,11 @@ export function collectSitemapEntries(
   });
 
   const seenSkills = new Set<string>();
-  for (const skill of skillPages) {
+  for (const skill of storedPages) {
+    if ("path" in skill) {
+      entries.push(skill);
+      continue;
+    }
     if (
       seenSkills.has(skill.id) ||
       !/^[a-z0-9][a-z0-9-]*$/.test(skill.id) ||
@@ -172,8 +179,8 @@ export function collectSitemapEntries(
   }
 
   const model = modelSitemapEntries(availability);
-  return [...entries, ...model.pages, ...model.comparisons].filter(
-    ({ path }) => onSite(path),
+  return [...entries, ...model.pages, ...model.comparisons].filter(({ path }) =>
+    onSite(path),
   );
 }
 
@@ -371,12 +378,12 @@ export interface SitemapUrl {
  */
 export function listSitemapUrls(
   availability: AgentEnvAvailability,
-  skillPages: readonly SitemapSkillPage[] = [],
+  storedPages: readonly SitemapStoredPage[] = [],
   baseUrl: string = publicBaseUrl(),
 ): SitemapUrl[] {
   const base = baseUrl.replace(/\/+$/, "");
   const urls: SitemapUrl[] = [];
-  for (const entry of collectSitemapEntries(availability, skillPages)) {
+  for (const entry of collectSitemapEntries(availability, storedPages)) {
     for (const locale of entry.locales ?? sitemapLocales()) {
       urls.push({
         url: `${base}/${locale}${entry.path}`,
@@ -458,12 +465,12 @@ export function parseSitemapPart(params: {
  */
 export function buildSitemapIndexXml(
   availability: AgentEnvAvailability,
-  skillPages: readonly SitemapSkillPage[] = [],
+  storedPages: readonly SitemapStoredPage[] = [],
   baseUrl: string = publicBaseUrl(),
 ): string {
   const base = baseUrl.replace(/\/+$/, "");
   const newest = new Map<SitemapType, string | null>();
-  for (const entry of collectSitemapEntries(availability, skillPages)) {
+  for (const entry of collectSitemapEntries(availability, storedPages)) {
     const type = sitemapType(entry.path);
     const current = newest.get(type) ?? null;
     newest.set(
@@ -503,7 +510,7 @@ export function buildSitemapIndexXml(
  */
 export function buildSitemapXml(
   availability: AgentEnvAvailability,
-  skillPages: readonly SitemapSkillPage[] = [],
+  storedPages: readonly SitemapStoredPage[] = [],
   baseUrl: string = publicBaseUrl(),
   part: SitemapPart | null = null,
 ): string {
@@ -514,7 +521,7 @@ export function buildSitemapXml(
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">`,
   ];
 
-  for (const entry of collectSitemapEntries(availability, skillPages)) {
+  for (const entry of collectSitemapEntries(availability, storedPages)) {
     if (part !== null && sitemapType(entry.path) !== part.type) {
       continue;
     }

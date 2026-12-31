@@ -37,8 +37,8 @@ export async function readDocument(
       expected: true,
     });
   }
-  const { availability, skillPages } = await loadSitemapInputs(logger);
-  const inputs = JSON.stringify({ availability, skillPages });
+  const { availability, storedPages } = await loadSitemapInputs(logger);
+  const inputs = JSON.stringify({ availability, storedPages });
   if (inputs !== cachedInputs) {
     cached.clear();
     cachedInputs = inputs;
@@ -48,8 +48,8 @@ export async function readDocument(
   if (xml === undefined) {
     xml =
       part === null
-        ? buildSitemapIndexXml(availability, skillPages)
-        : buildSitemapXml(availability, skillPages, undefined, part);
+        ? buildSitemapIndexXml(availability, storedPages)
+        : buildSitemapXml(availability, storedPages, undefined, part);
     cached.set(key, xml);
   }
   return success({ body: xml });

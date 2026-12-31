@@ -18,6 +18,7 @@ const publicPages = new Set([
   "docs/api",
   "models",
   "models/compare",
+  "refused",
   "status",
   "story",
   "story/abliterated-ai-chat",
@@ -58,6 +59,7 @@ export function isPublicDocumentPath(path: string): boolean {
       isCreateKind(route.slice("media-studio/".length))) ||
     /^models\/[\w.-]+$/.test(route) ||
     /^models\/compare\/[\w.-]+\/[\w.-]+$/.test(route) ||
+    /^refused\/[\w-]+$/.test(route) ||
     /^skill\/[\w.-]+$/.test(route) ||
     /^status\/[\w-]+$/.test(route) ||
     /^story\/(?:blog|compare|diary)\/[\w-]+$/.test(route)

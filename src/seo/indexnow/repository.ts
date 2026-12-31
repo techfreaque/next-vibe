@@ -107,13 +107,13 @@ export class IndexNowRepository {
         inspected.hash = "";
       }
 
-      const { availability, skillPages } = await observeSitemapPhase(
+      const { availability, storedPages } = await observeSitemapPhase(
         "read-inputs",
         () => loadSitemapInputs(logger),
       );
       await warmModelFacts(availability);
       const rawUrls = await observeSitemapPhase("list-urls", () =>
-        listSitemapUrls(availability, skillPages, baseUrl),
+        listSitemapUrls(availability, storedPages, baseUrl),
       );
       await pause(0);
       const urls = await observeSitemapPhase("content-revisions", () =>
