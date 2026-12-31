@@ -15,6 +15,7 @@ import { identityEnv } from "next-vibe/identity/env";
 import { z } from "zod";
 
 import type { MultipartUploadTarget } from "../storage/index";
+import { CHAT_LARGE_UPLOAD_UNNAMED_PART_BYTES } from "./constants";
 
 const TOKEN_CONTEXT = "chat-large-upload:v1:";
 const SIGNATURE_SHAPE = /^[0-9a-f]{64}$/;
@@ -29,6 +30,12 @@ const uploadSessionSchema = z.object({
   mimeType: z.string().min(1).max(200),
   size: z.number().int().positive(),
   partCount: z.number().int().positive(),
+  /** Part size of this upload, so a release that changes it can finish it. */
+  partSize: z
+    .number()
+    .int()
+    .positive()
+    .default(CHAT_LARGE_UPLOAD_UNNAMED_PART_BYTES),
   /** "user": owned by the account (uploadedBy); "lead": incognito/guest. */
   ownerKind: z.enum(["user", "lead"]),
   ownerId: z.string().min(1).max(100),

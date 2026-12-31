@@ -32,10 +32,14 @@ export const CHAT_LARGE_UPLOAD_THRESHOLD_BYTES = 16 * MEGABYTE;
 export const CHAT_PREUPLOAD_THRESHOLD_BYTES = 4 * MEGABYTE;
 
 /**
- * Bytes per part. S3 multipart needs at least 5 MiB for every part except
- * the last; each part request stays far below the request body limit.
+ * Bytes per part: the smallest S3 multipart takes for every part except the
+ * last, because a dropped connection costs the whole part it was sending
+ * (prod F5sKToSkN1jwRv9T: 7 of 8 MiB lost after 18 s).
  */
-export const CHAT_LARGE_UPLOAD_PART_BYTES = 8 * MEGABYTE;
+export const CHAT_LARGE_UPLOAD_PART_BYTES = 5 * MEGABYTE;
+
+/** Part size of upload sessions whose token does not name one yet. */
+export const CHAT_LARGE_UPLOAD_UNNAMED_PART_BYTES = 8 * MEGABYTE;
 
 /** Hours an upload session token stays valid. */
 export const CHAT_LARGE_UPLOAD_SESSION_HOURS = 24;

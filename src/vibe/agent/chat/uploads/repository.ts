@@ -1,8 +1,8 @@
 /**
  * Large chat uploads: start, store parts, complete.
  *
- * Bytes never pass through one request: each part is at most
- * CHAT_LARGE_UPLOAD_PART_BYTES and goes straight on to storage (S3 multipart
+ * Bytes never pass through one request: each part is at most the part size of
+ * its upload session and goes straight on to storage (S3 multipart
  * on MinIO, staged parts on disk for filesystem storage). Ownership follows
  * the chat rules: incognito and guest uploads belong to the lead, every
  * other upload to the account.
@@ -78,13 +78,13 @@ function isMultipartUploadGoneError(
 
 /** Bytes part `partNumber` must have, so the parts add up to the size. */
 export function expectedPartBytes(
-  session: Pick<UploadSession, "size" | "partCount">,
+  session: Pick<UploadSession, "size" | "partCount" | "partSize">,
   partNumber: number,
 ): number {
   if (partNumber < session.partCount) {
-    return CHAT_LARGE_UPLOAD_PART_BYTES;
+    return session.partSize;
   }
-  return session.size - (session.partCount - 1) * CHAT_LARGE_UPLOAD_PART_BYTES;
+  return session.size - (session.partCount - 1) * session.partSize;
 }
 
 /** The owner a new upload is stored under (chat file ownership rules). */
@@ -181,6 +181,7 @@ export class ChatUploadsRepository {
         mimeType: resolvedMimeType,
         size: data.size,
         partCount,
+        partSize: CHAT_LARGE_UPLOAD_PART_BYTES,
         ...owner,
         expiresAt: Date.now() + CHAT_LARGE_UPLOAD_SESSION_HOURS * 3_600_000,
       });

@@ -31,6 +31,7 @@ import {
   CHAT_LARGE_UPLOAD_MAX_BYTES,
   CHAT_LARGE_UPLOAD_MAX_PARTS,
   CHAT_LARGE_UPLOAD_PART_BYTES,
+  CHAT_LARGE_UPLOAD_UNNAMED_PART_BYTES,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -237,7 +238,8 @@ const { PUT } = createEndpoint({
           .instanceof(File)
           .refine(
             (file) =>
-              file.size > 0 && file.size <= CHAT_LARGE_UPLOAD_PART_BYTES,
+              file.size > 0 &&
+              file.size <= CHAT_LARGE_UPLOAD_UNNAMED_PART_BYTES,
             { message: "part.chunk.validation" },
           ),
       }),

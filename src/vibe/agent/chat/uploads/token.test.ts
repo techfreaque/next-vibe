@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { createHmac } from "node:crypto";
+
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type {
   JwtPrivatePayloadType,
@@ -6,6 +8,7 @@ import type {
 } from "next-vibe/identity/auth/types";
 
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { identityEnv } from "next-vibe/identity/env";
 
 import {
   CHAT_LARGE_UPLOAD_MAX_BYTES,
@@ -32,6 +35,7 @@ const session: UploadSession = {
   mimeType: "video/mp4",
   size: CHAT_LARGE_UPLOAD_PART_BYTES * 2 + 5,
   partCount: 3,
+  partSize: CHAT_LARGE_UPLOAD_PART_BYTES,
   ownerKind: "user",
   ownerId: "0b6f2f4e-2f53-4c39-9b1d-6f0f6c1f0a01",
   expiresAt: Date.now() + 60_000,
@@ -41,6 +45,22 @@ describe("upload session token", () => {
   it("round-trips a signed session", () => {
     const decoded = decodeUploadSessionToken(encodeUploadSessionToken(session));
     expect(decoded).toEqual({ ok: true, session });
+  });
+
+  it("finishes an upload that was started before the token named a part size", () => {
+    const mb = 1024 * 1024;
+    const { partSize: _partSize, ...unnamed } = session;
+    const payload = Buffer.from(
+      JSON.stringify({ ...unnamed, size: 17 * mb }),
+    ).toString("base64url");
+    const signature = createHmac("sha256", identityEnv.JWT_SECRET_KEY)
+      .update(`chat-large-upload:v1:${payload}`)
+      .digest("hex");
+    const decoded = decodeUploadSessionToken(`${payload}.${signature}`);
+    expect(
+      decoded.ok &&
+        [1, 2, 3].map((part) => expectedPartBytes(decoded.session, part)),
+    ).toEqual([8 * mb, 8 * mb, 1 * mb]);
   });
 
   it("refuses a changed payload", () => {
