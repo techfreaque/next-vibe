@@ -11,6 +11,7 @@ import { z } from "zod";
 
 /** How streamed tool-call arguments were repaired (no argument content). */
 export type ToolArgsRepair =
+  | "missing-close"
   | "none"
   | "premature-close"
   | "repeated-object"
@@ -116,14 +117,42 @@ function withoutTrailingCommas(text: string): string | null {
 }
 
 /**
- * Repair arguments that are not one JSON value. Only four shapes are touched,
+ * `{"toolName":"x","input":{"prompt":"..."}`: the values are whole and the
+ * last closing brackets are missing (uncensored-lm, prod 2026-12-30 35b4mJKB).
+ * A text that stops inside a value or after a comma is not touched.
+ */
+function withMissingClosers(text: string): string | null {
+  if (!text.startsWith("{") || !text.endsWith("}")) {
+    return null;
+  }
+  const open: string[] = [];
+  for (const [part] of text.matchAll(/"(?:[^"\\]|\\[\s\S])*"|[{}[\]]/g)) {
+    if (part === "{") {
+      open.push("}");
+    } else if (part === "[") {
+      open.push("]");
+    } else if (part === "}" || part === "]") {
+      open.pop();
+    }
+  }
+  const closed = `${text}${open.toReversed().join("")}`;
+  return open.length > 0 && parsesAsJson(closed) ? closed : null;
+}
+
+/**
+ * Repair arguments that are not one JSON value. Only five shapes are touched,
  * all seen from hosts: an object closed too early whose remaining members
  * follow (`{"a":1}, "b":{...}}`), a complete object followed by another
  * complete object (the call sent twice), a complete object followed by
- * surplus closing brackets or tags, and a comma before a closing bracket.
+ * surplus closing brackets or tags, a comma before a closing bracket, and
+ * missing closing brackets. The last one needs `endedByModel`: after a cut
+ * the fields that are not there yet would be lost.
  * Anything else is returned unchanged and reported as unparsable.
  */
-export function repairToolArguments(raw: string): {
+export function repairToolArguments(
+  raw: string,
+  endedByModel = false,
+): {
   text: string;
   repair: ToolArgsRepair;
 } {
@@ -141,6 +170,10 @@ export function repairToolArguments(raw: string): {
   const uncommaed = withoutTrailingCommas(trimmed);
   if (uncommaed !== null) {
     return { text: uncommaed, repair: "trailing-comma" };
+  }
+  const completed = endedByModel ? withMissingClosers(trimmed) : null;
+  if (completed !== null) {
+    return { text: completed, repair: "missing-close" };
   }
   let candidates = 0;
   for (

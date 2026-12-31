@@ -1385,6 +1385,7 @@ export async function processStreamingResponseWithToolCalls(
         const id = `call_${baseId}_${idx}`;
         const { text: argumentsText, repair } = repairToolArguments(
           tc.rawArguments ?? JSON.stringify(tc.arguments),
+          finishReason === "stop" || finishReason === "tool_calls",
         );
         const gatewayInput = gatewayInputs.get(tc);
         // The loop can tell whether an empty synthesized object came from

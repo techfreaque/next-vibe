@@ -1530,6 +1530,38 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(JSON.stringify(info.mock.calls)).not.toContain("lighthouse");
   });
 
+  it("closes the brackets a model left out, but not after a cut at the output limit", async () => {
+    // Prod 2026-12-30 (35b4mJKB): Uncensored LM wrote the whole wrapped call
+    // and stopped one closing bracket early; the call was lost.
+    const short =
+      '{"toolName": "generate_image", "input": {"prompt": "A {red} kite"}';
+    const args = async (finishReason: string): Promise<string[]> => {
+      const out = await processStreamingResponseWithToolCalls(
+        upstream(
+          [`<tool_calls>[{"name": "execute-tool", "arguments": ${short}`],
+          finishReason,
+        ),
+        logger,
+        "test",
+        true,
+      );
+      return (await out.text())
+        .split("\n")
+        .filter((line) => line.startsWith("data: {"))
+        .flatMap(
+          (line) =>
+            (JSON.parse(line.slice(6)) as ParsedChunk).choices?.flatMap(
+              (choice) =>
+                choice.delta?.tool_calls?.map(
+                  (call) => call.function.arguments,
+                ) ?? [],
+            ) ?? [],
+        );
+    };
+    expect(await args("stop")).toEqual([`${short}}`]);
+    expect(await args("length")).not.toContain(`${short}}`);
+  });
+
   it("returns a closed block that did not parse as invalid tool input", async () => {
     // Prod 2026-12-08 (9asM3d/Tx3XQ4): Uncensored LM closed the block but the
     // JSON had an unexpected token. The call was dropped and the parser logged
