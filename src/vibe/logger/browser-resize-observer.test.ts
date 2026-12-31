@@ -430,6 +430,20 @@ describe("ResizeObserver delivery diagnostics", () => {
     ).toBe(false);
   });
 
+  it("needs two measured frames before a repeat past the window counts as a loop (prod p8ewf4YmYUC0v2G6)", () => {
+    const slowFrame = {
+      observation: "repeat",
+      elapsedMs: 251,
+      animationFrames: 1,
+      episodeFrames: 1,
+      surfaceChanges: { document: "stable", popper: "stable" },
+    } as const;
+    expect(isStableResizeObserverRepeat(slowFrame)).toBe(true);
+    expect(
+      isStableResizeObserverRepeat({ ...slowFrame, episodeFrames: 2 }),
+    ).toBe(false);
+  });
+
   it("records allowlisted dialog popper owner and layout without logging private ids", () => {
     const { document } = dom.window;
     document.body.insertAdjacentHTML(

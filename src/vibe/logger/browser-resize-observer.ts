@@ -63,6 +63,8 @@ export type ResizeObserverDeliveryEvidence = {
   observation: ObservationEnd | "hidden" | "untrusted";
   elapsedMs?: number;
   episodeElapsedMs?: number;
+  /** Frames measured since the first notice of the episode. */
+  episodeFrames?: number;
   repeatCount?: number;
   animationFrames?: number;
   surfaceChanges?: Partial<Record<Surface, SurfaceChange>>;
@@ -89,6 +91,7 @@ export type ResizeObserverDeliveryEvidence = {
 let finishPending: ((end: ObservationEnd) => void) | null = null;
 let episodeStartMs: number | null = null;
 let episodeRepeatCount = 0;
+let episodeFrames = 0;
 
 export function isResizeObserverLoopMessage(message: string): boolean {
   return /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/.test(
@@ -230,9 +233,13 @@ export function isStableResizeObserverRepeat(
 function isRepeatWithinEpisode(
   evidence: ResizeObserverDeliveryEvidence,
 ): boolean {
+  // One slow frame can outlast the window (prod p8ewf4YmYUC0v2G6: 251 ms, one
+  // frame, nothing moved). Like the deadline, a repeat needs two frames.
   return (
     evidence.observation === "repeat" &&
-    (evidence.episodeElapsedMs ?? evidence.elapsedMs ?? 0) < DELIVERY_WINDOW_MS
+    ((evidence.episodeElapsedMs ?? evidence.elapsedMs ?? 0) <
+      DELIVERY_WINDOW_MS ||
+      (evidence.episodeFrames ?? 2) < 2)
   );
 }
 
@@ -455,6 +462,7 @@ export function observeResizeObserverDelivery(
   } else {
     episodeStartMs = start;
     episodeRepeatCount = 0;
+    episodeFrames = 0;
   }
   const currentEpisodeStart = episodeStartMs;
   const remainingWindowMs = Math.max(
@@ -486,6 +494,7 @@ export function observeResizeObserverDelivery(
     const now = performance.now();
     const episodeElapsedMs = Math.round(now - currentEpisodeStart);
     const repeatCount = episodeRepeatCount;
+    const measuredFrames = episodeFrames;
     if (observation !== "repeat") {
       episodeStartMs = null;
       episodeRepeatCount = 0;
@@ -514,6 +523,7 @@ export function observeResizeObserverDelivery(
       elapsedMs: Math.round(now - start),
       ...(repeatCount > 0 ? { episodeElapsedMs, repeatCount } : {}),
       animationFrames,
+      episodeFrames: measuredFrames,
       surfaceChanges,
       ...(Object.keys(resizedBoxes).length > 0 ? { resizedBoxes } : {}),
       ...(modelPickerBefore
@@ -551,6 +561,7 @@ export function observeResizeObserverDelivery(
   let previousFrame = before.map(({ box }) => box);
   const sampleFrame = (): void => {
     animationFrames++;
+    episodeFrames++;
     const frame = before.map(({ selector }) => surfaceBox(selector));
     const frameStable = frame.every((box, index) =>
       boxesWithinSubpixelTolerance(previousFrame[index] ?? null, box),
