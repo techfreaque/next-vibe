@@ -135,17 +135,19 @@ describe("withHandledFileType", () => {
 });
 
 describe("a file that says it is a picture", () => {
-  const bytes = (...parts: (string | number[])[]): Buffer =>
-    Buffer.concat(
-      parts.map((part) =>
+  const bytes = (
+    ...parts: (string | number[])[]
+  ): Uint8Array<ArrayBuffer> =>
+    new Uint8Array(
+      parts.flatMap((part) =>
         typeof part === "string"
-          ? Buffer.from(part, "latin1")
-          : Buffer.from(part),
+          ? Array.from(part, (letter) => letter.charCodeAt(0))
+          : part,
       ),
     );
   const PNG = bytes([0x89], "PNG\r\n", [0x1a, 0x0a, 0, 0, 0, 13]);
   const JPEG = bytes([0xff, 0xd8, 0xff, 0xe0, 0, 16], "JFIF");
-  const typeOf = async (start: Buffer, type: string): Promise<string> =>
+  const typeOf = async (start: Uint8Array<ArrayBuffer>, type: string): Promise<string> =>
     (await withHandledFileType(new File([start], "photo.jpg", { type }))).type;
 
   it.each([

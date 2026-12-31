@@ -148,7 +148,8 @@ export const PICTURE_START_BYTES = 512;
  * is called: HEIC and AVIF (iPhones name them .jpg), BMP, TIFF, icons, JPEG XL.
  */
 const OTHER_PICTURE_START =
-  /^(?:.{4}ftyp(?:hei[cmsx]|hev[cmsx]|mif1|msf1|avi[fs])|BM.{4}\0{4}|II\*\0|MM\0\*|\0\0\x01\0|\xff\x0a|\0{3}\x0cJXL )/s;
+  // oxlint-disable-next-line no-control-regex -- the first bytes of a file
+  /^(?:[^]{4}ftyp(?:hei[cmsx]|hev[cmsx]|mif1|msf1|avi[fs])|BM[^]{4}\0{4}|II\*\0|MM\0\*|\0\0\x01\0|\xff\x0a|\0{3}\x0cJXL )/;
 
 // oxlint-disable-next-line no-control-regex -- control characters are the subject
 const NOT_TEXT = /[\0-\x08\x0e-\x1a\x1c-\x1f]/;

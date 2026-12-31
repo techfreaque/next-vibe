@@ -3968,7 +3968,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         !response.redirected &&
         nonJsonDetails.responseUrl === "requested-path" &&
         (contentType === null
-          ? nonJsonDetails.bodyReadEvidence.outcome === "empty"
+          ? body.readEvidence["outcome"] === "empty"
           : /^text\/plain(?:;|$)/i.test(contentType)) &&
         !body.networkFilter &&
         !hasVibeCors &&
