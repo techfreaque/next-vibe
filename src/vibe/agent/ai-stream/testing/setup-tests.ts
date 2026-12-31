@@ -16,6 +16,7 @@
 // server-only guard: mark this as a server context
 import "server-only";
 
+import { afterAll } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
@@ -39,7 +40,7 @@ passPreloadToChildProcesses(
   ),
 );
 installTransactionGuard();
-installTestTempDirectory();
+installTestTempDirectory(afterAll);
 // Tests and the dev server share DATABASE_URL, which names the spool folder:
 // without its own, a test replays the entries the server is still writing.
 // A child process keeps the folder its test gave it.
