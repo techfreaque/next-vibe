@@ -45,6 +45,9 @@ const PERSONAL_NAME =
 const PATH_TEXT: readonly string[] = [
   "v1/media/[threadId]/[filename]: filename",
   "vibe/agent/chat/threads/files/[threadId]/[filename]: filename",
+  // The fixed name of a published question. Outside a dev server only an admin
+  // gets an answer, everybody else a 404. Hidden and unread texts go to nobody.
+  "vibe/agent/refusal-index/answers/[slug]: slug",
 ];
 
 /** Formats that cannot hold a sentence, a name or an address. */
