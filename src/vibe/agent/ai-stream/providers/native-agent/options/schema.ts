@@ -112,6 +112,14 @@ export const nativeRunOptionsSchema = z
 
 export type NativeRunOptions = z.infer<typeof nativeRunOptionsSchema>;
 
+/** Where a turn works on this computer, and what it may do there. */
+export interface ProjectFolder {
+  /** Canonical absolute path. */
+  readonly path: string;
+  /** Only `danger-full-access` reaches the network and the rest of the disk. */
+  readonly sandbox: NativeSandboxMode;
+}
+
 /**
  * Merge thread-level native defaults with per-run overrides.
  * Explicit run values win; switching `workspace` back to `"scratch"` without an

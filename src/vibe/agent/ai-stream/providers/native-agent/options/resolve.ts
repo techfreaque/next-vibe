@@ -36,6 +36,7 @@ import {
   mergeNativeRunOptions,
   nativeOptionCliSchema,
   type NativeRunOptions,
+  type ProjectFolder,
 } from "./schema";
 
 /** What a turn was asked to run with, for whichever model it uses. */
@@ -44,6 +45,8 @@ export interface TurnRunOptions {
   policy?: ResolvedNativeRunPolicy;
   /** Models paid with credits: the effort sent with every request. */
   effort?: ReasoningEffort;
+  /** Models paid with credits: the folder its tools keep to. */
+  folder?: ProjectFolder;
   /** What the chat has to remember, when this run chose something. */
   threadOptions: NativeRunOptions | null;
 }

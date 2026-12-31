@@ -25,6 +25,7 @@
  * structurally without weakening it. It is type-only and runtime-free.
  */
 
+import type { ProjectFolder } from "../agent/ai-stream/providers/native-agent/options/schema";
 import type { ImageGenModelSelection } from "../agent/media/image-generation/models";
 import type { MusicGenModelSelection } from "../agent/media/music-generation/models";
 import type { SttModelSelection } from "../agent/media/speech-to-text/models";
@@ -268,6 +269,11 @@ export interface ToolExecutionContext {
     toolId: string;
     requiresConfirmation: boolean;
   }> | null;
+  /**
+   * The project this turn works in. Its commands and file changes stay inside
+   * and keep to the access. Unset: the turn has no folder.
+   */
+  projectFolder?: ProjectFolder;
   /** Which root folder the conversation lives in */
   rootFolderId: DefaultFolderId;
   /** Thread ID of the active conversation */

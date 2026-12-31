@@ -308,6 +308,7 @@ async function withResolvableSkill(
 }
 
 export interface AiStreamSetupParams {
+  projectFolder?: ToolExecutionContext["projectFolder"];
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -550,6 +551,7 @@ async function prepareAiStream(
     // The saved message says whether a person or a run wrote it.
     headless: params.headless,
     fixtureScopeId: params.fixtureScopeId,
+    projectFolder: params.projectFolder,
     // The prompt names only tools this run may call, its own list included.
     availableToolsOverride: params.availableToolsOverride ?? null,
     pinnedToolsOverride: params.pinnedToolsOverride ?? null,

@@ -405,6 +405,7 @@ export class AiStreamRepository {
     // no request left to answer and must reach the chat as a message.
     let answeredBeforeSetup = false;
     const setupResult = await setupAiStream({
+      projectFolder: runOptions.data?.folder,
       timing,
       data,
       locale,

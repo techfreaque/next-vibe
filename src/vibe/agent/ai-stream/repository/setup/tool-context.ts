@@ -51,6 +51,7 @@ export function buildToolContext({
     // may clear the state later (clearStreamingState guard).
     streamRunId,
     aimlapiSafetyIdentifier: aimlapiSafetyIdentifier(params.user),
+    projectFolder: params.projectFolder,
     rootFolderId: data.rootFolderId,
     remoteHttpDispatch: params.inboundRemoteLoad,
     threadId,

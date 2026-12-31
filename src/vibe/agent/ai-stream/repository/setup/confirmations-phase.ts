@@ -78,6 +78,7 @@ export async function runConfirmationsPhase(params: {
   }
 
   const confirmationtoolExecutionContext: ToolExecutionContext = {
+    projectFolder: toolExecutionContext.projectFolder,
     rootFolderId: data.rootFolderId,
     threadId: data.threadId ?? undefined,
     // Confirmed tools run on behalf of the same E2E fixture scope (dev/test).

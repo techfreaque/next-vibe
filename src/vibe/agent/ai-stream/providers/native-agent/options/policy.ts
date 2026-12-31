@@ -47,6 +47,7 @@ import {
   nativeRunOptionsSchema,
   type NativeSandboxMode,
   type NativeWorkspaceMode,
+  type ProjectFolder,
 } from "./schema";
 
 const RESOLVED_NATIVE_POLICY_BRAND: unique symbol = Symbol(
@@ -164,6 +165,46 @@ function createResolvedPolicy(fields: {
     [RESOLVED_NATIVE_POLICY_BRAND]: true,
     ...fields,
   };
+}
+
+/**
+ * The folder of a model that has no CLI around it: the same rules for the path
+ * and the person, and vibe's own sandbox for the access. Null: none was chosen.
+ */
+export function resolveProjectFolder(params: {
+  auth: NativeRunAuthContext;
+  options: NativeRunOptions;
+  workspaceRoot: string;
+  locale: CountryLanguage;
+}): ResponseType<ProjectFolder | null> {
+  const { workspace, cwd, sandbox } = params.options;
+  const { t } = scopedTranslation.scopedT(params.locale);
+  const checked = resolveValidatedNativeRepository({
+    auth: params.auth,
+    workspace,
+    cwd,
+    workspaceRoot: params.workspaceRoot,
+    // The admin names the folder. Credential and system folders stay refused.
+    allowedRepoRoots: cwd ? [cwd] : undefined,
+    requireGitRepo: false,
+  });
+  if (!checked.ok) {
+    return fail({
+      message: t("route.errors.invalidRequestData", { issue: checked.reason }),
+      errorType:
+        checked.code === "invalid_workspace"
+          ? ErrorResponseTypes.BAD_REQUEST
+          : ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+  return success(
+    checked.repository
+      ? {
+          path: checked.repository,
+          sandbox: sandbox ?? DEFAULT_NATIVE_SANDBOX_MODE,
+        }
+      : null,
+  );
 }
 
 /**
