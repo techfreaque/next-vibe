@@ -28,6 +28,7 @@ import {
   leads,
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
+import { isSignedOutOfAccountOf } from "next-vibe/identity/lead/sign-out";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -452,8 +453,9 @@ function ownStoredFilePaths(
 
 export class ChatFileRepository {
   /**
-   * How a guest caller's lead relates to the file's lead (the lead-to-lead
-   * link reason, or "none"). Diagnostic only: it never grants access.
+   * How a guest caller's lead relates to the file's lead: "signed-out" when
+   * this browser signed out of the file's account, else the lead-to-lead link
+   * reason, or "none". Diagnostic only: it never grants access.
    */
   private static async describeGuestFileLeadRelation(
     fileLeadId: string | undefined,
@@ -468,6 +470,9 @@ export class ChatFileRepository {
       return null;
     }
     try {
+      if (await isSignedOutOfAccountOf(callerLeadId, fileLeadId)) {
+        return "signed-out";
+      }
       const [link] = await db
         .select({ reason: leadLeadLinks.linkReason })
         .from(leadLeadLinks)
@@ -1093,6 +1098,15 @@ export class ChatFileRepository {
                 user.leadId,
               )
             : null;
+          // Signing out closes the account's incognito chats in this browser.
+          // A tab that still showed one asks for its file (prod
+          // zXmYOrh3uwB3sn3K 2026-12-30: 16 s after the sign-out).
+          if (guestFileLeadRelation === "signed-out") {
+            logger.info(OperationalOutcome.SIGNED_OUT_ACCOUNT_FILE_REFUSED, {
+              storage: agentEnv.CHAT_STORAGE_TYPE,
+            });
+            return { source: null, denialCode: "attachment-owner-mismatch" };
+          }
           const guestCallerAccountRelation =
             user.isPublic && !fileMetadata.leadId && fileMetadata.uploadedBy
               ? await ChatFileRepository.describeGuestCallerAccountRelation(
@@ -1598,6 +1612,16 @@ export class ChatFileRepository {
       logger.error("Own chat files could not be listed", parseError(error));
       return [];
     }
+  }
+
+  /** The link carries a valid signature, so it needs no account. */
+  static isSignedLink(url: string): boolean {
+    const { pathname, searchParams } = new URL(url);
+    const file = parseStorageFileRef(pathname);
+    return (
+      file !== null &&
+      verifyChatFileSignature(file.threadId, file.filename, searchParams).ok
+    );
   }
 
   static async getFileResponse(

@@ -169,6 +169,8 @@ export const OperationalOutcome = {
     "Expired file link opened as a page, answered with the expired-link page",
   DELETED_THREAD_MEDIA_LOAD_REFUSED:
     "App media of a deleted thread's file answered not found",
+  SIGNED_OUT_ACCOUNT_FILE_REFUSED:
+    "File of an incognito chat refused to the visitor who had signed out of its account",
   DELETED_THREAD_FILES_NOT_SIGNED:
     "Files of a deleted thread refused a signed link, the page shows them as unavailable",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:

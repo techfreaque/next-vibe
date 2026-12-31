@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { eq, inArray, sql } from "drizzle-orm";
+import { aliasedTable, and, eq, inArray, sql } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { db } from "../../database";
@@ -84,4 +84,26 @@ export async function visitorAfterSignOut(
       pass: signVisitorPass({ leadId: next.id, version: FIRST_PASS_VERSION }),
     };
   });
+}
+
+/** Whether `visitorId` is who a browser became by signing out of the account `leadId` belongs to. */
+export async function isSignedOutOfAccountOf(
+  visitorId: string,
+  leadId: string,
+): Promise<boolean> {
+  const continued = aliasedTable(userLeadLinks, "continued_lead_link");
+  const [account] = await db
+    .select({ userId: userLeadLinks.userId })
+    .from(leads)
+    .innerJoin(continued, eq(continued.leadId, leads.continuesLeadId))
+    .innerJoin(
+      userLeadLinks,
+      and(
+        eq(userLeadLinks.userId, continued.userId),
+        eq(userLeadLinks.leadId, leadId),
+      ),
+    )
+    .where(eq(leads.id, visitorId))
+    .limit(1);
+  return account !== undefined;
 }

@@ -5,7 +5,7 @@
  * and storage.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -14,7 +14,9 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { visitorAfterSignOut } from "next-vibe/identity/lead/sign-out";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -227,6 +229,54 @@ describe("chat kept in the browser", () => {
     );
     expect(opened.success && opened.data.urls.length).toBe(1);
     expect(await opens(file, after)).toBe(true);
+  });
+
+  it("counts a file refused right after signing out, and reports a stranger's", async () => {
+    const file = await storeGuestFile(account.user);
+    const next = await visitorAfterSignOut(
+      {
+        userId: account.user.id,
+        heldLeadIds: [],
+        client: { userAgent: "chat-access-test" },
+        locale: defaultLocale,
+      },
+      logger,
+    );
+    expect(next).not.toBeNull();
+    if (!next) {
+      return;
+    }
+    guestLeads.push(next.leadId);
+    const signedOut: JwtPayloadType = {
+      isPublic: true,
+      leadId: next.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const error = spyOn(logger, "error");
+    const info = spyOn(logger, "info");
+    const read = (user: JwtPayloadType): Promise<object | null> =>
+      ChatFileRepository.getFileSource(
+        { threadId: file.threadId, filename: file.filename },
+        user,
+        logger,
+        defaultLocale,
+      );
+    try {
+      expect(await read(signedOut)).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.SIGNED_OUT_ACCOUNT_FILE_REFUSED,
+        expect.anything(),
+      );
+      expect(await read(await newGuest())).toBeNull();
+      expect(error).toHaveBeenCalledWith(
+        "Chat file owner mismatch without a server thread",
+        expect.anything(),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+    }
   });
 
   it("opens under a new guest id only after the chat's pass was presented", async () => {
