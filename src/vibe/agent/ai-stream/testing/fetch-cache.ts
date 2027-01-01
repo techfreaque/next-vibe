@@ -76,6 +76,7 @@ import {
 } from "../../../tooling/testing/paid-calls";
 import { isJsonRecord } from "../providers/openrouter/routing";
 import { askedModel } from "../providers/openrouter/verified-endpoints";
+import { withoutNulCharacters } from "../providers/wire/request-text";
 import { parseFixturePrefix } from "./fixture-prefix";
 
 export const HTTP_CACHE_DIR = join(
@@ -1289,7 +1290,8 @@ function fixturesEnabled(): boolean {
  * Every AI/media/embedding/TTS/STT call site already has the ToolExecutionContext
  * (or one) and passes it here; the engine uses `toolExecutionContext` as the
  * fixture scope, reading the thread's prefix + bumping its ordinal from the DB
- * per fetch. Outside fixture-enabled environments this is the plain live fetch.
+ * per fetch. Outside fixture-enabled environments this is the live fetch. Both
+ * drop NUL from the request text, which providers refuse.
  */
 export function createFixtureFetch(
   toolExecutionContext:
@@ -1315,7 +1317,7 @@ export function createFixtureFetch(
     (!noPaid && !fixtureScopeId && !threadId && !isFixtureReplayOnly(undefined))
   ) {
     // oxlint-disable-next-line restricted/restricted-syntax -- live fetch outside dev/test or for an unscoped recording run
-    return fetch;
+    return withoutNulCharacters(fetch);
   }
   // A parallel-fan-out caller (gap-fill) binds a per-call context carrying a
   // pre-reserved ordinal; the racing fetch uses it verbatim (no counter race).
@@ -1343,7 +1345,7 @@ export function createFixtureFetch(
     // Use a no-op stub: fetch.preconnect is lost when Next.js patches globalThis.fetch.
     { preconnect: (): void => undefined },
   );
-  return bound;
+  return withoutNulCharacters(bound);
 }
 
 /** Provider SDKs and REST clients without an execution context use the active request's scope. */

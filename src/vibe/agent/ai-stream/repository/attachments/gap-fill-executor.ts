@@ -190,6 +190,7 @@ export class GapFillExecutor {
           ...(result !== null && isBridgeFail(result)
             ? { failReason: getBridgeFailReason(result).slice(0, 160) }
             : {}),
+          videoPreparation: meter.videoPreparation,
           ...(meter.textSource && {
             textPath: meter.textSource.path,
             textReason: meter.textSource.reason,

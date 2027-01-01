@@ -1290,6 +1290,19 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     expect(calls.every((call) => call.modelId === videoModel.id && call.video)).toBe(true);
   });
 
+  test("the evidence of a video names our own preparation beside the provider's time", async () => {
+    const meter: BridgeProviderTimeMeter = {
+      ms: 0,
+      attempts: 0,
+      byProvider: new Map(),
+      providerReceipts: [],
+    };
+    await measureBridgeProviderTime(meter, () => bridgeClip("refuse"));
+    expect(meter.videoPreparation).toMatchObject({ encodeMs: 0, encoderWaitMs: 0 });
+    expect(meter.videoPreparation?.probeMs).toBeGreaterThan(0);
+    expect(meter.videoPreparation?.inputBytes).toBeGreaterThan(0);
+  });
+
   test("a video the video model fails on is described from still frames by the same model", async () => {
     const { output, calls, info, warn, error } = await bridgeClip("fail");
     expect(output).toStartWith("[Described from 6 still frames (");

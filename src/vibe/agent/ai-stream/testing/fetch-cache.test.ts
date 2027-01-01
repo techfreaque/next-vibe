@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { verifiedModelEndpoints } from "../providers/openrouter/verified-endpoints";
 import {
+  createFixtureFetch,
   buildResFile,
   deriveModelName,
   parseFixtureRequestBody,
@@ -77,4 +78,26 @@ it("names a recording like its replay when routing put a dated release into the 
   expect(deriveModelName(url, JSON.stringify({ model: dated }))).toBe(
     deriveModelName(url, JSON.stringify({ model: asked })),
   );
+});
+
+it("drops NUL from the request of every provider that fetches through here", async () => {
+  const received: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    fetch: async (request) => {
+      received.push(await request.text());
+      return new Response("ok");
+    },
+  });
+  try {
+    await createFixtureFetch(undefined)(server.url, {
+      method: "POST",
+      body: JSON.stringify({ prompt: "a red\u0000 fox, and the letters \\u0000" }),
+    });
+  } finally {
+    await server.stop(true);
+  }
+  expect(received).toEqual([
+    JSON.stringify({ prompt: "a red fox, and the letters \\u0000" }),
+  ]);
 });

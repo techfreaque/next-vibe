@@ -53,6 +53,12 @@ const DESCRIBE_VIDEO_MIN_FPS = 0.5;
 const DESCRIBE_VIDEO_MAX_FPS = 2;
 const FALLBACK_ASSUMED_FPS = 24;
 
+/**
+ * From this many source frames per kept frame, frames no other frame needs are
+ * not decoded: reference frames are still closer together than the kept ones.
+ */
+const SKIP_DECODE_MIN_FRAME_RATIO = 12;
+
 const NATIVE_WEB_VIDEO_MIMES: ReadonlySet<string> = new Set([
   "video/mp4",
   "video/webm",
@@ -362,8 +368,12 @@ async function encodeVideoForVision(
       const audioArgs = probe?.audio
         ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"]
         : ["-an"];
+      const sourceFps = probe?.video?.avgFps || probe?.video?.fps || 0;
       const run = await workspace.ffmpeg(
         [
+          ...(sourceFps >= plan.targetFps * SKIP_DECODE_MIN_FRAME_RATIO
+            ? ["-skip_frame", "noref"]
+            : []),
           "-i",
           inputPath,
           "-vf",

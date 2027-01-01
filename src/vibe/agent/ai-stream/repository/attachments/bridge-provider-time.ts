@@ -23,9 +23,21 @@ export interface BridgeProviderTimeMeter {
   /** Request time by the provider actually attempted, including fallbacks. */
   byProvider: Map<string, number>;
   providerReceipts: BridgeProviderReceipt[];
+  /** Our own work on a video before the first model request. */
+  videoPreparation?: BridgeVideoPreparation;
   /** Which path produced the text the chat model got (audio attachments). */
   textSource?: BridgeTextSource;
 }
+
+/** A type, not an interface: it is logged as part of the turn's evidence. */
+export type BridgeVideoPreparation = {
+  probeMs: number;
+  /** Includes the wait for a free encoder. */
+  encodeMs: number;
+  encoderWaitMs: number;
+  inputBytes: number;
+  outputBytes: number;
+};
 
 /**
  * Producer of a bridged attachment's text: the dedicated speech-to-text
@@ -61,6 +73,15 @@ export function recordBridgeTextSource(source: BridgeTextSource): void {
     return;
   }
   meter.textSource = source;
+}
+
+export function recordBridgeVideoPreparation(
+  preparation: BridgeVideoPreparation,
+): void {
+  const meter = meters.getStore();
+  if (meter) {
+    meter.videoPreparation = preparation;
+  }
 }
 
 /**

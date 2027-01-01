@@ -453,6 +453,10 @@ function occurrenceEvidence({
       bridgeModality: bridge.modality,
       bridgeOutcome: bridge.outcome,
       bridgeOwnMs: bridge.elapsedMs - (bridge.providerMs ?? 0),
+      bridgeVideoProbeMs: bridge.videoPreparation?.probeMs,
+      bridgeVideoEncodeMs: bridge.videoPreparation?.encodeMs,
+      bridgeEncoderWaitMs: bridge.videoPreparation?.encoderWaitMs,
+      bridgeVideoBytes: bridge.videoPreparation?.inputBytes,
     }),
     ...((media?.tool === "generate_image" ||
       media?.tool === "generate_video") && {

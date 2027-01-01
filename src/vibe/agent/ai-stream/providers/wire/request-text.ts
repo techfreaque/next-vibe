@@ -5,7 +5,8 @@ import { stripNulEscapes } from "next-vibe/database/json-text";
 /**
  * NUL means nothing in a prompt, and Venice refuses the whole request for one
  * ("String must not contain null bytes"). Removed from the finished JSON, so
- * chats, /v1 clients, tools and summaries of every provider are covered.
+ * chats, /v1 clients, tools and summaries of every provider are covered. The
+ * chat providers call it once more, before inline media turns the text to bytes.
  */
 export function withoutNulCharacters(
   fetchImpl: typeof globalThis.fetch,

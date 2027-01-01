@@ -225,6 +225,44 @@ describe("compactVideoForVision", () => {
     expect(phases.slice(3).filter((phase) => phase === "video-encode").length).toBeGreaterThan(0);
   });
 
+  it("keeps every kept frame when frames nobody refers to are not decoded (prod jU6Xpkw7yUs0VrAX)", async () => {
+    const encoded = async (rate: number) => {
+      const clip = ffmpegBytes(
+        [
+          "-f", "lavfi", "-i", `testsrc=size=320x240:rate=${String(rate)}`, "-t", "6",
+          "-c:v", "libx264", "-bf", "3", "-pix_fmt", "yuv420p",
+        ],
+        "b-frames.mov",
+      );
+      const originalWorkspace = ffmpeg.withFfmpegWorkspace;
+      const commands: string[][] = [];
+      const workspaceMock = spyOn(ffmpeg, "withFfmpegWorkspace").mockImplementation(
+        (jobLogger, job, cancellation) =>
+          originalWorkspace(jobLogger, (workspace) =>
+            job({
+              ...workspace,
+              ffmpeg: (args, progress) => {
+                commands.push([...args]);
+                return workspace.ffmpeg(args, progress);
+              },
+            }), cancellation),
+      );
+      try {
+        const result = await compactVideoForVision(clip, "video/quicktime", logger);
+        const { probe } = await ffmpeg.probeMediaBytes(result.bytes, logger);
+        return { skips: commands[0]?.includes("noref"), probe };
+      } finally {
+        workspaceMock.mockRestore();
+      }
+    };
+    const fast = await encoded(30);
+    expect(fast.skips).toBe(true);
+    expect(fast.probe?.video?.avgFps).toBeCloseTo(2, 1);
+    expect(fast.probe?.video?.durationSeconds).toBeCloseTo(6, 0);
+    // A slow screen recording has no frames to spare.
+    expect((await encoded(5)).skips).toBe(false);
+  });
+
   it.each(["during-encode", "after-encode"])("flags an output that exceeded the inline budget %s", async (stage) => {
     // Its own clip per stage: a video that never fits is encoded only once.
     const rate = stage === "during-encode" ? 5 : 6;

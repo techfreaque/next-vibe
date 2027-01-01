@@ -127,6 +127,7 @@ import {
   addBridgeSttTime,
   type BridgeTextSource,
   recordBridgeTextSource,
+  recordBridgeVideoPreparation,
 } from "./bridge-provider-time";
 import { type BridgeFailureClass, maxBridgeModels } from "./vision-fallback";
 import {
@@ -2599,6 +2600,13 @@ export class BridgeCall {
         logger,
         params.abortSignal,
       );
+      recordBridgeVideoPreparation({
+        probeMs: compacted.videoProbeMs ?? 0,
+        encodeMs: compacted.transcodeMs,
+        encoderWaitMs: compacted.workspaceWaitMs ?? 0,
+        inputBytes: inlineVideoBytes.byteLength,
+        outputBytes: compacted.bytes.byteLength,
+      });
       if (params.abortSignal.aborted) {
         return null;
       }

@@ -11,7 +11,10 @@ import type {
   WireOutputKind,
   WireTextHold,
 } from "../../providers/wire/stream-transport";
-import type { BridgeTextSource } from "../attachments/bridge-provider-time";
+import type {
+  BridgeTextSource,
+  BridgeVideoPreparation,
+} from "../attachments/bridge-provider-time";
 import type { HistoryPreparationTiming } from "../context/history";
 import type { CompactionDecisionTiming } from "../context/token-budget";
 import type { ReasoningEffort } from "../reasoning-effort";
@@ -42,6 +45,7 @@ export type AttachmentBridgeCall = {
   sttMs?: number;
   providerMsByVendor?: Record<string, number>;
   providerReceipts?: readonly MediaProviderAttempt[];
+  videoPreparation?: BridgeVideoPreparation;
   outcome: "described" | "failed" | "cancelled" | "unchanged";
   failReason?: string;
   /** Audio attachments: stt (dedicated route) or llm-bridge produced the text. */
