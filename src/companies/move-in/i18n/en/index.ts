@@ -1,0 +1,53 @@
+export const translations = {
+  title: "Move in: import your data",
+  titleShort: "Move in",
+  description:
+    "Bring customers, suppliers and products from lexoffice, sevdesk or an Excel list. You see every row before anything is saved.",
+  company: "Company",
+  kind: "What is in the file?",
+  file: "Choose file",
+  fileHint: "CSV or Excel, up to 2 MB. The first row holds the column names.",
+  check: "Check file",
+  apply: "Save now",
+  saved: "{{count}} saved",
+  found: "{{count}} rows can be saved",
+  summary: "Already there: {{exists}}. With mistakes: {{errors}}.",
+  ignored: "Not taken over: {{columns}}",
+  history: "Earlier imports",
+  historyDescription: "Every import, and the way to take it back.",
+  noHistory: "Nothing imported yet.",
+  undo: "Take back",
+  undoDescription:
+    "Deletes what this import created. Records already used on a document are archived.",
+  undone: "Taken back",
+  undoResult: "Deleted: {{removed}}. Archived because in use: {{kept}}.",
+  removed: "Deleted",
+  kept: "Archived",
+  kinds: {
+    customers: "Customers",
+    suppliers: "Suppliers",
+    products: "Products",
+  },
+  statuses: {
+    ready: "ready",
+    created: "saved",
+    exists: "already there",
+    error: "mistake",
+  },
+  rows: {
+    noName: "No name in this row.",
+    country:
+      'Unknown country "{{value}}". Use the two letter code, such as DE.',
+    price: '"{{value}}" is not a price.',
+    taxRate: '"{{value}}" is not a tax rate.',
+    tooLong: "The name is longer than 255 characters.",
+  },
+  errors: {
+    file: "This file cannot be read. Choose a CSV or Excel file up to 2 MB with column names in the first row, such as Firmenname or Name.",
+    rows: "The file must hold between 1 and {{max}} rows.",
+    forbidden: "You may not import for this company.",
+    notFound: "This import no longer exists.",
+    conflict: "This import was already taken back.",
+    server: "The import failed. Nothing further was saved.",
+  },
+};
