@@ -176,9 +176,9 @@ export const translations: typeof enTranslations = {
       providerPolicyRefusedTool:
         "El proveedor de video rechazó la solicitud por sus normas de contenido. No se cobraron créditos. Explica el motivo del rechazo. Antes de volver a intentarlo, espera a que la persona indique qué cambiar.",
       contentRejected:
-        "El filtro de contenido del proveedor de vídeo rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. Modelos con normas de contenido más laxas: {{models}}. Ofrece uno al usuario o reformula el prompt. No se te cobró nada.",
+        "El filtro de contenido del proveedor de vídeo rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. El motivo también puede ser un archivo de referencia adjunto, y entonces no basta con cambiar el prompt. Modelos con normas de contenido más laxas: {{models}}. Ofrece uno al usuario o reformula el prompt. No se te cobró nada.",
       contentRejectedNoAlternative:
-        "El filtro de contenido del proveedor de vídeo rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. Reformula el prompt. No se te cobró nada.",
+        "El filtro de contenido del proveedor de vídeo rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. El motivo también puede ser un archivo de referencia adjunto, y entonces no basta con cambiar el prompt. Reformula el prompt. No se te cobró nada.",
       providerAccountUnavailable:
         "Este modelo no está disponible ahora mismo por un problema de nuestra parte. Elige otro modelo o inténtalo más tarde. No se te ha cobrado ningún crédito.",
       providerOutage:

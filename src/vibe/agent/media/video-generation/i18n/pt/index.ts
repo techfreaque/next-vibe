@@ -173,9 +173,9 @@ export const translations: typeof enTranslations = {
       providerPolicyRefusedTool:
         "O provedor de vídeo recusou o pedido de acordo com suas regras de conteúdo. Nenhum crédito foi cobrado. Explique o motivo da recusa. Antes de tentar de novo, espere a pessoa dizer o que quer mudar.",
       contentRejected:
-        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Modelos com regras de conteúdo mais flexíveis: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
+        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. O motivo também pode ser um arquivo de referência enviado junto, e aí mudar só o prompt não resolve. Modelos com regras de conteúdo mais flexíveis: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
       contentRejectedNoAlternative:
-        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Reformule o prompt. Nenhum crédito foi cobrado.",
+        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. O motivo também pode ser um arquivo de referência enviado junto, e aí mudar só o prompt não resolve. Reformule o prompt. Nenhum crédito foi cobrado.",
       providerAccountUnavailable:
         "Este modelo está indisponível no momento por um problema do nosso lado. Escolha outro modelo ou tente mais tarde. Nenhum crédito foi cobrado.",
       providerOutage:

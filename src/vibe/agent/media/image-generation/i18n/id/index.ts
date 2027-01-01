@@ -178,9 +178,9 @@ export const translations: typeof enTranslations = {
       generationFailed: "Gagal membuat gambar",
       generationFailedWithReason: "Gagal membuat gambar: {{error}}",
       contentRejected:
-        "Filter konten penyedia gambar menolak prompt ini: {{error}}. Model ini akan menolak prompt yang sama lagi, jadi jangan kirim ulang tanpa perubahan. Model dengan aturan konten lebih longgar: {{models}}. Tawarkan salah satunya ke pengguna atau ubah prompt. Kredit Anda tidak dipotong.",
+        "Filter konten penyedia gambar menolak prompt ini: {{error}}. Model ini akan menolak prompt yang sama lagi, jadi jangan kirim ulang tanpa perubahan. File referensi yang ikut dikirim juga bisa menjadi penyebabnya, dan mengubah prompt saja tidak akan membantu. Model dengan aturan konten lebih longgar: {{models}}. Tawarkan salah satunya ke pengguna atau ubah prompt. Kredit Anda tidak dipotong.",
       contentRejectedNoAlternative:
-        "Filter konten penyedia gambar menolak prompt ini: {{error}}. Model ini akan menolak prompt yang sama lagi, jadi jangan kirim ulang tanpa perubahan. Ubah prompt-nya. Kredit Anda tidak dipotong.",
+        "Filter konten penyedia gambar menolak prompt ini: {{error}}. Model ini akan menolak prompt yang sama lagi, jadi jangan kirim ulang tanpa perubahan. File referensi yang ikut dikirim juga bisa menjadi penyebabnya, dan mengubah prompt saja tidak akan membantu. Ubah prompt-nya. Kredit Anda tidak dipotong.",
       providerPromptRejected:
         "Penyedia gambar menolak prompt ini. Ubah prompt atau pilih model lain. Kredit Anda tidak dipotong.",
       modelRefusedWithAlternatives:
