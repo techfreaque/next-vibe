@@ -322,6 +322,7 @@ export async function reportFailedPage({
       directStatus: result.directLane?.status,
       directBodyDeclaredBytes: result.directLane?.bodyDeclaredBytes,
       directBodyBytes: result.directLane?.bodyBytes,
+      directContentType: result.directLane?.contentType,
       directContentSniff: result.directLane?.contentSniff,
       verifiedTargetStatus: targetStatusCode ?? null,
       targetRefusalPresented: Boolean(targetMessage) && !targetNoContent,
