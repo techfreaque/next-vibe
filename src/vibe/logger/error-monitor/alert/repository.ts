@@ -22,6 +22,7 @@ import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import {
   mainPulseIntervalMs,
   standbyOverdueMs,
+  TASK_SILENCE_MS,
 } from "../../../tasks/pulse/timing";
 import {
   activePhases,
@@ -380,8 +381,6 @@ export async function reportSilentSearchSources(
 }
 
 const TASK_SILENCE_ID = "scheduled-task-silence";
-/** Several tasks are due every minute, so five minutes without one is a stop. */
-export const TASK_SILENCE_MS = 5 * 60 * 1000;
 const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
 let lastTaskSilenceReadFailure: Date | undefined;
 

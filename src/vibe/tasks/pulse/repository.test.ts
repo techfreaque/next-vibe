@@ -789,6 +789,80 @@ test("scheduled ai-run records an empty provider error and notifies the owner on
   expect(await db.select().from(notifications).where(eq(notifications.userId, admin.id))).toHaveLength(2);
 });
 
+test("every pulse of the main node moves the recorded health, and silence turns it critical", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const { TASK_SILENCE_MS } = await import("./timing");
+  const taskId = "pulse-health-fixture";
+  const pulse = (taskNames: string[], overdueMs?: number) =>
+    PulseHealthRepository.executePulse(
+      { force: true, taskNames, overdueMs, systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+  const read = async () => {
+    const [row] = await db.select().from(pulseHealth);
+    return row;
+  };
+  const status = async () => {
+    const result = await PulseHealthRepository.getHealthStatus(defaultLocale, logger);
+    return result.success ? result.data.status : null;
+  };
+  await db.delete(pulseHealth);
+  await db.insert(cronTasks).values({
+    id: taskId,
+    shortId: taskId,
+    routeId: taskId,
+    displayName: "Pulse health fixture",
+    category: TaskCategory.MONITORING,
+    priority: CronTaskPriority.LOW,
+    schedule: "* * * * *",
+    userId: admin.id,
+    outputMode: TaskOutputMode.STORE_ONLY,
+  });
+  const historyBefore = (await db.select().from(pulseExecutions)).length;
+  try {
+    await pulse([taskId]);
+    expect(await read()).toMatchObject({
+      status: PulseHealthStatus.WARNING,
+      consecutiveFailures: 1,
+      totalFailures: 1,
+      successRate: 0,
+    });
+
+    const failedAt = new Date(Date.now() - 2 * TASK_SILENCE_MS);
+    await db.update(pulseHealth).set({ lastPulseAt: failedAt });
+    expect(await status()).toBe(PulseHealthStatus.CRITICAL);
+
+    // A standby must not hide that the main node stopped.
+    await pulse(["no-such-task"], 90_000);
+    expect((await read())?.lastPulseAt).toEqual(failedAt);
+
+    const before = Date.now();
+    await pulse(["no-such-task"]);
+    const recovered = await read();
+    expect(recovered).toMatchObject({
+      status: PulseHealthStatus.HEALTHY,
+      consecutiveFailures: 0,
+      totalExecutions: 2,
+      totalSuccesses: 1,
+      totalFailures: 1,
+      successRate: 5000,
+    });
+    expect(recovered?.lastPulseAt?.getTime()).toBeGreaterThanOrEqual(before);
+    expect(await status()).toBe(PulseHealthStatus.HEALTHY);
+    expect(await db.select().from(pulseExecutions)).toHaveLength(historyBefore + 1);
+
+    const later = new Date(Date.now() + 60_000);
+    await db.update(pulseHealth).set({ lastPulseAt: later });
+    await pulse(["no-such-task"]);
+    expect((await read())?.lastPulseAt).toEqual(later);
+  } finally {
+    await db.delete(pulseHealth);
+    await db.delete(cronTaskExecutions).where(eq(cronTaskExecutions.taskId, taskId));
+    await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+  }
+});
+
 test("pulse logs rejected history and health writes while preserving the task result", async () => {
   const { PulseHealthRepository } = await import("./repository");
   const taskId = "pulse-write-failure-fixture";

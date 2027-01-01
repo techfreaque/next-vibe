@@ -15,6 +15,9 @@ export const PULSE_SECOND_OFFSET_MS = 30_000;
 
 export const MINUTE_MS = 60_000;
 
+/** Several tasks are due every minute, so five minutes without one is a stop. */
+export const TASK_SILENCE_MS = 5 * MINUTE_MS;
+
 /** Time between two pulses of the main node. */
 export function mainPulseIntervalMs(): number {
   return (tasksEnv.PULSE_INTERVAL_MINUTES ?? 1) * MINUTE_MS;

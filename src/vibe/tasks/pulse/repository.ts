@@ -82,7 +82,11 @@ import { RunningTaskRegistry } from "../watchdog/registry";
 import type { NewPulseExecution, PulseExecution, PulseHealth } from "./db";
 import { pulseExecutions, pulseHealth } from "./db";
 import type { PulseStatusResponseOutput } from "./status/definition";
-import { leftByBothNodesMs, mainPulseIntervalMs } from "./timing";
+import {
+  leftByBothNodesMs,
+  mainPulseIntervalMs,
+  TASK_SILENCE_MS,
+} from "./timing";
 
 /**
  * Implementation of Pulse Health Repository
@@ -706,11 +710,9 @@ export class PulseHealthRepository {
       // The recorded health is the main node's: a standby must not hide its stop.
       if (!options.dryRun && !standby) {
         await PulseHealthRepository.recordPulseExecution(
-          tasksFailed.length === 0,
-          summary.totalExecutionTimeMs,
+          summary,
           logger,
           options.systemLocale,
-          summary,
         );
       }
 
@@ -1409,14 +1411,11 @@ export class PulseHealthRepository {
   }
 
   /**
-   * Record a pulse execution for health tracking and persist to pulseExecutions
+   * Count a pulse of the main node in the health row. Only a failed one is also
+   * kept as a history row: a pulse fires every minute.
    */
   private static async recordPulseExecution(
-    isSuccessful: boolean,
-    executionTimeMs: number,
-    logger: EndpointLogger,
-    locale: CountryLanguage,
-    summary?: {
+    summary: {
       pulseId: string;
       executedAt: string;
       totalTasksDiscovered: number;
@@ -1427,104 +1426,93 @@ export class PulseHealthRepository {
       tasksSkipped: string[];
       totalExecutionTimeMs: number;
     },
-  ): Promise<ResponseType<void>> {
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<void> {
+    const failed = summary.tasksFailed.length > 0;
+    const startedAt = new Date(summary.executedAt);
+    const executionTimeMs = summary.totalExecutionTimeMs;
+    const status = failed
+      ? PulseHealthStatus.WARNING
+      : PulseHealthStatus.HEALTHY;
+
+    if (failed) {
+      await PulseHealthRepository.createExecution(
+        {
+          pulseId: summary.pulseId,
+          executionId: crypto.randomUUID(),
+          status: PulseExecutionStatus.FAILURE,
+          healthStatus: status,
+          startedAt,
+          completedAt: new Date(),
+          durationMs: executionTimeMs,
+          totalTasksDiscovered: summary.totalTasksDiscovered,
+          tasksDue: summary.tasksDue,
+          tasksExecuted: summary.tasksExecuted,
+          tasksSucceeded: summary.tasksSucceeded,
+          tasksFailed: summary.tasksFailed,
+          tasksSkipped: summary.tasksSkipped,
+          totalExecutionTimeMs: executionTimeMs,
+          triggeredBy: "schedule",
+        },
+        locale,
+        logger,
+      );
+    }
+
+    // Pulses may report out of order. Serialize only the short
+    // health-counter update, including initialization on an empty database.
+    let failureMessage = "Failed to read pulse health record";
     try {
-      // Only persist failures - successful pulses are silent going forward
-      if (isSuccessful) {
-        return success(undefined);
-      }
-
-      // Persist to pulseExecutions table if summary is available
-      if (summary) {
-        await PulseHealthRepository.createExecution(
-          {
-            pulseId: summary.pulseId,
-            executionId: crypto.randomUUID(),
-            status: PulseExecutionStatus.FAILURE,
-            healthStatus: PulseHealthStatus.WARNING,
-            startedAt: new Date(summary.executedAt),
-            completedAt: new Date(),
-            durationMs: summary.totalExecutionTimeMs,
-            totalTasksDiscovered: summary.totalTasksDiscovered,
-            tasksDue: summary.tasksDue,
-            tasksExecuted: summary.tasksExecuted,
-            tasksSucceeded: summary.tasksSucceeded,
-            tasksFailed: summary.tasksFailed,
-            tasksSkipped: summary.tasksSkipped,
-            totalExecutionTimeMs: summary.totalExecutionTimeMs,
-            triggeredBy: "schedule",
-          },
-          locale,
-          logger,
+      await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended('tasks:pulse-health', 0))`,
         );
-      }
-
-      // Pulses may report failures out of order. Serialize only the short
-      // health-counter update, including initialization on an empty database.
-      let failureMessage = "Failed to read pulse health record";
-      try {
-        await db.transaction(async (tx) => {
-          await tx.execute(
-            sql`select pg_advisory_xact_lock(hashtextextended('tasks:pulse-health', 0))`,
-          );
-          const [health] = await tx
-            .select()
-            .from(pulseHealth)
-            .orderBy(desc(pulseHealth.updatedAt))
-            .limit(1);
-          const reportedAt = new Date();
-          if (!health) {
-            failureMessage = "Failed to create health record";
-            await tx.insert(pulseHealth).values({
-              status: PulseHealthStatus.WARNING,
-              lastPulseAt: reportedAt,
-              consecutiveFailures: 1,
-              avgExecutionTimeMs: executionTimeMs,
-              successRate: 0,
-              totalExecutions: 1,
-              totalSuccesses: 0,
-              totalFailures: 1,
-              metadata: {},
-              alertsSent: 0,
-              lastAlertAt: null,
-              isMaintenanceMode: false,
-            });
-            return;
-          }
-          failureMessage = "Failed to update pulse health record";
-          const totalExecutions = health.totalExecutions + 1;
-          await tx
-            .update(pulseHealth)
-            .set({
-              lastPulseAt: reportedAt,
-              consecutiveFailures: health.consecutiveFailures + 1,
-              avgExecutionTimeMs: Math.round(
-                ((health.avgExecutionTimeMs || 0) + executionTimeMs) / 2,
-              ),
-              successRate: Math.round(
-                (health.totalSuccesses / totalExecutions) * 10000,
-              ),
-              totalExecutions,
-              totalFailures: health.totalFailures + 1,
-              status: PulseHealthStatus.WARNING,
-              updatedAt: reportedAt,
-            })
-            .where(eq(pulseHealth.id, health.id));
-        });
-      } catch (error) {
-        logger.error(
-          failureMessage,
-          databaseFailureDiagnostics(parseError(error)),
-        );
-      }
-
-      return success();
-    } catch {
-      const { t } = tasksScopedTranslation.scopedT(locale);
-      return fail({
-        message: t("errors.repositoryInternalError"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        const [health] = await tx
+          .select()
+          .from(pulseHealth)
+          .orderBy(desc(pulseHealth.updatedAt))
+          .limit(1);
+        const totalExecutions = (health?.totalExecutions ?? 0) + 1;
+        const totalSuccesses = (health?.totalSuccesses ?? 0) + (failed ? 0 : 1);
+        const previousPulseAt = health?.lastPulseAt;
+        const counted = {
+          status,
+          // A long pulse reports after shorter ones that started later.
+          lastPulseAt:
+            previousPulseAt && previousPulseAt > startedAt
+              ? previousPulseAt
+              : startedAt,
+          consecutiveFailures: failed
+            ? (health?.consecutiveFailures ?? 0) + 1
+            : 0,
+          avgExecutionTimeMs: Math.round(
+            ((health?.avgExecutionTimeMs ?? executionTimeMs) +
+              executionTimeMs) /
+              2,
+          ),
+          successRate: Math.round((totalSuccesses / totalExecutions) * 10000),
+          totalExecutions,
+          totalSuccesses,
+          totalFailures: (health?.totalFailures ?? 0) + (failed ? 1 : 0),
+          updatedAt: new Date(),
+        };
+        if (!health) {
+          failureMessage = "Failed to create health record";
+          await tx.insert(pulseHealth).values(counted);
+          return;
+        }
+        failureMessage = "Failed to update pulse health record";
+        await tx
+          .update(pulseHealth)
+          .set(counted)
+          .where(eq(pulseHealth.id, health.id));
       });
+    } catch (error) {
+      logger.error(
+        failureMessage,
+        databaseFailureDiagnostics(parseError(error)),
+      );
     }
   }
 
@@ -1550,8 +1538,16 @@ export class PulseHealthRepository {
     }
 
     const health = healthResponse.data;
+    // A scheduler that stopped writes nothing, so its silence has to speak.
+    const silentAfterMs = Math.max(
+      TASK_SILENCE_MS,
+      leftByBothNodesMs(mainPulseIntervalMs()),
+    );
+    const silent =
+      health.lastPulseAt !== null &&
+      Date.now() - health.lastPulseAt.getTime() >= silentAfterMs;
     return success<PulseStatusResponseOutput>({
-      status: health.status,
+      status: silent ? PulseHealthStatus.CRITICAL : health.status,
       lastPulseAt: health.lastPulseAt?.toISOString() ?? null,
       successRate: health.successRate,
       totalExecutions: health.totalExecutions,
