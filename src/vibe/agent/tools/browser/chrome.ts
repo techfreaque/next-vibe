@@ -344,10 +344,11 @@ async function stopChrome(): Promise<boolean> {
   return false;
 }
 
-/** Tabs that an agent or a person still uses. */
+/** Tabs that an agent or a person still uses. An empty one holds nothing. */
 async function tabsInUse(): Promise<CDPTarget[]> {
   await closeTabsOfEndedAgents(CHROME_REMOTE_DEBUG_PORT);
-  return listCDPTargets();
+  const tabs = await listCDPTargets();
+  return tabs.filter(({ url }) => url !== "about:blank");
 }
 
 /** Chrome runs, or was started and came up. */
