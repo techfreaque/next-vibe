@@ -16,11 +16,10 @@ import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 
 import wavesDefinition from "../../anti-farming/signup-waves/definition";
 import capDefinition from "../definition";
+import { FREE_USE_CEILING, freeUseCeiling, peopleBudget } from "../plan";
 import { scopedTranslation } from "./mail/i18n";
 
 const HOUR_MS = 3_600_000;
-/** The highest amount a mail recommends. More is the owner's decision. */
-export const RECOMMENDED_CAP_LIMIT = 18_000;
 /** From this much more than yesterday on, a figure counts as the cause. */
 const NOTABLE_GROWTH = 1.15;
 
@@ -37,7 +36,10 @@ export const freePoolFactsSchema = z.object({
   resetsAt: z.iso.datetime(),
   runsOutAt: z.iso.datetime().nullable(),
   cap: z.number(),
+  /** What people without a plan used. */
   spent: z.number(),
+  /** Free credits buyers used beside it. Facts from before 2027-01-01 lack it. */
+  buyers: z.number().default(0),
   perHour: z.number(),
   usdPerCredit: z.number(),
   /** New people who got a first answer in an hour, over the last hours. */
@@ -53,6 +55,7 @@ export const freePoolFactsSchema = z.object({
       yesterdayPeople: z.number(),
       signups: z.number(),
       yesterdaySignups: z.number(),
+      yesterdayBuyers: z.number().default(0),
       groups: z.array(groupSchema),
     })
     .nullable(),
@@ -80,11 +83,16 @@ function groupName({ kind, id }: Group, locale: CountryLanguage): string {
 
 const growth = (group: Group): number => group.credits - group.yesterdayCredits;
 
+/** Above this, buyers' use and the amount together pass the ceiling. */
+function highestUsefulCap({ buyers }: FreePoolFacts): number {
+  return Math.floor((FREE_USE_CEILING - buyers) / 500) * 500;
+}
+
 /** Enough for the whole day at the speed of the last hours, in steps of 500. */
 export function recommendedCap(facts: FreePoolFacts): number | null {
   const hours = (Date.parse(facts.resetsAt) - Date.parse(facts.at)) / HOUR_MS;
   const needed = Math.ceil((facts.spent + facts.perHour * hours) / 500) * 500;
-  const cap = Math.min(RECOMMENDED_CAP_LIMIT, needed);
+  const cap = Math.min(highestUsefulCap(facts), needed);
   return cap > facts.cap ? cap : null;
 }
 
@@ -106,9 +114,10 @@ function compose(facts: FreePoolFacts, context: AlertContext): AlertReport {
     timeZoneName: "short",
   });
   const time = (iso: string): string => clock.format(new Date(iso));
-  const { usage, cap, spent, state } = facts;
+  const { usage, cap, spent, buyers, state } = facts;
+  const pool = peopleBudget(cap, buyers);
   const reset = time(facts.resetsAt);
-  const used = { used: whole.format(spent), cap: whole.format(cap) };
+  const used = { used: whole.format(spent), cap: whole.format(pool) };
   const missedHours = facts.runsOutAt
     ? (Date.parse(facts.resetsAt) - Date.parse(facts.runsOutAt)) / HOUR_MS
     : 0;
@@ -167,7 +176,7 @@ function compose(facts: FreePoolFacts, context: AlertContext): AlertReport {
               lasts && lasts < Date.parse(facts.resetsAt)
                 ? t("report.raise.short", {
                     time: clock.format(lasts),
-                    limit: whole.format(RECOMMENDED_CAP_LIMIT),
+                    limit: whole.format(highestUsefulCap(facts)),
                   })
                 : t("report.raise.enough"),
             ].join(" "),
@@ -259,10 +268,26 @@ function compose(facts: FreePoolFacts, context: AlertContext): AlertReport {
           ]
         : []),
       {
+        label: t("report.effects.buyers"),
+        value: whole.format(buyers),
+        ...(usage ? { normal: whole.format(usage.yesterdayBuyers) } : {}),
+      },
+      {
+        label: t("report.effects.all"),
+        value: t("report.effects.allOf", {
+          total: whole.format(spent + buyers),
+          ceiling: whole.format(freeUseCeiling(cap)),
+        }),
+      },
+      {
         label: t("report.effects.cost"),
-        value: dollars.format(spent * facts.usdPerCredit),
+        value: dollars.format((spent + buyers) * facts.usdPerCredit),
         ...(usage && usage.yesterday > 0
-          ? { normal: dollars.format(usage.yesterday * facts.usdPerCredit) }
+          ? {
+              normal: dollars.format(
+                (usage.yesterday + usage.yesterdayBuyers) * facts.usdPerCredit,
+              ),
+            }
           : {}),
       },
     ],

@@ -55,6 +55,12 @@ export const translations: typeof enTranslations = {
     capAmount: {
       content: "Batas harian",
     },
+    allFreeUse: {
+      content: "Semua kredit gratis hari ini, termasuk pembeli",
+    },
+    freeUseSplit: "Orang tanpa paket {{people}}, pembeli {{buyers}}",
+    poolReduced:
+      "Pembeli memakai begitu banyak sehingga yang lain mendapat {{pool}}, bukan {{cap}}, hari ini",
     remainingToday: {
       content: "Sisa hari ini",
     },

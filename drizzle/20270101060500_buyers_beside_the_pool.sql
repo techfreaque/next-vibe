@@ -1,0 +1,1 @@
+ALTER TABLE "public_cap_reservations" ADD COLUMN IF NOT EXISTS "is_buyer" boolean DEFAULT false NOT NULL;

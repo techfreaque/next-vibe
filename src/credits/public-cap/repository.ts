@@ -36,9 +36,11 @@ import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { hasPurchased } from "../anti-farming/quota";
 import { currentFreePoolReply } from "../usage-channel-context";
 import { scopedTranslation as alertScopedTranslation } from "./alert/i18n";
 import { PublicCapAlertRepository } from "./alert/repository";
+import { BUYERS_SPENDER_KIND, readBuyersSpend } from "./buyers";
 import {
   DEFAULT_CAP_AMOUNT,
   DEFAULT_PACING,
@@ -87,7 +89,12 @@ import {
   stageRank,
   tierDailyLimits,
 } from "./pacing";
-import { ANSWER_MIN_CREDITS, dayPlan } from "./plan";
+import {
+  ANSWER_MIN_CREDITS,
+  dayPlan,
+  freeUseCeiling,
+  peopleBudget,
+} from "./plan";
 
 /** Slot numbers in logs and admin: two decimals, pressure as a share. */
 function slotEvidence(slot: HourlySlot): {
@@ -431,11 +438,11 @@ export class PublicCapRepository {
     }
 
     const row = rowResult.data;
-    const remaining = Math.max(0, row.capAmount - row.spendToday);
+    const buyers = await readBuyersSpend(db, now);
+    const budget = peopleBudget(row.capAmount, buyers);
+    const remaining = Math.max(0, budget - row.spendToday);
     const percentUsed =
-      row.capAmount > 0
-        ? Math.round((row.spendToday / row.capAmount) * 1000) / 10
-        : 0;
+      budget > 0 ? Math.round((row.spendToday / budget) * 1000) / 10 : 0;
 
     const day = PublicCapRepository.todayString(now);
     const startOfSlot = new Date(
@@ -447,14 +454,14 @@ export class PublicCapRepository {
       ),
     );
     const slot = hourlySlot({
-      capAmount: row.capAmount,
+      capAmount: budget,
       spendToday: row.spendToday,
       slotSpend: await PublicCapRepository.hourSpend(now),
       now,
       settings: row.pacing,
     });
     const rule = row.pacing.rule ?? "plan";
-    const today = dayPlan(row.capAmount, row.spendToday, now);
+    const today = dayPlan(budget, row.spendToday, now);
     const stage = rule === "plan" ? planStage(today) : slot.stage;
     const newPeople =
       rule === "plan" ? await newPeopleAnswers(db, now) : undefined;
@@ -556,10 +563,16 @@ export class PublicCapRepository {
       })),
       spendToday: row.spendToday,
       capAmount: row.capAmount,
+      freeUse: {
+        buyers,
+        total: row.spendToday + buyers,
+        ceiling: freeUseCeiling(row.capAmount),
+        poolToday: budget,
+      },
       remainingToday: remaining,
       percentUsed,
       lastResetAt: row.lastResetAt,
-      capExceeded: row.spendToday >= row.capAmount,
+      capExceeded: row.spendToday >= budget,
     });
   }
 
@@ -582,7 +595,10 @@ export class PublicCapRepository {
       })
       .from(publicFreeTierDailyCap)
       .limit(1);
-    const capAmount = row?.capAmount ?? DEFAULT_CAP_AMOUNT;
+    const capAmount = peopleBudget(
+      row?.capAmount ?? DEFAULT_CAP_AMOUNT,
+      await readBuyersSpend(db, now),
+    );
     const settings = row?.pacing ?? DEFAULT_PACING;
     const spendToday =
       row && row.lastResetAt >= PublicCapRepository.startOfToday(now)
@@ -779,16 +795,26 @@ export class PublicCapRepository {
 
   /**
    * Atomic spend increment (single SQL statement, includes lazy midnight reset).
+   * What a buyer used counts beside the shared pool (plan.ts peopleBudget).
    * Also tracks per-lead / per-IP spend and logs 80% / 100% pool crossings.
    * Non-fatal: failures are logged and never fail the credit deduction.
    */
   static async incrementSpend(
     amount: number,
     logger: EndpointLogger,
-    who?: { leadId?: string; ipAddress?: string },
+    who?: { userId?: string; leadId?: string; ipAddress?: string },
   ): Promise<void> {
     try {
       const now = new Date();
+      if (who?.userId && (await hasPurchased(who.userId))) {
+        await PublicCapRepository.addSpend(
+          amount,
+          now,
+          who,
+          BUYERS_SPENDER_KIND,
+        );
+        return;
+      }
       const startOfToday = PublicCapRepository.startOfToday(now);
       const [row] = await db
         .update(publicFreeTierDailyCap)
@@ -812,59 +838,34 @@ export class PublicCapRepository {
         return;
       }
 
-      const day = PublicCapRepository.todayString(now);
-      const keys: Array<{ kind: string; key: string }> = [];
-      if (who?.leadId) {
-        keys.push({ kind: "lead", key: who.leadId });
-      }
-      if (who?.ipAddress) {
-        keys.push({
-          kind: "ip",
-          key: PublicCapRepository.hashIp(who.ipAddress),
-        });
-      }
-      // The hourly slot row is written like a spender: same day key, so
-      // the midnight reset needs no extra work.
-      keys.push({ kind: HOUR_SPENDER_KIND, key: hourKey(now) });
-      let slotSpendAfter = amount;
-      for (const k of keys) {
-        const [spender] = await db
-          .insert(publicCapSpenders)
-          .values({ day, kind: k.kind, key: k.key, spend: amount })
-          .onConflictDoUpdate({
-            target: [
-              publicCapSpenders.day,
-              publicCapSpenders.kind,
-              publicCapSpenders.key,
-            ],
-            set: {
-              spend: sql`${publicCapSpenders.spend} + ${amount}`,
-              updatedAt: now,
-            },
-          })
-          .returning({ spend: publicCapSpenders.spend });
-        if (k.kind === HOUR_SPENDER_KIND && spender) {
-          slotSpendAfter = spender.spend;
-        }
-      }
+      const slotSpendAfter = await PublicCapRepository.addSpend(
+        amount,
+        now,
+        who,
+        HOUR_SPENDER_KIND,
+      );
+      const budget = peopleBudget(
+        row.capAmount,
+        await readBuyersSpend(db, now),
+      );
 
       const beforeMicro = PublicCapRepository.toMicrocredits(
         row.spendToday - amount,
       );
       const afterMicro = PublicCapRepository.toMicrocredits(row.spendToday);
-      const capMicro = PublicCapRepository.toMicrocredits(row.capAmount);
+      const capMicro = PublicCapRepository.toMicrocredits(budget);
       const zeroMicro = BigInt(0);
       const hundred = BigInt(100);
       // Hourly slot stage entries (once per slot: before < stage <= after).
       const slotAfter = hourlySlot({
-        capAmount: row.capAmount,
+        capAmount: budget,
         spendToday: row.spendToday,
         slotSpend: slotSpendAfter,
         now,
         settings: row.pacing,
       });
       const slotBefore = hourlySlot({
-        capAmount: row.capAmount,
+        capAmount: budget,
         spendToday: row.spendToday - amount,
         slotSpend: slotSpendAfter - amount,
         now,
@@ -883,7 +884,7 @@ export class PublicCapRepository {
                 leadId: who?.leadId,
                 cost: amount,
                 spendToday: row.spendToday,
-                capAmount: row.capAmount,
+                capAmount: budget,
                 slot: slotAfter,
                 occurredAt: now,
               },
@@ -908,7 +909,7 @@ export class PublicCapRepository {
                 leadId: who?.leadId,
                 cost: amount,
                 spendToday: row.spendToday,
-                capAmount: row.capAmount,
+                capAmount: budget,
               },
               logger,
             );
@@ -919,13 +920,9 @@ export class PublicCapRepository {
       // The last credits never cover a request, so spend may stay just under
       // the cap: the pool counts as used up once the leftover is negligible.
       const usedUp =
-        poolExhausted(
-          row.capAmount,
-          row.spendToday,
-          row.pacing.exhaustedPercent,
-        ) &&
+        poolExhausted(budget, row.spendToday, row.pacing.exhaustedPercent) &&
         !poolExhausted(
-          row.capAmount,
+          budget,
           row.spendToday - amount,
           row.pacing.exhaustedPercent,
         );
@@ -942,6 +939,53 @@ export class PublicCapRepository {
     } catch (error) {
       logger.error("Failed to increment public cap spend", parseError(error));
     }
+  }
+
+  /**
+   * Adds to the person's own counters and to this UTC hour of the pool or of
+   * the buyers. The day is part of the key, so midnight needs no reset.
+   * Returns what the hour has spent now.
+   */
+  private static async addSpend(
+    amount: number,
+    now: Date,
+    who: { leadId?: string; ipAddress?: string } | undefined,
+    hourKind: typeof HOUR_SPENDER_KIND | typeof BUYERS_SPENDER_KIND,
+  ): Promise<number> {
+    const day = PublicCapRepository.todayString(now);
+    const keys: Array<{ kind: string; key: string }> = [];
+    if (who?.leadId) {
+      keys.push({ kind: "lead", key: who.leadId });
+    }
+    if (who?.ipAddress) {
+      keys.push({
+        kind: "ip",
+        key: PublicCapRepository.hashIp(who.ipAddress),
+      });
+    }
+    keys.push({ kind: hourKind, key: hourKey(now) });
+    let hourSpend = amount;
+    for (const { kind, key } of keys) {
+      const [spender] = await db
+        .insert(publicCapSpenders)
+        .values({ day, kind, key, spend: amount })
+        .onConflictDoUpdate({
+          target: [
+            publicCapSpenders.day,
+            publicCapSpenders.kind,
+            publicCapSpenders.key,
+          ],
+          set: {
+            spend: sql`${publicCapSpenders.spend} + ${amount}`,
+            updatedAt: now,
+          },
+        })
+        .returning({ spend: publicCapSpenders.spend });
+      if (kind === hourKind && spender) {
+        hourSpend = spender.spend;
+      }
+    }
+    return hourSpend;
   }
 
   /**
@@ -965,13 +1009,15 @@ export class PublicCapRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<PublicCapAllowance>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const { leadId, ipAddress, expectedCost, model, reservation } = params;
+    const { leadId, ipAddress, expectedCost, model, reservation, actor } =
+      params;
     const ipHash = ipAddress
       ? PublicCapRepository.hashIp(ipAddress)
       : undefined;
     const reply = currentFreePoolReply();
     const running = reply?.admitted === true;
     try {
+      const buyer = actor?.userId ? await hasPurchased(actor.userId) : false;
       // Atomic lazy reset: only the first request after 00:00 UTC matches the WHERE.
       const now = new Date();
       const startOfToday = PublicCapRepository.startOfToday(now);
@@ -1010,7 +1056,7 @@ export class PublicCapRepository {
         const situation = await readSituation(
           tx,
           row,
-          { ...params, ipHash },
+          { ...params, ipHash, buyer },
           now,
         );
         // Less than the wallet holds: running answers hold a part of it.
@@ -1034,6 +1080,7 @@ export class PublicCapRepository {
             leadId: leadId ?? null,
             ipHash: ipHash ?? null,
             amount: expectedCost,
+            isBuyer: buyer,
             expiresAt: new Date(now.getTime() + RESERVATION_TTL_MS),
           });
         }
@@ -1051,7 +1098,7 @@ export class PublicCapRepository {
             model,
             cost: expectedCost,
             spendToday: situation.spendToday,
-            capAmount: row.capAmount,
+            capAmount: situation.budget,
             createdAt: now,
           });
         }
@@ -1180,6 +1227,7 @@ export class PublicCapRepository {
     amount: number,
     logger: EndpointLogger,
     who: {
+      userId?: string;
       leadId?: string;
       ipAddress?: string;
       poolKey?: string;

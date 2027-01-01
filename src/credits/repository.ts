@@ -5799,7 +5799,8 @@ export class CreditRepository {
         partial: result.data.partial,
       });
 
-      // Count ONLY the free credits actually spent against the public cap —
+      // Count ONLY the free credits actually spent against the public cap
+      // (a buyer's go beside it, see PublicCapRepository.incrementSpend) —
       // never paid pack/subscription spend (which would inflate the counter and
       // can wrongly block free users). Fire-and-forget: the increment is a
       // single atomic UPDATE (no lost updates), but we don't block the response
@@ -5816,6 +5817,7 @@ export class CreditRepository {
           freeCreditsDeducted,
           logger,
           {
+            userId: identifier.userId,
             leadId: currentLeadId,
             ipAddress: capIpAddress,
             poolKey:
@@ -5833,6 +5835,7 @@ export class CreditRepository {
         // the free-cap spend is not lost with the process.
         trackBackgroundWork(
           PublicCapRepository.incrementSpend(freeCreditsDeducted, logger, {
+            userId: identifier.userId,
             leadId: currentLeadId,
             ipAddress: capIpAddress,
           }),

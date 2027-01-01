@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { planStage } from "./pacing";
-import { dayPlan, eveningOpensAt, runsOutAt } from "./plan";
+import { dayPlan, eveningOpensAt, peopleBudget, runsOutAt } from "./plan";
 
 const at = (hour: number, minute = 0): Date =>
   new Date(Date.UTC(2027, 0, 8, hour, minute));
@@ -59,6 +59,18 @@ describe("the plan of the day", () => {
     expect(dayPlan(1000, 990, at(23, 59)).open).toBeCloseTo(9.58, 1);
     // 30 of the 150 are out after a fifth of the six hours.
     expect(eveningOpensAt(1000, 150, 30, at(12))).toEqual(at(19, 12));
+  });
+
+  it("counts buyers beside the pool until both together reach the ceiling", () => {
+    expect(peopleBudget(15_000, 0)).toBe(15_000);
+    // Jan 1, 2027 until 05:45 UTC, and a day with twice as many.
+    expect(peopleBudget(15_000, 1590)).toBe(15_000);
+    expect(peopleBudget(15_000, 3000)).toBe(15_000);
+    expect(peopleBudget(15_000, 4156)).toBe(13_844);
+    // People without a plan keep half of their amount, whatever buyers use.
+    expect(peopleBudget(15_000, 18_000)).toBe(7500);
+    // A higher amount is the owner's decision and becomes the ceiling.
+    expect(peopleBudget(22_000, 1000)).toBe(21_000);
   });
 
   it("warns only when the last hours would empty the day", () => {

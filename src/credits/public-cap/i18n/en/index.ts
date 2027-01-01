@@ -53,6 +53,12 @@ export const translations = {
     capAmount: {
       content: "Daily cap",
     },
+    allFreeUse: {
+      content: "All free credits today, buyers included",
+    },
+    freeUseSplit: "People without a plan {{people}}, buyers {{buyers}}",
+    poolReduced:
+      "Buyers used so much that the others get {{pool}} instead of {{cap}} today",
     remainingToday: {
       content: "Remaining today",
     },

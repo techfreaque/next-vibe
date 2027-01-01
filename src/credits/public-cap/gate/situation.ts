@@ -13,6 +13,7 @@ import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { poolHasConfirmedNewsletter } from "../../free-allowance";
 import { notSignupCarryover } from "../../usage-filter";
+import { readBuyersSpend } from "../buyers";
 import {
   publicCapReservations,
   publicCapSpenders,
@@ -20,6 +21,7 @@ import {
 } from "../db";
 import type { PublicCapEventKind } from "../event-kinds";
 import type { FreeTierLimitTier, HourlySlot } from "../pacing";
+import { peopleBudget } from "../plan";
 
 /**
  * What one request finds at the gate, read under the gate's lock, and what a
@@ -68,6 +70,8 @@ export type GateTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 interface PublicCapRefusalEvidence {
   poolSettledToday: number;
   poolReservedLive: number;
+  /** Buyers' free credits today, beside the pool. */
+  buyersSettledToday: number;
   leadSettledToday?: number;
   leadReservedLive?: number;
   ipSettledToday?: number;
@@ -144,7 +148,11 @@ export interface GateSituation {
   freeHistory: PublicCapFreeHistory | undefined;
   /** The request holds its cost until it is billed. */
   reserving: boolean;
-  /** Settled spend plus every live reservation. */
+  /** The asker bought before (anti-farming/quota.ts). */
+  buyer: boolean;
+  /** What people without a plan may use today (plan.ts). */
+  budget: number;
+  /** Their settled spend plus their live reservations. */
   spendToday: number;
   reserved: { all: number; pool: number; lead: number; ip: number };
   leadUsed: number;
@@ -173,10 +181,12 @@ export async function readSituation(
   row: GateSituation["row"],
   params: Omit<PublicCapGateParams, "ipAddress"> & {
     ipHash: string | undefined;
+    buyer: boolean;
   },
   now: Date,
 ): Promise<GateSituation> {
-  const { leadId, ipHash, expectedCost, model, reservation, actor } = params;
+  const { leadId, ipHash, expectedCost, model, reservation, actor, buyer } =
+    params;
   const spenders = await tx
     .select()
     .from(publicCapSpenders)
@@ -210,7 +220,7 @@ export async function readSituation(
   const [held] = reservation
     ? await tx
         .select({
-          all: sql<string>`coalesce(sum(${publicCapReservations.amount}), 0)`,
+          all: sql<string>`coalesce(sum(${publicCapReservations.amount}) FILTER (WHERE NOT ${publicCapReservations.isBuyer}), 0)`,
           pool: sql<string>`coalesce(sum(${publicCapReservations.amount}) FILTER (WHERE ${publicCapReservations.poolKey} IN (${reservation.poolKey}, ${exactReservationPoolKey(reservation.poolKey)})), 0)`,
           lead: leadId
             ? sql<string>`coalesce(sum(${publicCapReservations.amount}) FILTER (WHERE ${publicCapReservations.leadId} = ${leadId}), 0)`
@@ -231,6 +241,8 @@ export async function readSituation(
   const leadSpend = spendOf("lead");
   const ipSpend = spendOf("ip");
   const spendToday = row.spendToday + reserved.all;
+  const buyersSpend = await readBuyersSpend(tx, now);
+  const budget = peopleBudget(row.capAmount, buyersSpend);
   return {
     tx,
     now,
@@ -244,6 +256,8 @@ export async function readSituation(
     actor,
     freeHistory: params.freeHistory,
     reserving: reservation !== undefined,
+    buyer,
+    budget,
     spendToday,
     reserved,
     leadUsed: leadSpend + reserved.lead,
@@ -259,11 +273,12 @@ export async function readSituation(
       model,
       cost: expectedCost,
       spendToday,
-      capAmount: row.capAmount,
+      capAmount: budget,
       actor,
       evidence: {
         poolSettledToday: row.spendToday,
         poolReservedLive: reserved.all,
+        buyersSettledToday: roundCredits(buyersSpend),
         leadSettledToday: leadId ? leadSpend : undefined,
         leadReservedLive: leadId ? reserved.lead : undefined,
         ipSettledToday: ipHash ? ipSpend : undefined,

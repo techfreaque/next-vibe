@@ -16,6 +16,9 @@ import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { paymentTransactions } from "@/payment/db";
+import { PaymentStatus } from "@/payment/enum";
+
 import {
   creditPacks,
   creditTransactions,
@@ -138,6 +141,9 @@ const signedIn = (
 });
 
 async function clear(): Promise<void> {
+  await db
+    .delete(publicCapSpenders)
+    .where(eq(publicCapSpenders.kind, "buyers"));
   const ids = [crypto.randomUUID(), ...people];
   await db
     .delete(publicCapSpenders)
@@ -287,6 +293,77 @@ describe("the plan rule", () => {
         reservation: { poolKey: `lead:${id}`, spendable: 5 },
       }),
     ).toBe("inFlight");
+  });
+
+  it("counts a buyer's free credits beside the pool, also when the last pack is used up", async () => {
+    await setDay(5000);
+    // The ledger deleted the pack with its last credit: only the payment is left.
+    const buyer = await account(new Date(noon.getTime() - 90 * DAY_MS));
+    await db.insert(paymentTransactions).values({
+      userId: buyer,
+      amount: "8.00",
+      currency: "EUR",
+      status: PaymentStatus.SUCCEEDED,
+    });
+    const id = person();
+    expect(await ask(id, { ...signedIn(buyer, id), cost: 30 })).toBe("served");
+    const status = async (): Promise<{
+      pool: number;
+      buyers: number;
+      total: number;
+      poolToday: number;
+      room: number | undefined;
+    }> => {
+      const result = await PublicCapRepository.getStatus(logger, t);
+      assert(result.success);
+      const { freeUse, spendToday, plan } = result.data;
+      return {
+        pool: spendToday,
+        buyers: freeUse.buyers,
+        total: freeUse.total,
+        poolToday: freeUse.poolToday,
+        room: plan?.roomPercent,
+      };
+    };
+    // The running answer holds nothing of the pool: 5,000 at noon is on plan.
+    expect(await ask(await spent(person(), 8))).toBe("served");
+
+    await PublicCapRepository.settleSpend(30, logger, {
+      userId: buyer,
+      leadId: id,
+      poolKey: `lead:${id}`,
+    });
+    expect(await status()).toEqual({
+      pool: 5000,
+      buyers: 30,
+      total: 5030,
+      poolToday: CAP,
+      room: 100,
+    });
+    const guest = person();
+    await PublicCapRepository.settleSpend(2, logger, { leadId: guest });
+    expect(await status()).toMatchObject({ pool: 5002, buyers: 30 });
+  });
+
+  it("keeps both together at the ceiling, and people without a plan never at zero", async () => {
+    await setDay(3000);
+    const buyers = async (spend: number): Promise<number | undefined> => {
+      await db
+        .delete(publicCapSpenders)
+        .where(eq(publicCapSpenders.kind, "buyers"));
+      await spent("09", spend, 0, "buyers");
+      const result = await PublicCapRepository.getStatus(logger, t);
+      assert(result.success);
+      return result.data.freeUse.poolToday;
+    };
+    expect(await buyers(8000)).toBe(CAP);
+    // 11,000 of buyers leave 7,000 of 18,000: 3,000 spent at noon is on plan.
+    expect(await buyers(11_000)).toBe(7000);
+    expect(await ask(await spent(person(), 5))).toBe("served");
+    expect(await buyers(17_999)).toBe(CAP / 2);
+    expect(await ask(person())).toBe("served");
+    await setDay(CAP / 2);
+    expect(await ask(person())).toBe("pool");
   });
 
   it("gives whoever signs up after a pause one answer, once per person", async () => {

@@ -57,6 +57,12 @@ export const translations: typeof enTranslations = {
     capAmount: {
       content: "Dzienny limit",
     },
+    allFreeUse: {
+      content: "Wszystkie darmowe kredyty dziś, razem z kupującymi",
+    },
+    freeUseSplit: "Osoby bez planu {{people}}, kupujący {{buyers}}",
+    poolReduced:
+      "Kupujący zużyli tyle, że reszta ma dziś {{pool}} zamiast {{cap}}",
     remainingToday: {
       content: "Pozostało dziś",
     },

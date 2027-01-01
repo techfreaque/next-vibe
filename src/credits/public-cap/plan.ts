@@ -6,6 +6,11 @@
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The most free use costs in a day, buyers included. More is the owner's decision. */
+export const FREE_USE_CEILING = 18_000;
+/** However much buyers use, people without a plan keep this share of their amount. */
+const MIN_PEOPLE_SHARE = 0.5;
+
 /** No free answer for this long on the visitor, IP, linked devices and accounts = new. */
 export const NEW_PERSON_DAYS = 7;
 /** Small calls before an answer (an embedding) cost less and use up nothing. */
@@ -35,6 +40,22 @@ export interface DayPlan {
   room: number;
   /** Credits new people may get in any 60 minutes. */
   newPeopleHour: number;
+}
+
+/**
+ * What people without a plan may use today. Buyers' free credits count beside
+ * it and take from it only what both together would spend past the ceiling.
+ * An amount set above the ceiling is the owner's decision and replaces it.
+ */
+export function peopleBudget(capAmount: number, buyersSpend: number): number {
+  return Math.max(
+    capAmount * MIN_PEOPLE_SHARE,
+    Math.min(capAmount, freeUseCeiling(capAmount) - buyersSpend),
+  );
+}
+
+export function freeUseCeiling(capAmount: number): number {
+  return Math.max(FREE_USE_CEILING, capAmount);
 }
 
 function timeLeft(now: Date): number {

@@ -102,6 +102,9 @@ const { GET } = createEndpoint({
       dailyBudget: senseFigureField(scopedTranslation, "goal", {
         label: "get.capAmount.content",
       }),
+      allFreeUse: senseFigureField(scopedTranslation, "goal", {
+        label: "get.allFreeUse.content",
+      }),
       hourlyBudget: senseFigureField(scopedTranslation, "goal", {
         label: "get.slotPressurePercent.content",
       }),
@@ -139,6 +142,16 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.capAmount.content" as const,
         schema: z.number(),
+      }),
+      freeUse: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.allFreeUse.content" as const,
+        schema: z.object({
+          buyers: z.number(),
+          total: z.number(),
+          ceiling: z.number(),
+          poolToday: z.number(),
+        }),
       }),
       remainingToday: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -380,6 +393,7 @@ const { GET } = createEndpoint({
       default: {
         spendToday: 123,
         capAmount: 500,
+        freeUse: { buyers: 40, total: 163, ceiling: 18_000, poolToday: 500 },
         remainingToday: 377,
         percentUsed: 24.6,
         lastResetAt: "2026-03-07T00:00:00.000Z",

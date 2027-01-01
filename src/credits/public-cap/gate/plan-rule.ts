@@ -3,7 +3,6 @@ import "server-only";
 import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { users } from "next-vibe/identity/user/db";
 
-import { hasPurchased } from "../../anti-farming/quota";
 import {
   isAutomatedPool,
   readRelatedFreePoolKeys,
@@ -42,9 +41,9 @@ const DAY_MS = 24 * HOUR_MS;
  * comes back gets what fits the part of the daily limit the day has room for.
  */
 export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
-  const { tx, now, row, expectedCost, actor } = s;
+  const { now, budget, row, expectedCost } = s;
   const limits = tierDailyLimits(row.pacing);
-  const plan = dayPlan(row.capAmount, s.spendToday, now);
+  const plan = dayPlan(budget, s.spendToday, now);
   const tier = await resolveTier(s);
   const limit = limits[tier];
   const event = {
@@ -56,7 +55,7 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
       effectiveDailyRemaining: roundCredits(plan.open),
     },
   };
-  if (actor?.userId && (await hasPurchased(actor.userId, tx))) {
+  if (s.buyer) {
     const held = walletRefusal(s, event, Math.max(0, s.walletLeft ?? 0));
     return held ? { refused: held } : {};
   }
@@ -143,7 +142,7 @@ async function newPeopleRefusal(
   event: GateSituation["event"],
   left: number,
 ): Promise<GateRefusal | null> {
-  const { tx, now, row, expectedCost } = s;
+  const { tx, now, budget, expectedCost } = s;
   if (expectedCost > plan.left) {
     return {
       scope: "pool",
@@ -155,12 +154,7 @@ async function newPeopleRefusal(
     };
   }
   if (expectedCost > plan.open) {
-    const resetsAt = eveningOpensAt(
-      row.capAmount,
-      plan.left,
-      expectedCost,
-      now,
-    );
+    const resetsAt = eveningOpensAt(budget, plan.left, expectedCost, now);
     return {
       scope: "slot",
       left,

@@ -4,6 +4,7 @@
  */
 
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -53,7 +54,8 @@ const numericNumber = publicCapNumeric;
  * Public Free-Tier Daily Cap Table
  *
  * ARCHITECTURE: Single row, always upserted on app start via seed.
- * - spendToday: incremented on every free-tier credit deduction
+ * - spendToday: free credits people without a plan used. Buyers' free credits
+ *   count beside it (publicCapSpenders, kind "buyers")
  * - capAmount: admin-configurable limit; a new row starts at 500 credits
  * - lastResetAt: timestamp of last midnight reset (done lazily or by cron)
  *
@@ -94,7 +96,8 @@ export const publicFreeTierDailyCap = pgTable("public_free_tier_daily_cap", {
 });
 
 /**
- * Per-day free spend by key. kind = "lead" | "ip" (ip keys are hashed).
+ * Per-day free spend by key. kind = "lead" | "ip" (ip keys are hashed), and by
+ * UTC hour "hour" (people without a plan) | "buyers".
  */
 export const publicCapSpenders = pgTable(
   "public_cap_spenders",
@@ -147,6 +150,8 @@ export const publicCapReservations = pgTable(
     leadId: text("lead_id"),
     ipHash: text("ip_hash"),
     amount: numericNumber("amount").notNull(),
+    // A buyer's running answer holds nothing of the shared pool.
+    isBuyer: boolean("is_buyer").notNull().default(false),
     expiresAt: timestamp("expires_at").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },

@@ -2,7 +2,6 @@ import "server-only";
 
 import { and, eq, gte, lt, or } from "drizzle-orm";
 
-import { hasPurchased } from "../../anti-farming/quota";
 import { publicCapEvents } from "../db";
 import {
   type FreeTierLimitTier,
@@ -35,6 +34,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     tx,
     now,
     row,
+    budget,
     leadId,
     ipHash,
     expectedCost,
@@ -47,22 +47,18 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     walletLeft,
   } = s;
   let tier: FreeTierLimitTier = actor?.isSignedIn ? "account" : "guest";
-  const poolLeft = row.capAmount - spendToday;
+  const poolLeft = budget - spendToday;
   // The person's own daily ceilings, then what the pool has left as well.
   const ownLeft = Math.min(
     leadId ? row.perLeadCap - leadUsed : Infinity,
     ipHash ? row.perIpCap - ipUsed : Infinity,
   );
   const callerLeft = Math.max(0, Math.min(poolLeft, ownLeft));
-  const taperCeiling = taperRequestCeiling(
-    row.capAmount,
-    spendToday,
-    row.pacing,
-  );
+  const taperCeiling = taperRequestCeiling(budget, spendToday, row.pacing);
   // Live reservations belong to requests running now: they count in
   // this slot as well as in today's pool.
   const slot = hourlySlot({
-    capAmount: row.capAmount,
+    capAmount: budget,
     spendToday,
     slotSpend: slotSettled + reserved.all,
     now,
@@ -112,7 +108,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
         Math.max(
           0,
           Math.min(
-            row.capAmount - row.spendToday,
+            budget - row.spendToday,
             leadId ? row.perLeadCap - (leadUsed - reserved.lead) : Infinity,
             ipHash ? row.perIpCap - (ipUsed - reserved.ip) : Infinity,
           ),
@@ -122,8 +118,8 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
   };
 
   if (
-    spendToday >= row.capAmount ||
-    poolExhausted(row.capAmount, spendToday, row.pacing.exhaustedPercent)
+    spendToday >= budget ||
+    poolExhausted(budget, spendToday, row.pacing.exhaustedPercent)
   ) {
     return {
       refused: {
@@ -286,7 +282,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     newcomerLimit !== null &&
     usedToday !== undefined &&
     usedToday >= newcomerLimit &&
-    !(actor?.userId && (await hasPurchased(actor.userId, tx)))
+    !s.buyer
   ) {
     return {
       refused: {

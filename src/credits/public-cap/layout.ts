@@ -22,6 +22,7 @@ export const publicCapDashboard: DashboardDefault = {
   blocks: [
     block("dailyBudget", "progress", 6),
     block("hourlyBudget", "progress", 6),
+    block("allFreeUse", "progress", 12),
     block("capStage", "list", 12),
     block("spentCredits", "tile", 3),
     block("remainingCredits", "tile", 3),

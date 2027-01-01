@@ -30,6 +30,7 @@ import {
 import { creditTransactions, creditWallets } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
+import { readBuyersSpend } from "../buyers";
 import { PUBLIC_CAP_WAIT_KINDS } from "../constants";
 import {
   publicCapEvents,
@@ -38,7 +39,7 @@ import {
 } from "../db";
 import { HOUR_SPENDER_KIND } from "../gate/situation";
 import { poolExhausted, slotStartOf } from "../pacing";
-import { runsOutAt } from "../plan";
+import { peopleBudget, runsOutAt } from "../plan";
 import { readPlanPeople } from "../plan-stats";
 import { publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
@@ -277,7 +278,7 @@ export class PublicCapAlertRepository {
 
   /** One case per day: from the first sign that the credits end until they last. */
   private static async updateCase(
-    cap: { amount: number; spend: number },
+    cap: { amount: number; spend: number; buyers: number },
     exhausted: boolean,
     day: { utcDay: string; start: Date; now: Date },
     logger: EndpointLogger,
@@ -296,7 +297,7 @@ export class PublicCapAlertRepository {
     const endsAt = exhausted
       ? null
       : runsOutAt({
-          capAmount: cap.amount,
+          capAmount: peopleBudget(cap.amount, cap.buyers),
           spent: cap.spend,
           recentPerHour: perHour,
           now,
@@ -321,6 +322,7 @@ export class PublicCapAlertRepository {
       runsOutAt: endsAt?.toISOString() ?? null,
       cap: cap.amount,
       spent: cap.spend,
+      buyers: cap.buyers,
       perHour,
       usdPerCredit,
       newPeoplePerHour:
@@ -382,19 +384,21 @@ export class PublicCapAlertRepository {
         return success({ alertsSent: 0 });
       }
 
+      const buyers = await readBuyersSpend(db, now);
+      const budget = peopleBudget(cap.amount, buyers);
       // The pool is used up once spend reaches the cap, once the leftover is
       // too small to ever serve a request, or once a request was refused for
       // lack of pool (prod 2026-12-14: 2.38 of 22,000 left, spend never
       // reached the cap, so the 100% mail never fired).
       const exhausted =
         options.poolRefusing === true ||
-        poolExhausted(cap.amount, cap.spend, cap.pacing.exhaustedPercent);
+        poolExhausted(budget, cap.spend, cap.pacing.exhaustedPercent);
 
       const byHours = cap.pacing.rule === "hours";
       const hourly =
         byHours && cap.alerts.hourlyAlertEnabled
           ? await this.sendHourlyAlert(
-              cap,
+              { amount: budget, spend: cap.spend },
               utcDay,
               start,
               now,
@@ -404,7 +408,12 @@ export class PublicCapAlertRepository {
             )
           : "skipped";
 
-      await this.updateCase(cap, exhausted, { utcDay, start, now }, logger);
+      await this.updateCase(
+        { amount: cap.amount, spend: cap.spend, buyers },
+        exhausted,
+        { utcDay, start, now },
+        logger,
+      );
 
       return hourly === "failed"
         ? fail({

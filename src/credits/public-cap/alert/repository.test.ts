@@ -104,6 +104,8 @@ beforeAll(async () => {
     signed_up_at timestamp
   );
   CREATE TABLE credit_wallets (id uuid PRIMARY KEY, user_id uuid, lead_id uuid);
+  CREATE TABLE credit_packs (wallet_id uuid, type text);
+  CREATE TABLE payment_transactions (user_id uuid, status text, amount numeric);
   CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, linked_at timestamp);
   CREATE TABLE chat_threads (id uuid PRIMARY KEY, lead_id uuid, user_id uuid);
   CREATE TABLE chat_messages (thread_id uuid, role text, created_at timestamp);
@@ -136,7 +138,8 @@ beforeEach(async () => {
   await pg.exec(`
     TRUNCATE alert_cases, alert_case_events, public_free_tier_daily_cap, public_cap_alert_state, public_cap_hourly_alert_state,
       credit_transactions, public_cap_spenders, public_cap_events, leads,
-      user_lead_links, chat_threads, chat_messages, credit_wallets;
+      user_lead_links, chat_threads, chat_messages, credit_wallets,
+      credit_packs, payment_transactions;
     INSERT INTO public_free_tier_daily_cap (cap_amount, spend_today, last_reset_at)
       VALUES (5000, 0, '2026-12-02 00:01');
     UPDATE public_free_tier_daily_cap SET pacing = pacing || '{"rule":"hours"}';
@@ -364,6 +367,34 @@ it("says when the credits end, for how many people, and with which command they 
   expect(mail?.text).toContain("credits_public-cap_POST --capAmount=6500");
   expect(mail?.text).toContain("credits_public-cap_POST --capAmount=5000");
   expect(mail?.text).toContain("Each person uses more than yesterday");
+});
+
+it("shows buyers' free credits beside the pool, and never raises both above the ceiling", async () => {
+  const buyer = "3f0c5b0e-8f5e-4f0a-9a53-6a4a3f6f0b11";
+  await busyDay();
+  await pg.query(
+    "INSERT INTO payment_transactions VALUES ($1, 'enums.paymentStatus.succeeded', 8)",
+    [buyer],
+  );
+  await pg.exec(`
+    INSERT INTO public_cap_spenders (day, kind, key, spend) VALUES
+      ('2026-12-02', 'buyers', '00', 2000), ('2026-12-02', 'buyers', '09', 1200);
+    INSERT INTO credit_transactions (amount, created_at, metadata, model_id) VALUES
+      (-3200, '2026-12-02 07:00', '{"publicCapUserId":"${buyer}","freeCreditsUsed":3200}', 'model-b'),
+      (-50, '2026-12-01 07:00', '{"publicCapUserId":"${buyer}","freeCreditsUsed":50}', 'model-b');
+  `);
+  // 3,200 of buyers leave 14,800 of 15,000, and 14,300 are spent.
+  await setCap(15000);
+  await spend(14300);
+  await PublicCapAlertRepository.check(logger, t, at);
+  const mail = send.mock.calls[0]?.[0];
+  expect(mail?.text).toContain("14,300 of 14,800 free credits");
+  expect(mail?.text).toContain("17,500 of at most 18,000");
+  expect(mail?.text).toContain("3,200");
+  // No higher amount helps: the ceiling is reached with the buyers.
+  expect(mail?.text).not.toContain("--capAmount=");
+  // What people without a plan used is not blamed on the buyers.
+  expect(mail?.text).not.toContain("model-b");
 });
 
 it("writes again only when it gets worse, when a raised amount runs out as well, and at the end", async () => {

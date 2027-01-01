@@ -54,6 +54,12 @@ export const translations: typeof enTranslations = {
     capAmount: {
       content: "दैनिक सीमा",
     },
+    allFreeUse: {
+      content: "आज के सभी मुफ़्त क्रेडिट, ख़रीदारों समेत",
+    },
+    freeUseSplit: "बिना प्लान वाले लोग {{people}}, ख़रीदार {{buyers}}",
+    poolReduced:
+      "ख़रीदारों ने इतना इस्तेमाल किया कि बाकी लोगों को आज {{cap}} की जगह {{pool}} मिलेंगे",
     remainingToday: {
       content: "आज बचे हुए",
     },

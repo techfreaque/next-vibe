@@ -7,6 +7,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { isBuyer } from "../../anti-farming/quota";
 import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
@@ -25,9 +26,11 @@ const rowsSchema = z.array(
     yesterday_consumers: z.coerce.number(),
     signups: z.coerce.number(),
     yesterday_signups: z.coerce.number(),
+    yesterday_buyers: z.coerce.number(),
   }),
 );
 
+/** What people without a plan used. Buyers only as yesterday's sum. */
 export async function loadFreeTierMailBreakdown(
   start: Date,
   now: Date,
@@ -56,6 +59,9 @@ export async function loadFreeTierMailBreakdown(
           AND amount < 0
           AND (metadata ->> 'freeCreditsUsed')::numeric > 0
           AND ${notSignupCarryover}
+      ), buyers AS (
+        SELECT account_id FROM (SELECT DISTINCT account_id FROM debits) accounts
+        WHERE ${isBuyer(sql`(CASE WHEN account_id ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN account_id::uuid END)`)}
       ), attributed AS (
         SELECT debits.*, lead.geo_country,
           CASE WHEN account_id IS NOT NULL THEN lead.source END AS signup_source,
@@ -71,6 +77,7 @@ export async function loadFreeTierMailBreakdown(
         LEFT JOIN ${leads} lead ON lead.id = CASE
           WHEN debits.lead_id ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
           THEN debits.lead_id::uuid END
+        WHERE NOT EXISTS (SELECT 1 FROM buyers WHERE buyers.account_id = debits.account_id)
       ), grouped AS (
         SELECT item.kind, item.label,
           coalesce(sum(credits) FILTER (WHERE current_day), 0) AS today,
@@ -98,11 +105,13 @@ export async function loadFreeTierMailBreakdown(
         count(DISTINCT consumer) FILTER (WHERE current_day) AS consumers,
         count(DISTINCT consumer) FILTER (WHERE NOT current_day) AS yesterday_consumers,
         (SELECT signups FROM signup_counts) AS signups,
-        (SELECT yesterday_signups FROM signup_counts) AS yesterday_signups
+        (SELECT yesterday_signups FROM signup_counts) AS yesterday_signups,
+        (SELECT coalesce(sum(credits), 0) FROM debits JOIN buyers USING (account_id)
+          WHERE NOT current_day) AS yesterday_buyers
       FROM attributed
       UNION ALL
       SELECT kind, label,
-        rank, today, yesterday, 0, 0, 0, 0 FROM ranked WHERE rank <= 5
+        rank, today, yesterday, 0, 0, 0, 0, 0 FROM ranked WHERE rank <= 5
       ORDER BY kind, today DESC, label
     `);
     const parsed = rowsSchema.parse(rows);
@@ -124,6 +133,7 @@ export async function loadFreeTierMailBreakdown(
       yesterdayPeople: total.yesterday_consumers,
       signups: total.signups,
       yesterdaySignups: total.yesterday_signups,
+      yesterdayBuyers: total.yesterday_buyers,
       groups,
     };
   } catch (error) {

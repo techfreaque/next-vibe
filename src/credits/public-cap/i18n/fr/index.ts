@@ -58,6 +58,12 @@ export const translations: typeof enTranslations = {
     capAmount: {
       content: "Plafond quotidien",
     },
+    allFreeUse: {
+      content: "Tous les crédits gratuits du jour, acheteurs compris",
+    },
+    freeUseSplit: "Personnes sans offre {{people}}, acheteurs {{buyers}}",
+    poolReduced:
+      "Les acheteurs en ont tant utilisé que les autres ont {{pool}} au lieu de {{cap}} aujourd’hui",
     remainingToday: {
       content: "Restant aujourd'hui",
     },

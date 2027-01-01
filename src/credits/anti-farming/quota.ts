@@ -12,6 +12,7 @@ import {
   lte,
   notInArray,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
@@ -26,6 +27,8 @@ import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { hostingAsnForIp } from "@/leads/geo/asn/lookup";
+import { paymentTransactions } from "@/payment/db";
+import { PaymentStatus } from "@/payment/enum";
 
 import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
@@ -213,26 +216,34 @@ async function everGrantedClaim(
   return row !== undefined;
 }
 
-/** Did the account ever buy credits (one-off pack or subscription)? */
+/**
+ * Did the account ever buy credits (one-off pack or subscription)? The ledger
+ * deletes a pack with its last credit, so the payment counts as well.
+ */
+export function isBuyer(userId: SQL): SQL<boolean> {
+  // Aliases, because a select from one table prints columns without their table.
+  return sql<boolean>`(EXISTS (
+    SELECT 1 FROM ${creditPacks} pack
+    JOIN ${creditWallets} wallet ON wallet.id = pack.wallet_id
+    WHERE wallet.user_id = ${userId}
+      AND pack.type IN (${CreditPackType.PERMANENT}, ${CreditPackType.SUBSCRIPTION})
+  ) OR EXISTS (
+    SELECT 1 FROM ${paymentTransactions} payment
+    WHERE payment.user_id = ${userId}
+      AND payment.status = ${PaymentStatus.SUCCEEDED} AND payment.amount > 0
+  ))`;
+}
+
 export async function hasPurchased(
   userId: string,
   reader: Pick<typeof db, "select"> = db,
 ): Promise<boolean> {
-  const [purchase] = await reader
-    .select({ id: creditPacks.id })
-    .from(creditPacks)
-    .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))
-    .where(
-      and(
-        eq(creditWallets.userId, userId),
-        inArray(creditPacks.type, [
-          CreditPackType.PERMANENT,
-          CreditPackType.SUBSCRIPTION,
-        ]),
-      ),
-    )
+  const [account] = await reader
+    .select({ buyer: isBuyer(sql`${userId}::uuid`) })
+    .from(users)
+    .where(eq(users.id, userId))
     .limit(1);
-  return purchase !== undefined;
+  return account?.buyer;
 }
 
 /** Eligible accounts draw from their own or a related free pool. */

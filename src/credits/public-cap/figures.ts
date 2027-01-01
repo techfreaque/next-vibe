@@ -75,6 +75,7 @@ const CREDIT_UNIT = { kind: "credits" } satisfies SenseUnit;
 type FigureOutput = Pick<
   PublicCapGetResponseOutput,
   | "dailyBudget"
+  | "allFreeUse"
   | "hourlyBudget"
   | "capStage"
   | "spentCredits"
@@ -123,10 +124,32 @@ export function publicCapFigures(
           kind: "goal",
           unit: CREDIT_UNIT,
           current: cap.spendToday,
-          target: cap.capAmount,
+          target: cap.freeUse.poolToday,
           note: t("get.resetAt", {
             time: time.format(new Date(cap.lastResetAt)),
           }),
+        }
+      : undefined,
+    allFreeUse: wants("allFreeUse")
+      ? {
+          kind: "goal",
+          unit: CREDIT_UNIT,
+          current: cap.freeUse.total,
+          target: cap.freeUse.ceiling,
+          note: [
+            t("get.freeUseSplit", {
+              people: credits.format(cap.spendToday),
+              buyers: credits.format(cap.freeUse.buyers),
+            }),
+            cap.freeUse.poolToday < cap.capAmount
+              ? t("get.poolReduced", {
+                  pool: credits.format(cap.freeUse.poolToday),
+                  cap: credits.format(cap.capAmount),
+                })
+              : undefined,
+          ]
+            .filter(Boolean)
+            .join(" · "),
         }
       : undefined,
     hourlyBudget: wants("hourlyBudget")

@@ -42,7 +42,7 @@ beforeAll(async () => {
     CREATE TABLE public_cap_spenders (day text, kind text, key text, spend numeric, updated_at timestamp);
     CREATE TABLE public_cap_reservations (
       id uuid primary key default gen_random_uuid(), pool_key text not null, lead_id text,
-      ip_hash text, amount numeric not null, expires_at timestamp not null, created_at timestamp default now());
+      ip_hash text, amount numeric not null, is_buyer boolean not null default false, expires_at timestamp not null, created_at timestamp default now());
     CREATE TABLE public_cap_events (id uuid primary key default gen_random_uuid(), kind text,
       lead_id text, ip_hash text, model text, cost numeric, spend_today numeric, cap_amount numeric,
       hits int default 1, created_at timestamp default now());
