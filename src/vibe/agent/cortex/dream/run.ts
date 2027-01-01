@@ -20,7 +20,6 @@ import {
 import { Platform } from "next-vibe/platforms/platforms";
 import { isDrainRequested } from "next-vibe/platforms/web/drain";
 
-import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
 import { queueEmbedding } from "../embeddings/auto-embed";
 import { CortexCreditFeature } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -51,13 +50,9 @@ import {
 const PIECE_TOKENS = 40_000;
 const MAX_PIECES = 10;
 
-/** The fields of an AI run, because old tasks still come in as one. */
-type DreamRunResult = AiStreamRunPostResponseOutput &
-  Pick<DreamRunResponseOutput, "memoryRun">;
-
 export async function runDream(
   params: DreamRunParams,
-): Promise<ResponseType<DreamRunResult>> {
+): Promise<ResponseType<DreamRunResponseOutput>> {
   const { data, user, locale, logger, toolExecutionContext, taskId } = params;
   const { t } = scopedTranslation.scopedT(locale);
   const now = new Date();
@@ -341,14 +336,7 @@ export async function runDream(
   }
   return success({
     text: done.told || null,
-    promptTokens: dream.spent.promptTokens,
-    completionTokens: dream.spent.completionTokens,
-    creditCost: dream.spent.credits,
-    threadId: dream.last?.threadId ?? null,
-    lastAiMessageId: dream.last?.lastAiMessageId ?? null,
-    threadTitle: dream.last?.threadTitle ?? null,
-    threadCreatedAt: dream.last?.threadCreatedAt ?? null,
-    preCallResults: [],
+    creditCost: dream.spent,
     memoryRun: {
       changeId: done.changed.size > 0 ? runId : null,
       messages: done.messages,

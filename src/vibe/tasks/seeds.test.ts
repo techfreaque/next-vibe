@@ -3,20 +3,27 @@ import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { AI_RUN_ALIAS } from "../agent/ai-stream/run/constants";
 import { chatSettings } from "../agent/chat/settings/db";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
+  DREAM_DEFAULT_PROMPT,
   DREAM_DEFAULT_SCHEDULE,
   LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
   LEGACY_DREAM_DEFAULT_SCHEDULE,
   LEGACY_MAMA_DEFAULT_SCHEDULE,
   MAMA_DEFAULT_SCHEDULE,
 } from "../agent/chat/settings/pulse/constants";
+import {
+  CORTEX_DREAM_RUN_ALIAS,
+  DREAM_SKILL_ID,
+} from "../agent/cortex/dream/constants";
 import { cronTasks } from "./cron/db";
 import { isCronTaskDue } from "./cron-formatter";
 import { CronTaskPriority, TaskCategory } from "./enum";
@@ -375,4 +382,78 @@ test("migrateLegacyTaskInputs moves an untouched legacy default input and keeps 
     .from(cronTasks)
     .where(eq(cronTasks.id, "provider-cost-settle"));
   expect(custom?.taskInput).toEqual({ batchSize: 120, dryRun: false });
+});
+
+test("migrateMemoryRunTasks gives the memory run its own route and leaves every other run", async () => {
+  const { migrateMemoryRunTasks } = await import("./seeds");
+  const userId = "44444444-4444-4444-8444-444444444444";
+  const folder = "55555555-5555-4555-8555-555555555555";
+  const favorite = "66666666-6666-4666-8666-666666666666";
+  const ours = {
+    skill: DREAM_SKILL_ID,
+    prompt: DREAM_DEFAULT_PROMPT,
+    maxTurns: 10,
+    subFolderId: folder,
+    excludeMemories: false,
+  };
+  const inputs: Record<string, Record<string, WidgetData>> = {
+    "memory-plain": ours,
+    "memory-favorite": { ...ours, favoriteId: favorite },
+    "memory-null": { ...ours, favoriteId: null },
+    "memory-own-words": { ...ours, prompt: "Sort my recipes." },
+    "memory-other-skill": { ...ours, skill: "hermes-autopilot" },
+  };
+  const lastExecutedAt = new Date("2026-12-31T02:17:00Z");
+  await db.insert(cronTasks).values(
+    Object.entries(inputs).map(([id, taskInput]) => ({
+      id,
+      shortId: id,
+      routeId: AI_RUN_ALIAS,
+      displayName: "Dreaming",
+      category: TaskCategory.SYSTEM,
+      schedule: "17 2 * * *",
+      priority: CronTaskPriority.LOW,
+      taskInput,
+      lastExecutedAt,
+      userId,
+    })),
+  );
+
+  expect(await migrateMemoryRunTasks(logger)).toBe(3);
+  expect(await migrateMemoryRunTasks(logger)).toBe(0);
+
+  const rows = await db
+    .select()
+    .from(cronTasks)
+    .where(eq(cronTasks.userId, userId));
+  expect(
+    Object.fromEntries(
+      rows.map(({ id, routeId, taskInput }) => [id, { routeId, taskInput }]),
+    ),
+  ).toEqual({
+    "memory-plain": {
+      routeId: CORTEX_DREAM_RUN_ALIAS,
+      taskInput: { subFolderId: folder },
+    },
+    "memory-favorite": {
+      routeId: CORTEX_DREAM_RUN_ALIAS,
+      taskInput: { favoriteId: favorite, subFolderId: folder },
+    },
+    "memory-null": {
+      routeId: CORTEX_DREAM_RUN_ALIAS,
+      taskInput: { subFolderId: folder },
+    },
+    "memory-own-words": {
+      routeId: AI_RUN_ALIAS,
+      taskInput: inputs["memory-own-words"],
+    },
+    "memory-other-skill": {
+      routeId: AI_RUN_ALIAS,
+      taskInput: inputs["memory-other-skill"],
+    },
+  });
+  // It must not start at once because it moved.
+  expect(rows.map((row) => row.lastExecutedAt)).toEqual(
+    rows.map(() => lastExecutedAt),
+  );
 });

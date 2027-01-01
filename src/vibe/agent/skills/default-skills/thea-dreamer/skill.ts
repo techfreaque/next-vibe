@@ -37,7 +37,6 @@ export const theaDreamerSkill: Skill = {
 
   // Tending the files is the job the user switched it on for.
   changesFilesUnasked: true,
-  needsNewInput: true,
 
   // Background agents don't show in the public skills browser
   userRole: [],

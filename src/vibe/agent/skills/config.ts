@@ -143,11 +143,6 @@ export interface Skill {
    * the list first (cortex/_shared/change-scope.ts). In code only.
    */
   changesFilesUnasked?: true;
-  /**
-   * Works on what is new since its last run. The scheduler starts it only when
-   * there is something (chat/settings/pulse/new-input.ts). In code only.
-   */
-  needsNewInput?: true;
   /** Publishing status: DRAFT (private), PUBLISHED (public store), UNLISTED (link-only). */
   status?: string;
   /** When this skill was last published. */

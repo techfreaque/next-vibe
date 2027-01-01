@@ -207,7 +207,6 @@ export const translations: typeof enTranslations = {
         endedEarly: "Terminó antes de tiempo",
         text: "El texto de respuesta de AI (impuestos por etiquetas de pensamiento). Null si el modelo no produce salida.",
         promptTokens: "Prompt tokens consumption (input cost)",
-        memoryRun: "Revisión de memoria",
         completionTokens: "Tokens de terminación generadas (gasto de salida)",
         creditCost:
           "Créditos cobrados por esta carrera. Null for incognito runs.",

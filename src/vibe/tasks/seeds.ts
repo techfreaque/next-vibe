@@ -9,11 +9,13 @@
 
 import { and, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 
+import { AI_RUN_ALIAS } from "../agent/ai-stream/run/constants";
 import { chatSettings } from "../agent/chat/settings/db";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
+  DREAM_DEFAULT_PROMPT,
   DREAM_DEFAULT_SCHEDULE,
   LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
   LEGACY_DREAM_DEFAULT_SCHEDULE,
@@ -24,6 +26,10 @@ import {
   STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
   STORAGE_PURGE_TASK_ID,
 } from "../agent/chat/storage/storage-purge/constants";
+import {
+  CORTEX_DREAM_RUN_ALIAS,
+  DREAM_SKILL_ID,
+} from "../agent/cortex/dream/constants";
 import { getPreferredToolName } from "../core/core-utils/path";
 import type { WidgetData } from "../core/utils/json";
 import { db } from "../database";
@@ -109,6 +115,7 @@ async function upsertTaskDefinitions(logger: EndpointLogger): Promise<void> {
   // operator or user schedules.
   await migrateLegacyMinuteZeroSchedules(taskRows, logger);
   await migrateLegacyTaskInputs(taskRows, logger);
+  await migrateMemoryRunTasks(logger);
 
   // The renamed cleanup endpoint has its own seeded task. Retire the old
   // schedule while keeping its execution history and the replacement's settings.
@@ -167,6 +174,38 @@ async function upsertTaskDefinitions(logger: EndpointLogger): Promise<void> {
   logger.debug(
     `Successfully upserted ${taskRows.length} cron task definitions`,
   );
+}
+
+/**
+ * The nightly memory run has a route of its own. Until 2027-01 it was an AI run
+ * of the Dreamer with our instructions. One with the person's own stays that.
+ */
+export async function migrateMemoryRunTasks(
+  logger: EndpointLogger,
+): Promise<number> {
+  const input = cronTasks.taskInput;
+  const moved = await db
+    .update(cronTasks)
+    .set({
+      routeId: CORTEX_DREAM_RUN_ALIAS,
+      taskInput: sql`jsonb_strip_nulls(jsonb_build_object('favoriteId', ${input}->'favoriteId', 'subFolderId', ${input}->'subFolderId'))`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(cronTasks.routeId, AI_RUN_ALIAS),
+        isNotNull(cronTasks.userId),
+        sql`${input}->>'skill' = ${DREAM_SKILL_ID}`,
+        sql`${input}->>'prompt' = ${DREAM_DEFAULT_PROMPT}`,
+      ),
+    )
+    .returning({ id: cronTasks.id });
+  if (moved.length > 0) {
+    logger.info("Moved memory runs to their own route", {
+      moved: moved.length,
+    });
+  }
+  return moved.length;
 }
 
 /**

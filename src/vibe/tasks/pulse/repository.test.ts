@@ -1014,7 +1014,8 @@ test("a task whose claim fails stays due and does not stop the others", async ()
   }
 });
 
-test.each([AI_RUN_ALIAS, CORTEX_DREAM_RUN_ALIAS])("a scheduled %s with nothing new is recorded without asking a model", async (routeId) => {
+test("a memory run with nothing new is recorded without asking a model", async () => {
+  const routeId = CORTEX_DREAM_RUN_ALIAS;
   const { PulseHealthRepository } = await import("./repository");
   await db.insert(cronTasks).values({
     id: idleTaskId,

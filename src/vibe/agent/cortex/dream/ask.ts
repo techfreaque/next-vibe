@@ -20,7 +20,6 @@ import {
 } from "../../ai-stream/models";
 import { estimateRequestMessageTokens } from "../../ai-stream/repository/context/request-input";
 import { resolveModelSkill } from "../../ai-stream/repository/model-choice/modality-resolver";
-import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
 import { HeadlessRun } from "../../ai-stream/run/headless-run";
 import { resolveRunFavorite } from "../../ai-stream/run/run-favorite";
 import { getEnvAvailability } from "../../availability/env-availability";
@@ -97,9 +96,8 @@ export interface DreamQuestion<T> {
 
 /** Everything one run asks, under one title and one mark. */
 export class DreamAsker {
-  /** What the run has spent, and its last turn. */
-  readonly spent = { credits: 0, promptTokens: 0, completionTokens: 0 };
-  last: AiStreamRunPostResponseOutput | null = null;
+  /** The credits the run has spent. */
+  spent = 0;
 
   private constructor(
     private readonly params: DreamRunParams,
@@ -184,7 +182,7 @@ export class DreamAsker {
     const { t } = scopedTranslation.scopedT(locale);
     let credits = already?.credits ?? 0;
     const taken = already && read(already.text);
-    this.spent.credits += credits;
+    this.spent += credits;
     if (taken) {
       return success({ answer: taken, credits });
     }
@@ -224,11 +222,8 @@ export class DreamAsker {
       if (!turn.success) {
         return turn;
       }
-      this.last = turn.data;
       credits += turn.data.creditCost ?? 0;
-      this.spent.credits += turn.data.creditCost ?? 0;
-      this.spent.promptTokens += turn.data.promptTokens ?? 0;
-      this.spent.completionTokens += turn.data.completionTokens ?? 0;
+      this.spent += turn.data.creditCost ?? 0;
       if (toolExecutionContext.abortSignal.aborted) {
         return fail({
           message: t("dream.stopped"),

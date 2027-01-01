@@ -19,7 +19,10 @@ import { CronTasksRepository } from "next-vibe/tasks/cron/repository";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import { DREAM_SKILL_ID } from "../../../cortex/dream/constants";
+import {
+  CORTEX_DREAM_RUN_ALIAS,
+  DREAM_SKILL_ID,
+} from "../../../cortex/dream/constants";
 import { ensureStandardFolder } from "../../folders/standard";
 import type { ChatSettings } from "../db";
 import {
@@ -152,22 +155,27 @@ export async function ensureDreamTask(
 
   const { id: subFolderId } = await ensureStandardFolder(userId, "dreams");
 
-  const taskInput: Record<string, WidgetData> = {
-    favoriteId: favoriteId ?? undefined,
-    skill: DREAM_SKILL_ID,
-    prompt,
-    maxTurns: DREAM_MAX_TURNS,
-    rootFolderId: DefaultFolderId.BACKGROUND,
-    subFolderId,
-    appendThreadId: undefined,
-    excludeMemories: false,
-  };
+  // With instructions of their own it is a normal run of the Dreamer.
+  const isMemoryRun = prompt === DREAM_DEFAULT_PROMPT;
+  const routeId = isMemoryRun ? CORTEX_DREAM_RUN_ALIAS : AI_RUN_ALIAS;
+  const taskInput: Record<string, WidgetData> = isMemoryRun
+    ? { favoriteId, subFolderId }
+    : {
+        favoriteId,
+        skill: DREAM_SKILL_ID,
+        prompt,
+        maxTurns: DREAM_MAX_TURNS,
+        rootFolderId: DefaultFolderId.BACKGROUND,
+        subFolderId,
+        appendThreadId: undefined,
+        excludeMemories: false,
+      };
 
   return CronTasksRepository.saveTask(
     {
       id,
       shortId: id,
-      routeId: AI_RUN_ALIAS,
+      routeId,
       displayName: "Dreaming",
       description:
         "AI reorganizes your cortex while you sleep - consolidates memories, cleans up documents, surfaces what matters.",
@@ -184,7 +192,7 @@ export async function ensureDreamTask(
     locale,
     logger,
     {
-      routeId: AI_RUN_ALIAS,
+      routeId,
       enabled,
       schedule,
       taskInput,

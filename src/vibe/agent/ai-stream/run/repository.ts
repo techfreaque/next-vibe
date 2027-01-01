@@ -118,15 +118,6 @@ export class AiStreamRunRepository {
     }
 
     const run = { ...params, data, toolExecutionContext: transport.data };
-    // The Dreamer reads what is new in priced pieces, on schedule or by hand.
-    const { cronTaskId } = transport.data;
-    if (cronTaskId && !user.isPublic && !data.name) {
-      const { isDreamRun } = await import("../../cortex/dream/input");
-      if (isDreamRun(data)) {
-        const { runDream } = await import("../../cortex/dream/run");
-        return runDream({ ...run, user, taskId: cronTaskId });
-      }
-    }
     const hasOwnerOptions = Boolean(
       data.promptFile ||
       data.interactiveMode ||

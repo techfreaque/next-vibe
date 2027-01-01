@@ -18,7 +18,6 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
-  type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -36,10 +35,6 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { HeadlessRun } from "../../ai-stream/run/headless-run";
-import aiRunEndpoints, {
-  type AiStreamRunPostResponseOutput,
-} from "../../ai-stream/run/definition";
-import { AiStreamRunRepository } from "../../ai-stream/run/repository";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
@@ -122,7 +117,7 @@ async function said(content: string): Promise<void> {
   });
 }
 
-function run(): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
+function run(): ReturnType<typeof runDream> {
   return runDream({
     data: {
       skill: "thea-dreamer",
@@ -736,54 +731,23 @@ describe("the memory run as its own endpoint", () => {
         cronTaskId,
       },
     });
-  /** What every task of today does. */
-  const viaAiRun = (): ReturnType<typeof AiStreamRunRepository.run> =>
-    AiStreamRunRepository.run({
-      data: aiRunEndpoints.POST.requestSchema.parse({
-        skill: "thea-dreamer",
-        prompt: DREAM_DEFAULT_PROMPT,
-      }),
-      user: account.user,
-      locale: defaultLocale,
-      logger,
-      platform: Platform.CRON,
-      t: aiStreamTranslation.scopedT(defaultLocale).t,
-      toolExecutionContext: {
-        ...makeHeadlessContext(new AbortController().signal, undefined, "UTC"),
-        cronTaskId: taskId,
-      },
-    });
-  /** The same night both ways. Only the mark and the ids are new each time. */
-  const night = async (
-    start: () => Promise<
-      ResponseType<
-        Pick<AiStreamRunPostResponseOutput, "text" | "creditCost" | "memoryRun">
-      >
-    >,
-  ) => {
+  it("gives back the text, the price and the receipt, and nothing else", async () => {
     await said("The pond is ready.");
     asked.length = 0;
     answers = [
       answer(['<write path="/memories/pond.md">\nA pond.\n</write>'], "Pond."),
     ];
-    const result = await start();
-    if (!result.success) {
-      expect.unreachable(result.message);
-    }
-    const { text, creditCost, memoryRun } = result.data;
-    return {
-      text,
-      creditCost,
-      requests: asked.length,
-      memoryRun: { ...memoryRun, changeId: typeof memoryRun?.changeId },
-    };
-  };
-
-  it("gives the same result as the run through ai-run", async () => {
-    await night(viaAiRun);
-    const old = await night(viaAiRun);
-    expect(old).toMatchObject({ text: "Pond.", creditCost: 2, requests: 1 });
-    expect(await night(() => viaEndpoint(taskId))).toEqual(old);
+    const result = await viaEndpoint(taskId);
+    expect(result.success && result.data).toEqual({
+      text: "Pond.",
+      creditCost: 2,
+      memoryRun: expect.objectContaining({
+        changeId: expect.any(String),
+        messages: 1,
+        changed: expect.arrayContaining(["/memories/pond.md"]),
+      }),
+    });
+    expect(asked).toHaveLength(1);
   }, 60_000);
 
   it("refuses a call without a scheduled task and reads nothing", async () => {

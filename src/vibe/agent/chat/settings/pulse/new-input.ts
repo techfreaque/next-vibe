@@ -1,49 +1,23 @@
 import "server-only";
 
 /**
- * Whether a scheduled run has anything to work on. Checked before the model is
- * asked: a night on which nothing changed costs nothing.
+ * Whether the nightly memory run has anything to work on. Checked before the
+ * model is asked: a night on which nothing changed costs nothing.
  */
-import type { WidgetData } from "next-vibe/core/utils/json";
-
-import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { CORTEX_DREAM_RUN_ALIAS } from "../../../cortex/dream/constants";
-import {
-  dreamInput,
-  dreamProgress,
-  isDreamRun,
-} from "../../../cortex/dream/input";
+import { dreamInput, dreamProgress } from "../../../cortex/dream/input";
 
 export interface ScheduledRun {
   routeId: string;
   userId: string | null;
-  taskInput: Record<string, WidgetData>;
 }
 
-/** The Dreamer with its own instructions, by its route or as an AI run. */
-function isMemoryRun({
-  routeId,
-  taskInput: { skill, prompt },
-}: ScheduledRun): boolean {
-  return (
-    routeId === CORTEX_DREAM_RUN_ALIAS ||
-    (routeId === AI_RUN_ALIAS &&
-      typeof skill === "string" &&
-      typeof prompt === "string" &&
-      isDreamRun({ skill, prompt }))
-  );
-}
-
-/**
- * True when the Dreamer has read everything there is. A run with instructions
- * of its own always goes ahead: what it needs is up to them.
- */
+/** True when the memory run has read everything there is. */
 export async function hasNothingNew(
-  task: ScheduledRun,
+  { routeId, userId }: ScheduledRun,
   now: Date,
 ): Promise<boolean> {
-  const { userId } = task;
-  if (userId === null || !isMemoryRun(task)) {
+  if (userId === null || routeId !== CORTEX_DREAM_RUN_ALIAS) {
     return false;
   }
   const { items } = await dreamInput(

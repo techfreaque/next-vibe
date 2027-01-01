@@ -491,14 +491,6 @@ export function skillChangesFilesUnasked(skillId: string): boolean {
   );
 }
 
-/** Whether a scheduled run of a built-in skill waits for something new. */
-export function skillNeedsNewInput(skillId: string): boolean {
-  const { skillId: bareId } = parseSkillId(skillId);
-  return DEFAULT_SKILLS.some(
-    (skill) => skill.id === bareId && skill.needsNewInput === true,
-  );
-}
-
 /** The rules a skill binds the assistant with, built-in or custom. */
 export async function resolveSkillGuardrails(
   skillId: string,

@@ -208,7 +208,6 @@ export const translations: typeof enTranslations = {
         endedEarly: "Arrêté avant la fin",
         text: "Texte de la réponse de l'IA (balises think retirées). Null si le modèle n'a rien produit.",
         promptTokens: "Tokens de prompt consommés (coût en entrée)",
-        memoryRun: "Passage de mémoire",
         completionTokens: "Tokens de complétion générés (coût en sortie)",
         creditCost:
           "Crédits facturés pour cette exécution. Null pour les exécutions incognito.",

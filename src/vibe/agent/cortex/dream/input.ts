@@ -27,23 +27,11 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { DREAM_DEFAULT_PROMPT } from "../../chat/settings/pulse/constants";
 import { stripThinkTags } from "../../media/text-to-speech/content-processing";
-import { skillNeedsNewInput } from "../../skills/resolve/resolver";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexRevisionSource } from "../revisions/enum";
 import { cortexDreamPieces } from "./db";
 import { isRunFile } from "./paths";
-
-/** The Dreamer with its own instructions. With others it is a normal run. */
-export function isDreamRun(
-  input: Partial<Record<"skill" | "prompt", string | null>>,
-): boolean {
-  return (
-    Boolean(input.skill && skillNeedsNewInput(input.skill)) &&
-    input.prompt === DREAM_DEFAULT_PROMPT
-  );
-}
 
 /** A first run looks back this far: what lies before is history, not news. */
 const FIRST_LOOK_MS = 48 * 60 * 60 * 1000;

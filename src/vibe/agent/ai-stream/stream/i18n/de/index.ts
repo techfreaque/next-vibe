@@ -206,7 +206,6 @@ export const translations: typeof enTranslations = {
         endedEarly: "Vorzeitig beendet",
         text: "Antworttext der KI (Think-Tags entfernt). Null wenn das Modell keine Ausgabe erzeugt hat.",
         promptTokens: "Verbrauchte Prompt-Token (Eingabekosten)",
-        memoryRun: "Gedächtnislauf",
         completionTokens: "Erzeugte Completion-Token (Ausgabekosten)",
         creditCost:
           "Abgerechnete Credits für diesen Lauf. Null bei Inkognito-Läufen.",

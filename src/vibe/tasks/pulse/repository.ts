@@ -10,7 +10,6 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
 
-import { AI_RUN_ALIAS } from "../../agent/ai-stream/run/constants";
 import { CORTEX_DREAM_RUN_ALIAS } from "../../agent/cortex/dream/constants";
 import { PUBLIC_RULES_VERSION } from "../../agent/models/uncensored-consent/constants";
 import { getFullPath } from "../../core/core-utils/path";
@@ -900,10 +899,7 @@ export class PulseHealthRepository {
       resolvedTaskName = await translateTaskName(dbTask, userLocale);
       const startedAt = new Date();
 
-      if (
-        dbTask.routeId === AI_RUN_ALIAS ||
-        dbTask.routeId === CORTEX_DREAM_RUN_ALIAS
-      ) {
+      if (dbTask.routeId === CORTEX_DREAM_RUN_ALIAS) {
         const { hasNothingNew } =
           await import("../../agent/chat/settings/pulse/new-input");
         if (await hasNothingNew(dbTask, startedAt)) {

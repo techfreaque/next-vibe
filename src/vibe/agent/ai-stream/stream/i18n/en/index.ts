@@ -204,7 +204,6 @@ export const translations = {
         endedEarly: "Ended early",
         text: "The AI's response text (think-tags stripped). Null if the model produced no output.",
         promptTokens: "Prompt tokens consumed (input cost)",
-        memoryRun: "Memory run",
         completionTokens: "Completion tokens generated (output cost)",
         creditCost: "Credits charged for this run. Null for incognito runs.",
         threadId:

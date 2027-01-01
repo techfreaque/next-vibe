@@ -202,7 +202,7 @@ export class CortexDreamRepository {
       });
     }
     const { runDream } = await import("./run");
-    const result = await runDream({
+    return runDream({
       data: {
         favoriteId: data.favoriteId,
         subFolderId: data.subFolderId,
@@ -219,10 +219,5 @@ export class CortexDreamRepository {
       toolExecutionContext,
       taskId: cronTaskId,
     });
-    if (!result.success) {
-      return result;
-    }
-    const { text, creditCost, memoryRun } = result.data;
-    return success({ text, creditCost, memoryRun });
   }
 }

@@ -38,7 +38,6 @@ import {
   hasPublicThreadCategory,
   publicThreadPlacementErrorMap,
 } from "../../chat/threads/public-placement";
-import { memoryRunSchema } from "../../cortex/dream/constants";
 import { SKILL_CREATOR_ID, SKILLS_LIST_ALIAS } from "../../skills/constants";
 import {
   ChatModelId,
@@ -603,14 +602,6 @@ const { POST: runPost } = createEndpoint({
             }),
           },
         }),
-      }),
-
-      /** Only a nightly memory run has it: what it read, changed and left. */
-      memoryRun: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "run.post.response.memoryRun",
-        hidden: true,
-        schema: memoryRunSchema.optional(),
       }),
 
       // A terminal window stays open after the call: its result comes through

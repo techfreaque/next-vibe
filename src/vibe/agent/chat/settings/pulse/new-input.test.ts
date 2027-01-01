@@ -19,7 +19,6 @@ import {
 } from "../../../cortex/revisions/enum";
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
-import { DREAM_DEFAULT_PROMPT } from "./constants";
 import { hasNothingNew, type ScheduledRun } from "./new-input";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -27,10 +26,9 @@ const now = new Date("2026-12-28T02:30:00Z");
 const daysAgo = (days: number): Date => new Date(now.getTime() - days * DAY);
 let userId = "";
 
-const task = (input: ScheduledRun["taskInput"] = {}): ScheduledRun => ({
-  routeId: AI_RUN_ALIAS,
+const task = (routeId = CORTEX_DREAM_RUN_ALIAS): ScheduledRun => ({
+  routeId,
   userId,
-  taskInput: { skill: "thea-dreamer", prompt: DREAM_DEFAULT_PROMPT, ...input },
 });
 
 async function wrote(
@@ -157,20 +155,7 @@ it("runs for a message, an answer in a background chat or a changed file", async
   }
 });
 
-it("knows the memory run by its own route, too", async () => {
+it("always starts an AI run: what it needs is up to its instructions", async () => {
   await reset();
-  const run = { routeId: CORTEX_DREAM_RUN_ALIAS, userId, taskInput: {} };
-  expect(await hasNothingNew(run, now)).toBe(true);
-  await wrote(daysAgo(0.5), DefaultFolderId.PRIVATE, ChatMessageRole.USER);
-  expect(await hasNothingNew(run, now)).toBe(false);
-});
-
-it("always runs with own instructions, and for skills that work on their own", async () => {
-  await reset();
-  expect(await hasNothingNew(task({ prompt: "Write me a poem." }), now)).toBe(
-    false,
-  );
-  expect(await hasNothingNew(task({ skill: "hermes-autopilot" }), now)).toBe(
-    false,
-  );
+  expect(await hasNothingNew(task(AI_RUN_ALIAS), now)).toBe(false);
 });
