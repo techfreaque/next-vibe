@@ -336,15 +336,7 @@ export function PaymentBatchCreateWidget({
           <ResultBanner
             variant={payDayOver ? "warning" : "success"}
             title={payDayOver ?? t("create.widget.dryRunTitle")}
-            message={[
-              payDayOver ? t("payDay.otherwiseFine") : null,
-              t("create.widget.dryRunMessage", {
-                count: data.itemCount,
-                total: formatMoney(data.controlSum, data.currency, locale),
-              }),
-            ]
-              .filter(Boolean)
-              .join(" ")}
+            message={payDayOver ? t("payDay.otherwiseFine") : undefined}
           />
         ) : null
       }

@@ -84,6 +84,12 @@ export function AdminForm({
     </CompactFieldHelpContext.Provider>
   );
   const keepInView = stickyPrimaryAction || Boolean(selection);
+  // On a phone they share a row, so the footer leaves room for the form.
+  const besides = secondaryActions && (
+    <Div className="flex flex-wrap gap-2 [&>*]:flex-auto @md:contents">
+      {secondaryActions}
+    </Div>
+  );
   const footer = (primaryAction || secondaryActions || selection) && (
     <Div
       data-form-footer={keepInView ? "" : undefined}
@@ -115,8 +121,8 @@ export function AdminForm({
           {selection}
         </Div>
       ) : null}
-      {inTools ? primaryAction : secondaryActions}
-      {inTools ? secondaryActions : primaryAction}
+      {inTools ? primaryAction : besides}
+      {inTools ? besides : primaryAction}
     </Div>
   );
   return (
