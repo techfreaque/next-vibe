@@ -12060,7 +12060,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     createActions: ["companies_create_POST"],
     searchTerms: {
-      companies_companyId_get_GET: {
+      "company-get": {
         en: [
           "logo",
           "letterhead",
@@ -12760,7 +12760,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: [
           {
-            alias: "companies_companyId_get_GET",
+            alias: "company-get",
             labels: {
               "en-US": "Company profile",
               "en-GLOBAL": "Company profile",
