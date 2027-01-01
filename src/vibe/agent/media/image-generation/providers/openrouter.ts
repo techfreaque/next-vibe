@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { parseBase64DataUri } from "../../shared/media-generation";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
@@ -24,13 +25,14 @@ import {
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { stoppedMediaCall } from "../../shared/stopped-media-call";
 import { scopedTranslation } from "../i18n";
+import { readImageDimensions } from "../image-dimensions";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
   isOpenRouterMetaPolicyRefusal,
   isUndecodableImageReference,
 } from "../provider-error";
-import { probeReferenceUrl } from "../reference-probe";
+import { probeReferenceUrl, sniffReferenceImageType } from "../reference-probe";
 
 /**
  * OpenRouter dedicated image generation via POST /api/v1/images.
@@ -124,6 +126,28 @@ export function loggableProviderReason(
   return text
     .replace(/(?:https?:\/\/|data:)[^\s"'<>]+/gi, "<url>")
     .slice(0, 400);
+}
+
+/**
+ * What an inline reference really holds, never its content: a provider's
+ * "error processing images[0]" names no reason (prod _OI_aj3f8npBe92u).
+ */
+function inlineReferenceFacts(
+  inputMediaUrl: string | null | undefined,
+): Record<string, string | number | null> {
+  const inline = inputMediaUrl ? parseBase64DataUri(inputMediaUrl) : null;
+  if (!inline) {
+    return {};
+  }
+  const bytes = Buffer.from(inline.base64, "base64");
+  const size = readImageDimensions(bytes);
+  return {
+    referenceContentType: sniffReferenceImageType(bytes),
+    referenceDeclaredType: inline.mimeType,
+    referenceBytes: bytes.byteLength,
+    referenceWidth: size?.width ?? null,
+    referenceHeight: size?.height ?? null,
+  };
 }
 
 /** OpenRouter's 4xx for a ratio the model does not offer. */
@@ -451,6 +475,7 @@ export async function generateWithOpenRouter(params: {
                 : "unclassified",
           promptChars: prompt.length,
           inlineReference: inputMediaUrl?.startsWith("data:") ?? false,
+          ...inlineReferenceFacts(inputMediaUrl),
           hasResponseContentType: response.headers.has("content-type"),
         },
         requestedAspectRatio: aspectRatio ?? null,

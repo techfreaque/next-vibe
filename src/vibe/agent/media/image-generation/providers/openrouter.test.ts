@@ -337,6 +337,58 @@ describe("transient 5xx retry (prod EUzD-EvJt9_JuJto)", () => {
     }
   });
 
+  test("says a picture was unreadable and logs what an inline one held", async () => {
+    const previousKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "test-key";
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const dispatch = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            error: {
+              code: 422,
+              message:
+                "Black Forest Labs submit returned 422: Value error, Error processing images[0]",
+              metadata: { provider_name: "Black Forest Labs" },
+            },
+          },
+          { status: 422, headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+        ),
+      );
+    const gif = Buffer.from("GIF89a\x2c\x01\x18\x01", "latin1");
+    try {
+      const result = await generateWithOpenRouter({
+        providerModel: "black-forest-labs/flux-3-image-klein",
+        prompt: "Offline image fixture",
+        logger,
+        locale: "en-US",
+        inputMediaUrl: `data:image/png;base64,${gif.toString("base64")}`,
+        fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+      });
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+      expect(error).toHaveBeenCalledWith(
+        "[OpenRouter Image] API error",
+        expect.objectContaining({
+          streamFailureEvidence: expect.objectContaining({
+            requestFailureClass: "undecodable-reference",
+            referenceContentType: "image/gif",
+            referenceDeclaredType: "image/png",
+            referenceBytes: 10,
+            referenceWidth: 300,
+            referenceHeight: 280,
+          }),
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      agentEnv.OPENROUTER_API_KEY = previousKey;
+    }
+  });
+
   test("hands HTTP 503 straight back when an alternate route is available for failover", async () => {
     const previousKey = agentEnv.OPENROUTER_API_KEY;
     agentEnv.OPENROUTER_API_KEY = "test-key";
