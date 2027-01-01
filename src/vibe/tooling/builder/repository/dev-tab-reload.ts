@@ -43,6 +43,7 @@ export function describeCaller(
     .map((line) =>
       line
         .trim()
+        .replace(/^at /, "")
         .replaceAll(origin, "")
         .replaceAll(/\?[^:)]*/g, ""),
     );

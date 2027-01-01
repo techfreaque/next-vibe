@@ -1,8 +1,9 @@
-import type {
-  EnvironmentModuleNode,
-  HotPayload,
-  InferCustomEventPayload,
-  Plugin,
+import {
+  type EnvironmentModuleNode,
+  type HotPayload,
+  type InferCustomEventPayload,
+  parseSync,
+  type Plugin,
 } from "vite";
 
 import { Methods } from "../../../core/definition/enums";
@@ -34,6 +35,19 @@ function isDefinition(file: string, sourcePrefix: string): boolean {
     path.startsWith(sourcePrefix) &&
     path.endsWith("/definition.ts")
   );
+}
+
+/** Appended, so that it cannot land inside the code of the file. */
+export function withDefinitionUpdate(
+  code: string,
+  path: string,
+): string | undefined {
+  // A half-written file shows its own error, not one about the added line.
+  if (parseSync(path, code).errors.length > 0) {
+    return undefined;
+  }
+  // The address of the running module, so this is never a second copy.
+  return `${code}\nif (import.meta.hot) { import.meta.hot.acceptExports(${ENDPOINT_EXPORTS}); void import(/* @vite-ignore */ import.meta.url).then((module) => globalThis.__vibeDefinitionLoaded?.(${JSON.stringify(path)}, module)); }\n`;
 }
 
 interface ScopedHmrOptions {
@@ -156,14 +170,11 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
       ) {
         return undefined;
       }
-      const path = JSON.stringify(
-        id.slice(options.sourcePrefix.length).split("?")[0],
-      );
-      // The address of the running module, so this is never a second copy.
-      return {
-        code: `${code}\nif (import.meta.hot) { import.meta.hot.acceptExports(${ENDPOINT_EXPORTS}); void import(/* @vite-ignore */ import.meta.url).then((module) => globalThis.__vibeDefinitionLoaded?.(${path}, module)); }\n`,
-        map: null,
-      };
+      const path = id.slice(options.sourcePrefix.length).split("?")[0] ?? id;
+      const withUpdate = withDefinitionUpdate(code, path);
+      return withUpdate === undefined
+        ? undefined
+        : { code: withUpdate, map: null };
     },
     hotUpdate(update) {
       if (

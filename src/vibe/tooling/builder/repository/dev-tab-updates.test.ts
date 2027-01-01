@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { createTabModules } from "./dev-tab-updates";
+import { createTabModules, cycleFailure } from "./dev-tab-updates";
 
 const origin = "http://localhost:3000";
 const brokenPath = "/src/vibe/agent/skills/default-skills/_shared/companion-selections.ts";
@@ -52,5 +52,33 @@ describe("failed module reload", () => {
     tab.observe({ name: `${origin}${brokenPath}` });
     tab.observe({ name: `${origin}${brokenPath}`, responseStatus: 0 });
     expect(tab.failedOnPageLoad([brokenPath])).toBe(false);
+  });
+});
+
+describe("an update inside an import cycle", () => {
+  const update = { acceptedPath: "/src/a/definition.ts", timestamp: 5 };
+  const failWith = (error: Error) => (): Promise<void> => Promise.reject(error);
+
+  it("keeps the page while the file is half written", async () => {
+    const url = "http://localhost:3000/src/a/definition.ts?t=5";
+    const error = new TypeError(
+      `Failed to fetch dynamically imported module: ${url}`,
+    );
+    expect(await cycleFailure(update, failWith(error))).toBeNull();
+  });
+
+  it("asks for a fresh page when the new code cannot start", async () => {
+    const error = new ReferenceError("Cannot access 'b' before initialization");
+    expect(await cycleFailure(update, failWith(error))).toBe(
+      "src/a/definition.ts changed and cannot start again within its import cycle: Cannot access 'b' before initialization",
+    );
+  });
+
+  it("asks for nothing when the update worked", async () => {
+    const loaded: string[] = [];
+    const reason = await cycleFailure(update, async (url) => {
+      loaded.push(url);
+    });
+    expect([reason, loaded]).toEqual([null, ["/src/a/definition.ts?t=5"]]);
   });
 });

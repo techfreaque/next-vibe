@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import {
   createServer,
   type HotPayload,
+  parseSync,
   type Plugin,
   type ViteDevServer,
 } from "vite";
@@ -28,7 +29,11 @@ import {
   SCOPED_RELOAD_EVENT,
   tabReloadChain,
 } from "./dev-reload-scope";
-import { type ScopedHmr, scopedDevHmr } from "./dev-scoped-hmr";
+import {
+  type ScopedHmr,
+  scopedDevHmr,
+  withDefinitionUpdate,
+} from "./dev-scoped-hmr";
 import { createTabModules, type TabModules } from "./dev-tab-updates";
 
 const ACCEPT = "if (import.meta.hot) { import.meta.hot.accept(); }";
@@ -310,6 +315,29 @@ describe("a change reaches only the tabs that run it", () => {
       Object.values(tabs).map((tab) => tab.isBroken(["/src/bills/total.ts"])),
     ).toEqual([false, true, false, false]);
   });
+});
+
+it("the code added to a definition parses in every definition of the app", () => {
+  const source = join(ROOT_DIR, "src");
+  const broken: string[] = [];
+  let definitions = 0;
+  for (const path of new Bun.Glob("**/definition.ts").scanSync(source)) {
+    definitions++;
+    const code = readFileSync(join(source, path), "utf8");
+    const { errors } = parseSync(
+      path,
+      withDefinitionUpdate(code, path) ?? "the file does not parse",
+    );
+    broken.push(...errors.map(({ message }) => `${path}: ${message}`));
+  }
+  expect(definitions).toBeGreaterThan(1000);
+  expect(broken).toEqual([]);
+});
+
+it("a half-written definition shows its own error", () => {
+  expect(withDefinitionUpdate("export default {", "definition.ts")).toBe(
+    undefined,
+  );
 });
 
 it("Nitro names the changed file when it tells the tabs to reload", () => {

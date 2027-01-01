@@ -21,11 +21,13 @@ import {
   getCurrentPathname,
   reloadPage,
 } from "next-vibe/ui/lib/location";
-import type { ErrorPayload } from "vite";
+import type { ErrorPayload, Update, UpdatePayload } from "vite";
 
+import { CHUNK_LOAD_ERROR_MESSAGE } from "../../../logger/chunk-reload-policy";
 import { createLiveDefinitions } from "./dev-live-definitions";
 import { isHotUpdate } from "./dev-module-versions";
 import {
+  modulePath,
   type ReloadScope,
   SCOPED_ERROR_EVENT,
   SCOPED_RELOAD_EVENT,
@@ -92,6 +94,28 @@ export function createTabModules(): TabModules {
     isBroken: (paths) => paths.some((path) => broken.has(path)),
     failedOnPageLoad: (paths) => paths.some((path) => failedPaths.has(path)),
   };
+}
+
+/**
+ * Why an update inside an import cycle needs a fresh page, or null. Vite
+ * reloads for any failure there, also for a file that is half written and has
+ * its next version a second later: then the page keeps the code it has.
+ */
+export async function cycleFailure(
+  { acceptedPath, timestamp }: Pick<Update, "acceptedPath" | "timestamp">,
+  load: (url: string) => Promise<void>,
+): Promise<string | null> {
+  const [path = "", query] = acceptedPath.split("?");
+  try {
+    // The address Vite just imported, so the answer is the same.
+    await load(`${path}?t=${String(timestamp)}${query ? `&${query}` : ""}`);
+    return null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return CHUNK_LOAD_ERROR_MESSAGE.test(message)
+      ? null
+      : `${path.slice(1)} changed and cannot start again within its import cycle: ${message}`;
+  }
 }
 
 function closeErrorOverlays(): void {
@@ -204,7 +228,26 @@ if (
   });
   // Vite reloads a tab whose first update finds an overlay, because its own
   // overlay then means a failed page load. Here the list above decides that.
-  import.meta.hot.on("vite:beforeUpdate", closeErrorOverlays);
+  const inCycles: Update[] = [];
+  import.meta.hot.on("vite:beforeUpdate", (...payloads: UpdatePayload[]) => {
+    closeErrorOverlays();
+    for (const update of payloads.flatMap(({ updates }) => updates)) {
+      if (update.isWithinCircularImport) {
+        update.isWithinCircularImport = false;
+        inCycles.push(update);
+      }
+    }
+  });
+  import.meta.hot.on("vite:afterUpdate", () => {
+    for (const update of inCycles.splice(0)) {
+      if (tab.hasRequested(modulePath(update.acceptedPath))) {
+        void cycleFailure(update, async (url) => {
+          // Vite adds a query to an address without an origin.
+          await import(/* @vite-ignore */ `${getCurrentOrigin()}${url}`);
+        }).then((reason) => reason && reloadTab(reason));
+      }
+    }
+  });
   import.meta.hot.on(
     SCOPED_ERROR_EVENT,
     (...payloads: ScopedErrorPayload[]) => {
