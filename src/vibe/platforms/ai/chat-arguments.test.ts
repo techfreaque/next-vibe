@@ -13,6 +13,7 @@ import {
   takesChatMedia,
   withChatMediaExamples,
   withoutAbsentFiles,
+  withCurrentChat,
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
 
@@ -471,6 +472,19 @@ describe("fields with one reading", () => {
     ]) {
       expect(withoutEmptyUnknownFields(known, sent)).toBe(sent);
     }
+  });
+});
+
+describe("reading messages without naming a chat", () => {
+  it("means the current chat", () => {
+    for (const tool of ["thread-messages", "vibe_agent_chat_threads_threadId_messages_search_GET"]) {
+      expect(withCurrentChat(tool, { limit: 5 }, "t1")).toEqual({
+        limit: 5,
+        threadId: "t1",
+      });
+    }
+    const named = { threadId: "t2" };
+    expect(withCurrentChat("thread-messages", named, "t1")).toBe(named);
   });
 });
 

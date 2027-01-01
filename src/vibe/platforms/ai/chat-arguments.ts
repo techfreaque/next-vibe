@@ -21,7 +21,10 @@ import {
   onlyChatMediaName,
 } from "../../agent/chat/storage/chat-media-names";
 import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
-import { THREAD_MESSAGE_SEARCH_TOOL } from "../../agent/chat/threads/[threadId]/messages/constants";
+import {
+  THREAD_MESSAGE_SEARCH_TOOL,
+  THREAD_MESSAGES_ALIAS,
+} from "../../agent/chat/threads/[threadId]/messages/constants";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
 import { AUDIO_CONCAT_ALIAS } from "../../agent/media/audio-concat/constants";
 import { AUDIO_TRIM_ALIAS } from "../../agent/media/audio-trim/constants";
@@ -806,13 +809,20 @@ export async function withChatFolder(
   return thread ? { ...input, rootFolderId: thread.rootFolderId } : input;
 }
 
-/** A message search that names no chat means the one it is asked in. */
+/** The tools that read the messages of one chat. */
+const CHAT_MESSAGE_TOOLS: readonly string[] = [
+  THREAD_MESSAGES_ALIAS,
+  THREAD_MESSAGE_SEARCH_TOOL,
+];
+
+/** Reading or searching messages without naming a chat means the current one
+ * (prod V_2jtbhl, OMpngO7p: thread-messages { limit } in its own chat). */
 export function withCurrentChat(
   toolName: string,
   input: WidgetData,
   threadId: string | undefined,
 ): WidgetData {
-  return toolName === THREAD_MESSAGE_SEARCH_TOOL &&
+  return CHAT_MESSAGE_TOOLS.includes(toolName) &&
     threadId &&
     isFields(input) &&
     (input["threadId"] ?? "") === ""
