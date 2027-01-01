@@ -435,7 +435,7 @@ export class MusicGenerationRepository {
 
       // The tool may spend most of its time rendering upstream. Charge and
       // delivery run afterwards, outside this provider wait.
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "generate_music",
         attempts: [
           {

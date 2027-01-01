@@ -3,6 +3,11 @@
  * "Slow turn phase" warning. The tool result the model sees stays unchanged;
  * the turn timing reads this by the AI SDK tool call id once the step ends.
  */
+import {
+  type ReceiptCall,
+  ToolCallReceipts,
+} from "next-vibe/execute-tool/repository/tool-call-receipts";
+
 import type { DirectLaneEvidence } from "./direct-fetch";
 import type { FetchLaneMemory, ScrapeAttempt } from "./scraper/types";
 
@@ -68,43 +73,29 @@ export interface FetchUrlTurnTiming {
   };
 }
 
-const MAX_ENTRIES = 256;
-const timings = new Map<string, FetchUrlTurnTiming>();
+const timings = new ToolCallReceipts<FetchUrlTurnTiming>();
 
 export function recordFetchUrlTurnTiming(
-  toolCallId: string,
+  call: ReceiptCall,
   timing: FetchUrlTurnTiming,
 ): void {
-  timings.delete(toolCallId);
-  timings.set(toolCallId, timing);
-  // Fast calls are never read by a slow-turn warning: keep only recent ones.
-  if (timings.size > MAX_ENTRIES) {
-    const oldest = timings.keys().next().value;
-    if (oldest !== undefined) {
-      timings.delete(oldest);
-    }
-  }
+  timings.set(call, timing);
 }
 
 export function takeFetchUrlTurnTiming(
-  toolCallId: string,
+  call: ReceiptCall,
 ): FetchUrlTurnTiming | undefined {
-  const timing = timings.get(toolCallId);
-  timings.delete(toolCallId);
-  return timing;
+  return timings.take(call);
 }
 
 /** Our own file paths never start an external fetch lane. */
 export function recordFetchLocalFileTiming(
-  toolCallId: string | undefined,
+  call: ReceiptCall,
   startedAt: number,
   localFile: NonNullable<FetchUrlTurnTiming["localFile"]>,
 ): void {
-  if (!toolCallId) {
-    return;
-  }
   const fetchMs = Date.now() - startedAt;
-  recordFetchUrlTurnTiming(toolCallId, {
+  recordFetchUrlTurnTiming(call, {
     localFile,
     fetchMs,
     ownMs: fetchMs,
@@ -123,7 +114,7 @@ export function recordFetchLocalFileTiming(
  * completion; direct site time stays separate.
  */
 export function recordFetchLaneTiming(params: {
-  toolCallId: string | undefined;
+  call: ReceiptCall;
   /** Date.now() when the tool call started. */
   startedAt: number;
   /** Every scraper lane that ran. */
@@ -139,7 +130,7 @@ export function recordFetchLaneTiming(params: {
   scrappeyDeadlineRecorded?: boolean;
 }): void {
   const {
-    toolCallId,
+    call,
     startedAt,
     phases,
     lane,
@@ -151,9 +142,6 @@ export function recordFetchLaneTiming(params: {
     siteRefusalStatus,
     scrappeyDeadlineRecorded,
   } = params;
-  if (!toolCallId) {
-    return;
-  }
   const fetchMs = Date.now() - startedAt;
   const directLaneMs = directLane?.elapsedMs;
   const directLaneTiming = directLane && {
@@ -171,7 +159,7 @@ export function recordFetchLaneTiming(params: {
     // the fetch time, so a slow fetch-url turn shows whether the time was
     // inside the fetch or around it (prod ppUNMVzo 12-15 02:29: a 25.9 s
     // fetch-url step carried no lanes at all).
-    recordFetchUrlTurnTiming(toolCallId, {
+    recordFetchUrlTurnTiming(call, {
       winningLane,
       laneMemory: laneMemory ?? "none",
       fetchMs,
@@ -204,7 +192,7 @@ export function recordFetchLaneTiming(params: {
   );
   const scraperSpanMs = Math.max(0, scraperEndMs - scraperStartMs);
   const loser = phases.find((attempt) => attempt !== lane);
-  recordFetchUrlTurnTiming(toolCallId, {
+  recordFetchUrlTurnTiming(call, {
     winningLane,
     laneMemory: laneMemory ?? "none",
     fetchMs,

@@ -26,7 +26,7 @@ it("keeps the sandbox queue and file timings on a slow run_code warning", () => 
     overtimeMs: 100,
     initialQueuePosition: 2,
   };
-  recordRunCodeTurnTiming(toolCallId, {
+  recordRunCodeTurnTiming({ threadId: undefined, callerToolCallId: toolCallId }, {
     codeWallMs: 758,
     outcome: "finished",
     overhead,

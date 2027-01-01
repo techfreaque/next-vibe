@@ -283,7 +283,7 @@ describe("Venice sound effect (recorded)", () => {
     );
     expect(result.success).toBe(false);
     expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
-    expect(takeMediaToolTiming(toolCallId)).toEqual({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: toolCallId })).toEqual({
       tool: "generate_sound_effect",
       attempts: [
         expect.objectContaining({

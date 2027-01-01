@@ -302,7 +302,7 @@ it.each(["inline", "truncated", "remote"])(
     if (source === "remote") {
       expect(send.mock.calls[0]?.[1]?.body).toContain("data:image/png;base64,");
     }
-    expect(takeMediaToolTiming(callerToolCallId)).toEqual({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toEqual({
       tool: "describe_image",
       resolveMs: 0,
       downloadMs: 0,

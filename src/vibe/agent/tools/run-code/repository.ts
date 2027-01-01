@@ -377,7 +377,7 @@ export class RunCodeRepository {
         outcome.kind === "wall-limit" ||
         outcome.kind === "output-limit"
       ) {
-        recordRunCodeTurnTiming(toolExecutionContext.callerToolCallId, {
+        recordRunCodeTurnTiming(toolExecutionContext, {
           codeWallMs: outcome.wallMs,
           outcome: outcome.kind,
           overhead,
@@ -546,7 +546,7 @@ export class RunCodeRepository {
     });
     const overtimeMs = Math.round(performance.now() - overtimeStartedAt);
 
-    recordRunCodeTurnTiming(toolExecutionContext.callerToolCallId, {
+    recordRunCodeTurnTiming(toolExecutionContext, {
       codeWallMs: outcome.wallMs,
       outcome: "finished",
       overhead: { ...overhead, persistenceMs, overtimeMs },

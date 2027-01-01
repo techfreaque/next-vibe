@@ -232,7 +232,7 @@ it("loads the pictures side by side, answers for the first bad one and keeps the
     expect(result.success ? null : httpFailureSource(result)).toMatchObject({
       evidence: { position: 2 },
     });
-    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
       tool: "concat_image",
       imageCount: 3,
       loadMs: expect.any(Number),

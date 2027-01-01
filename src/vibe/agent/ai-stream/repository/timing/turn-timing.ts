@@ -5,6 +5,7 @@ import { errorResponseSchema } from "next-vibe/core/route/error-response.schema"
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { takeRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
+import type { ReceiptCall } from "next-vibe/execute-tool/repository/tool-call-receipts";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
@@ -169,6 +170,7 @@ export class TurnTiming {
     | ((publishedAtMs: number, queueMs: number) => void)
     | undefined;
 
+  private toolContext: Pick<ReceiptCall, "threadId"> | undefined;
   constructor(
     private readonly startedAt: number,
     httpReceivedAt?: number,
@@ -177,6 +179,15 @@ export class TurnTiming {
       this.phases.httpIntake = Math.round(startedAt - httpReceivedAt);
       this.startedAt = httpReceivedAt;
     }
+  }
+
+  /** The turn's tool context: receipts are kept per thread and call. */
+  bindToolContext(context: Pick<ReceiptCall, "threadId">): void {
+    this.toolContext = context;
+  }
+
+  private receiptCall(callerToolCallId: string): ReceiptCall {
+    return { threadId: this.toolContext?.threadId, callerToolCallId };
   }
 
   private offset(): number {
@@ -626,7 +637,9 @@ export class TurnTiming {
           // The dispatch's own receipt also covers a peer chosen without an
           // instanceId in the model's arguments (prod 12-15: 90 s cortex-tree
           // and ssh-connections-list steps were peer waits with no remote flag).
-          const remoteDispatch = takeRemoteDispatchReceipt(slowest.toolCallId);
+          const remoteDispatch = takeRemoteDispatchReceipt(
+            this.receiptCall(slowest.toolCallId),
+          );
           if (dispatchControls?.remoteInstance || remoteDispatch) {
             step.longestToolRemote = true;
           }
@@ -664,7 +677,9 @@ export class TurnTiming {
               // own time, recorded by fetch-url for this exact tool call.
               // A site refusal (403, 504 ...) returns no page but its lanes
               // still say whose time it was (prod ppUNMVzo 12-11 16:41).
-              const observed = takeFetchUrlTurnTiming(slowest.toolCallId);
+              const observed = takeFetchUrlTurnTiming(
+                this.receiptCall(slowest.toolCallId),
+              );
               if (observed) {
                 step.longestToolFetchUrl = { ...returned, lanes: observed };
               } else {
@@ -674,7 +689,9 @@ export class TurnTiming {
             if (target === RUN_CODE_ALIAS) {
               // Recorded for this call by run_code, also when the program
               // stopped at a sandbox limit (an error with no wall time).
-              const observed = takeRunCodeTurnTiming(slowest.toolCallId);
+              const observed = takeRunCodeTurnTiming(
+                this.receiptCall(slowest.toolCallId),
+              );
               step.longestToolCodeWallMs =
                 observed?.codeWallMs ??
                 (error
@@ -865,7 +882,9 @@ export class TurnTiming {
     }
     this.evidence.slowestToolCallIds.set(index, fallback.toolCallId);
     this.applyToolReceipts(index, fallback.toolCallId);
-    const remoteDispatch = takeRemoteDispatchReceipt(fallback.toolCallId);
+    const remoteDispatch = takeRemoteDispatchReceipt(
+      this.receiptCall(fallback.toolCallId),
+    );
     if (remoteDispatch) {
       step.longestToolRemote = true;
       step.longestToolRemoteDispatch = remoteDispatch;
@@ -874,13 +893,17 @@ export class TurnTiming {
       fallback.toolName === FETCH_URL_ALIAS ||
       fallback.toolName === FETCH_URL_SHORT_ALIAS
     ) {
-      const observed = takeFetchUrlTurnTiming(fallback.toolCallId);
+      const observed = takeFetchUrlTurnTiming(
+        this.receiptCall(fallback.toolCallId),
+      );
       if (observed) {
         step.longestToolFetchUrl = { lanes: observed };
       }
     }
     if (fallback.toolName === RUN_CODE_ALIAS) {
-      const observed = takeRunCodeTurnTiming(fallback.toolCallId);
+      const observed = takeRunCodeTurnTiming(
+        this.receiptCall(fallback.toolCallId),
+      );
       step.longestToolCodeWallMs = observed?.codeWallMs;
       step.longestToolCodeOutcome = observed?.outcome;
       step.longestToolCodeOverhead = observed?.overhead;
@@ -888,13 +911,15 @@ export class TurnTiming {
   }
 
   private applyToolReceipts(index: number, toolCallId: string): void {
-    const mediaTiming = takeMediaToolTiming(toolCallId);
+    const mediaTiming = takeMediaToolTiming(this.receiptCall(toolCallId));
     if (mediaTiming) {
       this.evidence.mediaToolTimings.set(index, mediaTiming);
     } else {
       this.evidence.mediaToolTimings.delete(index);
     }
-    const webSearchTiming = takeWebSearchTurnTiming(toolCallId);
+    const webSearchTiming = takeWebSearchTurnTiming(
+      this.receiptCall(toolCallId),
+    );
     if (webSearchTiming) {
       this.evidence.webSearchTimings.set(index, webSearchTiming);
     } else {

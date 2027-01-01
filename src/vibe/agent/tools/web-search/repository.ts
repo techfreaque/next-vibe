@@ -135,7 +135,7 @@ export class WebSearchRepository {
       attempts: [],
     };
     const record = (): void =>
-      recordWebSearchTurnTiming(toolExecutionContext.callerToolCallId, {
+      recordWebSearchTurnTiming(toolExecutionContext, {
         totalMs: Math.round(performance.now() - startedAt),
         preferenceMs,
         settlementMs: measurements.settlementMs,

@@ -163,7 +163,7 @@ describe("ImageGenerationRepository credit hold lifecycle", () => {
       Platform.NEXT_API,
     );
     expect(ok.success, JSON.stringify(ok)).toBe(true);
-    expect(takeMediaToolTiming("image-timing-fixture")).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: "image-timing-fixture" })).toMatchObject({
       tool: "generate_image",
       referenceMs: 0,
       deliveryMs: expect.any(Number),

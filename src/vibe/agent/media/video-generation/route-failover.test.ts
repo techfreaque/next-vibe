@@ -191,7 +191,7 @@ describe("same-model video route failover", () => {
         expect(!result.success && pendingVideoJobId(result)).toBe("7001");
         expect(openRouter).not.toHaveBeenCalled();
         expect(deduct).not.toHaveBeenCalled();
-        expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+        expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
           tool: "generate_video",
           attempts: [{ provider: ApiProvider.MODELSLAB, requestId: "7001" }],
         });
@@ -241,7 +241,7 @@ describe("same-model video route failover", () => {
         apiProvider: ApiProvider.OPENROUTER,
         providerJobId: "or-video-1",
       });
-      expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+      expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
         tool: "generate_video",
         attempts: [
           {

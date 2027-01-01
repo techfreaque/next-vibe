@@ -20,7 +20,7 @@ it.each([false, true])(
         ...(failed && { outcome: "failed" as const }),
       },
     ];
-    recordMediaToolTiming(toolCallId, { tool: "generate_music", attempts });
+    recordMediaToolTiming({ threadId: undefined, callerToolCallId: toolCallId }, { tool: "generate_music", attempts });
 
     const timing = new TurnTiming(0);
     timing.startStep(0);
@@ -75,7 +75,7 @@ it("attributes slow sound-effect Venice wait (incl. content refusal) to venice-a
       requestId: "req-venice-sfx",
     },
   ];
-  recordMediaToolTiming(toolCallId, {
+  recordMediaToolTiming({ threadId: undefined, callerToolCallId: toolCallId }, {
     tool: "generate_sound_effect",
     attempts,
   });

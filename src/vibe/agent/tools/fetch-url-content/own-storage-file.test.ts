@@ -101,7 +101,7 @@ describe("fetch-url on own chat storage files", () => {
     );
     const callerToolCallId = crypto.randomUUID();
     const result = await fetchAs(url, owner, undefined, callerToolCallId);
-    expect(takeFetchUrlTurnTiming(callerToolCallId)).toMatchObject({
+    expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId })).toMatchObject({
       laneMemory: "none",
       localFile: { operation: "storage-read", lookupMs: expect.any(Number) },
     });
@@ -184,7 +184,7 @@ describe("fetch-url on own chat storage files", () => {
         { preconnect: globalThis.fetch.preconnect },
       ),
     });
-    expect(takeFetchUrlTurnTiming(callerToolCallId)).toMatchObject({
+    expect(takeFetchUrlTurnTiming({ threadId: saveThread, callerToolCallId })).toMatchObject({
       laneMemory: "none",
       localFile: { operation: "storage-copy", lookupMs: expect.any(Number) },
     });

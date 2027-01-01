@@ -235,7 +235,7 @@ describe("video frame (repository + storage + ffmpeg)", () => {
     }
     const toolCallId = crypto.randomUUID();
     const result = await run({}, owner.user, toolCallId);
-    expect(takeMediaToolTiming(toolCallId)).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: toolCallId })).toMatchObject({
       tool: VIDEO_FRAME_ALIAS,
       loadMs: expect.any(Number),
       workspaceWaitMs: expect.any(Number),

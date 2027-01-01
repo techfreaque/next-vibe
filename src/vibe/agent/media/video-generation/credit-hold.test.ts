@@ -149,7 +149,7 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
           providerGenerationTime: null,
         };
         onProviderJobId?.("195872463", jobTiming);
-        snapshotMediaToolTiming(backgroundCallId);
+        snapshotMediaToolTiming({ threadId: undefined, callerToolCallId: backgroundCallId });
         jobTiming.pollCount = 8;
         return success({
           videoUrl: "https://modelslab.example.test/clip.mp4",
@@ -195,7 +195,7 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(deduct).toHaveBeenCalledTimes(1);
     expect(deduct.mock.calls[0]?.[8]).toEqual(["hold-kling-1"]);
     expect(releaseCalls).toEqual([true]);
-    const handoff = takeMediaToolTiming(backgroundCallId);
+    const handoff = takeMediaToolTiming({ threadId: undefined, callerToolCallId: backgroundCallId });
     expect(handoff).toMatchObject({
       tool: "generate_video",
       deliveryMs: 0,
@@ -224,7 +224,7 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(failed.success).toBe(false);
     // Recovery needs the provider as well as its job ID.
     expect(recordJob).toHaveBeenCalledWith("provider-failed-job", ApiProvider.MODELSLAB);
-    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
       tool: "generate_video",
       attempts: [
         { requestId: "provider-failed-job", provider: ApiProvider.MODELSLAB },

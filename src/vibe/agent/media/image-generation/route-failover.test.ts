@@ -274,7 +274,7 @@ describe("same-model image route failover", () => {
         failureKind: "outage",
       }),
     );
-    const timing = takeMediaToolTiming("image-route-failover");
+    const timing = takeMediaToolTiming({ threadId: undefined, callerToolCallId: "image-route-failover" });
     expect(timing).toMatchObject({
       tool: "generate_image",
       attempts: [
@@ -386,7 +386,7 @@ describe("same-model image route failover", () => {
     expect((await generate(single, logger, "image-single-route")).success).toBe(
       false,
     );
-    expect(takeMediaToolTiming("image-single-route")).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: "image-single-route" })).toMatchObject({
       tool: "generate_image",
       attempts: [
         {
@@ -472,7 +472,7 @@ describe("same-model image route failover", () => {
     spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(
       async ({ onProviderJobId }) => {
         onProviderJobId?.("job-at-handoff");
-        snapshotMediaToolTiming(callId);
+        snapshotMediaToolTiming({ threadId: undefined, callerToolCallId: callId });
         onProviderJobId?.("background-job");
         return await unavailable();
       },
@@ -481,7 +481,7 @@ describe("same-model image route failover", () => {
       (await generate(models.ImageGenModelId.NANO_BANANA_3, logger, callId))
         .success,
     ).toBe(false);
-    expect(takeMediaToolTiming(callId)).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callId })).toMatchObject({
       tool: "generate_image",
       attempts: [
         { provider: ApiProvider.AIMLAPI, requestId: "job-at-handoff" },

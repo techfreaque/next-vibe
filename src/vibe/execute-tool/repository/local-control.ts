@@ -199,7 +199,10 @@ export class LocalControl {
     if (controlAction === "detach" || controlAction === "wakeUp") {
       // The turn may end now; the work continues under the task.
       releaseFromStream();
-      snapshotMediaToolTiming(controlCallId);
+      snapshotMediaToolTiming({
+        threadId: ctx.toolExecutionContext.threadId,
+        callerToolCallId: controlCallId,
+      });
       const { LocalExecutionAsync } = await import("./local-async");
       return await LocalExecutionAsync.convertInFlightToAsync({
         ctx,

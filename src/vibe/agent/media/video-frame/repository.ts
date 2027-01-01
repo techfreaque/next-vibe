@@ -112,7 +112,7 @@ export class VideoFrameRepository {
       {
         tool: VIDEO_FRAME_ALIAS,
       };
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+    recordMediaToolTiming(toolExecutionContext, () => ({
       ...timing,
     }));
     const loadStartedAt = performance.now();

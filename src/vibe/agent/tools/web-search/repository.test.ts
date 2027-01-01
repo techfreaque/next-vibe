@@ -182,7 +182,7 @@ describe("web search settlement", () => {
     const attributions = deduct.mock.calls.map((call) => call[6]);
     expect(attributions).toEqual([TOOL_COST_PROVIDERS.MOJEEK]);
     expect(deduct.mock.calls[0]?.[1]).toBe(FEATURE_COSTS.MOJEEK_SEARCH);
-    expect(takeWebSearchTurnTiming(toolCallId)).toMatchObject({
+    expect(takeWebSearchTurnTiming({ threadId: undefined, callerToolCallId: toolCallId })).toMatchObject({
       preferenceMs: expect.any(Number),
       settlementMs: expect.any(Number),
       attempts: [
@@ -495,7 +495,7 @@ describe("web search settlement", () => {
         output: `${t("get.response.output.merged", { engines: "Brave Search, Yep" })} ${t("get.response.output.notWaitedFor", { engines: "Mojeek" })}`,
       },
     });
-    expect(takeWebSearchTurnTiming("silent-engine")?.attempts).toMatchObject([
+    expect(takeWebSearchTurnTiming({ threadId: undefined, callerToolCallId: "silent-engine" })?.attempts).toMatchObject([
       { provider: SearchProvider.BRAVE, outcome: "served" },
       { provider: SearchProvider.MOJEEK, outcome: "open" },
       { provider: SearchProvider.YEP, outcome: "served" },

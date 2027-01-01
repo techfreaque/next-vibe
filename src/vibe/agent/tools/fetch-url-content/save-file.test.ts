@@ -54,7 +54,7 @@ function incognitoCall(
   return {
     ...rootlessToolExecutionContext(),
     callerToolCallId: toolCallId,
-    threadId: crypto.randomUUID(),
+    threadId: toolCallId,
     rootFolderId: DefaultFolderId.INCOGNITO,
   };
 }
@@ -91,7 +91,7 @@ it("records the direct download lane of an incognito saveTo for the slow-turn wa
     });
     expect(result.success, result.success ? "" : result.message).toBe(true);
 
-    const lanes = takeFetchUrlTurnTiming(toolCallId);
+    const lanes = takeFetchUrlTurnTiming(incognitoCall(toolCallId));
     expect(lanes?.winningLane).toBe("direct");
     expect(lanes?.laneMemory).toBe("none");
     if (!lanes?.directLaneMs) {
@@ -123,7 +123,7 @@ it("records the lanes of a saveTo download every lane refused", async () => {
       fetchImpl: slowSite(),
     });
     expect(result.success).toBe(false);
-    const lanes = takeFetchUrlTurnTiming(toolCallId);
+    const lanes = takeFetchUrlTurnTiming(incognitoCall(toolCallId));
     expect(typeof lanes?.directLaneMs).toBe("number");
     expect(lanes?.winningLane).toBeUndefined();
     // The scraper lane ran after the direct lane; the site refused both.
@@ -134,7 +134,7 @@ it("records the lanes of a saveTo download every lane refused", async () => {
 it("records the fetch time when no scraper or direct lane ran", async () => {
   const { recordFetchLaneTiming } = await import("./turn-timing-evidence");
   recordFetchLaneTiming({
-    toolCallId: "call-no-lane",
+    call: { threadId: undefined, callerToolCallId: "call-no-lane" },
     startedAt: Date.now() - 40,
     phases: [],
     lane: undefined,
@@ -143,7 +143,7 @@ it("records the fetch time when no scraper or direct lane ran", async () => {
     cacheLookupMs: 3,
     directLane: undefined,
   });
-  const lanes = takeFetchUrlTurnTiming("call-no-lane");
+  const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "call-no-lane" });
   expect(lanes?.fetchMs).toBeGreaterThanOrEqual(40);
   expect(lanes?.ownMs).toBe(lanes?.fetchMs);
   expect(lanes?.directLaneMs).toBeUndefined();
@@ -192,7 +192,7 @@ it("preserves the robots refusal as a separate saveTo failure class", async () =
       { preconnect: globalThis.fetch.preconnect },
     ),
   });
-  takeFetchUrlTurnTiming(callId);
+  takeFetchUrlTurnTiming(incognitoCall(callId));
   expect(result.success).toBe(false);
   if (!result.success) {
     expect(httpFailureSource(result)).toMatchObject({
@@ -229,7 +229,7 @@ it("names a file over the size limit as such and says that a repeat fails", asyn
       { preconnect: globalThis.fetch.preconnect },
     ),
   });
-  takeFetchUrlTurnTiming(callId);
+  takeFetchUrlTurnTiming(incognitoCall(callId));
   expect(result.success).toBe(false);
   if (!result.success) {
     expect(result.message).toContain("50 MB");
@@ -267,7 +267,7 @@ it("keeps a rejected redirect separate from saveTo argument validation", async (
     toolExecutionContext: incognitoCall(callId),
     fetchImpl,
   });
-  takeFetchUrlTurnTiming(callId);
+  takeFetchUrlTurnTiming(incognitoCall(callId));
   expect(result.success).toBe(false);
   expect(result.success ? null : httpFailureSource(result)).toEqual({
     stage: "handler-result",
@@ -300,7 +300,7 @@ it("keeps a robots reset distinct from a policy denial and never starts a downlo
       { preconnect: globalThis.fetch.preconnect },
     ),
   });
-  const lanes = takeFetchUrlTurnTiming(callId);
+  const lanes = takeFetchUrlTurnTiming(incognitoCall(callId));
   expect(requests).toEqual(["https://example.org/robots.txt"]);
   expect(lanes?.winningLane).toBeUndefined();
   expect(result.success).toBe(false);
@@ -335,7 +335,7 @@ it("reports an empty download when the target responds with HTTP 200", async () 
       { preconnect: globalThis.fetch.preconnect },
     ),
   });
-  takeFetchUrlTurnTiming(callId);
+  takeFetchUrlTurnTiming(incognitoCall(callId));
   expect(result.success).toBe(false);
   if (!result.success) {
     expect(result.message).toBe(t("get.errors.saveTo.empty"));

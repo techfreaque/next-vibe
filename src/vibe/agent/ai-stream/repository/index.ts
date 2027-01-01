@@ -562,6 +562,7 @@ export class AiStreamRepository {
       toolExecutionContext,
       skipAiTurn,
     } = setupResult.data;
+    timing.bindToolContext(toolExecutionContext);
 
     // Relay-injected confirmation gates: the relay target (ws-provider) carries
     // the caller's favorite/skill confirmation requirements here because the

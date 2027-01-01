@@ -280,7 +280,7 @@ export class VideoConcatRepository {
       logger,
       logTag: LOG_TAG,
     });
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+    recordMediaToolTiming(toolExecutionContext, {
       tool: "concat_video",
       loadMs,
       probeMs,

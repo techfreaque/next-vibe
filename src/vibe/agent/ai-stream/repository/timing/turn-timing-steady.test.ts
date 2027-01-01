@@ -1065,7 +1065,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
   } => {
     const timing = new TurnTiming(performance.now());
     timing.startStep(0);
-    recordFetchUrlTurnTiming("slow", {
+    recordFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "slow" }, {
       winningLane: "browser",
       laneMemory: "none",
       fetchMs,
@@ -1177,7 +1177,7 @@ it("keeps a slow image tool warning on the supplier's measured generation", () =
   // Above OpenRouter Seedream 5.5's normal 37.3 s (P99 of delivered images).
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
-  recordMediaToolTiming("slow-image", {
+  recordMediaToolTiming({ threadId: undefined, callerToolCallId: "slow-image" }, {
     tool: "generate_image",
     referenceMs: 200,
     referenceTiming: { resolveMs: 15, fetchMs: 150, normalizeMs: 35 },
@@ -1262,7 +1262,7 @@ it("attributes slow audio description to the provider that actually described it
       requestId: "fixture-audio-receipt",
     },
   ];
-  recordMediaToolTiming("audio-call", {
+  recordMediaToolTiming({ threadId: undefined, callerToolCallId: "audio-call" }, {
     tool: "describe_audio",
     resolveMs: 1_000,
     downloadMs: 500,
@@ -1318,7 +1318,7 @@ it("attributes slow video generation to the video provider with job timing", () 
       },
     },
   ];
-  recordMediaToolTiming("video-call", {
+  recordMediaToolTiming({ threadId: undefined, callerToolCallId: "video-call" }, {
     tool: "generate_video",
     referenceMs: 100,
     deliveryMs: 2_400,
@@ -1527,7 +1527,7 @@ function logMediaTool(
     },
   ];
   recordMediaToolTiming(
-    "media-call",
+    { threadId: undefined, callerToolCallId: "media-call" },
     tool === "describe_video" || tool === "describe_image"
       ? { tool, resolveMs: 30, downloadMs: 0, attempts }
       : { tool, referenceMs: 30, deliveryMs: 700, attempts },
@@ -1616,7 +1616,7 @@ function logOwnMediaTool(
 ): ReturnType<typeof mock> {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
-  recordMediaToolTiming("own-media-call", media);
+  recordMediaToolTiming({ threadId: undefined, callerToolCallId: "own-media-call" }, media);
   timing.sdkStepEnded(0, toolMs + 3_000, 3_000, { "own-media-call": toolMs }, {
     toolCalls: [
       {
@@ -2479,7 +2479,7 @@ it("names a peer that never answered inside the inline wait as the slow tool's c
   // peer that never answered; the model passed no instanceId.
   const timing = new TurnTiming(0);
   timing.startStep(0);
-  recordRemoteDispatchReceipt("peer-call", {
+  recordRemoteDispatchReceipt({ threadId: undefined, callerToolCallId: "peer-call" }, {
     instanceId: "peer-fixture",
     outcome: "wait-upgraded",
     requestTransport: "reverse-ws",
@@ -2530,7 +2530,7 @@ it("names a tool that only the connected instance has as that instance's work", 
   // stood as "[unrecognized]" in the row.
   const timing = new TurnTiming(0);
   timing.startStep(0);
-  recordRemoteDispatchReceipt("own-tool-call", {
+  recordRemoteDispatchReceipt({ threadId: undefined, callerToolCallId: "own-tool-call" }, {
     instanceId: "peer-fixture",
     outcome: "result",
     requestTransport: "reverse-ws",
@@ -2669,7 +2669,7 @@ it("times a tool the loop ran after the SDK refused the call as tool execution, 
         longestOutputGapMs: 300,
       },
     });
-    recordFetchUrlTurnTiming("fallback-call", {
+    recordFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "fallback-call" }, {
       winningLane: "browser",
       laneMemory: "none",
       fetchMs: 34_000,
@@ -2757,7 +2757,7 @@ it("keeps a slow fallback image warning on the supplier after the next step star
     now = 3_000;
     timing.sdkStepEnded(0, 3_000, 2_900, {});
     const endFallback = timing.fallbackToolExecution("fallback-image", "generate_image");
-    recordMediaToolTiming("fallback-image", {
+    recordMediaToolTiming({ threadId: undefined, callerToolCallId: "fallback-image" }, {
       tool: "generate_image",
       referenceMs: 200,
       deliveryMs: 1_000,
@@ -2866,7 +2866,7 @@ it.each([
 it("counts a run_code program stopped at its CPU limit as the model's work (prod 12-19 10:02 IXMP6GBH)", () => {
   // The run stopped after 120 CPU seconds (121 s wall) and returned an error
   // without wallMs; the whole 127 s call warned as our tool execution.
-  recordRunCodeTurnTiming("stopped-call", {
+  recordRunCodeTurnTiming({ threadId: undefined, callerToolCallId: "stopped-call" }, {
     codeWallMs: 121_075,
     outcome: "cpu-limit",
   });
@@ -3348,7 +3348,7 @@ it("includes the provider and local stages of a slow wrapped Web Search", () => 
         },
       ],
     } satisfies Parameters<typeof recordWebSearchTurnTiming>[1];
-    recordWebSearchTurnTiming("search", webSearch);
+    recordWebSearchTurnTiming({ threadId: undefined, callerToolCallId: "search" }, webSearch);
     now = 46_286;
     timing.sdkStepEnded(0, now, 7_224, { search: 39_062 }, {
       toolCalls: [

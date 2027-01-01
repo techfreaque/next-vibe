@@ -291,7 +291,7 @@ export class VideoTrimRepository {
       logger,
       logTag: VideoTrimRepository.LOG_TAG,
     });
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+    recordMediaToolTiming(toolExecutionContext, {
       tool: "trim_video",
       loadMs,
       probeMs,

@@ -205,7 +205,7 @@ export class SoundEffectRepository {
               generated.data.failure.kind === "contentRejected"
             ? (generated.data.failure.providerRequestId ?? providerJobId)
             : providerJobId;
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "generate_sound_effect",
         attempts: [
           {

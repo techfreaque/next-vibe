@@ -312,7 +312,7 @@ export class AudioTrimRepository {
       logger,
       logTag: AudioTrimRepository.LOG_TAG,
     });
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+    recordMediaToolTiming(toolExecutionContext, {
       tool: "trim_audio",
       loadMs,
       probeMs,

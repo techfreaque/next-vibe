@@ -560,7 +560,7 @@ export class TextToSpeechRepository {
         }),
       );
     } finally {
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "text-to-speech",
         storeMs,
         attempts,
@@ -770,7 +770,7 @@ export class TextToSpeechRepository {
         },
       });
       if (!generated.success) {
-        recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        recordMediaToolTiming(toolExecutionContext, {
           tool: "text-to-speech",
           storeMs: 0,
           attempts,
@@ -839,7 +839,7 @@ export class TextToSpeechRepository {
             logger,
           )
         : generated.data.audioUrl;
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "text-to-speech",
         storeMs: Math.round(performance.now() - storeStartedAt),
         attempts,

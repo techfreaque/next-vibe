@@ -441,7 +441,7 @@ export class FetchUrlSaveRepository {
       : undefined;
     const recordLanes = (siteRefusalStatus?: number): void => {
       recordFetchLaneTiming({
-        toolCallId: toolExecutionContext.callerToolCallId,
+        call: toolExecutionContext,
         startedAt,
         phases: scraperPhases,
         lane: scraperLane,

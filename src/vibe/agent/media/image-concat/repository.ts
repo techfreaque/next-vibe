@@ -82,7 +82,7 @@ export class ImageConcatRepository {
       MediaToolTiming,
       { tool: typeof IMAGE_CONCAT_ALIAS }
     > = { tool: IMAGE_CONCAT_ALIAS, imageCount: urls.length };
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+    recordMediaToolTiming(toolExecutionContext, () => ({
       ...timing,
     }));
     const load = async ({

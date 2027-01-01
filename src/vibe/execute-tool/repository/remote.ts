@@ -1373,7 +1373,7 @@ export class RemoteDispatch {
     if (waitMs !== null) {
       // Whose time a long tool step was: the peer's answer, its silence past
       // the inline wait, or a lost result channel (turn-timing.ts).
-      recordRemoteDispatchReceipt(toolExecutionContext.callerToolCallId, {
+      recordRemoteDispatchReceipt(toolExecutionContext, {
         instanceId,
         outcome:
           settledResult === "caller-aborted"

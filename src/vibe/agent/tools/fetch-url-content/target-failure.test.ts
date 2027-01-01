@@ -210,7 +210,7 @@ it.each(outcomes)(
         "Fetch URL error",
         expect.objectContaining({ failureKind: kind }),
       );
-      expect(takeFetchUrlTurnTiming(toolCallId)?.scrappeyDeadlineRecorded).toBe(
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId })?.scrappeyDeadlineRecorded).toBe(
         deadlineRecorded,
       );
     } finally {
@@ -273,7 +273,7 @@ it.each([false, true])(
           ]),
         }),
       );
-      expect(takeFetchUrlTurnTiming(toolCallId)?.scrappeyDeadlineRecorded).toBe(
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId })?.scrappeyDeadlineRecorded).toBe(
         cancelledByHedge ? undefined : true,
       );
     } finally {

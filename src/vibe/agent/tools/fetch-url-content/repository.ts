@@ -92,7 +92,7 @@ export class FetchUrlContentRepository {
         ownFile,
       });
       recordFetchLocalFileTiming(
-        params.toolExecutionContext.callerToolCallId,
+        params.toolExecutionContext,
         ownFileStartedAt,
         { operation: "storage-copy", lookupMs },
       );
@@ -142,11 +142,10 @@ export class FetchUrlContentRepository {
     const caller = user ? { user, toolExecutionContext, logger } : undefined;
     const ownFile = await readOwnCortexFile(url, user, locale, logger);
     if (ownFile) {
-      recordFetchLocalFileTiming(
-        toolExecutionContext.callerToolCallId,
-        localReadStartedAt,
-        { operation: "cortex-read", lookupMs: Date.now() - localReadStartedAt },
-      );
+      recordFetchLocalFileTiming(toolExecutionContext, localReadStartedAt, {
+        operation: "cortex-read",
+        lookupMs: Date.now() - localReadStartedAt,
+      });
       return ownFile;
     }
     const ownStorageStartedAt = Date.now();
@@ -164,11 +163,10 @@ export class FetchUrlContentRepository {
         ownStorageStartedAt,
         caller,
       );
-      recordFetchLocalFileTiming(
-        toolExecutionContext.callerToolCallId,
-        localReadStartedAt,
-        { operation: "storage-read", lookupMs },
-      );
+      recordFetchLocalFileTiming(toolExecutionContext, localReadStartedAt, {
+        operation: "storage-read",
+        lookupMs,
+      });
       return page;
     }
     const refusal = await refusePrivateFileUrl(url, t, locale, caller);
@@ -278,7 +276,7 @@ export class FetchUrlContentRepository {
       scrappeyDeadlineRecorded?: boolean,
     ): void => {
       recordFetchLaneTiming({
-        toolCallId: toolExecutionContext.callerToolCallId,
+        call: toolExecutionContext,
         startedAt,
         phases,
         lane,

@@ -1044,7 +1044,7 @@ export class ImageGenerationRepository {
         let submittedJobId: string | undefined;
         // A chat can move this call to the background while the provider is
         // still running. Freeze the provider wait when the chat lets go.
-        recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+        recordMediaToolTiming(toolExecutionContext, () => ({
           tool: "generate_image",
           referenceMs,
           referenceTiming,
@@ -1739,7 +1739,7 @@ export class ImageGenerationRepository {
       // Reference preparation can account for the whole tool wait even when
       // it refuses before a paid provider attempt exists.
       if (data.inputMediaUrl || providerAttempts.length > 0) {
-        recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        recordMediaToolTiming(toolExecutionContext, {
           tool: "generate_image",
           referenceMs,
           referenceTiming,

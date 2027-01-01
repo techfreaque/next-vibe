@@ -308,7 +308,7 @@ export class ImageAudioVideoRepository {
       logger,
       logTag: LOG_TAG,
     });
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+    recordMediaToolTiming(toolExecutionContext, {
       tool: "image_audio_to_video",
       loadMs,
       workspaceWaitMs,

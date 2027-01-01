@@ -253,7 +253,7 @@ export class VideoAudioExtractRepository {
       logger,
       logTag: VideoAudioExtractRepository.LOG_TAG,
     });
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+    recordMediaToolTiming(toolExecutionContext, {
       tool: "extract_video_audio",
       loadMs,
       probeMs,

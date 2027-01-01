@@ -862,7 +862,7 @@ export class DescribeImageRepository {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     } finally {
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "describe_image",
         resolveMs,
         downloadMs,

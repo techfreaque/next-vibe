@@ -339,7 +339,7 @@ export class VideoAudioMuxRepository {
       logger,
       logTag: VideoAudioMuxRepository.LOG_TAG,
     });
-    recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+    recordMediaToolTiming(toolExecutionContext, {
       tool: "mux_video_audio",
       loadMs,
       probeMs,

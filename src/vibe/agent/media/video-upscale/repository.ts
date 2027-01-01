@@ -233,7 +233,7 @@ async function upscaleVideo(
           await recordProviderJobId?.(jobId, provider);
         },
       });
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: VIDEO_UPSCALE_ALIAS,
         attempts: [
           {

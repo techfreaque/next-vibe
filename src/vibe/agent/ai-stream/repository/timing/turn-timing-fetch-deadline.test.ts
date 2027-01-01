@@ -28,7 +28,7 @@ it.each([true, false])(
       failureStage: "proxy-headers",
     };
     recordFetchLaneTiming({
-      toolCallId,
+      call: { threadId: undefined, callerToolCallId: toolCallId },
       startedAt,
       phases: [lane],
       lane,

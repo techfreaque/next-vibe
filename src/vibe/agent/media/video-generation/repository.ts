@@ -982,7 +982,7 @@ export class VideoGenerationRepository {
       ): void | Promise<void> => {
         routeProviderJobId = jobId;
         routeJobTiming = jobTiming;
-        recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+        recordMediaToolTiming(toolExecutionContext, () => ({
           tool: "generate_video",
           referenceMs,
           referenceTiming,
@@ -1291,7 +1291,7 @@ export class VideoGenerationRepository {
             outcome: "failed",
           }),
         );
-        recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        recordMediaToolTiming(toolExecutionContext, {
           tool: "generate_video",
           referenceMs,
           referenceTiming,
@@ -1351,7 +1351,7 @@ export class VideoGenerationRepository {
           ...(!generationResult.success && { outcome: "failed" as const }),
         },
       );
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "generate_video",
         referenceMs,
         referenceTiming,
@@ -1801,7 +1801,7 @@ export class VideoGenerationRepository {
         referenceMs = Math.round(performance.now() - referenceStartedAt);
       }
       if (providerAttempt || data.frameReferences?.length || seedImageUrl) {
-        recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        recordMediaToolTiming(toolExecutionContext, {
           tool: "generate_video",
           referenceMs,
           referenceTiming,

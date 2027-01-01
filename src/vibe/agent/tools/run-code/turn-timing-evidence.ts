@@ -7,6 +7,10 @@
  * reported as 127 s of our own tool time). Same side channel as fetch-url's
  * lane timing (fetch-url-content/turn-timing-evidence.ts).
  */
+import {
+  type ReceiptCall,
+  ToolCallReceipts,
+} from "next-vibe/execute-tool/repository/tool-call-receipts";
 
 export type RunCodeMountTiming = {
   workspaceIndexMs: number;
@@ -39,31 +43,17 @@ export interface RunCodeTurnTiming {
   };
 }
 
-const MAX_ENTRIES = 256;
-const timings = new Map<string, RunCodeTurnTiming>();
+const timings = new ToolCallReceipts<RunCodeTurnTiming>();
 
 export function recordRunCodeTurnTiming(
-  toolCallId: string | undefined,
+  call: ReceiptCall,
   timing: RunCodeTurnTiming,
 ): void {
-  if (!toolCallId) {
-    return;
-  }
-  timings.delete(toolCallId);
-  timings.set(toolCallId, timing);
-  // Fast calls are never read by a slow-turn warning: keep only recent ones.
-  if (timings.size > MAX_ENTRIES) {
-    const oldest = timings.keys().next().value;
-    if (oldest !== undefined) {
-      timings.delete(oldest);
-    }
-  }
+  timings.set(call, timing);
 }
 
 export function takeRunCodeTurnTiming(
-  toolCallId: string,
+  call: ReceiptCall,
 ): RunCodeTurnTiming | undefined {
-  const timing = timings.get(toolCallId);
-  timings.delete(toolCallId);
-  return timing;
+  return timings.take(call);
 }

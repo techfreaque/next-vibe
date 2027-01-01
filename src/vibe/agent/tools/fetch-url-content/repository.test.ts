@@ -203,7 +203,7 @@ it("reads an own Cortex download link in-process for its owner and never calls t
       success: true,
       data: { content: "owner file body", fetchedUrl: url },
     });
-    expect(takeFetchUrlTurnTiming(callerToolCallId)).toMatchObject({
+    expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
       laneMemory: "none",
       localFile: { operation: "cortex-read", lookupMs: expect.any(Number) },
       ownMs: expect.any(Number),

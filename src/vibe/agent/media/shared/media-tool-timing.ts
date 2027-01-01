@@ -2,6 +2,10 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import {
+  type ReceiptCall,
+  ToolCallReceipts,
+} from "next-vibe/execute-tool/repository/tool-call-receipts";
 
 import {
   extractHeaderRequestId,
@@ -243,49 +247,33 @@ export function isMediaFailureLogged(failure: ErrorResponseType): boolean {
   return loggedMediaFailures.has(failure);
 }
 
-const timings = new Map<
-  string,
+const timings = new ToolCallReceipts<
   MediaToolTiming | (() => MediaToolTiming) | { handoff: MediaToolTiming }
 >();
-const MAX_TIMINGS = 256;
 
 export function recordMediaToolTiming(
-  toolCallId: string | undefined,
+  call: ReceiptCall,
   timing: MediaToolTiming | (() => MediaToolTiming),
 ): void {
-  if (!toolCallId) {
-    return;
-  }
-  const previous = timings.get(toolCallId);
+  const previous = timings.get(call);
   if (previous && typeof previous !== "function" && "handoff" in previous) {
     return;
   }
-  timings.delete(toolCallId);
-  timings.set(toolCallId, timing);
-  if (timings.size > MAX_TIMINGS) {
-    const oldest = timings.keys().next().value;
-    if (oldest !== undefined) {
-      timings.delete(oldest);
-    }
-  }
+  timings.set(call, timing);
 }
 
 /** Freeze the provider wait at the point where an inline call goes to background. */
-export function snapshotMediaToolTiming(toolCallId: string | undefined): void {
-  if (!toolCallId) {
-    return;
-  }
-  const timing = timings.get(toolCallId);
+export function snapshotMediaToolTiming(call: ReceiptCall): void {
+  const timing = timings.get(call);
   if (typeof timing === "function") {
-    timings.set(toolCallId, { handoff: timing() });
+    timings.set(call, { handoff: timing() });
   }
 }
 
 export function takeMediaToolTiming(
-  toolCallId: string,
+  call: ReceiptCall,
 ): MediaToolTiming | undefined {
-  const timing = timings.get(toolCallId);
-  timings.delete(toolCallId);
+  const timing = timings.take(call);
   if (typeof timing === "function") {
     return timing();
   }

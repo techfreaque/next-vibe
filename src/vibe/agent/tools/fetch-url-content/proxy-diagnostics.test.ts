@@ -789,7 +789,7 @@ it.each([
         t,
         { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
-      const lanes = takeFetchUrlTurnTiming(toolCallId);
+      const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId });
       if (refusal) {
         expect(result).toMatchObject({
           success: true,
@@ -973,7 +973,7 @@ it.each([
         t,
         { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
-      const lanes = takeFetchUrlTurnTiming(toolCallId);
+      const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId });
       if (refusal) {
         expect(result).toMatchObject({
           success: true,
@@ -1441,7 +1441,7 @@ describe("Scrappey proxy failures", () => {
           content: "Recovered directly after supplier 403",
         },
       });
-      expect(takeFetchUrlTurnTiming("direct-hold-recovery")).toMatchObject({
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "direct-hold-recovery" })).toMatchObject({
         winningLane: "direct",
         fetchMs: expect.any(Number),
         directLaneMs: expect.any(Number),
@@ -1477,7 +1477,7 @@ describe("Scrappey proxy failures", () => {
         isErrorResponse: true,
         data: { message: t("get.errors.robotsDisallowed") },
       });
-      expect(takeFetchUrlTurnTiming("direct-hold-failure")).toMatchObject({
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "direct-hold-failure" })).toMatchObject({
         winningLane: undefined,
         fetchMs: expect.any(Number),
         directLaneMs: expect.any(Number),
@@ -3005,7 +3005,7 @@ describe("Scrappey proxy failures", () => {
           }),
         );
         expect(error).toHaveBeenCalledTimes(1);
-        const lanes = takeFetchUrlTurnTiming(toolCallId);
+        const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId });
         expect(lanes).toMatchObject({
           winningLane: "request",
           siteRefusalStatus: statusCode,
@@ -3103,7 +3103,7 @@ describe("Scrappey proxy failures", () => {
           });
         }
         expect(attempts).toBe(2);
-        const lanes = takeFetchUrlTurnTiming(toolCallId);
+        const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId });
         expect(lanes).toBeDefined();
         expect(JSON.stringify(lanes)).not.toContain("request-failure-receipt");
         expect(report).toHaveBeenCalledWith(
@@ -3433,7 +3433,7 @@ describe("Scrappey proxy failures", () => {
         expect(call.headers.get("authorization")).toBeNull();
         expect(call.credentials).toBe("omit");
       }
-      expect(takeFetchUrlTurnTiming("direct-recovery")).toMatchObject({
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "direct-recovery" })).toMatchObject({
         winningLane: "direct",
         fetchMs: expect.any(Number),
         directLaneMs: expect.any(Number),
@@ -3514,7 +3514,7 @@ describe("Scrappey proxy failures", () => {
           directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
         }),
       );
-      const failedTiming = takeFetchUrlTurnTiming("no-recovery");
+      const failedTiming = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: "no-recovery" });
       expect(failedTiming?.winningLane).toBeUndefined();
       expect(failedTiming?.directLane).toMatchObject({
         outcome: "robots-disallowed",
@@ -4969,7 +4969,7 @@ describe("Quiet browser hedge", () => {
       );
       expect(second.success).toBe(true);
       expect(seen).toEqual(["browser", "request", "request", "browser"]);
-      const lanes = takeFetchUrlTurnTiming(toolCallId);
+      const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId });
       expect(lanes).toMatchObject({
         winningLane: "browser",
         laneMemory: "browser-host",
@@ -4980,7 +4980,7 @@ describe("Quiet browser hedge", () => {
       expect(lanes?.supplierTransitMs).toBeGreaterThanOrEqual(0);
       expect(lanes?.ownMs).toBeGreaterThanOrEqual(0);
       // Read once: a later step of the turn cannot pick up a stale entry.
-      expect(takeFetchUrlTurnTiming(toolCallId)).toBeUndefined();
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId })).toBeUndefined();
     } finally {
       info.mockRestore();
       scrape.mockRestore();
@@ -6510,7 +6510,7 @@ describe("Quiet browser hedge", () => {
       expect(second.success).toBe(true);
       expect(performance.now() - startedAt).toBeLessThan(2_000);
       expect(seen).toEqual(["browser", "request"]);
-      expect(takeFetchUrlTurnTiming(toolCallId)).toMatchObject({
+      expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId })).toMatchObject({
         winningLane: "request",
         laneMemory: "quiet-browser-host",
       });
@@ -6766,7 +6766,7 @@ describe("Quiet browser hedge", () => {
         data: { statusCode: 422, fetchedUrl: url },
       });
       expect(seen).toEqual(["browser", "request"]);
-      const lanes = takeFetchUrlTurnTiming(toolCallId);
+      const lanes = takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId });
       expect(lanes).toMatchObject({
         winningLane: "request",
         siteRefusalStatus: 422,

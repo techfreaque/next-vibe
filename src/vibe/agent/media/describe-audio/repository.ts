@@ -543,7 +543,7 @@ export class DescribeAudioRepository {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     } finally {
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: "describe_audio",
         resolveMs,
         downloadMs,

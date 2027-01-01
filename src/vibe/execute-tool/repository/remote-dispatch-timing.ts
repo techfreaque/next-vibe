@@ -7,6 +7,11 @@
  */
 import "server-only";
 
+import {
+  type ReceiptCall,
+  ToolCallReceipts,
+} from "next-vibe/execute-tool/repository/tool-call-receipts";
+
 export type RemoteDispatchOutcome =
   | "result"
   | "failed"
@@ -29,30 +34,17 @@ export interface RemoteDispatchReceipt {
   waitMs: number;
 }
 
-const receipts = new Map<string, RemoteDispatchReceipt>();
-const MAX_RECEIPTS = 256;
+const receipts = new ToolCallReceipts<RemoteDispatchReceipt>();
 
 export function recordRemoteDispatchReceipt(
-  toolCallId: string | undefined,
+  call: ReceiptCall,
   receipt: RemoteDispatchReceipt,
 ): void {
-  if (!toolCallId) {
-    return;
-  }
-  receipts.delete(toolCallId);
-  receipts.set(toolCallId, receipt);
-  if (receipts.size > MAX_RECEIPTS) {
-    const oldest = receipts.keys().next().value;
-    if (oldest !== undefined) {
-      receipts.delete(oldest);
-    }
-  }
+  receipts.set(call, receipt);
 }
 
 export function takeRemoteDispatchReceipt(
-  toolCallId: string,
+  call: ReceiptCall,
 ): RemoteDispatchReceipt | undefined {
-  const receipt = receipts.get(toolCallId);
-  receipts.delete(toolCallId);
-  return receipt;
+  return receipts.take(call);
 }

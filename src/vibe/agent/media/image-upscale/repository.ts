@@ -449,7 +449,7 @@ export class ImageUpscaleRepository {
         upscaled.success && upscaled.data.ok
           ? upscaled.data.providerJobId
           : undefined;
-      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+      recordMediaToolTiming(toolExecutionContext, {
         tool: UPSCALE_IMAGE_ALIAS,
         attempts: [
           {

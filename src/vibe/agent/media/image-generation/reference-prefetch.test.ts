@@ -171,7 +171,7 @@ describe("image generation reference links", () => {
     expect(calls.map((call) => call.url)).toEqual([LOOKASIDE]);
     expect(deduct).not.toHaveBeenCalled();
     expect(releaseCalls).toEqual([false]);
-    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
       tool: "generate_image",
       referenceMs: expect.any(Number),
       deliveryMs: 0,
@@ -244,7 +244,7 @@ describe("image generation reference links", () => {
         deadlineExceeded: true,
       },
     });
-    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+    expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
       tool: "generate_image",
       referenceMs: expect.any(Number),
       attempts: [],

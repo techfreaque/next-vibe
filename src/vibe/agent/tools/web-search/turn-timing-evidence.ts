@@ -1,3 +1,8 @@
+import {
+  type ReceiptCall,
+  ToolCallReceipts,
+} from "next-vibe/execute-tool/repository/tool-call-receipts";
+
 import type { SearchProviderValue } from "./enum";
 
 export type SearchAttemptTiming = {
@@ -17,31 +22,17 @@ export type WebSearchTurnTiming = {
   attempts: SearchAttemptTiming[];
 };
 
-// Fast searches never have their timing read by a slow-turn warning.
-const MAX_TIMINGS = 256;
-const timings = new Map<string, WebSearchTurnTiming>();
+const timings = new ToolCallReceipts<WebSearchTurnTiming>();
 
 export function recordWebSearchTurnTiming(
-  toolCallId: string | undefined,
+  call: ReceiptCall,
   timing: WebSearchTurnTiming,
 ): void {
-  if (!toolCallId) {
-    return;
-  }
-  timings.delete(toolCallId);
-  timings.set(toolCallId, timing);
-  if (timings.size > MAX_TIMINGS) {
-    const oldest = timings.keys().next().value;
-    if (oldest !== undefined) {
-      timings.delete(oldest);
-    }
-  }
+  timings.set(call, timing);
 }
 
 export function takeWebSearchTurnTiming(
-  toolCallId: string,
+  call: ReceiptCall,
 ): WebSearchTurnTiming | undefined {
-  const timing = timings.get(toolCallId);
-  timings.delete(toolCallId);
-  return timing;
+  return timings.take(call);
 }
