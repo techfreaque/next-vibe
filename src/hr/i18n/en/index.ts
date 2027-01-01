@@ -564,7 +564,7 @@ export const translations = {
     titleShort: "Enter allowance",
     description: "How many days or hours the person can take in a year.",
     carry: {
-      done: "{{amount}} from {{year}} now count in {{next}}",
+      done: "Carried over from {{year}} to {{next}}: {{amount}}",
       from: "Year the days come from",
       title: "Take over leave from {{year}}",
       help: "The days leave {{year}} and count in {{next}}. Nothing is counted twice.",

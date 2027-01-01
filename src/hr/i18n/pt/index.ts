@@ -576,7 +576,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Registrar direito",
     description: "Quantos dias ou horas a pessoa pode tirar no ano.",
     carry: {
-      done: "{{amount}} de {{year}} agora contam em {{next}}",
+      done: "Transferido de {{year}} para {{next}}: {{amount}}",
       from: "Ano de onde vêm os dias",
       title: "Transferir as férias de {{year}}",
       help: "Os dias saem de {{year}} e contam em {{next}}. Nada conta duas vezes.",

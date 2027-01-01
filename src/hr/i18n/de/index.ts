@@ -580,7 +580,7 @@ export const translations: typeof enTranslations = {
     description:
       "Wie viele Tage oder Stunden die Person in einem Jahr frei nehmen kann.",
     carry: {
-      done: "{{amount}} aus {{year}} zählen jetzt in {{next}}",
+      done: "Von {{year}} nach {{next}} übertragen: {{amount}}",
       from: "Jahr, aus dem die Tage kommen",
       title: "Resturlaub aus {{year}} übernehmen",
       help: "Die Tage gehen aus {{year}} heraus und zählen dann in {{next}}. Nichts zählt doppelt.",

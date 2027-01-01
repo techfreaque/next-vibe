@@ -583,7 +583,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Asignar días",
     description: "Cuántos días u horas puede usar la persona en un año.",
     carry: {
-      done: "{{amount}} de {{year}} cuentan ahora en {{next}}",
+      done: "Traspasado de {{year}} a {{next}}: {{amount}}",
       from: "Año del que vienen los días",
       title: "Traspasar los días de {{year}}",
       help: "Los días salen de {{year}} y cuentan en {{next}}. Nada cuenta dos veces.",

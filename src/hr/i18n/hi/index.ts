@@ -559,7 +559,7 @@ export const translations: typeof enTranslations = {
     titleShort: "कोटा दर्ज करें",
     description: "साल में कितने दिन या घंटे की छुट्टी ली जा सकती है।",
     carry: {
-      done: "{{year}} की {{amount}} अब {{next}} में गिनी जाएँगी",
+      done: "{{year}} से {{next}} में जोड़ी गई छुट्टी: {{amount}}",
       from: "ये दिन किस साल के हैं",
       title: "{{year}} की बची छुट्टी आगे बढ़ाएँ",
       help: "ये दिन {{year}} से हटकर {{next}} में गिने जाते हैं। कुछ भी दो बार नहीं गिना जाता।",

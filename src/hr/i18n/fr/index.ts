@@ -582,7 +582,7 @@ export const translations: typeof enTranslations = {
     description:
       "Combien de jours ou d'heures la personne peut prendre sur l'année.",
     carry: {
-      done: "{{amount}} de {{year}} comptent maintenant en {{next}}",
+      done: "Reporté de {{year}} sur {{next}} : {{amount}}",
       from: "Année d'où viennent les jours",
       title: "Reporter les congés de {{year}}",
       help: "Les jours quittent {{year}} et comptent en {{next}}. Rien n'est compté deux fois.",

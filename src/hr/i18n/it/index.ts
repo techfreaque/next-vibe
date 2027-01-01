@@ -585,7 +585,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Inserisci giorni",
     description: "Quanti giorni o ore la persona può usare in un anno.",
     carry: {
-      done: "{{amount}} del {{year}} contano ora nel {{next}}",
+      done: "Riportato dal {{year}} al {{next}}: {{amount}}",
       from: "Anno da cui vengono i giorni",
       title: "Riporta le ferie del {{year}}",
       help: "I giorni escono dal {{year}} e valgono nel {{next}}. Niente conta due volte.",

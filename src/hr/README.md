@@ -18,7 +18,9 @@ Rules that several tools share are in `shared/`:
 - `country-rules.ts`: public holidays per country and region. A new country or a
   changed law goes here and nowhere else.
 - `work-calendar.ts`: on which days somebody works and what leave costs.
-- `time-off.ts`: allowance, approved and waiting days per year.
+- `time-off.ts`: allowance, approved and waiting days per year, and what moved
+  from one year into the next. A carried allowance names its old year
+  (`carried_from_year`): the days leave that year and count in the new one.
 - `balance-text.ts`: the reason for a balance in words.
 - `access.ts`: who may see and change what.
 

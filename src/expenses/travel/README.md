@@ -17,7 +17,11 @@ its own id, and the report links back.
   `trip-payback.tsx` shows it, `trip-estimate.tsx` shows it while typing.
 - `orders/shared/trip-report.ts`: the one expense report of a trip.
 - `logbook/shared/odometer.ts`: whether a drive fits between its neighbours.
-  `date-fit.tsx` is the warning with the way out.
+  It also names the reading a late drive starts or ends with. Drives that
+  contradict each other around a date give no suggestion: `date-fit.tsx` names
+  both and the way out.
+- `logbook/shared/use-book-readings.ts`: keeps both boxes at what the book says
+  for the chosen day, until the person types a reading.
 
 A drive is never changed silently: each correction and cancellation stays in
 its history with the reason.
