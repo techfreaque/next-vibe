@@ -14,6 +14,8 @@ export const translations: typeof enTranslations = {
       "Kartu, alamat tagihan, dan IP berasal dari tiga negara, tanpa 3D Secure.",
     newBuyerAccounts:
       "Setelah pembelian ini, seseorang mencoba kartu lain lewat profil Whop lain.",
+    cardTesting:
+      "Setelah pembelian ini, akun mencoba beberapa kartu lain dengan nama berbeda.",
     unusedPlanPack:
       "Paket kredit dibeli pada langganan baru yang hampir belum dipakai.",
     blockedCard: "Kartu ini milik akun yang pembayaran kartunya diblokir.",

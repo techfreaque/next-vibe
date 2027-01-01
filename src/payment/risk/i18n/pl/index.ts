@@ -89,6 +89,8 @@ export const translations: typeof enTranslations = {
       "Pakiet kredytów do nowego planu, który prawie nie był używany",
     stolenCard:
       "Karta, adres rozliczeniowy i IP z trzech krajów, bez 3D Secure",
+    foreignCardNewAccount:
+      "Karta z innego kraju niż adres rozliczeniowy, nowe konto, bez 3D Secure",
     missingEvidence: "Brak danych do oceny ryzyka płatności",
   },
 };

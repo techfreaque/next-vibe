@@ -4,6 +4,7 @@ import type { ProtectiveRefundT } from "./i18n";
 export const automaticRefundReasons = [
   "threeCountries",
   "newBuyerAccounts",
+  "cardTesting",
   "unusedPlanPack",
   "blockedCard",
   "issuerFlag",

@@ -806,9 +806,9 @@ export class PaymentRepository {
               }
             } else if (outcome === "inserted" || outcome === "updated") {
               try {
-                const { blockCardTestingAfterFailure } =
+                const { blockCardAfterFailedAttempt } =
                   await import("./risk/card-block/card-testing");
-                await blockCardTestingAfterFailure(eventData.id, logger);
+                await blockCardAfterFailedAttempt(eventData.id, logger);
               } catch (error) {
                 logger.error("Card testing check failed", {
                   paymentId: eventData.id,

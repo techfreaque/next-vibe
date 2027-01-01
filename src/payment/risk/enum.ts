@@ -73,5 +73,6 @@ export const {
   CONFIRMED_FRAUD: "signal.confirmedFraud",
   PACK_UNUSED_SUBSCRIPTION: "signal.packUnusedSubscription",
   STOLEN_CARD: "signal.stolenCard",
+  FOREIGN_CARD_NEW_ACCOUNT: "signal.foreignCardNewAccount",
   MISSING_EVIDENCE: "signal.missingEvidence",
 });

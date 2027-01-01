@@ -12,6 +12,8 @@ export const translations = {
       "Card, billing address and IP were in three countries, without 3D Secure.",
     newBuyerAccounts:
       "After this purchase somebody tried another card under another Whop profile.",
+    cardTesting:
+      "After this purchase the account tried several other cards under different names.",
     unusedPlanPack:
       "A credit pack was bought on a new plan that was barely used.",
     blockedCard:

@@ -14,16 +14,22 @@ import type { PaymentAlertFacts } from "./alert/facts";
 import { METHOD_REVIEW_WINDOW_MS } from "./attempt-rules";
 
 /** Why a person has to decide on a payment. One alert per payment and reason. */
-type RiskReviewReason = "clearScore" | "issuerFlag" | "methodVelocity";
+type RiskReviewReason =
+  | "clearScore"
+  | "cardTesting"
+  | "issuerFlag"
+  | "methodVelocity";
 
 const claimKeys: Record<RiskReviewReason, string> = {
   clearScore: "riskReviewAlertedAt",
+  cardTesting: "cardTestingAlertedAt",
   issuerFlag: "issuerFlagReviewedAt",
   methodVelocity: "methodVelocityAlertedAt",
 };
 
 const reviewEvents = {
   clearScore: PaymentAlertEvent.FRAUD_RULE,
+  cardTesting: PaymentAlertEvent.FRAUD_RULE,
   issuerFlag: PaymentAlertEvent.FLAGGED,
   methodVelocity: PaymentAlertEvent.MANY_METHODS,
 } as const;

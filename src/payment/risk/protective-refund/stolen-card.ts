@@ -8,7 +8,13 @@ import { z } from "zod";
 import { paymentTransactions } from "../../db";
 import { PaymentProvider, PaymentStatus } from "../../enum";
 import { whopAttemptEvidenceSchema } from "../../providers/whop/attempt-evidence";
+import { RAPID_CARD_MIN_CARDS } from "../attempt-activity";
+import {
+  cardPaymentBlockDecisions,
+  cardPaymentBlockReasons,
+} from "../card-block/db";
 import { loadWhopEvidence } from "../provider-evidence";
+import { sendRiskReviewAlert } from "../review-alert";
 import { protectiveRefundPayments } from "./db";
 import { runCardRiskRefund } from "./engine";
 import {
@@ -20,7 +26,7 @@ import { maybeSendCompletedProtectiveRefund } from "./send-mail";
 
 export type StolenCardReason = Extract<
   AutomaticRefundReason,
-  "threeCountries" | "newBuyerAccounts"
+  "threeCountries" | "newBuyerAccounts" | "cardTesting"
 >;
 
 const attemptMetadataSchema = z.object({
@@ -28,6 +34,31 @@ const attemptMetadataSchema = z.object({
 });
 
 const cardProviders = [PaymentProvider.WHOP, PaymentProvider.STRIPE];
+
+/** Settled card payments of the buyer that no refund case holds yet. */
+function openCardPayments(
+  userId: string,
+): Promise<{ id: string; intent: string | null }[]> {
+  return db
+    .select({
+      id: paymentTransactions.id,
+      intent: paymentTransactions.providerPaymentIntentId,
+    })
+    .from(paymentTransactions)
+    .leftJoin(
+      protectiveRefundPayments,
+      eq(protectiveRefundPayments.paymentId, paymentTransactions.id),
+    )
+    .where(
+      and(
+        eq(paymentTransactions.userId, userId),
+        eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+        inArray(paymentTransactions.provider, cardProviders),
+        isNull(protectiveRefundPayments.paymentId),
+      ),
+    )
+    .orderBy(asc(paymentTransactions.createdAt));
+}
 
 /**
  * Stolen-card pattern (Max 2026-12-18), independent of usage: refund every
@@ -40,22 +71,7 @@ export async function refundStolenCardPayments(
   logger: EndpointLogger,
   provider: ProtectiveRefundProvider = protectiveRefundProvider,
 ): Promise<{ started: boolean; noticeSent: boolean }> {
-  const rows = await db
-    .select({ id: paymentTransactions.id })
-    .from(paymentTransactions)
-    .leftJoin(
-      protectiveRefundPayments,
-      eq(protectiveRefundPayments.paymentId, paymentTransactions.id),
-    )
-    .where(
-      and(
-        eq(paymentTransactions.userId, input.userId),
-        eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
-        inArray(paymentTransactions.provider, cardProviders),
-        isNull(protectiveRefundPayments.paymentId),
-      ),
-    )
-    .orderBy(asc(paymentTransactions.createdAt));
+  const rows = await openCardPayments(input.userId);
   if (!rows.length) {
     return { started: false, noticeSent: false };
   }
@@ -87,6 +103,66 @@ export async function refundStolenCardPayments(
       .join(","),
   });
   return { started: true, noticeSent: notice === "sent" };
+}
+
+/**
+ * An account that tests cards has settled payments: give them back before the
+ * cardholder's bank asks for them. The app does it by itself when several
+ * different cards failed and one of the payments passed no 3D Secure. With
+ * fewer cards, only verified payments or a buyer we approved by ID, a person
+ * decides.
+ */
+export async function settleAfterCardTesting(
+  input: { userId: string; attemptId: string; failedCards: number },
+  logger: EndpointLogger,
+  provider: ProtectiveRefundProvider = protectiveRefundProvider,
+  alert: typeof sendRiskReviewAlert = sendRiskReviewAlert,
+): Promise<"refunded" | "review" | "none"> {
+  const { userId, attemptId, failedCards } = input;
+  const open = await openCardPayments(userId);
+  const newest = open.at(-1);
+  if (!newest) {
+    return "none";
+  }
+  const [evidence, [approved]] = await Promise.all([
+    loadWhopEvidence(open.flatMap(({ intent }) => (intent ? [intent] : []))),
+    db
+      .select({ id: cardPaymentBlockDecisions.id })
+      .from(cardPaymentBlockDecisions)
+      .where(
+        and(
+          eq(cardPaymentBlockDecisions.userId, userId),
+          eq(
+            cardPaymentBlockDecisions.reason,
+            cardPaymentBlockReasons.identityApproval,
+          ),
+        ),
+      )
+      .limit(1),
+  ]);
+  const unverified = [...evidence.values()].some(
+    ({ threeDsVerified }) => threeDsVerified === false,
+  );
+  if (!approved && unverified && failedCards >= RAPID_CARD_MIN_CARDS) {
+    const { started } = await refundStolenCardPayments(
+      { userId, reason: "cardTesting", paymentId: attemptId },
+      logger,
+      provider,
+    );
+    if (started) {
+      return "refunded";
+    }
+  }
+  await alert(
+    {
+      paymentId: newest.id,
+      userId,
+      reason: "cardTesting",
+      paymentIds: open.map(({ id }) => id),
+    },
+    logger,
+  );
+  return "review";
 }
 
 /**

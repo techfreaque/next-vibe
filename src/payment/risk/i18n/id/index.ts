@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
       "Paket kredit di paket langganan baru yang hampir belum dipakai",
     stolenCard:
       "Kartu, alamat tagihan, dan IP dari tiga negara, tanpa 3D Secure",
+    foreignCardNewAccount:
+      "Kartu dari negara lain dibanding alamat tagihan, akun baru, tanpa 3D Secure",
     missingEvidence: "Data risiko pembayaran tidak tersedia",
   },
 };

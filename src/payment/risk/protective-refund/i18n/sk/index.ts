@@ -14,6 +14,8 @@ export const translations: typeof enTranslations = {
       "Karta, fakturačná adresa a IP boli z troch krajín, bez 3D Secure.",
     newBuyerAccounts:
       "Po tomto nákupe niekto skúsil inú kartu cez iný profil Whop.",
+    cardTesting:
+      "Po tomto nákupe účet skúšal viacero ďalších kariet pod rôznymi menami.",
     unusedPlanPack:
       "K novému, takmer nepoužitému predplatnému bol kúpený balík kreditov.",
     blockedCard: "Karta patrí účtu, ktorý má zablokované platby kartou.",

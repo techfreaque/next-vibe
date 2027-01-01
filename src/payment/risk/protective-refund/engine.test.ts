@@ -1817,6 +1817,66 @@ test("a later attempt with a new card under a new Whop buyer account refunds the
   ).toEqual([paid]);
 });
 
+test("card testing gives settled payments back by itself only with several failed cards", async () => {
+  const { settleAfterCardTesting } = await import("./stolen-card");
+  const alerts: { reason: string; paymentIds: string[] }[] = [];
+  const review: NonNullable<Parameters<typeof settleAfterCardTesting>[3]> = (
+    input,
+  ) => {
+    alerts.push({ reason: input.reason, paymentIds: input.paymentIds });
+    return Promise.resolve(true);
+  };
+  const { provider } = refundingProvider();
+  const card = {
+    brand: "visa",
+    issuer_identification_number: "411111",
+    last4: "1111",
+  };
+  const verified = async (paymentId: string, passed: boolean): Promise<void> => {
+    await pg.query(
+      "UPDATE payment_webhooks SET data = jsonb_set(data, '{data,three_ds_verified}', $2) WHERE provider_event_id=$1",
+      [`whop_payment_pay_${paymentId}`, String(passed)],
+    );
+  };
+  const settle = (
+    userId: string,
+    failedCards: number,
+  ): ReturnType<typeof settleAfterCardTesting> =>
+    settleAfterCardTesting(
+      { userId, attemptId: "pay_failed", failedCards },
+      logger,
+      provider,
+      review,
+    );
+
+  const empty = await account();
+  expect(await settle(empty, 6)).toBe("none");
+
+  const buyer = await account();
+  const paid = await whopPaid(buyer, card, "user_testing");
+  await verified(paid, false);
+  expect(await settle(buyer, 2)).toBe("review");
+  expect(alerts).toEqual([{ reason: "cardTesting", paymentIds: [paid] }]);
+  expect(await caseRows(buyer)).toHaveLength(0);
+  expect(await settle(buyer, 3)).toBe("refunded");
+  const rows = await caseRows(buyer);
+  expect(rows.map((row) => row.reason)).toEqual(["cardTesting"]);
+  expect(await settle(buyer, 4)).toBe("none");
+
+  const passed = await account();
+  await verified(await whopPaid(passed, card, "user_verified"), true);
+  expect(await settle(passed, 6)).toBe("review");
+
+  const approved = await account();
+  await verified(await whopPaid(approved, card, "user_approved"), false);
+  await pg.query(
+    "INSERT INTO card_payment_block_decisions (user_id, blocked, reason) VALUES ($1, false, 'identity_approval')",
+    [approved],
+  );
+  expect(await settle(approved, 6)).toBe("review");
+  expect(await caseRows(approved)).toHaveLength(0);
+});
+
 test("recording a protective refund action on an unassessed payment never writes a low-risk zero score", async () => {
   const userId = await account();
   const paymentId = await insertPayment(userId, PaymentProvider.WHOP, {

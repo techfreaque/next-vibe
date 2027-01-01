@@ -209,6 +209,37 @@ describe("Card payment risk", () => {
     }
   });
 
+  it("clears a card from another country than its billing address on a new account", () => {
+    const facts: PaymentRiskFacts = {
+      ...missingEvidence,
+      threeDsVerified: false,
+      cardCountry: "AE",
+      billingCountry: "US",
+      checkoutIpCountry: "US",
+      paymentDelayMinutes: 4,
+    };
+    const first = scorePaymentRisk(facts);
+    expect(first.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(first.signals).toContainEqual({
+      code: PaymentRiskSignalCode.FOREIGN_CARD_NEW_ACCOUNT,
+      points: 40,
+      evidence: { cardCountry: "AE", billingCountry: "US", minutes: 4 },
+    });
+    for (const honest of [
+      { threeDsVerified: true },
+      { threeDsVerified: null },
+      { cardCountry: "US" },
+      { cardCountry: null },
+      { billingCountry: null },
+      { paymentDelayMinutes: 2738 },
+      { paymentDelayMinutes: undefined },
+    ]) {
+      expect(scorePaymentRisk({ ...facts, ...honest }).level).toBe(
+        PaymentRiskLevel.LOW,
+      );
+    }
+  });
+
   it("clears several foreign cards within minutes of a fraud decline", () => {
     const first = scorePaymentRisk(cardRunPurchase);
     expect(first.level).toBe(PaymentRiskLevel.CLEAR);

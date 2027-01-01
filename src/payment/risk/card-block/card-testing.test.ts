@@ -227,3 +227,55 @@ it.skipIf(!secret)(
     });
   },
 );
+
+const card = (last4: string): { [key: string]: Json } => ({
+  payment_instrument: {
+    card: {
+      brand: "visa",
+      issuer_identification_number: "42424200",
+      last4,
+      exp_month: null,
+      exp_year: null,
+      issuing_country: "US",
+    },
+  },
+});
+
+it.skipIf(!secret)(
+  "blocks a second account that tries the card of a blocked one",
+  async () => {
+    const last4 = String(Math.floor(1000 + Math.random() * 9000));
+    await withAccount(async (first) => {
+      await withAccount(async (second) => {
+        await deliver("payment.failed", {
+          ...declined(first.checkoutId, "Alice Anders"),
+          ...card(last4),
+        });
+        await deliver("payment.failed", {
+          ...declined(second.checkoutId, "Alice Anders"),
+          ...card(last4),
+        });
+        // Nobody is blocked yet: the same card on two accounts is no offence.
+        expect(await decisions(second.userId)).toHaveLength(0);
+        await db.insert(cardPaymentBlockDecisions).values({
+          userId: first.userId,
+          blocked: true,
+          reason: cardPaymentBlockReasons.protectiveRefund,
+        });
+        await deliver("payment.failed", {
+          ...declined(second.checkoutId, "Alice Anders"),
+          ...card(last4 === "1000" ? "1001" : "1000"),
+        });
+        expect(await decisions(second.userId)).toHaveLength(0);
+        await deliver("payment.failed", {
+          ...declined(second.checkoutId, "Alice Anders"),
+          ...card(last4),
+        });
+        expect(await loadCardPaymentsBlock(second.userId)).toEqual({
+          blocked: true,
+          reason: cardPaymentBlockReasons.blockedCardReused,
+        });
+      });
+    });
+  },
+);

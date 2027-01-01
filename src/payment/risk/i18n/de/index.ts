@@ -89,6 +89,8 @@ export const translations: typeof enTranslations = {
     packUnusedSubscription: "Credit-Paket zu einem kaum genutzten neuen Abo",
     stolenCard:
       "Karte, Rechnungsadresse und IP aus drei Ländern, ohne 3D Secure",
+    foreignCardNewAccount:
+      "Karte aus einem anderen Land als die Rechnungsadresse, neues Konto, ohne 3D Secure",
     missingEvidence: "Zahlungsrisikodaten fehlen",
   },
 };

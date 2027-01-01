@@ -17,6 +17,8 @@ export const cardPaymentBlockReasons = {
   riskHoldVoid: "risk_hold_void",
   /** Failed attempts under several unrelated cardholder names in 24 h. */
   cardTesting: "card_testing",
+  /** A card that a blocked account had tried before. */
+  blockedCardReused: "blocked_card_reused",
 };
 
 export const cardPaymentBlockDecisions = pgTable(

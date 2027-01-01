@@ -236,7 +236,7 @@ export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
 export const MISSING_EVIDENCE_POINTS = 50;
 export const PAYMENT_RISK_SCORE_MAX = 100;
-export const PAYMENT_RISK_RULES_VERSION = 21;
+export const PAYMENT_RISK_RULES_VERSION = 22;
 
 /**
  * Pure ASCII consonant-only street line (e.g. "hzbx"): no vowels, no digits,
@@ -510,6 +510,29 @@ function isUnverifiedForeignPurchase(
     facts.threeDsVerified === false &&
     facts.observedUsageCredits !== undefined &&
     facts.observedUsageCredits <= LOW_USAGE_CREDITS
+  );
+}
+
+/**
+ * A new account pays without 3D Secure with a card issued in another country
+ * than its billing address. Honest buyers with such a card had used the
+ * account for days before they paid.
+ */
+function isForeignCardOnNewAccount(
+  facts: Pick<
+    PaymentRiskFacts,
+    "threeDsVerified" | "cardCountry" | "billingCountry" | "paymentDelayMinutes"
+  >,
+): boolean {
+  const card = countryOf(facts.cardCountry);
+  const billing = countryOf(facts.billingCountry);
+  return (
+    facts.threeDsVerified === false &&
+    card !== null &&
+    billing !== null &&
+    card !== billing &&
+    facts.paymentDelayMinutes !== undefined &&
+    facts.paymentDelayMinutes <= FRESH_ACCOUNT_PLAN_MINUTES
   );
 }
 
@@ -995,6 +1018,18 @@ export function scorePaymentRisk(
       },
     });
   }
+  const foreignCardOnNewAccount = isForeignCardOnNewAccount(facts);
+  if (foreignCardOnNewAccount) {
+    signals.push({
+      code: PaymentRiskSignalCode.FOREIGN_CARD_NEW_ACCOUNT,
+      points: 40,
+      evidence: {
+        cardCountry,
+        billingCountry,
+        minutes: Math.round(paymentDelayMinutes ?? 0),
+      },
+    });
+  }
   if (facts.purchaseCluster) {
     signals.push({
       code: PaymentRiskSignalCode.PURCHASE_CLUSTER,
@@ -1063,6 +1098,7 @@ export function scorePaymentRisk(
     (billingNameIssue === "placeholder" || billingNameIssue === "city") &&
     threeDsVerified === false;
   const clear =
+    foreignCardOnNewAccount ||
     scriptCardAbuse ||
     facts.purchaseCluster !== undefined ||
     cardTesting ||

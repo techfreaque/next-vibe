@@ -14,6 +14,8 @@ export const translations: typeof enTranslations = {
       "La tarjeta, la dirección de facturación y la IP eran de tres países, sin 3D Secure.",
     newBuyerAccounts:
       "Después de esta compra alguien probó otra tarjeta con otro perfil de Whop.",
+    cardTesting:
+      "Después de esta compra la cuenta probó varias tarjetas más con nombres distintos.",
     unusedPlanPack:
       "Se compró un paquete de créditos sobre un plan nuevo casi sin usar.",
     blockedCard:
