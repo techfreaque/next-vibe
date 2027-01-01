@@ -20,16 +20,21 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     title: "Ein Programm\nfür den ganzen Betrieb.",
-    text: "Rechnungen, Lager, Einkauf und Stunden in einem. Für Handwerksbetriebe, Büros und Rathäuser. Fehlt Ihnen etwas, sagen Sie es, und die KI baut es dazu.",
+    text: "{{count}} Apps für Rechnungen, Lager, Einkauf und Stunden. Für Handwerksbetriebe, Büros und Rathäuser. Fehlt Ihnen eine, sagen Sie es, und die KI baut sie dazu.",
     action: "Angebot anfragen",
     price: "Ein Preis für alle, nicht pro Mitarbeiter",
-    morning: "Heute im Betrieb",
+    terms: "Monatlich kündbar. Open Source.",
+  },
+  program: {
+    try: "Klicken Sie eine App an.",
+    back: "Alle Apps",
+    more: "Mehr zu dieser App",
   },
   day: {
     title: "Das bleibt sonst liegen.",
     label: "Momente aus einem Arbeitstag",
     letter: "So kann sie raus:",
-    approve: "Passt, raus damit",
+    approve: "Passt, senden",
     decline: "Nein, nicht senden",
     moments: {
       remind: {
@@ -47,7 +52,6 @@ export const translations: typeof enTranslations = {
     },
   },
   jobs: {
-    title: "Alles für den Betrieb, in fünf Bereichen",
     names: {
       money: "Geld",
       customers: "Kunden",
@@ -58,7 +62,7 @@ export const translations: typeof enTranslations = {
     all: "Alle {{count}} Apps ansehen",
   },
   trust: {
-    title: "Ihr Betrieb bleibt\nIhr Betrieb.",
+    title: "Alles bleibt\nin Ihrer Hand.",
     promises: {
       data: {
         title: "Ihre Daten gehören Ihnen.",
@@ -69,7 +73,7 @@ export const translations: typeof enTranslations = {
         text: "Sie legen fest, wofür die KI Ihr Ja braucht. Was ein Mitarbeiter nicht sehen darf, zeigt ihm auch die KI nicht.",
       },
       leave: {
-        title: "Sie können wieder gehen.",
+        title: "Sie können jeden Monat wechseln.",
         text: "Sie kündigen zum Ende des Monats und bekommen auf Wunsch alles mit: die Datenbank und alle Dateien. Wir bewahren sie danach noch 90 Tage auf.",
       },
     },
@@ -84,9 +88,9 @@ export const translations: typeof enTranslations = {
   },
   sample: {
     note: "Beispiel mit Musterdaten",
-    scheduleQuestion: "Was machst du jeden Tag von selbst?",
+    scheduleQuestion: "Was erledigst du jeden Tag, ohne dass jemand fragt?",
     scheduleAnswer:
-      "Jeden Morgen um 7 Uhr gehe ich Ihre offenen Aufgaben durch. Auch beim letzten Mal hat das geklappt.",
+      "Jeden Morgen um 7 Uhr gehe ich Ihre offenen Aufgaben durch. Der letzte Lauf war fehlerfrei.",
     schedule: "Offene Aufgaben am Morgen",
     contractQuestion: "Bis wann können wir das Telefon kündigen?",
     contractAnswer: "Bis zum {{date}}. Danach verlängert sich der Vertrag.",
@@ -199,7 +203,7 @@ export const translations: typeof enTranslations = {
   /** For the one who runs the servers. */
   technology: {
     metaTitle: "Technik hinter {{name}}",
-    title: "Für die Person,\ndie sich um die Technik kümmert.",
+    title: "Für Ihre IT.",
     text: "Was läuft wo, was verlässt das Haus, und wie kommen Sie wieder heraus.",
     source: "Den Quellcode auf GitHub lesen",
     items: {
@@ -238,7 +242,7 @@ export const translations: typeof enTranslations = {
     },
   },
   duties: {
-    title: "Was Ihre Steuerberatung\nwissen will.",
+    title: "E-Rechnung, Steuer\nund Umzug.",
     items: {
       eInvoice: {
         title: "E-Rechnung",
@@ -268,10 +272,11 @@ export const translations: typeof enTranslations = {
     },
   },
   wish: {
-    title: "Fehlt etwas?\nSagen Sie es in einem Satz.",
+    title: "Fehlt etwas?\nSagen Sie es in einem Satz.",
     label: "Beispiele aus vier Berufen",
     builds: "Das baut die KI daraus",
     own: "Eigenen Wunsch beschreiben",
+    how: "Die KI baut die App, das Programm prüft sie automatisch, und Sie probieren sie aus. Eine einfache ist oft in einer halben Stunde gebaut. Das geht von den {{hours}} Stunden ab, die im Start enthalten sind. Jede weitere kostet {{price}}, und nur, wenn Sie sie beauftragen.",
   },
   cost: {
     title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
@@ -289,7 +294,7 @@ export const translations: typeof enTranslations = {
     usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
     all: "Alle Preise",
     perHead: {
-      title: "Umgerechnet auf jeden im Betrieb",
+      title: "Pro Kopf im Monat",
       people: "{{people}} Leute",
       note: "Der Betrieb zahlt immer {{price}}. Dazu kommt, was die KI verbraucht.",
     },
@@ -365,7 +370,8 @@ export const translations: typeof enTranslations = {
     steps: {
       first: "Wir lesen Ihre Anfrage.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
-      third: "Nach Ihrem Ja richten wir alles ein und bauen Ihre erste App.",
+      third:
+        "Nach Ihrem Ja richten wir alles ein und lassen die KI Ihre erste App bauen.",
     },
     direct: "Lieber direkt per E-Mail:",
     arrived: "Ihr Satz ist da. Jetzt fehlen nur noch Name und E-Mail-Adresse.",

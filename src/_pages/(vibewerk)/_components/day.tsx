@@ -16,15 +16,12 @@ import { AppScreen } from "./app-screen";
 import { Headline } from "./section";
 import type { SiteApp } from "./site-app";
 
-/** What happens in a day, and the screen that deals with it. */
+/** What happens in a day, the screen that deals with it, and how many rows tell it. */
 const MOMENTS = [
-  ["remind", "reminder"],
-  ["stock", "inventory"],
-  ["tasks", "projects"],
+  ["remind", "reminder", 1],
+  ["stock", "inventory", 1],
+  ["tasks", "projects", 2],
 ] as const;
-
-/** Two rows tell it: one runs out, one does not. */
-const ROWS = 2;
 
 /** Three moments of a working day, each with the screen that settles it. */
 export function Day({
@@ -38,7 +35,7 @@ export function Day({
   return (
     <Tabs
       defaultValue={MOMENTS[0][0]}
-      className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-2"
     >
       <Div>
         <Headline size="section">{t("day.title")}</Headline>
@@ -50,7 +47,7 @@ export function Day({
             <TabsTrigger
               key={moment}
               value={moment}
-              className="group flex h-auto flex-col items-start rounded-none border-0 border-l-4 border-border bg-transparent px-5 py-4 text-left whitespace-normal text-foreground focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-[var(--site-yours)] data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+              className="group flex h-auto flex-col items-start rounded-none rounded-r-xl border-0 border-l-4 border-border bg-transparent px-5 py-4 text-left whitespace-normal text-foreground focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-[var(--site-yours)] data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
             >
               <Span className="text-xl leading-snug font-semibold sm:text-2xl">
                 {t(`day.moments.${moment}.title`)}
@@ -62,14 +59,14 @@ export function Day({
           ))}
         </TabsList>
       </Div>
-      <Div className="min-w-0">
-        {MOMENTS.map(([moment, screen]) => (
+      <Div className="min-w-0 lg:min-h-[32rem]">
+        {MOMENTS.map(([moment, screen, rows]) => (
           <TabsContent key={moment} value={moment} className="mt-0">
             <AppScreen
               locale={locale}
               screen={screen}
               apps={apps}
-              rows={ROWS}
+              rows={rows}
             />
           </TabsContent>
         ))}

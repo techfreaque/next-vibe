@@ -659,6 +659,8 @@ export const translations = {
       steps: {
         usedTools_one: "{{count}} Schritt im Programm",
         usedTools_other: "{{count}} Schritte im Programm",
+        usedToolsIn_one: "In {{duration}} erledigt",
+        usedToolsIn_other: "{{count}} Schritte in {{duration}}",
       },
     },
   },

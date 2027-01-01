@@ -690,7 +690,7 @@ export const translations: typeof enTranslations = {
     title: "Gewinn- und Verlustrechnung",
     titleShort: "Gewinn- und Verlustrechnung",
     description:
-      "Erträge vs. Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
+      "Erträge und Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
     companyId: {
       label: "Unternehmen",
       description: "Unternehmen für den Bericht",

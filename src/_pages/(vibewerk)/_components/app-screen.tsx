@@ -20,14 +20,7 @@ const AppScreenContent = lazy(() => import("./app-screen-content"));
 
 const PLACEHOLDER = "min-h-[24rem] rounded-none border-0";
 
-/** A real screen of the product with sample data, in the window of its app. */
-export function AppScreen({
-  locale,
-  screen,
-  apps,
-  field,
-  rows,
-}: {
+interface AppScreenProps {
   locale: CountryLanguage;
   screen: Screen;
   apps: readonly SiteApp[];
@@ -35,29 +28,53 @@ export function AppScreen({
   field?: Field;
   /** Shows shorter lists, where the place is short. */
   rows?: number;
-}): JSX.Element {
+}
+
+/** A real screen of the product with sample data, in the window of its app. */
+export function AppScreen({
+  locale,
+  screen,
+  apps,
+  field,
+  rows,
+}: AppScreenProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const app = apps.find(({ key }) => key === SCREENS[screen]);
   return (
     <>
       {app && (
         <AppWindow app={app} note={t("sample.note")}>
-          <Div className={cn(app.key === "aiChat" && SAMPLE_COLOURS)}>
-            <DeferredVisual placeholderClassName={PLACEHOLDER}>
-              <Suspense
-                fallback={<Div aria-hidden={true} className={PLACEHOLDER} />}
-              >
-                <AppScreenContent
-                  locale={locale}
-                  screen={screen}
-                  field={field}
-                  rows={rows}
-                />
-              </Suspense>
-            </DeferredVisual>
-          </Div>
+          <AppScreenBody
+            locale={locale}
+            screen={screen}
+            field={field}
+            rows={rows}
+          />
         </AppWindow>
       )}
     </>
+  );
+}
+
+/** The screen alone, for a window that shows more than one. */
+export function AppScreenBody({
+  locale,
+  screen,
+  field,
+  rows,
+}: Omit<AppScreenProps, "apps">): JSX.Element {
+  return (
+    <Div className={cn(SCREENS[screen] === "aiChat" && SAMPLE_COLOURS)}>
+      <DeferredVisual placeholderClassName={PLACEHOLDER}>
+        <Suspense fallback={<Div aria-hidden={true} className={PLACEHOLDER} />}>
+          <AppScreenContent
+            locale={locale}
+            screen={screen}
+            field={field}
+            rows={rows}
+          />
+        </Suspense>
+      </DeferredVisual>
+    </Div>
   );
 }

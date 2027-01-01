@@ -1,58 +1,49 @@
-"use client";
-
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
-import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
+import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
-import { lazy, Suspense } from "react";
-
-import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
 
 import { scopedTranslation } from "../i18n";
-import { PRICES_PATH } from "../offer";
-import { Window } from "./app-window";
-import { YellowActions } from "./page-head";
+import { APPS_PATH } from "../offer";
+import { HeadActions, HeadGrid } from "./page-head";
+import { Program } from "./program";
 import { Band, Headline, Lead } from "./section";
-
-// The screens of the product stay out of the first script of the page.
-const Morning = lazy(() => import("./morning"));
-
-const PLACEHOLDER = "min-h-[34rem] rounded-none border-0";
+import type { SiteApp } from "./site-app";
 
 /** What it is, for whom, what to do next, and the program itself. */
-export function Hero({ locale }: { locale: CountryLanguage }): JSX.Element {
+export function Hero({
+  locale,
+  apps,
+}: {
+  locale: CountryLanguage;
+  apps: readonly SiteApp[];
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <Band ground="petrol" className="py-10 md:py-14 xl:py-16">
-      <Headline size="hero" first>
-        {t("hero.title")}
-      </Headline>
-      <Div className="mt-5 flex flex-col gap-y-6 xl:mt-7">
-        <Lead className="text-white/90">{t("hero.text")}</Lead>
-        <YellowActions locale={locale}>
-          <Link
-            href={`/${locale}/${PRICES_PATH}`}
-            className="inline-flex min-h-11 items-center text-base underline decoration-white/40 underline-offset-4 hover:decoration-white"
-          >
-            {t("hero.price")}
-          </Link>
-        </YellowActions>
-      </Div>
-      <Window
-        icon={<Icon icon="sun" className="size-5 text-primary" />}
-        name={t("hero.morning")}
-        note={t("sample.note")}
-        className="mt-7 border-transparent xl:mt-10"
+      <HeadGrid
+        title={
+          <Headline size="hero" first>
+            {t("hero.title")}
+          </Headline>
+        }
       >
-        <DeferredVisual placeholderClassName={PLACEHOLDER}>
-          <Suspense
-            fallback={<Div aria-hidden={true} className={PLACEHOLDER} />}
-          >
-            <Morning locale={locale} />
-          </Suspense>
-        </DeferredVisual>
-      </Window>
+        <Lead className="text-white/90">
+          {t("hero.text", { count: apps.length })}
+        </Lead>
+        <Div>
+          <HeadActions locale={locale} />
+          <P className="mt-2 text-base text-white/90">{t("hero.terms")}</P>
+        </Div>
+      </HeadGrid>
+      <Program locale={locale} apps={apps} />
+      <Link
+        href={`/${locale}/${APPS_PATH}`}
+        className="mt-5 inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4"
+      >
+        {t("jobs.all", { count: apps.length })}
+      </Link>
     </Band>
   );
 }

@@ -57,7 +57,7 @@ export function Things({
           <Div
             key={screen}
             className={cn(
-              "grid items-center gap-x-16 gap-y-7",
+              "grid items-start gap-x-16 gap-y-7",
               first && "xl:gap-y-10",
               cards && "lg:grid-cols-2",
               !first &&
@@ -83,12 +83,7 @@ export function Things({
                 {text}
               </P>
             </Div>
-            <Div
-              className={cn(
-                "min-w-0",
-                cards && "w-full max-w-[32rem] lg:justify-self-center",
-              )}
-            >
+            <Div className="min-w-0">
               <AppScreen
                 locale={locale}
                 screen={screen}
