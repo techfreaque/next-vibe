@@ -29,6 +29,7 @@ import {
   aimlapiGuard,
   parseAimlapiEndUserBlockUntil,
 } from "../../shared/aimlapi-guard";
+import { readBoundedBody } from "../../shared/fixture-download";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
@@ -391,6 +392,11 @@ interface ReferenceReadFailure {
   error: string | null;
 }
 
+/** A linked reference past the request limit; reading stopped there. */
+interface ReferenceTooLarge {
+  oversizedReferenceBytes: number;
+}
+
 /**
  * The reference as a multipart file part (data URI or https URL). We read it
  * ourselves, before the provider sees anything: an unreachable link (prod
@@ -400,7 +406,7 @@ interface ReferenceReadFailure {
 async function referenceFile(
   inputMediaUrl: string,
   fetchImpl: typeof globalThis.fetch,
-): Promise<File | ReferenceReadFailure> {
+): Promise<File | ReferenceReadFailure | ReferenceTooLarge> {
   const host = URL.canParse(inputMediaUrl)
     ? new URL(inputMediaUrl).host
     : "data";
@@ -434,7 +440,13 @@ async function referenceFile(
     const type = response.headers.get("content-type")?.split(";")[0] ?? "";
     const extension =
       type === "image/jpeg" ? "jpg" : type === "image/webp" ? "webp" : "png";
-    return new File([await response.arrayBuffer()], `reference.${extension}`, {
+    const body = await readBoundedBody(response, AIMLAPI_MAX_REQUEST_BYTES);
+    if (body.tooLarge) {
+      return {
+        oversizedReferenceBytes: body.declaredByteLength ?? body.byteLength,
+      };
+    }
+    return new File([body.data], `reference.${extension}`, {
       type: type || "image/png",
     });
   } catch (error) {
@@ -462,6 +474,7 @@ async function buildAimlapiImageRequest(params: {
       submittedSize: string;
     }
   | { referenceFailure: ReferenceReadFailure }
+  | ReferenceTooLarge
 > {
   const {
     providerModel,
@@ -542,7 +555,9 @@ async function buildAimlapiImageRequest(params: {
     }
     const file = await referenceFile(inputMediaUrl, fetchImpl);
     if (!(file instanceof File)) {
-      return { referenceFailure: file };
+      return "oversizedReferenceBytes" in file
+        ? file
+        : { referenceFailure: file };
     }
     const form = new FormData();
     form.append("model", providerModel);
@@ -689,6 +704,30 @@ export async function generateWithAimlapi(params: {
     // request never reaches AI/ML API, so it is a reference problem the user
     // can fix (localized NOT_FOUND), logged with the reason, not a provider
     // error.
+    // A reference so large the request passes AI/ML API's body limit: the
+    // gateway would answer 413 before the model runs. Tell the user before
+    // the call; the image is never altered.
+    const referenceTooLarge = (requestBytes: number): ResponseType<never> => {
+      const inline = inputMediaUrl?.startsWith("data:") ?? false;
+      logger.info(OperationalOutcome.AIMLAPI_REFERENCE_TOO_LARGE, {
+        model: providerModel,
+        requestBytes,
+        limitBytes: AIMLAPI_MAX_REQUEST_BYTES,
+        inline,
+      });
+      // Inline base64 is a third larger than the file it carries.
+      const fileMb = (bytes: number): number =>
+        (inline ? (bytes * 3) / 4 : bytes) / (1024 * 1024);
+      return fail({
+        message: t("post.errors.referenceFileTooLarge", {
+          sizeMb: fileMb(requestBytes).toFixed(1),
+          maxMb: String(Math.floor(fileMb(AIMLAPI_MAX_REQUEST_BYTES))),
+          model: "AI/ML API",
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      });
+    };
     const referenceUnreadable = (
       failure: ReferenceReadFailure,
     ): ResponseType<never> => {
@@ -729,41 +768,14 @@ export async function generateWithAimlapi(params: {
     if ("referenceFailure" in request) {
       return referenceUnreadable(request.referenceFailure);
     }
-    const { submittedSize } = request;
-    // A reference so large the request passes AI/ML API's body limit: the
-    // gateway would answer 413 before the model runs. Tell the user before
-    // the call; the image is never altered.
+    if ("oversizedReferenceBytes" in request) {
+      return referenceTooLarge(request.oversizedReferenceBytes);
+    }
     const requestBytes = await aimlapiRequestBytes(request.body);
     if (inputMediaUrl && requestBytes > AIMLAPI_MAX_REQUEST_BYTES) {
-      logger.info(OperationalOutcome.AIMLAPI_REFERENCE_TOO_LARGE, {
-        model: providerModel,
-        requestBytes,
-        limitBytes: AIMLAPI_MAX_REQUEST_BYTES,
-        inline: inputMediaUrl.startsWith("data:"),
-      });
-      return fail({
-        message: t("post.errors.referenceFileTooLarge", {
-          // Inline base64 is a third larger than the file it carries.
-          sizeMb: (
-            (inputMediaUrl.startsWith("data:")
-              ? (requestBytes * 3) / 4
-              : requestBytes) /
-            (1024 * 1024)
-          ).toFixed(1),
-          maxMb: String(
-            Math.floor(
-              (inputMediaUrl.startsWith("data:")
-                ? (AIMLAPI_MAX_REQUEST_BYTES * 3) / 4
-                : AIMLAPI_MAX_REQUEST_BYTES) /
-                (1024 * 1024),
-            ),
-          ),
-          model: "AI/ML API",
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        expected: true,
-      });
+      return referenceTooLarge(requestBytes);
     }
+    const { submittedSize } = request;
     logger.debug("[AIMLAPI Images] Generating image", {
       model: providerModel,
       size: submittedSize,
@@ -812,6 +824,9 @@ export async function generateWithAimlapi(params: {
         });
         if ("referenceFailure" in rebuilt) {
           return referenceUnreadable(rebuilt.referenceFailure);
+        }
+        if ("oversizedReferenceBytes" in rebuilt) {
+          return referenceTooLarge(rebuilt.oversizedReferenceBytes);
         }
         request = rebuilt;
       }

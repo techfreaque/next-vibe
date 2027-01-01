@@ -14,6 +14,7 @@ import {
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -32,6 +33,7 @@ import { refuseUnapprovedModel } from "../../models/access/refusal.server";
 import { readImageDimensions } from "../image-generation/image-dimensions";
 import { MediaStudioRepository } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
+import { readBoundedBody } from "../shared/fixture-download";
 import {
   DEFAULT_IMAGE_OUTPUT_FORMAT,
   IMAGE_OUTPUT_MIME,
@@ -178,8 +180,12 @@ export class ImageUpscaleRepository {
         },
       );
     }
+    const body = await readBoundedBody(response, IMAGE_UPSCALER.maxInputBytes);
+    if (body.tooLarge) {
+      return ImageUpscaleRepository.sourceTooLarge(t);
+    }
     const file = {
-      bytes: Buffer.from(await response.arrayBuffer()),
+      bytes: body.data,
       mimeType: response.headers.get("content-type") ?? "",
     };
     const picture = await loadPageImage({
@@ -192,6 +198,15 @@ export class ImageUpscaleRepository {
       webPageRefusal(picture ?? file, locale) ??
       success((picture ?? file).bytes)
     );
+  }
+
+  private static sourceTooLarge(t: ImageUpscaleT): ErrorResponseType {
+    return fail({
+      message: t("post.errors.tooLarge", {
+        limit: Math.round(IMAGE_UPSCALER.maxInputBytes / BYTES_PER_MB),
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
   }
 
   /**
@@ -314,12 +329,7 @@ export class ImageUpscaleRepository {
     }
     const input = source.data;
     if (input.length > model.maxInputBytes) {
-      return fail({
-        message: t("post.errors.tooLarge", {
-          limit: Math.round(model.maxInputBytes / BYTES_PER_MB),
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return ImageUpscaleRepository.sourceTooLarge(t);
     }
     const inputSize = readImageDimensions(input);
     if (!inputSize) {

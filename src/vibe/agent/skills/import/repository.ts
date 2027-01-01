@@ -24,6 +24,7 @@ import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { agentEnv } from "../../env";
+import { readBoundedBody } from "../../media/shared/fixture-download";
 import { isHostedFetch } from "../../tools/fetch-url-content/hosted-policy";
 import { withFetchProviderReceipts } from "../../tools/fetch-url-content/provider-receipts";
 import { FetchUrlContentRepository } from "../../tools/fetch-url-content/repository";
@@ -128,12 +129,15 @@ function createDirectFetcher(
       if (!response) {
         return null;
       }
-      const html = await response.text();
-      return {
-        status: response.status,
-        html:
-          html.length > MAX_PAGE_BYTES ? html.slice(0, MAX_PAGE_BYTES) : html,
-      };
+      const body = await readBoundedBody(response, MAX_PAGE_BYTES);
+      if (body.tooLarge) {
+        logger.warn("Character import: page too large", {
+          url,
+          maxBytes: MAX_PAGE_BYTES,
+        });
+        return null;
+      }
+      return { status: response.status, html: body.data.toString("utf8") };
     } catch (error) {
       logger.warn("Character import: direct fetch failed", {
         url,
@@ -189,6 +193,7 @@ async function storeAvatar(
     // oxlint-disable-next-line restricted/restricted-syntax -- external API: public avatar CDN (SSRF-guarded)
     const response = await fetchPublicUrl(sourceUrl, fetchImpl, {
       headers: { "User-Agent": USER_AGENT, Accept: "image/*" },
+      signal: AbortSignal.timeout(DIRECT_TIMEOUT_MS),
     });
     if (!response?.ok) {
       logger.warn("Character import: avatar download failed", {
@@ -209,8 +214,14 @@ async function storeAvatar(
       });
       return null;
     }
-    const buffer = Buffer.from(new Uint8Array(await response.arrayBuffer()));
-    return await storeAvatarBytes(buffer, mimeType, userId, logger);
+    const body = await readBoundedBody(response, MAX_AVATAR_BYTES);
+    if (body.tooLarge) {
+      logger.warn("Character import: avatar size out of range", {
+        bytes: body.byteLength,
+      });
+      return null;
+    }
+    return await storeAvatarBytes(body.data, mimeType, userId, logger);
   } catch (error) {
     logger.warn("Character import: avatar store failed", {
       sourceUrl,

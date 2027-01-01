@@ -225,6 +225,36 @@ describe("generateWithAimlapi", () => {
     });
   });
 
+  test("a linked reference past the limit is read only up to it", async () => {
+    const mb = 1024 * 1024;
+    let sentMb = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller): void {
+        sentMb += 1;
+        controller.enqueue(new Uint8Array(mb));
+      },
+    });
+    const { fetchImpl, calls } = scriptedFetch([
+      new Response(endless, { headers: { "content-type": "image/png" } }),
+    ]);
+    const result = await generateWithAimlapi({
+      providerModel: "openai/gpt-image-2.6-flare",
+      prompt: "make it blue",
+      inputMediaUrl: "https://example.com/endless.png",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+    expect(calls).toHaveLength(1);
+    expect(sentMb).toBeLessThan(25);
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      message: expect.stringContaining("up to 20 MB"),
+    });
+  });
+
   test("a reference just under the request limit is sent", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({ data: [{ url: "https://files.aimlapi.com/files/b.png" }] }),

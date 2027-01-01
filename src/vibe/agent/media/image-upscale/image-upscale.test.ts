@@ -278,6 +278,43 @@ it("keeps the HTTP status of an unavailable image outside the tool response", as
   }
 });
 
+it("stops reading a linked file at the size limit", async () => {
+  const chunk = new Uint8Array(1024 * 1024);
+  let sent = 0;
+  const endless = new ReadableStream<Uint8Array>({
+    pull(controller): void {
+      sent += chunk.byteLength;
+      controller.enqueue(chunk);
+    },
+  });
+  const fetchReference = spyOn(ssrfGuard, "fetchPublicUrl").mockResolvedValue(
+    new Response(endless, { headers: { "content-type": "image/png" } }),
+  );
+  try {
+    const result = await ImageUpscaleRepository.upscale(
+      definition.POST.requestSchema.parse({
+        inputMediaUrl: "https://example.com/endless.png",
+      }),
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      t,
+      makeHeadlessContext(undefined, undefined, "UTC"),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(sent).toBeLessThan(IMAGE_UPSCALER.maxInputBytes + 4 * chunk.length);
+  } finally {
+    fetchReference.mockRestore();
+  }
+});
+
 it("identifies an unreadable image header before calling the provider", async () => {
   const bytes = Buffer.from("Not an image");
   const result = await ImageUpscaleRepository.upscale(

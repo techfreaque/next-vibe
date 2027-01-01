@@ -17,6 +17,8 @@ import { z } from "zod";
 import { isStreamAbort } from "../../../ai-stream/repository/run-state/constants";
 import { resolveWalletProviderApiKey } from "../../../env";
 import { compactImageForVision } from "../../shared/compact-vision-image";
+import { readBoundedBody } from "../../shared/fixture-download";
+import { IMAGE_TOOL_MAX_INPUT_BYTES } from "../../shared/image-format";
 import {
   parseBase64DataUri,
   rejectMissingRemoteImage,
@@ -765,8 +767,21 @@ async function editWithVenice(params: {
         });
       }
       phase = "reference-body";
-      const refArrayBuf = await refRes.arrayBuffer();
-      refBase64 = Buffer.from(new Uint8Array(refArrayBuf)).toString("base64");
+      const body = await readBoundedBody(refRes, IMAGE_TOOL_MAX_INPUT_BYTES);
+      if (body.tooLarge) {
+        const sizeMb =
+          (body.declaredByteLength ?? body.byteLength) / (1024 * 1024);
+        return fail({
+          message: t("post.errors.referenceFileTooLarge", {
+            sizeMb: sizeMb.toFixed(1),
+            maxMb: String(IMAGE_TOOL_MAX_INPUT_BYTES / (1024 * 1024)),
+            model: "Venice",
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          expected: true,
+        });
+      }
+      refBase64 = body.data.toString("base64");
       referenceMimeType = contentType;
     }
 
