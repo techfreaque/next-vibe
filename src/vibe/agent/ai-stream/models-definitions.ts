@@ -12084,6 +12084,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.HY_4_1_FLASH_UNCENSORED]: {
+    enabled: false, // delisted: NanoGPT, its only host, no longer lists it (verified 2027-01-01); last answer 2026-12-29
     name: "HY4.1 Flash Uncensored NVFP4",
     by: "lyber",
     description: "chat.models.descriptions.hy41FlashUncensored",
@@ -12104,7 +12105,12 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         maxOutputTokens: 262_144,
       },
     ],
-    utilities: [ModelUtility.UNCENSORED, ModelUtility.CHAT, ModelUtility.FAST],
+    utilities: [
+      ModelUtility.LEGACY,
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.FAST,
+    ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
@@ -12828,6 +12834,9 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.QWEN4_CREEKSIDE]: ChatModelId.QWEN_4_35B_UNCENSORED,
   // Gone from NanoGPT, its only host (catalog scan 2026-12-31).
   [ChatModelId.QWEN4_DEALIGNAI]: ChatModelId.QWEN_4_35B_UNCENSORED,
+  // Gone from NanoGPT, its only host.
+  [ChatModelId.HY_4_1_FLASH_UNCENSORED]:
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   // No provider serves it anymore. Open and smart like GLM 5.3, not uncensored.
   [ChatModelId.HERMES_4_405B]: ChatModelId.GLM_5_3,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,

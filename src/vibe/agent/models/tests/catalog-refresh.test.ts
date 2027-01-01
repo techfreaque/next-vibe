@@ -260,11 +260,6 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "lyber/cyberseek-1214",
   ],
   [
-    ChatModelId.HY_4_1_FLASH_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "lyber/hy4.1-flash-abliterated",
-  ],
-  [
     ChatModelId.MISTRAL_5_NANO_ABLITERATED,
     ApiProvider.NANO_GPT,
     "uncensoredlabs/mistral-5-nano-abliterated",
