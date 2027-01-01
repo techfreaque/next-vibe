@@ -149,6 +149,8 @@ function TableRow({
   onKeyDown,
   role,
   tabIndex,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only ref (scroll to a saved row), extracted so it is not spread onto the native row
+  ref: _ref,
   ...props
 }: TableRowProps): React.JSX.Element {
   const nativeStyle: ViewStyle | undefined = style

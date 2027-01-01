@@ -218,7 +218,7 @@ async function scrubBatch(
   );
   let after = targets[index]?.table === startTable ? startId : undefined;
   const startedAt = performance.now();
-  let cpu = await readHostCpuSample();
+  let cpu = readHostCpuSample();
   for (let target = targets[index]; target; target = targets[index]) {
     if (
       signal?.aborted ||
@@ -231,7 +231,7 @@ async function scrubBatch(
     if (result.stopped) {
       return;
     }
-    cpu = await readHostCpuSample();
+    cpu = readHostCpuSample();
     const size = Math.min(PAGE_SIZE, data.scanLimit - result.checked);
     const { rows } = await db.execute<StoredRow>(sql`
       SELECT id, ${sql.join(
