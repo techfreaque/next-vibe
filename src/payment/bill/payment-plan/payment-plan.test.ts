@@ -616,16 +616,18 @@ describe("payment plan", () => {
     expect(held.data.rows.map((row) => row.billId)).toEqual([noIbanBill]);
     expect(held.data.rows[0]?.canChange).toBe(true);
     expect(held.data.heldCount).toBe(1);
-    expect(held.data.blockedCount).toBe(2);
+    expect(held.data.blockedCount).toBe(1);
     expect(held.data.companyCurrency).toBe("EUR");
     expect(held.data.totals).toEqual(blocked.data.totals);
     // The days count the bills the list shows, whatever their state.
     for (const { rows, days } of [held.data, blocked.data]) {
       expect(days.reduce((sum, { bills }) => sum + bills, 0)).toBe(rows.length);
     }
+    // A held bill has its own part, so the rows add up to the box beside them.
+    expect(blocked.data.rows.map((row) => row.billId)).toEqual([receivedBill]);
     expect(
-      blocked.data.rows.map((row) => row.billId).toSorted(),
-    ).toEqual([receivedBill, noIbanBill].toSorted());
+      blocked.data.rows.reduce((sum, row) => sum + Number(row.plannedAmount), 0),
+    ).toBe(Number(blocked.data.totals[0]?.blocked));
     expect(readOnly.data.rows.some((row) => row.canChange)).toBe(false);
     expect((await hold(false)).success).toBe(true);
   });

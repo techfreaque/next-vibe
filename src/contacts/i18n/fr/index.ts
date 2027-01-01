@@ -461,6 +461,7 @@ export const translations: typeof enTranslations = {
     save: "Enregistrer",
     nextFirstSale:
       "Le contact est créé. Tu peux maintenant préparer son devis.",
+    nextFirstQuote: "Ce contact n’a encore ni devis ni facture.",
     nextDeal: "L’opportunité « {{title}} » est en cours.",
     openDeal: "Ouvrir l’opportunité",
     newInvoice: "Nouvelle facture",

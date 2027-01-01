@@ -22,6 +22,9 @@ export const category: CategoryDefinition = {
         "vat number",
         "tax number",
         "my company",
+        "imprint",
+        "legal notice",
+        "company bank account",
       ],
       de: [
         "unternehmensprofil",
@@ -35,6 +38,9 @@ export const category: CategoryDefinition = {
         "firma",
         "meine firma",
         "mein unternehmen",
+        "impressum",
+        "firmenkonto",
+        "bankverbindung der firma",
       ],
       pl: [
         "profil firmy",
@@ -43,6 +49,8 @@ export const category: CategoryDefinition = {
         "nip",
         "firma",
         "moja firma",
+        "dane rejestrowe",
+        "konto firmowe",
       ],
       es: [
         "perfil de la empresa",
@@ -50,6 +58,8 @@ export const category: CategoryDefinition = {
         "datos de la empresa",
         "nif",
         "mi empresa",
+        "aviso legal",
+        "cuenta de la empresa",
       ],
       fr: [
         "profil de l'entreprise",
@@ -58,6 +68,8 @@ export const category: CategoryDefinition = {
         "numéro de tva",
         "mon entreprise",
         "société",
+        "mentions légales",
+        "compte de l'entreprise",
       ],
       it: [
         "profilo aziendale",
@@ -66,6 +78,8 @@ export const category: CategoryDefinition = {
         "partita iva",
         "la mia azienda",
         "ditta",
+        "note legali",
+        "conto aziendale",
       ],
       sk: [
         "profil firmy",
@@ -75,6 +89,8 @@ export const category: CategoryDefinition = {
         "dič",
         "firma",
         "moja firma",
+        "právne údaje",
+        "firemný účet",
       ],
       hi: [
         "कंपनी प्रोफ़ाइल",
@@ -82,6 +98,8 @@ export const category: CategoryDefinition = {
         "कंपनी का ब्योरा",
         "टैक्स नंबर",
         "मेरी कंपनी",
+        "कानूनी जानकारी",
+        "कंपनी का खाता",
       ],
       pt: [
         "perfil da empresa",
@@ -89,6 +107,8 @@ export const category: CategoryDefinition = {
         "dados da empresa",
         "cnpj",
         "minha empresa",
+        "dados legais",
+        "conta da empresa",
       ],
       id: [
         "profil perusahaan",
@@ -96,6 +116,8 @@ export const category: CategoryDefinition = {
         "data perusahaan",
         "npwp",
         "perusahaan saya",
+        "informasi hukum",
+        "rekening perusahaan",
       ],
     },
     "company-members-list": {
@@ -111,6 +133,7 @@ export const category: CategoryDefinition = {
         "give access",
         "colleague",
         "employee access",
+        "staff access",
       ],
       de: [
         "team",
@@ -127,6 +150,9 @@ export const category: CategoryDefinition = {
         "zugang geben",
         "mitarbeiter hinzufügen",
         "benutzer hinzufügen",
+        "mitarbeiter zugriff",
+        "mitarbeiterzugriff",
+        "mitarbeiter zugang",
       ],
       pl: [
         "zespół",
@@ -137,6 +163,8 @@ export const category: CategoryDefinition = {
         "dostęp",
         "daj dostęp",
         "dodaj użytkownika",
+        "dostęp pracownika",
+        "dostęp pracowników",
       ],
       es: [
         "equipo",
@@ -147,6 +175,7 @@ export const category: CategoryDefinition = {
         "acceso",
         "dar acceso",
         "añadir usuario",
+        "acceso de empleados",
       ],
       fr: [
         "équipe",
@@ -157,6 +186,7 @@ export const category: CategoryDefinition = {
         "accès",
         "donner accès",
         "ajouter un utilisateur",
+        "accès des employés",
       ],
       it: [
         "team",
@@ -167,6 +197,7 @@ export const category: CategoryDefinition = {
         "accesso",
         "dare accesso",
         "aggiungi utente",
+        "accesso dei dipendenti",
       ],
       sk: [
         "tím",
@@ -177,6 +208,7 @@ export const category: CategoryDefinition = {
         "prístup",
         "dať prístup",
         "pridať používateľa",
+        "prístup zamestnancov",
       ],
       hi: [
         "टीम",
@@ -187,6 +219,7 @@ export const category: CategoryDefinition = {
         "एक्सेस",
         "एक्सेस दें",
         "यूज़र जोड़ें",
+        "कर्मचारी एक्सेस",
       ],
       pt: [
         "equipe",
@@ -197,6 +230,7 @@ export const category: CategoryDefinition = {
         "acesso",
         "dar acesso",
         "adicionar usuário",
+        "acesso de funcionários",
       ],
       id: [
         "tim",
@@ -207,6 +241,7 @@ export const category: CategoryDefinition = {
         "akses",
         "beri akses",
         "tambah pengguna",
+        "akses karyawan",
       ],
     },
   },

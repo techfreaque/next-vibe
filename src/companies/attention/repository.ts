@@ -49,6 +49,7 @@ import { supplierDocumentReviewItems } from "@/finance/supplier-evidence/review/
 import { ReviewStatus } from "@/finance/supplier-evidence/review/enum";
 import { hrEmployees } from "@/hr/db";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
+import { owedBill } from "@/payment/bill/shared/overdue";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
@@ -204,6 +205,7 @@ export async function companyCandidates({
             eq(paymentBills.status, BillStatus.RECEIVED),
             and(
               eq(paymentBills.status, BillStatus.APPROVED),
+              owedBill(),
               sql`${bill.openAmount} > 0`,
             ),
           ),
@@ -322,7 +324,7 @@ export async function companyCandidates({
       key: "billsToPay",
       ...approvedBills,
       alias: "payment-bill-list",
-      args: { ...company, status: BillStatus.APPROVED },
+      args: { ...company, status: BillStatus.APPROVED, unpaid: true },
     },
     {
       key: "bankLinesToBook",

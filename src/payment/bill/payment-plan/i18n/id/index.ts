@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     status: "Status",
     blocked: "Selesaikan dulu",
     blockedHint:
-      "Tagihan yang baru bisa dibayar setelah ada yang diselesaikan: ditahan, belum disetujui, atau rekening atau jumlahnya salah.",
+      "Tagihan yang baru bisa dibayar setelah ada yang diselesaikan: belum disetujui, atau rekening atau jumlahnya salah. Tagihan yang ditahan atau sudah ada di proses pembayaran tidak dihitung.",
     changedRunHint: "Batch yang sedang diubah: tagihannya dianggap bebas.",
   },
   errors: {

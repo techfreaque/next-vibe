@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     status: "Stato",
     blocked: "Da risolvere prima",
     blockedHint:
-      "Fatture da sbloccare prima di pagarle: in sospeso, non approvate o con conto o importo errato.",
+      "Fatture da sbloccare prima di pagarle: non approvate o con conto o importo errato. Escluse quelle in sospeso o già in una distinta.",
     changedRunHint:
       "Un lotto che stai modificando: le sue fatture contano come libere.",
   },

@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     status: "Status",
     blocked: "Vorher klären",
     blockedHint:
-      "Rechnungen, die erst bezahlt werden können, wenn etwas geklärt ist: zurückgestellt, nicht freigegeben oder Bankkonto oder Betrag stimmen nicht.",
+      "Rechnungen, die erst bezahlt werden können, wenn etwas geklärt ist: nicht freigegeben, oder Bankkonto oder Betrag stimmen nicht. Zurückgestellte Rechnungen und die in einem Zahlungslauf zählen hier nicht.",
     changedRunHint:
       "Ein Lauf, den du gerade änderst: Seine Rechnungen gelten als frei.",
   },

@@ -439,6 +439,7 @@ export const translations: typeof enTranslations = {
     cancel: "रद्द करें",
     save: "संपर्क सेव करें",
     nextFirstSale: "संपर्क जुड़ गया है। अब आप उसके लिए प्रस्ताव बना सकते हैं।",
+    nextFirstQuote: "इस संपर्क के लिए अभी कोई कोटेशन या इनवॉइस नहीं है।",
     nextDeal: 'डील "{{title}}" चल रही है।',
     openDeal: "डील खोलें",
     newInvoice: "नया इनवॉइस",

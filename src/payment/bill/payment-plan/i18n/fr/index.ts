@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     status: "Statut",
     blocked: "À régler d'abord",
     blockedHint:
-      "Factures à débloquer avant paiement : en attente, non approuvées, ou compte ou montant incorrect.",
+      "Factures à débloquer avant paiement : non approuvées, ou compte ou montant incorrect. Sans les factures en attente ni celles d’un lot de paiement.",
     changedRunHint:
       "Un lot en cours de modification : ses factures comptent comme libres.",
   },

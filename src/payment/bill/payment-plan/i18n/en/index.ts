@@ -101,7 +101,7 @@ export const translations = {
     status: "Status",
     blocked: "Solve first",
     blockedHint:
-      "Bills that cannot be paid until something is solved: on hold, not approved, or something is wrong with the bank account or amount.",
+      "Bills that cannot be paid until something is solved: not approved, or something is wrong with the bank account or amount. Bills on hold or in a payment run are not counted here.",
     changedRunHint: "A run you are changing: its bills count as free.",
   },
   errors: {

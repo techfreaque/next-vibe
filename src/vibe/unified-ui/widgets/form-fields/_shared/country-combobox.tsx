@@ -28,6 +28,7 @@ import {
   type Languages,
 } from "../../../../core/i18n/core/config";
 import {
+  getCountryFromLocale,
   getLanguageFromLocale,
   isCountryCode,
 } from "../../../../core/i18n/core/language-utils";
@@ -104,6 +105,15 @@ export function sortCountrySelectOptions(
   return [...leading, ...countries];
 }
 
+/** The chosen country and the reader's own first, so nobody scrolls from A. */
+function likelyFirst(
+  options: readonly CountryComboboxOption[],
+  likely: readonly (string | undefined)[],
+): CountryComboboxOption[] {
+  const first = options.filter((option) => likely.includes(option.value));
+  return [...first, ...options.filter((option) => !first.includes(option))];
+}
+
 /** Filter country options by localized name, English name, or ISO code. */
 export function filterCountryOptions(
   options: readonly CountryComboboxOption[],
@@ -172,8 +182,11 @@ export function CountryCombobox({
     [options, value],
   );
   const filteredOptions = useMemo(
-    () => filterCountryOptions(options, query),
-    [options, query],
+    () =>
+      query.trim()
+        ? filterCountryOptions(options, query)
+        : likelyFirst(options, [value, getCountryFromLocale(locale)]),
+    [locale, options, query, value],
   );
 
   const triggerButton = (

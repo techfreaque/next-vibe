@@ -1392,8 +1392,9 @@ export function DefinitionWorkspace({
       className={cn(
         "flex min-w-0 border-b",
         slots.wrapPresetTabs ? "gap-x-1" : "gap-1",
+        // On a phone three rows of tabs would push the records off the screen.
         slots.wrapPresetTabs
-          ? "flex-wrap"
+          ? "overflow-x-auto overflow-y-hidden [scrollbar-width:none] @2xl/rw:flex-wrap @2xl/rw:overflow-visible"
           : "flex-nowrap overflow-x-auto overflow-y-hidden",
       )}
     >

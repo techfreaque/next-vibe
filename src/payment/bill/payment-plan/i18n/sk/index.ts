@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     status: "Stav",
     blocked: "Najprv vyriešiť",
     blockedHint:
-      "Faktúry, ktoré sa dajú zaplatiť až po vyriešení: pozastavené, neschválené alebo s chybným účtom či sumou.",
+      "Faktúry, ktoré sa dajú zaplatiť až po vyriešení: neschválené alebo s chybným účtom či sumou. Bez pozastavených faktúr a tých v platobnej dávke.",
     changedRunHint: "Dávka, ktorú meníte: jej faktúry sa berú ako voľné.",
   },
   errors: {

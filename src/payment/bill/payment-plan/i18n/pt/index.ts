@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     status: "Status",
     blocked: "Resolver antes",
     blockedHint:
-      "Faturas que só podem ser pagas depois de resolver algo: em espera, não aprovadas ou com erro na conta ou no valor.",
+      "Faturas que só podem ser pagas depois de resolver algo: não aprovadas ou com erro na conta ou no valor. Não inclui as que estão em espera ou em um lote de pagamento.",
     changedRunHint:
       "Um lote que você está alterando: as faturas contam como livres.",
   },

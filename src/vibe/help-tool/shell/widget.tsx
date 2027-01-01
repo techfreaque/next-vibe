@@ -116,6 +116,8 @@ interface ToolsShellProps {
 }
 
 function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
+  // Choosing an entry leaves the menu: focus goes on with the page it opens.
+  const left = useRef(false);
   // A one-entry menu is a plain link, as in Odoo's "Sales > Orders".
   const [only] = menu.items;
   if (menu.items.length === 1 && only) {
@@ -160,6 +162,12 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
         align="start"
         sideOffset={0}
         className="max-h-[70dvh] min-w-52 overflow-y-auto rounded-t-none print:hidden"
+        onCloseAutoFocus={(event) => {
+          if (left.current) {
+            event.preventDefault();
+            left.current = false;
+          }
+        }}
       >
         {menu.items.map((item, index) => {
           const heading = startsGroup(menu.items, index);
@@ -169,7 +177,10 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
                 <MenuGroupHeading label={heading} first={index === 0} />
               )}
               <DropdownMenuItem
-                onSelect={item.onSelect}
+                onSelect={() => {
+                  left.current = true;
+                  item.onSelect();
+                }}
                 className={cn(
                   "text-sm",
                   item.group !== undefined && "ps-4",

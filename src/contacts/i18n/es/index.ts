@@ -460,6 +460,7 @@ export const translations: typeof enTranslations = {
     save: "Guardar contacto",
     nextFirstSale:
       "El contacto ya está creado. Puedes preparar su presupuesto.",
+    nextFirstQuote: "Este contacto todavía no tiene presupuestos ni facturas.",
     nextDeal: "La oportunidad «{{title}}» está en curso.",
     openDeal: "Abrir oportunidad",
     newInvoice: "Nueva factura",

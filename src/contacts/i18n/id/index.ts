@@ -453,6 +453,7 @@ export const translations: typeof enTranslations = {
     save: "Simpan kontak",
     nextFirstSale:
       "Kontak sudah tersimpan. Sekarang kamu bisa membuat penawarannya.",
+    nextFirstQuote: "Kontak ini belum punya penawaran atau faktur.",
     nextDeal: 'Peluang "{{title}}" sedang berjalan.',
     openDeal: "Buka peluang",
     newInvoice: "Faktur baru",

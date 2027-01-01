@@ -442,6 +442,7 @@ export const translations = {
     cancel: "Cancel",
     save: "Save contact",
     nextFirstSale: "The contact is ready. You can write their quote now.",
+    nextFirstQuote: "This contact has no quote and no invoice yet.",
     nextDeal: "The deal “{{title}}” is running.",
     openDeal: "Open deal",
     newInvoice: "New invoice",

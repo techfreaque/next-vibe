@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     status: "Estado",
     blocked: "Resolver antes",
     blockedHint:
-      "Facturas que no se pueden pagar hasta resolver algo: en espera, sin aprobar o con un problema en la cuenta o el importe.",
+      "Facturas que no se pueden pagar hasta resolver algo: sin aprobar o con un problema en la cuenta o el importe. No cuentan las que están en espera ni las de una remesa.",
     changedRunHint:
       "Una remesa que estás cambiando: sus facturas cuentan como libres.",
   },

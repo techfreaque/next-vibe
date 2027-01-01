@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     status: "Status",
     blocked: "Najpierw wyjaśnij",
     blockedHint:
-      "Faktury, których nie można zapłacić bez wyjaśnienia: wstrzymane, niezatwierdzone albo z błędnym kontem lub kwotą.",
+      "Faktury, których nie można zapłacić bez wyjaśnienia: niezatwierdzone albo z błędnym kontem lub kwotą. Bez faktur wstrzymanych i tych w zleceniu płatności.",
     changedRunHint:
       "Paczka, którą zmieniasz: jej faktury liczą się jako wolne.",
   },

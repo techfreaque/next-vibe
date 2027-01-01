@@ -450,6 +450,7 @@ export const translations: typeof enTranslations = {
     cancel: "Zrušiť",
     save: "Uložiť kontakt",
     nextFirstSale: "Kontakt je uložený. Teraz môžeš pripraviť ponuku.",
+    nextFirstQuote: "Tento kontakt zatiaľ nemá cenovú ponuku ani faktúru.",
     nextDeal: "Príležitosť „{{title}}“ prebieha.",
     openDeal: "Otvoriť príležitosť",
     newInvoice: "Nová faktúra",

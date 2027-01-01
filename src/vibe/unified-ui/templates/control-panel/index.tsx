@@ -564,10 +564,14 @@ export function ControlPanelView({
             {caption}
           </Div>
         )}
-        <Div className="flex min-w-0 flex-col gap-2 empty:hidden [&:not(:has(>div>:not([data-slot-host]:empty)))]:hidden @3xl/cp:flex-row @3xl/cp:items-center">
+        <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2 empty:hidden [&:not(:has(>div>:not([data-slot-host]:empty)))]:hidden @3xl/cp:flex-nowrap">
           {center && (
             <Div
-              className={cn("w-full min-w-0 @3xl/cp:max-w-xl", showWhenFilled)}
+              // The views move up beside a search that stays readable.
+              className={cn(
+                "min-w-0 flex-[1_1_11rem] @3xl/cp:max-w-xl @3xl/cp:flex-[1_1_100%]",
+                showWhenFilled,
+              )}
             >
               {center}
             </Div>

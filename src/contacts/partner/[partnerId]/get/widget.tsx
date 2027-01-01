@@ -396,6 +396,22 @@ export function PartnerGetWidget({
     : "";
   const invoiceAddress =
     result && !result.parentId ? invoiceAddressOf(result.children) : undefined;
+  const invoiceAddressText = invoiceAddress
+    ? [
+        invoiceAddress.addressLine1,
+        invoiceAddress.addressLine2,
+        [invoiceAddress.postalCode, invoiceAddress.city]
+          .filter(Boolean)
+          .join(" "),
+        formatCountryDisplayName(invoiceAddress.country, locale),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  // A country alone is no address: the invoice address says where they are.
+  const ownAddress =
+    invoiceAddressText && !result?.addressLine1 && !result?.city ? "" : address;
+  const reachAddress = ownAddress || invoiceAddressText;
   const terms = (days: number | null): string | undefined =>
     days === null
       ? undefined
@@ -459,25 +475,16 @@ export function PartnerGetWidget({
                 ? PartnerAddressType.INVOICE
                 : "widget.address",
           ),
-          value: address || undefined,
+          value: ownAddress || undefined,
           className: "@sm:col-span-2",
         },
         {
           key: "invoiceAddress",
           label: t(PartnerAddressType.INVOICE),
-          value: invoiceAddress
-            ? [
-                invoiceAddress.addressLine1,
-                invoiceAddress.addressLine2,
-                [invoiceAddress.postalCode, invoiceAddress.city]
-                  .filter(Boolean)
-                  .join(" "),
-                formatCountryDisplayName(invoiceAddress.country, locale),
-                invoiceAddress.email,
-              ]
-                .filter(Boolean)
-                .join(", ")
-            : undefined,
+          value:
+            [invoiceAddressText, invoiceAddress?.email]
+              .filter(Boolean)
+              .join(", ") || undefined,
           className: "@sm:col-span-2",
         },
         {
@@ -712,6 +719,7 @@ export function PartnerGetWidget({
         ? {
             key: "quote",
             label: t("widget.newQuote"),
+            detail: t("widget.nextFirstQuote"),
             onClick: newQuote,
           }
         : runningDeal
@@ -943,12 +951,14 @@ export function PartnerGetWidget({
     >
       {result ? (
         <Div className="flex flex-col gap-4">
-          {interactive && (phoneLink || mailLink || address) ? (
+          {interactive && (phoneLink || mailLink || reachAddress) ? (
             // In one column the details come last; how to reach somebody does not.
             <Div className="flex min-w-0 flex-col rounded-xl border bg-card px-4 py-2 text-sm [overflow-wrap:anywhere] @4xl:hidden">
               {phoneLink}
               {mailLink}
-              {address ? <Span className="py-2">{address}</Span> : null}
+              {reachAddress ? (
+                <Span className="py-2">{reachAddress}</Span>
+              ) : null}
             </Div>
           ) : null}
           {workspace && (

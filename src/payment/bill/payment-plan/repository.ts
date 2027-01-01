@@ -40,9 +40,12 @@ function defaultUntil(today: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Somebody has to do something first. A bill already paid waits for nobody. */
+/**
+ * Somebody has to do something before this bill can go out. Held bills and
+ * those in a run have their own part of the total, so they never count twice.
+ */
 function isBlocked(row: PlanRow): boolean {
-  return row.status !== PlanStatus.AWAITING_BANK && row.problems.length > 0;
+  return row.status === PlanStatus.PLANNED && row.problems.length > 0;
 }
 
 /** Cents per currency; the parts of `open` and, beside them, what is overdue. */

@@ -37,6 +37,7 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX, ReactNode } from "react";
 
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
+import paymentSettings from "@/payment/company-settings/definition";
 
 import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
 import { useWorkspaceCompany } from "../../_shared/workspace-company-context";
@@ -82,6 +83,14 @@ export function CompanyGetWidget(_props: {
     logger,
     user,
   }).data;
+  // Invoices and payment runs use this account.
+  const ownAccount = useApiQuery({
+    endpoint: paymentSettings.GET,
+    requestData: { companyId: companyId ?? "" },
+    options: { enabled: interactive && !!companyId },
+    logger,
+    user,
+  }).data;
   const needsAccounting = accounts !== undefined && accounts.total === 0;
 
   const backToList = (): void => {
@@ -105,6 +114,15 @@ export function CompanyGetWidget(_props: {
         popNavigationOnSuccess: 1,
       });
     })();
+  };
+
+  const editAccount = (): void => {
+    if (companyId) {
+      navigation.push(paymentSettings.POST, {
+        data: { companyId },
+        popNavigationOnSuccess: 1,
+      });
+    }
   };
 
   const setupAccounting = (): void => {
@@ -357,6 +375,7 @@ export function CompanyGetWidget(_props: {
                 value: data.address?.trim(),
                 missing: t("get.widget.addressMissing"),
                 add: t("get.widget.addAddress"),
+                run: edit,
               },
               // Invoices need it as much as the address.
               {
@@ -365,8 +384,23 @@ export function CompanyGetWidget(_props: {
                 value: data.taxId?.trim() || data.vatNumber?.trim(),
                 missing: t("get.widget.taxNumberMissing"),
                 add: t("get.widget.addTaxNumber"),
+                run: edit,
               },
-            ].map(({ key, label, value, missing, add }) => (
+              ...(ownAccount
+                ? [
+                    {
+                      key: "bankAccount",
+                      label: t("get.widget.bankAccount"),
+                      value: [ownAccount.bankAccountHolder, ownAccount.bankIban]
+                        .filter(Boolean)
+                        .join(" · "),
+                      missing: t("get.widget.bankAccountMissing"),
+                      add: t("get.widget.addBankAccount"),
+                      run: editAccount,
+                    },
+                  ]
+                : []),
+            ].map(({ key, label, value, missing, add, run }) => (
               <Div
                 key={key}
                 className="flex flex-wrap items-center justify-between gap-3 py-4"
@@ -377,7 +411,7 @@ export function CompanyGetWidget(_props: {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={edit}
+                    onClick={run}
                   >
                     {add}
                   </Button>
