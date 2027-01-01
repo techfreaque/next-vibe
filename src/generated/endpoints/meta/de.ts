@@ -959,7 +959,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Buche die geprüften Buchungssätze, sperre das abgeschlossene Geschäftsjahr und eröffne das nächste.",
     tags: ["Jahresabschlussbuchungen"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Unternehmensprofil",
     titleShort: "Unternehmensprofil",
     description: "Unternehmensinformationen anzeigen",

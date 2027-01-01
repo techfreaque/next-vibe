@@ -958,7 +958,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Bukukan jurnal yang telah diperiksa, kunci tahun buku yang selesai, lalu buka tahun berikutnya.",
     tags: ["Tutup buku"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Profil perusahaan",
     titleShort: "Profil perusahaan",
     description: "Lihat informasi perusahaan",

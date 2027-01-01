@@ -951,7 +951,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Comptabilisez les écritures vérifiées, verrouillez l’exercice clos et ouvrez le suivant.",
     tags: ["Clôture comptable"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Profil de l'entreprise",
     titleShort: "Profil de l'entreprise",
     description: "Consulter les informations de l'entreprise",

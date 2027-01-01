@@ -953,7 +953,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Registra le scritture verificate, blocca l’esercizio concluso e apri il successivo.",
     tags: ["Chiusura contabile"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Profilo aziendale",
     titleShort: "Profilo aziendale",
     description: "Visualizza le informazioni dell'azienda",

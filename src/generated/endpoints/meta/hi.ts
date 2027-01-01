@@ -939,7 +939,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "जाँची हुई प्रविष्टियाँ बही में दर्ज करें, पूरा हुआ वित्त वर्ष लॉक करें और अगला वित्त वर्ष खोलें।",
     tags: ["वर्षांत लेखा"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "कंपनी प्रोफ़ाइल",
     titleShort: "कंपनी प्रोफ़ाइल",
     description: "कंपनी की जानकारी देखें",

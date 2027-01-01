@@ -7770,7 +7770,7 @@ const chunk0: EndpointMeta[] = [
     },
   },
   {
-    toolName: "companies_companyId_get_GET",
+    toolName: "company-get",
     method: "GET",
     path: ["companies", "[companyId]", "get"],
     allowedRoles: [

@@ -1830,7 +1830,7 @@ export const ENV_KEYS = [
     key: "COMPUTE_CHEAP_API_KEY",
     module: "agent",
     comment:
-      "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash 1214 Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
+      "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
     example: "your-compute-cheap-key",
     sensitive: true,
     fieldType: "text",

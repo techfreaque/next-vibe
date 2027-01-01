@@ -940,7 +940,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Registra los asientos revisados, bloquea el ejercicio cerrado y abre el siguiente.",
     tags: ["Cierre contable anual"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Perfil de la empresa",
     titleShort: "Perfil de la empresa",
     description: "Ver información de la empresa",

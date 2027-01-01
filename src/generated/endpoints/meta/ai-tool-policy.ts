@@ -157,7 +157,7 @@ export const aiToolPolicy: AiToolPolicyEntry[] = [
   { toolName: "coa-statement-notes-save", category: "accounting" },
   { toolName: "coa-year-end", category: "accounting" },
   { toolName: "coa-year-end-confirm", category: "accounting" },
-  { toolName: "companies_companyId_get_GET", category: "companies" },
+  { toolName: "company-get", category: "companies" },
   { toolName: "company-member", category: "companies" },
   {
     toolName: "companies_companyId_members_memberId_remove_POST",

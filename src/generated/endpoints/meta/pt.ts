@@ -951,7 +951,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Contabilize os lançamentos revisados, bloqueie o exercício concluído e abra o próximo.",
     tags: ["Encerramento contábil"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Perfil da empresa",
     titleShort: "Perfil da empresa",
     description: "Consulte os dados da empresa",

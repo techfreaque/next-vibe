@@ -944,7 +944,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Zaksięguj sprawdzone zapisy, zablokuj zakończony rok i otwórz następny.",
     tags: ["Zamknięcie ksiąg"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Profil firmy",
     titleShort: "Profil firmy",
     description: "Wyświetl informacje o firmie",

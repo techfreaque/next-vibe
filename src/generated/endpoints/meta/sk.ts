@@ -949,7 +949,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
       "Zaúčtujte skontrolované zápisy, zamknite skončené obdobie a otvorte nasledujúce.",
     tags: ["Ročná účtovná uzávierka"],
   },
-  companies_companyId_get_GET: {
+  "company-get": {
     title: "Profil firmy",
     titleShort: "Profil firmy",
     description: "Zobrazte si údaje o firme.",
