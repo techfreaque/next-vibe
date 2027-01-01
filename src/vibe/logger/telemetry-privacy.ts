@@ -61,20 +61,77 @@ function describeLogUrl(raw: string): string | null {
   return `${origin}${path}`;
 }
 
-const ESCAPED_QUERY_VALUES =
-  /(Failed query: (?:\\.|[^"\\])*?\\nparams: )(?:\\.|[^"\\])+?(?= \| cause: |"|$)/g;
+const FAILED_QUERY = "Failed query: ";
 const QUERY_VALUES = "\nparams: ";
+const ESCAPED_QUERY_VALUES = "\\nparams: ";
+const QUERY_CAUSE = " | cause: ";
+
+/** Where a JSON string that holds `text[from]` comes to one of the `ends`, its closing quote or the end. */
+function endInJsonString(
+  text: string,
+  from: number,
+  ends: string,
+): { at: number; found: boolean } {
+  const stops = /\\|"| \| cause: /g;
+  stops.lastIndex = from;
+  for (let stop = stops.exec(text); stop; stop = stops.exec(text)) {
+    if (text.startsWith(ends, stop.index)) {
+      return { at: stop.index, found: true };
+    }
+    if (stop[0] === '"') {
+      return { at: stop.index, found: false };
+    }
+    if (stop[0] === "\\") {
+      stops.lastIndex = stop.index + 2;
+    }
+  }
+  return { at: text.length, found: false };
+}
+
+/** The same failed query inside JSON, where its line break is written as `\n`. */
+function withoutEscapedQueryValues(text: string): string {
+  let clean = "";
+  let copied = 0;
+  let start = text.indexOf(FAILED_QUERY);
+  while (start !== -1) {
+    const values = endInJsonString(
+      text,
+      start + FAILED_QUERY.length,
+      ESCAPED_QUERY_VALUES,
+    );
+    let next = values.at;
+    if (values.found) {
+      const from = values.at + ESCAPED_QUERY_VALUES.length;
+      // The first character belongs to the values, also when they begin with
+      // the words that end them.
+      const first = text[from] === "\\" ? 2 : 1;
+      next =
+        from === text.length || text[from] === '"'
+          ? from
+          : endInJsonString(text, from + first, QUERY_CAUSE).at;
+      if (next > from) {
+        clean += text.slice(copied, from) + REDACTED;
+        copied = next;
+      }
+    }
+    start = text.indexOf(FAILED_QUERY, next);
+  }
+  return clean + text.slice(copied);
+}
 
 /**
  * A failed query names every value it was called with: the text of a message,
  * an address, a whole file. The statement and the cause say what failed.
+ *
+ * Read once from start to end: a pattern that steps back over a message of
+ * 2.5 MB held the page server for 0.9 s (a01CbUb-HGqxP98A, 2027-01-01).
  */
 function withoutQueryValues(text: string): string {
-  const start = text.indexOf("Failed query: ");
+  const start = text.indexOf(FAILED_QUERY);
   if (start === -1) {
     return text;
   }
-  const clean = text.replace(ESCAPED_QUERY_VALUES, `$1${REDACTED}`);
+  const clean = withoutEscapedQueryValues(text);
   const values = clean.indexOf(QUERY_VALUES, start);
   if (values === -1) {
     return clean;
@@ -82,8 +139,8 @@ function withoutQueryValues(text: string): string {
   const from = values + QUERY_VALUES.length;
   // The values can hold any text, so what follows them is looked for from the
   // end: the cause, else the stack.
-  const cause = clean.lastIndexOf(" | cause: ");
-  const stack = clean.slice(from).search(/\n\s+at \S/);
+  const cause = clean.lastIndexOf(QUERY_CAUSE);
+  const stack = clean.slice(from).search(/\n[ \t]+at \S/);
   const end =
     cause >= from ? cause : stack === -1 ? clean.length : from + stack;
   return end === from

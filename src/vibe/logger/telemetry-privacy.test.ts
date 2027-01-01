@@ -94,6 +94,31 @@ describe("redactLogLine", () => {
     }
   });
 
+  it("leaves out the values of a failed query however long they are", () => {
+    const query = 'Failed query: insert into "chat_messages" values ($1)';
+    const typed = 'my secret "text"\n\n'.repeat(120_000);
+    const printed = JSON.stringify({
+      error: `${query}\nparams: ${typed} | cause: too long`,
+      attempt: 2,
+    });
+    for (const clean of [sanitizeLogText, redactLogLine]) {
+      expect(clean(printed)).toBe(
+        JSON.stringify({
+          error: `${query}\nparams: [redacted] | cause: too long`,
+          attempt: 2,
+        }),
+      );
+      // Blank lines made the search for the stack start over at every one.
+      const blank = clean(`${query}\nparams: ${"\n".repeat(1_000_000)}`);
+      expect(blank).toBe(`${query}\nparams: [redacted]`);
+    }
+  });
+
+  it("does not end the values where they begin with the word for the cause", () => {
+    const text = "Failed query: select 1\\nparams:  | cause: my secret";
+    expect(sanitizeLogText(text)).not.toContain("secret");
+  });
+
   it.each([
     [
       "an answer that missed its schema",
