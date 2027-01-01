@@ -12430,8 +12430,8 @@
       "name": "fleet_vehicles",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
+        "asset_id": {
+          "name": "asset_id",
           "type": "uuid",
           "primaryKey": true,
           "notNull": true,
@@ -12447,7 +12447,8 @@
           "name": "name",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "''"
         },
         "plate": {
           "name": "plate",
@@ -12474,8 +12475,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "asset_id": {
-          "name": "asset_id",
+        "linked_asset_id": {
+          "name": "linked_asset_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -12563,11 +12564,11 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "fleet_vehicles_asset_id_fixed_assets_id_fk": {
-          "name": "fleet_vehicles_asset_id_fixed_assets_id_fk",
+        "fleet_vehicles_linked_asset_id_fixed_assets_id_fk": {
+          "name": "fleet_vehicles_linked_asset_id_fixed_assets_id_fk",
           "tableFrom": "fleet_vehicles",
           "tableTo": "fixed_assets",
-          "columnsFrom": ["asset_id"],
+          "columnsFrom": ["linked_asset_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -12587,7 +12588,7 @@
         "fleet_vehicles_asset_unique": {
           "name": "fleet_vehicles_asset_unique",
           "nullsNotDistinct": false,
-          "columns": ["asset_id"]
+          "columns": ["linked_asset_id"]
         }
       },
       "policies": {},
@@ -12672,8 +12673,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "vehicle_id": {
-          "name": "vehicle_id",
+        "vehicle_asset_id": {
+          "name": "vehicle_asset_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -12866,15 +12867,6 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "travel_orders_vehicle_id_fleet_vehicles_id_fk": {
-          "name": "travel_orders_vehicle_id_fleet_vehicles_id_fk",
-          "tableFrom": "travel_orders",
-          "tableTo": "fleet_vehicles",
-          "columnsFrom": ["vehicle_id"],
-          "columnsTo": ["id"],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
         "travel_orders_decided_by_user_id_users_id_fk": {
           "name": "travel_orders_decided_by_user_id_users_id_fk",
           "tableFrom": "travel_orders",
@@ -13044,8 +13036,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "vehicle_id": {
-          "name": "vehicle_id",
+        "vehicle_asset_id": {
+          "name": "vehicle_asset_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -13137,7 +13129,7 @@
           "name": "vehicle_trips_vehicle_idx",
           "columns": [
             {
-              "expression": "vehicle_id",
+              "expression": "vehicle_asset_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -13192,12 +13184,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "vehicle_trips_vehicle_id_fleet_vehicles_id_fk": {
-          "name": "vehicle_trips_vehicle_id_fleet_vehicles_id_fk",
+        "vehicle_trips_vehicle_asset_id_fleet_vehicles_asset_id_fk": {
+          "name": "vehicle_trips_vehicle_asset_id_fleet_vehicles_asset_id_fk",
           "tableFrom": "vehicle_trips",
           "tableTo": "fleet_vehicles",
-          "columnsFrom": ["vehicle_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["vehicle_asset_id"],
+          "columnsTo": ["asset_id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },

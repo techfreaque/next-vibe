@@ -45,11 +45,13 @@ import {
 export const fleetVehicles = pgTable(
   "fleet_vehicles",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    /** Keeps its first name in the database: the version before reads and writes it. */
+    id: uuid("asset_id").primaryKey().defaultRandom(),
     companyId: uuid("company_id")
       .notNull()
       .references(() => companies.id, { onDelete: "restrict" }),
-    name: text("name").notNull(),
+    /** Empty only on its way in from the version before; a trigger fills it from the asset. */
+    name: text("name").notNull().default(""),
     plate: text("plate").notNull(),
     ownership: text("ownership", { enum: VehicleOwnershipDB })
       .notNull()
@@ -58,7 +60,7 @@ export const fleetVehicles = pgTable(
     firstOdometer: integer("first_odometer"),
     firstOdometerOn: date("first_odometer_on", { mode: "string" }),
     /** Where the books depreciate the car. A link, never a condition. */
-    assetId: uuid("asset_id")
+    assetId: uuid("linked_asset_id")
       .unique("fleet_vehicles_asset_unique")
       .references(() => fixedAssets.id, { onDelete: "set null" }),
     fuel: text("fuel", { enum: VehicleFuelDB }),
@@ -107,9 +109,8 @@ export const travelOrders = pgTable(
     departAt: timestamp("depart_at").notNull(),
     returnAt: timestamp("return_at").notNull(),
     transport: text("transport", { enum: TravelTransportDB }).notNull(),
-    vehicleId: uuid("vehicle_id").references(() => fleetVehicles.id, {
-      onDelete: "restrict",
-    }),
+    /** A car. No foreign key yet: the version before also takes an asset that is none. */
+    vehicleId: uuid("vehicle_asset_id"),
     distanceKm: integer("distance_km").notNull().default(0),
     breakfasts: integer("breakfasts").notNull().default(0),
     lunches: integer("lunches").notNull().default(0),
@@ -176,7 +177,7 @@ export const vehicleTrips = pgTable(
     companyId: uuid("company_id")
       .notNull()
       .references(() => companies.id, { onDelete: "restrict" }),
-    vehicleId: uuid("vehicle_id")
+    vehicleId: uuid("vehicle_asset_id")
       .notNull()
       .references(() => fleetVehicles.id, { onDelete: "restrict" }),
     driverEmployeeId: uuid("driver_employee_id").references(
