@@ -346,6 +346,10 @@ OPERATOR_QUERY_EXACT_MISTAKES = {
         "DISTINCT in a window function",
     ),
     "22004": (re.compile(r"cannot accumulate null arrays"), "null array in aggregation"),
+    "58P01": (
+        re.compile(r'could not open directory "[^"]*": No such file or directory'),
+        "path that does not exist",
+    ),
     "54023": (
         re.compile(r"cannot pass more than [0-9]+ arguments to a function(?: at character [0-9]+)?"),
         "too many function arguments",
