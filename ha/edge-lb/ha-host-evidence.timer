@@ -3,10 +3,9 @@ Description=Check container state and edge configuration every minute
 
 [Timer]
 # Other guests start their jobs in the first 20 seconds of a minute, and the
-# host then takes our CPU. A fixed second keeps this job out of that window.
-OnCalendar=*:*:25
-RandomizedDelaySec=10s
-FixedRandomDelay=true
+# host then takes our CPU. The app starts its due tasks at second 30
+# (PULSE_SECOND_OFFSET_MS). This job needs up to 4 s of the gap between them.
+OnCalendar=*:*:22
 AccuracySec=1s
 
 [Install]
