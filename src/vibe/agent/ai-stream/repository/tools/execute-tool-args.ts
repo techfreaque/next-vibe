@@ -2239,6 +2239,16 @@ export function renameToolFieldAliases(
     // Generate Image already produces one image per call.
     result = without(result, "nImages");
   }
+  if (
+    isImageGeneration &&
+    (schemaFields === null || !schemaFields.includes("duration")) &&
+    typeof result["model"] === "string" &&
+    typeof result["duration"] === "number"
+  ) {
+    // Tool and model both say picture, which has no length. Without a model it
+    // could be a video meant, and that stays (prod 2027-01-01 efLshwn8).
+    result = without(result, "duration");
+  }
   const isMediaGeneration = [
     IMAGE_GEN_ALIAS,
     VIDEO_GEN_ALIAS,
@@ -2356,9 +2366,8 @@ export function renameToolFieldAliases(
     ) {
       result = { ...result, contentLevel: catalogLevel };
     }
-    // The list is always complete, so a count or an order asks for nothing it
-    // leaves out (deepseek-1214, prod 2026-12-25 93s-qzbQ).
-    // A later page stays and is refused: the answer has no second one.
+    // The pages have a fixed size and order, so a count or an order changes
+    // nothing (deepseek-1214, prod 2026-12-25 93s-qzbQ).
     for (const field of [
       "limit",
       "maxResults",

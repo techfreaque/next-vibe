@@ -3389,6 +3389,11 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
       { prompt: "A kite." },
     ],
     [
+      "generate_image",
+      { prompt: "A kite.", model: "chroma", duration: 5 },
+      { prompt: "A kite.", model: "chroma" },
+    ],
+    [
       "text-to-speech",
       { text: "Hi", customVoiceId: "kokoro-bella" },
       { text: "Hi", voiceId: "kokoro-bella" },
@@ -3427,6 +3432,7 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
     ["generate_video", { prompt: "A kite.", negativePrompt: "clouds" }],
     ["generate_image", { prompt: "A kite.", nsfw: false }],
     ["generate_image", { prompt: "A kite.", nImages: 2 }],
+    ["generate_image", { prompt: "A kite.", duration: 5 }],
     ["generate_image", { prompt: "A kite.", targetLayer: 2 }],
     [
       "generate_image",
