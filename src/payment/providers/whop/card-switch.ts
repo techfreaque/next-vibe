@@ -78,7 +78,7 @@ export async function switchDelayedWhopCheckout(
   const amountMinor = delayed && decimalToMinor(delayed.checkout.amount);
   if (!delayed || !metadata || !productId || !amountMinor) {
     return fail({
-      message: t("errors.checkoutFailed", { error: paymentId }),
+      message: t("errors.checkoutFailed"),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
@@ -128,7 +128,7 @@ export async function switchDelayedWhopCheckout(
     .returning({ id: paymentTransactions.id });
   if (!marked) {
     return fail({
-      message: t("errors.checkoutFailed", { error: paymentId }),
+      message: t("errors.checkoutFailed"),
       errorType: ErrorResponseTypes.CONFLICT,
     });
   }
@@ -295,7 +295,7 @@ export async function refundWhopCardSwitchPayment(params: {
           error: refund.message,
         });
         return fail({
-          message: t("errors.checkoutFailed", { error: refund.message }),
+          message: t("errors.checkoutFailed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }

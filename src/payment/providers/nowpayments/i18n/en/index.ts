@@ -100,12 +100,6 @@ export const translations = {
       title: "User not found",
       description: "The specified user could not be found",
     },
-    customerCreationFailed: {
-      detail:
-        "Could not set up your NOWPayments customer record: {{error}} (user {{userId}})",
-      title: "Customer creation failed",
-      description: "Failed to ensure NOWPayments customer: {{error}}",
-    },
     productNotFound: {
       detail: "No such product: {{productId}}",
       title: "Product not found",
@@ -115,23 +109,8 @@ export const translations = {
       title: "User email required",
       description: "User email is required for subscriptions: {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "Could not start crypto checkout: {{error}}",
-      title: "Checkout creation failed",
-      description: "Failed to create NOWPayments checkout session: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "Could not create the NOWPayments invoice: {{error}}",
-      title: "Invoice creation failed",
-      description: "Failed to create NOWPayments invoice: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Invalid NOWPayments API key. Check NOWPAYMENTS_API_KEY in your environment and confirm the key at https://nowpayments.io/app/dashboard",
-      title: "Invalid API key",
-      description:
-        "Invalid NOWPayments API key. Please check your configuration and ensure you have a valid API key from https://nowpayments.io/app/dashboard",
-    },
+    checkoutCreationFailed:
+      "The crypto payment could not be opened just now. Try again in a minute, or write to us.",
     planCreationFailed: {
       title: "Plan creation failed",
       description: "Failed to create NOWPayments subscription plan: {{error}}",

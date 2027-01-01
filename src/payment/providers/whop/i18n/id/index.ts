@@ -14,12 +14,12 @@ export const translations: typeof enTranslations = {
     productNotFound:
       "Untuk saat ini, produk ini tidak bisa dibayar dengan kartu.",
     userNotFound: "Akun tidak ditemukan.",
-    checkoutFailed: "Gagal membuka halaman pembayaran kartu: {{error}}",
+    checkoutFailed:
+      "Pembayaran kartu belum bisa dibuka dan tidak ada yang ditagih. Coba lagi sebentar lagi, atau tulis ke kami.",
     webhookInvalidSignature: "Tanda tangan webhook Whop tidak valid.",
     webhookInvalidPayload: "Gagal membaca muatan webhook Whop: {{error}}",
-    membershipFailed: "Gagal memuat keanggotaan Whop: {{error}}",
+    membershipFailed: "Paketmu belum bisa dimuat. Coba lagi sebentar lagi.",
     cancelFailed:
       "Paketmu belum bisa dibatalkan, jadi masih diperpanjang. Coba lagi sebentar lagi, atau tulis ke kami dan kami yang batalkan.",
-    catalogFailed: "Gagal menyinkronkan katalog Whop: {{error}}",
   },
 };

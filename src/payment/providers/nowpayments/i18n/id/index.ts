@@ -101,12 +101,6 @@ export const translations: typeof enTranslations = {
       title: "Pengguna tidak ditemukan",
       description: "Pengguna yang diminta tidak ditemukan",
     },
-    customerCreationFailed: {
-      detail:
-        "Gagal membuat data pelanggan NOWPayments Anda: {{error}} (pengguna {{userId}})",
-      title: "Gagal membuat pelanggan",
-      description: "Gagal menyiapkan data pelanggan NOWPayments: {{error}}",
-    },
     productNotFound: {
       detail: "Produk tidak ditemukan: {{productId}}",
       title: "Produk tidak ditemukan",
@@ -116,23 +110,8 @@ export const translations: typeof enTranslations = {
       title: "Email pengguna diperlukan",
       description: "Email pengguna diperlukan untuk berlangganan: {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "Gagal memulai pembayaran kripto: {{error}}",
-      title: "Gagal membuat sesi pembayaran",
-      description: "Gagal membuat sesi pembayaran NOWPayments: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "Gagal membuat faktur NOWPayments: {{error}}",
-      title: "Gagal membuat faktur",
-      description: "Gagal membuat faktur NOWPayments: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Kunci API NOWPayments tidak valid. Periksa NOWPAYMENTS_API_KEY di lingkungan Anda dan cocokkan kuncinya di https://nowpayments.io/app/dashboard",
-      title: "Kunci API tidak valid",
-      description:
-        "Kunci API NOWPayments tidak valid. Periksa konfigurasi dan pastikan kunci API dari https://nowpayments.io/app/dashboard masih valid",
-    },
+    checkoutCreationFailed:
+      "Pembayaran kripto belum bisa dibuka. Coba lagi sebentar lagi, atau tulis ke kami.",
     planCreationFailed: {
       title: "Gagal membuat paket",
       description: "Gagal membuat paket langganan NOWPayments: {{error}}",

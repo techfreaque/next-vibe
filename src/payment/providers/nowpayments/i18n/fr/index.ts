@@ -103,12 +103,6 @@ export const translations: typeof enTranslations = {
       title: "Utilisateur introuvable",
       description: "L'utilisateur indiqué est introuvable",
     },
-    customerCreationFailed: {
-      detail:
-        "Impossible de créer votre fiche client NOWPayments : {{error}} (utilisateur {{userId}})",
-      title: "Échec de la création du client",
-      description: "Impossible de créer le client NOWPayments : {{error}}",
-    },
     productNotFound: {
       detail: "Produit inexistant : {{productId}}",
       title: "Produit introuvable",
@@ -119,24 +113,8 @@ export const translations: typeof enTranslations = {
       description:
         "L'e-mail de l'utilisateur est requis pour les abonnements : {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "Impossible de lancer le paiement en crypto : {{error}}",
-      title: "Échec de la création du paiement",
-      description:
-        "Impossible de créer la session de paiement NOWPayments : {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "Impossible de créer la facture NOWPayments : {{error}}",
-      title: "Échec de la création de la facture",
-      description: "Impossible de créer la facture NOWPayments : {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Clé API NOWPayments invalide. Vérifiez NOWPAYMENTS_API_KEY dans votre environnement et contrôlez la clé sur https://nowpayments.io/app/dashboard",
-      title: "Clé API invalide",
-      description:
-        "Clé API NOWPayments invalide. Vérifiez votre configuration et utilisez une clé API valide depuis https://nowpayments.io/app/dashboard",
-    },
+    checkoutCreationFailed:
+      "Le paiement en crypto n’a pas pu s’ouvrir. Réessaie dans une minute ou écris-nous.",
     planCreationFailed: {
       title: "Échec de la création de la formule",
       description:

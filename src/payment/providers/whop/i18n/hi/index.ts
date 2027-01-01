@@ -12,12 +12,12 @@ export const translations: typeof enTranslations = {
     notConfigured: "Whop से कार्ड भुगतान अभी सेट नहीं है।",
     productNotFound: "यह प्रोडक्ट अभी कार्ड से नहीं खरीदा जा सकता।",
     userNotFound: "अकाउंट नहीं मिला।",
-    checkoutFailed: "कार्ड चेकआउट नहीं खुल सका: {{error}}",
+    checkoutFailed:
+      "कार्ड पेमेंट अभी नहीं खुल सका और कोई पैसा नहीं कटा। एक मिनट बाद फिर कोशिश करें या हमें लिखें।",
     webhookInvalidSignature: "Whop वेबहुक का सिग्नेचर गलत है।",
     webhookInvalidPayload: "Whop वेबहुक पढ़ा नहीं जा सका: {{error}}",
-    membershipFailed: "Whop मेंबरशिप लोड नहीं हो सकी: {{error}}",
+    membershipFailed: "आपका प्लान अभी लोड नहीं हो सका। एक मिनट बाद फिर कोशिश करें।",
     cancelFailed:
       "आपका प्लान अभी रद्द नहीं हो सका, इसलिए वह चालू है। एक मिनट बाद फिर कोशिश करें या हमें लिखें, हम उसे रद्द कर देंगे।",
-    catalogFailed: "Whop कैटलॉग सिंक नहीं हो सका: {{error}}",
   },
 };

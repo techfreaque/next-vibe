@@ -103,12 +103,6 @@ export const translations: typeof enTranslations = {
       title: "Użytkownik nie znaleziony",
       description: "Nie można znaleźć określonego użytkownika",
     },
-    customerCreationFailed: {
-      detail:
-        "Nie udało się utworzyć konta klienta NOWPayments: {{error}} (użytkownik {{userId}})",
-      title: "Tworzenie klienta nie powiodło się",
-      description: "Nie udało się utworzyć klienta NOWPayments: {{error}}",
-    },
     productNotFound: {
       detail: "Produkt {{productId}} nie istnieje",
       title: "Produkt nie znaleziony",
@@ -119,24 +113,8 @@ export const translations: typeof enTranslations = {
       description:
         "E-mail użytkownika jest wymagany dla subskrypcji: {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "Nie udało się rozpocząć płatności kryptowalutą: {{error}}",
-      title: "Tworzenie checkout nie powiodło się",
-      description:
-        "Nie udało się utworzyć sesji checkout NOWPayments: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "Nie udało się utworzyć faktury NOWPayments: {{error}}",
-      title: "Tworzenie faktury nie powiodło się",
-      description: "Nie udało się utworzyć faktury NOWPayments: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Nieprawidłowy klucz API NOWPayments. Sprawdź NOWPAYMENTS_API_KEY w swoim środowisku i potwierdź klucz na https://nowpayments.io/app/dashboard",
-      title: "Nieprawidłowy klucz API",
-      description:
-        "Nieprawidłowy klucz API NOWPayments. Sprawdź swoją konfigurację i upewnij się, że masz prawidłowy klucz API z https://nowpayments.io/app/dashboard",
-    },
+    checkoutCreationFailed:
+      "Nie udało się teraz otworzyć płatności kryptowalutą. Spróbuj ponownie za minutę albo napisz do nas.",
     planCreationFailed: {
       title: "Tworzenie planu nie powiodło się",
       description:

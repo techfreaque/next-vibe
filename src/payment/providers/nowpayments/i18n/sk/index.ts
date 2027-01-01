@@ -102,12 +102,6 @@ export const translations: typeof enTranslations = {
       title: "Používateľ sa nenašiel",
       description: "Zadaný používateľ sa nenašiel",
     },
-    customerCreationFailed: {
-      detail:
-        "Nepodarilo sa nastaviť zákaznícky záznam NowPayments: {{error}} (user {{userId}})",
-      title: "Vytvorenie zákazníka zlyhalo",
-      description: "Nepodarilo sa pripraviť zákazníka v NOWPayments: {{error}}",
-    },
     productNotFound: {
       detail: "Žiadny taký produkt: {{productId}}",
       title: "Produkt nenájdený",
@@ -117,24 +111,8 @@ export const translations: typeof enTranslations = {
       title: "Vyžaduje sa e-mail používateľa",
       description: "Na predplatné je potrebný e-mail používateľa: {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "Platbu kryptomenou sa nepodarilo spustiť: {{error}}",
-      title: "Nepodarilo sa vytvoriť platobnú reláciu",
-      description:
-        "Platobnú reláciu NOWPayments sa nepodarilo vytvoriť: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "Nepodarilo sa vytvoriť NowPayments faktúru: {{error}}",
-      title: "Vytvorenie faktúry zlyhalo",
-      description: "Nepodarilo sa vytvoriť faktúru v NOWPayments: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Neplatný kľúč API NOWPayments. Skontrolujte premennú NOWPAYMENTS_API_KEY a overte kľúč na https://nowpayments.io/app/dashboard",
-      title: "Neplatný kľúč API",
-      description:
-        "Neplatný kľúč API NOWPayments. Skontrolujte konfiguráciu a overte kľúč na https://nowpayments.io/app/dashboard",
-    },
+    checkoutCreationFailed:
+      "Platbu kryptomenou sa teraz nepodarilo otvoriť. Skús to o minútu znova alebo nám napíš.",
     planCreationFailed: {
       title: "Vytvorenie plánu zlyhalo",
       description:

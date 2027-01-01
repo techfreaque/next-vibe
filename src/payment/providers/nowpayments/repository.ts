@@ -186,10 +186,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         userId,
       });
       return fail({
-        message: t("errors.customerCreationFailed.detail", {
-          error: parseError(error).message,
-          userId,
-        }),
+        message: t("errors.checkoutCreationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -249,9 +246,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         userId: params.userId,
       });
       return fail({
-        message: t("errors.checkoutCreationFailed.detail", {
-          error: parseError(error).message,
-        }),
+        message: t("errors.checkoutCreationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -385,9 +380,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         invoiceId: invoice.id,
       });
       return fail({
-        message: t("errors.checkoutCreationFailed.detail", {
-          error: parseError(txError).message,
-        }),
+        message: t("errors.checkoutCreationFailed"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -452,15 +445,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
         errorMessage: errorDetails.message,
       });
 
-      // Provide specific error messages for common issues
-      if (errorDetails.code === "INVALID_API_KEY" || response.status === 403) {
-        return fail({
-          message: t("errors.invalidApiKey.detail"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      }
       return fail({
-        message: t("errors.invoiceCreationFailed.detail", { error: errorText }),
+        message: t("errors.checkoutCreationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -476,9 +462,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         })),
       });
       return fail({
-        message: t("errors.invoiceCreationFailed.detail", {
-          error: "Unexpected NOWPayments invoice response",
-        }),
+        message: t("errors.checkoutCreationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

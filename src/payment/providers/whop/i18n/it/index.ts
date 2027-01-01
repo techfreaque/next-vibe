@@ -15,12 +15,13 @@ export const translations: typeof enTranslations = {
     productNotFound:
       "Questo prodotto non si può acquistare con carta in questo momento.",
     userNotFound: "Account non trovato.",
-    checkoutFailed: "Impossibile aprire il pagamento con carta: {{error}}",
+    checkoutFailed:
+      "Non è stato possibile aprire il pagamento con carta e non ti è stato addebitato nulla. Riprova tra un minuto o scrivici.",
     webhookInvalidSignature: "La firma del webhook Whop non è valida.",
     webhookInvalidPayload: "Impossibile leggere il webhook Whop: {{error}}",
-    membershipFailed: "Impossibile caricare l'abbonamento Whop: {{error}}",
+    membershipFailed:
+      "Non è stato possibile caricare il tuo piano. Riprova tra un minuto.",
     cancelFailed:
       "Non è stato possibile disdire il tuo piano, quindi si rinnova ancora. Riprova tra un minuto o scrivici e lo disdiciamo noi.",
-    catalogFailed: "Impossibile sincronizzare il catalogo Whop: {{error}}",
   },
 };

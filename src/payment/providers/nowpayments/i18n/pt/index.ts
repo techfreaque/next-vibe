@@ -102,13 +102,6 @@ export const translations: typeof enTranslations = {
       title: "Usuário não encontrado",
       description: "O usuário informado não foi encontrado",
     },
-    customerCreationFailed: {
-      detail:
-        "Não foi possível cadastrar você como cliente no NOWPayments: {{error}} (usuário {{userId}})",
-      title: "Falha ao cadastrar cliente",
-      description:
-        "Não foi possível confirmar ou criar o cadastro do cliente no NOWPayments: {{error}}",
-    },
     productNotFound: {
       detail: "Produto inexistente: {{productId}}",
       title: "Produto não encontrado",
@@ -118,25 +111,8 @@ export const translations: typeof enTranslations = {
       title: "E-mail do usuário obrigatório",
       description: "A assinatura exige o e-mail do usuário {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail:
-        "Não foi possível iniciar o pagamento com criptomoedas: {{error}}",
-      title: "Falha ao iniciar o pagamento",
-      description:
-        "Não foi possível criar a sessão de pagamento no NOWPayments: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "Não foi possível criar a fatura no NOWPayments: {{error}}",
-      title: "Falha ao criar fatura",
-      description: "Não foi possível criar a fatura no NOWPayments: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Chave de API do NOWPayments inválida. Confira NOWPAYMENTS_API_KEY no ambiente e valide a chave em https://nowpayments.io/app/dashboard",
-      title: "Chave de API inválida",
-      description:
-        "Chave de API do NOWPayments inválida. Confira sua configuração e use uma chave válida de https://nowpayments.io/app/dashboard",
-    },
+    checkoutCreationFailed:
+      "Não deu para abrir o pagamento com criptomoedas agora. Tente de novo em um minuto ou escreva para nós.",
     planCreationFailed: {
       title: "Falha ao criar plano",
       description:

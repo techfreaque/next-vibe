@@ -13,14 +13,14 @@ export const translations: typeof enTranslations = {
     notConfigured: "Kartenzahlung über Whop ist noch nicht eingerichtet.",
     productNotFound: "Dieses Produkt ist gerade nicht per Karte kaufbar.",
     userNotFound: "Konto nicht gefunden.",
-    checkoutFailed: "Kartenzahlung konnte nicht geöffnet werden: {{error}}",
+    checkoutFailed:
+      "Die Kartenzahlung ließ sich gerade nicht öffnen, es wurde nichts abgebucht. Versuch es in einer Minute noch einmal oder schreib uns.",
     webhookInvalidSignature: "Signatur des Whop-Webhooks ist ungültig.",
     webhookInvalidPayload:
       "Whop-Webhook konnte nicht gelesen werden: {{error}}",
     membershipFailed:
-      "Whop-Mitgliedschaft konnte nicht geladen werden: {{error}}",
+      "Dein Abo konnte gerade nicht geladen werden. Versuch es in einer Minute noch einmal.",
     cancelFailed:
       "Dein Abo konnte gerade nicht gekündigt werden und läuft weiter. Versuch es in einer Minute noch einmal oder schreib uns, dann kündigen wir es.",
-    catalogFailed: "Whop-Katalog konnte nicht abgeglichen werden: {{error}}",
   },
 };

@@ -229,14 +229,18 @@ export class WhopProvider implements PaymentProvider {
           error,
         });
         return fail({
-          message: t("errors.checkoutFailed", { error }),
+          message: t("errors.checkoutFailed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
       const accountId = await getWhopAccountId();
       if (!accountId.ok) {
+        logger.error("Whop account lookup failed at checkout", {
+          status: accountId.status,
+          error: accountId.message,
+        });
         return fail({
-          message: t("errors.checkoutFailed", { error: accountId.message }),
+          message: t("errors.checkoutFailed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
@@ -311,7 +315,7 @@ export class WhopProvider implements PaymentProvider {
           productId: params.productId,
         });
         return fail({
-          message: t("errors.checkoutFailed", { error: checkout.message }),
+          message: t("errors.checkoutFailed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
@@ -368,9 +372,7 @@ export class WhopProvider implements PaymentProvider {
     } catch (error) {
       logger.error("Whop checkout failed", parseError(error));
       return fail({
-        message: t("errors.checkoutFailed", {
-          error: parseError(error).message,
-        }),
+        message: t("errors.checkoutFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -403,8 +405,12 @@ export class WhopProvider implements PaymentProvider {
     }
     const accountId = await getWhopAccountId();
     if (!accountId.ok) {
+      logger.error("Whop account lookup failed at checkout", {
+        status: accountId.status,
+        error: accountId.message,
+      });
       return fail({
-        message: t("errors.checkoutFailed", { error: accountId.message }),
+        message: t("errors.checkoutFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -437,7 +443,7 @@ export class WhopProvider implements PaymentProvider {
         error: checkout.message,
       });
       return fail({
-        message: t("errors.checkoutFailed", { error: checkout.message }),
+        message: t("errors.checkoutFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -607,7 +613,7 @@ export class WhopProvider implements PaymentProvider {
         error: membership.message,
       });
       return fail({
-        message: t("errors.membershipFailed", { error: membership.message }),
+        message: t("errors.membershipFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

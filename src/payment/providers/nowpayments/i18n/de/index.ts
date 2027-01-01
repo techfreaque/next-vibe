@@ -102,12 +102,6 @@ export const translations: typeof enTranslations = {
       title: "Benutzer nicht gefunden",
       description: "Der angegebene Benutzer konnte nicht gefunden werden",
     },
-    customerCreationFailed: {
-      detail:
-        "NOWPayments-Kundenkonto konnte nicht angelegt werden: {{error}} (Benutzer {{userId}})",
-      title: "Kundenerstellung fehlgeschlagen",
-      description: "NOWPayments-Kunde konnte nicht erstellt werden: {{error}}",
-    },
     productNotFound: {
       detail: "Produkt {{productId}} existiert nicht",
       title: "Produkt nicht gefunden",
@@ -119,25 +113,8 @@ export const translations: typeof enTranslations = {
       description:
         "Benutzer-E-Mail ist für Abonnements erforderlich: {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "Krypto-Bezahlvorgang konnte nicht gestartet werden: {{error}}",
-      title: "Checkout-Erstellung fehlgeschlagen",
-      description:
-        "NOWPayments-Checkout-Sitzung konnte nicht erstellt werden: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "NOWPayments-Rechnung konnte nicht erstellt werden: {{error}}",
-      title: "Rechnungserstellung fehlgeschlagen",
-      description:
-        "NOWPayments-Rechnung konnte nicht erstellt werden: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "Ungültiger NOWPayments-API-Schlüssel. Prüfe NOWPAYMENTS_API_KEY in deiner Umgebung und bestätige den Schlüssel unter https://nowpayments.io/app/dashboard",
-      title: "Ungültiger API-Schlüssel",
-      description:
-        "Der API-Schlüssel für NOWPayments ist ungültig. Prüfe deine Einstellungen und verwende einen gültigen Schlüssel aus https://nowpayments.io/app/dashboard",
-    },
+    checkoutCreationFailed:
+      "Die Krypto-Zahlung ließ sich gerade nicht öffnen. Versuch es in einer Minute noch einmal oder schreib uns.",
     planCreationFailed: {
       title: "Abo-Erstellung fehlgeschlagen",
       description: "NOWPayments-Abo konnte nicht erstellt werden: {{error}}",

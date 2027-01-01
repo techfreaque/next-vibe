@@ -99,12 +99,6 @@ export const translations: typeof enTranslations = {
       title: "यूज़र नहीं मिला",
       description: "बताया गया यूज़र नहीं मिला",
     },
-    customerCreationFailed: {
-      detail:
-        "आपका NOWPayments कस्टमर रिकॉर्ड सेट नहीं हो सका: {{error}} (यूज़र {{userId}})",
-      title: "कस्टमर बनाना फ़ेल हुआ",
-      description: "NOWPayments कस्टमर सुनिश्चित नहीं हो सका: {{error}}",
-    },
     productNotFound: {
       detail: "ऐसा कोई प्रोडक्ट नहीं: {{productId}}",
       title: "प्रोडक्ट नहीं मिला",
@@ -114,23 +108,8 @@ export const translations: typeof enTranslations = {
       title: "यूज़र का ईमेल ज़रूरी है",
       description: "सब्सक्रिप्शन के लिए यूज़र का ईमेल ज़रूरी है: {{userId}}",
     },
-    checkoutCreationFailed: {
-      detail: "क्रिप्टो चेकआउट शुरू नहीं हो सका: {{error}}",
-      title: "चेकआउट बनाना फ़ेल हुआ",
-      description: "NOWPayments चेकआउट सेशन नहीं बन सका: {{error}}",
-    },
-    invoiceCreationFailed: {
-      detail: "NOWPayments इनवॉइस नहीं बन सका: {{error}}",
-      title: "इनवॉइस बनाना फ़ेल हुआ",
-      description: "NOWPayments इनवॉइस नहीं बन सका: {{error}}",
-    },
-    invalidApiKey: {
-      detail:
-        "NOWPayments API key गलत है। अपने एनवायरनमेंट में NOWPAYMENTS_API_KEY जाँचें और key को https://nowpayments.io/app/dashboard पर पक्का करें",
-      title: "API key गलत है",
-      description:
-        "NOWPayments API key गलत है। अपना कॉन्फ़िगरेशन जाँचें और https://nowpayments.io/app/dashboard से सही API key लें",
-    },
+    checkoutCreationFailed:
+      "क्रिप्टो पेमेंट अभी नहीं खुल सका। एक मिनट बाद फिर कोशिश करें या हमें लिखें।",
     planCreationFailed: {
       title: "प्लान बनाना फ़ेल हुआ",
       description: "NOWPayments सब्सक्रिप्शन प्लान नहीं बन सका: {{error}}",
