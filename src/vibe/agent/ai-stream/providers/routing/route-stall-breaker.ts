@@ -19,7 +19,8 @@
  * Effect: turn setup (model-credit-phase) skips the stalled route while the
  * model has another configured route, so the next turn runs on the next
  * cheapest route of the same model (GLM 5.3 Uncensored: OpenUncensored ->
- * NanoGPT). Each turn bills its own route, so ledger rows keep
+ * NanoGPT). A hold for failures the turn recovers from by itself waits while
+ * no other route keeps the margin. Each turn bills its own route, so ledger rows keep
  * the provider that actually served them. Nothing is aborted here: a
  * running stream still ends only on its own evidence.
  *
@@ -152,25 +153,43 @@ export const ROUTE_WIDE_STALL_KINDS: ReadonlySet<RouteStallEvidence["kind"]> =
     "key-refused",
   ]);
 
+/**
+ * Kinds the failing turn gets over by itself: the same host is asked again and
+ * then the next route takes the request (route-failover.ts). Their hold may
+ * wait when skipping the route would cost more than the quoted price.
+ */
+const TURN_RECOVERED_STALL_KINDS: ReadonlySet<RouteStallEvidence["kind"]> =
+  new Set<RouteStallEvidence["kind"]>([
+    "malformed-on-retry",
+    "malformed-before-output",
+  ]);
+
 /** Distinct requesters needed before a request-scoped kind holds the route. */
 export const ROUTE_STALL_DISTINCT_REQUESTERS = 2;
 
+interface RequesterStall {
+  readonly at: number;
+  readonly kind: RouteStallEvidence["kind"];
+}
+
 declare global {
   // eslint-disable-next-line no-var
-  var __vibeRequesterStalls: Map<string, Map<string, number>> | undefined;
+  var __vibeRequesterStalls:
+    | Map<string, Map<string, RequesterStall>>
+    | undefined;
   // eslint-disable-next-line no-var
   var __vibeAnsweredRequestStarts: Map<string, number> | undefined;
   // eslint-disable-next-line no-var
   var __vibeRouteStallRequesters: WeakMap<EndpointLogger, string> | undefined;
 }
 
-/** Per route: requester -> time of its last request-scoped failure. */
+/** Per route: requester -> its last request-scoped failure. */
 const requesterStalls: Map<
   string,
-  Map<string, number>
+  Map<string, RequesterStall>
 > = (globalThis.__vibeRequesterStalls ??= new Map<
   string,
-  Map<string, number>
+  Map<string, RequesterStall>
 >());
 
 /** Per route: start of the latest request it answered, whoever asked. */
@@ -204,9 +223,13 @@ export function routeStallRequester(
 }
 
 /** Requesters with a request-scoped failure on the route inside the window. */
-function recentRequesters(key: string, now: number): Map<string, number> {
-  const byRequester = requesterStalls.get(key) ?? new Map<string, number>();
-  for (const [requester, at] of byRequester) {
+function recentRequesters(
+  key: string,
+  now: number,
+): Map<string, RequesterStall> {
+  const byRequester =
+    requesterStalls.get(key) ?? new Map<string, RequesterStall>();
+  for (const [requester, { at }] of byRequester) {
     if (now - at >= ROUTE_STALL_HOLD_MS) {
       byRequester.delete(requester);
     }
@@ -237,11 +260,11 @@ export function recordRouteStall(
   ) {
     const key = routeKey(apiProvider, providerModel);
     const byRequester = recentRequesters(key, now);
-    byRequester.set(evidence.requester, now);
+    byRequester.set(evidence.requester, { at: now, kind: evidence.kind });
     requesterStalls.set(key, byRequester);
     const answeredStart = answeredRequestStarts.get(key) ?? -Infinity;
     const unanswered = [...byRequester.values()].filter(
-      (failedAt) => failedAt > answeredStart,
+      ({ at }) => at > answeredStart,
     ).length;
     if (unanswered < ROUTE_STALL_DISTINCT_REQUESTERS) {
       return {
@@ -287,7 +310,7 @@ export function recordRouteAnswer(
     return;
   }
   const byRequester = requesterStalls.get(key);
-  const failedAt = byRequester?.get(requester);
+  const failedAt = byRequester?.get(requester)?.at;
   if (failedAt !== undefined && startedAt >= failedAt) {
     byRequester?.delete(requester);
   }
@@ -829,6 +852,35 @@ export function isRouteStalled(
     return false;
   }
   return true;
+}
+
+/** A held route whose every failure the turn recovers from by itself. */
+export function isHeldOnlyByRecoveredFailures(
+  route: { readonly apiProvider: string; readonly providerModel: string },
+  now: number = Date.now(),
+  requester?: string,
+): boolean {
+  if (
+    !isRouteStalled(route, now, requester) ||
+    activeProviderAccountHold(route.apiProvider, now) ||
+    activeProviderFamilyHold(route.apiProvider, route.providerModel, now) ||
+    activeProviderModelHold(route.apiProvider, route.providerModel, now)
+  ) {
+    return false;
+  }
+  const key = routeKey(route.apiProvider, route.providerModel);
+  const own =
+    requester === undefined
+      ? undefined
+      : recentRequesters(key, now).get(requester);
+  const record = stalls.get(key);
+  const wide =
+    record && now - record.stalledAt < record.holdMs
+      ? record.evidence
+      : undefined;
+  return [own, wide].every(
+    (failure) => !failure || TURN_RECOVERED_STALL_KINDS.has(failure.kind),
+  );
 }
 
 /**

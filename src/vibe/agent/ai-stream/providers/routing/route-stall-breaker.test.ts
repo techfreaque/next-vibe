@@ -21,6 +21,7 @@ import { AbortReason, StreamAbortError } from "../../repository/run-state/consta
 import {
   activeProviderAccountHold,
   clearRouteStalls,
+  isHeldOnlyByRecoveredFailures,
   isRouteStalled,
   MAX_ESCALATED_ROUTE_STALL_HOLD_MS,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -709,4 +710,55 @@ it("keeps the existing vendor hold when an in-flight request ends with a shorter
   const end = now + MAX_ESCALATED_ROUTE_STALL_HOLD_MS * 2;
   expect(isRouteStalled(openUncensoredGlm, end - 1)).toBe(true);
   expect(isRouteStalled(openUncensoredGlm, end)).toBe(false);
+});
+
+describe("failures the turn recovers from (prod 2026-12-31)", () => {
+  const flash = {
+    apiProvider: ApiProvider.NANO_GPT,
+    providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+  };
+
+  it("names a hold for malformed tool calls, for a thread and for all", () => {
+    clearRouteStalls();
+    const now = 1_000_000;
+    const fail = (requester: string, at: number): void => {
+      recordRouteStall(
+        flash.apiProvider,
+        flash.providerModel,
+        { kind: "malformed-on-retry", requester },
+        at,
+      );
+    };
+    expect(isHeldOnlyByRecoveredFailures(flash, now, "thread-a")).toBe(false);
+    fail("thread-a", now);
+    expect(isHeldOnlyByRecoveredFailures(flash, now + 1, "thread-a")).toBe(true);
+    fail("thread-b", now + 2);
+    expect(isHeldOnlyByRecoveredFailures(flash, now + 3, "thread-c")).toBe(true);
+    clearRouteStalls();
+  });
+
+  it("keeps the hold of a route that broke off or is overloaded", () => {
+    clearRouteStalls();
+    const now = 1_000_000;
+    recordRouteStall(
+      flash.apiProvider,
+      flash.providerModel,
+      { kind: "eof-before-finish", requester: "thread-a" },
+      now,
+    );
+    expect(isHeldOnlyByRecoveredFailures(flash, now + 1, "thread-a")).toBe(
+      false,
+    );
+    clearRouteStalls();
+    recordRouteStall(
+      flash.apiProvider,
+      flash.providerModel,
+      { kind: "upstream-overloaded", requester: "thread-a" },
+      now,
+    );
+    expect(isHeldOnlyByRecoveredFailures(flash, now + 1, "thread-a")).toBe(
+      false,
+    );
+    clearRouteStalls();
+  });
 });

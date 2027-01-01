@@ -61,6 +61,7 @@ import {
 import { fasterHost } from "../../providers/routing/route-speed";
 import {
   activeProviderModelHold,
+  isHeldOnlyByRecoveredFailures,
   isRouteStalled,
 } from "../../providers/routing/route-stall-breaker";
 import {
@@ -355,9 +356,28 @@ export async function runModelCreditPhase(params: {
       : undefined;
   // A plan route whose balance cannot cover its authorization is a certain
   // refusal: passed over like a stalled route (quota-routes.ts).
+  const keepsMargin = (option: ChatModelOption): boolean =>
+    keepsMarginAtShownPrice(option, shownPrice, requestTokens);
+  // Prod 2026-12-31: two malformed tool calls moved one thread's later turns
+  // to a host at 3 times the quoted price. Such a route is asked again while
+  // every other one would serve below our margin.
+  const isAskedAgain = (option: ChatModelOption): boolean =>
+    liveRouting &&
+    isHeldOnlyByRecoveredFailures(option, undefined, stallRequester) &&
+    keepsMargin(option) &&
+    !findChatModelRouteForUser(
+      data.model,
+      user,
+      availability,
+      (other) =>
+        skipsImageRoute(other) ||
+        isRouteStalled(other, undefined, stallRequester) ||
+        !keepsMargin(other),
+    );
   const isRouteSkipped = (option: ChatModelOption): boolean =>
     skipsImageRoute(option) ||
-    isRouteStalled(option, undefined, stallRequester) ||
+    (isRouteStalled(option, undefined, stallRequester) &&
+      !isAskedAgain(option)) ||
     isQuotaRouteShort(option, recentInputTokens);
   // With every picture route on hold the turn stays on the best of them: the
   // person gets its answer or its real error, never an answer from a text-only
@@ -416,7 +436,7 @@ export async function runModelCreditPhase(params: {
               option === servingRoute ||
               isRouteSkipped(option) ||
               !isFaster(option) ||
-              !keepsMarginAtShownPrice(option, shownPrice, requestTokens),
+              !keepsMargin(option),
             compareCost,
           ),
         );
@@ -637,11 +657,7 @@ export async function runModelCreditPhase(params: {
     )
     .map((option) => ({
       ...option,
-      sameHostFirst: !keepsMarginAtShownPrice(
-        option,
-        shownPrice,
-        requestTokens,
-      ),
+      sameHostFirst: !keepsMargin(option),
     }));
   const midStreamFailoverRoute: NextRoute | undefined = nextRoute && {
     ...nextRoute,
