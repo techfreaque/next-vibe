@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "Il manque {{amount}} de taxe dans le brouillon. Vérifiez les justificatifs signalés.",
     openOriginals: "Ouvrir les justificatifs originaux",
+    handOver: "Transmettre écritures et justificatifs (DATEV)",
     documents: "Voir les factures et justificatifs",
     adviser: "Pour votre comptable",
     overview: "Vue d’ensemble",

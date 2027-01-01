@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "Pajak sebesar {{amount}} belum masuk draf. Periksa dokumen yang ditandai.",
     openOriginals: "Buka dokumen asli",
+    handOver: "Serahkan pembukuan dan dokumen (DATEV)",
     documents: "Lihat faktur dan bukti transaksi",
     adviser: "Untuk konsultan pajak",
     overview: "Ringkasan",

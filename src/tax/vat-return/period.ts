@@ -40,6 +40,22 @@ export function parseVatPeriod(value: string): VatPeriod | null {
   };
 }
 
+/** First and last day of a filing period. */
+export function vatPeriodDays(
+  value: string,
+): { from: string; to: string } | undefined {
+  const period = parseVatPeriod(value);
+  if (!period) {
+    return undefined;
+  }
+  const last = new Date(period.end);
+  last.setUTCDate(last.getUTCDate() - 1);
+  return {
+    from: period.start.toISOString().slice(0, 10),
+    to: last.toISOString().slice(0, 10),
+  };
+}
+
 /** Find a filing period that covers exactly these inclusive report dates. */
 export function exactVatPeriod(
   from: string,
@@ -49,13 +65,8 @@ export function exactVatPeriod(
   const month = Number(from.slice(5, 7));
   const quarter = Math.ceil(month / 3);
   return [from.slice(0, 7), `${year}-Q${quarter}`, year].find((candidate) => {
-    const period = parseVatPeriod(candidate);
-    if (!period || period.start.toISOString().slice(0, 10) !== from) {
-      return false;
-    }
-    const lastDay = new Date(period.end);
-    lastDay.setUTCDate(lastDay.getUTCDate() - 1);
-    return lastDay.toISOString().slice(0, 10) === through;
+    const days = vatPeriodDays(candidate);
+    return days?.from === from && days.to === through;
   });
 }
 

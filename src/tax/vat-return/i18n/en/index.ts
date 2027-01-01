@@ -12,6 +12,7 @@ export const translations = {
     excludedNotice:
       "{{amount}} of tax is missing from this draft. Check the marked documents.",
     openOriginals: "Open original documents",
+    handOver: "Hand over bookings and documents (DATEV)",
     documents: "See source documents",
     adviser: "For your tax adviser",
     overview: "Overview",

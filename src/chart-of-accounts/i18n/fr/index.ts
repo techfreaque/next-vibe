@@ -662,6 +662,7 @@ export const translations: typeof enTranslations = {
       taxReport: "Synthèse par taux de TVA",
       receivablesAging: "Balance âgée clients",
       journalExport: "Export CSV du journal",
+      taxAdviser: "Transmettre au cabinet comptable",
     },
     widget: {
       quickDates: "Choisir les dates",

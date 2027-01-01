@@ -3334,6 +3334,13 @@
       "when": 1798826834000,
       "tag": "20270101180713_move_in_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 477,
+      "version": "7",
+      "when": 1798828538967,
+      "tag": "20270101183538_datev_handover",
+      "breakpoints": true
     }
   ]
 }

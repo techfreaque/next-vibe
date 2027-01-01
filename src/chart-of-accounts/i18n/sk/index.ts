@@ -674,6 +674,7 @@ export const translations: typeof enTranslations = {
       taxReport: "Prehľad sadzieb DPH",
       receivablesAging: "Veková štruktúra pohľadávok",
       journalExport: "Export denníka do CSV",
+      taxAdviser: "Odovzdať účtovnej kancelárii",
     },
     widget: {
       quickDates: "Vybrať obdobie",

@@ -13,11 +13,13 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { useDatevHandover } from "@/chart-of-accounts/datev/open";
 import { encodeJournalCsv } from "@/chart-of-accounts/reports/journal-export/csv";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import type definition from "../definition";
 import type { VatReturnResponseOutput } from "../definition";
+import { vatPeriodDays } from "../period";
 import { vatDocumentLabel } from "./documents";
 
 const textRow = (...values: string[]): { value: string }[] =>
@@ -40,6 +42,7 @@ export function VatAdviser({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const handOver = useDatevHandover(prepared.returnCompanyId);
   const taxBalance = prepared.headline?.netDue;
   const balanceLabel = t(
     taxBalance === 0
@@ -173,6 +176,15 @@ export function VatAdviser({
           onClick={onOpenOriginals}
         >
           {t("workflow.openOriginals")}
+        </Button>
+      )}
+      {handOver && (
+        <Button
+          type="button"
+          className="self-start"
+          onClick={() => handOver(vatPeriodDays(prepared.returnPeriod))}
+        >
+          {t("workflow.handOver")}
         </Button>
       )}
       {prepared.warnings.map((item) => (

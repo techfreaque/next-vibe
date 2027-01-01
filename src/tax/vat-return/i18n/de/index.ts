@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "Im Entwurf fehlen {{amount}} Steuer. Schau dir die markierten Belege an.",
     openOriginals: "Originalbelege öffnen",
+    handOver: "Buchungen und Belege übergeben (DATEV)",
     documents: "Rechnungen ansehen",
     adviser: "Für deine Steuerberatung",
     overview: "Übersicht",

@@ -619,6 +619,7 @@ export const translations: typeof enTranslations = {
       taxReport: "टैक्स दर सारांश",
       receivablesAging: "रिसीवेबल्स एजिंग",
       journalExport: "जर्नल CSV एक्सपोर्ट",
+      taxAdviser: "अपने टैक्स सलाहकार को भेजें",
     },
     widget: {
       quickDates: "दूसरी तारीख़ें",

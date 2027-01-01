@@ -56,6 +56,7 @@ import {
 } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { useDatevHandover } from "../../datev/open";
 import type { JournalEntryStatusDB } from "../../enum";
 import {
   JournalEntryStatus,
@@ -207,6 +208,7 @@ export function JournalCollectionControls({
     interactive && !booksReadOnly,
   );
   const addExpense = useExpenseForm(watchedCompanyId);
+  const handOver = useDatevHandover(watchedCompanyId);
   const create = (): void => {
     void import("../create/definition").then(({ default: def }) =>
       navigation.push(def.POST, {
@@ -274,6 +276,16 @@ export function JournalCollectionControls({
               <Download className="size-4" aria-hidden="true" />
               {t("reports.widget.downloadCsv")}
             </Button>
+            {handOver && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handOver()}
+              >
+                {t("reports.nav.taxAdviser")}
+              </Button>
+            )}
           </>
         ) : undefined
       }
@@ -367,6 +379,7 @@ export function CoaJournalListWidget(
     retryPeriod,
   } = useJournalExport(showActions);
   const addExpense = useExpenseForm(watchedCompanyId);
+  const handOver = useDatevHandover(watchedCompanyId);
 
   const selectedStatus = form.watch("status") ?? "";
   const selectedSource = form.watch("sourceType") ?? "";
@@ -664,6 +677,16 @@ export function CoaJournalListWidget(
                 <Download className="size-4" aria-hidden="true" />
                 {t("reports.widget.downloadCsv")}
               </Button>
+              {handOver && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handOver()}
+                >
+                  {t("reports.nav.taxAdviser")}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"

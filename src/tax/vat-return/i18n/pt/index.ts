@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "Faltam {{amount}} de imposto no rascunho. Confira os comprovantes sinalizados.",
     openOriginals: "Abrir comprovantes originais",
+    handOver: "Entregar lançamentos e documentos (DATEV)",
     documents: "Ver notas e comprovantes",
     adviser: "Para sua contabilidade",
     overview: "Resumo",

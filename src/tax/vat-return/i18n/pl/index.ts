@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "W projekcie brakuje podatku w kwocie {{amount}}. Sprawdź oznaczone dokumenty.",
     openOriginals: "Otwórz oryginały dokumentów",
+    handOver: "Przekaż zapisy i dokumenty (DATEV)",
     documents: "Zobacz dokumenty",
     adviser: "Dla biura rachunkowego",
     overview: "Podsumowanie",

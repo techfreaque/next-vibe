@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "V návrhu chýba daň vo výške {{amount}}. Skontrolujte označené doklady.",
     openOriginals: "Otvoriť originály dokladov",
+    handOver: "Odovzdať zápisy a doklady (DATEV)",
     documents: "Zobraziť faktúry a doklady",
     adviser: "Pre účtovníka",
     overview: "Prehľad",

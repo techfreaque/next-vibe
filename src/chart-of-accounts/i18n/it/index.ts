@@ -661,6 +661,7 @@ export const translations: typeof enTranslations = {
       taxReport: "Riepilogo aliquote IVA",
       receivablesAging: "Scadenzario clienti",
       journalExport: "Esportazione CSV giornale",
+      taxAdviser: "Passa tutto al commercialista",
     },
     widget: {
       quickDates: "Scegli periodo",

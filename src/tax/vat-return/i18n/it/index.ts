@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "Nella bozza mancano {{amount}} di imposta. Controlla i documenti segnalati.",
     openOriginals: "Apri i documenti originali",
+    handOver: "Passa registrazioni e documenti (DATEV)",
     documents: "Vedi fatture e documenti",
     adviser: "Per il commercialista",
     overview: "Riepilogo",

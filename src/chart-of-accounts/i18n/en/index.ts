@@ -623,6 +623,7 @@ export const translations = {
       taxReport: "Tax Rate Summary",
       receivablesAging: "Receivables Aging",
       journalExport: "Journal CSV Export",
+      taxAdviser: "Hand over to your tax adviser",
     },
     widget: {
       quickDates: "Other dates",

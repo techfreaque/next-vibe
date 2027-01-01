@@ -24,6 +24,7 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { exactVatPeriod } from "@/tax/vat-return/period";
 
+import { useDatevHandover } from "../../datev/open";
 import {
   type ChartOfAccountsTranslationKey,
   scopedTranslation,
@@ -42,7 +43,8 @@ type ReportId =
   | "taxRates"
   | "receivables"
   | "payables"
-  | "journalExport";
+  | "journalExport"
+  | "taxAdviser";
 
 const reports: readonly {
   id: ReportId;
@@ -112,6 +114,11 @@ const reports: readonly {
     label: "reports.nav.journalExport",
     load: () => import("../journal-export/definition"),
   },
+  {
+    id: "taxAdviser",
+    label: "reports.nav.taxAdviser",
+    load: () => import("../../datev/definition"),
+  },
 ];
 
 export function ReportMenu({
@@ -171,12 +178,15 @@ export function ReportMenu({
         return {
           period: from && through ? exactVatPeriod(from, through) : undefined,
         };
+      case "taxAdviser":
+        return from && through ? { dateFrom: from, dateTo: through } : {};
       case "postingReview":
         break;
     }
     return {};
   };
   const navigation = useWidgetNavigation();
+  const hasHandover = useDatevHandover(companyId) !== undefined;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -186,7 +196,9 @@ export function ReportMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {reports
-          .filter(({ id }) => id !== current)
+          .filter(
+            ({ id }) => id !== current && (id !== "taxAdviser" || hasHandover),
+          )
           .map(({ id, label, load }) => (
             <DropdownMenuItem
               key={id}

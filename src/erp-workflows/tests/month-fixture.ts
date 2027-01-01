@@ -286,14 +286,15 @@ export async function deleteWorkflowCompany(companyId: string): Promise<void> {
     byCompany("company_members"),
     sql`delete from companies where id = ${companyId}`,
   ];
-  // Reopening history is append-only (a trigger refuses deletes). A test
-  // company's history goes with the company: skip the trigger for this one
-  // transaction only, scoped to this company's periods.
+  // Reopening history and received originals are append-only (a trigger
+  // refuses deletes). Those of a test company go with the company: skip the
+  // trigger for this one transaction only, scoped to this company.
   await db.transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     await tx.execute(
       sql`delete from accounting_period_reopenings where period_id in (select id from accounting_periods where company_id = ${companyId})`,
     );
+    await tx.execute(byCompany("accounting_originals"));
   });
   for (const statement of statements) {
     await db.execute(statement);

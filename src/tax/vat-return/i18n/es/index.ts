@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
     excludedNotice:
       "Faltan {{amount}} de impuesto en el borrador. Revisa los justificantes señalados.",
     openOriginals: "Abrir justificantes originales",
+    handOver: "Pasar asientos y justificantes (DATEV)",
     documents: "Ver facturas y justificantes",
     adviser: "Para tu asesor fiscal",
     overview: "Resumen",

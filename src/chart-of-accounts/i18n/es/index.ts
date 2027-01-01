@@ -665,6 +665,7 @@ export const translations: typeof enTranslations = {
       taxReport: "Resumen de tipos impositivos",
       receivablesAging: "Antigüedad de cobros",
       journalExport: "Exportación CSV del diario",
+      taxAdviser: "Pásalo a tu asesoría fiscal",
     },
     widget: {
       quickDates: "Cambiar fechas",
