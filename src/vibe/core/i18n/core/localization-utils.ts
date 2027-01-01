@@ -3,21 +3,20 @@
  * Centralized utilities for date, time, and currency formatting with proper localization
  */
 
-import { format } from "date-fns";
-import {
-  de,
-  enUS,
-  es,
-  fr,
-  hi,
-  id,
-  it,
-  type Locale,
-  pl,
-  pt,
-  ptBR,
-  sk,
-} from "date-fns/locale";
+// The package index would load every language into every server process.
+import type { Locale } from "date-fns";
+import { format } from "date-fns/format";
+import { de } from "date-fns/locale/de";
+import { enUS } from "date-fns/locale/en-US";
+import { es } from "date-fns/locale/es";
+import { fr } from "date-fns/locale/fr";
+import { hi } from "date-fns/locale/hi";
+import { id } from "date-fns/locale/id";
+import { it } from "date-fns/locale/it";
+import { pl } from "date-fns/locale/pl";
+import { pt } from "date-fns/locale/pt";
+import { ptBR } from "date-fns/locale/pt-BR";
+import { sk } from "date-fns/locale/sk";
 import type z from "zod";
 
 import { dateSchema } from "../../definition/common.schema";
