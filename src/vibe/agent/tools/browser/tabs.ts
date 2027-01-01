@@ -26,7 +26,7 @@ import {
   isProcessLive,
   processIdentity,
 } from "../../ai-stream/providers/native-agent/supervision/process-identity";
-import { sendCdp } from "./cdp";
+import { minimizeWindow, sendCdp } from "./cdp";
 
 /** One folder per debugging port: target ids are only valid in one browser. */
 const TABS_ROOT =
@@ -313,6 +313,9 @@ export async function openTab(
   if (!created.success) {
     await endSessionIfUnused(port, contextId);
     return null;
+  }
+  if (needsWindow) {
+    await minimizeWindow(port, created.data.targetId);
   }
   const tab: OwnedTab = {
     targetId: created.data.targetId,

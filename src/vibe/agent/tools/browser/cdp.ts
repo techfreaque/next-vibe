@@ -155,6 +155,26 @@ export async function whileDrawing<T>(
   }
 }
 
+/** Put the window of a tab away. Chrome ignores that state when it opens one. */
+export async function minimizeWindow(
+  port: number,
+  targetId: string,
+): Promise<void> {
+  // The desktop can undo it while the window is still being opened.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const found = windowSchema.safeParse(
+      await sendCdp(port, "Browser.getWindowForTarget", { targetId }),
+    );
+    if (!found.success || found.data.bounds.windowState === "minimized") {
+      return;
+    }
+    await sendCdp(port, "Browser.setWindowBounds", {
+      windowId: found.data.windowId,
+      bounds: { windowState: "minimized" },
+    });
+  }
+}
+
 /** Show a tab to the person: raise its window, also a minimized one. */
 export async function showTab(port: number, targetId: string): Promise<void> {
   const found = windowSchema.safeParse(
