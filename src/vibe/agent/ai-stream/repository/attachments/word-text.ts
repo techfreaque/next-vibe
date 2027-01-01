@@ -31,11 +31,11 @@ const HIDDEN_ELEMENTS = new Set([
   "moveFrom",
 ]);
 const SHOWN_ELEMENTS = new Map<string, (text: string) => string>([
-  ["del", (text) => (text.trim() ? `[deleted: ${text}]` : text)],
-  ["txbxContent", (text) => (text.trim() ? `\n${text.trim()}\n` : "")],
-  ["tc", (text) => `${text.trim()}\t`],
-  ["tr", (text) => `${text.trimEnd()}\n`],
-  ["tbl", (text) => `${text}\n`],
+  ["del", (text): string => (text.trim() ? `[deleted: ${text}]` : text)],
+  ["txbxContent", (text): string => (text.trim() ? `\n${text.trim()}\n` : "")],
+  ["tc", (text): string => `${text.trim()}\t`],
+  ["tr", (text): string => `${text.trimEnd()}\n`],
+  ["tbl", (text): string => `${text}\n`],
 ]);
 const SINGLE_ELEMENTS = new Map([
   ["tab", "\t"],
