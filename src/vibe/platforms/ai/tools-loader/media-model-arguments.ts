@@ -112,22 +112,23 @@ export function withMediaModelId(
   return id ? { ...input, [field]: id } : input;
 }
 
+const modelNameParts = (text: string): string[] =>
+  text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+
 /**
  * An invented model id with every part the catalog does not know replaced by
  * "?" ("wan-3-?"): shows which real model it comes from, without its free text.
  */
 function knownModelIdParts(value: string): string {
-  const parts = (text: string): string[] =>
-    text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
   const known = new Set(
     Object.values(MODEL_FIELDS).flatMap(({ models }) =>
       Object.entries(models).flatMap(([id, { name }]) => [
-        ...parts(id),
-        ...parts(name),
+        ...modelNameParts(id),
+        ...modelNameParts(name),
       ]),
     ),
   );
-  return parts(value)
+  return modelNameParts(value)
     .slice(0, 10)
     .map((part) => (known.has(part) ? part : "?"))
     .join("-");
